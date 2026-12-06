@@ -6,14 +6,26 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
+  table, by the table's own schema, with a type for each of its entries.
+- `sign_in_store::LOCK_NAME`: the name of the lock every writer of the store
+  takes beside it, generated from that table, as `FILE_NAME` is.
+
 ### Changed
 
+- A `SignInStore` locks `LOCK_NAME` beside its file, as every other SDK's
+  store does, rather than its file's name with `.lock` for its extension. A
+  store at a path not named `FILE_NAME` now takes the same lock as another
+  SDK's store at that path.
 - Protocol 2ef2b00 (protocol#177): Protocol is written as OCaml values in
   `definitions/`, and the generator reads that model, not Protocol's files.
   The schema texts, the MCP tools' schemas and the carried tables are the
   JSON Protocol's printer writes: the same values, with each object's members
-  in the printer's order. Generated comments cite the sign-in store's
-  contract at `definitions/schemas/sign_in_store/README.md`. Nothing the SDK
+  in the printer's order. The names of the sign-in store's files and the
+  byte a Windows writer locks come from Protocol's `sign-in-store/names.json`
+  table, with its docs, and no longer from the store's README. Nothing the SDK
   does changes.
 
 ## 0.8.3

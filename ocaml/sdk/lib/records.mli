@@ -4488,6 +4488,30 @@ module Session_oauth_scopes : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Sign_in_store_names_document : sig
+  type t = { value : string; docs : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Sign_in_store_names_lock : sig
+  type t = { value : string; docs : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Sign_in_store_names_windows_lock_offset_high : sig
+  type t = { value : int; docs : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Sign_in_store_names_windows_lock_length : sig
+  type t = { value : int; docs : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Sign_in_store_owner_only_directory_mode : sig
   type t = { value : string; docs : string }
 
@@ -5621,6 +5645,22 @@ module Session_oauth : sig
   val of_model : [ `SessionOauth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `SessionOauth ] Models.t, Models.decode_error) result
+end
+
+module Sign_in_store_names : sig
+  type t = {
+    field_comment : string;
+    document : Sign_in_store_names_document.t;
+    lock : Sign_in_store_names_lock.t;
+    windows_lock_offset_high : Sign_in_store_names_windows_lock_offset_high.t;
+    windows_lock_length : Sign_in_store_names_windows_lock_length.t;
+  }
+
+  val of_model : [ `SignInStoreNames ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `SignInStoreNames ] Models.t, Models.decode_error) result
 end
 
 module Sign_in_store_owner_only : sig

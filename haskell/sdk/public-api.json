@@ -509,6 +509,7 @@
     "generated/Xynolog/Internal/Generated/Models/SettingsUnsetParams.hs": "79e2d2f91baa39e5c5f09f507972cf7aceaefe708beb958ba78b30f0c1103dac",
     "generated/Xynolog/Internal/Generated/Models/SignIn.hs": "96d6414d33d07bcbe794d3d9a299a3dedd8f9dafa314e5f49e0be9c681afd100",
     "generated/Xynolog/Internal/Generated/Models/SignInOutcome.hs": "9eb5cf4d3078fc7cd4214d029cd1d608159613a564e75e32b5cc8f0a8e0a67f0",
+    "generated/Xynolog/Internal/Generated/Models/SignInStoreNames.hs": "43c57ef93c481fed04be2749b3af65f19341201a946687d2a60747d7bd82f3b1",
     "generated/Xynolog/Internal/Generated/Models/SignInStoreOwnerOnly.hs": "a7e090bdc1b0d13a0d8b77010bf9d63201d528a1f27a1229605114955c3f1e02",
     "generated/Xynolog/Internal/Generated/Models/SignedIn.hs": "6048793b3e8de7ed328a1df736d5dd0d92c58e353d01f043a31e8409290bce43",
     "generated/Xynolog/Internal/Generated/Models/SmeltRebuildAnchorsCommand.hs": "076f94351b0ae5e358a588f1cb12b7d2fb6a7184d61668206f586a98361075e1",
@@ -597,10 +598,10 @@
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "16e10557bcc05758aa12c283e55239b4acff91ecf9a7802b4aca9a04d1b81b58",
+    "generated/Xynolog/Internal/Generated/Required.hs": "acd15c5012ddad83c907e505603f76b970d590497ba64b2965376d1c73cd1c27",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
-    "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
+    "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
     "generated/Xynolog/Internal/Generated/Stored.hs": "405387078b60b92aeadff69b9a8b723960be8ba3a2a4f8231cfdb24a87378ea2",
     "generated/Xynolog/Internal/Generated/TelemetryKeys.hs": "247297fa15fc84f15215491abb9ea0a28efcab41c6963160247e59f4e37a2ffe",
     "generated/Xynolog/Internal/Generated/TelemetryNames.hs": "4a6bd0e430314d534a4f4b1397d97c08de714977aa05cebf0800b1a99a261116",
@@ -610,9 +611,9 @@
     "generated/Xynolog/Internal/Generated/TransportTiming.hs": "63982fb326682f088254df96b4226efc730cbe01abb38c645903a137b8e5df97",
     "generated/Xynolog/Internal/Generated/UnicodeCase.hs": "591ccb07b6a197882dbe614812ca1b7daece498898ce9af63254c70ea6c77b88",
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
-    "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "1f5f2245c151f2352dd0358b3e75655155008bf6887af071665ee11c3c1de2af",
-    "generated/Xynolog/McpTools.hs": "19ab504f1df4b1e11f2fbcf0ff38fecb4435748d6e4dd2813fa4ad10ff2a0b02",
-    "generated/Xynolog/SchemaTexts.hs": "05a05794459699ec55ef3d7de95bbc5378d0c613306254c562d103a2360ba6b1",
+    "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
+    "generated/Xynolog/McpTools.hs": "8c4aefedb83b969a3080e5dde5e5fbb393f59bbb740c647b32ac194b89d10c5c",
+    "generated/Xynolog/SchemaTexts.hs": "5552a910799bc083b37bd336855d77826ccaf0dc5a296578411fa39b495ebcaa",
     "generated/Xynolog/ServiceTexts.hs": "075a948df35212cc2bbae70a47509a3e67a1d4f524aa1a8e0eb880f0305a13e5",
     "internal/Xynolog/Internal/Annotations/Id.hs": "657d5080241e31a0ea7c2f04a1be46d4841137967bf51e7f0b1a17924eb9ea91",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
@@ -737,7 +738,7 @@
     "src/Xynolog/Tokens.hs": "365c99b14fa30cc4b2c98cfd0de642cd4d4667cdfdb5a308ba92fc3c80a02daf",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "30b74a518c47376942648794d085d3a6981eae671fa6d2d96a69c5dd3bf6708d",
+    "src/Xynolog/Types.hs": "7fc70d6188fd3de258961a5e379ddfda3263a67367a29c7f47d20b9da5e2bcad",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
@@ -7302,6 +7303,26 @@
           "definition": "data Xynolog.Internal.Generated.Models.SignInOutcome.SignInOutcome = ...",
           "kind": "*"
         },
+        "SignInStoreNames": {
+          "definition": "data Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames = ...",
+          "kind": "*"
+        },
+        "SignInStoreNamesDocument": {
+          "definition": "data Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument = ...",
+          "kind": "*"
+        },
+        "SignInStoreNamesLock": {
+          "definition": "data Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock = ...",
+          "kind": "*"
+        },
+        "SignInStoreNamesWindowsLockLength": {
+          "definition": "data Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength = ...",
+          "kind": "*"
+        },
+        "SignInStoreNamesWindowsLockOffsetHigh": {
+          "definition": "data Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh = ...",
+          "kind": "*"
+        },
         "SignInStoreOwnerOnly": {
           "definition": "data Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnly = ...",
           "kind": "*"
@@ -9486,6 +9507,11 @@
         "SettingsUnsetParams": "Xynolog.Internal.Generated.Models.ApiVersion.ApiVersion -> Data.Text.Internal.Text -> Maybe Bool -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SettingsUnsetParams.SettingsUnsetParams",
         "SignIn": "Xynolog.Internal.Generated.Models.AccessToken.AccessToken -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignIn.SignIn",
         "SignInOutcome": "Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase -> Maybe Xynolog.Internal.Generated.Models.Expected.Expected -> Xynolog.Internal.Generated.Models.SignInOutcome.SignInOutcome",
+        "SignInStoreNames": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames",
+        "SignInStoreNamesDocument": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument",
+        "SignInStoreNamesLock": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock",
+        "SignInStoreNamesWindowsLockLength": "Integer -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength",
+        "SignInStoreNamesWindowsLockOffsetHigh": "Integer -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh",
         "SignInStoreOwnerOnly": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryMode -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryMode -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryAccessList -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryAccessList -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnly",
         "SignInStoreOwnerOnlyDirectoryAccessList": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryAccessList",
         "SignInStoreOwnerOnlyDirectoryMode": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryMode",
@@ -12250,6 +12276,19 @@
         "signInOutcomeKb": "Xynolog.Internal.Generated.Models.SignInOutcome.SignInOutcome -> Xynolog.Internal.Generated.Models.KnowledgeBase.KnowledgeBase",
         "signInRefreshToken": "Xynolog.Internal.Generated.Models.SignIn.SignIn -> Maybe Data.Text.Internal.Text",
         "signInRevocationEndpoint": "Xynolog.Internal.Generated.Models.SignIn.SignIn -> Maybe Data.Text.Internal.Text",
+        "signInStoreNamesComment": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames -> Data.Text.Internal.Text",
+        "signInStoreNamesDocument": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument",
+        "signInStoreNamesDocumentDocs": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument -> Data.Text.Internal.Text",
+        "signInStoreNamesDocumentValue": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesDocument -> Data.Text.Internal.Text",
+        "signInStoreNamesLock": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock",
+        "signInStoreNamesLockDocs": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock -> Data.Text.Internal.Text",
+        "signInStoreNamesLockValue": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesLock -> Data.Text.Internal.Text",
+        "signInStoreNamesWindowsLockLength": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength",
+        "signInStoreNamesWindowsLockLengthDocs": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength -> Data.Text.Internal.Text",
+        "signInStoreNamesWindowsLockLengthValue": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockLength -> Integer",
+        "signInStoreNamesWindowsLockOffsetHigh": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNames -> Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh",
+        "signInStoreNamesWindowsLockOffsetHighDocs": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh -> Data.Text.Internal.Text",
+        "signInStoreNamesWindowsLockOffsetHighValue": "Xynolog.Internal.Generated.Models.SignInStoreNames.SignInStoreNamesWindowsLockOffsetHigh -> Integer",
         "signInStoreOwnerOnlyComment": "Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnly -> Data.Text.Internal.Text",
         "signInStoreOwnerOnlyDirectoryAccessList": "Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnly -> Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryAccessList",
         "signInStoreOwnerOnlyDirectoryAccessListDocs": "Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly.SignInStoreOwnerOnlyDirectoryAccessList -> Data.Text.Internal.Text",

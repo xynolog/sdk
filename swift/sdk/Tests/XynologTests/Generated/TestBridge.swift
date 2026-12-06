@@ -512,6 +512,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "SettingsUnsetParams": return try roundTrip(SettingsUnsetParams.self, value)
   case "SignIn": return try roundTrip(SignIn.self, value)
   case "SignInOutcome": return try roundTrip(SignInOutcome.self, value)
+  case "SignInStoreNames": return try roundTrip(SignInStoreNames.self, value)
   case "SignInStoreOwnerOnly": return try roundTrip(SignInStoreOwnerOnly.self, value)
   case "SignedIn": return try roundTrip(SignedIn.self, value)
   case "SmeltRebuildAnchorsCommand": return try roundTrip(SmeltRebuildAnchorsCommand.self, value)

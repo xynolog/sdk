@@ -713,6 +713,7 @@ library internal
     Xynolog.Internal.Generated.Models.SettingsUnsetParams
     Xynolog.Internal.Generated.Models.SignIn
     Xynolog.Internal.Generated.Models.SignInOutcome
+    Xynolog.Internal.Generated.Models.SignInStoreNames
     Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly
     Xynolog.Internal.Generated.Models.SignedIn
     Xynolog.Internal.Generated.Models.SmeltRebuildAnchorsCommand

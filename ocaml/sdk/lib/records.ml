@@ -10930,6 +10930,78 @@ module Session_oauth_scopes = struct
       ]
 end
 
+module Sign_in_store_names_document = struct
+  type t = { value : string; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader string "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_string value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_lock = struct
+  type t = { value : string; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader string "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_string value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_windows_lock_offset_high = struct
+  type t = { value : int; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader int "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_int value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_windows_lock_length = struct
+  type t = { value : int; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader int "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_int value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
 module Sign_in_store_owner_only_directory_mode = struct
   type t = { value : string; docs : string }
 
@@ -13753,6 +13825,56 @@ module Session_oauth = struct
 
   let to_model value =
     Models.decode Models.session_oauth (Yojson.Raw.to_string (to_json value))
+end
+
+module Sign_in_store_names = struct
+  type t = {
+    field_comment : string;
+    document : Sign_in_store_names_document.t;
+    lock : Sign_in_store_names_lock.t;
+    windows_lock_offset_high : Sign_in_store_names_windows_lock_offset_high.t;
+    windows_lock_length : Sign_in_store_names_windows_lock_length.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_comment = required reader string "$comment";
+      document =
+        required reader (record Sign_in_store_names_document.project) "document";
+      lock = required reader (record Sign_in_store_names_lock.project) "lock";
+      windows_lock_offset_high =
+        required reader
+          (record Sign_in_store_names_windows_lock_offset_high.project)
+          "windowsLockOffsetHigh";
+      windows_lock_length =
+        required reader
+          (record Sign_in_store_names_windows_lock_length.project)
+          "windowsLockLength";
+    }
+
+  let of_model (model : [ `SignInStoreNames ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("$comment", Some (json_string value.field_comment));
+        ("document", Some (Sign_in_store_names_document.to_json value.document));
+        ("lock", Some (Sign_in_store_names_lock.to_json value.lock));
+        ( "windowsLockOffsetHigh",
+          Some
+            (Sign_in_store_names_windows_lock_offset_high.to_json
+               value.windows_lock_offset_high) );
+        ( "windowsLockLength",
+          Some
+            (Sign_in_store_names_windows_lock_length.to_json
+               value.windows_lock_length) );
+      ]
+
+  let to_model value =
+    Models.decode Models.sign_in_store_names
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Sign_in_store_owner_only = struct

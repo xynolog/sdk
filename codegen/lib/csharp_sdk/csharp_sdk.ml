@@ -160,9 +160,9 @@ let tables =
     ("Discovery", "discovery/DiscoveryDocument.json");
   ]
 
-let protocol_tables ~root (protocol : Protocol.t) =
+let protocol_tables (protocol : Protocol.t) =
   let spec = protocol.spec in
-  let* contract = Sign_in.Contract.read ~root in
+  let* names = Sign_in.Names.derive spec.tables.sign_in_store_names in
   let rooted path =
     List.mem path spec.table_files
     && List.exists
@@ -193,8 +193,8 @@ let protocol_tables ~root (protocol : Protocol.t) =
     (file ~namespace:"Xynolog.Protocol"
        ~from_:
          ("protocol/specs/src: "
-         ^ String.concat ", " (typed_tables @ List.map snd tables)
-         ^ " and protocol/" ^ Sign_in.Contract.file)
+         ^ String.concat ", "
+             (typed_tables @ List.map snd tables @ [ Sign_in.Names.file ]))
        (generated ^ "ProtocolTables.g.cs")
        [
          static_class "ProtocolTables"
@@ -207,9 +207,9 @@ let protocol_tables ~root (protocol : Protocol.t) =
                tables
            @ [
                constant "uint" "WindowsOffsetHigh"
-                 (Uint_hex contract.offset_high);
-               constant "string" "StoreFileName" (Str contract.document);
-               constant "string" "StoreLockName" (Str contract.lock);
+                 (Uint_hex (Sign_in.Names.offset_high_hex names));
+               constant "string" "StoreFileName" (Str names.document.value);
+               constant "string" "StoreLockName" (Str names.lock.value);
              ]);
        ])
 
@@ -758,7 +758,7 @@ let properties (spec : Spec.t) name =
       | Some properties -> properties
       | None -> Definitions.refuse "%s: the C# SDK models no record of it" name)
 
-let files ~root (protocol : Protocol.t) =
+let files ~root:_ (protocol : Protocol.t) =
   let spec = protocol.spec in
   let* models = models spec in
   let* derivation = Required.derive spec in
@@ -774,7 +774,7 @@ let files ~root (protocol : Protocol.t) =
   let* failures = failure_codes codes models in
   let* error_codes = error_codes codes models in
   let* timing = Timing.Table.derive spec.tables.client_timing in
-  let* tables = protocol_tables ~root protocol in
+  let* tables = protocol_tables protocol in
   let* services = Services.file protocol in
   let* control = Control.file models spec in
   Ok

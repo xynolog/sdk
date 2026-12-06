@@ -22298,6 +22298,62 @@ impl SignInOutcome {
 schema!(SignInOutcome);
 held!(SignInOutcome);
 
+/// sign-in-store/names.json: the names of the store's files in the state home, and where on its lock a Windows writer locks.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignInStoreNames {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// The store's name in the state home.
+    pub document: SignInStoreNamesDocument,
+    /// The lock's name in the state home.
+    pub lock: SignInStoreNamesLock,
+    /// The high 32 bits of the offset of the first byte a Windows writer locks (LockFileEx's OffsetHigh).
+    #[serde(rename = "windowsLockOffsetHigh")]
+    pub windows_lock_offset_high: SignInStoreNamesWindowsLockOffsetHigh,
+    /// How many bytes a Windows writer locks, from that offset.
+    #[serde(rename = "windowsLockLength")]
+    pub windows_lock_length: SignInStoreNamesWindowsLockLength,
+}
+
+schema!(SignInStoreNames);
+held!(SignInStoreNames);
+
+/// The store's name in the state home.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignInStoreNamesDocument {
+    /// The name: lowercase letters and hyphens, then `.json`.
+    pub value: String,
+    pub docs: String,
+}
+
+/// The lock's name in the state home.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignInStoreNamesLock {
+    /// The name: lowercase letters and hyphens, then `.lock`.
+    pub value: String,
+    pub docs: String,
+}
+
+/// How many bytes a Windows writer locks, from that offset.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignInStoreNamesWindowsLockLength {
+    pub value: u64,
+    pub docs: String,
+}
+
+/// The high 32 bits of the offset of the first byte a Windows writer locks (LockFileEx's OffsetHigh).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignInStoreNamesWindowsLockOffsetHigh {
+    pub value: u64,
+    pub docs: String,
+}
+
 /// sign-in-store/owner-only.json: how a writer keeps a directory and a file to its owner.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]

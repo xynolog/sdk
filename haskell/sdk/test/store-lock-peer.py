@@ -3,13 +3,13 @@
 import ctypes
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
-lock_path, policy_path, contract_path = sys.argv[1:]
+directory, policy_path, names_path = sys.argv[1:]
 policy = json.loads(Path(policy_path).read_text())
-fd = os.open(lock_path, os.O_RDONLY | os.O_CREAT, int(policy["fileMode"]["value"], 8))
+names = json.loads(Path(names_path).read_text())
+fd = os.open(Path(directory) / names["lock"]["value"], os.O_RDONLY | os.O_CREAT, int(policy["fileMode"]["value"], 8))
 try:
     if sys.platform == "win32":
         import msvcrt
@@ -36,12 +36,9 @@ try:
         ]
         lock.restype = wintypes.BOOL
         where = Overlapped()
-        contract = Path(contract_path).read_text()
-        stated = re.search(r"OffsetHigh: (0x[0-9A-Fa-f]+)", contract)
-        assert stated is not None
-        assert "on one byte of the lock file" in contract
-        where.OffsetHigh = int(stated.group(1), 16)
-        if not lock(msvcrt.get_osfhandle(fd), 2, 0, 1, 0, ctypes.byref(where)):
+        where.OffsetHigh = names["windowsLockOffsetHigh"]["value"]
+        length = names["windowsLockLength"]["value"]
+        if not lock(msvcrt.get_osfhandle(fd), 2, 0, length, 0, ctypes.byref(where)):
             raise ctypes.WinError(ctypes.get_last_error())
     else:
         import fcntl

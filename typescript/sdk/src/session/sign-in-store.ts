@@ -87,7 +87,7 @@ function under(separator: string, base: string, ...names: string[]): string {
  * what a `SignInStore` reads, writes and locks there. A caller builds it over
  * the directory the store is in (`stateDir`, for the launcher's), and the
  * store names each file and states each mode. To share the store with the
- * launcher and the other SDKs, it does what protocol/specs/src/sign-in-store/README.md
+ * launcher and the other SDKs, it does what protocol/definitions/schemas/sign_in_store/README.md
  * requires of every writer:
  *
  * - `lock` is the lock every writer takes, and excludes each of them: on

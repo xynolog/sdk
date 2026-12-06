@@ -216,8 +216,8 @@ class SignInStoreTest {
         override fun close() = letGo()
 
         companion object {
-            // As protocol/specs/src/sign-in-store/README.md has every writer take it: `flock`, and on Windows the
-            // launcher's own call, LockFileEx on the one byte at OffsetHigh 0x40000000.
+            // As protocol/definitions/schemas/sign_in_store/README.md has every writer take it: `flock`, and on Windows
+            // the launcher's own call, LockFileEx on the one byte at LOCK_OFFSET_HIGH (protocol/definitions/tables/sign_in_store/names.ml).
             private val python = """
                 import os, sys
                 descriptor = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600)
@@ -227,7 +227,7 @@ class SignInStoreTest {
                     class Overlapped(ctypes.Structure):
                         _fields_ = [("Internal", ctypes.c_void_p), ("InternalHigh", ctypes.c_void_p),
                                     ("Offset", wintypes.DWORD), ("OffsetHigh", wintypes.DWORD), ("hEvent", wintypes.HANDLE)]
-                    where = Overlapped(None, None, 0, 0x40000000, None)
+                    where = Overlapped(None, None, 0, $LOCK_OFFSET_HIGH, None)
                     handle = wintypes.HANDLE(msvcrt.get_osfhandle(descriptor))
                     if not ctypes.windll.kernel32.LockFileEx(handle, 0x2, 0, 1, 0, ctypes.byref(where)):
                         raise ctypes.WinError()
@@ -253,7 +253,7 @@ class SignInStoreTest {
     @Test
     fun aChangeWaitsWhileAnotherProcessHoldsTheLock(@TempDir directory: Path) {
         val path = directory.resolve(FILE_NAME)
-        Holding(directory.resolve("tokens.lock")).use { holder ->
+        Holding(directory.resolve(LOCK_NAME)).use { holder ->
             val changed = CompletableFuture.runAsync {
                 SignInStore(path).change { document ->
                     document["n"] = JsonPrimitive(1)
@@ -355,14 +355,14 @@ class SignInStoreTest {
         if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
             assertEquals("rwx------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(path.parent)))
             assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(path)))
-            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(path.resolveSibling("tokens.lock"))))
+            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(path.resolveSibling(LOCK_NAME))))
         } else {
             // The launcher's access list: the user, the system and the administrators, handed down, and nothing inherited from above.
             val (user, list) = accessListOf(path.parent)
             fun ownerOnly(inherit: String) = listOf(user, "SY", "BA").map { "(A;$inherit;FA;;;$it)" }.sorted()
             val (flags, entries) = entriesOf(list)
             assertTrue(flags in setOf("D:PAI", "D:P") && entries == ownerOnly("OICI"), "the state home's access list is $list, not its owner's ($user) alone")
-            for (made in listOf(path, path.resolveSibling("tokens.lock"))) {
+            for (made in listOf(path, path.resolveSibling(LOCK_NAME))) {
                 val (_, inherited) = accessListOf(made)
                 val (madeFlags, madeEntries) = entriesOf(inherited)
                 assertTrue(
@@ -371,7 +371,7 @@ class SignInStoreTest {
                 )
             }
         }
-        assertEquals(listOf("tokens.json", "tokens.lock"), Files.list(path.parent).use { files -> files.map { it.fileName.toString() }.sorted().toList() })
+        assertEquals(listOf(FILE_NAME, LOCK_NAME).sorted(), Files.list(path.parent).use { files -> files.map { it.fileName.toString() }.sorted().toList() })
         assertTrue(Files.readString(path).endsWith("}\n"))
     }
 

@@ -78,9 +78,13 @@
  (modules number_cases)
  (libraries protocol_cases xynolog eio eio.mock yojson alcotest))
 
+; The store's names, as the SDK's private module generated from Protocol's
+; table holds them.
+(copy_files# ../lib/sign_in_store_names.ml)
+
 (test
  (name sign_in)
- (modules sign_in)
+ (modules sign_in sign_in_store_names)
  (libraries
   protocol_cases
   xynolog

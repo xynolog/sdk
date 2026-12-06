@@ -193,7 +193,7 @@
     "lib/kept_for_first_reader.ml": "6f853f2a44415317489ea3e910cbab9aaf6df0ba1960bed261f3503332f341ae",
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
     "lib/kept_queries.ml": "9fbf8b236617c4471cc60c5c4c4677a0edbdf560c8accaf4f82e022911d22958",
-    "lib/kept_renewal.ml": "3c69043d8304fa35dcbe80e5322ea71bb0f39d7ee57e4d772cc789b1de36ddee",
+    "lib/kept_renewal.ml": "d4c927af21742c74f54c8b0706dc481f9e6089160f07eeec13ecdb18f322f5c4",
     "lib/librarian_answer_formats.ml": "4aa99fcaba160158ad1df0675c502e81eed90fe8b5b555710b92b48a7da75e92",
     "lib/librarian_followed.ml": "059f3add258dcb176b59904d62677ed56f50ece1ab66b0747a5697f5f7b97ee4",
     "lib/live_facts.ml": "fc65ea4a0f69678e3dd9fd36bc72ae457cb535b1770ed017f30ec6b2466638ee",
@@ -209,12 +209,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "dbada20722e3e5e38f1f5161092cffff49e36f7bd006d6eecbe991927e924ef5",
+    "lib/mcp_tools.ml": "12b1ca8ec8a02d693db654ca56d5462399e4d522a84fe1b1cadd6e35a41db8b2",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "917faa1671731599cebfe6b2c4184ccb323302723f42e73ce9fa2b3ea453a2b1",
-    "lib/models.mli": "c854b42a306e941388e9dd67d6b3419bc07046ad6bc3e77242a251bde1de77db",
+    "lib/models.ml": "d38ef48782c377095ed30899aa6eea4291c2d3d8f3e5199dd4e93d083ed665d0",
+    "lib/models.mli": "4481a256bc8596c0fa43b98f2f72b7dfbeaf18064c748f4d6d9f22eabf2b5b90",
     "lib/namespace_types.ml": "824e2607bae59b38195e83d01c6bfb2d20f531630fa5fa8899f9811e88c58105",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -224,12 +224,12 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "c96705b2efbe1d98a21441de8a72b31e31450a6692ce4e92074c57b7365bdb13",
-    "lib/records.mli": "140b6518b45188a0f27494bab3b009d7a12b86614c66e578d628bbee45f04523",
+    "lib/records.ml": "93c1af1a7a9fc5c47a10fd3811a97d88f2d98ee8ffdba3cc17eef16b7f318d2e",
+    "lib/records.mli": "e37d35868cc6f5e1890991825d9fe696a2d371132bfdb8f7997d0d72de6e10d5",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "3b64af295d130f24741dc2dce01f40a1ddf8e46f421c90f8f1dad5cae4c8ccbf",
-    "lib/registry.mli": "fdcbb0912c3da358898cfaa9815e8237e9a0b9f707777a8626d50808a00f4474",
+    "lib/registry.mli": "20c3042f7e705dc97d48092b8635caa5603af65bad14b5c204fbe2e54f641b50",
     "lib/registry_facts.ml": "69fc39a56bd695764e417897f56bbfd606afb74a356a7db61a22145d1aae6093",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
@@ -244,8 +244,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "f21a3a616cb89f418798a3fa31d69065b99f24b4d1381694b71ea4fb0c610e8b",
-    "lib/schema_texts.ml": "430dda6ef3db3cd71fc2fa68f3601e2ff49078e1b989269d19352eb9fb515ab2",
+    "lib/schema_shapes.ml": "eaf843d690109372e0031a5a469977955ab91989160646354627fc702da0f20d",
+    "lib/schema_texts.ml": "dc2cca7e16fb727fc5c08ecdec5a2d49ba58e63cb8f2081f5653880c30a77087",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -272,7 +272,7 @@
     "lib/sign_in.mli": "a7976d8741e40a8ba7fd383e65fb69356a5eb4b91b0cb3cfa5f1dc613a52ebea",
     "lib/sign_in_store.ml": "fad630368efddb50b3599c2299aa51259a402280c5422d474606c3d8421379e2",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
-    "lib/sign_in_store_names.ml": "fc84208374738915df5f4a4948f7d35afb2d1d9c5773ca89f5a4f931cd7789a4",
+    "lib/sign_in_store_names.ml": "9d9787f9a77e6d7a21327aab32e3cbe644fea9e5ebe9fcc6b5d184f7a81cfbb7",
     "lib/smelter_applied.ml": "8003cfddd019ebe2fc9ce77bb68dfa4800df30e19be7827902ed2b757b140e8a",
     "lib/smelter_messages.ml": "820bf9736c73a905116993ef376afed8e23c9e79d7814e4c0768690d0a2b2043",
     "lib/state_task.ml": "2061a7893545d7ecf7f52b0235c21fa2a5346ef3c65334e043e63dd7dfc74c8c",
@@ -9105,6 +9105,11 @@
       "kind": "value",
       "path": "Xynolog.Models.sign_in_outcome",
       "declaration": "val sign_in_outcome : [ `SignInOutcome ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.sign_in_store_names",
+      "declaration": "val sign_in_store_names : [ `SignInStoreNames ] descriptor"
     },
     {
       "kind": "value",
@@ -23304,6 +23309,86 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Sign_in_store_names_document",
+      "declaration": "module Sign_in_store_names_document :\n  sig\n    type t = { value : string; docs : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Sign_in_store_names_document.t",
+      "declaration": "type t = { value : string; docs : string; }",
+      "representation": "record",
+      "fields": [
+        "value",
+        "docs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names_document.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Sign_in_store_names_lock",
+      "declaration": "module Sign_in_store_names_lock :\n  sig\n    type t = { value : string; docs : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Sign_in_store_names_lock.t",
+      "declaration": "type t = { value : string; docs : string; }",
+      "representation": "record",
+      "fields": [
+        "value",
+        "docs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names_lock.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_offset_high",
+      "declaration": "module Sign_in_store_names_windows_lock_offset_high :\n  sig\n    type t = { value : int; docs : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_offset_high.t",
+      "declaration": "type t = { value : int; docs : string; }",
+      "representation": "record",
+      "fields": [
+        "value",
+        "docs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_offset_high.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_length",
+      "declaration": "module Sign_in_store_names_windows_lock_length :\n  sig\n    type t = { value : int; docs : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_length.t",
+      "declaration": "type t = { value : int; docs : string; }",
+      "representation": "record",
+      "fields": [
+        "value",
+        "docs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names_windows_lock_length.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Sign_in_store_owner_only_directory_mode",
       "declaration": "module Sign_in_store_owner_only_directory_mode :\n  sig\n    type t = { value : string; docs : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -26377,6 +26462,39 @@
       "kind": "value",
       "path": "Xynolog.Records.Session_oauth.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `SessionOauth ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Sign_in_store_names",
+      "declaration": "module Sign_in_store_names :\n  sig\n    type t = {\n      field_comment : string;\n      document : Sign_in_store_names_document.t;\n      lock : Sign_in_store_names_lock.t;\n      windows_lock_offset_high :\n        Sign_in_store_names_windows_lock_offset_high.t;\n      windows_lock_length : Sign_in_store_names_windows_lock_length.t;\n    }\n    val of_model : [ `SignInStoreNames ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SignInStoreNames ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Sign_in_store_names.t",
+      "declaration": "type t = {\n  field_comment : string;\n  document : Sign_in_store_names_document.t;\n  lock : Sign_in_store_names_lock.t;\n  windows_lock_offset_high : Sign_in_store_names_windows_lock_offset_high.t;\n  windows_lock_length : Sign_in_store_names_windows_lock_length.t;\n}",
+      "representation": "record",
+      "fields": [
+        "field_comment",
+        "document",
+        "lock",
+        "windows_lock_offset_high",
+        "windows_lock_length"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names.of_model",
+      "declaration": "val of_model : [ `SignInStoreNames ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Sign_in_store_names.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `SignInStoreNames ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",

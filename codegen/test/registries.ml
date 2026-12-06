@@ -235,6 +235,16 @@ let owner_only ?(directory = "0700") ?(access = "D:PAI(A;OICI;FA;;;{owner})") ()
       file_access_list = { value = "D:PAI(A;;FA;;;{owner})"; docs = "F." };
     }
 
+let names ?(length = 1) () =
+  Sign_in.Names.derive
+    {
+      comment = "c";
+      document = { value = "tokens.json"; docs = "D." };
+      lock = { value = "tokens.lock"; docs = "L." };
+      windows_lock_offset_high = { value = 0x40000000; docs = "O." };
+      windows_lock_length = { value = length; docs = "N." };
+    }
+
 let flat schema =
   Sign_in.Flat.read ~file:"SignIn.json" (Fixture.written "SignIn.json" schema)
 
@@ -268,6 +278,15 @@ let sign_in =
     case "an access list that names the owner's place twice" (fun () ->
         refuses "/directoryAccessList/value" "2 times"
           (owner_only ~access:"D:(A;;FA;;;{owner})(A;;FA;;;{owner})" ()));
+    case "names whose Windows writer locks one byte" (fun () ->
+        match names () with
+        | Ok n ->
+            Alcotest.(check string)
+              "the offset's high word, in hexadecimal" "40000000"
+              (Sign_in.Names.offset_high_hex n)
+        | Error _ -> Alcotest.fail "refused");
+    case "names whose Windows writer locks more than one byte" (fun () ->
+        refuses "/windowsLockLength/value" "locks one byte" (names ~length:2 ()));
     case "an entry every rule holds" (fun () -> accepts (flat (entry ())));
     case "a property that is not a string" (fun () ->
         refuses "/properties/token/type" "is not string"

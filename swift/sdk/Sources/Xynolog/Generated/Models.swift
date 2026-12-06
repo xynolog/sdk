@@ -24033,6 +24033,128 @@ extension SignInOutcome: Held {
   public static var heldShape: Shape { Shape(ref: "SignInOutcome") }
 }
 
+public struct SignInStoreNames: Codable, Sendable, Hashable {
+  public var comment: String
+  public var document: SignInStoreNamesDocument
+  public var lock: SignInStoreNamesLock
+  public var windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh
+  public var windowsLockLength: SignInStoreNamesWindowsLockLength
+  public init(
+    comment: String, document: SignInStoreNamesDocument, lock: SignInStoreNamesLock,
+    windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh,
+    windowsLockLength: SignInStoreNamesWindowsLockLength
+  ) {
+    self.comment = comment
+    self.document = document
+    self.lock = lock
+    self.windowsLockOffsetHigh = windowsLockOffsetHigh
+    self.windowsLockLength = windowsLockLength
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["$comment", "document", "lock", "windowsLockOffsetHigh", "windowsLockLength"],
+      in: "SignInStoreNames")
+    self.comment = try c.value("$comment")
+    self.document = try c.value("document")
+    self.lock = try c.value("lock")
+    self.windowsLockOffsetHigh = try c.value("windowsLockOffsetHigh")
+    self.windowsLockLength = try c.value("windowsLockLength")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.document, as: "document")
+    try c.encode(self.lock, as: "lock")
+    try c.encode(self.windowsLockOffsetHigh, as: "windowsLockOffsetHigh")
+    try c.encode(self.windowsLockLength, as: "windowsLockLength")
+  }
+}
+
+extension SignInStoreNames: Held {
+  public static var heldShape: Shape { Shape(ref: "SignInStoreNames") }
+}
+
+public struct SignInStoreNamesDocument: Codable, Sendable, Hashable {
+  public var value: String
+  public var docs: String
+  public init(value: String, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesDocument")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesLock: Codable, Sendable, Hashable {
+  public var value: String
+  public var docs: String
+  public init(value: String, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesLock")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesWindowsLockLength: Codable, Sendable, Hashable {
+  public var value: Int
+  public var docs: String
+  public init(value: Int, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesWindowsLockLength")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesWindowsLockOffsetHigh: Codable, Sendable, Hashable {
+  public var value: Int
+  public var docs: String
+  public init(value: Int, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesWindowsLockOffsetHigh")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
 public struct SignInStoreOwnerOnly: Codable, Sendable, Hashable {
   public var comment: String
   public var directoryMode: SignInStoreOwnerOnlyDirectoryMode
@@ -36687,6 +36809,104 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["kb"],
     members: ["expected": Shape(ref: "Expected"), "kb": Shape(ref: "KnowledgeBase")],
     closed: ["expected", "kb"])
+  shapes["SignInStoreNames"] = Shape(
+    kinds: [.object],
+    required: ["$comment", "document", "lock", "windowsLockOffsetHigh", "windowsLockLength"],
+    members: [
+      "$comment": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+      "document": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]),
+          "value": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [97...122], min: 1, max: 1)),
+              .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
+              .step(Step(of: [46...46], min: 1, max: 1)),
+              .step(Step(of: [106...106], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+            ]),
+        ], closed: ["docs", "value"]),
+      "lock": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]),
+          "value": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [97...122], min: 1, max: 1)),
+              .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
+              .step(Step(of: [46...46], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [107...107], min: 1, max: 1)),
+            ]),
+        ], closed: ["docs", "value"]),
+      "windowsLockLength": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]), "value": Shape(kinds: [.integer], minimum: 1.0, maximum: 4294967295.0),
+        ], closed: ["docs", "value"]),
+      "windowsLockOffsetHigh": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]), "value": Shape(kinds: [.integer], minimum: 1.0, maximum: 4294967295.0),
+        ], closed: ["docs", "value"]),
+    ], closed: ["$comment", "document", "lock", "windowsLockLength", "windowsLockOffsetHigh"])
   shapes["SignInStoreOwnerOnly"] = Shape(
     kinds: [.object],
     required: ["$comment", "directoryMode", "fileMode", "directoryAccessList", "fileAccessList"],

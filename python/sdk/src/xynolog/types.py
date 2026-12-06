@@ -856,6 +856,11 @@ __all__ = [
     "SettingsThemeChangedEventTheme",
     "SettingsUnsetParams",
     "SignInOutcome",
+    "SignInStoreNames",
+    "SignInStoreNamesDocument",
+    "SignInStoreNamesLock",
+    "SignInStoreNamesWindowsLockLength",
+    "SignInStoreNamesWindowsLockOffsetHigh",
     "SignInStoreOwnerOnly",
     "SignInStoreOwnerOnlyDirectoryAccessList",
     "SignInStoreOwnerOnlyDirectoryMode",
@@ -11338,6 +11343,54 @@ class SignInOutcome(WireModel, frozen=True, extra="forbid"):
     expected: Annotated[
         Expected | None, Field(description="What the person believed they were signing in to. Absent when they named nothing.")
     ] = None
+
+
+class SignInStoreNamesDocument(WireModel, frozen=True, extra="forbid"):
+    """
+    The store's name in the state home.
+    """
+
+    value: Annotated[str, Field(description="The name: lowercase letters and hyphens, then `.json`.")]
+    docs: str
+
+
+class SignInStoreNamesLock(WireModel, frozen=True, extra="forbid"):
+    """
+    The lock's name in the state home.
+    """
+
+    value: Annotated[str, Field(description="The name: lowercase letters and hyphens, then `.lock`.")]
+    docs: str
+
+
+class SignInStoreNamesWindowsLockOffsetHigh(WireModel, frozen=True, extra="forbid"):
+    """
+    The high 32 bits of the offset of the first byte a Windows writer locks (LockFileEx's OffsetHigh).
+    """
+
+    value: int
+    docs: str
+
+
+class SignInStoreNamesWindowsLockLength(WireModel, frozen=True, extra="forbid"):
+    """
+    How many bytes a Windows writer locks, from that offset.
+    """
+
+    value: int
+    docs: str
+
+
+class SignInStoreNames(WireModel, frozen=True, extra="forbid"):
+    """
+    sign-in-store/names.json: the names of the store's files in the state home, and where on its lock a Windows writer locks.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    document: SignInStoreNamesDocument
+    lock: SignInStoreNamesLock
+    windows_lock_offset_high: Annotated[SignInStoreNamesWindowsLockOffsetHigh, Field(alias="windowsLockOffsetHigh")]
+    windows_lock_length: Annotated[SignInStoreNamesWindowsLockLength, Field(alias="windowsLockLength")]
 
 
 class SignInStoreOwnerOnlyDirectoryMode(WireModel, frozen=True, extra="forbid"):

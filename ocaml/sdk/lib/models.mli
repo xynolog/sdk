@@ -520,6 +520,7 @@ val settings_theme_changed_event : [ `SettingsThemeChangedEvent ] descriptor
 val settings_unset_params : [ `SettingsUnsetParams ] descriptor
 val sign_in : [ `SignIn ] descriptor
 val sign_in_outcome : [ `SignInOutcome ] descriptor
+val sign_in_store_names : [ `SignInStoreNames ] descriptor
 val sign_in_store_owner_only : [ `SignInStoreOwnerOnly ] descriptor
 val signed_in : [ `SignedIn ] descriptor
 val smelt_rebuild_anchors_command : [ `SmeltRebuildAnchorsCommand ] descriptor

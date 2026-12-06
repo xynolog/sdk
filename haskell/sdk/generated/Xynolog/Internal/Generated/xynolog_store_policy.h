@@ -1,4 +1,4 @@
-/* Generated from definitions/schemas/sign_in_store/README.md and sign-in-store/owner-only.json; do not edit.
+/* Generated from sign-in-store/names.json and sign-in-store/owner-only.json; do not edit.
    Regenerate: make generate (codegen/lib/sign_in/sign_in.ml) */
 #define XYNOLOG_DIRECTORY_MODE 0700
 #define XYNOLOG_FILE_MODE 0600

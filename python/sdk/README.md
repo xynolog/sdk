@@ -1270,7 +1270,7 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [builder-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/annotations/builder-cases.json
 [id-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/annotations/id-cases.json
 [resource-text]: https://github.com/xynolog/protocol/blob/main/contract/W3C-SELECTORS.md#the-text-of-a-resource
-[sign-in-store]: https://github.com/xynolog/protocol/blob/main/specs/src/sign-in-store/README.md
+[sign-in-store]: https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md
 [stored-keys]: https://github.com/xynolog/protocol/blob/main/specs/src/session/stored.json
 [telemetry]: https://github.com/xynolog/protocol/blob/main/specs/src/sdk-telemetry/telemetry.json
 [bus-log]: https://github.com/xynolog/protocol/blob/main/contract/EVENT-BUS.md#wire-format-the-bus-log

@@ -137,7 +137,7 @@ import Testing
   #expect(try store.read()["future"] == .array([.null, .bool(true)]))
   for (path, mode) in [
     (root, 0o700), (root.appendingPathComponent("tokens.json"), 0o600),
-    (root.appendingPathComponent("tokens.lock"), 0o600),
+    (root.appendingPathComponent(signInLockName), 0o600),
   ] {
     let attributes = try FileManager.default.attributesOfItem(atPath: path.path)
     #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == mode)
@@ -210,7 +210,7 @@ import Testing
     let output = Pipe()
     process.executableURL = URL(fileURLWithPath: "/usr/bin/flock")
     process.arguments = [
-      "-x", root.appendingPathComponent("tokens.lock").path, "/bin/sh", "-c",
+      "-x", root.appendingPathComponent(signInLockName).path, "/bin/sh", "-c",
       "printf locked; read release",
     ]
     process.standardInput = input

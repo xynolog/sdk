@@ -17,9 +17,7 @@ which `protocol` here links to and dune vendors. Its executables hand every
 group that model (`Pinned.protocol`, `Protocol.of_model`). No group reads a
 file of Protocol's checkout: a file of `specs/src` is the printer's text of
 the model (`Protocol.text`, `Protocol.json`), and Protocol's check
-(`Spec.refusals`) refused the model before it was pinned. The one file of
-Protocol's a group reads is prose no model holds: the sign-in store's
-contract, `definitions/schemas/sign_in_store/README.md` (`Sign_in.Contract`).
+(`Spec.refusals`) refused the model before it was pinned.
 
 - `Decode`, `Schema` and `Openapi` (`xynolog-protocol.schema`): a refusal,
   which names a file and the JSON Pointer of the value refused, and a `$ref`
@@ -232,12 +230,14 @@ writes:
 - `sign-in`: the sign-in store's entry, from `sign-in-store/SignIn.json`, and
   how its directory and files are kept to their owner, from
   `sign-in-store/owner-only.json`, for the Go, Python, TypeScript, OCaml and
-  Haskell SDKs; TypeScript's and Haskell's with the names
-  `sign-in-store/README.md` gives the store's files, and Haskell's native
-  binding with the one byte of the lock file a Windows writer locks. `Sign_in.Flat` holds the entry to a flat schema (every property a
+  Haskell SDKs; and the names of the store's files and the byte of the lock
+  file a Windows writer locks, from `sign-in-store/names.json`, for each SDK
+  that writes the store (`Sign_in.Store_names`, TypeScript's and Haskell's
+  beside the entry). `Sign_in.Flat` holds the entry to a flat schema (every property a
   described string, some of them a date-time), `Sign_in.Owner_only` each
   mode to four octal digits and each access list to one place for the owner,
-  and `Sign_in.Contract` the README to one name for each.
+  and `Sign_in.Names` the Windows lock to the one byte every SDK's lock call
+  locks.
 - `media-types`: the types a knowledge base admits and what can be done with
   each, from `media-types/registry.json`, for the Go, Python, TypeScript and
   Haskell SDKs, Haskell's beside the Encoding Standard's labels. A row is a
@@ -518,8 +518,8 @@ builds the project, checks its formatting, runs its tests, and reads the
 pinned Protocol with `xynolog-codegen read`, in the toolchain's container.
 `protocol_reads_census.exe` refuses a source of the generator that names a
 reader of Protocol's files, and `protocol_free_census.exe` runs every group
-on a copy of the checkout without Protocol's, but for the sign-in store's
-contract, and holds each to the files it writes on the checkout.
+on a copy of the checkout without Protocol's, and holds each to the files
+it writes on the checkout.
 `coverage_census.exe` holds the coverage records to the pinned Protocol
 and to the checkout. `boundary_census.exe` holds the imports between
 generated and hand-written modules in TypeScript's core and Python's SDK to

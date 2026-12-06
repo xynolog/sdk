@@ -1,20 +1,14 @@
 (* protocol_free_census.exe ROOT: every group of every target writes the same
-   files on ROOT, the sdk's checkout, as on a checkout without Protocol's but
-   for the one file of it a group reads (Sign_in.Contract.file). A group that
-   reads Protocol's checkout but through the model refuses there, or writes
-   otherwise, by whatever name it reads. protocol_reads_census.exe names the
-   readers no source may call. *)
+   files on ROOT, the sdk's checkout, as on a checkout without Protocol's. A
+   group that reads Protocol's checkout but through the model refuses there,
+   or writes otherwise, by whatever name it reads.
+   protocol_reads_census.exe names the readers no source may call. *)
 
 open Xynolog_codegen
 
 let absolute path =
   if Filename.is_relative path then Filename.concat (Sys.getcwd ()) path
   else path
-
-let rec directory path =
-  if not (Sys.file_exists path) then (
-    directory (Filename.dirname path);
-    Sys.mkdir path 0o755)
 
 let rec remove path =
   match (Unix.lstat path).st_kind with
@@ -25,8 +19,7 @@ let rec remove path =
       Sys.rmdir path
   | _ -> Unix.unlink path
 
-(* A checkout of [root]'s entries but protocol/, each a link to [root]'s,
-   whose protocol/ holds only [Sign_in.Contract.file]. *)
+(* A checkout of [root]'s entries but protocol/, each a link to [root]'s. *)
 let without_protocol root =
   let bare = Filename.temp_dir "protocol-free" "" in
   Array.iter
@@ -34,9 +27,6 @@ let without_protocol root =
       if name <> "protocol" then
         Unix.symlink (Filename.concat root name) (Filename.concat bare name))
     (Sys.readdir root);
-  let readme = Filename.concat "protocol" Sign_in.Contract.file in
-  directory (Filename.dirname (Filename.concat bare readme));
-  Unix.symlink (Filename.concat root readme) (Filename.concat bare readme);
   bare
 
 (* The files [group] writes on [root], or why it wrote none. *)
@@ -88,9 +78,8 @@ let () =
   match breaks with
   | [] ->
       Printf.printf
-        "Each of %d groups writes the same files without Protocol's checkout \
-         but %s\n"
-        (List.length groups) Sign_in.Contract.file
+        "Each of %d groups writes the same files without Protocol's checkout\n"
+        (List.length groups)
   | breaks ->
       List.iter prerr_endline breaks;
       Printf.eprintf

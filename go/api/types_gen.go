@@ -15923,6 +15923,50 @@ type SignInOutcome struct {
 	Expected *Expected `json:"expected,omitempty"`
 }
 
+// SignInStoreNames sign-in-store/names.json: the names of the store's files
+// in the state home, and where on its lock a Windows writer locks.
+type SignInStoreNames struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Document The store's name in the state home.
+	Document SignInStoreNamesDocument `json:"document"`
+	// Lock The lock's name in the state home.
+	Lock SignInStoreNamesLock `json:"lock"`
+	// WindowsLockOffsetHigh The high 32 bits of the offset of the first byte a
+	// Windows writer locks (LockFileEx's OffsetHigh).
+	WindowsLockOffsetHigh SignInStoreNamesWindowsLockOffsetHigh `json:"windowsLockOffsetHigh"`
+	// WindowsLockLength How many bytes a Windows writer locks, from that offset.
+	WindowsLockLength SignInStoreNamesWindowsLockLength `json:"windowsLockLength"`
+}
+
+// SignInStoreNamesDocument The store's name in the state home.
+type SignInStoreNamesDocument struct {
+	// Value The name: lowercase letters and hyphens, then `.json`.
+	Value string `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesLock The lock's name in the state home.
+type SignInStoreNamesLock struct {
+	// Value The name: lowercase letters and hyphens, then `.lock`.
+	Value string `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesWindowsLockLength How many bytes a Windows writer locks,
+// from that offset.
+type SignInStoreNamesWindowsLockLength struct {
+	Value int    `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesWindowsLockOffsetHigh The high 32 bits of the offset of the
+// first byte a Windows writer locks (LockFileEx's OffsetHigh).
+type SignInStoreNamesWindowsLockOffsetHigh struct {
+	Value int    `json:"value"`
+	Docs  string `json:"docs"`
+}
+
 // SignInStoreOwnerOnly sign-in-store/owner-only.json: how a writer keeps a
 // directory and a file to its owner.
 type SignInStoreOwnerOnly struct {

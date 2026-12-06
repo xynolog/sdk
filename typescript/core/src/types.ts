@@ -5861,6 +5861,25 @@ export interface components {
       root?: string;
     };
     /**
+     * sign-in-store/names.json: the names of the store's files in the state
+     * home, and where on its lock a Windows writer locks.
+     */
+    SignInStoreNames: {
+      /** The rule the table states, in prose. */
+      $comment: string;
+      /** The store's name in the state home. */
+      document: SignInStoreNamesDocument;
+      /** The lock's name in the state home. */
+      lock: SignInStoreNamesLock;
+      /**
+       * The high 32 bits of the offset of the first byte a Windows writer locks
+       * (LockFileEx's OffsetHigh).
+       */
+      windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh;
+      /** How many bytes a Windows writer locks, from that offset. */
+      windowsLockLength: SignInStoreNamesWindowsLockLength;
+    };
+    /**
      * sign-in-store/owner-only.json: how a writer keeps a directory and a file
      * to its owner.
      */
@@ -11314,6 +11333,12 @@ export type SettingsThemeChangedEvent =
 export type SettingsUnsetParams = components['schemas']['SettingsUnsetParams'];
 
 /**
+ * sign-in-store/names.json: the names of the store's files in the state home,
+ * and where on its lock a Windows writer locks.
+ */
+export type SignInStoreNames = components['schemas']['SignInStoreNames'];
+
+/**
  * sign-in-store/owner-only.json: how a writer keeps a directory and a file to
  * its owner.
  */
@@ -16245,6 +16270,35 @@ export type SettingsPathParamsDocument =
   'browser' | 'worker' | 'issuer' | 'vectors';
 
 export type SettingsThemeChangedEventTheme = 'light' | 'dark' | 'system';
+
+/** The store's name in the state home. */
+export type SignInStoreNamesDocument = {
+  /** The name: lowercase letters and hyphens, then `.json`. */
+  value: string;
+  docs: string;
+};
+
+/** The lock's name in the state home. */
+export type SignInStoreNamesLock = {
+  /** The name: lowercase letters and hyphens, then `.lock`. */
+  value: string;
+  docs: string;
+};
+
+/**
+ * The high 32 bits of the offset of the first byte a Windows writer locks
+ * (LockFileEx's OffsetHigh).
+ */
+export type SignInStoreNamesWindowsLockOffsetHigh = {
+  value: number;
+  docs: string;
+};
+
+/** How many bytes a Windows writer locks, from that offset. */
+export type SignInStoreNamesWindowsLockLength = {
+  value: number;
+  docs: string;
+};
 
 /** A mode, on a system that has modes. */
 export type SignInStoreOwnerOnlyDirectoryMode = {

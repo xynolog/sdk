@@ -16,6 +16,8 @@ the coming release's, and gathers its changes as they land.
   `InvalidIdentifier` the value, the kind and the pattern it does not match,
   as the TypeScript and Python SDKs do, and `MultipleConsumers` that an event
   sequence has one listener.
+- `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
+  table, by the table's own schema, with a type for each of its entries.
 
 ### Changed
 
@@ -30,8 +32,9 @@ the coming release's, and gathers its changes as they land.
   `definitions/`, and the generator reads that model, not Protocol's files.
   The schema texts, the MCP tools' schemas and the carried tables are the
   JSON Protocol's printer writes: the same values, with each object's members
-  in the printer's order. Generated comments cite the sign-in store's
-  contract at `definitions/schemas/sign_in_store/README.md`. Nothing the SDK
+  in the printer's order. The names of the sign-in store's files and the
+  byte a Windows writer locks come from Protocol's `sign-in-store/names.json`
+  table, with its docs, and no longer from the store's README. Nothing the SDK
   does changes.
 
 ## 0.8.3

@@ -262,9 +262,9 @@ nativeLockCases root store credential time = do
             python
             [ "-u",
               root </> "haskell/sdk/test/store-lock-peer.py",
-              takeDirectory (Store.path store) </> "tokens.lock",
+              takeDirectory (Store.path store),
               root </> "protocol/specs/src/sign-in-store/owner-only.json",
-              root </> "protocol/definitions/schemas/sign_in_store/README.md"
+              root </> "protocol/specs/src/sign-in-store/names.json"
             ]
         )
           { std_in = CreatePipe,
