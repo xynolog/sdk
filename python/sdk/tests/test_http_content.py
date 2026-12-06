@@ -699,7 +699,7 @@ class Unreachable(httpx.AsyncBaseTransport):
         raise httpx.ConnectError("the gateway cannot be reached", request=request)
 
 
-def test_a_held_file_no_sending_reads_is_closed_as_its_upload_ends(tmp_path: Path, opened: Opened) -> None:
+def test_a_held_file_is_opened_before_each_sending_is_made_and_closed_as_its_upload_ends(tmp_path: Path, opened: Opened) -> None:
     held = tmp_path / "every-byte.png"
     held.write_bytes(EVERY_BYTE)
     unreachable = Unreachable()
@@ -717,8 +717,10 @@ def test_a_held_file_no_sending_reads_is_closed_as_its_upload_ends(tmp_path: Pat
     assert (unanswered.code, unanswered.status) == ("unavailable", None)
     # Each attempt to reach the gateway, a connection's own retries among them, failed before its body was read.
     assert unreachable.asked > 1
-    # It is opened once, as the upload begins, and closed once the upload is over, though no sending read it.
-    assert opened.asked == 1
+    # A request that got no answer is sent once more. Each of its two sendings opens it before its request is made, the first
+    # with the opening that measured it as the upload began, and every opening is closed once the upload is over, though
+    # no sending was read.
+    assert opened.asked == 2
     assert opened.all_closed()
 
 
@@ -879,8 +881,8 @@ def test_a_held_file_that_grew_after_a_sending_that_got_no_answer_fails_as_an_er
     progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
     assert progress == sending
     assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
-    # The first sending arrived whole; the second failed as it opened the file, gave none of it, and never arrived. None is made after it.
-    assert (grows.sendings, arrived) == (2, 1)
+    # The first sending arrived whole. The second failed as it opened the file, before its request was made: nothing more was sent.
+    assert (grows.sendings, arrived) == (1, 1)
     # The opening that measures it as the upload begins is the one its first sending reads; the second makes one of its own.
     assert len(opened.files) == 2
     assert opened.all_closed()

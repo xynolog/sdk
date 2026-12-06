@@ -33,10 +33,10 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the retry budget of each job type (JOBS.md \194\167 The \
-        record): the `maxRetries` the dispatcher writes into a new job's \
-        record, by its type. One row for each JobType. Whether a failed \
-        attempt is retried within the budget is jobs/retry-cases.json's.";
+       "The retry budget of each job type (JOBS.md \194\167 The record): the \
+        `maxRetries` the dispatcher writes into a new job's record, by its \
+        type. One row for each JobType. Whether a failed attempt is retried \
+        within the budget is jobs/retry-cases.json's.";
      budgets =
        [
          ({ job_type = (Mark : job_type); max_retries = 1 } : budgets_item);

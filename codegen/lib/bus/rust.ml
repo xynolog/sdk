@@ -125,7 +125,7 @@ let carried (c : Reg.channels_item) =
             Some (R.p "NONE") ) )
   | Stored_event { enriched; _ } ->
       let name =
-        Registry.stored_event_component ~enriched:(enriched = Some true)
+        Registry.stored_event_component ~enriched:(Option.is_some enriched)
       in
       (component name, reference name)
   | Void _ | Empty _ ->

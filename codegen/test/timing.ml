@@ -16,57 +16,42 @@ let python_wrapped =
    stream closed peer peer an timer peer reply gateway an gateway closed the \
    wait request emit emit emit an emit reply the closed."
 
-let entry ?(docs = "Docs.") ?record ?member name value =
-  let stated key =
-    Option.fold ~none:"" ~some:(fun place ->
-        Printf.sprintf {|,%s:%s|} (Text.quoted key) (Text.quoted place))
-  in
-  Printf.sprintf {|{"name":%s,"value":%s,"docs":%s%s%s}|} (Text.quoted name)
-    value (Text.quoted docs) (stated "record" record) (stated "member" member)
+module T = Tables.Client_timing
 
-let budget attempts initial max =
-  Printf.sprintf {|{"attempts":%d,"initialDelayMs":%d,"maxDelayMs":%d}|}
-    attempts initial max
+let entry ?(docs = "Docs.") ?record ?member name value : T.timing_item =
+  { name; value; record; member; docs }
+
+let budget attempts initial_delay_ms max_delay_ms : T.item_value =
+  Object { attempts; initial_delay_ms; max_delay_ms }
 
 let entries =
   [
-    entry ~docs:go_wrapped ~record:"transport" "lingerMs" "1000";
-    entry ~docs:"Emitted." ~record:"transport" "emitRetry" (budget 4 1000 4000);
+    entry ~docs:go_wrapped ~record:T.Transport "lingerMs" (T.Integer 1000);
+    entry ~docs:"Emitted." ~record:T.Transport "emitRetry" (budget 4 1000 4000);
     entry ~docs:python_wrapped "refreshRetry" (budget 4 500 4000);
-    entry ~docs:"Counted, */ even." "seenEventIdsCount" "512";
-    entry ~docs:"Silent." ~record:"client" "jobSilenceMs" "10000";
-    entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs" "150";
+    entry ~docs:"Counted, */ even." "seenEventIdsCount" (T.Integer 512);
+    entry ~docs:"Silent." ~record:T.Client "jobSilenceMs" (T.Integer 10000);
+    entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs"
+      (T.Integer 150);
   ]
 
 (* A table states a wait a worker's claims keep, which Table.derive holds it
    to, so each table here ends with one. *)
 let claim_wait =
   entry ~docs:"Claimed." ~member:"ClaimOptions.jobClaimTimeoutMs"
-    "jobClaimTimeoutMs" "10000"
+    "jobClaimTimeoutMs" (T.Integer 10000)
 
-let table entries =
-  Printf.sprintf {|{"$comment":"c","timing":[%s]}|}
-    (String.concat "," (entries @ [ claim_wait ]))
+let table entries : T.t = { comment = "c"; timing = entries @ [ claim_wait ] }
 
-let decode text =
-  Decode.run ~file (Yojson.Safe.from_string text) Tables.Client_timing.decode
-
-let model text =
-  match decode text with
-  | Ok (t, _) -> t
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-
-let derive text = Timing.Table.derive (model text)
-
-let derived text =
-  match derive text with
+let derived t =
+  match Timing.Table.derive t with
   | Ok t -> t
   | Error errors ->
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
 
-let refuses text expected () =
-  match derive text with
+let refuses t expected () =
+  match Timing.Table.derive t with
   | Ok _ ->
       Alcotest.failf "expected the refusals\n  %s\nand none came"
         (String.concat "\n  " expected)
@@ -137,17 +122,20 @@ let rules =
               waits ));
     case "a table of no wait a worker's claims keep is refused"
       (refuses
-         {|{"$comment":"c","timing":[{"name":"lingerMs","value":1,"docs":"d"}]}|}
+         {
+           comment = "c";
+           timing = [ entry ~docs:"d" "lingerMs" (T.Integer 1) ];
+         }
          [ "/timing: states no wait a worker's claims keep" ]);
     case "a name of no kind is refused"
       (refuses
          (table
             [
-              entry "linger" "1";
-              entry "LingerMs" "1";
-              entry "linger_Ms" "1";
-              entry "Ms" "1";
-              entry "lingers" "1";
+              entry "linger" (T.Integer 1);
+              entry "LingerMs" (T.Integer 1);
+              entry "linger_Ms" (T.Integer 1);
+              entry "Ms" (T.Integer 1);
+              entry "lingers" (T.Integer 1);
             ])
          (List.map
             (fun (i, name) ->
@@ -165,11 +153,16 @@ let rules =
             ]));
     case "a name stated twice is refused"
       (refuses
-         (table [ entry "lingerMs" "1"; entry "lingerMs" "2" ])
+         (table
+            [ entry "lingerMs" (T.Integer 1); entry "lingerMs" (T.Integer 2) ])
          [ "/timing/1/name: is lingerMs, which /timing/0 states already" ]);
     case "a duration not above zero is refused"
       (refuses
-         (table [ entry "lingerMs" "0"; entry "emitTimeoutMs" "-5" ])
+         (table
+            [
+              entry "lingerMs" (T.Integer 0);
+              entry "emitTimeoutMs" (T.Integer (-5));
+            ])
          [
            "/timing/0/value: is 0: a duration is a whole number of \
             milliseconds above zero";
@@ -185,7 +178,7 @@ let rules =
          ]);
     case "a count not above zero is refused"
       (refuses
-         (table [ entry "seenEventIdsCount" "0" ])
+         (table [ entry "seenEventIdsCount" (T.Integer 0) ])
          [ "/timing/0/value: is 0: a count is a whole number above zero" ]);
     case "a count that is a budget is refused"
       (refuses
@@ -195,7 +188,7 @@ let rules =
          ]);
     case "a budget that is a number is refused"
       (refuses
-         (table [ entry "emitRetry" "4" ])
+         (table [ entry "emitRetry" (T.Integer 4) ])
          [
            "/timing/0/value: is 4: a budget is attempts, initialDelayMs and \
             maxDelayMs";

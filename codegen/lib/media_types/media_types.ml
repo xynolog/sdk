@@ -702,7 +702,7 @@ let rust (t : T.t) =
                 ]);
         }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let registry =
     Result.bind (admitted spec) (derive spec.tables.media_types_registry)
   in

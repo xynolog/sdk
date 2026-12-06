@@ -295,7 +295,7 @@ let ocaml (t : T.t) =
        (fun (v : T.variables_item) -> O.let_ (snake v.name) (O.string v.name))
        t.variables)
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let t = spec.tables.service_environment_variables in
   match
     List.find_opt

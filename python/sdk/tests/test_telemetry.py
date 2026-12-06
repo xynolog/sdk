@@ -294,6 +294,14 @@ def test_a_carried_trace_is_read_and_written_as_w3c_whichever_propagator_is_inst
     assert continued == TraceCarrier(traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-01")
 
 
+def test_the_trace_code_runs_in_with_no_state_is_written_with_none(exported: tuple[InMemorySpanExporter, InMemoryMetricReader]) -> None:
+    """A trace with no state leaves it unsaid, so it is written with none, never a null one (TraceCarrier.json)."""
+    with trace.get_tracer("test").start_as_current_span("work"):
+        running_in = telemetry.active()
+    assert running_in is not None
+    assert running_in.model_dump(mode="json", exclude_unset=True) == {"traceparent": running_in.traceparent}
+
+
 async def emitted_in_a_span() -> str | None:
     """The traceparent an emit made inside a span carries to the gateway."""
     async with (
@@ -404,6 +412,9 @@ def in_its_arrivals_trace(frame: Frame, exporter: InMemorySpanExporter) -> None:
     assert frame.trace == TraceCarrier(
         traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-{arrival.context.trace_flags:02x}"
     )
+    # A trace with no state leaves it unsaid, so it is written with none, never a null one (TraceCarrier.json).
+    assert frame.trace is not None
+    assert frame.trace.model_dump(mode="json", exclude_unset=True) == {"traceparent": frame.trace.traceparent}
 
 
 def test_a_frame_of_no_trace_whose_arrival_is_recorded_is_delivered_in_the_trace_its_arrival_of_no_parent_began(

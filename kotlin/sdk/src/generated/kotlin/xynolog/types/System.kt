@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** What a state home differs by (sign-in-store/README.md): macOS, Windows, and every other system. */
+/** What a state home differs by (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every other system. */
 @Serializable
 public enum class System(
     /** The value as the wire spells it. */

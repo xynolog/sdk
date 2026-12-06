@@ -3,114 +3,81 @@
    group writes. *)
 
 open Xynolog_codegen
+module R = Tables.Bus_registry
 
-let docs = `Assoc [ ("lead", `List []); ("trailing", `String "") ]
-let prose = `List [ `String "Words." ]
+let docs : R.docs = { lead = []; trailing = "" }
+let prose : R.event_name_item list = [ String "Words." ]
 
-let channel name members : Yojson.Safe.t =
-  `Assoc
-    ((("channel", `String name) :: members)
-    @ [ ("docs", docs); ("schemaDocs", docs) ])
-
-let carrying name schema =
-  channel name
-    [
-      ("shape", `String "schema");
-      ("schema", `String schema);
-      ("validate", `String schema);
-    ]
-
-let strings list = `List (List.map (fun s -> `String s) list)
+let carrying channel schema : R.channels_item =
+  Schema { channel; schema; validate = Some schema; docs; schema_docs = docs }
 
 (* One operation, one event, one in-process channel: a registry every rule
-   holds. *)
-let base : Yojson.Safe.t =
-  `Assoc
-    [
-      ("$comment", `String "c");
-      ( "channelOrder",
-        `Assoc
+   holds, its operation asking with [request]. *)
+let registry ~request : R.t =
+  {
+    comment = "c";
+    channel_order =
+      {
+        event_map =
           [
-            ( "eventMap",
-              strings
-                [
-                  "demo:limits-requested";
-                  "demo:limits-result";
-                  "demo:limits-failed";
-                  "demo:happened";
-                  "demo:internal";
-                ] );
-            ("schemas", `List []);
-          ] );
-      ( "channels",
-        `List
-          [
-            carrying "demo:limits-requested" "DemoRequest";
-            carrying "demo:limits-result" "DemoResult";
-            carrying "demo:limits-failed" "CommandError";
-            carrying "demo:happened" "DemoEvent";
-            carrying "demo:internal" "DemoInternal";
-          ] );
-      ( "operations",
-        `List
-          [
-            `Assoc
-              [
-                ("request", `String "demo:limits-requested");
-                ("result", `String "demo:limits-result");
-                ("failure", `String "demo:limits-failed");
-                ("answeredBy", `String "archivist");
-                ("docs", docs);
-              ];
-          ] );
-      ( "docs",
-        `Assoc
-          [
-            ("eventName", prose);
-            ("enrichedEvents", prose);
-            ("channelSchemas", prose);
-            ("emittableChannel", prose);
-          ] );
-      ( "inProcess",
-        `Assoc [ ("doc", prose); ("channels", strings [ "demo:internal" ]) ] );
-      ( "kind",
-        `Assoc
-          [
-            ("doc", prose);
-            ("command", `List []);
-            ("event", strings [ "demo:happened" ]);
-          ] );
-      ( "audience",
-        `Assoc
-          [
-            ("doc", prose);
-            ("everyone", strings [ "demo:happened" ]);
-            ("scoped", `List []);
-            ("declared", `List []);
-          ] );
-      ( "effect",
-        `Assoc
-          [
-            ("doc", prose);
-            ("writes", strings [ "demo:limits-requested" ]);
-            ("reads", `List []);
-          ] );
-      ( "trace",
-        `Assoc
-          [
-            ("meaning", `String "Where a relayed frame carries its trace.");
-            ("field", `String "_carried");
-          ] );
-      ( "stamps",
-        `Assoc
-          [
-            ("meaning", `String "The members of a payload the gateway writes.");
-            ("emitter", `String "_userId");
-            ("roles", `String "_roles");
-          ] );
-    ]
+            request;
+            "demo:limits-result";
+            "demo:limits-failed";
+            "demo:happened";
+            "demo:internal";
+          ];
+        schemas = [];
+      };
+    channels =
+      [
+        carrying request "DemoRequest";
+        carrying "demo:limits-result" "DemoResult";
+        carrying "demo:limits-failed" "CommandError";
+        carrying "demo:happened" "DemoEvent";
+        carrying "demo:internal" "DemoInternal";
+      ];
+    operations =
+      [
+        {
+          request;
+          result = "demo:limits-result";
+          failure = "demo:limits-failed";
+          answered_by = Archivist;
+          docs;
+        };
+      ];
+    docs =
+      {
+        event_name = prose;
+        enriched_events = prose;
+        channel_schemas = prose;
+        emittable_channel = prose;
+      };
+    in_process = { doc = prose; channels = [ "demo:internal" ] };
+    kind = { doc = prose; command = []; event = [ "demo:happened" ] };
+    audience =
+      {
+        doc = prose;
+        everyone = [ "demo:happened" ];
+        scoped = [];
+        declared = [];
+      };
+    effect_ = { doc = prose; writes = [ request ]; reads = [] };
+    trace =
+      {
+        meaning = "Where a relayed frame carries its trace.";
+        field = "_carried";
+      };
+    stamps =
+      {
+        meaning = "The members of a payload the gateway writes.";
+        emitter = "_userId";
+        roles = "_roles";
+      };
+  }
 
-let object_schema = {|{"type":"object"}|}
+let base = registry ~request:"demo:limits-requested"
+let object_schema = Author.schema ~type_:[ Object ] ()
 
 let base_schemas =
   [
@@ -122,85 +89,63 @@ let base_schemas =
     ("DemoExtra", object_schema);
   ]
 
-(* [json] with the value at [path] replaced, or added as an object's last
-   member. *)
-let rec set path value (json : Yojson.Safe.t) : Yojson.Safe.t =
-  match (path, json) with
-  | [], _ -> value
-  | [ key ], `Assoc members when not (List.mem_assoc key members) ->
-      `Assoc (members @ [ (key, value) ])
-  | key :: rest, `Assoc members ->
-      `Assoc
-        (List.map
-           (fun (k, v) -> if k = key then (k, set rest value v) else (k, v))
-           members)
-  | index :: rest, `List items ->
-      `List
-        (List.mapi
-           (fun i v -> if string_of_int i = index then set rest value v else v)
-           items)
-  | _ -> invalid_arg ("no place " ^ String.concat "/" path)
+(* A registry with one of its parts changed. *)
+let channels f (r : R.t) = { r with channels = f r.channels }
+let operations f (r : R.t) = { r with operations = f r.operations }
 
-let rec get path (json : Yojson.Safe.t) =
-  match (path, json) with
-  | [], _ -> json
-  | key :: rest, `Assoc members -> get rest (List.assoc key members)
-  | _ -> invalid_arg ("no place " ^ String.concat "/" path)
+let event_map f (r : R.t) =
+  {
+    r with
+    channel_order =
+      { r.channel_order with event_map = f r.channel_order.event_map };
+  }
 
-let append path item json =
-  match get path json with
-  | `List items -> set path (`List (items @ [ item ])) json
-  | _ -> invalid_arg ("not an array: " ^ String.concat "/" path)
+let in_process f (r : R.t) =
+  {
+    r with
+    in_process = { r.in_process with channels = f r.in_process.channels };
+  }
 
-let renamed ~from ~into json =
-  Yojson.Safe.from_string
-    (Text.replace_all ~sub:from ~by:into (Yojson.Safe.to_string json))
+(* [items] with the one at [index] changed. *)
+let nth index f items =
+  List.mapi (fun i item -> if i = index then f item else item) items
 
-let schema_of text =
-  match
-    Decode.run ~file:"schema.json" (Yojson.Safe.from_string text) Schema.decode
-  with
-  | Ok (schema, _) -> schema
-  | Error error -> failwith (Decode.error_to_string error)
+let derived ?(schemas = base_schemas) registry =
+  let component name =
+    Option.map (Fixture.written "schema.json") (List.assoc_opt name schemas)
+  in
+  let ids =
+    Result.get_ok
+      (Decode.ids
+         (List.map
+            (fun (name, _) ->
+              ( Decode.base ^ name ^ ".json",
+                "components/schemas/" ^ name ^ ".json" ))
+            schemas))
+  in
+  match Bus.Registry.derive ~ids ~component ~user_field:"_userId" registry with
+  | Ok bus -> Ok bus
+  | Error errors -> Error (List.map Decode.error_to_string errors)
 
-let derived ?(schemas = base_schemas) json =
-  match Decode.run ~file:Bus.Registry.file json Tables.Bus_registry.decode with
-  | Error error -> Error [ Decode.error_to_string error ]
-  | Ok (registry, _) -> (
-      let component name = Option.map schema_of (List.assoc_opt name schemas) in
-      let ids =
-        Result.get_ok
-          (Decode.ids
-             (List.map
-                (fun (name, _) ->
-                  ( Decode.base ^ name ^ ".json",
-                    "components/schemas/" ^ name ^ ".json" ))
-                schemas))
-      in
-      match
-        Bus.Registry.derive ~ids ~component ~user_field:"_userId" registry
-      with
-      | Ok bus -> Ok bus
-      | Error errors -> Error (List.map Decode.error_to_string errors))
+let refusals ?schemas registry =
+  match derived ?schemas registry with Ok _ -> [] | Error errors -> errors
 
-let refusals ?schemas json =
-  match derived ?schemas json with Ok _ -> [] | Error errors -> errors
-
-let refuses ?schemas json expected () =
-  let found = refusals ?schemas json in
+let refuses ?schemas registry expected () =
+  let found = refusals ?schemas registry in
   if not (List.mem ("bus/registry.json: " ^ expected) found) then
     Alcotest.failf "expected the refusal\n  %s\nfound\n  %s" expected
       (String.concat "\n  " found)
 
-let accepts ?schemas json () =
-  Alcotest.(check (list string)) "refusals" [] (refusals ?schemas json)
+let accepts ?schemas registry () =
+  Alcotest.(check (list string)) "refusals" [] (refusals ?schemas registry)
 
-(* The base registry with one more channel, in-process and in the EventMap. *)
-let with_channel members =
+(* The base registry with one more channel, demo:extra, in-process and in the
+   EventMap. *)
+let with_channel channel =
   base
-  |> append [ "channels" ] (channel "demo:extra" members)
-  |> append [ "channelOrder"; "eventMap" ] (`String "demo:extra")
-  |> append [ "inProcess"; "channels" ] (`String "demo:extra")
+  |> channels (fun cs -> cs @ [ channel ])
+  |> event_map (fun names -> names @ [ "demo:extra" ])
+  |> in_process (fun names -> names @ [ "demo:extra" ])
 
 let case name test = Alcotest.test_case name `Quick test
 
@@ -209,56 +154,69 @@ let axes =
     case "the base registry holds every rule" (accepts base);
     case "prose of paragraphs and items, and a lead of every block"
       (accepts
-         (base
-         |> set [ "kind"; "doc" ]
-              (`List
-                 [
-                   `String "Words."; `Assoc [ ("items", strings [ "a"; "b" ]) ];
-                 ])
-         |> set
-              [ "operations"; "0"; "docs"; "lead" ]
-              (`List
-                 [
-                   `Assoc [ ("section", `String "Part") ];
-                   `String "";
-                   `Assoc [ ("comment", prose) ];
-                   `Assoc [ ("doc", prose) ];
-                 ])));
-    case "a lead line as one language writes it"
-      (refuses
-         (set
-            [ "operations"; "0"; "docs"; "lead" ]
-            (strings [ "  // a comment" ])
-            base)
-         "/operations/0/docs/lead/0: expected \"\", found \"  // a comment\"");
+         {
+           (base
+           |> operations
+                (nth 0 (fun (o : R.operations_item) ->
+                     {
+                       o with
+                       docs =
+                         {
+                           o.docs with
+                           lead =
+                             [
+                               Section { section = "Part" };
+                               String;
+                               Comment { comment = prose };
+                               Doc { doc = prose };
+                             ];
+                         };
+                     })))
+           with
+           kind =
+             {
+               base.kind with
+               doc = [ String "Words."; Object { items = [ "a"; "b" ] } ];
+             };
+         });
   ]
 
 let payloads =
   [
     case "a channel of each shape" (fun () ->
+        let channel = "demo:extra" and schema_docs = docs in
         List.iter
-          (fun members -> accepts (with_channel members) ())
+          (fun extra -> accepts (with_channel extra) ())
           [
-            [
-              ("shape", `String "schema");
-              ("schema", `String "DemoExtra");
-              ("validate", `Null);
-            ];
-            [
-              ("shape", `String "envelope");
-              ("schema", `String "DemoExtra");
-              ("validate", `Null);
-            ];
-            [ ("shape", `String "void"); ("validate", `Null) ];
-            [ ("shape", `String "empty"); ("validate", `Null) ];
-            [
-              ("shape", `String "storedEvent");
-              ("event", `String "demo:extra");
-              ("payload", `String "DemoPayload");
-              ("validate", `Null);
-              ("system", `Bool true);
-              ("enriched", `Bool true);
-            ];
+            R.Schema
+              {
+                channel;
+                schema = "DemoExtra";
+                validate = None;
+                docs;
+                schema_docs;
+              };
+            Envelope
+              {
+                channel;
+                schema = "DemoExtra";
+                validate = None;
+                docs;
+                schema_docs;
+              };
+            Void { channel; validate = None; docs; schema_docs };
+            Empty { channel; validate = None; docs; schema_docs };
+            Stored_event
+              {
+                channel;
+                event = "demo:extra";
+                payload = "DemoPayload";
+                validate = None;
+                system = Some ();
+                enriched = Some ();
+                docs;
+                schema_docs;
+              };
           ]);
   ]
 
@@ -268,8 +226,8 @@ let with_schemas changes =
 
 (* The registry derives, and its one operation's result names nothing beside
    its response. *)
-let names_nothing ~schemas json =
-  match derived ~schemas json with
+let names_nothing ~schemas registry =
+  match derived ~schemas registry with
   | Ok bus ->
       Alcotest.(check (list (pair string (list string))))
         "reply names"
@@ -286,11 +244,18 @@ let derivations =
               (with_schemas
                  [
                    ( "DemoResult",
-                     {|{"type":"object","required":["response","demoId"],"properties":{"response":{},"demoId":{"type":"string"}}}|}
-                   );
+                     Author.schema ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ("response", Author.schema ());
+                           ("demoId", Author.schema ~type_:[ String ] ());
+                         ]
+                       ~required:[ "response"; "demoId" ] () );
                    ( "DemoRequest",
-                     {|{"type":"object","properties":{"demoId":{"type":"string"}}}|}
-                   );
+                     Author.schema ~type_:[ Object ]
+                       ~properties:
+                         [ ("demoId", Author.schema ~type_:[ String ] ()) ]
+                       () );
                  ])
             base
         with
@@ -308,8 +273,10 @@ let derivations =
               ~schemas:(with_schemas [ ("DemoResult", result) ])
               base)
           [
-            {|{"type":"object","required":["response"],"properties":{"response":{}}}|};
-            {|{"type":"object","properties":{}}|};
+            Author.schema ~type_:[ Object ]
+              ~properties:[ ("response", Author.schema ()) ]
+              ~required:[ "response" ] ();
+            Author.schema ~type_:[ Object ] ~properties:[] ();
           ]);
     case "a property a reply may state and does not require is no name"
       (fun () ->
@@ -318,8 +285,13 @@ let derivations =
             (with_schemas
                [
                  ( "DemoResult",
-                   {|{"type":"object","required":["response"],"properties":{"response":{},"demoId":{"type":"string"}}}|}
-                 );
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [
+                         ("response", Author.schema ());
+                         ("demoId", Author.schema ~type_:[ String ] ());
+                       ]
+                     ~required:[ "response" ] () );
                ])
           base);
     case "a reply of no schema names nothing, and no schema is read for it"
@@ -327,22 +299,33 @@ let derivations =
         let unread =
           List.filter (fun (name, _) -> name <> "DemoResult") base_schemas
         in
+        let channel = "demo:limits-result" and schema_docs = docs in
         List.iter
-          (fun members ->
+          (fun result ->
             names_nothing ~schemas:unread
-              (set [ "channels"; "1" ]
-                 (channel "demo:limits-result"
-                    (members @ [ ("validate", `Null) ]))
-                 base))
+              (channels (nth 1 (fun _ -> result)) base))
           [
-            [ ("shape", `String "envelope"); ("schema", `String "DemoResult") ];
-            [ ("shape", `String "empty") ];
-            [ ("shape", `String "void") ];
+            R.Envelope
+              {
+                channel;
+                schema = "DemoResult";
+                validate = None;
+                docs;
+                schema_docs;
+              };
+            Empty { channel; validate = None; docs; schema_docs };
+            Void { channel; validate = None; docs; schema_docs };
           ]);
     case "a reply whose schema is composed"
       (refuses
          ~schemas:
-           (with_schemas [ ("DemoResult", {|{"allOf":[{"type":"object"}]}|}) ])
+           (with_schemas
+              [
+                ( "DemoResult",
+                  Author.schema
+                    ~all_of:[ Author.schema ~type_:[ Object ] () ]
+                    () );
+              ])
          base
          "/operations/0: demo:limits-result carries DemoResult, which is \
           composed with allOf: what it requires is not read from its own \
@@ -353,22 +336,28 @@ let derivations =
            (with_schemas
               [
                 ( "DemoResult",
-                  {|{"type":"object","required":["demoId"],"properties":{"demoId":{}}}|}
-                );
+                  Author.schema ~type_:[ Object ]
+                    ~properties:[ ("demoId", Author.schema ()) ]
+                    ~required:[ "demoId" ] () );
               ])
          base
          "/operations/0: demo:limits-result names \"demoId\" beside its \
           response, which demo:limits-requested does not state");
     case "a reply that is a stored event"
       (refuses
-         (set [ "channels"; "1" ]
-            (channel "demo:limits-result"
-               [
-                 ("shape", `String "storedEvent");
-                 ("event", `String "demo:limits-result");
-                 ("payload", `String "DemoPayload");
-                 ("validate", `Null);
-               ])
+         (channels
+            (nth 1 (fun _ : R.channels_item ->
+                 Stored_event
+                   {
+                     channel = "demo:limits-result";
+                     event = "demo:limits-result";
+                     payload = "DemoPayload";
+                     enriched = None;
+                     system = None;
+                     validate = None;
+                     docs;
+                     schema_docs = docs;
+                   }))
             base)
          "/operations/0: demo:limits-result is the reply to \
           demo:limits-requested and is a stored event, which states no \
@@ -380,9 +369,29 @@ let derivations =
               (with_schemas
                  [
                    ( "DemoEvent",
-                     {|{"properties":{"_userId":{},"name":{}},"allOf":[{"$ref":"https://xynolog.org/protocol/Stamped.json"}]}|}
-                   );
-                   ("Stamped", {|{"properties":{"_roles":{},"_userId":{}}}|});
+                     Author.schema
+                       ~properties:
+                         [
+                           ("_userId", Author.schema ());
+                           ("name", Author.schema ());
+                         ]
+                       ~all_of:
+                         [
+                           Author.schema
+                             ~ref_:
+                               (Fixture.r
+                                  "https://xynolog.org/protocol/Stamped.json")
+                             ();
+                         ]
+                       () );
+                   ( "Stamped",
+                     Author.schema
+                       ~properties:
+                         [
+                           ("_roles", Author.schema ());
+                           ("_userId", Author.schema ());
+                         ]
+                       () );
                  ])
             base
         with
@@ -397,10 +406,29 @@ let derivations =
            (with_schemas
               [
                 ( "DemoEvent",
-                  {|{"oneOf":[{"$ref":"https://xynolog.org/protocol/Signed.json"},{"$ref":"https://xynolog.org/protocol/Plain.json"}]}|}
-                );
-                ("Signed", {|{"properties":{"_userId":{},"kind":{}}}|});
-                ("Plain", {|{"properties":{"kind":{}}}|});
+                  Author.schema
+                    ~one_of:
+                      [
+                        Author.schema
+                          ~ref_:
+                            (Fixture.r
+                               "https://xynolog.org/protocol/Signed.json")
+                          ();
+                        Author.schema
+                          ~ref_:
+                            (Fixture.r "https://xynolog.org/protocol/Plain.json")
+                          ();
+                      ]
+                    () );
+                ( "Signed",
+                  Author.schema
+                    ~properties:
+                      [
+                        ("_userId", Author.schema ()); ("kind", Author.schema ());
+                      ]
+                    () );
+                ( "Plain",
+                  Author.schema ~properties:[ ("kind", Author.schema ()) ] () );
               ])
          base
          "/channelOrder/eventMap/3: DemoEvent: its members do not declare the \
@@ -413,10 +441,33 @@ let derivations =
               (with_schemas
                  [
                    ( "DemoEvent",
-                     {|{"anyOf":[{"$ref":"https://xynolog.org/protocol/Signed.json"},{"$ref":"https://xynolog.org/protocol/Also.json"}]}|}
-                   );
-                   ("Signed", {|{"properties":{"_userId":{},"kind":{}}}|});
-                   ("Also", {|{"properties":{"_userId":{}}}|});
+                     Author.schema
+                       ~any_of:
+                         [
+                           Author.schema
+                             ~ref_:
+                               (Fixture.r
+                                  "https://xynolog.org/protocol/Signed.json")
+                             ();
+                           Author.schema
+                             ~ref_:
+                               (Fixture.r
+                                  "https://xynolog.org/protocol/Also.json")
+                             ();
+                         ]
+                       () );
+                   ( "Signed",
+                     Author.schema
+                       ~properties:
+                         [
+                           ("_userId", Author.schema ());
+                           ("kind", Author.schema ());
+                         ]
+                       () );
+                   ( "Also",
+                     Author.schema
+                       ~properties:[ ("_userId", Author.schema ()) ]
+                       () );
                  ])
             base
         with
@@ -429,7 +480,13 @@ let derivations =
       (refuses
          ~schemas:
            (with_schemas
-              [ ("DemoEvent", {|{"allOf":[{"$ref":"Stamped.json"}]}|}) ])
+              [
+                ( "DemoEvent",
+                  Author.schema
+                    ~all_of:
+                      [ Author.schema ~ref_:(Fixture.r "Stamped.json") () ]
+                    () );
+              ])
          base
          "/channelOrder/eventMap/3: a payload schema refers to \
           \"Stamped.json\", which names no component schema");
@@ -441,32 +498,46 @@ let derivations =
           does not have");
     case "no limits operation"
       (refuses
-         (renamed ~from:"demo:limits-requested" ~into:"demo:requested" base)
+         (registry ~request:"demo:requested")
          "/operations: no operation is named <flow>:limits-requested");
     case "limits operations that answer differently"
       (refuses
-         (base
-         |> append [ "channels" ]
-              (carrying "other:limits-requested" "OtherRequest")
-         |> append [ "channels" ]
-              (channel "other:limits-result"
-                 [
-                   ("shape", `String "envelope");
-                   ("schema", `String "OtherResult");
-                   ("validate", `Null);
-                 ])
-         |> append [ "channels" ]
-              (carrying "other:limits-failed" "CommandError")
-         |> append [ "operations" ]
-              (`Assoc
-                 [
-                   ("request", `String "other:limits-requested");
-                   ("result", `String "other:limits-result");
-                   ("failure", `String "other:limits-failed");
-                   ("answeredBy", `String "archivist");
-                   ("docs", docs);
-                 ])
-         |> append [ "effect"; "writes" ] (`String "other:limits-requested"))
+         (let r =
+            base
+            |> channels (fun cs ->
+                cs
+                @ [
+                    carrying "other:limits-requested" "OtherRequest";
+                    Envelope
+                      {
+                        channel = "other:limits-result";
+                        schema = "OtherResult";
+                        validate = None;
+                        docs;
+                        schema_docs = docs;
+                      };
+                    carrying "other:limits-failed" "CommandError";
+                  ])
+            |> operations (fun os ->
+                os
+                @ [
+                    {
+                      request = "other:limits-requested";
+                      result = "other:limits-result";
+                      failure = "other:limits-failed";
+                      answered_by = Archivist;
+                      docs;
+                    };
+                  ])
+          in
+          {
+            r with
+            effect_ =
+              {
+                r.effect_ with
+                writes = r.effect_.writes @ [ "other:limits-requested" ];
+              };
+          })
          "/operations: the limits operations do not all ask and answer the \
           same: demo:limits-requested, other:limits-requested");
   ]
@@ -474,12 +545,11 @@ let derivations =
 let names =
   let colliding =
     base
-    |> append [ "channels" ] (carrying "demo:x-y" "DemoExtra")
-    |> append [ "channels" ] (carrying "demo:x:y" "DemoExtra")
-    |> append [ "channelOrder"; "eventMap" ] (`String "demo:x-y")
-    |> append [ "channelOrder"; "eventMap" ] (`String "demo:x:y")
-    |> append [ "inProcess"; "channels" ] (`String "demo:x-y")
-    |> append [ "inProcess"; "channels" ] (`String "demo:x:y")
+    |> channels (fun cs ->
+        cs
+        @ [ carrying "demo:x-y" "DemoExtra"; carrying "demo:x:y" "DemoExtra" ])
+    |> event_map (fun names -> names @ [ "demo:x-y"; "demo:x:y" ])
+    |> in_process (fun names -> names @ [ "demo:x-y"; "demo:x:y" ])
   in
   let refusal files =
     match derived colliding with
@@ -576,33 +646,17 @@ let output =
 (* The stamp is the one "_" property of the UserId kind, or a refusal. *)
 let stamp =
   let read properties =
-    let kinds =
-      `Assoc
-        [
-          ("$comment", `String "The UserId kind alone.");
-          ( "kinds",
-            `List
-              [
-                `Assoc
-                  [
-                    ("schema", `String "UserId");
-                    ( "properties",
-                      `List (List.map (fun p -> `String p) properties) );
-                    ("accepts", `List []);
-                    ("refuses", `List []);
-                  ];
-              ] );
-          ("others", `List []);
-        ]
+    let kinds : Tables.Identifiers_kinds.t =
+      {
+        comment = "The UserId kind alone.";
+        kinds =
+          [ { schema = "UserId"; properties; accepts = []; refuses = [] } ];
+        others = [];
+      }
     in
-    match
-      Decode.run ~file:User_stamp.file kinds Tables.Identifiers_kinds.decode
-    with
-    | Error error -> Alcotest.fail (Decode.error_to_string error)
-    | Ok (kinds, _) -> (
-        match User_stamp.field kinds with
-        | Ok field -> Ok field
-        | Error errors -> Error (List.map Decode.error_to_string errors))
+    match User_stamp.field kinds with
+    | Ok field -> Ok field
+    | Error errors -> Error (List.map Decode.error_to_string errors)
   in
   let refused =
     "identifiers/kinds.json: /kinds/0/properties: names no stamp, or more than \

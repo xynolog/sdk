@@ -8,7 +8,7 @@ module Python = Python
 module Kotlin = Kotlin
 module Csharp = Csharp
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.bind (Required.derive spec) @@ fun derivation ->
   let records = Table.all spec in
   match

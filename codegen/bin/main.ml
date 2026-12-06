@@ -1,12 +1,12 @@
 open Xynolog_codegen
 
 let usage =
-  "usage: xynolog-codegen read ROOT\n\
+  "usage: xynolog-codegen read\n\
   \       xynolog-codegen generate TARGET ROOT [GROUP ...]\n\n\
-   ROOT is a checkout whose protocol/specs/src the model reads. read reads it \
-   and writes nothing; generate writes each of TARGET's groups' files under \
-   ROOT, every group of TARGET when none is named, and names each file it \
-   writes. The targets and their groups: "
+   The generator writes from the pinned Protocol's model, built into it. read \
+   reads the model as every group does and writes nothing; generate writes \
+   each of TARGET's groups' files under ROOT, every group of TARGET when none \
+   is named, and names each file it writes. The targets and their groups: "
   ^ String.concat "; "
       (List.map
          (fun (name, target) ->
@@ -26,10 +26,9 @@ let bad_usage () =
   prerr_endline usage;
   exit 2
 
-let load root =
-  let specs = Filename.concat root "protocol/specs/src" in
-  match Spec_shapes.load specs with
-  | Ok spec -> spec
+let protocol () =
+  match Pinned.protocol with
+  | Ok protocol -> protocol
   | Error errors -> refused errors
 
 let groups target names =
@@ -54,11 +53,11 @@ let groups target names =
 
 let files target root names =
   let groups = groups target names in
-  let spec = load root in
+  let protocol = protocol () in
   let collected =
     List.fold_right
       (fun (g : Groups.group) collected ->
-        match (g.files ~root spec, collected) with
+        match (g.files ~root protocol, collected) with
         | Ok files, Ok rest -> Ok (files @ rest)
         | Ok _, Error errors | Error errors, Ok _ -> Error errors
         | Error errors, Error rest -> Error (errors @ rest))
@@ -68,14 +67,14 @@ let files target root names =
 
 let () =
   match Array.to_list Sys.argv with
-  | [ _; "read"; root ] ->
-      let spec = load root in
+  | [ _; "read" ] ->
+      let { Protocol.spec; cases; _ } = protocol () in
       Printf.printf
         "Protocol read: 2 OpenAPI documents, %d path items, %d responses, %d \
-         JSON Schemas, and its tables\n"
+         JSON Schemas, its tables, and %d cases of its corpus\n"
         (List.length spec.path_items)
         (List.length spec.responses)
-        (List.length spec.schemas)
+        (List.length spec.schemas) (List.length cases)
   | _ :: "generate" :: target :: root :: names ->
       Output.write ~root (files target root names)
   | _ -> bad_usage ()

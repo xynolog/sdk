@@ -61,7 +61,7 @@ export type Table = {
 
 export const table: Table = {
   $comment:
-    "AUTHORITY for what a registry of knowledge bases keeps in a SessionStorage, and what the sessions it makes keep there: the key each thing is kept under, the shape of a knowledge base's stored session, the shape of a resource open in one, the shape of a sign-in by a page redirect that is under way, and what a client keeps of its queries and of its stream. A registry in any SDK finds what one in another wrote, over one storage, only if every SDK says these alike. READING IT. `keys` are the fixed keys, each named as specs/src/client/surface.json names its constant. A knowledge base's session is kept under `sessionKeyPrefix` followed by the knowledge base's id, and `storedSession` names the schema of what is kept there, as JSON (session/StoredSession.json): a flat object whose every member is text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of what a session keeps of its stream and its queries for one person, as each one's `docs` says, and each one's `example` is one key worked out from a knowledge base's id, a person's did and, for a query, its name. The queries a client keeps across a restart are those specs/src/client/refresh.json marks `persisted`, each kept as a `cacheDocument` under `cacheKeyPrefix`, its entries' values what the query's `value` there says its cache holds. An entry's key is a resource's id for a query `per` resource, an annotation's id for one `per` annotation, and `wholeKey` for one per nothing; a query per filters is not kept. A load keeps nothing of a document whose structure is not `cacheDocument`'s (not JSON, not an object, of another version, its `entries` not a list, or an entry not a key, a value and a stamp), and skips an entry whose key or value is not what its query keeps. A load of `lastEventIds` skips a pair that is not a resource's id and a PersistedEventId, and keeps none of a value that is no object. `pendingAuthorization` is what is kept under `pendingAuthorizationKey`, and `openResource` names the schema of each entry of a list kept under `openResourcesByKbKey` (session/OpenResource.json), as JSON; a member either does not require is not written when there is none.",
+    "What a registry of knowledge bases keeps in a SessionStorage, and what the sessions it makes keep there: the key each thing is kept under, the shape of a knowledge base's stored session, the shape of a resource open in one, the shape of a sign-in by a page redirect that is under way, and what a client keeps of its queries and of its stream. A registry in any SDK finds what one in another wrote, over one storage, only if every SDK says these alike. READING IT. `keys` are the fixed keys, each named as specs/src/client/surface.json names its constant. A knowledge base's session is kept under `sessionKeyPrefix` followed by the knowledge base's id, and `storedSession` names the schema of what is kept there, as JSON (session/StoredSession.json): a flat object whose every member is text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of what a session keeps of its stream and its queries for one person, as each one's `docs` says, and each one's `example` is one key worked out from a knowledge base's id, a person's did and, for a query, its name. The queries a client keeps across a restart are those specs/src/client/refresh.json marks `persisted`, each kept as a `cacheDocument` under `cacheKeyPrefix`, its entries' values what the query's `value` there says its cache holds. An entry's key is a resource's id for a query `per` resource, an annotation's id for one `per` annotation, and `wholeKey` for one per nothing; a query per filters is not kept. A load keeps nothing of a document whose structure is not `cacheDocument`'s (not JSON, not an object, of another version, its `entries` not a list, or an entry not a key, a value and a stamp), and skips an entry whose key or value is not what its query keeps. A load of `lastEventIds` skips a pair that is not a resource's id and a PersistedEventId, and keeps none of a value that is no object. `pendingAuthorization` is what is kept under `pendingAuthorizationKey`, and `openResource` names the schema of each entry of a list kept under `openResourcesByKbKey` (session/OpenResource.json), as JSON; a member either does not require is not written when there is none.",
   keys: [
     {
       member: 'knowledgeBasesKey',
@@ -121,75 +121,75 @@ export const table: Table = {
   },
   pendingAuthorization: {
     title: 'PendingAuthorization',
-    type: 'object',
     description:
       "What a sign-in by a page redirect remembers across the trip to the issuer and back: the verifier and the state the issuer's response must match, where the person was connecting, what they believed they were connecting to, and the issuer's endpoints, so its completion asks nothing twice.",
+    type: 'object',
     properties: {
       state: {
-        type: 'string',
         description:
           "What the issuer's response must carry back to belong to this sign-in: random, as base64url.",
+        type: 'string',
       },
       verifier: {
-        type: 'string',
         description:
           'The PKCE code verifier (RFC 7636) the authorization code is exchanged with: random, as base64url.',
+        type: 'string',
       },
       redirectUri: {
-        type: 'string',
         description:
           'Where the issuer sends the person back to, named again when the code is exchanged.',
+        type: 'string',
       },
       target: {
         $ref: 'https://xynolog.org/protocol/HttpEndpoint.json',
         description: 'Where the person was connecting.',
       },
       issuer: {
-        type: 'object',
         description:
           'The issuer the knowledge base trusts, and the endpoints of it a client uses.',
+        type: 'object',
         properties: {
           issuer: {
-            type: 'string',
             description: "The issuer's identifier.",
+            type: 'string',
           },
           authorization: {
-            type: 'string',
             description:
               "The issuer's authorization endpoint, where the person is sent.",
+            type: 'string',
           },
           token: {
-            type: 'string',
             description:
               "The issuer's token endpoint, where the code is exchanged.",
+            type: 'string',
           },
           device: {
-            type: 'string',
             description:
               "The issuer's device authorization endpoint (RFC 8628). Absent when the issuer has none.",
+            type: 'string',
           },
           revocation: {
-            type: 'string',
             description:
               "The issuer's revocation endpoint (RFC 7009). Absent when the issuer has none.",
+            type: 'string',
           },
         },
         required: ['issuer', 'authorization', 'token'],
       },
       kbId: {
-        type: 'string',
         description:
           'The registered knowledge base being signed in to again. Absent when it is none.',
+        type: 'string',
       },
       expectedDid: {
-        type: 'string',
         description:
           'The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.',
+        type: 'string',
       },
       expectedName: {
-        type: 'string',
         description:
           'The name of what the person believed they clicked. Absent when they named nothing.',
+        type: 'string',
       },
     },
     required: ['state', 'verifier', 'redirectUri', 'target', 'issuer'],
@@ -240,14 +240,14 @@ export const table: Table = {
   },
   lastEventIds: {
     title: 'LastEventIds',
-    type: 'object',
     description:
       "Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.",
-    propertyNames: {
-      $ref: 'https://xynolog.org/protocol/ResourceId.json',
-    },
+    type: 'object',
     additionalProperties: {
       $ref: 'https://xynolog.org/protocol/PersistedEventId.json',
+    },
+    propertyNames: {
+      $ref: 'https://xynolog.org/protocol/ResourceId.json',
     },
   },
 };

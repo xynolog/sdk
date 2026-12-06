@@ -66,7 +66,7 @@ generate:
 check-generated:
 	bash scripts/make-target.sh check-generated
 
-## test-codegen: The generator's own tests and checks: its model reads every file of the pinned Protocol, each case table is run by a named test of each SDK or absent for a reason, each surface item an SDK lacks is one Protocol has, every sdk path that Protocol names is here, every SDK declares every item of every contract Protocol states, Typing gives each schema a form and reads every keyword Protocol states, the OCaml SDK holds as raw JSON only what Typing gives no type, and the pinned opam overlay is what the pinned opam repositories derive
+## test-codegen: The generator's own tests and checks: it reads the pinned Protocol's model and none of its files, each case table is run by a named test of each SDK or absent for a reason, each surface item an SDK lacks is one Protocol has, every sdk path that Protocol names is here, every SDK declares every item of every contract Protocol states, Typing gives each schema a form and reads every keyword Protocol states, the OCaml SDK holds as raw JSON only what Typing gives no type, and the pinned opam overlay is what the pinned opam repositories derive
 test-codegen:
 	bash scripts/make-target.sh test-codegen
 

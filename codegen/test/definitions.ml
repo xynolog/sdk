@@ -4,28 +4,40 @@
 open Xynolog_codegen
 
 let case name test = Alcotest.test_case name `Quick test
-
-let schema file text =
-  match Decode.run ~file (Yojson.Safe.from_string text) Schema.decode with
-  | Ok (s, _) -> s
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-
 let request = "components/schemas/Request.json"
 
 let schemas =
   let t = Hashtbl.create 4 in
   Hashtbl.replace t request
-    (schema request
-       {|{"type":"object","properties":{
-           "limit":{"type":"integer","minimum":1},
-           "a/b":{"type":"boolean"},
-           "names":{"type":"array","items":{"type":"string"}},
-           "either":{"oneOf":[{"type":"string"},{"type":"number"}]}}}|});
+    (Fixture.written request
+       (Author.schema ~type_:[ Object ]
+          ~properties:
+            [
+              ("limit", Author.schema ~type_:[ Integer ] ~minimum:1. ());
+              ("a/b", Author.schema ~type_:[ Boolean ] ());
+              ( "names",
+                Author.schema ~type_:[ Array ]
+                  ~items:(Author.schema ~type_:[ String ] ())
+                  () );
+              ( "either",
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~type_:[ String ] ();
+                      Author.schema ~type_:[ Number ] ();
+                    ]
+                  () );
+            ]
+          ()));
   Hashtbl.replace t "components/schemas/Loop.json"
-    (schema "components/schemas/Loop.json"
-       {|{"type":"object","properties":{"self":{"$ref":"#/properties/self"}}}|});
+    (Fixture.written "components/schemas/Loop.json"
+       (Author.schema ~type_:[ Object ]
+          ~properties:
+            [ ("self", Author.schema ~ref_:(Fixture.r "#/properties/self") ()) ]
+          ()));
   Hashtbl.replace t "client/registry.json#/properties/types/0"
-    (schema "client/registry.json" {|{"title":"Entry","type":"object"}|});
+    (Fixture.written "client/registry.json"
+       (Author.schema ~title:"Entry" ~type_:[ Object ] ()));
   t
 
 let from_client target =
@@ -119,17 +131,21 @@ let did = "KbDid.json"
 let in_place_schemas =
   let t = Hashtbl.create 4 in
   Hashtbl.replace t did
-    (schema did
-       {|{"type":"string","pattern":"^did:web:\\S+$","description":"A DID."}|});
+    (Fixture.written did
+       (Author.schema ~description:"A DID." ~type_:[ String ]
+          ~pattern:"^did:web:\\S+$" ()));
   Hashtbl.replace t "Loop.json"
-    (schema "Loop.json" {|{"type":"array","items":{"$ref":"Loop.json"}}|});
+    (Fixture.written "Loop.json"
+       (Author.schema ~type_:[ Array ]
+          ~items:(Author.schema ~ref_:(Fixture.r "Loop.json") ())
+          ()));
   t
 
 let named key = if key = request then Some "Request" else None
 
-let written text =
+let written schema =
   Schema_names.files_in_place ~ids ~schemas:in_place_schemas ~named ~places:true
-    (schema "Health.json" text)
+    (Fixture.written "Health.json" schema)
 
 let property name = function
   | Ok (Schema.Schema { properties = Some properties; _ }) ->
@@ -148,7 +164,14 @@ let in_place_cases =
         let kb =
           property "kb"
             (written
-               {|{"type":"object","properties":{"kb":{"$ref":"KbDid.json","description":"Its DID."}}}|})
+               (Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "kb",
+                        Author.schema ~ref_:(Fixture.r "KbDid.json")
+                          ~description:"Its DID." () );
+                    ]
+                  ()))
         in
         Alcotest.(check (option type_name))
           "type" (Some Schema.String) (type_of (Some kb));
@@ -161,35 +184,55 @@ let in_place_cases =
           (description
              (property "kb"
                 (written
-                   {|{"type":"object","properties":{"kb":{"$ref":"KbDid.json"}}}|}))));
+                   (Author.schema ~type_:[ Object ]
+                      ~properties:
+                        [
+                          ("kb", Author.schema ~ref_:(Fixture.r "KbDid.json") ());
+                        ]
+                      ())))));
     case "a file a generation names stays a reference" (fun () ->
         match
           property "r"
             (written
-               {|{"type":"object","properties":{"r":{"$ref":"components/schemas/Request.json"}}}|})
+               (Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "r",
+                        Author.schema
+                          ~ref_:(Fixture.r "components/schemas/Request.json")
+                          () );
+                    ]
+                  ()))
         with
         | Schema.Schema { ref_ = Some _; _ } -> ()
         | _ -> Alcotest.fail "written in place");
     case "a constraint beside a reference is refused" (fun () ->
         match
           written
-            {|{"type":"object","properties":{"kb":{"$ref":"KbDid.json","minLength":1}}}|}
+            (Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "kb",
+                     Author.schema ~ref_:(Fixture.r "KbDid.json") ~min_length:1
+                       () );
+                 ]
+               ())
         with
         | Error _ -> ()
         | Ok _ -> Alcotest.fail "accepted");
     case "a file that reaches itself is refused" (fun () ->
-        match written {|{"$ref":"Loop.json"}|} with
+        match written (Author.schema ~ref_:(Fixture.r "Loop.json") ()) with
         | Error _ -> ()
         | Ok _ -> Alcotest.fail "accepted");
   ]
 
-(* A schema of the client's [properties], each [$ref] read from Options.json,
-   with each member of another schema written in its place, [recorded] naming
-   records a table states. *)
-let in_place ?(recorded = []) properties =
+(* A schema of the client's whose one member [m] is [member], each [$ref]
+   written in Options.json, with each member of another schema written in its
+   place, [recorded] naming records a table states. *)
+let in_place ?(recorded = []) member =
   let s =
-    schema "client/types/Options.json"
-      (Printf.sprintf {|{"type":"object","properties":{%s}}|} properties)
+    Fixture.written "client/types/Options.json"
+      (Author.schema ~type_:[ Object ] ~properties:[ ("m", member) ] ())
   in
   Definitions.members_in_place ~ids ~schemas ~recorded s
 
@@ -202,7 +245,9 @@ let still_a_reference = function
   | _ -> Alcotest.fail "the reference was written in its place"
 
 let limit =
-  {|"m":{"$ref":"../../components/schemas/Request.json#/properties/limit"}|}
+  Author.schema
+    ~ref_:(Fixture.r "../../components/schemas/Request.json#/properties/limit")
+    ()
 
 let whole =
   [
@@ -216,12 +261,19 @@ let whole =
     case "a whole file stays a reference" (fun () ->
         still_a_reference
           (member_of
-             (in_place {|"m":{"$ref":"../../components/schemas/Request.json"}|})));
+             (in_place
+                (Author.schema
+                   ~ref_:(Fixture.r "../../components/schemas/Request.json")
+                   ()))));
     case "a reference to what the file defines stays a reference" (fun () ->
         still_a_reference
           (member_of
              (in_place
-                {|"m":{"$ref":"../../components/schemas/Request.json#/$defs/Members"}|})));
+                (Author.schema
+                   ~ref_:
+                     (Fixture.r
+                        "../../components/schemas/Request.json#/$defs/Members")
+                   ()))));
     case "a record a table states stays a reference" (fun () ->
         still_a_reference
           (member_of
@@ -234,7 +286,11 @@ let whole =
         match
           member_of
             (in_place
-               {|"m":{"$ref":"../../components/schemas/Request.json#/properties/limit","description":"d"}|})
+               (Author.schema
+                  ~ref_:
+                    (Fixture.r
+                       "../../components/schemas/Request.json#/properties/limit")
+                  ~description:"d" ()))
         with
         | Some
             (Schema.Schema
@@ -244,7 +300,11 @@ let whole =
     case "a member that reaches itself in its place is refused" (fun () ->
         match
           in_place
-            {|"m":{"$ref":"../../components/schemas/Loop.json#/properties/self"}|}
+            (Author.schema
+               ~ref_:
+                 (Fixture.r
+                    "../../components/schemas/Loop.json#/properties/self")
+               ())
         with
         | exception Definitions.Refused _ -> ()
         | _ -> Alcotest.fail "the member was written in place without end");

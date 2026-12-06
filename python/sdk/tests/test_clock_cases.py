@@ -7,7 +7,7 @@ source can give. A `pass` stops the clock at each instant a timer falls due,
 in turn, and lets what falls due run there, so a wait ends at the instant it
 was set to end, or the case fails. What the table may say is held by its
 schema, `protocol/specs/src/client/ClientClockCases.json`, which
-Protocol's reader, `protocol/reader`, holds it to.
+Protocol's compiler, `protocol/compiler`, holds it to.
 """
 
 import asyncio

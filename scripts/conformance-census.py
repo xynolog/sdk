@@ -25,8 +25,7 @@ def main() -> int:
     sdks = list(json.loads(manifest.read_text())["sdks"])
     if sdks != languages:
         print(
-            f"{manifest.relative_to(ROOT)} names the SDKs {sdks}; "
-            f"the Makefile's LANGUAGES are {languages}",
+            f"{manifest.relative_to(ROOT)} names the SDKs {sdks}; the Makefile's LANGUAGES are {languages}",
             file=sys.stderr,
         )
         return 1

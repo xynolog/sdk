@@ -7,13 +7,9 @@ module G = Go_syntax
 
 let path = "go/servicetables/tables_gen.go"
 
-let text ~root (spec : Spec.t) ~table_model =
-  let tables = Roots.service_tables spec in
-  let json table =
-    Yojson.Safe.to_string
-      (Yojson.Safe.from_file
-         (Filename.concat root ("protocol/specs/src/" ^ table)))
-  in
+let text (protocol : Protocol.t) ~table_model =
+  let tables = Roots.service_tables protocol.spec in
+  let json table = Yojson.Safe.to_string (Protocol.json protocol table) in
   G.text
     {
       header =
@@ -67,5 +63,5 @@ let text ~root (spec : Spec.t) ~table_model =
         ];
     }
 
-let file ~root spec ~table_model =
-  { Output.path; text = text ~root spec ~table_model }
+let file protocol ~table_model =
+  { Output.path; text = text protocol ~table_model }

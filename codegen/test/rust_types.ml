@@ -16,9 +16,8 @@ let generated ?(identifiers = []) ?(accessors = []) ?(held = []) schemas root =
 let thing pattern =
   [
     ( "ThingId",
-      Printf.sprintf
-        {|{"type": "string", "description": "A thing's id.", "pattern": %S}|}
-        pattern );
+      Author.schema ~type_:[ String ] ~description:"A thing's id." ~pattern ()
+    );
   ]
 
 let identifier pattern =
@@ -29,14 +28,10 @@ let identifier pattern =
 let looped_file = "in-place/Loop.json"
 
 let looped_schema =
-  match
-    Decode.run ~file:looped_file
-      (Yojson.Safe.from_string
-         {|{"type": "object", "properties": {"next": {"$ref": "Loop.json"}}}|})
-      Schema.decode
-  with
-  | Ok (s, _) -> s
-  | Error e -> failwith (Decode.error_to_string e)
+  written looped_file
+    (Author.schema ~type_:[ Object ]
+       ~properties:[ ("next", Author.schema ~ref_:(Fixture.r "Loop.json") ()) ]
+       ())
 
 let looped =
   let schemas = Hashtbl.create 1 in
@@ -50,9 +45,15 @@ let cases =
           generated ~held:[ "Name" ]
             [
               ( "Holder",
-                {|{"type": "object", "properties": {"name": {"$ref": "Name.json"}, "inner": {"type": "object", "properties": {}}}}|}
-              );
-              ("Name", {|{"type": "string"}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("name", Author.schema ~ref_:(Fixture.r "Name.json") ());
+                      ( "inner",
+                        Author.schema ~type_:[ Object ] ~properties:[] () );
+                    ]
+                  () );
+              ("Name", Author.schema ~type_:[ String ] ());
             ]
             "Holder"
         in
@@ -66,22 +67,25 @@ let cases =
          "Token holds a value of another type, and the table holds no value to \
           it" (fun () ->
            generated
-             [ ("Token", {|{"type": "string", "minLength": 1}|}) ]
+             [ ("Token", Author.schema ~type_:[ String ] ~min_length:1 ()) ]
              "Token"));
     case "a schema that holds a value of another type and keys a map is refused"
       (refused "Key holds a value of another type, and keys a map" (fun () ->
            generated ~held:[ "Key"; "Where" ]
              [
-               ("Key", {|{"type": "string", "minLength": 1}|});
+               ("Key", Author.schema ~type_:[ String ] ~min_length:1 ());
                ( "Where",
-                 {|{"type": "object", "propertyNames": {"$ref": "Key.json"}, "additionalProperties": {"type": "integer"}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                   ~property_names:
+                     (Author.schema ~ref_:(Fixture.r "Key.json") ())
+                   () );
              ]
              "Where"));
     case "a type that holds text is ordered, so one can key a map" (fun () ->
         has
           (generated ~held:[ "Token" ]
-             [ ("Token", {|{"type": "string", "minLength": 1}|}) ]
+             [ ("Token", Author.schema ~type_:[ String ] ~min_length:1 ()) ]
              "Token")
           "PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize");
     case
@@ -91,9 +95,11 @@ let cases =
           generated ~held:[ "Holder" ]
             [
               ( "Holder",
-                {|{"type": "object", "properties": {"part": {"$ref": "Part.json"}}}|}
-              );
-              ("Part", {|{"type": "object", "properties": {}}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [ ("part", Author.schema ~ref_:(Fixture.r "Part.json") ()) ]
+                  () );
+              ("Part", Author.schema ~type_:[ Object ] ~properties:[] ());
             ]
             "Holder"
         in
@@ -154,19 +160,34 @@ let cases =
     case "a kind of id with no pattern is refused"
       (refused "ThingId: a kind of id states no pattern" (fun () ->
            generated ~identifiers:[ "ThingId" ]
-             [ ("ThingId", {|{"type": "string"}|}) ]
+             [ ("ThingId", Author.schema ~type_:[ String ] ()) ]
              "ThingId"));
     case "a property that refers to a kind of id is of its type" (fun () ->
         let code =
           generated ~identifiers:[ "ThingId" ]
             [
-              ("ThingId", {|{"type": "string", "pattern": "^[a-z]+$"}|});
+              ("ThingId", Author.schema ~type_:[ String ] ~pattern:"^[a-z]+$" ());
               ( "Holder",
-                {|{"type": "object", "required": ["thing", "maybe"], "properties": {
-                    "thing": {"$ref": "ThingId.json"},
-                    "others": {"type": "array", "items": {"$ref": "ThingId.json"}},
-                    "maybe": {"anyOf": [{"$ref": "ThingId.json"}, {"type": "null"}]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "thing",
+                        Author.schema ~ref_:(Fixture.r "ThingId.json") () );
+                      ( "others",
+                        Author.schema ~type_:[ Array ]
+                          ~items:
+                            (Author.schema ~ref_:(Fixture.r "ThingId.json") ())
+                          () );
+                      ( "maybe",
+                        Author.schema
+                          ~any_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "ThingId.json") ();
+                              Author.schema ~type_:[ Null ] ();
+                            ]
+                          () );
+                    ]
+                  ~required:[ "thing"; "maybe" ] () );
             ]
             "Holder"
         in
@@ -177,10 +198,13 @@ let cases =
         let code =
           generated ~identifiers:[ "ThingId" ] ~held:[ "Where" ]
             [
-              ("ThingId", {|{"type": "string", "pattern": "^[a-z]+$"}|});
+              ("ThingId", Author.schema ~type_:[ String ] ~pattern:"^[a-z]+$" ());
               ( "Where",
-                {|{"type": "object", "propertyNames": {"$ref": "ThingId.json"}, "additionalProperties": {"type": "integer"}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                  ~property_names:
+                    (Author.schema ~ref_:(Fixture.r "ThingId.json") ())
+                  () );
             ]
             "Where"
         in
@@ -190,14 +214,28 @@ let cases =
         has
           (generated ~held:[ "Target" ]
              [
-               ("Target", {|{"type": "integer"}|});
+               ("Target", Author.schema ~type_:[ Integer ] ());
                ( "Holder",
-                 {|{"type": "object", "required": ["target"], "properties": {"target": {"oneOf": [
-                     {"type": "string"},
-                     {"$ref": "Target.json"},
-                     {"type": "array", "items": {"$ref": "Target.json"}},
-                     {"type": "object", "additionalProperties": true}]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "target",
+                         Author.schema
+                           ~one_of:
+                             [
+                               Author.schema ~type_:[ String ] ();
+                               Author.schema ~ref_:(Fixture.r "Target.json") ();
+                               Author.schema ~type_:[ Array ]
+                                 ~items:
+                                   (Author.schema
+                                      ~ref_:(Fixture.r "Target.json") ())
+                                 ();
+                               Author.schema ~type_:[ Object ]
+                                 ~additional_properties:(Boolean_schema true) ();
+                             ]
+                           () );
+                     ]
+                   ~required:[ "target" ] () );
              ]
              "Holder")
           "pub enum HolderTarget {\n\
@@ -211,10 +249,29 @@ let cases =
           (generated
              [
                ( "Focus",
-                 {|{"oneOf": [
-                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["annotation"]}}},
-                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["resource"]}}}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~type_:[ Object ]
+                         ~properties:
+                           [
+                             ( "kind",
+                               Author.schema ~type_:[ String ]
+                                 ~enum:[ String_literal "annotation" ]
+                                 () );
+                           ]
+                         ~required:[ "kind" ] ();
+                       Author.schema ~type_:[ Object ]
+                         ~properties:
+                           [
+                             ( "kind",
+                               Author.schema ~type_:[ String ]
+                                 ~enum:[ String_literal "resource" ]
+                                 () );
+                           ]
+                         ~required:[ "kind" ] ();
+                     ]
+                   () );
              ]
              "Focus")
           "pub enum Focus {\n\
@@ -227,10 +284,29 @@ let cases =
            generated
              [
                ( "Focus",
-                 {|{"oneOf": [
-                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["MEMBERS"]}}},
-                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["resource"]}}}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~type_:[ Object ]
+                         ~properties:
+                           [
+                             ( "kind",
+                               Author.schema ~type_:[ String ]
+                                 ~enum:[ String_literal "MEMBERS" ]
+                                 () );
+                           ]
+                         ~required:[ "kind" ] ();
+                       Author.schema ~type_:[ Object ]
+                         ~properties:
+                           [
+                             ( "kind",
+                               Author.schema ~type_:[ String ]
+                                 ~enum:[ String_literal "resource" ]
+                                 () );
+                           ]
+                         ~required:[ "kind" ] ();
+                     ]
+                   () );
              ]
              "Focus"));
     case
@@ -240,8 +316,14 @@ let cases =
           generated
             [
               ( "Media",
-                {|{"type": "string", "enum": ["text/x-c", "text/x-c++", "image/svg+xml"]}|}
-              );
+                Author.schema ~type_:[ String ]
+                  ~enum:
+                    [
+                      String_literal "text/x-c";
+                      String_literal "text/x-c++";
+                      String_literal "image/svg+xml";
+                    ]
+                  () );
             ]
             "Media"
         in
@@ -258,7 +340,12 @@ let cases =
            generated
              [
                ( "Media",
-                 {|{"type": "string", "enum": ["text/plain", "text-plain"]}|} );
+                 Author.schema ~type_:[ String ]
+                   ~enum:
+                     [
+                       String_literal "text/plain"; String_literal "text-plain";
+                     ]
+                   () );
              ]
              "Media"));
     case "two members nothing tells apart are refused"
@@ -266,8 +353,16 @@ let cases =
            generated
              [
                ( "Twice",
-                 {|{"oneOf": [{"type": "string"}, {"type": "string", "description": "another"}, {"type": "array", "items": {"type": "string"}}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~type_:[ String ] ();
+                       Author.schema ~description:"another" ~type_:[ String ] ();
+                       Author.schema ~type_:[ Array ]
+                         ~items:(Author.schema ~type_:[ String ] ())
+                         ();
+                     ]
+                   () );
              ]
              "Twice"));
     case "a named string is a newtype of a String, Held as its own schema"
@@ -276,8 +371,8 @@ let cases =
           (generated ~held:[ "MediaType" ]
              [
                ( "MediaType",
-                 {|{"type": "string", "description": "A MIME type.", "minLength": 1}|}
-               );
+                 Author.schema ~description:"A MIME type." ~type_:[ String ]
+                   ~min_length:1 () );
              ]
              "MediaType")
           "/// A MIME type.\n\
@@ -294,7 +389,8 @@ let cases =
           (generated ~held:[ "Status" ]
              [
                ( "Status",
-                 {|{"type": "integer", "minimum": 100, "maximum": 599}|} );
+                 Author.schema ~type_:[ Integer ] ~minimum:1e+02 ~maximum:599.
+                   () );
              ]
              "Status")
           "#[derive(\n\
@@ -308,9 +404,10 @@ let cases =
           (generated ~held:[ "Thing"; "Things" ]
              [
                ( "Things",
-                 {|{"type": "array", "description": "Some things.", "items": {"$ref": "Thing.json"}}|}
-               );
-               ("Thing", {|{"type": "string"}|});
+                 Author.schema ~description:"Some things." ~type_:[ Array ]
+                   ~items:(Author.schema ~ref_:(Fixture.r "Thing.json") ())
+                   () );
+               ("Thing", Author.schema ~type_:[ String ] ());
              ]
              "Things")
           "pub struct Things(pub Vec<Thing>);");
@@ -319,8 +416,13 @@ let cases =
           generated
             [
               ( "Upload",
-                {|{"type": "object", "required": ["file", "name"], "properties": {"file": {"type": "string", "format": "binary"}, "name": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~type_:[ String ] ~format:Binary ());
+                      ("name", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "file"; "name" ] () );
             ]
             "Upload"
         in
@@ -332,12 +434,23 @@ let cases =
           generated
             [
               ( "Resource",
-                {|{"type": "object", "properties": {"name": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("name", Author.schema ~type_:[ String ] ()) ]
+                  () );
               ( "Answer",
-                {|{"type": "object", "required": ["resource"], "properties": {"resource":
-                    {"anyOf": [{"$ref": "Resource.json"}, {"type": "null"}], "description": "The resource, if any."}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "resource",
+                        Author.schema ~description:"The resource, if any."
+                          ~any_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "Resource.json") ();
+                              Author.schema ~type_:[ Null ] ();
+                            ]
+                          () );
+                    ]
+                  ~required:[ "resource" ] () );
             ]
             "Answer"
         in
@@ -348,12 +461,28 @@ let cases =
           generated
             [
               ( "NoteBody",
-                {|{"type": "object", "properties": {"value": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("value", Author.schema ~type_:[ String ] ()) ]
+                  () );
               ( "Note",
-                {|{"type": "object", "properties": {"body": {"oneOf": [
-                    {"$ref": "NoteBody.json"}, {"type": "array", "items": {"$ref": "NoteBody.json"}}]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "body",
+                        Author.schema
+                          ~one_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "NoteBody.json") ();
+                              Author.schema ~type_:[ Array ]
+                                ~items:
+                                  (Author.schema
+                                     ~ref_:(Fixture.r "NoteBody.json")
+                                     ())
+                                ();
+                            ]
+                          () );
+                    ]
+                  () );
             ]
             "Note"
         in
@@ -370,10 +499,16 @@ let cases =
           (generated
              [
                ( "Ask",
-                 {|{"type": "object", "required": ["title", "cursor"], "additionalProperties": true, "properties": {
-                     "title": {"type": "string"}, "note": {"type": "string"},
-                     "cursor": {"type": ["string", "null"]}, "page": {"type": ["string", "null"]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ("title", Author.schema ~type_:[ String ] ());
+                       ("note", Author.schema ~type_:[ String ] ());
+                       ("cursor", Author.schema ~type_:[ String; Null ] ());
+                       ("page", Author.schema ~type_:[ String; Null ] ());
+                     ]
+                   ~required:[ "title"; "cursor" ]
+                   ~additional_properties:(Boolean_schema true) () );
              ]
              "Ask")
           "impl Ask {\n\
@@ -395,15 +530,17 @@ let cases =
           generated
             [
               ( "Whole",
-                {|{"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("title", Author.schema ~type_:[ String ] ()) ]
+                  ~required:[ "title" ] () );
             ]
             "Whole"
           ^ generated
               [
                 ( "Options",
-                  {|{"type": "object", "properties": {"note": {"type": "string"}}}|}
-                );
+                  Author.schema ~type_:[ Object ]
+                    ~properties:[ ("note", Author.schema ~type_:[ String ] ()) ]
+                    () );
               ]
               "Options"
         in
@@ -417,9 +554,18 @@ let cases =
           generated
             [
               ( "Tagging",
-                {|{"type": "object", "required": ["motivation", "schemaId"], "additionalProperties": false, "properties": {
-                    "motivation": {"type": "string", "enum": ["tagging"]}, "schemaId": {"type": "string"}, "language": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "motivation",
+                        Author.schema ~type_:[ String ]
+                          ~enum:[ String_literal "tagging" ]
+                          () );
+                      ("schemaId", Author.schema ~type_:[ String ] ());
+                      ("language", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "motivation"; "schemaId" ]
+                  ~additional_properties:(Boolean_schema false) () );
             ]
             "Tagging"
         in
@@ -439,8 +585,15 @@ let cases =
           (generated
              [
                ( "Yielding",
-                 {|{"type": "object", "required": ["jobType"], "additionalProperties": false, "properties": {"jobType": {"enum": ["yield"], "type": "string"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "jobType",
+                         Author.schema ~type_:[ String ]
+                           ~enum:[ String_literal "yield" ] () );
+                     ]
+                   ~required:[ "jobType" ]
+                   ~additional_properties:(Boolean_schema false) () );
              ]
              "Yielding")
           "impl Default for Yielding {\n\
@@ -462,8 +615,15 @@ let cases =
           (generated
              [
                ( "Yielding",
-                 {|{"type": "object", "required": ["jobType"], "additionalProperties": false, "properties": {"jobType": {"const": "yield", "type": "string"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "jobType",
+                         Author.schema ~type_:[ String ]
+                           ~const:(String_literal "yield") () );
+                     ]
+                   ~required:[ "jobType" ]
+                   ~additional_properties:(Boolean_schema false) () );
              ]
              "Yielding")
           {|"yield"|});
@@ -473,9 +633,19 @@ let cases =
           generated
             [
               ( "Entry",
-                {|{"type": "object", "required": ["v", "declined", "stamp"], "additionalProperties": false, "properties": {
-                    "v": {"type": "integer", "const": 3}, "declined": {"type": "boolean", "const": true}, "stamp": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "v",
+                        Author.schema ~type_:[ Integer ] ~const:(Int_literal 3)
+                          () );
+                      ( "declined",
+                        Author.schema ~type_:[ Boolean ]
+                          ~const:(Bool_literal true) () );
+                      ("stamp", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "v"; "declined"; "stamp" ]
+                  ~additional_properties:(Boolean_schema false) () );
             ]
             "Entry"
         in
@@ -502,8 +672,9 @@ let cases =
           generated
             [
               ( "Failure",
-                {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
-              );
+                Author.schema ~type_:[ String ]
+                  ~codes:[ "busRequest"; "transport" ]
+                  () );
             ]
             "Failure"
         in
@@ -529,8 +700,15 @@ let cases =
            generated
              [
                ( "Holder",
-                 {|{"type": "object", "properties": {"code": {"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "code",
+                         Author.schema ~type_:[ String ]
+                           ~codes:[ "busRequest"; "transport" ]
+                           () );
+                     ]
+                   () );
              ]
              "Holder"));
     case
@@ -540,14 +718,17 @@ let cases =
           generated
             [
               ( "Bytes",
-                {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~stream:() () );
               ( "Source",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~source:() () );
               ( "Holder",
-                {|{"type": "object", "required": ["file", "read"], "properties": {"file": {"$ref": "Source.json"}, "read": {"$ref": "Bytes.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~ref_:(Fixture.r "Source.json") ());
+                      ("read", Author.schema ~ref_:(Fixture.r "Bytes.json") ());
+                    ]
+                  ~required:[ "file"; "read" ] () );
             ]
             "Holder"
         in
@@ -569,14 +750,18 @@ let cases =
           generated
             [
               ( "Bytes",
-                {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~stream:() () );
               ( "Source",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~source:()
+                  ~held:() () );
               ( "Holder",
-                {|{"type": "object", "required": ["file", "read"], "properties": {"file": {"$ref": "Source.json"}, "read": {"$ref": "Bytes.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~ref_:(Fixture.r "Source.json") ());
+                      ("read", Author.schema ~ref_:(Fixture.r "Bytes.json") ());
+                    ]
+                  ~required:[ "file"; "read" ] () );
             ]
             "Holder"
         in
@@ -604,11 +789,14 @@ let cases =
            generated
              [
                ( "Source",
-                 {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
-               );
+                 Author.schema ~type_:[ String ] ~format:Binary ~source:() () );
                ( "Holder",
-                 {|{"type": "object", "required": ["file"], "properties": {"file": {"$ref": "Source.json"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ("file", Author.schema ~ref_:(Fixture.r "Source.json") ());
+                     ]
+                   ~required:[ "file" ] () );
              ]
              "Holder"));
     case "an enumeration of several integers is refused"
@@ -618,8 +806,15 @@ let cases =
            generated
              [
                ( "Entry",
-                 {|{"type": "object", "required": ["v"], "properties": {"v": {"type": "integer", "enum": [1, 2]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "v",
+                         Author.schema ~type_:[ Integer ]
+                           ~enum:[ Int_literal 1; Int_literal 2 ]
+                           () );
+                     ]
+                   ~required:[ "v" ] () );
              ]
              "Entry"));
     case
@@ -628,13 +823,23 @@ let cases =
         let code =
           generated ~held:[ "Named" ]
             [
-              ("Named", {|{"type": "string"}|});
+              ("Named", Author.schema ~type_:[ String ] ());
               ( "Target",
-                {|{"type": "object", "properties": {"source": {"type": "string"}}, "required": ["source"]}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("source", Author.schema ~type_:[ String ] ()) ]
+                  ~required:[ "source" ] () );
               ( "Holder",
-                {|{"oneOf": [{"$ref": "Target.json"}, {"$ref": "Named.json"}, {"type": "array", "items": {"$ref": "Target.json"}}]}|}
-              );
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "Target.json") ();
+                      Author.schema ~ref_:(Fixture.r "Named.json") ();
+                      Author.schema ~type_:[ Array ]
+                        ~items:
+                          (Author.schema ~ref_:(Fixture.r "Target.json") ())
+                        ();
+                    ]
+                  () );
             ]
             "Holder"
         in
@@ -647,16 +852,40 @@ let cases =
           generated ~accessors:[ "Mark" ]
             [
               ( "Motivation",
-                {|{"type": "string", "enum": ["highlighting", "tagging"]}|} );
+                Author.schema ~type_:[ String ]
+                  ~enum:
+                    [ String_literal "highlighting"; String_literal "tagging" ]
+                  () );
               ( "MarkHighlight",
-                {|{"type": "object", "required": ["motivation"], "properties": {"motivation": {"type": "string", "enum": ["highlighting"]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "motivation",
+                        Author.schema ~type_:[ String ]
+                          ~enum:[ String_literal "highlighting" ]
+                          () );
+                    ]
+                  ~required:[ "motivation" ] () );
               ( "MarkTag",
-                {|{"type": "object", "required": ["motivation"], "properties": {"motivation": {"type": "string", "enum": ["tagging"]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "motivation",
+                        Author.schema ~type_:[ String ]
+                          ~enum:[ String_literal "tagging" ]
+                          () );
+                    ]
+                  ~required:[ "motivation" ] () );
               ( "Mark",
-                {|{"oneOf": [{"$ref": "MarkHighlight.json"}, {"$ref": "MarkTag.json"}], "discriminator": {"propertyName": "motivation"}}|}
-              );
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "MarkHighlight.json") ();
+                      Author.schema ~ref_:(Fixture.r "MarkTag.json") ();
+                    ]
+                  ~discriminator:
+                    { Schema.property_name = "motivation"; mapping = None }
+                  () );
             ]
             "Mark"
         in
@@ -681,11 +910,17 @@ let cases =
           Rust SDK does not read" (fun () ->
            generated ~held:[ "A"; "B" ]
              [
-               ("A", {|{"type": "string", "pattern": "^a$"}|});
-               ("B", {|{"type": "string", "pattern": "^b$"}|});
+               ("A", Author.schema ~type_:[ String ] ~pattern:"^a$" ());
+               ("B", Author.schema ~type_:[ String ] ~pattern:"^b$" ());
                ( "U",
-                 {|{"oneOf": [{"$ref": "A.json"}, {"$ref": "B.json"}, {"type": "integer"}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~ref_:(Fixture.r "A.json") ();
+                       Author.schema ~ref_:(Fixture.r "B.json") ();
+                       Author.schema ~type_:[ Integer ] ();
+                     ]
+                   () );
              ]
              "U"));
     case
@@ -696,13 +931,27 @@ let cases =
          (fun () ->
            generated ~accessors:[ "Mark" ]
              [
-               ("Motivation", {|{"type": "string", "enum": ["highlighting"]}|});
+               ( "Motivation",
+                 Author.schema ~type_:[ String ]
+                   ~enum:[ String_literal "highlighting" ]
+                   () );
                ( "MarkLink",
-                 {|{"type": "object", "required": ["motivation"], "properties": {"motivation": {"type": "string", "enum": ["linking"]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "motivation",
+                         Author.schema ~type_:[ String ]
+                           ~enum:[ String_literal "linking" ]
+                           () );
+                     ]
+                   ~required:[ "motivation" ] () );
                ( "Mark",
-                 {|{"oneOf": [{"$ref": "MarkLink.json"}], "discriminator": {"propertyName": "motivation"}}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [ Author.schema ~ref_:(Fixture.r "MarkLink.json") () ]
+                   ~discriminator:
+                     { Schema.property_name = "motivation"; mapping = None }
+                   () );
              ]
              "Mark"));
     case "a property named by a keyword is a raw field" (fun () ->
@@ -710,8 +959,13 @@ let cases =
           generated
             [
               ( "Typed",
-                {|{"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "@id": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("type", Author.schema ~type_:[ String ] ());
+                      ("@id", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "type" ] () );
             ]
             "Typed"
         in
@@ -725,8 +979,21 @@ let cases =
           generated
             [
               ( "Measured",
-                {|{"type": "object", "required": ["mean", "words"], "properties": {"mean": {"type": "number"}, "words": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}, "lowScore": {"type": "number"}, "count": {"type": "integer"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("mean", Author.schema ~type_:[ Number ] ());
+                      ( "words",
+                        Author.schema ~type_:[ Array ]
+                          ~items:
+                            (Author.schema ~type_:[ Array ]
+                               ~items:(Author.schema ~type_:[ Number ] ())
+                               ())
+                          () );
+                      ("lowScore", Author.schema ~type_:[ Number ] ());
+                      ("count", Author.schema ~type_:[ Integer ] ());
+                    ]
+                  ~required:[ "mean"; "words" ] () );
             ]
             "Measured"
         in
@@ -748,24 +1015,31 @@ let cases =
            generated
              [
                ( "Scored",
-                 {|{"type": "object", "properties": {"scores": {"type": "object", "additionalProperties": {"type": "number"}}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "scores",
+                         Author.schema ~type_:[ Object ]
+                           ~additional_properties:
+                             (Author.schema ~type_:[ Number ] ())
+                           () );
+                     ]
+                   () );
              ]
              "Scored"));
     case "a constructor of more than seven says so to the linter" (fun () ->
         let properties =
-          String.concat ", "
-            (List.map
-               (fun p -> Printf.sprintf {|"%s": {"type": "string"}|} p)
-               [ "a"; "b"; "c"; "d"; "e"; "f"; "g"; "h"; "z" ])
+          List.map
+            (fun p -> (p, Author.schema ~type_:[ String ] ()))
+            [ "a"; "b"; "c"; "d"; "e"; "f"; "g"; "h"; "z" ]
         in
         has
           (generated
              [
                ( "Many",
-                 Printf.sprintf
-                   {|{"type": "object", "required": ["a", "b", "c", "d", "e", "f", "g", "h"], "properties": {%s}}|}
-                   properties );
+                 Author.schema ~type_:[ Object ]
+                   ~required:[ "a"; "b"; "c"; "d"; "e"; "f"; "g"; "h" ]
+                   ~properties () );
              ]
              "Many")
           "    #[allow(clippy::too_many_arguments)]\n\
@@ -775,7 +1049,7 @@ let cases =
       (refused "InvalidIdentifier is a schema's name, and the SDK's own"
          (fun () ->
            generated
-             [ ("InvalidIdentifier", {|{"type": "string"}|}) ]
+             [ ("InvalidIdentifier", Author.schema ~type_:[ String ] ()) ]
              "InvalidIdentifier"));
     case "a file written in place that reaches itself is refused"
       (refused "reaches itself" (fun () ->

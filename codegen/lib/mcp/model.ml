@@ -70,16 +70,13 @@ let def_name file =
    Protocol's, but for the [$schema] and [$id] that identify its file: in a
    tool's schema it is an entry of $defs, which an [$id] would make a resource
    of its own, against which its references to $defs would resolve. *)
-let raw ~root spec file =
-  ignore (schema spec file);
-  match
-    Decode.parse_file ~root:(Filename.concat root "protocol/specs/src") file
-  with
-  | Ok (`Assoc members) ->
+let raw (protocol : Protocol.t) file =
+  ignore (schema protocol.spec file);
+  match Protocol.json protocol file with
+  | `Assoc members ->
       `Assoc
         (List.filter (fun (key, _) -> key <> "$schema" && key <> "$id") members)
-  | Ok json -> json
-  | Error error -> raise (Refused error)
+  | json -> json
 
 (* Where a reference written in [from_] leads: a whole component, by its
    file. *)
@@ -137,26 +134,23 @@ let rec rewrite ids ~where from_ refs (json : Yojson.Safe.t) : Yojson.Safe.t =
            members)
   | other -> other
 
-type st = { root : string; spec : Spec.t }
-
 (* The $defs of a schema that refers to [refs]: every component it reaches,
    by name. *)
-let defs_of st ~where refs =
+let defs_of (protocol : Protocol.t) ~where refs =
   List.map
     (fun file ->
       if not (String.starts_with ~prefix:components file) then
         refuse table
           (Printf.sprintf "%s reaches %s, which is no component" where file);
       ( def_name file,
-        rewrite st.spec.ids ~where file (ref [])
-          (raw ~root:st.root st.spec file) ))
-    (reach st.spec (List.sort_uniq String.compare refs))
+        rewrite protocol.spec.ids ~where file (ref []) (raw protocol file) ))
+    (reach protocol.spec (List.sort_uniq String.compare refs))
 
 (* A member of a component: its schema, and whether the component requires
    it. *)
-let member st ~where ~from ~name =
+let member (protocol : Protocol.t) ~where ~from ~name =
   let file = component from in
-  let json = raw ~root:st.root st.spec file in
+  let json = raw protocol file in
   let field name = function
     | `Assoc members -> List.assoc_opt name members
     | _ -> None
@@ -175,29 +169,29 @@ let member st ~where ~from ~name =
 let whole name = `Assoc [ ("$ref", `String ("./" ^ name ^ ".json")) ]
 
 (* A whole component, with the components it reaches added to [refs]. *)
-let of_component st ~where refs name =
-  rewrite st.spec.ids ~where (component name) refs (whole name)
+let of_component (protocol : Protocol.t) ~where refs name =
+  rewrite protocol.spec.ids ~where (component name) refs (whole name)
 
 let list_of items = `Assoc [ ("type", `String "array"); ("items", items) ]
 
 (* A list of a component, or of a member of one. *)
-let of_list st ~where refs = function
-  | `Component name -> list_of (of_component st ~where refs name)
+let of_list (protocol : Protocol.t) ~where refs = function
+  | `Component name -> list_of (of_component protocol ~where refs name)
   | `Member (from, name) ->
-      let file, sub, _ = member st ~where ~from ~name in
-      list_of (rewrite st.spec.ids ~where file refs sub)
+      let file, sub, _ = member protocol ~where ~from ~name in
+      list_of (rewrite protocol.spec.ids ~where file refs sub)
 
 (* The table's JSON at [pointer]: a schema of its own, as the table writes
    it. *)
-let at ~root pointer =
-  match Decode.at_pointer pointer (parse ~root table) with
+let at protocol pointer =
+  match Decode.at_pointer pointer (Protocol.json protocol table) with
   | Some json -> json
   | None -> refuse table (pointer ^ " names nothing")
 
 (* An object of [properties], [required] as listed, with the $defs they
    reach. *)
-let object_of st ~where properties required refs =
-  let defs = defs_of st ~where refs in
+let object_of (protocol : Protocol.t) ~where properties required refs =
+  let defs = defs_of protocol ~where refs in
   `Assoc
     ([ ("type", `String "object"); ("properties", `Assoc properties) ]
     @ (if required = [] then []
@@ -207,7 +201,7 @@ let object_of st ~where properties required refs =
 
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
-let input st ~kb ~at:pointer (tool : T.tools_item) =
+let input (protocol : Protocol.t) ~kb ~at:pointer (tool : T.tools_item) =
   let where = tool.name ^ "'s arguments" in
   let refs = ref [] in
   let arguments =
@@ -216,17 +210,17 @@ let input st ~kb ~at:pointer (tool : T.tools_item) =
         let pointer = pointer / "arguments" / string_of_int i in
         match argument with
         | Argument_member { from; member = name; optional } ->
-            let file, sub, requires = member st ~where ~from ~name in
+            let file, sub, requires = member protocol ~where ~from ~name in
             ( name,
-              rewrite st.spec.ids ~where file refs sub,
+              rewrite protocol.spec.ids ~where file refs sub,
               requires && optional = None )
         | Component { name; required; schema } ->
             ( name,
-              of_component st ~where:(where ^ ", " ^ name) refs schema,
+              of_component protocol ~where:(where ^ ", " ^ name) refs schema,
               required )
         | Component_list { name; required; list_of } ->
             ( name,
-              of_list st
+              of_list protocol
                 ~where:(where ^ ", " ^ name)
                 refs
                 (match list_of with
@@ -234,28 +228,28 @@ let input st ~kb ~at:pointer (tool : T.tools_item) =
                 | Object { from; member } -> `Member (from, member)),
               required )
         | Own { name; required; _ } ->
-            (name, at ~root:st.root (pointer / "own"), required))
+            (name, at protocol (pointer / "own"), required))
       tool.arguments
   in
   let properties =
     (if tool.calls = [] then [] else [ ("kb", kb) ])
     @ List.map (fun (name, schema, _) -> (name, schema)) arguments
   in
-  object_of st ~where properties
+  object_of protocol ~where properties
     (List.filter_map
        (fun (name, _, required) -> if required then Some name else None)
        arguments)
     !refs
 
-let output st ~at:pointer (tool : T.tools_item) = function
+let output (protocol : Protocol.t) ~at:pointer (tool : T.tools_item) = function
   | T.Whole { component = name } -> (
       let where = tool.name ^ "'s result" in
       let refs = ref [] in
       let file = component name in
       let schema =
-        rewrite st.spec.ids ~where file refs (raw ~root:st.root st.spec file)
+        rewrite protocol.spec.ids ~where file refs (raw protocol file)
       in
-      let defs = defs_of st ~where !refs in
+      let defs = defs_of protocol ~where !refs in
       if defs = [] then schema
       else
         match schema with
@@ -270,34 +264,33 @@ let output st ~at:pointer (tool : T.tools_item) = function
             let where = where ^ ", " ^ name in
             match m with
             | Result_member { from; member = of_; required } ->
-                let file, sub, _ = member st ~where ~from ~name:of_ in
-                (name, rewrite st.spec.ids ~where file refs sub, required)
+                let file, sub, _ = member protocol ~where ~from ~name:of_ in
+                (name, rewrite protocol.spec.ids ~where file refs sub, required)
             | Result_component { required; schema } ->
-                (name, of_component st ~where refs schema, required)
+                (name, of_component protocol ~where refs schema, required)
             | Result_component_list { required; list_of } ->
                 ( name,
-                  of_list st ~where refs
+                  of_list protocol ~where refs
                     (match list_of with
                     | String name -> `Component name
                     | Object { from; member } -> `Member (from, member)),
                   required )
             | Result_own { required; _ } ->
                 ( name,
-                  at ~root:st.root
-                    (pointer / "result" / "members" / name / "own"),
+                  at protocol (pointer / "result" / "members" / name / "own"),
                   required ))
           members
       in
-      object_of st ~where
+      object_of protocol ~where
         (List.map (fun (name, schema, _) -> (name, schema)) properties)
         (List.filter_map
            (fun (name, _, required) -> if required then Some name else None)
            properties)
         !refs
 
-let derive ~root (spec : Spec.t) =
-  let st = { root; spec } in
-  let kb = at ~root "/kb" in
+let derive (protocol : Protocol.t) =
+  let spec = protocol.spec in
+  let kb = at protocol "/kb" in
   let t : T.t = spec.tables.mcp_tools in
   {
     tools =
@@ -309,10 +302,10 @@ let derive ~root (spec : Spec.t) =
             title = tool.title;
             description = tool.description;
             calls = tool.calls;
-            read_only = tool.read_only = Some true;
-            destructive = tool.destructive = Some true;
-            input = input st ~kb ~at:pointer tool;
-            output = Option.map (output st ~at:pointer tool) tool.result;
+            read_only = Option.is_some tool.read_only;
+            destructive = Option.is_some tool.destructive;
+            input = input protocol ~kb ~at:pointer tool;
+            output = Option.map (output protocol ~at:pointer tool) tool.result;
           })
         t.tools;
     left_out = t.left_out;

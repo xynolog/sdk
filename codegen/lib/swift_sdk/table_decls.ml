@@ -946,7 +946,7 @@ let channels models ~shapes ~failure_names (registry : Tables.Bus_registry.t) =
               stored_events := n :: !stored_events;
               ignore (M.schema models payload);
               let p =
-                if enriched = Some true then "EnrichedResourceEvent"
+                if Option.is_some enriched then "EnrichedResourceEvent"
                 else "StoredEventResponse"
               in
               ignore (M.named models p);

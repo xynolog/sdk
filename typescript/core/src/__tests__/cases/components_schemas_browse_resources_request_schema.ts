@@ -4,9 +4,9 @@
 export const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://xynolog.org/protocol/BrowseResourcesRequest.json',
-  type: 'object',
   description:
     'Request to browse resources with optional filtering and pagination',
+  type: 'object',
   properties: {
     archived: {
       type: 'boolean',
@@ -15,19 +15,19 @@ export const schema = {
       type: 'string',
     },
     offset: {
-      type: 'integer',
-      minimum: 0,
-      maximum: 9007199254740991,
-      default: 0,
       description:
         'How many of the resources the filters admit are passed over before the page begins.',
+      type: 'integer',
+      default: 0,
+      minimum: 0,
+      maximum: 9007199254740991,
     },
     limit: {
+      description: 'The most resources a page has.',
       type: 'integer',
+      default: 50,
       minimum: 1,
       maximum: 9007199254740991,
-      default: 50,
-      description: 'The most resources a page has.',
     },
   },
 } as const;

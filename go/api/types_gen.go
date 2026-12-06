@@ -3816,7 +3816,7 @@ func (ConformanceBusFetch) memberOfConformanceStep()                   {}
 // conformance/sdk/live or conformance/worker/cases named by the case. What
 // the client is asked to do, what the backend does around it, and the
 // transcript a conforming client produces. conformance/sdk/README.md explains
-// each step; the reader reads every file of the corpus through this schema.
+// each step; the compiler holds every case of the corpus to this schema.
 type ConformanceCase struct {
 	// About What the case holds a client to, in a sentence.
 	About string `json:"about"`
@@ -4320,7 +4320,7 @@ func (ConformanceHttpFetch) memberOfConformanceStep()                   {}
 // (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a
 // knowledge base whose documents name its images, and another implementation
 // is another manifest. Each SDK's drivers are programs the harness starts
-// itself, since none is a service. There is no default manifest. The reader
+// itself, since none is a service. There is no default manifest. The compiler
 // reads this schema in the table dialect and derives its model
 // (Tables.Conformance_implementations), for the harness to decode a manifest
 // by.
@@ -7776,6 +7776,15 @@ func (e GraphAnnotationNodeType) Valid() bool {
 	return false
 }
 
+// GraphCiter A resource an annotation on which cites a knowledge graph's main
+// resource.
+type GraphCiter struct {
+	ResourceId ResourceId `json:"resourceId"`
+	// ResourceName Its node's label, or its id where the graph has no node for
+	// it.
+	ResourceName string `json:"resourceName"`
+}
+
 // GraphConfig The graph database a service writes or reads, and what that
 // kind of database needs to be reached: one of the kinds `xynolog-graph` has
 // a store for, told apart by `type`. A secret is never a value here: a
@@ -7803,6 +7812,28 @@ var graphConfigMembers = []unionMember{
 	{"JanusGraphConfig", readAs[JanusGraphConfig], []signature{{kind: objectKind, required: []string{"type", "host", "port"}, allowed: []string{"type", "host", "port"}, fixed: []fixedValues{{"type", []any{"janusgraph"}}}}}},
 	{"NeptuneGraphConfig", readAs[NeptuneGraphConfig], []signature{{kind: objectKind, required: []string{"type", "endpoint", "port"}, allowed: []string{"type", "endpoint", "port"}, fixed: []fixedValues{{"type", []any{"neptune"}}}}}},
 	{"MemoryGraphConfig", readAs[MemoryGraphConfig], []signature{{kind: objectKind, required: []string{"type"}, allowed: []string{"type"}, fixed: []fixedValues{{"type", []any{"memory"}}}}}},
+}
+
+// GraphConnection An edge out of a knowledge graph's main resource that is no
+// citation, and the node at its other end.
+type GraphConnection struct {
+	ResourceId ResourceId `json:"resourceId"`
+	// ResourceName The name of the edge's target: its node's label, or its id
+	// where the graph has no node for it.
+	ResourceName string `json:"resourceName"`
+	// EntityTypes The entity types of the target's node, none where it has no
+	// node or its node states none.
+	EntityTypes []string `json:"entityTypes"`
+	// Bidirectional The edge's flag, false where it states none.
+	Bidirectional bool `json:"bidirectional"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v GraphConnection) MarshalJSON() ([]byte, error) {
+	type written GraphConnection
+	v.EntityTypes = listOf(v.EntityTypes)
+	return json.Marshal(written(v))
 }
 
 // GraphResourceNode A resource's presence in the gathered knowledge graph.
@@ -10434,9 +10465,9 @@ func (v KnowledgeBaseStatus) MarshalJSON() ([]byte, error) {
 
 // KnowledgeGraph Knowledge graph gathered for an LLM context — a shared
 // backbone in which resources AND annotations are typed nodes, connected by
-// typed (optionally bidirectional) edges. Flattened views the
-// matcher/generation read (connections, citedBy, siblings) are derived from
-// these nodes/edges.
+// typed (optionally bidirectional) edges. The flat views the matcher and
+// generation read, KnowledgeGraphViews, are derived from these nodes and
+// edges.
 type KnowledgeGraph struct {
 	Nodes []KnowledgeGraphNodesItem `json:"nodes"`
 	Edges []KnowledgeGraphEdgesItem `json:"edges"`
@@ -10492,6 +10523,34 @@ func (u KnowledgeGraphNodesItem) Member() (any, error) {
 var knowledgeGraphNodesItemMembers = []unionMember{
 	{"GraphResourceNode", readAs[GraphResourceNode], []signature{{kind: objectKind, required: []string{"id", "type", "label"}, fixed: []fixedValues{{"type", []any{"resource"}}}}}},
 	{"GraphAnnotationNode", readAs[GraphAnnotationNode], []signature{{kind: objectKind, required: []string{"id", "type", "label", "annotation"}, fixed: []fixedValues{{"type", []any{"annotation"}}}}}},
+}
+
+// KnowledgeGraphViews The flat views of a knowledge graph's main resource:
+// what it is connected to, which resources cite it, and the entity types of
+// the other annotations on it. No message carries them: each reader derives
+// them from the graph, as librarian/derive-views-cases.json states.
+type KnowledgeGraphViews struct {
+	// Connections One for each edge from the main resource that is no citation,
+	// in the order of the edges.
+	Connections []GraphConnection `json:"connections"`
+	// CitedBy One for each resource that cites the main resource, in the order
+	// of its first citation.
+	CitedBy []GraphCiter `json:"citedBy"`
+	// CitedByCount How many resources cite the main resource.
+	CitedByCount int `json:"citedByCount"`
+	// SiblingEntityTypes The entity types of the annotations on the main
+	// resource but the focal one, each once, in the order they are first stated.
+	SiblingEntityTypes []string `json:"siblingEntityTypes"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v KnowledgeGraphViews) MarshalJSON() ([]byte, error) {
+	type written KnowledgeGraphViews
+	v.Connections = listOf(v.Connections)
+	v.CitedBy = listOf(v.CitedBy)
+	v.SiblingEntityTypes = listOf(v.SiblingEntityTypes)
+	return json.Marshal(written(v))
 }
 
 // KnowledgeIndex What a knowledge base's record is indexed into, and the
@@ -14276,7 +14335,7 @@ type RunInstance string
 
 // RunService One of a knowledge base's own services, which service.run runs:
 // the seven Xynolog services, as service-telemetry/telemetry.json names them.
-// The reader holds the two lists to each other.
+// The compiler holds the two lists to each other.
 type RunService string
 
 // The values of RunService.
@@ -14917,7 +14976,7 @@ type ServiceOutput struct {
 // ServiceRole One service of a stack, as xynolog status names it: its role,
 // whatever product fills it. Each is in one ServiceGroup, as
 // control/service-groups.json states, and these are in that table's order.
-// The reader holds the two to each other, and RunService's to these.
+// The compiler holds the two to each other, and RunService's to these.
 type ServiceRole string
 
 // The values of ServiceRole.
@@ -15923,6 +15982,50 @@ type SignInOutcome struct {
 	Expected *Expected `json:"expected,omitempty"`
 }
 
+// SignInStoreNames sign-in-store/names.json: the names of the store's files
+// in the state home, and where on its lock a Windows writer locks.
+type SignInStoreNames struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Document The store's name in the state home.
+	Document SignInStoreNamesDocument `json:"document"`
+	// Lock The lock's name in the state home.
+	Lock SignInStoreNamesLock `json:"lock"`
+	// WindowsLockOffsetHigh The high 32 bits of the offset of the first byte a
+	// Windows writer locks (LockFileEx's OffsetHigh).
+	WindowsLockOffsetHigh SignInStoreNamesWindowsLockOffsetHigh `json:"windowsLockOffsetHigh"`
+	// WindowsLockLength How many bytes a Windows writer locks, from that offset.
+	WindowsLockLength SignInStoreNamesWindowsLockLength `json:"windowsLockLength"`
+}
+
+// SignInStoreNamesDocument The store's name in the state home.
+type SignInStoreNamesDocument struct {
+	// Value The name: lowercase letters and hyphens, then `.json`.
+	Value string `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesLock The lock's name in the state home.
+type SignInStoreNamesLock struct {
+	// Value The name: lowercase letters and hyphens, then `.lock`.
+	Value string `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesWindowsLockLength How many bytes a Windows writer locks,
+// from that offset.
+type SignInStoreNamesWindowsLockLength struct {
+	Value int    `json:"value"`
+	Docs  string `json:"docs"`
+}
+
+// SignInStoreNamesWindowsLockOffsetHigh The high 32 bits of the offset of the
+// first byte a Windows writer locks (LockFileEx's OffsetHigh).
+type SignInStoreNamesWindowsLockOffsetHigh struct {
+	Value int    `json:"value"`
+	Docs  string `json:"docs"`
+}
+
 // SignInStoreOwnerOnly sign-in-store/owner-only.json: how a writer keeps a
 // directory and a file to its owner.
 type SignInStoreOwnerOnly struct {
@@ -16835,8 +16938,9 @@ func (e SvgSelectorType) Valid() bool {
 	return false
 }
 
-// System What a state home differs by (sign-in-store/README.md): macOS,
-// Windows, and every other system.
+// System What a state home differs by
+// (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every
+// other system.
 type System string
 
 // The values of System.

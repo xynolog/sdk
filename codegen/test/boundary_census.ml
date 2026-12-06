@@ -12,14 +12,14 @@ let refused errors =
   exit 1
 
 let generated =
-  let spec =
-    match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
-    | Ok spec -> spec
+  let protocol =
+    match Pinned.protocol with
+    | Ok protocol -> protocol
     | Error errors -> refused errors
   in
   List.concat_map
     (fun (g : Groups.group) ->
-      match g.files ~root spec with
+      match g.files ~root protocol with
       | Ok files -> List.map (fun (f : Output.file) -> f.path) files
       | Error errors -> refused errors)
     Groups.sdk

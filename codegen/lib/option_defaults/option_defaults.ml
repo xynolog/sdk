@@ -15,7 +15,7 @@ module Kotlin = Kotlin
 module Ocaml = Ocaml
 module Swift = Swift
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   match
     let t = Table.derive spec in
     [

@@ -12,7 +12,7 @@ import "time"
 // store keeps it: the tokens an issuer issued to the script client, and what
 // a renewal and a sign-out need of that issuer, learned once at sign-in.
 // TOKENS, never a password. An entry of <stateDir>/tokens.json (see
-// README.md).
+// definitions/schemas/sign_in_store/README.md).
 type SignIn struct {
 	// The access token: short-lived, sent as a Bearer token.
 	Token string `json:"token"`

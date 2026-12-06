@@ -3,7 +3,11 @@
 (executable
  (name main)
  (public_name xynolog-codegen)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema)
+ (libraries
+  xynolog_codegen
+  xynolog-protocol
+  xynolog-protocol.schema
+  pinned)
  (link_flags (-ccopt -static)))
 
 ; The reader's libraries, opened as the generator opens them.

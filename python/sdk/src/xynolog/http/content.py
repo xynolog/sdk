@@ -182,13 +182,15 @@ class _Progress:
 class _Sendings:
     """An upload's body, sent as often as it is sent: each sending opens its source afresh.
 
-    Each piece of the bytes is reported as it is handed to the connection. An
-    opening a sending left unread is closed when the next sending begins, and
-    the last when the upload is over (`close`), however it ended. A source that
-    fails is `SourceFailed`, whatever it raised: only what the connection
-    raises is the network's. An opening that fails to close is reported to
-    `failed`, never raised: what the gateway answered, or what ended the
-    sending, is the upload's outcome.
+    A sending's source is opened, and its first piece read, before its request
+    is made: one that fails before it gives a byte, as a held file found
+    another size does, sends nothing. Each piece of the bytes is reported as
+    it is handed to the connection. An opening a sending left unread is closed
+    when the next sending begins, and the last when the upload is over
+    (`close`), however it ended. A source that fails is `SourceFailed`,
+    whatever it raised: only what the connection raises is the network's. An
+    opening that fails to close is reported to `failed`, never raised: what the
+    gateway answered, or what ended the sending, is the upload's outcome.
     """
 
     def __init__(self, form: _Form, progress: _Progress, failed: Callable[[TransportError], TransportError]) -> None:
@@ -197,22 +199,29 @@ class _Sendings:
         self._failed = failed
         self._opened: ByteStream | None = None
 
-    def body(self) -> AsyncIterator[bytes]:
-        """The body, from its start."""
-        return self._sent()
-
-    async def _sent(self) -> AsyncGenerator[bytes]:
+    async def body(self) -> AsyncIterator[bytes]:
+        """The body, from its start, its source opened and its first piece read."""
         await self.close()
-        for piece in _pieces(self._form.before):
-            yield bytes(piece)
         source = self._form.source
         opened = self._opened = opening(source)
+        given = read(source, opened)
+        first = await anext(given, None)
+        return self._sent(first, given)
+
+    async def _sent(self, first: bytes | None, given: AsyncGenerator[bytes]) -> AsyncGenerator[bytes]:
+        for piece in _pieces(self._form.before):
+            yield bytes(piece)
         sent = 0
-        async for data in read(source, opened):
-            for piece in _pieces(data):
+        if first is not None:
+            for piece in _pieces(first):
                 sent += len(piece)
                 self._progress.sent(sent)
                 yield bytes(piece)
+            async for data in given:
+                for piece in _pieces(data):
+                    sent += len(piece)
+                    self._progress.sent(sent)
+                    yield bytes(piece)
         self._progress.sent(sent)
         for piece in _pieces(self._form.after):
             yield bytes(piece)

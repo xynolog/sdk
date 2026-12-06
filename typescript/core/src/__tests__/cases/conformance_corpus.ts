@@ -91,7 +91,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          follows: 'stream',
           body: {
             channel: 'browse:resource-requested',
             payload: {
@@ -106,6 +105,7 @@ export const cases: Case[] = [
               $var: 'clientId',
             },
           },
+          follows: 'stream',
         },
         {
           backend: 'emit',
@@ -181,8 +181,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -462,13 +462,13 @@ export const cases: Case[] = [
         {
           wire: 'GET /resources/{id}',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           params: {
             id: {
               $var: 'r1',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -507,13 +507,13 @@ export const cases: Case[] = [
         {
           wire: 'GET /resources/{id}/jsonld',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           params: {
             id: {
               $var: 'r1',
             },
+          },
+          token: {
+            $var: 'token',
           },
           answer: {
             $var: 'graph',
@@ -533,13 +533,13 @@ export const cases: Case[] = [
         {
           wire: 'GET /resources/{id}/annotations',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           params: {
             id: {
               $var: 'r1',
             },
+          },
+          token: {
+            $var: 'token',
           },
           answer: {
             $var: 'annotations',
@@ -559,13 +559,13 @@ export const cases: Case[] = [
         {
           wire: 'GET /resources/{id}/anchored-text',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           params: {
             id: {
               $var: 'r1',
             },
+          },
+          token: {
+            $var: 'token',
           },
           answer: {
             $var: 'anchored',
@@ -898,6 +898,7 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
+          at: 'live',
           status: 200,
           body: {
             clientId: {
@@ -916,7 +917,6 @@ export const cases: Case[] = [
             ],
             pendingReplies: [],
           },
-          at: 'live',
         },
         {
           backend: 'record',
@@ -1144,11 +1144,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          headers: {
-            'Idempotency-Key': {
-              $fresh: 'key',
-            },
-          },
           body: {
             channel: 'browse:resource-requested',
             payload: {
@@ -1161,6 +1156,11 @@ export const cases: Case[] = [
             },
             clientId: {
               $var: 'clientId',
+            },
+          },
+          headers: {
+            'Idempotency-Key': {
+              $fresh: 'key',
             },
           },
           answer: {
@@ -1174,11 +1174,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          headers: {
-            'Idempotency-Key': {
-              $var: 'key',
-            },
-          },
           body: {
             channel: 'browse:resource-requested',
             payload: {
@@ -1191,6 +1186,11 @@ export const cases: Case[] = [
             },
             clientId: {
               $var: 'clientId',
+            },
+          },
+          headers: {
+            'Idempotency-Key': {
+              $var: 'key',
             },
           },
           answer: {
@@ -1257,9 +1257,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -1267,6 +1264,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -1322,9 +1322,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1333,14 +1330,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1349,14 +1346,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1365,14 +1362,30 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 401,
+          body: {
+            channel: 'beckon:focus',
+            payload: {
+              resourceId: 'res-1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
           token: {
             $var: 'token',
           },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 503,
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1381,14 +1394,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token2',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1397,14 +1410,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token2',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1413,14 +1426,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 503,
-          token: {
-            $var: 'token2',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1430,21 +1443,8 @@ export const cases: Case[] = [
               $var: 'clientId',
             },
           },
-        },
-        {
-          wire: 'POST /bus/emit',
-          status: 503,
           token: {
             $var: 'token2',
-          },
-          body: {
-            channel: 'beckon:focus',
-            payload: {
-              resourceId: 'res-1',
-            },
-            clientId: {
-              $var: 'clientId',
-            },
           },
         },
         {
@@ -1552,8 +1552,8 @@ export const cases: Case[] = [
               $var: 'clientId',
             },
           },
-          waited: 'first',
           as: 'second',
+          waited: 'first',
         },
         {
           wire: 'POST /bus/emit',
@@ -1568,8 +1568,8 @@ export const cases: Case[] = [
               $var: 'clientId',
             },
           },
-          waited: 'second',
           as: 'third',
+          waited: 'second',
         },
         {
           wire: 'POST /bus/emit',
@@ -1666,9 +1666,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1683,6 +1680,9 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
           answer: {
             subscribers: 1,
@@ -1758,9 +1758,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -1768,6 +1765,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -1800,9 +1800,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 429,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1811,14 +1808,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 202,
-          token: {
-            $var: 'token2',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1827,6 +1824,9 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
@@ -1865,9 +1865,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -1875,6 +1872,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -1910,9 +1910,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 429,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1921,14 +1918,14 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 429,
-          token: {
-            $var: 'token2',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -1937,6 +1934,9 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
@@ -1978,9 +1978,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -1988,6 +1985,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -2021,6 +2021,15 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 401,
+          body: {
+            channel: 'beckon:focus',
+            payload: {
+              resourceId: 'res-1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
           token: {
             $var: 'token',
           },
@@ -2029,6 +2038,10 @@ export const cases: Case[] = [
               $fresh: 'key',
             },
           },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -2038,25 +2051,12 @@ export const cases: Case[] = [
               $var: 'clientId',
             },
           },
-        },
-        {
-          wire: 'POST /bus/emit',
-          status: 202,
           token: {
             $var: 'token2',
           },
           headers: {
             'Idempotency-Key': {
               $var: 'key',
-            },
-          },
-          body: {
-            channel: 'beckon:focus',
-            payload: {
-              resourceId: 'res-1',
-            },
-            clientId: {
-              $var: 'clientId',
             },
           },
         },
@@ -2126,11 +2126,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 503,
-          headers: {
-            'Idempotency-Key': {
-              $fresh: 'firstKey',
-            },
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -2138,17 +2133,17 @@ export const cases: Case[] = [
             },
             clientId: {
               $var: 'clientId',
+            },
+          },
+          headers: {
+            'Idempotency-Key': {
+              $fresh: 'firstKey',
             },
           },
         },
         {
           wire: 'POST /bus/emit',
           status: 202,
-          headers: {
-            'Idempotency-Key': {
-              $var: 'firstKey',
-            },
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -2156,6 +2151,11 @@ export const cases: Case[] = [
             },
             clientId: {
               $var: 'clientId',
+            },
+          },
+          headers: {
+            'Idempotency-Key': {
+              $var: 'firstKey',
             },
           },
         },
@@ -2174,11 +2174,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          headers: {
-            'Idempotency-Key': {
-              $fresh: 'secondKey',
-            },
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -2186,6 +2181,11 @@ export const cases: Case[] = [
             },
             clientId: {
               $var: 'clientId',
+            },
+          },
+          headers: {
+            'Idempotency-Key': {
+              $fresh: 'secondKey',
             },
           },
         },
@@ -2908,8 +2908,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -3038,8 +3038,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -3243,13 +3243,13 @@ export const cases: Case[] = [
         {
           wire: 'POST /api/tokens/media',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             resourceId: {
               $var: 'r1',
             },
+          },
+          token: {
+            $var: 'token',
           },
           answer: {
             $var: 'media',
@@ -3769,8 +3769,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -4010,6 +4010,7 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
+          at: 'live',
           status: 200,
           body: {
             clientId: {
@@ -4019,7 +4020,6 @@ export const cases: Case[] = [
             scoped: [],
             pendingReplies: [],
           },
-          at: 'live',
         },
         {
           state: 'open',
@@ -4105,6 +4105,7 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
+          at: 'live',
           status: 200,
           body: {
             clientId: {
@@ -4123,7 +4124,6 @@ export const cases: Case[] = [
             ],
             pendingReplies: [],
           },
-          at: 'live',
           as: 'new',
         },
         {
@@ -4612,8 +4612,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -4740,9 +4740,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -4750,6 +4747,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -4829,9 +4829,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -4839,6 +4836,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -5302,8 +5302,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -5532,9 +5532,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 429,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -5542,6 +5539,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -5553,9 +5553,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token2',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -5563,6 +5560,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
@@ -5616,9 +5616,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 401,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -5626,6 +5623,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -5637,9 +5637,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token2',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -5647,6 +5644,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token2',
           },
         },
         {
@@ -5755,9 +5755,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -5769,6 +5766,9 @@ export const cases: Case[] = [
             ],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -6040,8 +6040,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',
@@ -6240,7 +6240,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 401,
-          token: 'not-a-token',
           body: {
             clientId: {
               $var: 'clientId',
@@ -6249,6 +6248,7 @@ export const cases: Case[] = [
             scoped: [],
             pendingReplies: [],
           },
+          token: 'not-a-token',
         },
         {
           error: {
@@ -6273,9 +6273,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -6283,6 +6280,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -6300,9 +6300,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/emit',
           status: 202,
-          token: {
-            $var: 'token',
-          },
           body: {
             channel: 'beckon:focus',
             payload: {
@@ -6311,6 +6308,9 @@ export const cases: Case[] = [
             clientId: {
               $var: 'clientId',
             },
+          },
+          token: {
+            $var: 'token',
           },
         },
       ],
@@ -6606,9 +6606,6 @@ export const cases: Case[] = [
         {
           wire: 'POST /bus/subscribe',
           status: 200,
-          token: {
-            $var: 'token',
-          },
           body: {
             clientId: {
               $var: 'clientId',
@@ -6616,6 +6613,9 @@ export const cases: Case[] = [
             global: ['beckon:focus'],
             scoped: [],
             pendingReplies: [],
+          },
+          token: {
+            $var: 'token',
           },
         },
         {
@@ -17260,8 +17260,8 @@ export const cases: Case[] = [
         },
         {
           wire: 'POST /bus/subscribe',
-          status: 200,
           at: 'live',
+          status: 200,
           body: {
             clientId: {
               $var: 'clientId',

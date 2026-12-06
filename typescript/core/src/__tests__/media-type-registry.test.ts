@@ -1,9 +1,12 @@
 /**
  * The rules read from the media-type registry do what the shared cases state.
  *
- * protocol/specs/src/media-types/registry.json is the authority every SDK generates its
- * table from (codegen/lib/media_types/media_types.ml, which refuses a registry
- * that cannot be meant), so a generated row cannot drift from it. What is left
+ * The media-type registry, written in
+ * protocol/definitions/tables/media_types/registry.ml and printed as
+ * protocol/specs/src/media-types/registry.json, is the authority every SDK
+ * generates its table from (codegen/lib/media_types/media_types.ml, which
+ * refuses a registry that cannot be meant), so a generated row cannot drift
+ * from it. What is left
  * to hold here is the rules each SDK writes over the table, which
  * protocol/specs/src/media-types/cases.json states once for all of them.
  */

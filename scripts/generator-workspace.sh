@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # The generator's dune workspace, codegen/, which vendors the pinned Protocol
-# through its protocol symlink. The Protocol bundles (bundle-protocol.sh) and
-# the generator's binary (make-target.sh codegen-binary) are each built from
-# it on the OCaml toolchain's image, so each is named by the workspace's
-# fingerprint: of the pinned Protocol's commit, the toolchain image's tag, and
-# the workspace as a container is handed it. The caller sources
-# require-protocol-pin.sh.
+# through its protocol symlink. The generator's binary (make-target.sh
+# codegen-binary) is built from it on the OCaml toolchain's image, so it is
+# named by the workspace's fingerprint: of the pinned Protocol's commit, the
+# toolchain image's tag, and the workspace as a container is handed it. The
+# caller sources require-protocol-pin.sh.
 
 # What a container is handed of the workspace leaves these out.
 GENERATOR_EXCLUDED=(_build .git)

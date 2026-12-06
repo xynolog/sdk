@@ -191,7 +191,7 @@ let unheld ~file holders shapes =
                 name)))
     holders
 
-let files ~root (spec : Spec.t) =
+let files ~root ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* derivation = derive spec in
   let shapes = derivation.shapes in

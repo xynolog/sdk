@@ -3501,6 +3501,63 @@ module Graph_resource_node = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Graph_connection = struct
+  type t = {
+    resource_id : string;
+    resource_name : string;
+    entity_types : string list;
+    bidirectional : bool;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = required reader string "resourceId";
+      resource_name = required reader string "resourceName";
+      entity_types = required reader (list string) "entityTypes";
+      bidirectional = required reader bool "bidirectional";
+    }
+
+  let of_model (model : [ `GraphConnection ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("resourceName", Some (json_string value.resource_name));
+        ("entityTypes", Some ((json_list json_string) value.entity_types));
+        ("bidirectional", Some (json_bool value.bidirectional));
+      ]
+
+  let to_model value =
+    Models.decode Models.graph_connection (Yojson.Raw.to_string (to_json value))
+end
+
+module Graph_citer = struct
+  type t = { resource_id : string; resource_name : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = required reader string "resourceId";
+      resource_name = required reader string "resourceName";
+    }
+
+  let of_model (model : [ `GraphCiter ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("resourceName", Some (json_string value.resource_name));
+      ]
+
+  let to_model value =
+    Models.decode Models.graph_citer (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_cancel_request = struct
   type t = { job_id : string }
 
@@ -10930,6 +10987,78 @@ module Session_oauth_scopes = struct
       ]
 end
 
+module Sign_in_store_names_document = struct
+  type t = { value : string; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader string "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_string value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_lock = struct
+  type t = { value : string; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader string "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_string value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_windows_lock_offset_high = struct
+  type t = { value : int; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader int "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_int value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
+module Sign_in_store_names_windows_lock_length = struct
+  type t = { value : int; docs : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      value = required reader int "value";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("value", Some (json_int value.value));
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
 module Sign_in_store_owner_only_directory_mode = struct
   type t = { value : string; docs : string }
 
@@ -11894,6 +12023,43 @@ module Job_checkpoint_command = struct
 
   let to_model value =
     Models.decode Models.job_checkpoint_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Knowledge_graph_views = struct
+  type t = {
+    connections : Graph_connection.t list;
+    cited_by : Graph_citer.t list;
+    cited_by_count : int;
+    sibling_entity_types : string list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      connections =
+        required reader (list (record Graph_connection.project)) "connections";
+      cited_by = required reader (list (record Graph_citer.project)) "citedBy";
+      cited_by_count = required reader int "citedByCount";
+      sibling_entity_types = required reader (list string) "siblingEntityTypes";
+    }
+
+  let of_model (model : [ `KnowledgeGraphViews ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "connections",
+          Some ((json_list Graph_connection.to_json) value.connections) );
+        ("citedBy", Some ((json_list Graph_citer.to_json) value.cited_by));
+        ("citedByCount", Some (json_int value.cited_by_count));
+        ( "siblingEntityTypes",
+          Some ((json_list json_string) value.sibling_entity_types) );
+      ]
+
+  let to_model value =
+    Models.decode Models.knowledge_graph_views
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -13753,6 +13919,56 @@ module Session_oauth = struct
 
   let to_model value =
     Models.decode Models.session_oauth (Yojson.Raw.to_string (to_json value))
+end
+
+module Sign_in_store_names = struct
+  type t = {
+    field_comment : string;
+    document : Sign_in_store_names_document.t;
+    lock : Sign_in_store_names_lock.t;
+    windows_lock_offset_high : Sign_in_store_names_windows_lock_offset_high.t;
+    windows_lock_length : Sign_in_store_names_windows_lock_length.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_comment = required reader string "$comment";
+      document =
+        required reader (record Sign_in_store_names_document.project) "document";
+      lock = required reader (record Sign_in_store_names_lock.project) "lock";
+      windows_lock_offset_high =
+        required reader
+          (record Sign_in_store_names_windows_lock_offset_high.project)
+          "windowsLockOffsetHigh";
+      windows_lock_length =
+        required reader
+          (record Sign_in_store_names_windows_lock_length.project)
+          "windowsLockLength";
+    }
+
+  let of_model (model : [ `SignInStoreNames ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("$comment", Some (json_string value.field_comment));
+        ("document", Some (Sign_in_store_names_document.to_json value.document));
+        ("lock", Some (Sign_in_store_names_lock.to_json value.lock));
+        ( "windowsLockOffsetHigh",
+          Some
+            (Sign_in_store_names_windows_lock_offset_high.to_json
+               value.windows_lock_offset_high) );
+        ( "windowsLockLength",
+          Some
+            (Sign_in_store_names_windows_lock_length.to_json
+               value.windows_lock_length) );
+      ]
+
+  let to_model value =
+    Models.decode Models.sign_in_store_names
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Sign_in_store_owner_only = struct

@@ -1327,8 +1327,8 @@ export interface components {
      * through, a JSON file of conformance/sdk/wire, conformance/sdk/live or
      * conformance/worker/cases named by the case. What the client is asked to
      * do, what the backend does around it, and the transcript a conforming
-     * client produces. conformance/sdk/README.md explains each step; the reader
-     * reads every file of the corpus through this schema.
+     * client produces. conformance/sdk/README.md explains each step; the
+     * compiler holds every case of the corpus to this schema.
      */
     ConformanceCase: {
       /** What the case holds a client to, in a sentence. */
@@ -1415,7 +1415,7 @@ export interface components {
      * service.run): an implementation is a knowledge base whose documents name
      * its images, and another implementation is another manifest. Each SDK's
      * drivers are programs the harness starts itself, since none is a service.
-     * There is no default manifest. The reader reads this schema in the table
+     * There is no default manifest. The compiler reads this schema in the table
      * dialect and derives its model (Tables.Conformance_implementations), for
      * the harness to decode a manifest by.
      */
@@ -2456,6 +2456,15 @@ export interface components {
       metadata?: { [key: string]: unknown };
     };
     /**
+     * A resource an annotation on which cites a knowledge graph's main
+     * resource.
+     */
+    GraphCiter: {
+      resourceId: components['schemas']['ResourceId'];
+      /** Its node's label, or its id where the graph has no node for it. */
+      resourceName: string;
+    };
+    /**
      * The graph database a service writes or reads, and what that kind of
      * database needs to be reached: one of the kinds `xynolog-graph` has a
      * store for, told apart by `type`. A secret is never a value here: a
@@ -2466,6 +2475,25 @@ export interface components {
       | components['schemas']['JanusGraphConfig']
       | components['schemas']['NeptuneGraphConfig']
       | components['schemas']['MemoryGraphConfig'];
+    /**
+     * An edge out of a knowledge graph's main resource that is no citation, and
+     * the node at its other end.
+     */
+    GraphConnection: {
+      resourceId: components['schemas']['ResourceId'];
+      /**
+       * The name of the edge's target: its node's label, or its id where the
+       * graph has no node for it.
+       */
+      resourceName: string;
+      /**
+       * The entity types of the target's node, none where it has no node or its
+       * node states none.
+       */
+      entityTypes: string[];
+      /** The edge's flag, false where it states none. */
+      bidirectional: boolean;
+    };
     /** A resource's presence in the gathered knowledge graph. */
     GraphResourceNode: {
       /** The resource's ResourceId */
@@ -3738,8 +3766,8 @@ export interface components {
     /**
      * Knowledge graph gathered for an LLM context — a shared backbone in which
      * resources AND annotations are typed nodes, connected by typed (optionally
-     * bidirectional) edges. Flattened views the matcher/generation read
-     * (connections, citedBy, siblings) are derived from these nodes/edges.
+     * bidirectional) edges. The flat views the matcher and generation read,
+     * KnowledgeGraphViews, are derived from these nodes and edges.
      */
     KnowledgeGraph: {
       nodes: KnowledgeGraphNodesItem[];
@@ -3750,6 +3778,31 @@ export interface components {
        * it. Present, and true, only then
        */
       truncated?: boolean;
+    };
+    /**
+     * The flat views of a knowledge graph's main resource: what it is connected
+     * to, which resources cite it, and the entity types of the other
+     * annotations on it. No message carries them: each reader derives them from
+     * the graph, as librarian/derive-views-cases.json states.
+     */
+    KnowledgeGraphViews: {
+      /**
+       * One for each edge from the main resource that is no citation, in the
+       * order of the edges.
+       */
+      connections: components['schemas']['GraphConnection'][];
+      /**
+       * One for each resource that cites the main resource, in the order of its
+       * first citation.
+       */
+      citedBy: components['schemas']['GraphCiter'][];
+      /** How many resources cite the main resource. */
+      citedByCount: number;
+      /**
+       * The entity types of the annotations on the main resource but the focal
+       * one, each once, in the order they are first stated.
+       */
+      siblingEntityTypes: string[];
     };
     /**
      * What a knowledge base's record is indexed into, and the services that
@@ -5298,7 +5351,7 @@ export interface components {
     /**
      * One of a knowledge base's own services, which service.run runs: the seven
      * Xynolog services, as service-telemetry/telemetry.json names them. The
-     * reader holds the two lists to each other.
+     * compiler holds the two lists to each other.
      */
     RunService:
       | 'archivist'
@@ -5457,7 +5510,7 @@ export interface components {
      * One service of a stack, as xynolog status names it: its role, whatever
      * product fills it. Each is in one ServiceGroup, as
      * control/service-groups.json states, and these are in that table's order.
-     * The reader holds the two to each other, and RunService's to these.
+     * The compiler holds the two to each other, and RunService's to these.
      */
     ServiceRole:
       | 'gateway'
@@ -5859,6 +5912,25 @@ export interface components {
        * started in.
        */
       root?: string;
+    };
+    /**
+     * sign-in-store/names.json: the names of the store's files in the state
+     * home, and where on its lock a Windows writer locks.
+     */
+    SignInStoreNames: {
+      /** The rule the table states, in prose. */
+      $comment: string;
+      /** The store's name in the state home. */
+      document: SignInStoreNamesDocument;
+      /** The lock's name in the state home. */
+      lock: SignInStoreNamesLock;
+      /**
+       * The high 32 bits of the offset of the first byte a Windows writer locks
+       * (LockFileEx's OffsetHigh).
+       */
+      windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh;
+      /** How many bytes a Windows writer locks, from that offset. */
+      windowsLockLength: SignInStoreNamesWindowsLockLength;
     };
     /**
      * sign-in-store/owner-only.json: how a writer keeps a directory and a file
@@ -6351,8 +6423,9 @@ export interface components {
       value: string;
     };
     /**
-     * What a state home differs by (sign-in-store/README.md): macOS, Windows,
-     * and every other system.
+     * What a state home differs by
+     * (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every
+     * other system.
      */
     System: 'macos' | 'windows' | 'other';
     /**
@@ -9517,8 +9590,8 @@ export type ConformanceBusFetch = components['schemas']['ConformanceBusFetch'];
  * through, a JSON file of conformance/sdk/wire, conformance/sdk/live or
  * conformance/worker/cases named by the case. What the client is asked to do,
  * what the backend does around it, and the transcript a conforming client
- * produces. conformance/sdk/README.md explains each step; the reader reads
- * every file of the corpus through this schema.
+ * produces. conformance/sdk/README.md explains each step; the compiler holds
+ * every case of the corpus to this schema.
  */
 export type ConformanceCase = components['schemas']['ConformanceCase'];
 
@@ -9555,7 +9628,7 @@ export type ConformanceHttpFetch =
  * implementation is a knowledge base whose documents name its images, and
  * another implementation is another manifest. Each SDK's drivers are programs
  * the harness starts itself, since none is a service. There is no default
- * manifest. The reader reads this schema in the table dialect and derives its
+ * manifest. The compiler reads this schema in the table dialect and derives its
  * model (Tables.Conformance_implementations), for the harness to decode a
  * manifest by.
  */
@@ -10006,12 +10079,23 @@ export type GetTagSchemasResponse =
 export type GraphAnnotationNode = components['schemas']['GraphAnnotationNode'];
 
 /**
+ * A resource an annotation on which cites a knowledge graph's main resource.
+ */
+export type GraphCiter = components['schemas']['GraphCiter'];
+
+/**
  * The graph database a service writes or reads, and what that kind of database
  * needs to be reached: one of the kinds `xynolog-graph` has a store for, told
  * apart by `type`. A secret is never a value here: a database's password is
  * named by the environment variable that holds it.
  */
 export type GraphConfig = components['schemas']['GraphConfig'];
+
+/**
+ * An edge out of a knowledge graph's main resource that is no citation, and the
+ * node at its other end.
+ */
+export type GraphConnection = components['schemas']['GraphConnection'];
 
 /** A resource's presence in the gathered knowledge graph. */
 export type GraphResourceNode = components['schemas']['GraphResourceNode'];
@@ -10524,10 +10608,18 @@ export type KnowledgeBaseStatus = components['schemas']['KnowledgeBaseStatus'];
 /**
  * Knowledge graph gathered for an LLM context — a shared backbone in which
  * resources AND annotations are typed nodes, connected by typed (optionally
- * bidirectional) edges. Flattened views the matcher/generation read
- * (connections, citedBy, siblings) are derived from these nodes/edges.
+ * bidirectional) edges. The flat views the matcher and generation read,
+ * KnowledgeGraphViews, are derived from these nodes and edges.
  */
 export type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
+
+/**
+ * The flat views of a knowledge graph's main resource: what it is connected to,
+ * which resources cite it, and the entity types of the other annotations on it.
+ * No message carries them: each reader derives them from the graph, as
+ * librarian/derive-views-cases.json states.
+ */
+export type KnowledgeGraphViews = components['schemas']['KnowledgeGraphViews'];
 
 /**
  * What a knowledge base's record is indexed into, and the services that keep
@@ -11106,8 +11198,8 @@ export type RootsListResult = components['schemas']['RootsListResult'];
 
 /**
  * One of a knowledge base's own services, which service.run runs: the seven
- * Xynolog services, as service-telemetry/telemetry.json names them. The reader
- * holds the two lists to each other.
+ * Xynolog services, as service-telemetry/telemetry.json names them. The
+ * compiler holds the two lists to each other.
  */
 export type RunService = components['schemas']['RunService'];
 
@@ -11191,8 +11283,8 @@ export type ServiceOutput = components['schemas']['ServiceOutput'];
 /**
  * One service of a stack, as xynolog status names it: its role, whatever
  * product fills it. Each is in one ServiceGroup, as control/service-groups.json
- * states, and these are in that table's order. The reader holds the two to each
- * other, and RunService's to these.
+ * states, and these are in that table's order. The compiler holds the two to
+ * each other, and RunService's to these.
  */
 export type ServiceRole = components['schemas']['ServiceRole'];
 
@@ -11311,6 +11403,12 @@ export type SettingsThemeChangedEvent =
 
 /** settings.unset's params. */
 export type SettingsUnsetParams = components['schemas']['SettingsUnsetParams'];
+
+/**
+ * sign-in-store/names.json: the names of the store's files in the state home,
+ * and where on its lock a Windows writer locks.
+ */
+export type SignInStoreNames = components['schemas']['SignInStoreNames'];
 
 /**
  * sign-in-store/owner-only.json: how a writer keeps a directory and a file to
@@ -11455,8 +11553,8 @@ export type SupportedMediaType = components['schemas']['SupportedMediaType'];
 export type SvgSelector = components['schemas']['SvgSelector'];
 
 /**
- * What a state home differs by (sign-in-store/README.md): macOS, Windows, and
- * every other system.
+ * What a state home differs by (definitions/schemas/sign_in_store/README.md):
+ * macOS, Windows, and every other system.
  */
 export type System = components['schemas']['System'];
 
@@ -16244,6 +16342,35 @@ export type SettingsPathParamsDocument =
   'browser' | 'worker' | 'issuer' | 'vectors';
 
 export type SettingsThemeChangedEventTheme = 'light' | 'dark' | 'system';
+
+/** The store's name in the state home. */
+export type SignInStoreNamesDocument = {
+  /** The name: lowercase letters and hyphens, then `.json`. */
+  value: string;
+  docs: string;
+};
+
+/** The lock's name in the state home. */
+export type SignInStoreNamesLock = {
+  /** The name: lowercase letters and hyphens, then `.lock`. */
+  value: string;
+  docs: string;
+};
+
+/**
+ * The high 32 bits of the offset of the first byte a Windows writer locks
+ * (LockFileEx's OffsetHigh).
+ */
+export type SignInStoreNamesWindowsLockOffsetHigh = {
+  value: number;
+  docs: string;
+};
+
+/** How many bytes a Windows writer locks, from that offset. */
+export type SignInStoreNamesWindowsLockLength = {
+  value: number;
+  docs: string;
+};
 
 /** A mode, on a system that has modes. */
 export type SignInStoreOwnerOnlyDirectoryMode = {

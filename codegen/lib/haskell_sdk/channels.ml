@@ -77,7 +77,7 @@ let derive (registry : R.t) =
           | Schema { schema; _ } -> (schema, [])
           | Stored_event { enriched; _ } ->
               ( Bus.Registry.stored_event_component
-                  ~enriched:(enriched = Some true),
+                  ~enriched:(Option.is_some enriched),
                 [] )
           | Envelope { schema; _ } ->
               let name = schema ^ "BusEnvelope" in

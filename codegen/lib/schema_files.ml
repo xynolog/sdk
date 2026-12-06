@@ -56,20 +56,13 @@ let reach spec files =
   in
   List.sort String.compare (List.fold_left visit [] files)
 
-let parse ~root file =
-  match
-    Decode.parse_file ~root:(Filename.concat root "protocol/specs/src") file
-  with
-  | Ok json -> json
-  | Error error -> raise (Refused error)
-
 (* A file's JSON, compact, as the launcher embeds it. *)
-let text ~root file = Yojson.Safe.to_string (parse ~root file)
+let text protocol file = Yojson.Safe.to_string (Protocol.json protocol file)
 
 (* The ["$id"] a schema's file states: what the launcher registers its text
    by, and what a [$ref] to it names. *)
-let id ~root file =
-  match parse ~root file with
+let id protocol file =
+  match Protocol.json protocol file with
   | `Assoc members -> (
       match List.assoc_opt "$id" members with
       | Some (`String id) -> id

@@ -809,7 +809,7 @@ and enumeration name values docs doc =
 (* A code of several vocabularies: a variant per vocabulary, named after it,
    holding that vocabulary's code (crate::errors), and made from any of them.
    It reads and writes as the code's text: the vocabularies share no code,
-   which Protocol's reader holds, so the text is one variant's alone. *)
+   which Protocol's compiler holds, so the text is one variant's alone. *)
 and several_codes name vocabularies doc =
   let members =
     List.map

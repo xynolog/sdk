@@ -5,8 +5,8 @@
    gateway's operations name, those they are asked with apart from those they
    answer with, a header of both in both; the members of an upload
    (ResourceUpload); the form a service account posts with a client secret
-   (session/ClientSecretForm.json), its grant the client assertion's; the
-   members of a bus frame (BusFrame); and where each credential the gateway
+   (session/ClientSecretForm.json), whose grant the client assertion's
+   grantType refers to; the members of a bus frame (BusFrame); and where each credential the gateway
    takes as a key goes, and by what name. Each SDK's writer names them in
    its language; filling a path and encoding a body stay the SDK's own. *)
 
@@ -191,11 +191,9 @@ let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
 
 (* A member [name] of the client secret form: one the form fixes to the one
    word it states, or a string the account fills, whose bounds and pattern
-   no reader reads. Its grant is to be [grant], the client assertion's
-   (client-assertion-cases.json's grantType), which every SDK posts beside
-   the same form's. A fixed one is of the enumeration [declared] says
+   no reader reads. A fixed one is of the enumeration [declared] says
    [Typing] declares it as. *)
-let form_member ~grant ~declared (name, schema) =
+let form_member ~declared (name, schema) =
   let refused message =
     Error [ refusal secret_form ("/properties/" ^ Decode.escape name) message ]
   in
@@ -203,14 +201,9 @@ let form_member ~grant ~declared (name, schema) =
   | Schema.Schema
       ({ type_ = Some [ String ]; enum = Some [ String_literal value ]; _ } as l)
     when described l = [ "type"; "enum" ] -> (
-      if name = "grant_type" && value <> grant then
-        refused
-          (Printf.sprintf "states the grant %s, not the client assertion's, %s"
-             value grant)
-      else
-        match declared name with
-        | Some type_ -> Ok (Fixed { name; value; type_ })
-        | None -> refused "is no enumeration in place Typing declares")
+      match declared name with
+      | Some type_ -> Ok (Fixed { name; value; type_ })
+      | None -> refused "is no enumeration in place Typing declares")
   | Schema.Schema ({ type_ = Some [ String ]; enum = None; _ } as l)
     when List.for_all
            (fun k -> List.mem k [ "type"; "minLength"; "maxLength"; "pattern" ])
@@ -221,7 +214,6 @@ let form_member ~grant ~declared (name, schema) =
 (* The client secret form's members, in order. A keyword the reader does
    not know is refused. *)
 let client_secret_form (spec : Spec.t) =
-  let grant = spec.tables.session_client_assertion_cases.grant_type in
   let members =
     match
       ((Typing.of_spec spec ~tables:[]).find (Definitions.stem secret_form))
@@ -262,7 +254,7 @@ let client_secret_form (spec : Spec.t) =
           (fun r -> not (List.mem_assoc r properties))
           (Option.value s.required ~default:[])
       with
-      | [] -> each (form_member ~grant ~declared) properties
+      | [] -> each (form_member ~declared) properties
       | unstated ->
           Error
             (List.map

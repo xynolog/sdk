@@ -13,7 +13,9 @@ type read = Table of string | Schema of string | Corpus
 let name = function
   | Table file | Schema file -> file
   | Corpus ->
-      "the conformance corpus (" ^ String.concat ", " Places.corpus ^ ")"
+      "the conformance corpus ("
+      ^ String.concat ", " (List.map Places.layer_directory Places.corpus)
+      ^ ")"
 
 let reads : Coverage_sdk.t -> (read * string list) list = function
   | Ocaml ->

@@ -1,6 +1,6 @@
 (* The states of a client's stream and the moves between them
    (protocol/specs/src/client/connection-states.json): each state of
-   client/types/ConnectionState.json, in its order, which Protocol's reader
+   client/types/ConnectionState.json, in its order, which Protocol's compiler
    holds the table to, with each state it moves to. *)
 
 module States = Tables.Client_connection_states

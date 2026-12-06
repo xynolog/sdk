@@ -9,7 +9,7 @@ import { HttpStatus } from './held-kinds';
 export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes'] =
   {
     $comment:
-      'AUTHORITY for the vocabulary an Archivist seeds at boot (ARCHIVIST.md § Boot and shutdown, step 8): each of `entityTypes` that the `__system__` stream has not recorded is added, in this order, as a `frame:entity-type-added` sent by the knowledge base itself (`did:web:<domain>`), before the Archivist subscribes to its channels; its facts are the first it publishes.',
+      'The vocabulary an Archivist seeds at boot (ARCHIVIST.md § Boot and shutdown, step 8): each of `entityTypes` that the `__system__` stream has not recorded is added, in this order, as a `frame:entity-type-added` sent by the knowledge base itself (`did:web:<domain>`), before the Archivist subscribes to its channels; its facts are the first it publishes.',
     entityTypes: [
       'Person',
       'Organization',
@@ -26,7 +26,7 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "AUTHORITY for where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the URI, or the checksum), as archivist/shard-cases.json states the arithmetic. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each projection of what the `__system__` stream adds up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
+    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the URI, or the checksum), as archivist/shard-cases.json states the arithmetic. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each projection of what the `__system__` stream adds up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
   eventStream: {
     tree: 'root',
     path: '.xynolog/events/{shard}/{resourceId}',
@@ -98,7 +98,7 @@ export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
 /** protocol/specs/src/archivist/messages.json, as `ArchivistMessages` types it. */
 export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
   $comment:
-    "AUTHORITY for the words of the Archivist's own refusals and of the messages it logs that a reader of its output relies on (ARCHIVIST.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each refusal to start of the Archivist's own, beside the document and account refusals of service-environment/boot-refusals.json: written in that table's `line`, once, to stderr, before it exits with that table's `exitCode`; unlike those, these name what the Archivist was pointed at, the gateway and the working tree. `unsent` is the failure a reply that cannot be sent is answered with instead, on the operation's failure channel. `refusals` is each refusal of an operation, the `message` of its failure, and its `code` where it carries one; `{channel}` is the operation's request channel. `unauthorized` is the refusal of every route of the HTTP surface but `/health`. `http` is each other error a route answers with: its status and the body's `error`, and its `code` where the body carries one. `logged` is each message the Archivist logs, at its `level`, with the fields named in `fields`, each of the form given.",
+    "The words of the Archivist's own refusals and of the messages it logs that a reader of its output relies on (ARCHIVIST.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each refusal to start of the Archivist's own, beside the document and account refusals of service-environment/boot-refusals.json: written in that table's `line`, once, to stderr, before it exits with that table's `exitCode`; unlike those, these name what the Archivist was pointed at, the gateway and the working tree. `unsent` is the failure a reply that cannot be sent is answered with instead, on the operation's failure channel. `refusals` is each refusal of an operation, the `message` of its failure, and its `code` where it carries one; `{channel}` is the operation's request channel. `unauthorized` is the refusal of every route of the HTTP surface but `/health`. `http` is each other error a route answers with: its status and the body's `error`, and its `code` where the body carries one. `logged` is each message the Archivist logs, at its `level`, with the fields named in `fields`, each of the form given.",
   boot: [
     {
       name: 'no-project-file',
@@ -537,7 +537,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
 /** protocol/specs/src/dispatcher/messages.json, as `DispatcherMessages` types it. */
 export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
   $comment:
-    "AUTHORITY for the words of the dispatcher's own refusals (JOBS.md § Channels): for each situation it refuses an operation in itself, the operation, the `message` of the CommandError it replies with on the operation's failure channel, and its `code` where it carries one, word for word. A refusal the dispatcher relays carries the relayed words, not these: a vocabulary read's failure (for an Archivist that is not connected, gateway/messages.json's failure `peer-unavailable`), and the store's error. A text's `{name}` is filled as the row's `situation` says. `errors` is each error the dispatcher writes into a job's record on its own, with its failure class.",
+    "The words of the dispatcher's own refusals (JOBS.md § Channels): for each situation it refuses an operation in itself, the operation, the `message` of the CommandError it replies with on the operation's failure channel, and its `code` where it carries one, word for word. A refusal the dispatcher relays carries the relayed words, not these: a vocabulary read's failure (for an Archivist that is not connected, gateway/messages.json's failure `peer-unavailable`), and the store's error. A text's `{name}` is filled as the row's `situation` says. `errors` is each error the dispatcher writes into a job's record on its own, with its failure class.",
   refusals: [
     {
       name: 'create-without-user',
@@ -613,7 +613,7 @@ export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
 /** protocol/specs/src/embedding/requests.json, as `EmbeddingRequests` types it. */
 export const EMBEDDING_REQUESTS: tables['EmbeddingRequests'] = {
   $comment:
-    "AUTHORITY for how a service asks its embedding provider for vectors (SMELTER.md § The embedding provider), as `xynolog-vectors` asks for every service that embeds. `providers` states, for each kind of provider, how many texts a request carries and how many requests are made of it at once. `requestSeconds` is each request's own time. `busy` is which statuses say a provider is busy, and how long a request for documents waits before each asking again. `startAgain` is how many times a starting service asks again a provider that is still fetching its model, or still starting.",
+    "How a service asks its embedding provider for vectors (SMELTER.md § The embedding provider), as `xynolog-vectors` asks for every service that embeds. `providers` states, for each kind of provider, how many texts a request carries and how many requests are made of it at once. `requestSeconds` is each request's own time. `busy` is which statuses say a provider is busy, and how long a request for documents waits before each asking again. `startAgain` is how many times a starting service asks again a provider that is still fetching its model, or still starting.",
   providers: {
     ollama: {
       textsPerRequest: 128,
@@ -635,7 +635,7 @@ export const EMBEDDING_REQUESTS: tables['EmbeddingRequests'] = {
 /** protocol/specs/src/gateway/media-token.json, as `GatewayMediaToken` types it. */
 export const GATEWAY_MEDIA_TOKEN: tables['GatewayMediaToken'] = {
   $comment:
-    "AUTHORITY for the media token (the `mediaToken` scheme of the gateway's document): what `POST /api/tokens/media` answers, and the one credential `GET /api/resources/{id}` takes in its `token` query parameter. It is a JSON Web Token with `header`, signed by HS256 with the first key of the gateway's `JWT_SECRET` ring, which signs nothing else; it is accepted under any key of the ring. Its claims are `claims`, with `{domain}` the domain the gateway's document names and `{resourceId}` the resource it was asked for, and `iat`, the second it was minted, and `exp`, `lifetimeSeconds` later. The gateway accepts one with no leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and `sub` the resource the path names; anything else is refused (gateway/messages.json, `refused-media-token`), and anywhere else a media token is no credential.",
+    "The media token (the `mediaToken` scheme of the gateway's document): what `POST /api/tokens/media` answers, and the one credential `GET /api/resources/{id}` takes in its `token` query parameter. It is a JSON Web Token with `header`, signed by HS256 with the first key of the gateway's `JWT_SECRET` ring, which signs nothing else; it is accepted under any key of the ring. Its claims are `claims`, with `{domain}` the domain the gateway's document names and `{resourceId}` the resource it was asked for, and `iat`, the second it was minted, and `exp`, `lifetimeSeconds` later. The gateway accepts one with no leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and `sub` the resource the path names; anything else is refused (gateway/messages.json, `refused-media-token`), and anywhere else a media token is no credential.",
   header: {
     alg: 'HS256',
     typ: 'JWT',
@@ -651,7 +651,7 @@ export const GATEWAY_MEDIA_TOKEN: tables['GatewayMediaToken'] = {
 /** protocol/specs/src/gateway/messages.json, as `GatewayMessages` types it. */
 export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
   $comment:
-    "AUTHORITY for the words of the gateway's own refusals (TRANSPORT-HTTP.md § Errors): for each situation it refuses a request in itself, the status, the ErrorResponse's (or LimitRefusal's) `error`, and its `code` and `hint` where it carries them, word for word. A refusal the gateway relays from the Archivist carries the Archivist's words, not these, and a refusal of one of these situations carries no other text. A text's `{name}` is filled as the row's `situation` says. What the gateway logs of a refusal is its own: a refused token is told only that it was refused, and its log says why. `failures` is each failure frame the gateway delivers itself on the stream of the client whose request it answers, in place of an answer nobody can give. `challenges` is the `WWW-Authenticate` of each 401, in the form the Unauthorized response states; a 429 that replaces a 401 carries none.",
+    "The words of the gateway's own refusals (TRANSPORT-HTTP.md § Errors): for each situation it refuses a request in itself, the status, the ErrorResponse's (or LimitRefusal's) `error`, and its `code` and `hint` where it carries them, word for word. A refusal the gateway relays from the Archivist carries the Archivist's words, not these, and a refusal of one of these situations carries no other text. A text's `{name}` is filled as the row's `situation` says. What the gateway logs of a refusal is its own: a refused token is told only that it was refused, and its log says why. `failures` is each failure frame the gateway delivers itself on the stream of the client whose request it answers, in place of an answer nobody can give. `challenges` is the `WWW-Authenticate` of each 401, in the form the Unauthorized response states; a 429 that replaces a 401 carries none.",
   messages: [
     {
       name: 'no-credential',
@@ -860,7 +860,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
 /** protocol/specs/src/gateway/response-headers.json, as `GatewayResponseHeaders` types it. */
 export const GATEWAY_RESPONSE_HEADERS: tables['GatewayResponseHeaders'] = {
   $comment:
-    "AUTHORITY for the headers the gateway puts on every response it sends (TRANSPORT-HTTP.md § Every response): on every route, whatever its status, a success, an error, bytes and a stream alike. `every` is each header every response carries, with its value, exactly: the security headers, and CORS that is open to every origin. `requestId` is the header that names the request: a new UUID for each request, in lower case with hyphens, which each line the gateway logs while it answers the request carries as its `requestId` (service-telemetry/log-lines.json). `absent` is each header no response carries: the API is bearer-only, so no origin can ride a browser's ambient credentials. `preflight` is how the gateway answers an `OPTIONS` request, before it routes it and whatever its path: with its `status` and no body, every header of `every` and `requestId`, each of its `headers`, and, when the request carries the header an `echoes` entry names, that entry's header with the request header's value, and then a `Vary` of `vary`.",
+    "The headers the gateway puts on every response it sends (TRANSPORT-HTTP.md § Every response): on every route, whatever its status, a success, an error, bytes and a stream alike. `every` is each header every response carries, with its value, exactly: the security headers, and CORS that is open to every origin. `requestId` is the header that names the request: a new UUID for each request, in lower case with hyphens, which each line the gateway logs while it answers the request carries as its `requestId` (service-telemetry/log-lines.json). `absent` is each header no response carries: the API is bearer-only, so no origin can ride a browser's ambient credentials. `preflight` is how the gateway answers an `OPTIONS` request, before it routes it and whatever its path: with its `status` and no body, every header of `every` and `requestId`, each of its `headers`, and, when the request carries the header an `echoes` entry names, that entry's header with the request header's value, and then a `Vary` of `vary`.",
   every: [
     {
       name: 'Access-Control-Allow-Origin',
@@ -920,7 +920,7 @@ export const GATEWAY_RESPONSE_HEADERS: tables['GatewayResponseHeaders'] = {
 /** protocol/specs/src/graph/schema.json, as `GraphSchema` types it. */
 export const GRAPH_SCHEMA: tables['GraphSchema'] = {
   $comment:
-    "AUTHORITY for the shape of the graph every store keeps (WEAVER.md § What the graph holds), as a reader of a store finds it: each kind of node by its label, the property it is one of its kind by (`key`) and the properties a reader finds one by (`lookups`); each kind of relationship by its type, the kind of node it goes from and the kind it goes to; and the stub. What a node holds is its codec row, the `properties` and `json` of graph/codec-cases.json's part that `row` names; a node without a row holds its key alone. How a store spells a node, a list or a property is its own dialect, as graph/codec-cases.json says of a row. A link's target the graph has not been given yet is a stub: a node holding its key and the marker, `true`, and nothing else. It is not a resource the graph holds: no read answers it, lists it, counts it or follows it. Storing the resource fills it in, and the marker goes. A store makes what else it likes of its own, such as a second label or an index; no reader reads it.",
+    "The shape of the graph every store keeps (WEAVER.md § What the graph holds), as a reader of a store finds it: each kind of node by its label, the property it is one of its kind by (`key`) and the properties a reader finds one by (`lookups`); each kind of relationship by its type, the kind of node it goes from and the kind it goes to; and the stub. What a node holds is its codec row, the `properties` and `json` of graph/codec-cases.json's part that `row` names; a node without a row holds its key alone. How a store spells a node, a list or a property is its own dialect, as graph/codec-cases.json says of a row. A link's target the graph has not been given yet is a stub: a node holding its key and the marker, `true`, and nothing else. It is not a resource the graph holds: no read answers it, lists it, counts it or follows it. Storing the resource fills it in, and the marker goes. A store makes what else it likes of its own, such as a second label or an index; no reader reads it.",
   nodes: {
     resource: {
       label: 'Resource',
@@ -969,7 +969,7 @@ export const GRAPH_SCHEMA: tables['GraphSchema'] = {
 /** protocol/specs/src/jobs/budgets.json, as `JobsBudgets` types it. */
 export const JOBS_BUDGETS: tables['JobsBudgets'] = {
   $comment:
-    "AUTHORITY for the retry budget of each job type (JOBS.md § The record): the `maxRetries` the dispatcher writes into a new job's record, by its type. One row for each JobType. Whether a failed attempt is retried within the budget is jobs/retry-cases.json's.",
+    "The retry budget of each job type (JOBS.md § The record): the `maxRetries` the dispatcher writes into a new job's record, by its type. One row for each JobType. Whether a failed attempt is retried within the budget is jobs/retry-cases.json's.",
   budgets: [
     {
       jobType: 'mark',
@@ -1002,7 +1002,7 @@ export const JOBS_STORAGE: tables['JobsStorage'] = {
 /** protocol/specs/src/librarian/answer-formats.json, as `LibrarianAnswerFormats` types it. */
 export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
   $comment:
-    "AUTHORITY for what the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.",
+    "What the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.",
   formats: [
     {
       name: 'score',
@@ -1043,7 +1043,7 @@ export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
 /** protocol/specs/src/librarian/followed.json, as `LibrarianFollowed` types it. */
 export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
   $comment:
-    "AUTHORITY for the signals a Librarian follows (LIBRARIAN.md § What it answers, § The two waits). Following a signal is naming its channel on the Librarian's stream and noting each frame of it the moment it is delivered, behind no request, as how far another service's store has got for a resource; a signal whose payload is not its channel's is logged and passed by. `signals` is each channel it follows, a channel of bus/registry.json, and none is a recorded event. It follows no other.",
+    "The signals a Librarian follows (LIBRARIAN.md § What it answers, § The two waits). Following a signal is naming its channel on the Librarian's stream and noting each frame of it the moment it is delivered, behind no request, as how far another service's store has got for a resource; a signal whose payload is not its channel's is logged and passed by. `signals` is each channel it follows, a channel of bus/registry.json, and none is a recorded event. It follows no other.",
   signals: ['weave:applied', 'smelt:settled'],
 };
 
@@ -1051,7 +1051,7 @@ export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
     $comment:
-      "AUTHORITY for what a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
+      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
     services: ['gateway', 'archivist', 'dispatcher'],
     line: '[fatal] {refusal}',
     exitCode: 1,
@@ -1365,7 +1365,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
 /** protocol/specs/src/service-telemetry/log-lines.json, as `ServiceTelemetryLogLines` types it. */
 export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
   $comment:
-    "AUTHORITY for the lines a service writes to its log, and for the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case and `{message}` the message, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. A line's trace is the one its frame or request travels in: for what is sent (an emit, an upload, a read), the trace the traceparent it is sent with names; for a frame received, the trace it is delivered in (EVENT-BUS.md § Trace context on a relayed frame). A line of what travels in no trace has no trace part. A frame received on a connection a handoff retired, which is read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md § Abort discipline), is written once as any received frame is, and then once more as `LINGER`: `line`, with `{channel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
+    "The lines a service writes to its log, and the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case and `{message}` the message, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. A line's trace is the one its frame or request travels in: for what is sent (an emit, an upload, a read), the trace the traceparent it is sent with names; for a frame received, the trace it is delivered in (EVENT-BUS.md § Trace context on a relayed frame). A line of what travels in no trace has no trace part. A frame received on a connection a handoff retired, which is read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md § Abort discipline), is written once as any received frame is, and then once more as `LINGER`: `line`, with `{channel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
   logger: {
     services: ['archivist', 'dispatcher', 'gateway'],
     json: {
@@ -1406,7 +1406,7 @@ export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
 /** protocol/specs/src/service-telemetry/messages.json, as `ServiceTelemetryMessages` types it. */
 export const SERVICE_TELEMETRY_MESSAGES: tables['ServiceTelemetryMessages'] = {
   $comment:
-    "AUTHORITY for the messages more than one service logs that a reader of its output relies on, word for word: each service's own messages.json holds the messages it alone logs. `services` is each service that logs every row of `logged`. `logged` is each such message, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies.",
+    "The messages more than one service logs that a reader of its output relies on, word for word: each service's own messages.json holds the messages it alone logs. `services` is each service that logs every row of `logged`. `logged` is each such message, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies.",
   services: ['librarian', 'smelter', 'weaver', 'worker'],
   logged: [
     {
@@ -1632,6 +1632,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -1639,7 +1640,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.id',
@@ -1781,6 +1781,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         services: ['gateway'],
         instrument: 'counter',
         when: 'traffic',
+        planes: ['in-process'],
         meaning:
           'Requests no participant could answer; only a plane that can count subscribers counts them.',
         attributes: [
@@ -1788,7 +1789,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
             key: 'bus.channel',
           },
         ],
-        planes: ['in-process'],
       },
       {
         name: 'xynolog.sse.subscribers',
@@ -2014,6 +2014,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -2021,7 +2022,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.outcome',
@@ -2045,6 +2045,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -2052,7 +2053,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.outcome',
@@ -2318,7 +2318,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
 /** protocol/specs/src/smelter/applied.json, as `SmelterApplied` types it. */
 export const SMELTER_APPLIED: tables['SmelterApplied'] = {
   $comment:
-    "AUTHORITY for the events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `events` is each event it applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of the record is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
+    "The events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `events` is each event it applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of the record is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
   events: [
     'yield:created',
     'yield:cloned',
@@ -2337,7 +2337,7 @@ export const SMELTER_APPLIED: tables['SmelterApplied'] = {
 /** protocol/specs/src/smelter/messages.json, as `SmelterMessages` types it. */
 export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
   $comment:
-    "AUTHORITY for the words of the Smelter's refusals and of the messages it logs that a reader of its output relies on (SMELTER.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `refusals` is each refusal of an operation, the `message` of its failure. `logged` is each message the Smelter logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them.",
+    "The words of the Smelter's refusals and of the messages it logs that a reader of its output relies on (SMELTER.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `refusals` is each refusal of an operation, the `message` of its failure. `logged` is each message the Smelter logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them.",
   refusals: [
     {
       name: 'rebuild-incomplete',
@@ -2394,7 +2394,7 @@ export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
 /** protocol/specs/src/weaver/folded.json, as `WeaverFolded` types it. */
 export const WEAVER_FOLDED: tables['WeaverFolded'] = {
   $comment:
-    "AUTHORITY for the events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as weaver/fold-cases.json states it. `events` is each event the fold applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of a resource's log is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
+    "The events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as weaver/fold-cases.json states it. `events` is each event the fold applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of a resource's log is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
   events: [
     'yield:created',
     'mark:archived',
@@ -2410,7 +2410,7 @@ export const WEAVER_FOLDED: tables['WeaverFolded'] = {
 /** protocol/specs/src/worker/answer-formats.json, as `WorkerAnswerFormats` types it. */
 export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
   $comment:
-    'AUTHORITY for what a Worker service asks a model to answer in (WORKER-SERVICE.md § The request, § The five kinds of mark job): the JSON Schema of one element of the array a detection asks for. `formats` has one row for each motivation a `mark` job takes (MarkJobParams), named by it, and `count`, the count a linking job asks of each piece beside its extraction. A request asks for an array of `element`: on an Ollama engine as `format`, `{"type": "array", "items": <element>}` (D1), and on an Anthropic one as `output_config`, `{"format": {"type": "json_schema", "schema": {"type": "array", "items": <element>}}}` (D20), the element written as it is here, member for member. A generation (a `yield` job) asks for no format: its answer is the document.',
+    'What a Worker service asks a model to answer in (WORKER-SERVICE.md § The request, § The five kinds of mark job): the JSON Schema of one element of the array a detection asks for. `formats` has one row for each motivation a `mark` job takes (MarkJobParams), named by it, and `count`, the count a linking job asks of each piece beside its extraction. A request asks for an array of `element`: on an Ollama engine as `format`, `{"type": "array", "items": <element>}` (D1), and on an Anthropic one as `output_config`, `{"format": {"type": "json_schema", "schema": {"type": "array", "items": <element>}}}` (D20), the element written as it is here, member for member. A generation (a `yield` job) asks for no format: its answer is the document.',
   formats: [
     {
       name: 'highlighting',
@@ -2549,7 +2549,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "AUTHORITY for the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in service-environment/boot-refusals.json's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is service-telemetry/messages.json's.",
+    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in service-environment/boot-refusals.json's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is service-telemetry/messages.json's.",
   boot: [
     {
       name: 'unnamed',
@@ -2812,7 +2812,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
 /** protocol/specs/src/bus/reply-bounds.json, as `BusReplyBounds` types it. */
 export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
   $comment:
-    "AUTHORITY for how large each answer on the bus can be. A bus message is bounded by its question: an answer whose size follows a document or a collection is read over HTTP. Every list or map an operation's reply carries is bounded by its own schema (`maxItems`, `maxProperties`), or is named here: `by` a member of the request (an array, so the answer is no larger than what was asked, or an integer with a `maximum`), or as one that `grows`, saying with what. A `grows` entry is an answer not yet bounded. Lists inside a resource's descriptor or an annotation are the record's, bounded by the write that made them, and are not walked. The reader in reader/ holds the registry to this table both ways: a list it names that is gone or bounded fails, and so does a reply's list it does not name.",
+    "How large each answer on the bus can be. A bus message is bounded by its question: an answer whose size follows a document or a collection is read over HTTP. Every list or map an operation's reply carries is bounded by its own schema (`maxItems`, `maxProperties`), or is named here: `by` a member of the request (an array, so the answer is no larger than what was asked, or an integer with a `maximum`), or as one that `grows`, saying with what. A `grows` entry is an answer not yet bounded. Lists inside a resource's descriptor or an annotation are the record's, bounded by the write that made them, and are not walked. The compiler in compiler/ holds the registry to this table both ways: a list it names that is gone or bounded fails, and so does a reply's list it does not name.",
   replies: {
     'browse:resources-requested': {
       'response.resources': {

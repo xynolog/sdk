@@ -6185,6 +6185,15 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['annotation', 'entityTypes', 'id', 'label', 'metadata', 'type'],
   },
+  GraphCiter: {
+    kinds: ['object'],
+    required: ['resourceId', 'resourceName'],
+    members: {
+      resourceId: { ref: 'ResourceId' },
+      resourceName: { kinds: ['string'] },
+    },
+    closed: ['resourceId', 'resourceName'],
+  },
   GraphConfig: {
     kinds: ['object'],
     oneOf: [
@@ -6197,6 +6206,17 @@ export const REQUIRED_SCHEMAS: {
       property: 'type',
       mapping: { neo4j: 0, janusgraph: 1, neptune: 2, memory: 3 },
     },
+  },
+  GraphConnection: {
+    kinds: ['object'],
+    required: ['resourceId', 'resourceName', 'entityTypes', 'bidirectional'],
+    members: {
+      bidirectional: { kinds: ['boolean'] },
+      entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+      resourceId: { ref: 'ResourceId' },
+      resourceName: { kinds: ['string'] },
+    },
+    closed: ['bidirectional', 'entityTypes', 'resourceId', 'resourceName'],
   },
   GraphResourceNode: {
     kinds: ['object'],
@@ -7835,6 +7855,21 @@ export const REQUIRED_SCHEMAS: {
       truncated: { kinds: ['boolean'] },
     },
     held: ['edges', 'nodes', 'truncated'],
+  },
+  KnowledgeGraphViews: {
+    kinds: ['object'],
+    required: ['connections', 'citedBy', 'citedByCount', 'siblingEntityTypes'],
+    members: {
+      citedBy: { kinds: ['array'], items: { ref: 'GraphCiter' } },
+      citedByCount: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      connections: { kinds: ['array'], items: { ref: 'GraphConnection' } },
+      siblingEntityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+    },
+    closed: ['citedBy', 'citedByCount', 'connections', 'siblingEntityTypes'],
   },
   KnowledgeIndex: {
     kinds: ['object'],
@@ -11481,6 +11516,211 @@ export const REQUIRED_SCHEMAS: {
     required: ['kb'],
     members: { expected: { ref: 'Expected' }, kb: { ref: 'KnowledgeBase' } },
     closed: ['expected', 'kb'],
+  },
+  SignInStoreNames: {
+    kinds: ['object'],
+    required: [
+      '$comment',
+      'document',
+      'lock',
+      'windowsLockOffsetHigh',
+      'windowsLockLength',
+    ],
+    members: {
+      $comment: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[0, 1114111]], min: 0 },
+          {
+            of: [
+              [0, 8],
+              [14, 31],
+              [33, 159],
+              [161, 5759],
+              [5761, 8191],
+              [8203, 8231],
+              [8234, 8238],
+              [8240, 8286],
+              [8288, 12287],
+              [12289, 65278],
+              [65280, 1114111],
+            ],
+            min: 1,
+            max: 1,
+          },
+          { of: [[0, 1114111]], min: 0 },
+        ],
+      },
+      document: {
+        kinds: ['object'],
+        required: ['value', 'docs'],
+        members: {
+          docs: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[0, 1114111]], min: 0 },
+              {
+                of: [
+                  [0, 8],
+                  [14, 31],
+                  [33, 159],
+                  [161, 5759],
+                  [5761, 8191],
+                  [8203, 8231],
+                  [8234, 8238],
+                  [8240, 8286],
+                  [8288, 12287],
+                  [12289, 65278],
+                  [65280, 1114111],
+                ],
+                min: 1,
+                max: 1,
+              },
+              { of: [[0, 1114111]], min: 0 },
+            ],
+          },
+          value: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[97, 122]], min: 1, max: 1 },
+              {
+                of: [
+                  [45, 45],
+                  [97, 122],
+                ],
+                min: 0,
+              },
+              { of: [[46, 46]], min: 1, max: 1 },
+              { of: [[106, 106]], min: 1, max: 1 },
+              { of: [[115, 115]], min: 1, max: 1 },
+              { of: [[111, 111]], min: 1, max: 1 },
+              { of: [[110, 110]], min: 1, max: 1 },
+            ],
+          },
+        },
+        closed: ['docs', 'value'],
+      },
+      lock: {
+        kinds: ['object'],
+        required: ['value', 'docs'],
+        members: {
+          docs: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[0, 1114111]], min: 0 },
+              {
+                of: [
+                  [0, 8],
+                  [14, 31],
+                  [33, 159],
+                  [161, 5759],
+                  [5761, 8191],
+                  [8203, 8231],
+                  [8234, 8238],
+                  [8240, 8286],
+                  [8288, 12287],
+                  [12289, 65278],
+                  [65280, 1114111],
+                ],
+                min: 1,
+                max: 1,
+              },
+              { of: [[0, 1114111]], min: 0 },
+            ],
+          },
+          value: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[97, 122]], min: 1, max: 1 },
+              {
+                of: [
+                  [45, 45],
+                  [97, 122],
+                ],
+                min: 0,
+              },
+              { of: [[46, 46]], min: 1, max: 1 },
+              { of: [[108, 108]], min: 1, max: 1 },
+              { of: [[111, 111]], min: 1, max: 1 },
+              { of: [[99, 99]], min: 1, max: 1 },
+              { of: [[107, 107]], min: 1, max: 1 },
+            ],
+          },
+        },
+        closed: ['docs', 'value'],
+      },
+      windowsLockLength: {
+        kinds: ['object'],
+        required: ['value', 'docs'],
+        members: {
+          docs: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[0, 1114111]], min: 0 },
+              {
+                of: [
+                  [0, 8],
+                  [14, 31],
+                  [33, 159],
+                  [161, 5759],
+                  [5761, 8191],
+                  [8203, 8231],
+                  [8234, 8238],
+                  [8240, 8286],
+                  [8288, 12287],
+                  [12289, 65278],
+                  [65280, 1114111],
+                ],
+                min: 1,
+                max: 1,
+              },
+              { of: [[0, 1114111]], min: 0 },
+            ],
+          },
+          value: { kinds: ['integer'], minimum: 1, maximum: 4294967295 },
+        },
+        closed: ['docs', 'value'],
+      },
+      windowsLockOffsetHigh: {
+        kinds: ['object'],
+        required: ['value', 'docs'],
+        members: {
+          docs: {
+            kinds: ['string'],
+            pattern: [
+              { of: [[0, 1114111]], min: 0 },
+              {
+                of: [
+                  [0, 8],
+                  [14, 31],
+                  [33, 159],
+                  [161, 5759],
+                  [5761, 8191],
+                  [8203, 8231],
+                  [8234, 8238],
+                  [8240, 8286],
+                  [8288, 12287],
+                  [12289, 65278],
+                  [65280, 1114111],
+                ],
+                min: 1,
+                max: 1,
+              },
+              { of: [[0, 1114111]], min: 0 },
+            ],
+          },
+          value: { kinds: ['integer'], minimum: 1, maximum: 4294967295 },
+        },
+        closed: ['docs', 'value'],
+      },
+    },
+    closed: [
+      '$comment',
+      'document',
+      'lock',
+      'windowsLockLength',
+      'windowsLockOffsetHigh',
+    ],
   },
   SignInStoreOwnerOnly: {
     kinds: ['object'],

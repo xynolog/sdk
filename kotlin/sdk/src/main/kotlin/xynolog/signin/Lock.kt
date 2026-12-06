@@ -19,11 +19,13 @@ internal fun interface Held : AutoCloseable {
 }
 
 /**
- * The lock every writer of the store takes (protocol/specs/src/sign-in-store/README.md,
- * Writing it): `flock` on the lock file, and on Windows `LockFileEx` on its one
- * byte at `OffsetHigh 0x40000000`. The JVM's own file lock is not `flock` on
- * Linux, and the two ignore each other, so `flock` is called through the JDK's
- * foreign-function API; the application enables native access for it.
+ * The lock every writer of the store takes
+ * (protocol/definitions/schemas/sign_in_store/README.md, Writing it): `flock`
+ * on the lock file, and on Windows `LockFileEx` on the one byte at
+ * `LOCK_OFFSET_HIGH` (protocol/definitions/tables/sign_in_store/names.ml). The
+ * JVM's own file lock is not `flock` on Linux, and the two ignore each other,
+ * so `flock` is called through the JDK's foreign-function API; the application
+ * enables native access for it.
  */
 internal object StoreLock {
     /** The byte the launcher locks on Windows, far past anything a lock file holds. */

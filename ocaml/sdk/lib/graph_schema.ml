@@ -92,15 +92,15 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the shape of the graph every store keeps (WEAVER.md \
-        \194\167 What the graph holds), as a reader of a store finds it: each \
-        kind of node by its label, the property it is one of its kind by \
-        (`key`) and the properties a reader finds one by (`lookups`); each \
-        kind of relationship by its type, the kind of node it goes from and \
-        the kind it goes to; and the stub. What a node holds is its codec row, \
-        the `properties` and `json` of graph/codec-cases.json's part that \
-        `row` names; a node without a row holds its key alone. How a store \
-        spells a node, a list or a property is its own dialect, as \
+       "The shape of the graph every store keeps (WEAVER.md \194\167 What the \
+        graph holds), as a reader of a store finds it: each kind of node by \
+        its label, the property it is one of its kind by (`key`) and the \
+        properties a reader finds one by (`lookups`); each kind of \
+        relationship by its type, the kind of node it goes from and the kind \
+        it goes to; and the stub. What a node holds is its codec row, the \
+        `properties` and `json` of graph/codec-cases.json's part that `row` \
+        names; a node without a row holds its key alone. How a store spells a \
+        node, a list or a property is its own dialect, as \
         graph/codec-cases.json says of a row. A link's target the graph has \
         not been given yet is a stub: a node holding its key and the marker, \
         `true`, and nothing else. It is not a resource the graph holds: no \

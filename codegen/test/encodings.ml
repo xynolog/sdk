@@ -13,46 +13,27 @@ let every_byte lead =
   done;
   Buffer.contents out
 
-let table cases =
-  Printf.sprintf {|{"$comment":"c","cases":[%s]}|} (String.concat "," cases)
+module E = Tables.Text_encoding_cases
 
-let decoded encoding labels =
-  Printf.sprintf {|{"encoding":%s,"labels":[%s],"bytes":"","text":""}|}
-    (Text.quoted encoding)
-    (String.concat "," (List.map Text.quoted labels))
+let table cases : E.t = { comment = "c"; cases }
 
-let single_byte ?(characters = every_byte "") encoding labels =
-  Printf.sprintf {|{"encoding":%s,"labels":[%s],"everyByte":%s}|}
-    (Text.quoted encoding)
-    (String.concat "," (List.map Text.quoted labels))
-    (Text.quoted characters)
+let decoded encoding labels : E.cases_item =
+  Bytes { encoding; labels; bytes = ""; text = "" }
 
-let refused encoding labels =
-  Printf.sprintf {|{"encoding":%s,"labels":[%s],"refused":true}|}
-    (Text.quoted encoding)
-    (String.concat "," (List.map Text.quoted labels))
+let single_byte ?(characters = every_byte "") encoding labels : E.cases_item =
+  Every_byte { encoding; labels; every_byte = characters }
 
-let decode text =
-  Decode.run ~file
-    (Yojson.Safe.from_string text)
-    Tables.Text_encoding_cases.decode
+let refused encoding labels : E.cases_item = Refused { encoding; labels }
 
-let model text =
-  match decode text with
-  | Ok (t, _) -> t
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-
-let derive text = Encodings.Table.derive (model text)
-
-let derived text =
-  match derive text with
+let derived t =
+  match Encodings.Table.derive t with
   | Ok t -> t
   | Error errors ->
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
 
-let refuses text expected () =
-  match derive text with
+let refuses t expected () =
+  match Encodings.Table.derive t with
   | Ok _ ->
       Alcotest.failf "expected the refusals\n  %s\nand none came"
         (String.concat "\n  " expected)
@@ -60,30 +41,6 @@ let refuses text expected () =
       Alcotest.(check (list string))
         "refusals" expected
         (List.map Decode.error_to_string errors)
-
-let the_model =
-  [
-    case "a case of each kind" (fun () ->
-        let t =
-          model
-            (table
-               [
-                 decoded "utf-8" [ "utf-8" ];
-                 single_byte "ibm866" [ "ibm866" ];
-                 refused "big5" [ "big5" ];
-               ])
-        in
-        Alcotest.(check (list string))
-          "kinds"
-          [ "decoded"; "single byte"; "refused" ]
-          (List.map
-             (fun (c : Tables.Text_encoding_cases.cases_item) ->
-               match c with
-               | Bytes _ -> "decoded"
-               | Every_byte _ -> "single byte"
-               | Refused _ -> "refused")
-             t.cases));
-  ]
 
 let rules =
   [
@@ -365,9 +322,4 @@ let writers =
 
 let () =
   Alcotest.run "encodings"
-    [
-      ("the model", the_model);
-      ("the rules", rules);
-      ("literals", literals);
-      ("the writers", writers);
-    ]
+    [ ("the rules", rules); ("literals", literals); ("the writers", writers) ]

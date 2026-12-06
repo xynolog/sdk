@@ -15,43 +15,42 @@ let python_wrapped =
    transport status peer status request status peer a status transport failure \
    closed reply peer peer a refused answered answered."
 
-(* A code of a vocabulary, as codes.json states it. *)
-let entry ?wire ?status ?status_from ?(docs = "Docs.") code =
-  String.concat ","
-    (List.concat
-       [
-         [ "\"code\":" ^ Text.quoted code; "\"docs\":" ^ Text.quoted docs ];
-         Option.to_list (Option.map (fun w -> "\"wire\":" ^ Text.quoted w) wire);
-         Option.to_list
-           (Option.map (fun s -> "\"status\":" ^ string_of_int s) status);
-         Option.to_list
-           (Option.map
-              (fun s -> "\"statusFrom\":" ^ string_of_int s)
-              status_from);
-       ])
-  |> Printf.sprintf "{%s}"
+module E = Tables.Errors_codes
 
-let codes entries = "[" ^ String.concat "," entries ^ "]"
+(* A code of a bus request, that restates CommandError's [wire] where given. *)
+let bus ?wire ?(docs = "Docs.") code : E.codes_item = { code; docs; wire }
 
-let plain docs entries =
-  Printf.sprintf {|{"docs":%s,"codes":%s}|} (Text.quoted docs) (codes entries)
+(* A transport code read from one status, from a range of them that starts
+   at [from], or from none. *)
+let status ?(docs = "Docs.") status code : E.transport_codes_item =
+  Status { code; docs; status; limit_refusals = None }
+
+let range ?(docs = "Docs.") from code : E.transport_codes_item =
+  Status_from { code; docs; status_from = from }
+
+let no_status ?(docs = "Docs.") code : E.transport_codes_item =
+  No_status { code; docs }
+
+(* A code of a vocabulary of codes and docs alone. *)
+let entry ?(docs = "Docs.") code : E.job_codes_item = { code; docs }
+let plain docs codes : E.job = { docs; codes }
 
 let bus_codes =
   [
-    entry ~docs:"No reply came." "bus.timeout";
-    entry ~docs:"The peer refused." "bus.rejected";
-    entry ~docs:"Not there." ~wire:"not-found" "bus.not-found";
-    entry ~docs:"No peer." ~wire:"peer-unavailable" "bus.peer-unavailable";
-    entry ~docs:"Not allowed." ~wire:"unauthorized" "bus.unauthorized";
-    entry ~docs:"Nothing waits." ~wire:"none-pending" "bus.none-pending";
+    bus ~docs:"No reply came." "bus.timeout";
+    bus ~docs:"The peer refused." "bus.rejected";
+    bus ~docs:"Not there." ~wire:E.Not_found "bus.not-found";
+    bus ~docs:"No peer." ~wire:E.Peer_unavailable "bus.peer-unavailable";
+    bus ~docs:"Not allowed." ~wire:E.Unauthorized "bus.unauthorized";
+    bus ~docs:"Nothing waits." ~wire:E.None_pending "bus.none-pending";
   ]
 
 let transport_codes =
   [
-    entry ~docs:"Who?" ~status:401 "unauthorized";
-    entry ~docs:"Missing, */ even." ~status:404 "not-found";
-    entry ~docs:"Down." ~status_from:500 "unavailable";
-    entry ~docs:"Else." "error";
+    status ~docs:"Who?" 401 "unauthorized";
+    status ~docs:"Missing, */ even." 404 "not-found";
+    range ~docs:"Down." 500 "unavailable";
+    no_status ~docs:"Else." "error";
   ]
 
 let session_codes = [ entry ~docs:"No auth." "session.auth-failed" ]
@@ -60,55 +59,66 @@ let table ?(bus = bus_codes) ?(unrecognized = "bus.rejected")
     ?(transport = transport_codes) ?(unclassified = "error")
     ?(session = session_codes)
     ?(control =
-      {|{"code":"control.failed","docs":"Failed.","rpc":-32603,"retryable":false}|})
-    () =
-  Printf.sprintf
-    {|{"$comment":"c",
-      "busRequest":{"docs":"Why a bus request failed.","unrecognizedFailure":%s,"codes":%s},
-      "transport":{"docs":%s,"unclassified":%s,"codes":%s},
-      "job":%s,"session":%s,"signIn":%s,"kbIdentity":%s,"spanRefusal":%s,"control":%s}|}
-    (Text.quoted unrecognized) (codes bus) (Text.quoted go_wrapped)
-    (Text.quoted unclassified) (codes transport)
-    (plain python_wrapped [ entry ~docs:"It failed." "job.failed" ])
-    (plain "Why a session broke." session)
-    (plain "Why a sign-in failed." [ entry ~docs:"No issuer." "no-issuer" ])
-    (plain "Why an identity is unverified."
-       [ entry ~docs:"Unreachable." "unreachable" ])
-    (plain "Why a span was refused."
-       [ entry ~docs:"Out of range." "span-out-of-range" ])
-    (plain "Control." [ control ])
-
-let decode text =
-  Decode.run ~file (Yojson.Safe.from_string text) Tables.Errors_codes.decode
-
-let model text =
-  match decode text with
-  | Ok (t, _) -> t
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
+      ({
+         code = "control.failed";
+         docs = "Failed.";
+         rpc = -32603;
+         retryable = false;
+       }
+        : E.control_codes_item)) () : E.t =
+  {
+    comment = "c";
+    bus_request =
+      {
+        docs = "Why a bus request failed.";
+        unrecognized_failure = unrecognized;
+        codes = bus;
+      };
+    transport = { docs = go_wrapped; unclassified; codes = transport };
+    job = plain python_wrapped [ entry ~docs:"It failed." "job.failed" ];
+    session = plain "Why a session broke." session;
+    sign_in =
+      plain "Why a sign-in failed." [ entry ~docs:"No issuer." "no-issuer" ];
+    kb_identity =
+      plain "Why an identity is unverified."
+        [ entry ~docs:"Unreachable." "unreachable" ];
+    span_refusal =
+      plain "Why a span was refused."
+        [ entry ~docs:"Out of range." "span-out-of-range" ];
+    control = { docs = "Control."; codes = [ control ] };
+  }
 
 (* The JSON-RPC codes the control codes are answered under, as
    control/rpc-codes.json states them. *)
-let rpc_codes =
-  match
-    Decode.run ~file:"control/rpc-codes.json"
-      (Yojson.Safe.from_string
-         {|{"$comment":"c","codes":[{"number":-32603,"name":"internal-error","docs":"Broke."},{"number":-32000,"name":"operation-failed","docs":"Failed."}]}|})
-      Tables.Control_rpc_codes.decode
-  with
-  | Ok (t, _) -> t
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
+let rpc_codes : Tables.Control_rpc_codes.t =
+  {
+    comment = "c";
+    codes =
+      [
+        {
+          number = -32603;
+          name = "internal-error";
+          docs = "Broke.";
+          data = None;
+        };
+        {
+          number = -32000;
+          name = "operation-failed";
+          docs = "Failed.";
+          data = None;
+        };
+      ];
+  }
 
-let derive text = Error_codes.Table.derive ~rpc_codes (model text)
-
-let derived text =
-  match derive text with
+let derived t =
+  match Error_codes.Table.derive ~rpc_codes t with
   | Ok t -> t
   | Error errors ->
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
 
-let refuses text expected () =
-  match derive text with
+let refuses t expected () =
+  match Error_codes.Table.derive ~rpc_codes t with
   | Ok _ ->
       Alcotest.failf "expected the refusals\n  %s\nand none came"
         (String.concat "\n  " expected)
@@ -186,7 +196,7 @@ let rules =
              (fun (c : Error_codes.Table.code) -> c.go)
              (List.nth t.others 1).codes));
     case "no range and no exact status" (fun () ->
-        let t = derived (table ~transport:[ entry "error" ] ()) in
+        let t = derived (table ~transport:[ no_status "error" ] ()) in
         Alcotest.(check int) "exact" 0 (List.length t.exact);
         Alcotest.(check bool) "from" true (t.from = None));
     case "a wire code no bus code restates is refused"
@@ -195,8 +205,7 @@ let rules =
             ~bus:
               (List.filter
                  (fun e ->
-                   e
-                   <> entry ~docs:"Not there." ~wire:"not-found" "bus.not-found")
+                   e <> bus ~docs:"Not there." ~wire:E.Not_found "bus.not-found")
                  bus_codes)
             ())
          [
@@ -217,7 +226,12 @@ let rules =
       (refuses
          (table
             ~control:
-              {|{"code":"control.failed","docs":"Failed.","rpc":-1,"retryable":true}|}
+              {
+                code = "control.failed";
+                docs = "Failed.";
+                rpc = -1;
+                retryable = true;
+              }
             ())
          [
            "/control/codes/0/rpc: is -1, which is none of \
@@ -225,7 +239,7 @@ let rules =
          ]);
     case "a wire code restated twice is refused"
       (refuses
-         (table ~bus:(bus_codes @ [ entry ~wire:"not-found" "bus.closed" ]) ())
+         (table ~bus:(bus_codes @ [ bus ~wire:E.Not_found "bus.closed" ]) ())
          [
            "/busRequest/codes/6/wire: is not-found, which bus.not-found \
             restates already";
@@ -273,43 +287,35 @@ let rules =
          ]);
     case "a status two codes are read from is refused"
       (refuses
-         (table
-            ~transport:(transport_codes @ [ entry ~status:404 "conflict" ])
-            ())
+         (table ~transport:(transport_codes @ [ status 404 "conflict" ]) ())
          [
            "/transport/codes/4/status: is 404, which not-found is read from \
             already";
          ]);
     case "a status in the range is refused"
       (refuses
-         (table
-            ~transport:(transport_codes @ [ entry ~status:503 "conflict" ])
-            ())
+         (table ~transport:(transport_codes @ [ status 503 "conflict" ]) ())
          [
            "/transport/codes/4/status: is 503, which is in unavailable's \
             statuses, from 500";
          ]);
     case "a status at the range's start is refused"
       (refuses
-         (table
-            ~transport:(transport_codes @ [ entry ~status:500 "conflict" ])
-            ())
+         (table ~transport:(transport_codes @ [ status 500 "conflict" ]) ())
          [
            "/transport/codes/4/status: is 500, which is in unavailable's \
             statuses, from 500";
          ]);
     case "a second range is refused"
       (refuses
-         (table
-            ~transport:(transport_codes @ [ entry ~status_from:600 "worse" ])
-            ())
+         (table ~transport:(transport_codes @ [ range 600 "worse" ]) ())
          [
            "/transport/codes/4/statusFrom: is a second range of statuses: a \
             status falls in one";
          ]);
     case "a transport code nothing produces is refused"
       (refuses
-         (table ~transport:(transport_codes @ [ entry "gone" ]) ())
+         (table ~transport:(transport_codes @ [ no_status "gone" ]) ())
          [
            "/transport/codes/4: is gone, which no status is read as, and which \
             is not the unclassified code";
@@ -1064,7 +1070,7 @@ let writers =
               ]
               (List.map Decode.error_to_string errors));
     case "with no range, no line for one" (fun () ->
-        let t = derived (table ~transport:[ entry "error" ] ()) in
+        let t = derived (table ~transport:[ no_status "error" ] ()) in
         let lines text =
           List.filter
             (fun line -> String.trim line <> "")

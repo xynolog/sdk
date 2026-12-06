@@ -20,38 +20,28 @@ usage() {
   exit 2
 }
 
-# What a run of a target, with its arguments, builds on of the OCaml
-# toolchain. OCAML_WORKSPACE: the dune workspace whose locked packages its own
-# toolchain containers build, so whose cache they mount; none when it runs
-# none. READS_BUNDLES: whether it reads the Protocol bundles, which
-# bundle-protocol.sh writes, or copies from its store.
+# The dune workspace a run of a target, with its arguments, builds on the
+# OCaml toolchain: OCAML_WORKSPACE, whose locked packages its own toolchain
+# containers build, so whose cache they mount; none when it runs none.
 ocaml_toolchain_use() {
   case "$1" in
-    test-typescript|test-python|test-rust|test-csharp|test-kotlin)
-      OCAML_WORKSPACE=none READS_BUNDLES=true ;;
     # Handed a directory that holds the generator's binary, it builds none.
     generate|check-generated)
-      if (($# == 2)); then OCAML_WORKSPACE=none; else OCAML_WORKSPACE=codegen; fi
-      READS_BUNDLES=true ;;
-    test-codegen|codegen-binary) OCAML_WORKSPACE=codegen READS_BUNDLES=false ;;
-    test-ocaml) OCAML_WORKSPACE=ocaml/sdk READS_BUNDLES=false ;;
-    test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
-      OCAML_WORKSPACE=none READS_BUNDLES=false ;;
+      if (($# == 2)); then OCAML_WORKSPACE=none; else OCAML_WORKSPACE=codegen; fi ;;
+    test-codegen|codegen-binary) OCAML_WORKSPACE=codegen ;;
+    test-ocaml) OCAML_WORKSPACE=ocaml/sdk ;;
+    test-typescript|test-python|test-rust|test-csharp|test-kotlin|test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
+      OCAML_WORKSPACE=none ;;
     # Each builds Protocol's harness, and one language's drivers as the
     # language's tests build its SDK.
-    conformance-typescript|conformance-python|conformance-rust|conformance-csharp|conformance-kotlin)
-      OCAML_WORKSPACE=protocol/conformance/ocaml READS_BUNDLES=true ;;
-    conformance-go|conformance-swift|conformance-haskell|conformance-ocaml)
-      OCAML_WORKSPACE=protocol/conformance/ocaml READS_BUNDLES=false ;;
+    conformance-*) OCAML_WORKSPACE=protocol/conformance/ocaml ;;
     *) usage ;;
   esac
 }
 
 # --ocaml-toolchain TARGET prints, as a line CI adds to a step's outputs, the
 # dune workspace the target's own containers build, else none. The tests job
-# restores the toolchain's image and dune cache for it alone; CI's bundles job
-# hands every job the Protocol bundles, so a target that reads them builds no
-# reader there.
+# restores the toolchain's image and dune cache for it alone.
 if [[ "${1:-}" == --ocaml-toolchain ]]; then
   (($# == 2)) || usage
   ocaml_toolchain_use "$2"
@@ -80,8 +70,7 @@ PYTHON_IMAGE=python:3.12-bookworm
 NODE_MAJOR=26
 
 # Run a language's checks in its toolchain's container, on a copy of the
-# checkout laid out as the checkout is, with the Protocol bundles built,
-# handed it on its standard input (checkout-archive.sh), which holds no .git.
+# checkout laid out as the checkout is, handed it on its standard input (checkout-archive.sh), which holds no .git.
 # The repository's git directory is mounted where the host has it, and the
 # copy's .git is a file naming the checkout's own git directory, which lies
 # there: a git worktree's under the repository's. Apple's container mounts a
@@ -137,14 +126,11 @@ coverage_reports() {
 }
 
 # The OCaml toolchain's image, which the SDK and the generator build on, each
-# held to build-tools' pins, then the target's dune cache and the Protocol
-# bundles, as ocaml_toolchain_use says.
+# held to build-tools' pins, then the target's dune cache, as
+# ocaml_toolchain_use says.
 if [[ "$OCAML_WORKSPACE" != none ]]; then
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/ocaml/sdk" "$ROOT/codegen" "$ROOT/protocol/conformance/ocaml"
   ocaml_dune_options "$OCAML_WORKSPACE"
-fi
-if [[ "$READS_BUNDLES" == true ]]; then
-  bash "$ROOT/scripts/bundle-protocol.sh"
 fi
 
 case "${1:-}" in
@@ -372,31 +358,35 @@ case "${1:-}" in
     ;;
   test-codegen|codegen-binary)
     if [[ "$1" == test-codegen ]]; then
-      # The pinned Protocol reads through its reader, and Swift's table values
-      # are its own. Every case table is run by a named test of each SDK, or
-      # absent from it for a reason, and every surface item an SDK lacks is
-      # one Protocol has, with a reason. Every sdk path the pinned Protocol
-      # names is one this checkout has, each base module a generated one
-      # imports stays below it, and every SDK declares every item of every
-      # contract Protocol states, each schema of which Typing gives a form,
-      # reading every keyword Protocol states, and the OCaml SDK holds as raw
-      # JSON only what Typing gives no type. The pinned opam overlay is what
-      # the pinned opam repositories derive.
+      # No source of the generator reads Protocol's files, and every group
+      # writes the same without Protocol's checkout. The pinned Protocol's
+      # model reads, and Swift's table values are its own. Every case table
+      # is run by a named test of each SDK, or absent from it for a reason,
+      # and every surface item an SDK lacks is one Protocol has, with a
+      # reason. Every sdk path the pinned Protocol names is one this checkout
+      # has, each base module a generated one imports stays below it, and
+      # every SDK declares every item of every contract Protocol states, each
+      # schema of which Typing gives a form, reading every keyword Protocol
+      # states, and the OCaml SDK holds as raw JSON only what Typing gives no
+      # type. The pinned opam overlay is what the pinned opam repositories
+      # derive.
       build='
         python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
         cd /tmp/sdk/codegen
         dune build @all @opam
         dune build @fmt
         dune runtest
-        dune exec -- ./test/census.exe ../protocol/specs/src
+        dune exec -- ./test/protocol_reads_census.exe .
+        dune exec -- ./test/protocol_free_census.exe ..
+        dune exec -- ./test/census.exe
         dune exec -- ./test/coverage_census.exe ..
         dune exec -- ./test/cli_groups.exe ..
         dune exec -- ./test/images_groups.exe ..
-        dune exec -- xynolog-codegen read ..
+        dune exec -- xynolog-codegen read
         dune exec -- ./test/boundary_census.exe ..
         dune exec -- ./test/contracts_census.exe ..
-        dune exec -- ./test/typing_census.exe ..
-        dune exec -- ./test/ocaml_raw_census.exe ..
+        dune exec -- ./test/typing_census.exe
+        dune exec -- ./test/ocaml_raw_census.exe
         dune exec -- ./test/protocol_paths_census.exe .. ../protocol'
     else
       build='

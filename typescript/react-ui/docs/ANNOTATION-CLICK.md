@@ -631,6 +631,6 @@ These rules MUST be followed:
 
 ## Related Documentation
 
-- **OpenAPI Spec**: `protocol/specs/src/openapi.json`, and `protocol/specs/src/components/schemas/Annotation.json` in it - Source of truth for annotation types
+- **OpenAPI Spec**: the gateway's document, written in `protocol/definitions/gateway/openapi.ml` and printed as `protocol/specs/openapi.json`; its `Annotation` is written in `protocol/definitions/schemas/components/schemas/annotation.ml` - Source of truth for annotation types
 - **Event channels**: `typescript/core/src/bus-protocol.ts` - `EventMap`, the channel type definitions
 - **Annotation Utilities**: `typescript/core/src/web-annotation-utils.ts` - Pure functions for annotation manipulation

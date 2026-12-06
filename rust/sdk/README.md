@@ -507,7 +507,7 @@ built from it, renews through it and forgets it. A registry keeps its
 sign-ins in its storage (`kept_in`), and a script that keeps nothing past
 its process keeps one in memory (`MemorySignIn`).
 `xynolog::sign_in_store` is the sign-ins
-`xynolog login` keeps ([sign-in store](https://github.com/xynolog/protocol/blob/main/specs/src/sign-in-store/README.md)),
+`xynolog login` keeps ([sign-in store](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md)),
 each an entry kept (`SignInStore::entry`), so one sign-in serves the
 launcher and a script built on this SDK.
 

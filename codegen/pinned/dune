@@ -1,0 +1,11 @@
+; The pinned Protocol's model, which the generator's executables read. Its
+; own library, so the generator's Definitions does not hide Protocol's.
+(library
+ (name pinned)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries
+  xynolog_codegen
+  xynolog-protocol
+  xynolog-protocol.schema
+  xynolog-protocol.definitions))

@@ -1,20 +1,17 @@
-(* typing_census.exe SDK: [Typing] gives every schema Protocol states
+(* typing_census.exe: [Typing] gives every schema Protocol states
    ([Roots.all]) a form, and reads every keyword Protocol's schemas state
    ([Typing.keywords]). A name or a keyword Protocol gains that [Typing]
-   does not read fails this, before any writer of types meets it. SDK is the
-   checkout's root. *)
+   does not read fails this, before any writer of types meets it. *)
 
 open Xynolog_codegen
-
-let root = Sys.argv.(1)
 
 let refused errors =
   List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
   exit 1
 
 let spec =
-  match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
-  | Ok spec -> spec
+  match Pinned.protocol with
+  | Ok protocol -> protocol.spec
   | Error errors -> refused errors
 
 (* Every keyword a schema states, and every schema it holds. *)
