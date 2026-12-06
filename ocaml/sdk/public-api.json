@@ -194,8 +194,8 @@
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
     "lib/kept_queries.ml": "9fbf8b236617c4471cc60c5c4c4677a0edbdf560c8accaf4f82e022911d22958",
     "lib/kept_renewal.ml": "d4c927af21742c74f54c8b0706dc481f9e6089160f07eeec13ecdb18f322f5c4",
-    "lib/knowledge_graph_views.ml": "939d5bd8e2b40ad0c14daccc6e619ecd2594e036c456aec06019d31ae1a1fa65",
-    "lib/knowledge_graph_views.mli": "c4f375849507c1ed5a0947de10b261e945bdb234303686c3e17618eed2c9ccfa",
+    "lib/knowledge_graph_views.ml": "72fe83dce856743fce2353f9c9b50937de2da07b5df8e69c6a7eab8ad04fb957",
+    "lib/knowledge_graph_views.mli": "e8027f3f54c774cd4f43f0f66d98e64d43f5a53dfd5dcdf8037d4192c2f577b1",
     "lib/librarian_answer_formats.ml": "7d1a27ddd4b654ae4e28624a4213abb43b0316d6d135a8d7cf437e76b75066fc",
     "lib/librarian_followed.ml": "ff9e2421922db42e813afa133158941c0d84ce916c5229b4c3f546217665eec6",
     "lib/live_facts.ml": "fc65ea4a0f69678e3dd9fd36bc72ae457cb535b1770ed017f30ec6b2466638ee",
@@ -41361,43 +41361,9 @@
       "alias": "Xynolog__.Knowledge_graph_views"
     },
     {
-      "kind": "type",
-      "path": "Xynolog.Knowledge_graph_views.graph_connection",
-      "declaration": "type graph_connection = {\n  resource_id : string;\n  resource_name : string;\n  entity_types : string list;\n  bidirectional : bool;\n}",
-      "representation": "record",
-      "fields": [
-        "resource_id",
-        "resource_name",
-        "entity_types",
-        "bidirectional"
-      ]
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Knowledge_graph_views.graph_citer",
-      "declaration": "type graph_citer = { resource_id : string; resource_name : string; }",
-      "representation": "record",
-      "fields": [
-        "resource_id",
-        "resource_name"
-      ]
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Knowledge_graph_views.graph_views",
-      "declaration": "type graph_views = {\n  connections : graph_connection list;\n  cited_by : graph_citer list;\n  cited_by_count : int;\n  sibling_entity_types : string list;\n}",
-      "representation": "record",
-      "fields": [
-        "connections",
-        "cited_by",
-        "cited_by_count",
-        "sibling_entity_types"
-      ]
-    },
-    {
       "kind": "value",
       "path": "Xynolog.Knowledge_graph_views.derive_views",
-      "declaration": "val derive_views :\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?annotation:Xynolog__.Identifiers.Annotation_id.t ->\n  Xynolog__.Records.Knowledge_graph.t -> graph_views"
+      "declaration": "val derive_views :\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?annotation:Xynolog__.Identifiers.Annotation_id.t ->\n  Xynolog__.Records.Knowledge_graph.t ->\n  Xynolog__.Records.Knowledge_graph_views.t"
     },
     {
       "kind": "module",
