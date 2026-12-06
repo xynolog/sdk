@@ -62,6 +62,7 @@ module Job_filter = Job_filter
 module Host_name = Host_name
 module Annotations = Annotations
 module Resources = Resources
+module Knowledge_graph_views = Knowledge_graph_views
 module Refusals = Refusals
 module Retry = Retry
 module Client_timing = Client_timing

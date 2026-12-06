@@ -6,6 +6,14 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `xynolog.librarian.deriveViews`: the flat views of a knowledge graph's main
+  resource, read off a `KnowledgeGraph` as a `GraphViews`: its `connections`,
+  its `citedBy` and `citedByCount`, and the `siblingEntityTypes` of the
+  annotations on it but the focal one. Protocol's
+  `librarian/derive-views-cases.json` holds it.
+
 ## 0.8.3
 
 ### Added

@@ -29,6 +29,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Vector qualified as V
 import DelegationCases (delegationCases, followerClockCases)
+import DeriveViewsCases (deriveViewsCases)
 import Discovery (discoveryCases)
 import FlowCases (flowCases)
 import FrameCases (frameCases)
@@ -627,6 +628,7 @@ runCases root = do
   busLogCases root
   identityCases root
   annotationCases root
+  deriveViewsCases root
   stateUnitCases root
   flowCases root
   actorCases root

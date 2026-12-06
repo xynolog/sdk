@@ -6,6 +6,14 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `xynolog.knowledge_graph_views.derive_views`: the views of a knowledge
+  graph's main resource, read off the graph: its connections, the resources
+  that cite it (`cited_by`, `cited_by_count`) and the entity types of the other
+  annotations on it (`sibling_entity_types`), as a `GraphViews`. Protocol's
+  `librarian/derive-views-cases.json` holds it.
+
 ## 0.8.3
 
 ### Added

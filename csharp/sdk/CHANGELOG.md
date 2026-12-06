@@ -6,6 +6,15 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `Xynolog.KnowledgeGraphViews.Derive`: the flat views of a knowledge
+  graph's main resource, read off the graph as a `GraphViews`: its
+  connections (`GraphConnection`), the resources that cite it
+  (`GraphCiter`) and their count, and the entity types of the annotations on
+  it but the focal one. Protocol's
+  `librarian/derive-views-cases.json` holds it.
+
 ## 0.8.3
 
 ### Added

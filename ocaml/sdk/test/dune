@@ -79,6 +79,11 @@
  (libraries protocol_cases xynolog eio eio.mock yojson alcotest))
 
 (test
+ (name derive_views_cases)
+ (modules derive_views_cases)
+ (libraries protocol_cases xynolog yojson alcotest))
+
+(test
  (name sign_in)
  (modules sign_in)
  (libraries

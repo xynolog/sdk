@@ -6,6 +6,17 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `api.DeriveViews(graph, resource, annotation)`: the views of a knowledge
+  graph's main resource, read off it flat as an `api.GraphViews`. Its
+  `Connections` are the edges out of the main resource that are no citation,
+  each an `api.GraphConnection`; its `CitedBy` the resources that cite it,
+  each an `api.GraphCiter`, and `CitedByCount` how many; its
+  `SiblingEntityTypes` the entity types of the annotations on it but the
+  focal one, `annotation`, where it is given. Protocol's
+  `librarian/derive-views-cases.json` holds it.
+
 ## 0.8.3
 
 ### Added
