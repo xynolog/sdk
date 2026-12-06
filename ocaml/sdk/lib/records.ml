@@ -11448,20 +11448,6 @@ module Conformance_driver_line_completed = struct
     write [ ("completed", Some (json_string value.completed)) ]
 end
 
-module Conformance_driver_line_claimed = struct
-  type t = { claimed : Held_job_record.t }
-
-  let project fields =
-    let reader = start fields in
-    { claimed = required reader (tabled Held_job_record.of_json) "claimed" }
-
-  let to_json (value : t) =
-    write
-      [
-        ("claimed", Some ((json_tabled Held_job_record.to_json) value.claimed));
-      ]
-end
-
 module Conformance_driver_line_signalled = struct
   type t = { signalled : string }
 
@@ -23977,222 +23963,6 @@ module Mcp_tools_tools_item_result = struct
     | Members value -> Mcp_tools_tools_item_result_members.to_json value
 end
 
-module Conformance_driver_line = struct
-  type t =
-    | Ready of Conformance_driver_line_ready.t
-    | Ok of Conformance_driver_line_ok.t
-    | Failed of Conformance_driver_line_failed.t
-    | Abandoned of Conformance_driver_line_abandoned.t
-    | Unsupported of Conformance_driver_line_unsupported.t
-    | Misuse of Conformance_driver_line_misuse.t
-    | State of Conformance_driver_line_state.t
-    | Frame of Conformance_driver_line_frame.t
-    | ErrorStream of Conformance_driver_line_error_stream.t
-    | Progress of Conformance_driver_line_progress.t
-    | Emission of Conformance_driver_line_emission.t
-    | Completed of Conformance_driver_line_completed.t
-    | Claimed of Conformance_driver_line_claimed.t
-    | Refused of Conformance_driver_line_refused.t
-    | Signalled of Conformance_driver_line_signalled.t
-    | Stalled of Conformance_driver_line_stalled.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "ready" ];
-          allowed = Some [ "ready" ];
-          fixed = [ ("ready", [ Boolean_value true ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "id"; "ok" ];
-          allowed = Some [ "id"; "ok" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "id"; "error" ];
-          allowed = Some [ "id"; "error" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "id"; "abandoned" ];
-          allowed = Some [ "id"; "abandoned" ];
-          fixed = [ ("abandoned", [ Boolean_value true ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "id"; "unsupported" ];
-          allowed = Some [ "id"; "unsupported" ];
-          fixed = [ ("unsupported", [ Boolean_value true ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "id"; "misuse" ];
-          allowed = Some [ "id"; "misuse" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "state" ];
-          allowed = Some [ "state" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "frame" ];
-          allowed = Some [ "frame" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "error" ];
-          allowed = Some [ "error" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "progress" ];
-          allowed = Some [ "progress" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "emission" ];
-          allowed = Some [ "emission" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "completed" ];
-          allowed = Some [ "completed" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "claimed" ];
-          allowed = Some [ "claimed" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "refused" ];
-          allowed = Some [ "refused" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "signalled" ];
-          allowed = Some [ "signalled" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "stalled" ];
-          allowed = Some [ "stalled" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> Ready ((record Conformance_driver_line_ready.project) value)
-    | 1 -> Ok ((record Conformance_driver_line_ok.project) value)
-    | 2 -> Failed ((record Conformance_driver_line_failed.project) value)
-    | 3 -> Abandoned ((record Conformance_driver_line_abandoned.project) value)
-    | 4 ->
-        Unsupported ((record Conformance_driver_line_unsupported.project) value)
-    | 5 -> Misuse ((record Conformance_driver_line_misuse.project) value)
-    | 6 -> State ((record Conformance_driver_line_state.project) value)
-    | 7 -> Frame ((record Conformance_driver_line_frame.project) value)
-    | 8 ->
-        ErrorStream
-          ((record Conformance_driver_line_error_stream.project) value)
-    | 9 -> Progress ((record Conformance_driver_line_progress.project) value)
-    | 10 -> Emission ((record Conformance_driver_line_emission.project) value)
-    | 11 -> Completed ((record Conformance_driver_line_completed.project) value)
-    | 12 -> Claimed ((record Conformance_driver_line_claimed.project) value)
-    | 13 -> Refused ((record Conformance_driver_line_refused.project) value)
-    | 14 -> Signalled ((record Conformance_driver_line_signalled.project) value)
-    | 15 -> Stalled ((record Conformance_driver_line_stalled.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `ConformanceDriverLine ] Models.t) =
-    read (Models.json model)
-
-  let to_json = function
-    | Ready value -> Conformance_driver_line_ready.to_json value
-    | Ok value -> Conformance_driver_line_ok.to_json value
-    | Failed value -> Conformance_driver_line_failed.to_json value
-    | Abandoned value -> Conformance_driver_line_abandoned.to_json value
-    | Unsupported value -> Conformance_driver_line_unsupported.to_json value
-    | Misuse value -> Conformance_driver_line_misuse.to_json value
-    | State value -> Conformance_driver_line_state.to_json value
-    | Frame value -> Conformance_driver_line_frame.to_json value
-    | ErrorStream value -> Conformance_driver_line_error_stream.to_json value
-    | Progress value -> Conformance_driver_line_progress.to_json value
-    | Emission value -> Conformance_driver_line_emission.to_json value
-    | Completed value -> Conformance_driver_line_completed.to_json value
-    | Claimed value -> Conformance_driver_line_claimed.to_json value
-    | Refused value -> Conformance_driver_line_refused.to_json value
-    | Signalled value -> Conformance_driver_line_signalled.to_json value
-    | Stalled value -> Conformance_driver_line_stalled.to_json value
-
-  let to_model value =
-    Models.decode Models.conformance_driver_line
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Annotation_added_payload = struct
   type t = { annotation : Annotation.t; content_checksum : string option }
 
@@ -25213,6 +24983,250 @@ module Yield_job_create_command = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Conformance_held_job_description = struct
+  type t =
+    | MarkJobParams of Mark_job_params.t
+    | GenerationJobParams of Generation_job_params.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some [ "motivation"; "instructions"; "density"; "sourceLanguage" ];
+          fixed = [ ("motivation", [ Text_value "highlighting" ]) ];
+          values = None;
+        };
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "instructions";
+                "tone";
+                "density";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed =
+            [
+              ("motivation", [ Text_value "commenting" ]);
+              ( "tone",
+                [
+                  Text_value "scholarly";
+                  Text_value "explanatory";
+                  Text_value "conversational";
+                  Text_value "technical";
+                ] );
+            ];
+          values = None;
+        };
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "instructions";
+                "tone";
+                "density";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed =
+            [
+              ("motivation", [ Text_value "assessing" ]);
+              ( "tone",
+                [
+                  Text_value "analytical";
+                  Text_value "critical";
+                  Text_value "balanced";
+                  Text_value "constructive";
+                ] );
+            ];
+          values = None;
+        };
+        {
+          kind = Object_kind;
+          required = [ "motivation"; "entityTypes" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "entityTypes";
+                "includeDescriptiveReferences";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed = [ ("motivation", [ Text_value "linking" ]) ];
+          values = None;
+        };
+        {
+          kind = Object_kind;
+          required = [ "motivation"; "schemaId"; "categories" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "schemaId";
+                "categories";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed = [ ("motivation", [ Text_value "tagging" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "title"; "storageUri"; "context" ];
+          allowed = None;
+          fixed =
+            [
+              ( "outputMediaType",
+                [
+                  Text_value "text/plain";
+                  Text_value "text/markdown";
+                  Text_value "text/html";
+                  Text_value "text/css";
+                  Text_value "text/csv";
+                  Text_value "text/xml";
+                  Text_value "application/json";
+                  Text_value "application/xml";
+                  Text_value "application/yaml";
+                  Text_value "application/x-yaml";
+                  Text_value "application/pdf";
+                  Text_value "application/msword";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                  Text_value "application/vnd.ms-excel";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                  Text_value "application/vnd.ms-powerpoint";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                  Text_value "application/zip";
+                  Text_value "application/gzip";
+                  Text_value "application/x-tar";
+                  Text_value "application/x-7z-compressed";
+                  Text_value "application/octet-stream";
+                  Text_value "application/wasm";
+                  Text_value "image/png";
+                  Text_value "image/jpeg";
+                  Text_value "image/gif";
+                  Text_value "image/webp";
+                  Text_value "image/svg+xml";
+                  Text_value "image/bmp";
+                  Text_value "image/tiff";
+                  Text_value "image/x-icon";
+                  Text_value "video/mp4";
+                  Text_value "video/mpeg";
+                  Text_value "video/webm";
+                  Text_value "video/ogg";
+                  Text_value "video/quicktime";
+                  Text_value "video/x-msvideo";
+                  Text_value "audio/mpeg";
+                  Text_value "audio/wav";
+                  Text_value "audio/ogg";
+                  Text_value "audio/webm";
+                  Text_value "audio/aac";
+                  Text_value "audio/flac";
+                  Text_value "text/javascript";
+                  Text_value "application/javascript";
+                  Text_value "text/x-typescript";
+                  Text_value "application/typescript";
+                  Text_value "text/x-python";
+                  Text_value "text/x-java";
+                  Text_value "text/x-c";
+                  Text_value "text/x-c++";
+                  Text_value "text/x-csharp";
+                  Text_value "text/x-go";
+                  Text_value "text/x-rust";
+                  Text_value "text/x-ruby";
+                  Text_value "text/x-php";
+                  Text_value "text/x-swift";
+                  Text_value "text/x-kotlin";
+                  Text_value "text/x-shell";
+                  Text_value "font/woff";
+                  Text_value "font/woff2";
+                  Text_value "font/ttf";
+                  Text_value "font/otf";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> MarkJobParams (Mark_job_params.read value)
+    | 1 -> GenerationJobParams ((record Generation_job_params.project) value)
+    | _ -> assert false
+
+  let to_json = function
+    | MarkJobParams value -> Mark_job_params.to_json value
+    | GenerationJobParams value -> Generation_job_params.to_json value
+end
+
+module Conformance_held_job = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    params : Job_params.t;
+    completed_units : string list;
+    unit_cursors : (string * Unit_cursor.t) list;
+    retry_count : int;
+    max_retries : int;
+    description : Conformance_held_job_description.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      resource_id = required reader string "resourceId";
+      params = required reader (record Job_params.project) "params";
+      completed_units = required reader (list string) "completedUnits";
+      unit_cursors =
+        required reader (map (record Unit_cursor.project)) "unitCursors";
+      retry_count = required reader int "retryCount";
+      max_retries = required reader int "maxRetries";
+      description =
+        required reader Conformance_held_job_description.read "description";
+    }
+
+  let of_model (model : [ `ConformanceHeldJob ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("resourceId", Some (json_string value.resource_id));
+        ("params", Some (Job_params.to_json value.params));
+        ("completedUnits", Some ((json_list json_string) value.completed_units));
+        ("unitCursors", Some ((json_map Unit_cursor.to_json) value.unit_cursors));
+        ("retryCount", Some (json_int value.retry_count));
+        ("maxRetries", Some (json_int value.max_retries));
+        ( "description",
+          Some (Conformance_held_job_description.to_json value.description) );
+      ]
+
+  let to_model value =
+    Models.decode Models.conformance_held_job
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_create_command = struct
   type t =
     | MarkJobCreateCommand of Mark_job_create_command.t
@@ -25257,5 +25271,234 @@ module Job_create_command = struct
 
   let to_model value =
     Models.decode Models.job_create_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Conformance_driver_line_claimed = struct
+  type t = { claimed : Conformance_held_job.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      claimed = required reader (record Conformance_held_job.project) "claimed";
+    }
+
+  let to_json (value : t) =
+    write [ ("claimed", Some (Conformance_held_job.to_json value.claimed)) ]
+end
+
+module Conformance_driver_line = struct
+  type t =
+    | Ready of Conformance_driver_line_ready.t
+    | Ok of Conformance_driver_line_ok.t
+    | Failed of Conformance_driver_line_failed.t
+    | Abandoned of Conformance_driver_line_abandoned.t
+    | Unsupported of Conformance_driver_line_unsupported.t
+    | Misuse of Conformance_driver_line_misuse.t
+    | State of Conformance_driver_line_state.t
+    | Frame of Conformance_driver_line_frame.t
+    | ErrorStream of Conformance_driver_line_error_stream.t
+    | Progress of Conformance_driver_line_progress.t
+    | Emission of Conformance_driver_line_emission.t
+    | Completed of Conformance_driver_line_completed.t
+    | Claimed of Conformance_driver_line_claimed.t
+    | Refused of Conformance_driver_line_refused.t
+    | Signalled of Conformance_driver_line_signalled.t
+    | Stalled of Conformance_driver_line_stalled.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "ready" ];
+          allowed = Some [ "ready" ];
+          fixed = [ ("ready", [ Boolean_value true ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "id"; "ok" ];
+          allowed = Some [ "id"; "ok" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "id"; "error" ];
+          allowed = Some [ "id"; "error" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "id"; "abandoned" ];
+          allowed = Some [ "id"; "abandoned" ];
+          fixed = [ ("abandoned", [ Boolean_value true ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "id"; "unsupported" ];
+          allowed = Some [ "id"; "unsupported" ];
+          fixed = [ ("unsupported", [ Boolean_value true ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "id"; "misuse" ];
+          allowed = Some [ "id"; "misuse" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "state" ];
+          allowed = Some [ "state" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "frame" ];
+          allowed = Some [ "frame" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "error" ];
+          allowed = Some [ "error" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "progress" ];
+          allowed = Some [ "progress" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "emission" ];
+          allowed = Some [ "emission" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "completed" ];
+          allowed = Some [ "completed" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "claimed" ];
+          allowed = Some [ "claimed" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "refused" ];
+          allowed = Some [ "refused" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "signalled" ];
+          allowed = Some [ "signalled" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "stalled" ];
+          allowed = Some [ "stalled" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Ready ((record Conformance_driver_line_ready.project) value)
+    | 1 -> Ok ((record Conformance_driver_line_ok.project) value)
+    | 2 -> Failed ((record Conformance_driver_line_failed.project) value)
+    | 3 -> Abandoned ((record Conformance_driver_line_abandoned.project) value)
+    | 4 ->
+        Unsupported ((record Conformance_driver_line_unsupported.project) value)
+    | 5 -> Misuse ((record Conformance_driver_line_misuse.project) value)
+    | 6 -> State ((record Conformance_driver_line_state.project) value)
+    | 7 -> Frame ((record Conformance_driver_line_frame.project) value)
+    | 8 ->
+        ErrorStream
+          ((record Conformance_driver_line_error_stream.project) value)
+    | 9 -> Progress ((record Conformance_driver_line_progress.project) value)
+    | 10 -> Emission ((record Conformance_driver_line_emission.project) value)
+    | 11 -> Completed ((record Conformance_driver_line_completed.project) value)
+    | 12 -> Claimed ((record Conformance_driver_line_claimed.project) value)
+    | 13 -> Refused ((record Conformance_driver_line_refused.project) value)
+    | 14 -> Signalled ((record Conformance_driver_line_signalled.project) value)
+    | 15 -> Stalled ((record Conformance_driver_line_stalled.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `ConformanceDriverLine ] Models.t) =
+    read (Models.json model)
+
+  let to_json = function
+    | Ready value -> Conformance_driver_line_ready.to_json value
+    | Ok value -> Conformance_driver_line_ok.to_json value
+    | Failed value -> Conformance_driver_line_failed.to_json value
+    | Abandoned value -> Conformance_driver_line_abandoned.to_json value
+    | Unsupported value -> Conformance_driver_line_unsupported.to_json value
+    | Misuse value -> Conformance_driver_line_misuse.to_json value
+    | State value -> Conformance_driver_line_state.to_json value
+    | Frame value -> Conformance_driver_line_frame.to_json value
+    | ErrorStream value -> Conformance_driver_line_error_stream.to_json value
+    | Progress value -> Conformance_driver_line_progress.to_json value
+    | Emission value -> Conformance_driver_line_emission.to_json value
+    | Completed value -> Conformance_driver_line_completed.to_json value
+    | Claimed value -> Conformance_driver_line_claimed.to_json value
+    | Refused value -> Conformance_driver_line_refused.to_json value
+    | Signalled value -> Conformance_driver_line_signalled.to_json value
+    | Stalled value -> Conformance_driver_line_stalled.to_json value
+
+  let to_model value =
+    Models.decode Models.conformance_driver_line
       (Yojson.Raw.to_string (to_json value))
 end

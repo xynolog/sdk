@@ -5538,7 +5538,7 @@ impl ConformanceCaseTier {
 }
 
 /// A line a conformance driver writes on its standard output, one JSON object each (conformance/sdk/README.md, "The driver protocol"; conformance/worker/README.md, "The worker driver"): that it is ready, an operation's outcome, or what its client observed as it happened. The suite refuses any other line.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum ConformanceDriverLine {
     Ready(ConformanceDriverLineReady),
@@ -5726,11 +5726,11 @@ pub struct ConformanceDriverLineAbandonedAbandoned;
 constant!(ConformanceDriverLineAbandonedAbandoned, bool, true);
 
 /// A worker driver: its worker claimed a job.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceDriverLineClaimed {
-    /// The job, as the worker read the record.
-    pub claimed: HeldJobRecord,
+    /// The job the worker holds.
+    pub claimed: ConformanceHeldJob,
 }
 
 /// The live driver: the observer's live query completed.
@@ -6146,6 +6146,224 @@ impl ConformanceFailure {
 
 schema!(ConformanceFailure);
 held!(ConformanceFailure);
+
+/// A job a worker driver's worker holds, as its claimed line reports it (conformance/worker/README.md, "The worker driver"): every member of its HeldJobRecord, as the worker read the record, and the held job's `description`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConformanceHeldJob {
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    pub params: JobParams,
+    /// The units a worker has finished, merged across checkpoints and failures as a set.
+    #[serde(rename = "completedUnits")]
+    pub completed_units: Vec<String>,
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts.
+    #[serde(rename = "unitCursors")]
+    pub unit_cursors: std::collections::BTreeMap<String, UnitCursor>,
+    #[serde(rename = "retryCount")]
+    pub retry_count: u64,
+    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    #[serde(rename = "maxRetries")]
+    pub max_retries: u64,
+    /// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+    pub description: ConformanceHeldJobDescription,
+}
+
+schema!(ConformanceHeldJob);
+held!(ConformanceHeldJob);
+
+/// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ConformanceHeldJobDescription {
+    MarkJobParams(MarkJobParams),
+    GenerationJobParams(GenerationJobParams),
+}
+
+impl ConformanceHeldJobDescription {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[
+            Signature {
+                kind: Kind::Object,
+                required: &["motivation"],
+                allowed: Some(&["motivation", "instructions", "density", "sourceLanguage"]),
+                fixed: &[("motivation", &[Literal::Text("highlighting")])],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["motivation"],
+                allowed: Some(&[
+                    "motivation",
+                    "instructions",
+                    "tone",
+                    "density",
+                    "language",
+                    "sourceLanguage",
+                ]),
+                fixed: &[
+                    ("motivation", &[Literal::Text("commenting")]),
+                    (
+                        "tone",
+                        &[
+                            Literal::Text("scholarly"),
+                            Literal::Text("explanatory"),
+                            Literal::Text("conversational"),
+                            Literal::Text("technical"),
+                        ],
+                    ),
+                ],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["motivation"],
+                allowed: Some(&[
+                    "motivation",
+                    "instructions",
+                    "tone",
+                    "density",
+                    "language",
+                    "sourceLanguage",
+                ]),
+                fixed: &[
+                    ("motivation", &[Literal::Text("assessing")]),
+                    (
+                        "tone",
+                        &[
+                            Literal::Text("analytical"),
+                            Literal::Text("critical"),
+                            Literal::Text("balanced"),
+                            Literal::Text("constructive"),
+                        ],
+                    ),
+                ],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["motivation", "entityTypes"],
+                allowed: Some(&[
+                    "motivation",
+                    "entityTypes",
+                    "includeDescriptiveReferences",
+                    "language",
+                    "sourceLanguage",
+                ]),
+                fixed: &[("motivation", &[Literal::Text("linking")])],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["motivation", "schemaId", "categories"],
+                allowed: Some(&[
+                    "motivation",
+                    "schemaId",
+                    "categories",
+                    "language",
+                    "sourceLanguage",
+                ]),
+                fixed: &[("motivation", &[Literal::Text("tagging")])],
+                values: None,
+            },
+        ],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["title", "storageUri", "context"],
+            allowed: None,
+            fixed: &[(
+                "outputMediaType",
+                &[
+                    Literal::Text("text/plain"),
+                    Literal::Text("text/markdown"),
+                    Literal::Text("text/html"),
+                    Literal::Text("text/css"),
+                    Literal::Text("text/csv"),
+                    Literal::Text("text/xml"),
+                    Literal::Text("application/json"),
+                    Literal::Text("application/xml"),
+                    Literal::Text("application/yaml"),
+                    Literal::Text("application/x-yaml"),
+                    Literal::Text("application/pdf"),
+                    Literal::Text("application/msword"),
+                    Literal::Text(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    ),
+                    Literal::Text("application/vnd.ms-excel"),
+                    Literal::Text(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    ),
+                    Literal::Text("application/vnd.ms-powerpoint"),
+                    Literal::Text(
+                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    ),
+                    Literal::Text("application/zip"),
+                    Literal::Text("application/gzip"),
+                    Literal::Text("application/x-tar"),
+                    Literal::Text("application/x-7z-compressed"),
+                    Literal::Text("application/octet-stream"),
+                    Literal::Text("application/wasm"),
+                    Literal::Text("image/png"),
+                    Literal::Text("image/jpeg"),
+                    Literal::Text("image/gif"),
+                    Literal::Text("image/webp"),
+                    Literal::Text("image/svg+xml"),
+                    Literal::Text("image/bmp"),
+                    Literal::Text("image/tiff"),
+                    Literal::Text("image/x-icon"),
+                    Literal::Text("video/mp4"),
+                    Literal::Text("video/mpeg"),
+                    Literal::Text("video/webm"),
+                    Literal::Text("video/ogg"),
+                    Literal::Text("video/quicktime"),
+                    Literal::Text("video/x-msvideo"),
+                    Literal::Text("audio/mpeg"),
+                    Literal::Text("audio/wav"),
+                    Literal::Text("audio/ogg"),
+                    Literal::Text("audio/webm"),
+                    Literal::Text("audio/aac"),
+                    Literal::Text("audio/flac"),
+                    Literal::Text("text/javascript"),
+                    Literal::Text("application/javascript"),
+                    Literal::Text("text/x-typescript"),
+                    Literal::Text("application/typescript"),
+                    Literal::Text("text/x-python"),
+                    Literal::Text("text/x-java"),
+                    Literal::Text("text/x-c"),
+                    Literal::Text("text/x-c++"),
+                    Literal::Text("text/x-csharp"),
+                    Literal::Text("text/x-go"),
+                    Literal::Text("text/x-rust"),
+                    Literal::Text("text/x-ruby"),
+                    Literal::Text("text/x-php"),
+                    Literal::Text("text/x-swift"),
+                    Literal::Text("text/x-kotlin"),
+                    Literal::Text("text/x-shell"),
+                    Literal::Text("font/woff"),
+                    Literal::Text("font/woff2"),
+                    Literal::Text("font/ttf"),
+                    Literal::Text("font/otf"),
+                ],
+            )],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ConformanceHeldJobDescription,
+    MarkJobParams,
+    GenerationJobParams,
+);
+member!(ConformanceHeldJobDescription::MarkJobParams(MarkJobParams));
+member!(ConformanceHeldJobDescription::GenerationJobParams(
+    GenerationJobParams,
+));
 
 /// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path carries. The stand-in Archivist answers it from what the case seeded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7898,7 +8116,7 @@ pub struct DiscoveryDiff {
 schema!(DiscoveryDiff);
 held!(DiscoveryDiff);
 
-/// The launcher's KB discovery document — the schema authority for \<stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
+/// The launcher's KB discovery document — the schema of \<stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct DiscoveryDocument {
     /// Document schema version. Consumers MUST check it and ignore documents they do not understand.

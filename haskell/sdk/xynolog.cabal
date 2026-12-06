@@ -344,6 +344,7 @@ library internal
     Xynolog.Internal.Generated.Models.ConformanceCase
     Xynolog.Internal.Generated.Models.ConformanceDriverLine
     Xynolog.Internal.Generated.Models.ConformanceFailure
+    Xynolog.Internal.Generated.Models.ConformanceHeldJob
     Xynolog.Internal.Generated.Models.ConformanceHttpFetch
     Xynolog.Internal.Generated.Models.ConformanceImplementations
     Xynolog.Internal.Generated.Models.ConformanceStep
