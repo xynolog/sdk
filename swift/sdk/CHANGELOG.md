@@ -17,6 +17,16 @@ the coming release's, and gathers its changes as they land.
   as the TypeScript and Python SDKs do, and `MultipleConsumers` that an event
   sequence has one listener.
 
+### Changed
+
+- The clock cases' unreachable gateway fails each connection as its request
+  arrives, not as it is accepted. A close that reached AsyncHTTPClient before
+  its pool had set the connection up was taken for a connection never made,
+  and the pool made it again for the same request
+  (`retryConnectionEstablishment`), so the gateway counted an agent's one try
+  as two and `unreachableAgentSignIn` never settled: 5 runs in 2,000 under
+  load, none in 4,000 now.
+
 ## 0.8.3
 
 ### Added
