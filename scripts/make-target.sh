@@ -381,6 +381,7 @@ case "${1:-}" in
         dune build @all @opam
         dune build @fmt
         dune runtest
+        dune exec -- ./test/protocol_reads_census.exe .
         dune exec -- ./test/census.exe ../protocol/specs/src
         dune exec -- ./test/coverage_census.exe ..
         dune exec -- ./test/cli_groups.exe ..

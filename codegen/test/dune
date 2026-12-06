@@ -196,6 +196,15 @@
  (modules protocol_paths_census)
  (libraries xynolog_codegen))
 
+; Run with the generator's directory: dune exec test/protocol_reads_census.exe
+; -- . It links no generator, so it runs while the generator does not build.
+; The reader's libraries are linked only for the directory's flags, which
+; open them.
+(executable
+ (name protocol_reads_census)
+ (modules protocol_reads_census)
+ (libraries xynolog-protocol xynolog-protocol.schema))
+
 (test
  (name boundary)
  (modules boundary)
