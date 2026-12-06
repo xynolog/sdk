@@ -4,7 +4,7 @@ LANGUAGES := typescript python rust go csharp haskell kotlin ocaml swift
 # The registries publish.yml's `registry` input offers, in its order.
 REGISTRIES := $(shell sed -n '/^ *registry:$$/,/^ *options:/s/^ *options: \[\(.*\)\]$$/\1/p' .github/workflows/publish.yml | tr -d ,)
 
-.PHONY: help build codegen test test-tooling generate check-generated test-codegen verify-artifacts tag-release publish $(addprefix publish-,$(REGISTRIES)) clean clean-local $(LANGUAGES) $(addprefix test-,$(LANGUAGES)) $(addsuffix -clean,$(LANGUAGES))
+.PHONY: help build codegen test conformance test-tooling generate check-generated test-codegen verify-artifacts tag-release publish $(addprefix publish-,$(REGISTRIES)) clean clean-local $(LANGUAGES) $(addprefix test-,$(LANGUAGES)) $(addprefix conformance-,$(LANGUAGES)) $(addsuffix -clean,$(LANGUAGES))
 
 # `make help` prints the `##` lines below, in order (build-tools/make-help.awk).
 ##@ Xynolog SDK: make [target] [VARIABLE=value ...]
@@ -44,6 +44,13 @@ test: $(addprefix test-,$(LANGUAGES))
 
 ## test-<language>: One SDK's own tests and checks, in its toolchain's container, writing the tests' coverage under coverage/: <list>
 $(addprefix test-,$(LANGUAGES)):
+	bash scripts/make-target.sh $@
+
+## conformance: Protocol's sdk and worker suites, run by its harness against every SDK's drivers
+conformance: $(addprefix conformance-,$(LANGUAGES))
+
+## conformance-<language>: The suites against one SDK's drivers, in its driver image (conformance/Containerfile): <list>
+$(addprefix conformance-,$(LANGUAGES)):
 	bash scripts/make-target.sh $@
 
 ## test-tooling: The repository's own scripts and configs, outside the SDKs: each TypeScript and JavaScript one typechecked, every one in a tsconfig, and each Python one held to the Python SDK's type checks, lints and format checks
