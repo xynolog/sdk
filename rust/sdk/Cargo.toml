@@ -9,6 +9,9 @@ description = "Xynolog's Rust SDK: the protocol's types, the transport contract 
 documentation = "https://docs.rs/xynolog"
 keywords = ["xynolog", "knowledge-base", "annotation", "agents", "sdk"]
 categories = ["api-bindings", "asynchronous"]
+# specs links into Protocol's printed tree in the checkout, which only the
+# crate's tests read; the published crate carries none of it.
+exclude = ["specs"]
 
 # docs.rs builds the default features alone unless told otherwise: every
 # feature here, so the docs show the whole API, and each item a feature adds

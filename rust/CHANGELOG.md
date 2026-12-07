@@ -35,6 +35,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The `xynolog` and `xynolog-telemetry` crates no longer carry `specs/`,
+  Protocol's printed tree, which only their tests read, from the
+  repository's checkout. No code reads it.
 - A `SignInStore` locks `LOCK_NAME` beside its file, as every other SDK's
   store does, rather than its file's name with `.lock` for its extension. A
   store at a path not named `FILE_NAME` now takes the same lock as another
