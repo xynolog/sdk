@@ -4,54 +4,36 @@ module TokenStorageCases (tokenStorageCases) where
 
 import Control.Concurrent.Async (replicateConcurrently_)
 import Control.Monad (forM_, unless)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, (.=))
-import Data.Aeson.Key qualified as Key
-import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
+import Data.Aeson (Value (..), encode, object, toJSON, (.=))
 import Data.ByteString.Base64.URL qualified as Base64
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
-import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8)
-import System.FilePath ((</>))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Tokens qualified as Tokens
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member name (Object fields) = maybe (error "missing token-case member") id (KM.lookup (Key.fromText name) fields)
-member _ _ = error "token case is not an object"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "token cases are not an array"
-
-readValue :: (FromJSON value) => Value -> IO value
-readValue value = case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
-
 jwt :: Value -> Text
 jwt values = "e30." <> decodeUtf8 (Base64.encodeUnpadded (Lazy.toStrict (encode values))) <> "."
 
 tokenStorageCases :: FilePath -> IO ()
-tokenStorageCases root = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/session/cases.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  forM_ (array (member "refreshSchedule" table)) $ \row -> do
-    now <- readValue (member "now" row)
-    expected <- readValue (member "delay" row)
-    token <- case row of
-      Object fields -> case (KM.lookup "claims" fields, KM.lookup "token" fields) of
-        (Just values, Nothing) -> pure (jwt values)
-        (Nothing, Just (String value)) -> pure value
-        _ -> ioError (userError "schedule case needs claims or a token")
-      _ -> ioError (userError "schedule case is not an object")
+tokenStorageCases protocol = do
+  table <- ProtocolData.sessionCases protocol
+  forM_ (ProtocolData.sessionCasesTableRefreshSchedule table) $ \row -> do
+    let now = fromInteger (ProtocolData.sessionCasesRefreshScheduleItemNow row)
+        expected = fromInteger <$> ProtocolData.sessionCasesRefreshScheduleItemDelay row
+    token <- case (ProtocolData.sessionCasesRefreshScheduleItemClaims row, ProtocolData.sessionCasesRefreshScheduleItemToken row) of
+      (Just claims, Nothing) -> pure (jwt (toJSON claims))
+      (Nothing, Just value) -> pure value
+      _ -> ioError (userError "schedule case needs claims or a token")
     require "token renewal schedule differs from the shared table" (Tokens.refreshDelay token now == expected)
-  forM_ (array (member "tokenExpiry" table)) $ \row -> do
-    token <- readValue (member "token" row)
-    expiry <- readValue (member "exp" row) :: IO (Maybe Scientific)
+  forM_ (ProtocolData.sessionCasesTableTokenExpiry table) $ \row -> do
+    let token = ProtocolData.sessionCasesTokenExpiryItemToken row
+        expiry = fromInteger <$> ProtocolData.sessionCasesTokenExpiryItemExp row
     require "token expiry differs from the shared table" (Tokens.tokenExpiry token == expiry)
     case expiry of
       Nothing -> require "an unreadable expiry was treated as usable" (Tokens.isTokenExpired token 0)

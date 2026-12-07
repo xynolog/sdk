@@ -6,19 +6,19 @@ import Control.Concurrent.STM
 import Control.Exception (bracket)
 import Control.Monad (forM_, unless)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson.Key (Key)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Channels (Channel (BeckonHover), channelName)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.State.HoverDwell qualified as Hover
 import Xynolog.State.Search qualified as Search
@@ -28,57 +28,56 @@ import Xynolog.Timing qualified as Timing
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member key (Object fields) = maybe (error ("missing flow case member " ++ Text.unpack key)) id (KM.lookup (Key.fromText key) fields)
-member _ _ = error "flow case member of nonobject"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "flow case array expected"
-
 decode :: (FromJSON result) => Value -> IO result
 decode value = case fromJSON value of Error diagnostic -> ioError (userError diagnostic); Success result -> pure result
 
-optional :: Text -> Value -> Maybe Value
-optional name (Object fields) = KM.lookup (Key.fromText name) fields
-optional _ _ = Nothing
+-- | The argument @key@ of an invoked step.
+argument :: Key -> KM.KeyMap Value -> IO Value
+argument key args = maybe (ioError (userError ("a flow step's arguments state no " ++ show key))) pure (KM.lookup key args)
+
+-- | The value of the timing @name@.
+timingNamed :: Text -> Rational
+timingNamed name = case toJSON timingValues of
+  Object timings | Just (Number value) <- KM.lookup (Key.fromText name) timings -> toRational value
+  _ -> error ("no timing " ++ Text.unpack name)
+
+-- | How long a step passes, in milliseconds.
+duration :: ProtocolData.ClientStateUnitsPass -> Rational
+duration (ProtocolData.ClientStateUnitsPassInteger milliseconds) = toRational milliseconds
+duration (ProtocolData.ClientStateUnitsPassObject stated) =
+  timingNamed (ProtocolData.clientStateUnitsObjectTiming stated) * maybe 1 toRational (ProtocolData.clientStateUnitsObjectTimes stated)
+    + maybe 0 toRational (ProtocolData.clientStateUnitsObjectPlusMs stated)
 
 data Subject = Subject
-  { invoke :: Text -> Value -> IO (),
+  { invoke :: Text -> KM.KeyMap Value -> IO (),
     observations :: Map.Map Text (STM Value),
     endings :: Map.Map Text (IO Bool),
     heard :: IO Value,
     searched :: IO Value,
-    answer :: Int -> Value -> IO (),
+    answer :: Int -> Maybe [Text] -> IO (),
     close :: IO ()
   }
 
 flowCases :: FilePath -> IO ()
-flowCases root = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/client/state-units.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  let rows = [row | row <- array (member "cases" table), member "unit" row `elem` [String "hoverDwell", String "search"]]
-      duration (Number number) = toRational number
-      duration value =
-        let key = member "timing" value
-            timing = case key of String name -> member name (toJSON timingValues); _ -> error "invalid flow timing"
-            scale = maybe 1 duration (optional "times" value)
-            offset = maybe 0 duration (optional "plusMs" value)
-         in duration timing * scale + offset
+flowCases protocol = do
+  table <- ProtocolData.clientStateUnits protocol
+  let rows = [row | row <- ProtocolData.clientStateUnitsTableCases table, ProtocolData.clientStateUnitsCasesItemUnit row `elem` ["hoverDwell", "search"]]
   require "shared flow cases are absent" (not (null rows))
   forM_ rows $ \row -> do
     outcome <- timeout 10000000 $ do
       time <- Time.newTime
+      inputs <- maybe (ioError (userError "a flow case makes no unit")) pure (KM.lookup "unit" (ProtocolData.clientStateUnitsCasesItemMade row))
       let clock = RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
-          inputs = member "unit" (member "made" row)
-          made = case member "unit" row of
-            String "hoverDwell" -> do
+          made = case ProtocolData.clientStateUnitsCasesItemUnit row of
+            "hoverDwell" -> do
               notes <- newTVarIO []
-              unit <- Hover.newHoverDwell clock (round (duration (member "delayMs" inputs))) $ \identity ->
+              delay <- maybe (ioError (userError "a hover case makes its unit with no delay")) (pure . duration) (ProtocolData.clientStateUnitsMadeValueDelayMs inputs)
+              unit <- Hover.newHoverDwell clock (round delay) $ \identity ->
                 atomically (modifyTVar' notes (++ [toJSON identity]))
               pure
                 Subject
                   { invoke = \name args -> case name of
-                      "enter" -> decode (member "annotationId" args) >>= Hover.enter unit
+                      "enter" -> argument "annotationId" args >>= decode >>= Hover.enter unit
                       "leave" -> Hover.leave unit
                       _ -> ioError (userError "unknown hover action"),
                     observations = Map.empty,
@@ -91,7 +90,7 @@ flowCases root = do
                     answer = \_ _ -> ioError (userError "hover has no search"),
                     close = Hover.dispose unit
                   }
-            String "search" -> do
+            "search" -> do
               queries <- newTVarIO []
               streams <- newTVarIO []
               let source text publish = do
@@ -99,45 +98,54 @@ flowCases root = do
                     atomically $ do modifyTVar' queries (++ [text]); modifyTVar' streams (++ [queue])
                     let next = atomically (readTQueue queue) >>= publish >> next
                     next
-                  debounce = maybe (fromInteger Timing.searchDebounceMs) duration (optional "debounceMs" inputs)
-              initial <- maybe (pure "") decode (optional "initialQuery" inputs)
-              unit <- Search.newSearchPipeline clock (round debounce) initial source
+                  debounce = fromMaybe Timing.searchDebounceMs (ProtocolData.clientStateUnitsMadeValueDebounceMs inputs)
+                  initial = fromMaybe "" (ProtocolData.clientStateUnitsMadeValueInitialQuery inputs)
+              unit <- Search.newSearchPipeline clock debounce initial source
               pure
                 Subject
                   { invoke = \name args -> case name of
-                      "setQuery" -> decode (member "value" args) >>= Search.setQuery unit
+                      "setQuery" -> argument "value" args >>= decode >>= Search.setQuery unit
                       _ -> ioError (userError "unknown search action"),
                     observations = Map.fromList [("query", toJSON <$> State.current (Search.query unit)), ("state", toJSON <$> State.current (Search.state unit))],
                     endings = Map.fromList [("query", State.watch (Search.query unit) (fmap (const True) . Stream.toList_)), ("state", State.watch (Search.state unit) (fmap (const True) . Stream.toList_))],
                     heard = pure (toJSON ([] :: [Value])),
                     searched = toJSON <$> readTVarIO queries,
-                    answer = \index value -> do
-                      decoded <- decode value :: IO (Maybe [Text])
+                    answer = \index results -> do
                       queues <- readTVarIO streams
-                      case drop index queues of { queue : _ -> atomically (writeTQueue queue decoded); [] -> ioError (userError "unknown shared search") },
+                      case drop index queues of { queue : _ -> atomically (writeTQueue queue results); [] -> ioError (userError "unknown shared search") },
                     close = Search.dispose unit
                   }
             _ -> ioError (userError "unknown flow subject")
       bracket made close $ \subject -> do
         Time.settle
-        forM_ (array (member "steps" row)) $ \step -> do
+        forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> do
           case step of
-            String "settle" -> pure ()
-            Object fields | Just (String name) <- KM.lookup "invoke" fields -> invoke subject name (member "args" step)
-            Object fields | Just passed <- KM.lookup "pass" fields -> Time.advance time (round (duration passed * 1000000))
-            Object fields | Just expected <- KM.lookup "heard" fields -> require "hover signal differs from shared case" . (== expected) =<< heard subject
-            Object fields | Just expected <- KM.lookup "searched" fields -> require "search queries differ from shared case" . (== expected) =<< searched subject
-            Object fields | Just index <- KM.lookup "answerSearch" fields -> decode index >>= \at -> answer subject at (member "results" step)
-            Object fields | Just (String "unit") <- KM.lookup "dispose" fields -> close subject
-            Object fields | Just expected <- KM.lookup "ended" fields -> forM_ (array (member "unit" expected)) $ \name -> do
-              key <- decode name
-              ended <- maybe (ioError (userError "unknown ended flow observation")) pure (Map.lookup key (endings subject))
-              require "flow observation did not end" =<< ended
-            Object fields | Just expected <- KM.lookup "expect" fields -> case member "unit" expected of
-              Object properties -> forM_ (KM.toList properties) $ \(key, value) -> do
+            ProtocolData.ClientStateUnitsStepsItemString -> pure ()
+            ProtocolData.ClientStateUnitsStepsItemInvoke invoked ->
+              invoke subject (ProtocolData.clientStateUnitsInvokeInvoke invoked) (ProtocolData.clientStateUnitsInvokeArgs invoked)
+            ProtocolData.ClientStateUnitsStepsItemPass passed ->
+              Time.advance time (round (duration (ProtocolData.clientStateUnitsStepsItemPassPass passed) * 1000000))
+            ProtocolData.ClientStateUnitsStepsItemHeard expected ->
+              require "hover signal differs from shared case" . (== toJSON (ProtocolData.clientStateUnitsHeardHeard expected)) =<< heard subject
+            ProtocolData.ClientStateUnitsStepsItemSearched expected ->
+              require "search queries differ from shared case" . (== toJSON (ProtocolData.clientStateUnitsSearchedSearched expected)) =<< searched subject
+            ProtocolData.ClientStateUnitsStepsItemAnswerSearch answered ->
+              answer
+                subject
+                (fromInteger (ProtocolData.clientStateUnitsAnswerSearchAnswerSearch answered))
+                (ProtocolData.clientStateUnitsAnswerSearchResults answered)
+            ProtocolData.ClientStateUnitsStepsItemDispose disposed
+              | ProtocolData.clientStateUnitsDisposeDispose disposed == "unit" -> close subject
+            ProtocolData.ClientStateUnitsStepsItemEnded expected -> case KM.lookup "unit" (ProtocolData.clientStateUnitsEndedEnded expected) of
+              Just names -> forM_ names $ \name -> do
+                ended <- maybe (ioError (userError "unknown ended flow observation")) pure (Map.lookup name (endings subject))
+                require "flow observation did not end" =<< ended
+              Nothing -> ioError (userError "flow ending names no unit")
+            ProtocolData.ClientStateUnitsStepsItemExpect expected -> case KM.lookup "unit" (ProtocolData.clientStateUnitsExpectExpect expected) of
+              Just properties -> forM_ (KM.toList properties) $ \(key, value) -> do
                 getter <- maybe (ioError (userError "unknown flow observation")) pure (Map.lookup (Key.toText key) (observations subject))
                 require ("flow observation differs: " ++ show row ++ " at " ++ show key) . (== value) =<< atomically getter
-              _ -> ioError (userError "flow expectation is no object")
+              Nothing -> ioError (userError "flow expectation names no unit")
             _ -> ioError (userError "unknown shared flow step")
           Time.settle
     require ("flow case did not settle: " ++ show row) (outcome == Just ())

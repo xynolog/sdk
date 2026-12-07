@@ -3,21 +3,18 @@
 
 module SessionCases (jwt, sessionCases, sessionClockCases) where
 
--- Runs protocol/specs/src/client/clock-cases.json through the shared clock runner.
+-- Runs the clock table's cases through the shared clock runner.
 import ClockCases (Scenario (..), clockCasesFor)
 import Control.Concurrent.Async (async, poll, replicateConcurrently, wait, withAsync)
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
-import Data.Aeson.Key qualified as Key
-import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
+import Data.Aeson (FromJSON, Result (..), Value (..), encode, fromJSON, object, toJSON, (.=))
 import Data.ByteString.Base64.URL qualified as Base64
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust)
 import Data.Scientific (Scientific)
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -26,7 +23,6 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.UUID.Types qualified as UUID
 import IssuerCases (jsonReply, route, streamingPeer)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
 import Xynolog.Bus qualified as Bus
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
@@ -34,6 +30,8 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes (HttpRoute (GetCurrentUser), routePath)
+import Xynolog.ProtocolData (ClientClockCasesSubject (..))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
 import Xynolog.Session qualified as Session
@@ -47,14 +45,6 @@ import Xynolog.Types
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
-
-member :: Text -> Value -> Value
-member name (Object fields) = maybe (error "missing session-case member") Prelude.id (KM.lookup (Key.fromText name) fields)
-member _ _ = error "session case is not an object"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "session cases are not an array"
 
 readValue :: (FromJSON value) => Value -> IO value
 readValue value = case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
@@ -113,55 +103,124 @@ codeOf (Right failure) = "transport:" <> Code.transportCode (transportErrorCode 
 collect :: Session.Session -> TVar [Text] -> IO ()
 collect session into = Session.errors session (Stream.mapM_ (\value -> atomically (modifyTVar' into (<> [codeOf value]))))
 
+-- | What a startup or refusal row expects of the session at a moment: how many times it asked who its token is, how
+-- many renewals it asked for, and how it ends.
+data Moment = Moment Integer Integer ProtocolData.SessionCasesEnds
+
+-- | A startup or refusal row, as the runner reads it. A refusal row's session starts with an unexpired token, and the
+-- row says which token is then refused and whether a credential is given back.
+data SessionRow = SessionRow
+  { rowWhy :: Text,
+    rowStored :: ProtocolData.SessionCasesStored,
+    rowRefused :: Maybe (ProtocolData.SessionCasesRefused, Bool),
+    rowGateway :: [ProtocolData.SessionCasesGatewayItem],
+    rowIssuer :: [ProtocolData.SessionCasesIssuerItem],
+    rowExpected :: Moment,
+    rowTold :: Maybe ProtocolData.SessionCasesSessionEndReason,
+    rowError :: Maybe Text,
+    rowKept :: Bool,
+    rowThen :: Maybe Moment
+  }
+
+startupRow :: ProtocolData.SessionCasesStartupItem -> SessionRow
+startupRow row =
+  SessionRow
+    { rowWhy = ProtocolData.sessionCasesStartupItemWhy row,
+      rowStored = ProtocolData.sessionCasesStartupItemStored row,
+      rowRefused = Nothing,
+      rowGateway = ProtocolData.sessionCasesStartupItemGateway row,
+      rowIssuer = ProtocolData.sessionCasesStartupItemIssuer row,
+      rowExpected =
+        Moment
+          (ProtocolData.sessionCasesStartupItemAsks row)
+          (ProtocolData.sessionCasesStartupItemRenewals row)
+          (ProtocolData.sessionCasesStartupItemEnds row),
+      rowTold = ProtocolData.sessionCasesStartupItemTold row,
+      rowError = ProtocolData.sessionCasesStartupItemError row,
+      rowKept = ProtocolData.sessionCasesStartupItemKept row,
+      rowThen =
+        ( \later ->
+            Moment
+              (ProtocolData.sessionCasesThenAsks later)
+              (ProtocolData.sessionCasesThenRenewals later)
+              (ProtocolData.sessionCasesThenEnds later)
+        )
+          <$> ProtocolData.sessionCasesStartupItemThen row
+    }
+
+refusalRow :: ProtocolData.SessionCasesRefusalItem -> SessionRow
+refusalRow row =
+  SessionRow
+    { rowWhy = ProtocolData.sessionCasesRefusalItemWhy row,
+      rowStored = ProtocolData.SessionCasesStoredUnexpired,
+      rowRefused = Just (ProtocolData.sessionCasesRefusalItemRefused row, ProtocolData.sessionCasesRefusalItemGiven row),
+      rowGateway = ProtocolData.sessionCasesRefusalItemGateway row,
+      rowIssuer = ProtocolData.sessionCasesRefusalItemIssuer row,
+      rowExpected =
+        Moment
+          (ProtocolData.sessionCasesRefusalItemAsks row)
+          (ProtocolData.sessionCasesRefusalItemRenewals row)
+          (ProtocolData.sessionCasesRefusalItemEnds row),
+      rowTold = ProtocolData.sessionCasesRefusalItemTold row,
+      rowError = ProtocolData.sessionCasesRefusalItemError row,
+      rowKept = ProtocolData.sessionCasesRefusalItemKept row,
+      rowThen =
+        ( \later ->
+            Moment
+              (ProtocolData.sessionCasesItemThenAsks later)
+              (ProtocolData.sessionCasesItemThenRenewals later)
+              (ProtocolData.sessionCasesItemThenEnds later)
+        )
+          <$> ProtocolData.sessionCasesRefusalItemThen row
+    }
+
 sessionCases :: FilePath -> Map.Map Text Value -> IO ()
-sessionCases root fixtures = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/session/cases.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+sessionCases protocol fixtures = do
+  table <- ProtocolData.sessionCases protocol
   target <- kb
   person <- maybe (ioError (userError "session cases lack UserResponse fixture")) readValue (Map.lookup "UserResponse" fixtures)
-  forM_ ["startup", "refusal"] $ \section -> forM_ (array (member section table)) $ \row -> do
+  let rows = map startupRow (ProtocolData.sessionCasesTableStartup table) ++ map refusalRow (ProtocolData.sessionCasesTableRefusal table)
+  forM_ rows $ \row -> do
+    let says label = label ++ ": " ++ show (rowWhy row)
     time <- Time.newTime
     withClient time $ \owned _ -> do
       storage <- Storage.newMemoryStorage
-      start <- if section == "refusal" then pure "unexpired" else readValue (member "stored" row)
-      found <- case start :: Text of
-        "none" -> pure Nothing
-        "unexpired" -> pure (Just (jwt 3600 0))
-        "expired" -> pure (Just (jwt (-300) 0))
-        _ -> ioError (userError "unknown startup credential kind")
+      let found = case rowStored row of
+            ProtocolData.SessionCasesStoredNone -> Nothing
+            ProtocolData.SessionCasesStoredUnexpired -> Just (jwt 3600 0)
+            ProtocolData.SessionCasesStoredExpired -> Just (jwt (-300) 0)
       forM_ found (Stored.storeSession storage (kbTargetId target) . stored)
       asks <- newTVarIO (0 :: Integer)
       renewals <- newTVarIO (0 :: Integer)
-      beginning <- newTVarIO (section == "refusal")
+      beginning <- newTVarIO (isJust (rowRefused row))
       told <- newTVarIO []
       failures <- newTVarIO []
       handedOther <- newTVarIO []
       answered <- newTVarIO Nothing
-      let script name count = case array (member name row) of
+      let script answers count = case answers of
             [] -> ioError (userError "empty session answer script")
-            values -> readValue (values !! min (fromInteger count) (length values - 1))
+            _ -> pure (answers !! min (fromInteger count) (length answers - 1))
           validate _ = do
             before <- readTVarIO beginning
             count <- atomically $ do n <- readTVar asks; unless before (writeTVar asks (n + 1)); pure n
-            said <- if before then pure "accepts" else script "gateway" count
-            case said :: Text of
-              "accepts" -> do
+            said <- if before then pure ProtocolData.SessionCasesGatewayItemAccepts else script (rowGateway row) count
+            case said of
+              ProtocolData.SessionCasesGatewayItemAccepts -> do
                 let current = person {userResponseName = Just (decodeUtf8 (Lazy.toStrict (encode count)))}
                 atomically (writeTVar answered (Just current))
                 pure (Just current)
-              "refuses" -> throwIO (TransportError Code.TransportUnauthorized "refused" (Just 401) Nothing)
+              ProtocolData.SessionCasesGatewayItemRefuses -> throwIO (TransportError Code.TransportUnauthorized "refused" (Just 401) Nothing)
               -- The session's ask reaches this validate with no transport between, so the runner counts
               -- where the gateway receives each ask; unreachable is a 503, an answer.
-              "unreachable" -> throwIO (TransportError Code.TransportUnavailable "HTTP 503 Service Unavailable" (Just 503) Nothing)
-              _ -> ioError (userError "unknown gateway script answer")
+              ProtocolData.SessionCasesGatewayItemUnreachable -> throwIO (TransportError Code.TransportUnavailable "HTTP 503 Service Unavailable" (Just 503) Nothing)
           renew handed = do
             unless (handed == found) (atomically (modifyTVar' handedOther (<> [handed])))
             count <- atomically $ do n <- readTVar renewals; writeTVar renewals (n + 1); pure n
-            said <- script "issuer" count
-            case said :: Text of
-              "renews" -> pure (Just (jwt 3600 (count + 1)))
-              "refuses" -> throwIO (SignInError Code.SignInExchange "refused" (Just 400))
-              "unreachable" -> throwIO (SignInError Code.SignInExchange "no answer" Nothing)
-              _ -> ioError (userError "unknown issuer script answer")
+            said <- script (rowIssuer row) count
+            case said of
+              ProtocolData.SessionCasesIssuerItemRenews -> pure (Just (jwt 3600 (count + 1)))
+              ProtocolData.SessionCasesIssuerItemRefuses -> throwIO (SignInError Code.SignInExchange "refused" (Just 400))
+              ProtocolData.SessionCasesIssuerItemUnreachable -> throwIO (SignInError Code.SignInExchange "no answer" Nothing)
           options =
             Session.SessionOptions
               "case"
@@ -172,65 +231,59 @@ sessionCases root fixtures = do
               (Just (\_ -> validate))
               (\reason -> atomically (modifyTVar' told (<> [reason])))
               (pure 1800000000)
-          checkState expected = do
-            require ("a renewal was handed another token than the row stored: " ++ show row)
+          checkState (Moment expectedAsks expectedRenewals _) = do
+            require (says "a renewal was handed another token than the row stored")
               . null
               =<< readTVarIO handedOther
             actualAsks <- readTVarIO asks
             actualRenewals <- readTVarIO renewals
-            expectedAsks <- readValue (member "asks" expected)
-            expectedRenewals <- readValue (member "renewals" expected)
             require
-              ("session asks/renewals differ: " ++ show row ++ " actual " ++ show (actualAsks, actualRenewals))
+              (says ("session asks/renewals differ: actual " ++ show (actualAsks, actualRenewals)))
               ((actualAsks, actualRenewals) == (expectedAsks, expectedRenewals))
-          checkEnd session expected = do
+          checkEnd session (Moment _ _ ends) = do
             held <- atomically (State.current (Session.token session))
             signedIn <- atomically (State.current (Session.user session))
-            ends <- readValue (member "ends" expected)
-            require ("session end differs: " ++ show row) ((case held of Nothing -> "signed-out"; Just _ -> if signedIn == Nothing then "unconfirmed" else "signed-in") == (ends :: Text))
-            whenSignedIn ends $ require "session did not keep the gateway's latest person" . (== signedIn) =<< readTVarIO answered
+            let ended = case held of
+                  Nothing -> ProtocolData.SessionCasesEndsSignedOut
+                  Just _ -> if signedIn == Nothing then ProtocolData.SessionCasesEndsUnconfirmed else ProtocolData.SessionCasesEndsSignedIn
+            require (says "session end differs") (ended == ends)
+            when (ends == ProtocolData.SessionCasesEndsSignedIn) $
+              require "session did not keep the gateway's latest person" . (== signedIn) =<< readTVarIO answered
       bracket (Session.newSession owned options (timeOptions time) Settings.protocolTransportTiming) Session.dispose $ \session ->
         withAsync (collect session failures) $ \_ -> do
           Session.ready session
-          whenSignedIn (if section == "refusal" then "signed-in" else "") $ do
+          forM_ (rowRefused row) $ \(refused, expectedGiven) -> do
             atomically (writeTVar beginning False)
             held <- atomically (State.current (Session.token session))
-            refused <- readValue (member "refused" row) :: IO Text
             let previous = case refused of
-                  "held" -> held
-                  "replaced" -> Just (jwt 3600 (-1))
-                  _ -> error "unknown refused-token selector"
+                  ProtocolData.SessionCasesRefusedHeld -> held
+                  ProtocolData.SessionCasesRefusedReplaced -> Just (jwt 3600 (-1))
             given <- Session.refresh session previous
-            expected <- readValue (member "given" row)
-            require "refusal returned the wrong credential presence" (maybe False (const True) given == expected)
+            require "refusal returned the wrong credential presence" (isJust given == expectedGiven)
           Time.settle
-          checkState row
-          checkEnd session row
-          expectedTold <- readValue (member "told" row)
-          expectedError <- readValue (member "error" row)
+          checkState (rowExpected row)
+          checkEnd session (rowExpected row)
+          expectedTold <- traverse (readValue . toJSON) (rowTold row)
           require "session end notification differs" . (== maybe [] (: []) expectedTold) =<< readTVarIO told
-          require "session error differs" . (== maybe [] (: []) expectedError) =<< readTVarIO failures
+          require "session error differs" . (== maybe [] (: []) (rowError row)) =<< readTVarIO failures
           kept <- Stored.storedSession storage (kbTargetId target)
-          expectedKept <- readValue (member "kept" row)
-          require "session forgot a usable credential or kept a refused one" (maybe False (const True) kept == expectedKept)
-          case row of
-            Object fields | Just later <- KM.lookup "then" fields -> do
+          require "session forgot a usable credential or kept a refused one" (isJust kept == rowKept row)
+          case rowThen row of
+            Just later -> do
               Time.advance time ((Settings.reconnectMs Settings.protocolTransportTiming) * 1200000)
               checkState later
               checkEnd session later
-            _ -> do
-              ends <- readValue (member "ends" row)
-              whenSignedIn (if ends == ("signed-out" :: Text) then "signed-in" else "") $ do
+            Nothing -> do
+              let Moment _ _ ends = rowExpected row
+              when (ends == ProtocolData.SessionCasesEndsSignedOut) $ do
                 Time.advance time (2 * 60 * 60 * 1000000000)
-                checkState row
+                checkState (rowExpected row)
   concurrentCases target person
   externalCases target person
   orderCases target
   keptForFirstReaderCases target person
   whoAmICases person
   putStrLn "PASS every shared session startup/refusal case, bounded renewal, reconnect recovery, disposal, the order errors are said in, what is kept for their first reader, and the who-am-I ask sent once more when it got no answer"
-  where
-    whenSignedIn text action = if text == ("signed-in" :: Text) then action else pure ()
 
 concurrentCases :: KbTarget -> UserResponse -> IO ()
 concurrentCases target person = do
@@ -311,7 +364,7 @@ orderCases target = do
       atomically (readTVar into >>= \so -> if length so < length inOrder then retry else pure so)
   require ("what a reader listening heard is not in the order it was met: " ++ show heard) (heard == inOrder)
 
--- | A kept session's ask of who its token is is a read (specs/src/session/cases.json, `startup`): one whose
+-- | A kept session's ask of who its token is is a read (the session cases table's `startup`): one whose
 -- connection closed before any response is sent once more, after requestRetryPauseMs, and the two are one ask;
 -- one the gateway answers, a 503 among them, is not sent again. Counted as the requests the gateway receives.
 whoAmICases :: UserResponse -> IO ()
@@ -526,55 +579,59 @@ externalCases target person = do
     require "forgotten grant retained its old person" . (== Nothing) =<< atomically (State.current (Session.user missing))
     Session.dispose missing
 
-sessionClockCases :: FilePath -> Map.Map Text Value -> IO [Text]
-sessionClockCases root fixtures = clockCasesFor root ["renewal"] $ \time row -> do
-  target <- kb
-  person <- maybe (ioError (userError "session clock lacks UserResponse")) readValue (Map.lookup "UserResponse" fixtures)
-  lifetime <- readValue (member "lifetimeSeconds" (member "given" row))
-  storage <- Storage.newMemoryStorage
-  Stored.storeSession storage (kbTargetId target) (stored (jwt lifetime 0))
-  calls <- newTVarIO (0 :: Integer)
-  -- This subject supplies wall time as well, so freshly minted token claims
-  -- track the issuer's clock while every wait stays on monotonic controlled time.
-  let now = (1800000000 +) . (/ 1000000000) . fromInteger <$> Time.now time
-      issue = do
-        count <- atomically $ do modifyTVar' calls (+ 1); readTVar calls
-        issued <- now
-        pure
-          ( Just
-              ( "e30."
-                  <> decodeUtf8
-                    ( Base64.encodeUnpadded
-                        ( Lazy.toStrict
-                            (encode (object ["iat" .= issued, "exp" .= (issued + lifetime), "n" .= count]))
-                        )
-                    )
-                  <> "."
-              )
-          )
-      unused = ioError (userError "renewal clock unexpectedly used the client")
-      contents =
-        Content.ContentTransport
-          (\_ _ _ -> unused)
-          (\_ -> unused)
-          (\_ _ -> unused)
-          (\_ -> unused)
-          (\_ -> unused)
-          (\_ -> unused)
-          (pure ())
-      busOptions = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-clock")
-  (transport, _) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))
-  owned <- Client.newClient transport contents Nothing busOptions Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
-  let options =
-        Session.SessionOptions
-          "clock"
-          target
-          (Stored.keptIn storage (kbTargetId target))
-          Nothing
-          (Just (const issue))
-          (Just (\_ _ -> pure (Just person)))
-          (const (pure ()))
-          now
-  session <- Session.newSession owned options (timeOptions time) Settings.protocolTransportTiming
-  Session.ready session
-  pure (Scenario (pure ()) (readTVarIO calls) (Client.dispose owned `finally` Session.dispose session))
+sessionClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
+sessionClockCases protocol fixtures = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectRenewal] $ \time row -> do
+    target <- kb
+    person <- maybe (ioError (userError "session clock lacks UserResponse")) readValue (Map.lookup "UserResponse" fixtures)
+    lifetime <-
+      maybe (ioError (userError "a renewal case states no lifetime")) (pure . fromInteger) $
+        ProtocolData.clientClockCasesCasesItemGiven row >>= ProtocolData.clientClockCasesGivenLifetimeSeconds
+    storage <- Storage.newMemoryStorage
+    Stored.storeSession storage (kbTargetId target) (stored (jwt lifetime 0))
+    calls <- newTVarIO (0 :: Integer)
+    -- This subject supplies wall time as well, so freshly minted token claims
+    -- track the issuer's clock while every wait stays on monotonic controlled time.
+    let now = (1800000000 +) . (/ 1000000000) . fromInteger <$> Time.now time
+        issue = do
+          count <- atomically $ do modifyTVar' calls (+ 1); readTVar calls
+          issued <- now
+          pure
+            ( Just
+                ( "e30."
+                    <> decodeUtf8
+                      ( Base64.encodeUnpadded
+                          ( Lazy.toStrict
+                              (encode (object ["iat" .= issued, "exp" .= (issued + lifetime), "n" .= count]))
+                          )
+                      )
+                    <> "."
+                )
+            )
+        unused = ioError (userError "renewal clock unexpectedly used the client")
+        contents =
+          Content.ContentTransport
+            (\_ _ _ -> unused)
+            (\_ -> unused)
+            (\_ _ -> unused)
+            (\_ -> unused)
+            (\_ -> unused)
+            (\_ -> unused)
+            (pure ())
+        busOptions = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-clock")
+    (transport, _) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))
+    owned <- Client.newClient transport contents Nothing busOptions Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
+    let options =
+          Session.SessionOptions
+            "clock"
+            target
+            (Stored.keptIn storage (kbTargetId target))
+            Nothing
+            (Just (const issue))
+            (Just (\_ _ -> pure (Just person)))
+            (const (pure ()))
+            now
+    session <- Session.newSession owned options (timeOptions time) Settings.protocolTransportTiming
+    Session.ready session
+    pure (Scenario (pure ()) (readTVarIO calls) (Client.dispose owned `finally` Session.dispose session))

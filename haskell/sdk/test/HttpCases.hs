@@ -61,6 +61,7 @@ import Xynolog.Identity qualified as Principal
 import Xynolog.Internal.Generated.BusLogLine (BusPart (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
@@ -185,11 +186,11 @@ openingOf bytes = case Content.byteSourceOf bytes of
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-httpCases :: FilePath -> Map.Map Text Value -> IO ()
-httpCases root fixtures = do
+httpCases :: FilePath -> FilePath -> Map.Map Text Value -> IO ()
+httpCases root protocol fixtures = do
   reached <- newIORef "the client's opening"
   live <- newIORef []
-  result <- timeout 60000000 $ withBusLogs live $ withPeer root fixtures reached $ \peer -> do
+  result <- timeout 60000000 $ withBusLogs live $ withPeer root protocol fixtures reached $ \peer -> do
     exercised <- timeout 20000000 (exercise live peer)
     unless (exercised == Just ()) $
       readIORef reached >>= \step ->
@@ -1099,12 +1100,17 @@ data Peer = Peer {peerOrigin :: Text, peerControl :: Manager, peerReached :: IOR
 reach :: Peer -> String -> IO ()
 reach peer = writeIORef (peerReached peer)
 
-withPeer :: FilePath -> Map.Map Text Value -> IORef String -> (Peer -> IO result) -> IO result
-withPeer root fixtures reached action = bracket
+-- | The peer is given, in one file, the fixtures it answers with, the OpenAPI
+-- document its routes are read from and the bus registry its operations and
+-- channels are.
+withPeer :: FilePath -> FilePath -> Map.Map Text Value -> IORef String -> (Peer -> IO result) -> IO result
+withPeer root protocol fixtures reached action = bracket
   ( do
+      document <- ProtocolData.openapi protocol
+      registry <- ProtocolData.busRegistry protocol
       temporary <- getTemporaryDirectory
-      (file, handle) <- openBinaryTempFile temporary "xynolog-http-fixtures.json"
-      Lazy.hPut handle (encode fixtures)
+      (file, handle) <- openBinaryTempFile temporary "xynolog-http-peer.json"
+      Lazy.hPut handle (encode (object ["fixtures" .= fixtures, "openapi" .= document, "registry" .= registry]))
       hClose handle
       pure file
   )
@@ -1112,7 +1118,7 @@ withPeer root fixtures reached action = bracket
   $ \file ->
     bracket
       ( do
-          process <- createProcess (proc python [root </> "haskell/sdk/test/http-peer.py", root, file]) {std_in = CreatePipe, std_out = CreatePipe, std_err = UseHandle stderr}
+          process <- createProcess (proc python [root </> "haskell/sdk/test/http-peer.py", file]) {std_in = CreatePipe, std_out = CreatePipe, std_err = UseHandle stderr}
           case process of
             (Just input, Just output, _, peer) -> pure (input, output, peer)
             _ -> ioError (userError "HTTP peer pipes were not created")
