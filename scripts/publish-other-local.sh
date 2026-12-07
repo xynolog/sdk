@@ -24,7 +24,7 @@ SDK_SOURCE_TIME="$(git -C "$ROOT" log -1 --format=%cI)"
 
 case "$LANGUAGE" in
   all|go|csharp|kotlin)
-    [[ -d "$PROTOCOL/specs/src" ]] || exit 1
+    [[ -d "$PROTOCOL/definitions" ]] || exit 1
     ;;
 esac
 
