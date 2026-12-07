@@ -5,60 +5,70 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.errors.RequestFailureCode
 import xynolog.errors.TransportError
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.RetryCasesRulesItem
 import xynolog.types.RetryBudget
 import xynolog.types.wireJson
 
 /** Trying again, held to the cases every SDK runs (protocol/specs/src/retry/cases.json). */
 class RetryCasesTest {
-    private val table = Spec.read("retry/cases.json").jsonObject
+    private val table = ProtocolData.retryCases(PROTOCOL)
 
     /** The rules of the table this SDK keeps none of, and why. */
     private val notThisSdks = mapOf("job" to "a job's retry budget is its worker's, which is not this SDK's")
 
+    /** A follow row's code, as the SDK reads a code. */
+    private fun codeOf(code: String): RequestFailureCode = wireJson.decodeFromJsonElement(RequestFailureCode.serializer(), JsonPrimitive(code))
+
+    /** What `row` states, whichever rule it names: why, the rule, and whether the rule retries what the row asks it about. */
+    private fun stated(row: RetryCasesRulesItem): Triple<String, String, Boolean> = when (row) {
+        is RetryCasesRulesItem.Boot -> row.value.run { Triple(why, rule, retries) }
+        is RetryCasesRulesItem.Job -> row.value.run { Triple(why, rule, retries) }
+        is RetryCasesRulesItem.Transport -> row.value.run { Triple(why, rule, retries) }
+        is RetryCasesRulesItem.Refresh -> row.value.run { Triple(why, rule, retries) }
+        is RetryCasesRulesItem.Follow -> row.value.run { Triple(why, rule, retries) }
+    }
+
+    /** The facts `row` asks its rule about. */
+    private fun factsOf(row: RetryCasesRulesItem): RetryFacts = when (row) {
+        is RetryCasesRulesItem.Boot -> RetryFacts(status = row.value.status.toInt(), keyed = false)
+        is RetryCasesRulesItem.Job -> RetryFacts(status = row.value.status.toInt(), keyed = false)
+        // The table's `$comment`: a row that omits `keyed` states a request with no key.
+        is RetryCasesRulesItem.Transport -> row.value.run { RetryFacts(status = status?.toInt(), method = method, keyed = keyed == true) }
+        is RetryCasesRulesItem.Refresh -> RetryFacts(status = row.value.status?.toInt(), keyed = false)
+        is RetryCasesRulesItem.Follow -> RetryFacts(keyed = false, code = codeOf(row.value.code))
+    }
+
     @TestFactory
-    fun eachRuleRetriesWhatTheTableSays(): List<DynamicTest> = table.getValue("rules").jsonArray.map { it.jsonObject }.map { row ->
-        DynamicTest.dynamicTest(row.getValue("why").jsonPrimitive.content) {
-            val named = row.getValue("rule").jsonPrimitive.content
+    fun eachRuleRetriesWhatTheTableSays(): List<DynamicTest> = table.rules.map { row ->
+        val (why, named, retries) = stated(row)
+        DynamicTest.dynamicTest(why) {
             if (named in notThisSdks) return@dynamicTest
             val rule = RETRY_RULES[named] ?: error("the table names the rule $named, which this SDK neither keeps nor says why not")
-            val facts = RetryFacts(
-                status = row["status"]?.jsonPrimitive?.int,
-                method = row["method"]?.jsonPrimitive?.content,
-                // The table's `$comment`: a row that omits `keyed` states a request with no key.
-                keyed = "keyed" in row && row.getValue("keyed").jsonPrimitive.content.toBooleanStrict(),
-                code = row["code"]?.let { wireJson.decodeFromJsonElement(RequestFailureCode.serializer(), it) },
-            )
-            assertEquals(row.getValue("retries").jsonPrimitive.content.toBooleanStrict(), rule.retryable(facts))
+            assertEquals(retries, rule.retryable(factsOf(row)))
         }
     }
 
     @Test
     fun theRulesAreTheTablesAndNoneBeside() {
-        val named = table.getValue("rules").jsonArray.map { it.jsonObject.getValue("rule").jsonPrimitive.content }.toSet()
+        val named = table.rules.map(::stated).map { (_, rule) -> rule }.toSet()
         assertEquals(named - notThisSdks.keys, RETRY_RULES.keys)
     }
 
     @TestFactory
-    fun aRetryAfterHeaderStatesTheWaitTheTableGives(): List<DynamicTest> = table.getValue("retryAfter").jsonArray.map { it.jsonObject }.map { row: JsonObject ->
-        DynamicTest.dynamicTest(row.getValue("why").jsonPrimitive.content) {
-            val header = row["header"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content
-            val ms = row["ms"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.long
-            assertEquals(ms, retryAfterMs(header))
+    fun aRetryAfterHeaderStatesTheWaitTheTableGives(): List<DynamicTest> = table.retryAfter.map { row ->
+        DynamicTest.dynamicTest(row.why) {
+            assertEquals(row.ms, retryAfterMs(row.header))
         }
     }
 

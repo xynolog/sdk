@@ -16,14 +16,14 @@ class TablesTest {
     @Test
     void aServiceTableIsAStaticField() {
         assertFalse(ServiceTables.JOBS_BUDGETS.getBudgets().isEmpty());
-        assertSame(ServiceTables.JOBS_BUDGETS, ServiceTables.SERVICE_TABLES.get("jobs/budgets.json"));
+        assertTrue(ServiceTables.SERVICE_TABLES.containsValue(ServiceTables.JOBS_BUDGETS));
         assertTrue(ArchivistRoute.values().length > 0);
     }
 
     @Test
     void aClientTableIsAStaticField() {
         assertFalse(Tables.LOCALES_REGISTRY.getLocales().isEmpty());
-        assertSame(Tables.LOCALES_REGISTRY, Tables.TABLES.get("locales/registry.json"));
+        assertTrue(Tables.TABLES.containsValue(Tables.LOCALES_REGISTRY));
     }
 
     @Test

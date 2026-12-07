@@ -29,6 +29,12 @@ import xynolog.channels.Channels
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ClientSurfaceCasesItem
+import xynolog.protocoldata.ClientSurfaceFixtures
+import xynolog.protocoldata.ClientSurfaceItemVia
+import xynolog.protocoldata.ClientSurfaceMethodsItem
+import xynolog.protocoldata.ClientSurfaceThenItem
+import xynolog.protocoldata.ProtocolData
 import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.AnchorRect
@@ -175,6 +181,16 @@ private val calls: Map<String, Call> = mapOf(
     "system.status" to { c, _ -> c.system.status() },
 )
 
+/** The route a row's `via` names, and the name on it the method goes to. */
+private fun routeOf(via: ClientSurfaceItemVia): Pair<String, String> = when (via) {
+    is ClientSurfaceItemVia.Request -> "request" to via.value.request
+    is ClientSurfaceItemVia.Emit -> "emit" to via.value.emit
+    is ClientSurfaceItemVia.Local -> "local" to via.value.local
+    is ClientSurfaceItemVia.Content -> "content" to via.value.content
+    is ClientSurfaceItemVia.Gateway -> "gateway" to via.value.gateway
+    is ClientSurfaceItemVia.Observes -> "observes" to via.value.observes
+}
+
 /** The registry's channel of `name`, as the SDK has it. */
 private fun channelNamed(name: String): Channel<*> = Channels::class.java.fields.map { it.get(null) }.filterIsInstance<Channel<*>>().single { it.name == name }
 
@@ -185,22 +201,21 @@ private fun channelNamed(name: String): Channel<*> = Channels::class.java.fields
  * the generated namespaces' interfaces', which the client's classes implement.
  */
 class SurfaceTest {
-    private val table = Spec.read("client/surface.json").jsonObject
-    private val fixtures = table.getValue("fixtures").jsonObject
+    private val table = ProtocolData.clientSurface(PROTOCOL)
+
+    /** The table's fixtures, by name, as a case's `{"$fixture": name}` names one. */
+    private val fixtures = wireJson.encodeToJsonElement(ClientSurfaceFixtures.serializer(), table.fixtures).jsonObject
 
     /** Each method the table has, with its row. */
-    private val rows: Map<String, JsonObject> = table.getValue("namespaces").jsonArray.map { it.jsonObject }
-        .flatMap { namespace ->
-            namespace.getValue("methods").jsonArray.map { it.jsonObject }
-                .map { row -> "${namespace.getValue("namespace").jsonPrimitive.content}.${row.getValue("method").jsonPrimitive.content}" to row }
-        }.toMap()
+    private val rows: Map<String, ClientSurfaceMethodsItem> =
+        table.namespaces.flatMap { namespace -> namespace.methods.map { row -> "${namespace.namespace}.${row.method}" to row } }.toMap()
 
     @TestFactory
     fun eachCaseDoesWhatItsRowSays(): List<DynamicTest> = rows.flatMap { (method, row) ->
-        val (route, name) = row.getValue("via").jsonObject.entries.single().let { it.key to it.value.jsonPrimitive.content }
-        row.getValue("cases").jsonArray.map { it.jsonObject }.mapIndexed { index, case ->
-            DynamicTest.dynamicTest("$method ${case["why"]?.jsonPrimitive?.content ?: "#${index + 1}"}") {
-                held(method, Step(route, name, resolved(case.getValue("sends"), fixtures).jsonObject), Args(case.getValue("args").jsonObject, fixtures), case)
+        val (route, name) = routeOf(row.via)
+        row.cases.mapIndexed { index, case ->
+            DynamicTest.dynamicTest("$method ${case.why ?: "#${index + 1}"}") {
+                held(method, Step(route, name, resolved(case.sends, fixtures).jsonObject), Args(case.args.jsonObject, fixtures), case)
             }
         }
     }
@@ -209,12 +224,14 @@ class SurfaceTest {
     private data class Step(val route: String, val name: String, val sends: JsonObject)
 
     /** The steps a case states after its first, each as its row's `via` is stated. */
-    private fun thenOf(case: JsonObject): List<Step> = case["then"]?.jsonArray.orEmpty().map { it.jsonObject }.map { step ->
-        val (route, name) = step.entries.single { it.key != "sends" }.let { it.key to it.value.jsonPrimitive.content }
-        Step(route, name, resolved(step.getValue("sends"), fixtures).jsonObject)
+    private fun thenOf(case: ClientSurfaceCasesItem): List<Step> = case.then.orEmpty().map { step ->
+        when (step) {
+            is ClientSurfaceThenItem.Request -> Step("request", step.value.request, resolved(step.value.sends, fixtures).jsonObject)
+            is ClientSurfaceThenItem.Content -> Step("content", step.value.content, resolved(step.value.sends, fixtures).jsonObject)
+        }
     }
 
-    private fun held(method: String, first: Step, args: Args, case: JsonObject) = runBlocking {
+    private fun held(method: String, first: Step, args: Args, case: ClientSurfaceCasesItem) = runBlocking {
         val (route, name, sends) = first
         val recording = Recording()
         XynologClient(recording, recording, recording, ClientTiming()).use { client ->
@@ -237,7 +254,7 @@ class SurfaceTest {
                     assertEquals(decoded(channelNamed(name), sends), delivered.payload)
                 }
                 else -> {
-                    case["answers"]?.let { recording.answer(name, resolved(it, fixtures)) }
+                    case.answers?.let { recording.answer(name, resolved(it, fixtures)) }
                     val running = launch(Dispatchers.Default) { call(client, args) }
                     for ((at, step) in (listOf(first) + thenOf(case)).withIndex()) {
                         withTimeout(5_000) { while (recording.did.size <= at) delay(5) }
