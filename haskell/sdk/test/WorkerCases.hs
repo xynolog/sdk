@@ -2,44 +2,39 @@
 
 module WorkerCases (workerCases) where
 
-import Control.Monad (forM_, unless)
-import Data.Aeson (Value, eitherDecodeStrict', parseJSON, withObject, (.:))
-import Data.Aeson.KeyMap qualified as KM
-import Data.Aeson.Types (Parser, parseEither)
-import Data.ByteString qualified as Bytes
-import Data.Text (Text)
+import Control.Monad (forM_, unless, when)
+import Data.Aeson (FromJSON, Result (..), ToJSON, fromJSON, toJSON)
 import Data.Text qualified as T
-import System.FilePath ((</>))
 import Xynolog.Claims (willRetryAfter)
 import Xynolog.JobFilter (jobMatchesFilter)
-import Xynolog.Types (FailureClass, JobFilter, JobMetadata (..))
+import Xynolog.ProtocolData qualified as ProtocolData
+import Xynolog.Types (JobMetadata (..))
 
-readCases :: FilePath -> (Value -> Parser row) -> IO [row]
-readCases path parser = do
-  table <- Bytes.readFile path >>= either (ioError . userError) pure . eitherDecodeStrict'
-  rows <- either (ioError . userError) pure (parseEither (withObject "case table" (.: "cases")) table)
-  unless (not (null rows)) (ioError (userError (path ++ " has no cases")))
-  traverse (either (ioError . userError) pure . parseEither parser) rows
-
-filterCase :: Value -> Parser (Text, JobFilter, Value, Bool)
-filterCase = withObject "filter case" $ \row -> do
-  unless (all (`elem` ["why", "filter", "job", "matches"]) (KM.keys row)) (fail "unhandled job-filter case fact")
-  (,,,) <$> row .: "why" <*> row .: "filter" <*> row .: "job" <*> row .: "matches"
-
-retryCase :: Value -> Parser (Text, Integer, Integer, Maybe FailureClass, Bool)
-retryCase = withObject "retry case" $ \row -> do
-  unless (all (`elem` ["why", "retryCount", "maxRetries", "failureClass", "retries"]) (KM.keys row)) (fail "unhandled job-retry case fact")
-  -- Missing is unclassified; an explicit null is not a FailureClass.
-  failure <- traverse parseJSON (KM.lookup "failureClass" row)
-  (,,,,) <$> row .: "why" <*> row .: "retryCount" <*> row .: "maxRetries" <*> pure failure <*> row .: "retries"
+-- | A value of the table's as the SDK's type of it.
+asSdk :: (ToJSON stated, FromJSON sdk) => String -> stated -> IO sdk
+asSdk why value = case fromJSON (toJSON value) of
+  Success parsed -> pure parsed
+  Error problem -> ioError (userError (why ++ ": " ++ problem))
 
 workerCases :: FilePath -> JobMetadata -> IO ()
-workerCases root metadata = do
-  filters <- readCases (root </> "protocol/specs/src/jobs/filter-cases.json") filterCase
-  forM_ filters $ \(why, filterValue, job, expected) ->
-    unless (jobMatchesFilter filterValue job == expected) (ioError (userError ("job filter: " ++ T.unpack why)))
-  retries <- readCases (root </> "protocol/specs/src/jobs/retry-cases.json") retryCase
-  forM_ retries $ \(why, retryCount, maxRetries, failure, expected) -> do
-    let budget = metadata {jobMetadataRetryCount = retryCount, jobMetadataMaxRetries = maxRetries}
-    unless (willRetryAfter budget failure == expected) (ioError (userError ("job retry: " ++ T.unpack why)))
+workerCases protocol metadata = do
+  filters <- ProtocolData.jobsFilterCasesTableCases <$> ProtocolData.jobsFilterCases protocol
+  when (null filters) (ioError (userError "the job-filter table has no cases"))
+  forM_ filters $ \row -> do
+    let why = "job filter: " ++ T.unpack (ProtocolData.jobsFilterCasesCasesItemWhy row)
+    filterValue <- asSdk why (ProtocolData.jobsFilterCasesCasesItemFilter row)
+    unless
+      (jobMatchesFilter filterValue (ProtocolData.jobsFilterCasesCasesItemJob row) == ProtocolData.jobsFilterCasesCasesItemMatches row)
+      (ioError (userError why))
+  retries <- ProtocolData.jobsRetryCasesTableCases <$> ProtocolData.jobsRetryCases protocol
+  when (null retries) (ioError (userError "the job-retry table has no cases"))
+  forM_ retries $ \row -> do
+    let why = "job retry: " ++ T.unpack (ProtocolData.jobsRetryCasesCasesItemWhy row)
+        budget =
+          metadata
+            { jobMetadataRetryCount = ProtocolData.jobsRetryCasesCasesItemRetryCount row,
+              jobMetadataMaxRetries = ProtocolData.jobsRetryCasesCasesItemMaxRetries row
+            }
+    failure <- traverse (asSdk why) (ProtocolData.jobsRetryCasesCasesItemFailureClass row)
+    unless (willRetryAfter budget failure == ProtocolData.jobsRetryCasesCasesItemRetries row) (ioError (userError why))
   putStrLn ("PASS all " ++ show (length filters) ++ " job-filter and " ++ show (length retries) ++ " job-retry cases")

@@ -1,4 +1,5 @@
-"""A real HTTP/SSE peer; route and response shapes come from the protocol."""
+"""A real HTTP/SSE peer; its routes, operations and channels come from the
+OpenAPI document and bus registry the test gives it with its fixtures."""
 
 import contextlib
 import email.message
@@ -41,15 +42,12 @@ class Controls(TypedDict):
     refusedOperations: list[str]
 
 
-root = pathlib.Path(sys.argv[1])
-fixtures = json.loads(pathlib.Path(sys.argv[2]).read_text())
-specs = root / "protocol/specs/src"
-spec = json.loads((specs / "openapi.json").read_text())
-registry = json.loads((specs / "bus/registry.json").read_text())
+given = json.loads(pathlib.Path(sys.argv[1]).read_text())
+fixtures = given["fixtures"]
+registry = given["registry"]
 routes: dict[str, tuple[str, str]] = {}
-for path, item in spec["paths"].items():
-    document = json.loads((specs / item["$ref"]).read_text())
-    for method, operation in document.items():
+for path, item in given["openapi"]["paths"].items():
+    for method, operation in item.items():
         if isinstance(operation, dict) and "operationId" in operation:
             routes[operation["operationId"]] = (method.upper(), path)
 operations = {row["request"]: row for row in registry["operations"]}

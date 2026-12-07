@@ -7,17 +7,16 @@ import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, fromException, try)
 import Control.Monad (unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, parseJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.Foldable (toList)
+import Data.List (find)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Cache qualified as Cache
@@ -34,6 +33,7 @@ import Xynolog.Internal.Kept qualified as Kept
 import Xynolog.Internal.Persistence qualified as Persistence
 import Xynolog.Internal.Refresh qualified as Refresh
 import Xynolog.Internal.Transport qualified as Internal
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
@@ -312,14 +312,15 @@ disposalCases fixtures = do
       (,) <$> Storage.get storage (Kept.cacheKey "kb" "person" Persisted.Resource) <*> Storage.get storage (Kept.lastEventIdKey "kb" "person")
 
 -- | An annotation a live event carries is written into its resource's
--- annotation list as conformance/sdk/live/body-updated-appends holds: one the
+-- annotation list as the sdk suite's body-updated-appends case holds: one the
 -- list lacks is added at its end; one it holds is replaced where it is. The
 -- case's annotations, the response fetched and each list it reaches, the list
 -- view an observer is shown, are read from the case. The response's total
 -- grows by one for each annotation added, as client/refresh.json says.
 annotationsWrittenCases :: FilePath -> IO ()
-annotationsWrittenCases root = do
-  stated <- Bytes.readFile (root </> "protocol/conformance/sdk/live/body-updated-appends.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+annotationsWrittenCases protocol = do
+  suite <- ProtocolData.sdkSuite protocol
+  stated <- maybe (ioError (userError "the sdk suite has no body-updated-appends case")) (pure . ProtocolData.corpusCaseJson) (find ((== "body-updated-appends") . ProtocolData.corpusCaseName) suite)
   steps <- case stated of
     Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
     _ -> ioError (userError "body-updated-appends states no steps")
@@ -350,8 +351,8 @@ annotationsWrittenCases root = do
     _ -> ioError (userError "body-updated-appends is not a fetched list, the annotations written into it and the lists each reaches")
 
 refreshCases :: FilePath -> Map.Map Text Value -> IO ()
-refreshCases root fixtures = do
-  annotationsWrittenCases root
+refreshCases protocol fixtures = do
+  annotationsWrittenCases protocol
   outcome <- timeout 10000000 (windowCases fixtures >> writeCases fixtures >> patchCases fixtures >> reopenCases fixtures >> disposalCases fixtures)
   require "refresh runtime exceeded its liveness guard" (outcome == Just ())
   putStrLn "PASS atomic refresh, coalescing, held-only effects, writes/removals, resumption gaps, trace context and disposal"

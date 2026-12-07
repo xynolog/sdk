@@ -5,39 +5,35 @@ module StateUnitCases (stateUnitCases) where
 import Control.Concurrent.STM
 import Control.Exception (bracket)
 import Control.Monad (forM_, unless)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson.Key (Key)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.State.SessionSignals qualified as Signals
 import Xynolog.StateValue qualified as State
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member key (Object fields) = maybe (error "missing state-unit case member") id (KM.lookup (Key.fromText key) fields)
-member _ _ = error "state-unit value is no object"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "state-unit cases are no array"
+-- | The argument @key@ of an invoked step.
+argument :: Key -> KM.KeyMap Value -> IO Value
+argument key args = maybe (ioError (userError ("a notice step's arguments state no " ++ show key))) pure (KM.lookup key args)
 
 decode :: (FromJSON result) => Value -> IO result
 decode value = case fromJSON value of Error diagnostic -> ioError (userError diagnostic); Success result -> pure result
 
 stateUnitCases :: FilePath -> IO ()
-stateUnitCases root = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/client/state-units.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  let supported = map String ["mark", "yield", "gather", "match", "beckon", "hoverDwell", "search", "sessionSignals"]
-  require "shared state-unit table added a unit with no native behavior runner" (all (\row -> member "unit" row `elem` supported) (array (member "cases" table)))
-  require "shared state-unit table lost a native behavior family" (all (\name -> any ((== name) . member "unit") (array (member "cases" table))) supported)
-  let cases = [row | row <- array (member "cases" table), member "unit" row == String "sessionSignals"]
+stateUnitCases protocol = do
+  rows <- ProtocolData.clientStateUnitsTableCases <$> ProtocolData.clientStateUnits protocol
+  let unit = ProtocolData.clientStateUnitsCasesItemUnit
+      supported = ["mark", "yield", "gather", "match", "beckon", "hoverDwell", "search", "sessionSignals"]
+  require "shared state-unit table added a unit with no native behavior runner" (all ((`elem` supported) . unit) rows)
+  require "shared state-unit table lost a native behavior family" (all (\name -> any ((== name) . unit) rows) supported)
+  let cases = [row | row <- rows, unit row == "sessionSignals"]
   require "the shared state-unit table lost session notices" (not (null cases))
   forM_ cases $ \row -> bracket Signals.newSessionSignals Signals.dispose $ \signals -> do
     let values =
@@ -54,25 +50,28 @@ stateUnitCases root = do
               ("kbIdentityConflict", State.watch (Signals.kbIdentityConflict signals) (fmap (const True) . Stream.toList_))
             ]
         invoke name args = case name of
-          "notifySessionEnded" -> decode (member "reason" args) >>= atomically . Signals.notifySessionEnded signals
-          "notifyPermissionDenied" -> decode (member "detail" args) >>= atomically . Signals.notifyPermissionDenied signals
-          "notifyKbIdentityConflict" -> decode (member "conflict" args) >>= atomically . Signals.notifyKbIdentityConflict signals
+          "notifySessionEnded" -> argument "reason" args >>= decode >>= atomically . Signals.notifySessionEnded signals
+          "notifyPermissionDenied" -> argument "detail" args >>= decode >>= atomically . Signals.notifyPermissionDenied signals
+          "notifyKbIdentityConflict" -> argument "conflict" args >>= decode >>= atomically . Signals.notifyKbIdentityConflict signals
           "acknowledgeSessionEnded" -> atomically (Signals.acknowledgeSessionEnded signals)
           "acknowledgePermissionDenied" -> atomically (Signals.acknowledgePermissionDenied signals)
           "acknowledgeKbIdentityConflict" -> atomically (Signals.acknowledgeKbIdentityConflict signals)
           _ -> ioError (userError "unimplemented shared notice action")
-    forM_ (array (member "steps" row)) $ \step -> case step of
-      Object fields | Just (String name) <- KM.lookup "invoke" fields -> invoke name (member "args" step)
-      Object fields | Just (Object expected) <- KM.lookup "expect" fields -> case KM.lookup "unit" expected of
-        Just (Object properties) -> forM_ (KM.toList properties) $ \(key, value) -> do
+    forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> case step of
+      ProtocolData.ClientStateUnitsStepsItemInvoke invoked ->
+        invoke (ProtocolData.clientStateUnitsInvokeInvoke invoked) (ProtocolData.clientStateUnitsInvokeArgs invoked)
+      ProtocolData.ClientStateUnitsStepsItemExpect expected -> case KM.lookup "unit" (ProtocolData.clientStateUnitsExpectExpect expected) of
+        Just properties -> forM_ (KM.toList properties) $ \(key, value) -> do
           readValue <- maybe (ioError (userError "notice case asks for an unknown observation")) pure (Map.lookup (Key.toText key) values)
           actual <- atomically readValue
           require "session notice differs from the shared state-unit case" (actual == value)
-        _ -> ioError (userError "notice expectation names no unit")
-      Object fields | Just (String "unit") <- KM.lookup "dispose" fields -> Signals.dispose signals
-      Object fields | Just (Object names) <- KM.lookup "ended" fields -> forM_ (array (member "unit" (Object names))) $ \name -> do
-        key <- decode name
-        readEnded <- maybe (ioError (userError "unknown ended notice")) pure (Map.lookup key ended)
-        require "disposed session-notice observation did not end" =<< readEnded
+        Nothing -> ioError (userError "notice expectation names no unit")
+      ProtocolData.ClientStateUnitsStepsItemDispose disposed
+        | ProtocolData.clientStateUnitsDisposeDispose disposed == "unit" -> Signals.dispose signals
+      ProtocolData.ClientStateUnitsStepsItemEnded names -> case KM.lookup "unit" (ProtocolData.clientStateUnitsEndedEnded names) of
+        Just observations -> forM_ observations $ \name -> do
+          readEnded <- maybe (ioError (userError "unknown ended notice")) pure (Map.lookup name ended)
+          require "disposed session-notice observation did not end" =<< readEnded
+        Nothing -> ioError (userError "ended names no unit")
       _ -> ioError (userError "unimplemented shared notice step")
   putStrLn "PASS every shared sessionSignals state-unit case"

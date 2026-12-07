@@ -305,3 +305,8 @@
  (name haskell_models)
  (modules haskell_models)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture alcotest))
+
+(test
+ (name haskell_loaders)
+ (modules haskell_loaders)
+ (libraries xynolog_codegen pinned alcotest))

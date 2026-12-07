@@ -4,31 +4,24 @@ module BusLogCases (busLogCases, busLineHead, tableParts) where
 
 import Control.Monad (forM_, unless)
 import Data.Aeson (Value (..), eitherDecodeStrict', object, (.=))
-import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
 import Data.IORef
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.Vector qualified as Vector
-import System.FilePath ((</>))
 import Xynolog.Channels (Channel (FrameEntityTypeAddOk), channelName)
 import Xynolog.Internal.BusLog qualified as Log
 import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel)
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
 import Xynolog.WireJson (wireJson)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
-
-member :: Text -> Value -> Value
-member key (Object fields) = maybe (error "missing bus log case member") id (KM.lookup (Key.fromText key) fields)
-member _ _ = error "bus log case is not an object"
 
 busTable :: ServiceTelemetryLogLinesBus
 busTable = serviceTelemetryLogLinesBus serviceTelemetryLogLines
@@ -92,23 +85,19 @@ lineCases = do
     )
 
 busLogCases :: FilePath -> IO ()
-busLogCases root = do
+busLogCases protocol = do
   lineCases
-  table <- Bytes.readFile (root </> "protocol/specs/src/bus/log-cases.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  case member "cases" table of
-    Array cases -> forM_ (toList cases) $ \row -> do
-      let payload = member "payload" row
-      require "bus log exposed a credential or changed another value" (Log.shown payload == member "shown" row)
-      case row of
-        Object fields -> case KM.lookup "channel" fields of
-          Nothing -> pure ()
-          Just (String name) ->
-            require
-              "bus log fixture does not hold to its typed channel payload"
-              (case roundTripChannel name payload of Right value -> value == payload; _ -> False)
-          _ -> ioError (userError "bus log case channel is not text")
-        _ -> ioError (userError "bus log case is not an object")
-    _ -> ioError (userError "bus log authority declares no cases")
+  table <- ProtocolData.busLogCases protocol
+  require "bus log authority declares no cases" (not (null (ProtocolData.busLogCasesTableCases table)))
+  forM_ (ProtocolData.busLogCasesTableCases table) $ \row -> do
+    let payload = Object (ProtocolData.busLogCasesCasesItemPayload row)
+    require "bus log exposed a credential or changed another value" (Log.shown payload == Object (ProtocolData.busLogCasesCasesItemShown row))
+    case ProtocolData.busLogCasesCasesItemChannel row of
+      Nothing -> pure ()
+      Just name ->
+        require
+          "bus log fixture does not hold to its typed channel payload"
+          (case roundTripChannel name payload of Right value -> value == payload; _ -> False)
   forM_ [Null, Bool True, Number 9007199254740993, String "password", toJSONList] $ \payload ->
     require "bus log changed a scalar/array or exposed a nested credential" (Log.shown payload == case payload of Array _ -> shownList; _ -> payload)
   linesSeen <- newIORef []
