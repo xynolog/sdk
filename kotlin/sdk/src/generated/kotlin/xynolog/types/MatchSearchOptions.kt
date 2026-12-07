@@ -5,7 +5,7 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 
-/** What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. client/surface.json's `match.search` cases state what is sent for one left out. */
+/** What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. definitions/tables/client/surface.ml's `match.search` cases state what is sent for one left out. */
 @Serializable
 public data class MatchSearchOptions(
     /** Maximum number of candidate results to return */

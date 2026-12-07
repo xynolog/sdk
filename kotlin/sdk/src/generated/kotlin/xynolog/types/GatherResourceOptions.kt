@@ -5,7 +5,7 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 
-/** What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. client/surface.json's `gather.resource` cases state what is sent for one left out. */
+/** What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. definitions/tables/client/surface.ml's `gather.resource` cases state what is sent for one left out. */
 @Serializable
 public data class GatherResourceOptions(
     /** How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them */

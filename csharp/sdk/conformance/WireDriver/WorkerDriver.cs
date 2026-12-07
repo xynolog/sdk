@@ -82,7 +82,7 @@ internal sealed class WorkerDriver : IDisposable
             {
                 held?.Dispose();
                 held = new Held(job, span, cancellation);
-                WireDriver.Say(Lines.Claimed(job.Record));
+                WireDriver.Say(Lines.Claimed(job));
             }
         }
     }

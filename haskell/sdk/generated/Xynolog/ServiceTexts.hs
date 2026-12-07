@@ -884,7 +884,7 @@ workerMessagesErrorsAnthropicLimitsRefused model status said = "Failed to discov
 workerMessagesErrorsNoContextLength :: Text -> Text
 workerMessagesErrorsNoContextLength model = "/api/show reports no context length for '" <> model <> "'"
 
--- | A yield job for a media type the worker does not generate: \`{mediaType}\` is the job's \`outputMediaType\`, and \`{generatable}\` each media type media-types\/registry.json says is generatable, in its order, joined by \` or \`.
+-- | A yield job for a media type the worker does not generate: \`{mediaType}\` is the job's \`outputMediaType\`, and \`{generatable}\` each media type definitions\/tables\/media\_types\/registry.ml says is generatable, in its order, joined by \` or \`.
 --
 -- protocol\/specs\/src\/worker\/messages.json, \/errors\/15\/error.
 workerMessagesErrorsUnsupportedOutput :: Text -> Text -> Text

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** session/oauth.json: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for. */
+/** definitions/tables/session/oauth.ml: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for. */
 @Serializable
 public data class SessionOauth(
     /** The rule the table states, in prose. */

@@ -5,7 +5,7 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 
-/** The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is. */
+/** The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is. */
 @Serializable
 public enum class PdfClass(
     /** The value as the wire spells it. */

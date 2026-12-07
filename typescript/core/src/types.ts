@@ -423,8 +423,9 @@ export interface components {
      * here either: its name, its `site.domain` and its `git.sync` are read from
      * the committed `.xynolog/config.yaml` of the tree at `root`. The
      * Archivist's other inputs are the environment variables
-     * specs/src/service-environment/variables.json lists for it. A document
-     * that does not validate is refused at boot, naming each failing field.
+     * definitions/tables/service_environment/variables.ml lists for it. A
+     * document that does not validate is refused at boot, naming each failing
+     * field.
      */
     ArchivistConfig: {
       /**
@@ -638,7 +639,7 @@ export interface components {
     /**
      * Bytes held whole: all of them at once, read as often as wanted. In JSON,
      * the standard base64 of the bytes, padded (RFC 4648 section 4), as
-     * json/binary-cases.json states it.
+     * definitions/tables/json/binary_cases.ml states it.
      */
     Binary: Uint8Array & { readonly __brand: 'Binary' };
     /**
@@ -972,11 +973,11 @@ export interface components {
     };
     /**
      * One event for the bus. `channel` names a channel of the bus registry
-     * (specs/src/bus/registry.json) and `payload` must match the schema the
-     * registry's `validate` names for it. `scope` publishes a resource-bound
-     * broadcast to that resource's subscribers only; everything else is
-     * unscoped. `clientId` and `correlationId` are routing facts beside the
-     * payload, never inside it.
+     * (definitions/tables/bus/registry.ml) and `payload` must match the schema
+     * the registry's `validate` names for it. `scope` publishes a
+     * resource-bound broadcast to that resource's subscribers only; everything
+     * else is unscoped. `clientId` and `correlationId` are routing facts beside
+     * the payload, never inside it.
      */
     BusEmitRequest: {
       /** A channel of the bus registry. */
@@ -1024,7 +1025,7 @@ export interface components {
      * carries the `correlationId` of the request it answers.
      */
     BusFrame: {
-      /** A channel of the bus registry (specs/src/bus/registry.json). */
+      /** A channel of the bus registry (definitions/tables/bus/registry.ml). */
       channel: string;
       /**
        * The request this frame answers. Present on correlated replies; absent
@@ -1125,8 +1126,8 @@ export interface components {
       reason?: string;
     };
     /**
-     * client/connection-states.json: where a client's stream can be, and where
-     * it can move from each.
+     * definitions/tables/client/connection_states.ml: where a client's stream
+     * can be, and where it can move from each.
      */
     ClientConnectionStates: {
       /** The rule the table states, in prose. */
@@ -1138,8 +1139,8 @@ export interface components {
       states: ClientConnectionStatesStatesItem[];
     };
     /**
-     * client/discovery-absent.json: why a client that read a launcher's
-     * discovery document found no launcher.
+     * definitions/tables/client/discovery_absent.ml: why a client that read a
+     * launcher's discovery document found no launcher.
      */
     ClientDiscoveryAbsent: {
       /** The rule the table states, in prose. */
@@ -1148,9 +1149,9 @@ export interface components {
       reasons: ClientDiscoveryAbsentReasonsItem[];
     };
     /**
-     * client/option-defaults.json: what a public option of a Xynolog client is
-     * when its caller leaves it out, where the client, not the service,
-     * decides.
+     * definitions/tables/client/option_defaults.ml: what a public option of a
+     * Xynolog client is when its caller leaves it out, where the client, not
+     * the service, decides.
      */
     ClientOptionDefaults: {
       /** The rule the table states, in prose. */
@@ -1158,7 +1159,10 @@ export interface components {
       /** Each default, once. */
       defaults: ClientOptionDefaultsDefaultsItem[];
     };
-    /** client/refresh.json: what a Xynolog client asks again for, and when. */
+    /**
+     * definitions/tables/client/refresh.ml: what a Xynolog client asks again
+     * for, and when.
+     */
     ClientRefresh: {
       /** The rule the table states, in prose. */
       $comment: string;
@@ -1171,17 +1175,23 @@ export interface components {
      * The form a service account that holds a client secret posts to its
      * issuer's token endpoint for a client-credentials grant: its client id and
      * secret in the body (RFC 6749 §2.3.1). An account that holds a key proves
-     * itself by the client assertion of client-assertion-cases.json instead.
+     * itself by the client assertion of
+     * definitions/tables/session/client_assertion_cases.ml instead.
      */
     ClientSecretForm: {
-      /** The grant, client-assertion-cases.json's grantType. */
+      /**
+       * The grant, definitions/tables/session/client_assertion_cases.ml's
+       * grantType.
+       */
       grant_type: 'client_credentials';
       /** The account's client id. */
       client_id: string;
       /** The account's client secret. */
       client_secret: string;
     };
-    /** client/testing.json: the testing kit every SDK ships. */
+    /**
+     * definitions/tables/client/testing.ml: the testing kit every SDK ships.
+     */
     ClientTesting: {
       /** The rule the table states, in prose. */
       $comment: string;
@@ -1316,7 +1326,9 @@ export interface components {
      * channel; `as` names its correlation id, for the backend to answer.
      */
     ConformanceBusFetch: {
-      /** The request's channel, a request of specs/src/bus/registry.json. */
+      /**
+       * The request's channel, a request of definitions/tables/bus/registry.ml.
+       */
       fetch: string;
       payload?: unknown;
       /** The request's correlation id, for the backend's answer. */
@@ -1346,8 +1358,8 @@ export interface components {
        * Run the client exporting to an OTLP receiver, with an OpenTelemetry
        * tracer installed. `recorded`: its sampler records every span, and once
        * the client has exited what it exported is held to
-       * specs/src/sdk-telemetry/telemetry.json; a worker case also holds the
-       * worker to a trace of its own for each job it ran
+       * definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds
+       * the worker to a trace of its own for each job it ran
        * (conformance/worker/README.md). `dropped`: its sampler drops every span
        * (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it
        * has exported the table's metrics and no span. Absent, the client runs
@@ -1388,7 +1400,7 @@ export interface components {
      * it.
      */
     ConformanceFailure: {
-      /** The SDK's code for it, from specs/src/errors/codes.json. */
+      /** The SDK's code for it, from definitions/tables/errors/codes.ml. */
       code?: string;
       /** The HTTP status, when a server stated one. */
       status?: components['schemas']['HttpStatus'];
@@ -1396,6 +1408,41 @@ export interface components {
       failureClass?: components['schemas']['FailureClass'];
       /** The SDK's words, for a person; nothing compares it. */
       detail: string;
+    };
+    /**
+     * A job a worker driver's worker holds, as its claimed line reports it
+     * (conformance/worker/README.md, "The worker driver"): every member of its
+     * HeldJobRecord, as the worker read the record, and the held job's
+     * `description`.
+     */
+    ConformanceHeldJob: {
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      resourceId: components['schemas']['ResourceId'];
+      params: components['schemas']['JobParams'];
+      /**
+       * The units a worker has finished, merged across checkpoints and failures
+       * as a set.
+       */
+      completedUnits: string[];
+      /**
+       * The furthest each unit begun got, keyed by unit, with what it had
+       * counted there. A finished unit keeps its cursor: where it ended, and
+       * its final counts.
+       */
+      unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
+      retryCount: number;
+      /**
+       * How many transient failures the queue retries: 0 for generation, whose
+       * re-run produces different content; 1 for every other type.
+       */
+      maxRetries: number;
+      /**
+       * The params the worker hands out, as its verb's: a `mark` job's
+       * MarkJobParams, a `yield` job's GenerationJobParams, without what the
+       * dispatcher adds (contract/WORKER-CONTRACT.md R3).
+       */
+      description: ConformanceHeldJobDescription;
     };
     /**
      * A read over HTTP a live case expects the client to make: an operation of
@@ -1448,9 +1495,10 @@ export interface components {
       modelCatalogue?: string;
     };
     /**
-     * One step of a case of the conformance corpus (ConformanceCase.json): each
-     * is told apart by the member only it requires. conformance/sdk/README.md,
-     * "A case", says what each does.
+     * One step of a case of the conformance corpus
+     * (definitions/schemas/conformance/conformance_case.ml): each is told apart
+     * by the member only it requires. conformance/sdk/README.md, "A case", says
+     * what each does.
      */
     ConformanceStep:
       | ConformanceStepLet
@@ -1483,8 +1531,8 @@ export interface components {
       | ConformanceStepStalled;
     /**
      * Where a client's stream is: one of the states of
-     * client/connection-states.json, which says what each means and where it
-     * moves.
+     * definitions/tables/client/connection_states.ml, which says what each
+     * means and where it moves.
      */
     ConnectionState:
       | 'initial'
@@ -1514,8 +1562,8 @@ export interface components {
       context: ContextualSummaryResponseContext;
     };
     /**
-     * control/cli.json: every option of the launcher commands the control API
-     * covers, and what it is in the API.
+     * definitions/tables/control/cli.ml: every option of the launcher commands
+     * the control API covers, and what it is in the API.
      */
     ControlCli: {
       /** The rule the table states, in prose. */
@@ -1524,8 +1572,8 @@ export interface components {
       commands: { [key: string]: ControlCliCommandsValue };
     };
     /**
-     * control/rpc-codes.json: the JSON-RPC error codes the control API answers
-     * with.
+     * definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the
+     * control API answers with.
      */
     ControlRpcCodes: {
       /** The rule the table states, in prose. */
@@ -1641,8 +1689,8 @@ export interface components {
     };
     /**
      * Why a client that read a launcher's discovery document found no launcher:
-     * one of the reasons of client/discovery-absent.json, which says what each
-     * means.
+     * one of the reasons of definitions/tables/client/discovery_absent.ml,
+     * which says what each means.
      */
     DiscoveryAbsentReason:
       /**
@@ -1669,7 +1717,7 @@ export interface components {
        */
       | 'unreadable';
     /**
-     * The launcher's KB discovery document — the schema authority for
+     * The launcher's KB discovery document — the schema of
      * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
      * regenerates on every stack mutation and the Browser container mounts
      * read-only at /discovery. NOT an API endpoint: a static document fetched
@@ -1695,8 +1743,8 @@ export interface components {
      * path that names no file, the dispatcher refuses to start and says which.
      * Secrets are never values here: a field that needs one names the
      * environment variable holding it. The dispatcher's other inputs are the
-     * environment variables specs/src/service-environment/variables.json lists
-     * for it, and the ones this document names. A document that does not
+     * environment variables definitions/tables/service_environment/variables.ml
+     * lists for it, and the ones this document names. A document that does not
      * validate is refused at boot, naming each failing field.
      */
     DispatcherConfig: {
@@ -1710,7 +1758,7 @@ export interface components {
       identity: components['schemas']['ServiceIdentity'];
       /**
        * The JetStream broker holding the job queue, whose layout is
-       * specs/src/jobs/storage.json.
+       * definitions/tables/jobs/storage.ml.
        */
       queue: DispatcherConfigQueue;
       /** The port the dispatcher answers `/health` on. */
@@ -1839,13 +1887,13 @@ export interface components {
     EphemeralEventId: string & { readonly __brand: 'EphemeralEventId' };
     /**
      * The data of a control error: the launcher's code for the failure, one of
-     * specs/src/errors/codes.json's control group, and what a client can act
-     * on. A request's failure is never only a message.
+     * definitions/tables/errors/codes.ml's control group, and what a client can
+     * act on. A request's failure is never only a message.
      */
     ErrorData: {
       /**
        * Why the request failed: a code of the control group of
-       * specs/src/errors/codes.json.
+       * definitions/tables/errors/codes.ml.
        */
       code: ControlErrorCode;
       /**
@@ -1885,8 +1933,8 @@ export interface components {
       details?: unknown;
     };
     /**
-     * errors/codes.json: the error codes a Xynolog client reports, in one
-     * vocabulary for each kind of failure.
+     * definitions/tables/errors/codes.ml: the error codes a Xynolog client
+     * reports, in one vocabulary for each kind of failure.
      */
     ErrorsCodes: {
       /** The rule the table states, in prose. */
@@ -2104,10 +2152,10 @@ export interface components {
      * gateway refuses to start and says which. Secrets are never values here: a
      * field that needs one names the environment variable holding it. The
      * gateway's other inputs are the environment variables
-     * specs/src/service-environment/variables.json lists for it, and the ones
-     * this document names. A document that does not validate is refused at boot
-     * — the gateway exits without serving — and the refusal names each failing
-     * field by its JSON pointer.
+     * definitions/tables/service_environment/variables.ml lists for it, and the
+     * ones this document names. A document that does not validate is refused at
+     * boot — the gateway exits without serving — and the refusal names each
+     * failing field by its JSON pointer.
      */
     GatewayConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -2520,35 +2568,6 @@ export interface components {
       timestamp: string;
     };
     /**
-     * The job a worker holds, as its claim hands it: read from the `JobRunning`
-     * that `job:claimed` carries, its metadata's id, type, units, cursors and
-     * retries, and its params with the resource they name. A unit the job has
-     * not reached is no member of `completedUnits` and no key of `unitCursors`.
-     */
-    HeldJobRecord: {
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      resourceId: components['schemas']['ResourceId'];
-      params: components['schemas']['JobParams'];
-      /**
-       * The units a worker has finished, merged across checkpoints and failures
-       * as a set.
-       */
-      completedUnits: string[];
-      /**
-       * The furthest each unit begun got, keyed by unit, with what it had
-       * counted there. A finished unit keeps its cursor: where it ended, and
-       * its final counts.
-       */
-      unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
-      retryCount: number;
-      /**
-       * How many transient failures the queue retries: 0 for generation, whose
-       * re-run produces different content; 1 for every other type.
-       */
-      maxRetries: number;
-    };
-    /**
      * What a highlighting job takes: passages of the resource worth a reader's
      * attention are marked, with no text of the job's own.
      */
@@ -2572,7 +2591,7 @@ export interface components {
      * A knowledge base reached through its gateway, over HTTP. The gateway's
      * origin is the protocol, the host in lowercase and the port; a host that
      * is not a host's name is refused before it is put into a URL
-     * (specs/src/session/gateway-url-cases.json).
+     * (definitions/tables/session/gateway_url_cases.ml).
      */
     HttpEndpoint: {
       /** Discriminant: the endpoint is a gateway reached over HTTP. */
@@ -2590,9 +2609,9 @@ export interface components {
      */
     HttpStatus: number & { readonly __brand: 'HttpStatus' };
     /**
-     * identifiers/kinds.json: the kinds of id the protocol names, the
-     * properties that carry each, and the properties named like an id that
-     * carry something else.
+     * definitions/tables/identifiers/kinds.ml: the kinds of id the protocol
+     * names, the properties that carry each, and the properties named like an
+     * id that carry something else.
      */
     IdentifiersKinds: {
       /** The rule the table states, in prose. */
@@ -3124,12 +3143,12 @@ export interface components {
       /**
        * Whether the queue will re-queue this job for another attempt. Computed
        * by the worker from the SAME rule the queue applies when it takes the
-       * failure (specs/src/jobs/retry-cases.json, which every SDK and the
-       * dispatcher run) using the retry budget carried on the claimed record.
-       * FALSE (or absent) means this failure is TERMINAL: a client's job-watch
-       * stream ends here. TRUE means the work continues on a fresh attempt —
-       * the failure is an event, not the end, and a stream that terminated on
-       * it would report a recovering run as a failed one.
+       * failure (definitions/tables/jobs/retry_cases.ml, which every SDK and
+       * the dispatcher run) using the retry budget carried on the claimed
+       * record. FALSE (or absent) means this failure is TERMINAL: a client's
+       * job-watch stream ends here. TRUE means the work continues on a fresh
+       * attempt — the failure is an event, not the end, and a stream that
+       * terminated on it would report a recovering run as a failed one.
        */
       willRetry?: boolean;
       durability?: components['schemas']['DurabilityEvidence'];
@@ -3421,7 +3440,7 @@ export interface components {
      * The dead-worker sweep reads `lastProgressAt`: a running job whose worker
      * has reported nothing for the configured interval is presumed dead. Where
      * the queue keeps these records is the job storage layout,
-     * specs/src/jobs/storage.json.
+     * definitions/tables/jobs/storage.ml.
      */
     JobRecord: {
       job: components['schemas']['Job'];
@@ -3602,7 +3621,7 @@ export interface components {
      * A knowledge base's committed identity (`project.name` and `site.domain`
      * in its .xynolog/config.yaml), as a service's document names the knowledge
      * base it serves. Its telemetry names it by its DID (`xynolog.kb`,
-     * specs/src/service-telemetry/telemetry.json).
+     * definitions/tables/service_telemetry/telemetry.ml).
      */
     KbIdentity: {
       /**
@@ -3783,7 +3802,7 @@ export interface components {
      * The flat views of a knowledge graph's main resource: what it is connected
      * to, which resources cite it, and the entity types of the other
      * annotations on it. No message carries them: each reader derives them from
-     * the graph, as librarian/derive-views-cases.json states.
+     * the graph, as definitions/tables/librarian/derive_views_cases.ml states.
      */
     KnowledgeGraphViews: {
       /**
@@ -4020,8 +4039,9 @@ export interface components {
     };
     /**
      * How each log line is written to stdout
-     * (service-telemetry/log-lines.json): `json`, one JSON object per line; or
-     * `simple`, a line of words followed by any metadata as JSON.
+     * (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON
+     * object per line; or `simple`, a line of words followed by any metadata as
+     * JSON.
      */
     LogFormat: 'json' | 'simple';
     /**
@@ -4452,9 +4472,9 @@ export interface components {
       response: components['schemas']['ScoredResource'][];
     };
     /**
-     * mcp/tools.json: the tools `xynolog mcp` serves, each with the client
-     * methods it calls and its arguments and result by where the spec states
-     * them, and every client method no tool calls.
+     * definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, each
+     * with the client methods it calls and its arguments and result by where
+     * the spec states them, and every client method no tool calls.
      */
     McpTools: {
       /** The rule the table states, in prose. */
@@ -4483,8 +4503,8 @@ export interface components {
       token: string;
     };
     /**
-     * media-types/registry.json: the media types a knowledge base admits, and
-     * what the system can do with each.
+     * definitions/tables/media_types/registry.ml: the media types a knowledge
+     * base admits, and what the system can do with each.
      */
     MediaTypesRegistry: {
       /** The rule the table states, in prose. */
@@ -4664,7 +4684,7 @@ export interface components {
     OutputStream: 'stdout' | 'stderr';
     /**
      * The class a PDF is sorted into, which decides how its text is read.
-     * smelter/extraction-cases.json states what each class is.
+     * definitions/tables/smelter/extraction_cases.ml states what each class is.
      */
     PdfClass: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
     /**
@@ -4742,8 +4762,8 @@ export interface components {
       name: string;
     };
     /**
-     * principals/roles.json: the claims a token carries for the gateway to read
-     * its holder's roles and kind by, and each role.
+     * definitions/tables/principals/roles.ml: the claims a token carries for
+     * the gateway to read its holder's roles and kind by, and each role.
      */
     PrincipalsRoles: {
       /** The rule the table states, in prose. */
@@ -5350,8 +5370,8 @@ export interface components {
     RunInstance: string & { readonly __brand: 'RunInstance' };
     /**
      * One of a knowledge base's own services, which service.run runs: the seven
-     * Xynolog services, as service-telemetry/telemetry.json names them. The
-     * compiler holds the two lists to each other.
+     * Xynolog services, as definitions/tables/service_telemetry/telemetry.ml
+     * names them. The compiler holds the two lists to each other.
      */
     RunService:
       | 'archivist'
@@ -5387,9 +5407,9 @@ export interface components {
     ScoredResource: components['schemas']['ResourceDescriptor'] &
       ScoredResourceValue;
     /**
-     * sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports
-     * export over OTLP: its spans and metrics, the transport each comes from,
-     * and the attributes each carries.
+     * definitions/tables/sdk_telemetry/telemetry.ml: the telemetry a Xynolog
+     * SDK's transports export over OTLP: its spans and metrics, the transport
+     * each comes from, and the attributes each carries.
      */
     SdkTelemetryTelemetry: {
       /** The rule the table states, in prose. */
@@ -5509,8 +5529,9 @@ export interface components {
     /**
      * One service of a stack, as xynolog status names it: its role, whatever
      * product fills it. Each is in one ServiceGroup, as
-     * control/service-groups.json states, and these are in that table's order.
-     * The compiler holds the two to each other, and RunService's to these.
+     * definitions/tables/control/service_groups.ml states, and these are in
+     * that table's order. The compiler holds the two to each other, and
+     * RunService's to these.
      */
     ServiceRole:
       | 'gateway'
@@ -5665,8 +5686,8 @@ export interface components {
       /** The service, as xynolog status names it. */
       role: components['schemas']['ServiceRole'];
       /**
-       * The group it belongs to: its role's, as control/service-groups.json
-       * states it.
+       * The group it belongs to: its role's, as
+       * definitions/tables/control/service_groups.ml states it.
        */
       group: components['schemas']['ServiceGroup'];
       /**
@@ -5769,8 +5790,8 @@ export interface components {
       connectionId: string;
     };
     /**
-     * session/oauth.json: the clients a Xynolog client signs in to the issuer
-     * as, and the scope every sign-in asks for.
+     * definitions/tables/session/oauth.ml: the clients a Xynolog client signs
+     * in to the issuer as, and the scope every sign-in asks for.
      */
     SessionOauth: {
       /** The rule the table states, in prose. */
@@ -5914,8 +5935,8 @@ export interface components {
       root?: string;
     };
     /**
-     * sign-in-store/names.json: the names of the store's files in the state
-     * home, and where on its lock a Windows writer locks.
+     * definitions/tables/sign_in_store/names.ml: the names of the store's files
+     * in the state home, and where on its lock a Windows writer locks.
      */
     SignInStoreNames: {
       /** The rule the table states, in prose. */
@@ -5933,8 +5954,8 @@ export interface components {
       windowsLockLength: SignInStoreNamesWindowsLockLength;
     };
     /**
-     * sign-in-store/owner-only.json: how a writer keeps a directory and a file
-     * to its owner.
+     * definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a
+     * directory and a file to its owner.
      */
     SignInStoreOwnerOnly: {
       /** The rule the table states, in prose. */
@@ -6051,8 +6072,8 @@ export interface components {
       kb: components['schemas']['KbDid'];
       /**
        * The state of its own stream of the record, one of
-       * client/connection-states.json's. Events are delivered to it while it is
-       * `open`.
+       * definitions/tables/client/connection_states.ml's. Events are delivered
+       * to it while it is `open`.
        */
       stream: components['schemas']['ConnectionState'];
       /**
@@ -6545,9 +6566,9 @@ export interface components {
     };
     /**
      * A W3C trace context, as a relayed frame's trace field carries it
-     * (bus/registry.json `trace`) and a held job states it as its `trace`: the
-     * trace a frame was sent under, so its reader's work is recorded in the
-     * same trace.
+     * (definitions/tables/bus/registry.ml `trace`) and a held job states it as
+     * its `trace`: the trace a frame was sent under, so its reader's work is
+     * recorded in the same trace.
      */
     TraceCarrier: {
       /** W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`). */
@@ -7294,7 +7315,7 @@ export interface records {
   AccessToken: string & { readonly __brand: 'AccessToken' };
   /**
    * How a quoted selection was found in a text. Which word a span is found by
-   * is reconcile's rule (specs/src/annotations/reconcile-cases.json).
+   * is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
    */
   AnchorMethod:
     'unique-match' | 'context-recovered' | 'first-of-many' | 'fuzzy-match';
@@ -7331,8 +7352,9 @@ export interface records {
    */
   CacheStatus: 'pending' | 'ready' | 'failed';
   /**
-   * A channel of the bus, by its name: each of bus/registry.json's channels, in
-   * its order. Which a channel is decides what it carries.
+   * A channel of the bus, by its name: each of
+   * definitions/tables/bus/registry.ml's channels, in its order. Which a
+   * channel is decides what it carries.
    */
   ChannelName:
     | 'yield:created'
@@ -7524,8 +7546,8 @@ export interface records {
     | 'session:left';
   /**
    * What a worker's claiming of jobs is told: the jobs it takes, and how long
-   * it waits for what it waits on. A wait left out is client/timing.json's of
-   * the same name.
+   * it waits for what it waits on. A wait left out is
+   * definitions/tables/client/timing.ml's of the same name.
    */
   ClaimOptions: {
     /**
@@ -7768,14 +7790,14 @@ export interface records {
   /**
    * Why a reader refused a frame, for its first fault: `lacks`, a member it
    * lacks; `malformed`, a member that is not of its shape. A reader's rule
-   * (specs/src/bus/frame-cases.json).
+   * (definitions/tables/bus/frame_cases.ml).
    */
   FrameRefusalReason: 'lacks' | 'malformed';
   /**
    * What gathering the context of a resource is told beside the resource:
    * GatherResourceRequestOptions, each member of which a caller may leave out.
-   * client/surface.json's `gather.resource` cases state what is sent for one
-   * left out.
+   * definitions/tables/client/surface.ml's `gather.resource` cases state what
+   * is sent for one left out.
    */
   GatherResourceOptions: {
     /**
@@ -7796,6 +7818,35 @@ export interface records {
      * questions never ground answer generation). Optional; default none.
      */
     excludeEntityTypes?: string[];
+  };
+  /**
+   * The job a worker holds, as its claim hands it: read from the `JobRunning`
+   * that `job:claimed` carries, its metadata's id, type, units, cursors and
+   * retries, and its params with the resource they name. A unit the job has not
+   * reached is no member of `completedUnits` and no key of `unitCursors`.
+   */
+  HeldJobRecord: {
+    jobId: components['schemas']['JobId'];
+    jobType: components['schemas']['JobType'];
+    resourceId: components['schemas']['ResourceId'];
+    params: components['schemas']['JobParams'];
+    /**
+     * The units a worker has finished, merged across checkpoints and failures
+     * as a set.
+     */
+    completedUnits: string[];
+    /**
+     * The furthest each unit begun got, keyed by unit, with what it had counted
+     * there. A finished unit keeps its cursor: where it ended, and its final
+     * counts.
+     */
+    unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
+    retryCount: number;
+    /**
+     * How many transient failures the queue retries: 0 for generation, whose
+     * re-run produces different content; 1 for every other type.
+     */
+    maxRetries: number;
   };
   /**
    * A held job that showed no activity for `heldJobStallMs`
@@ -7894,7 +7945,8 @@ export interface records {
   /**
    * How a job's `pollUntilComplete` asks for the job's status: how long it
    * waits between its asks, and how long it goes on asking. A member left out
-   * is client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.
+   * is definitions/tables/client/timing.ml's: `jobPollMs` and
+   * `jobPollTimeoutMs`.
    */
   JobPollOptions: {
     /** How long it waits between one ask and the next, in milliseconds. */
@@ -7930,7 +7982,7 @@ export interface records {
    * A different knowledge base answers at a registered address. Both dids,
    * because neither alone says what to do: a person has to recognise which
    * knowledge base they registered and which one answers. What the session's
-   * signals raise (client/surface.json's `sessionSignals`).
+   * signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
    */
   KbIdentityConflict: {
     /** The did the entry records. */
@@ -7963,14 +8015,14 @@ export interface records {
   /**
    * Which looser search found a quoted selection, stated of a span whose
    * `anchorMethod` is `fuzzy-match` and only then. Which search finds it is
-   * reconcile's rule (specs/src/annotations/reconcile-cases.json).
+   * reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
    */
   MatchQuality: 'normalized' | 'case-insensitive' | 'fuzzy';
   /**
    * What a search for what a reference could refer to is told beside the
    * reference and its context: MatchSearchRequest's other members.
-   * client/surface.json's `match.search` cases state what is sent for one left
-   * out.
+   * definitions/tables/client/surface.ml's `match.search` cases state what is
+   * sent for one left out.
    */
   MatchSearchOptions: {
     /** Maximum number of candidate results to return */
@@ -7980,8 +8032,8 @@ export interface records {
   };
   /**
    * A request/reply operation of the bus, by its request channel: each of
-   * bus/registry.json's operations, in its order. Which an operation is decides
-   * what its request, its result and its failure carry.
+   * definitions/tables/bus/registry.ml's operations, in its order. Which an
+   * operation is decides what its request, its result and its failure carry.
    */
   OperationName:
     | 'bind:update-body'
@@ -8096,7 +8148,7 @@ export interface records {
   };
   /**
    * A request was refused for lack of permission. What the session's signals
-   * raise (client/surface.json's `sessionSignals`).
+   * raise (definitions/tables/client/surface.ml's `sessionSignals`).
    */
   PermissionDenied: {
     /** The refusal's own message, untranslated; null when it gave none. */
@@ -8145,8 +8197,9 @@ export interface records {
   };
   /**
    * What a text search for resources is told beside its text:
-   * MatchResourcesRequest's other members. client/surface.json's
-   * `match.resources` cases state what is sent for one left out.
+   * MatchResourcesRequest's other members.
+   * definitions/tables/client/surface.ml's `match.resources` cases state what
+   * is sent for one left out.
    */
   ResourceSearchFilters: {
     archived?: boolean;
@@ -8161,8 +8214,8 @@ export interface records {
   };
   /**
    * A channel a resource's scope carries, by its name: each of
-   * bus/registry.json's channels that its `audience.scoped` lists, in the
-   * registry's order. One is read for a resource.
+   * definitions/tables/bus/registry.ml's channels that its `audience.scoped`
+   * lists, in the registry's order. One is read for a resource.
    */
   ScopedChannelName:
     | 'yield:representation-added'
@@ -8191,7 +8244,7 @@ export interface records {
   SessionEndReason: 'expired' | 'refused';
   /**
    * A session ended, and why. What the session's signals raise
-   * (client/surface.json's `sessionSignals`).
+   * (definitions/tables/client/surface.ml's `sessionSignals`).
    */
   SessionEnded: {
     /** Why it ended. */
@@ -8311,8 +8364,8 @@ export interface records {
   };
   /**
    * A channel no resource's scope carries, by its name: each of
-   * bus/registry.json's channels that its `audience.scoped` does not list, in
-   * the registry's order. One is read for no resource.
+   * definitions/tables/bus/registry.ml's channels that its `audience.scoped`
+   * does not list, in the registry's order. One is read for no resource.
    */
   UnscopedChannelName:
     | 'yield:created'
@@ -8502,7 +8555,7 @@ export interface records {
    * What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md
    * V1): what a worker's claims hand it as `vitals`, and what the worker
    * service answers of each engine beside the engine and its jobs
-   * (worker/WorkerEngineHealth.json).
+   * (definitions/schemas/worker/worker_engine_health.ml).
    */
   WorkerVitals: {
     /** When a `job:queued` last reached it, or null. */
@@ -8526,8 +8579,8 @@ export interface records {
 /** The tables the SDK carries as values, and what only they reach. */
 export interface tables {
   /**
-   * archivist/default-entity-types.json: the entity types an Archivist seeds,
-   * in the order it seeds them.
+   * definitions/tables/archivist/default_entity_types.ml: the entity types an
+   * Archivist seeds, in the order it seeds them.
    */
   ArchivistDefaultEntityTypes: {
     /** The rule the table states, in prose. */
@@ -8535,7 +8588,10 @@ export interface tables {
     /** The default entity types, in seed order. */
     entityTypes: string[];
   };
-  /** archivist/layout.json: where the Archivist keeps the record on disk. */
+  /**
+   * definitions/tables/archivist/layout.ml: where the Archivist keeps the
+   * record on disk.
+   */
   ArchivistLayout: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8574,15 +8630,15 @@ export interface tables {
     anchoredTextStamp: ArchivistLayoutAnchoredTextStamp;
   };
   /**
-   * archivist/messages.json: the words of the Archivist's own refusals, and of
-   * the messages it logs that a reader relies on.
+   * definitions/tables/archivist/messages.ml: the words of the Archivist's own
+   * refusals, and of the messages it logs that a reader relies on.
    */
   ArchivistMessages: {
     /** The rule the table states, in prose. */
     $comment: string;
     /**
      * Each refusal to start of the Archivist's own, written in
-     * service-environment/boot-refusals.json's `line`.
+     * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: ArchivistMessagesBootItem[];
     /**
@@ -8606,8 +8662,8 @@ export interface tables {
     logged: ArchivistMessagesLoggedItem[];
   };
   /**
-   * bus/reply-bounds.json: each list or map an operation's reply carries that
-   * its own schema does not bound, and what bounds it.
+   * definitions/tables/bus/reply_bounds.ml: each list or map an operation's
+   * reply carries that its own schema does not bound, and what bounds it.
    */
   BusReplyBounds: {
     /** The rule the table states, in prose. */
@@ -8617,15 +8673,17 @@ export interface tables {
       [key: string]: { [key: string]: BusReplyBoundsRepliesValueValue };
     };
   };
-  /** control/service-groups.json: each service group's roles. */
+  /**
+   * definitions/tables/control/service_groups.ml: each service group's roles.
+   */
   ControlServiceGroups: {
     /** The rule the table states, in prose. */
     $comment: string;
     groups: ControlServiceGroupsGroupsItem[];
   };
   /**
-   * dispatcher/messages.json: the words of the dispatcher's own refusals, and
-   * of the errors it writes into a job.
+   * definitions/tables/dispatcher/messages.ml: the words of the dispatcher's
+   * own refusals, and of the errors it writes into a job.
    */
   DispatcherMessages: {
     /** The rule the table states, in prose. */
@@ -8642,8 +8700,8 @@ export interface tables {
     errors: DispatcherMessagesErrorsItem[];
   };
   /**
-   * embedding/requests.json: how a service asks its embedding provider for the
-   * vectors of many texts.
+   * definitions/tables/embedding/requests.ml: how a service asks its embedding
+   * provider for the vectors of many texts.
    */
   EmbeddingRequests: {
     /** The rule the table states, in prose. */
@@ -8673,7 +8731,7 @@ export interface tables {
      */
     startAgain: number;
   };
-  /** gateway/media-token.json: what a media token is. */
+  /** definitions/tables/gateway/media_token.ml: what a media token is. */
   GatewayMediaToken: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8684,7 +8742,10 @@ export interface tables {
     /** `exp` less `iat`. */
     lifetimeSeconds: number;
   };
-  /** gateway/messages.json: the words of the gateway's own refusals. */
+  /**
+   * definitions/tables/gateway/messages.ml: the words of the gateway's own
+   * refusals.
+   */
   GatewayMessages: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8699,8 +8760,8 @@ export interface tables {
     challenges: GatewayMessagesChallenges;
   };
   /**
-   * gateway/response-headers.json: the headers on every response the gateway
-   * sends.
+   * definitions/tables/gateway/response_headers.ml: the headers on every
+   * response the gateway sends.
    */
   GatewayResponseHeaders: {
     /** The rule the table states, in prose. */
@@ -8715,8 +8776,8 @@ export interface tables {
     preflight: GatewayResponseHeadersPreflight;
   };
   /**
-   * graph/schema.json: the shape of the graph a store keeps, as a reader of the
-   * store finds it.
+   * definitions/tables/graph/schema.ml: the shape of the graph a store keeps,
+   * as a reader of the store finds it.
    */
   GraphSchema: {
     /** The rule the table states, in prose. */
@@ -8732,14 +8793,17 @@ export interface tables {
      */
     stub: GraphSchemaStub;
   };
-  /** jobs/budgets.json: the retry budget of each job type. */
+  /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
   JobsBudgets: {
     /** The rule the table states, in prose. */
     $comment: string;
     /** One row for each job type. */
     budgets: JobsBudgetsBudgetsItem[];
   };
-  /** jobs/storage.json: where the job queue keeps its state on the broker. */
+  /**
+   * definitions/tables/jobs/storage.ml: where the job queue keeps its state on
+   * the broker.
+   */
   JobsStorage: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8754,15 +8818,17 @@ export interface tables {
     bucket: JobsStorageBucket;
   };
   /**
-   * librarian/answer-formats.json: the element of the array each prompt that
-   * asks for elements asks a model for.
+   * definitions/tables/librarian/answer_formats.ml: the element of the array
+   * each prompt that asks for elements asks a model for.
    */
   LibrarianAnswerFormats: {
     /** The rule the table states, in prose. */
     $comment: string;
     formats: LibrarianAnswerFormatsFormatsItem[];
   };
-  /** librarian/followed.json: the signals a Librarian follows. */
+  /**
+   * definitions/tables/librarian/followed.ml: the signals a Librarian follows.
+   */
   LibrarianFollowed: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8770,8 +8836,9 @@ export interface tables {
     signals: string[];
   };
   /**
-   * retry/rules.json: what each of the five retry rules retries, as sets.
-   * retry/cases.json's rows are examples of them.
+   * definitions/tables/retry/rules.ml: what each of the five retry rules
+   * retries, as sets. definitions/tables/retry/cases.ml's rows are examples of
+   * them.
    */
   RetryRules: {
     /** The rule the table states, in prose. */
@@ -8800,8 +8867,9 @@ export interface tables {
     follow: RetryRulesFollow;
   };
   /**
-   * service-environment/boot-refusals.json: what a service writes when it
-   * refuses to start on its configuration document or its environment.
+   * definitions/tables/service_environment/boot_refusals.ml: what a service
+   * writes when it refuses to start on its configuration document or its
+   * environment.
    */
   ServiceEnvironmentBootRefusals: {
     /** The rule the table states, in prose. */
@@ -8824,8 +8892,8 @@ export interface tables {
     members: ServiceEnvironmentBootRefusalsMembersItem[];
   };
   /**
-   * service-environment/variables.json: every environment variable a Xynolog
-   * service reads, beside its configuration document.
+   * definitions/tables/service_environment/variables.ml: every environment
+   * variable a Xynolog service reads, beside its configuration document.
    */
   ServiceEnvironmentVariables: {
     /** The rule the table states, in prose. */
@@ -8833,8 +8901,8 @@ export interface tables {
     variables: ServiceEnvironmentVariablesVariablesItem[];
   };
   /**
-   * service-telemetry/log-lines.json: the lines a service writes to its log,
-   * and the line of its supervisor it counts.
+   * definitions/tables/service_telemetry/log_lines.ml: the lines a service
+   * writes to its log, and the line of its supervisor it counts.
    */
   ServiceTelemetryLogLines: {
     /** The rule the table states, in prose. */
@@ -8847,8 +8915,8 @@ export interface tables {
     supervisor: ServiceTelemetryLogLinesSupervisor;
   };
   /**
-   * service-telemetry/messages.json: the words of the messages more than one
-   * service logs that a reader relies on.
+   * definitions/tables/service_telemetry/messages.ml: the words of the messages
+   * more than one service logs that a reader relies on.
    */
   ServiceTelemetryMessages: {
     /** The rule the table states, in prose. */
@@ -8859,9 +8927,9 @@ export interface tables {
     logged: SmelterMessagesLoggedItem[];
   };
   /**
-   * service-telemetry/telemetry.json: the telemetry each Xynolog service
-   * exports over OTLP: its spans and metrics, the services that export each,
-   * and the attributes each carries.
+   * definitions/tables/service_telemetry/telemetry.ml: the telemetry each
+   * Xynolog service exports over OTLP: its spans and metrics, the services that
+   * export each, and the attributes each carries.
    */
   ServiceTelemetryTelemetry: {
     /** The rule the table states, in prose. */
@@ -8878,7 +8946,10 @@ export interface tables {
     spans: ServiceTelemetryTelemetrySpansItem[];
     metrics: ServiceTelemetryTelemetryMetricsItem[];
   };
-  /** smelter/applied.json: the events of the record a Smelter applies. */
+  /**
+   * definitions/tables/smelter/applied.ml: the events of the record a Smelter
+   * applies.
+   */
   SmelterApplied: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8886,8 +8957,8 @@ export interface tables {
     events: string[];
   };
   /**
-   * smelter/messages.json: the words of the Smelter's refusals, and of the
-   * messages it logs that a reader relies on.
+   * definitions/tables/smelter/messages.ml: the words of the Smelter's
+   * refusals, and of the messages it logs that a reader relies on.
    */
   SmelterMessages: {
     /** The rule the table states, in prose. */
@@ -8897,7 +8968,10 @@ export interface tables {
     /** Each message the Smelter logs that a reader of its output relies on. */
     logged: SmelterMessagesLoggedItem[];
   };
-  /** weaver/folded.json: the events of the record a Weaver's fold applies. */
+  /**
+   * definitions/tables/weaver/folded.ml: the events of the record a Weaver's
+   * fold applies.
+   */
   WeaverFolded: {
     /** The rule the table states, in prose. */
     $comment: string;
@@ -8905,8 +8979,8 @@ export interface tables {
     events: string[];
   };
   /**
-   * worker/answer-formats.json: the element of the array each kind of detection
-   * asks a model for.
+   * definitions/tables/worker/answer_formats.ml: the element of the array each
+   * kind of detection asks a model for.
    */
   WorkerAnswerFormats: {
     /** The rule the table states, in prose. */
@@ -8914,16 +8988,16 @@ export interface tables {
     formats: WorkerAnswerFormatsFormatsItem[];
   };
   /**
-   * worker/messages.json: the words of a Worker service's refusals to start, of
-   * the errors it fails a job with, and of the messages it logs that a reader
-   * relies on.
+   * definitions/tables/worker/messages.ml: the words of a Worker service's
+   * refusals to start, of the errors it fails a job with, and of the messages
+   * it logs that a reader relies on.
    */
   WorkerMessages: {
     /** The rule the table states, in prose. */
     $comment: string;
     /**
      * Each refusal to start, written in
-     * service-environment/boot-refusals.json's `line`.
+     * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
     /** Each line of the `{reasons}` of `invalid`. */
@@ -9133,8 +9207,8 @@ export type ApiVersion = components['schemas']['ApiVersion'];
  * knowledge base says of itself is not here either: its name, its `site.domain`
  * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
  * tree at `root`. The Archivist's other inputs are the environment variables
- * specs/src/service-environment/variables.json lists for it. A document that
- * does not validate is refused at boot, naming each failing field.
+ * definitions/tables/service_environment/variables.ml lists for it. A document
+ * that does not validate is refused at boot, naming each failing field.
  */
 export type ArchivistConfig = components['schemas']['ArchivistConfig'];
 
@@ -9464,7 +9538,7 @@ export type BusEmitAccepted = components['schemas']['BusEmitAccepted'];
 
 /**
  * One event for the bus. `channel` names a channel of the bus registry
- * (specs/src/bus/registry.json) and `payload` must match the schema the
+ * (definitions/tables/bus/registry.ml) and `payload` must match the schema the
  * registry's `validate` names for it. `scope` publishes a resource-bound
  * broadcast to that resource's subscribers only; everything else is unscoped.
  * `clientId` and `correlationId` are routing facts beside the payload, never
@@ -9527,38 +9601,43 @@ export type BusSubscribeRequest = components['schemas']['BusSubscribeRequest'];
 export type Cancelled = components['schemas']['Cancelled'];
 
 /**
- * client/connection-states.json: where a client's stream can be, and where it
- * can move from each.
+ * definitions/tables/client/connection_states.ml: where a client's stream can
+ * be, and where it can move from each.
  */
 export type ClientConnectionStates =
   components['schemas']['ClientConnectionStates'];
 
 /**
- * client/discovery-absent.json: why a client that read a launcher's discovery
- * document found no launcher.
+ * definitions/tables/client/discovery_absent.ml: why a client that read a
+ * launcher's discovery document found no launcher.
  */
 export type ClientDiscoveryAbsent =
   components['schemas']['ClientDiscoveryAbsent'];
 
 /**
- * client/option-defaults.json: what a public option of a Xynolog client is when
- * its caller leaves it out, where the client, not the service, decides.
+ * definitions/tables/client/option_defaults.ml: what a public option of a
+ * Xynolog client is when its caller leaves it out, where the client, not the
+ * service, decides.
  */
 export type ClientOptionDefaults =
   components['schemas']['ClientOptionDefaults'];
 
-/** client/refresh.json: what a Xynolog client asks again for, and when. */
+/**
+ * definitions/tables/client/refresh.ml: what a Xynolog client asks again for,
+ * and when.
+ */
 export type ClientRefresh = components['schemas']['ClientRefresh'];
 
 /**
  * The form a service account that holds a client secret posts to its issuer's
  * token endpoint for a client-credentials grant: its client id and secret in
  * the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the
- * client assertion of client-assertion-cases.json instead.
+ * client assertion of definitions/tables/session/client_assertion_cases.ml
+ * instead.
  */
 export type ClientSecretForm = components['schemas']['ClientSecretForm'];
 
-/** client/testing.json: the testing kit every SDK ships. */
+/** definitions/tables/client/testing.ml: the testing kit every SDK ships. */
 export type ClientTesting = components['schemas']['ClientTesting'];
 
 export type CloneResourceWithTokenResponse =
@@ -9613,6 +9692,14 @@ export type ConformanceDriverLine =
 export type ConformanceFailure = components['schemas']['ConformanceFailure'];
 
 /**
+ * A job a worker driver's worker holds, as its claimed line reports it
+ * (conformance/worker/README.md, "The worker driver"): every member of its
+ * HeldJobRecord, as the worker read the record, and the held job's
+ * `description`.
+ */
+export type ConformanceHeldJob = components['schemas']['ConformanceHeldJob'];
+
+/**
  * A read over HTTP a live case expects the client to make: an operation of the
  * gateway's API by its method and path, with the values its path carries. The
  * stand-in Archivist answers it from what the case seeded.
@@ -9636,15 +9723,17 @@ export type ConformanceImplementations =
   components['schemas']['ConformanceImplementations'];
 
 /**
- * One step of a case of the conformance corpus (ConformanceCase.json): each is
- * told apart by the member only it requires. conformance/sdk/README.md, "A
- * case", says what each does.
+ * One step of a case of the conformance corpus
+ * (definitions/schemas/conformance/conformance_case.ml): each is told apart by
+ * the member only it requires. conformance/sdk/README.md, "A case", says what
+ * each does.
  */
 export type ConformanceStep = components['schemas']['ConformanceStep'];
 
 /**
  * Where a client's stream is: one of the states of
- * client/connection-states.json, which says what each means and where it moves.
+ * definitions/tables/client/connection_states.ml, which says what each means
+ * and where it moves.
  */
 export type ConnectionState = components['schemas']['ConnectionState'];
 
@@ -9652,14 +9741,14 @@ export type ContextualSummaryResponse =
   components['schemas']['ContextualSummaryResponse'];
 
 /**
- * control/cli.json: every option of the launcher commands the control API
- * covers, and what it is in the API.
+ * definitions/tables/control/cli.ml: every option of the launcher commands the
+ * control API covers, and what it is in the API.
  */
 export type ControlCli = components['schemas']['ControlCli'];
 
 /**
- * control/rpc-codes.json: the JSON-RPC error codes the control API answers
- * with.
+ * definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the control
+ * API answers with.
  */
 export type ControlRpcCodes = components['schemas']['ControlRpcCodes'];
 
@@ -9701,13 +9790,14 @@ export type DiscoveredKB = components['schemas']['DiscoveredKB'];
 
 /**
  * Why a client that read a launcher's discovery document found no launcher: one
- * of the reasons of client/discovery-absent.json, which says what each means.
+ * of the reasons of definitions/tables/client/discovery_absent.ml, which says
+ * what each means.
  */
 export type DiscoveryAbsentReason =
   components['schemas']['DiscoveryAbsentReason'];
 
 /**
- * The launcher's KB discovery document — the schema authority for
+ * The launcher's KB discovery document — the schema of
  * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
  * regenerates on every stack mutation and the Browser container mounts
  * read-only at /discovery. NOT an API endpoint: a static document fetched
@@ -9726,9 +9816,9 @@ export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
  * refuses to start and says which. Secrets are never values here: a field that
  * needs one names the environment variable holding it. The dispatcher's other
  * inputs are the environment variables
- * specs/src/service-environment/variables.json lists for it, and the ones this
- * document names. A document that does not validate is refused at boot, naming
- * each failing field.
+ * definitions/tables/service_environment/variables.ml lists for it, and the
+ * ones this document names. A document that does not validate is refused at
+ * boot, naming each failing field.
  */
 export type DispatcherConfig = components['schemas']['DispatcherConfig'];
 
@@ -9819,8 +9909,8 @@ export type EntityTypesProjection =
 
 /**
  * The data of a control error: the launcher's code for the failure, one of
- * specs/src/errors/codes.json's control group, and what a client can act on. A
- * request's failure is never only a message.
+ * definitions/tables/errors/codes.ml's control group, and what a client can act
+ * on. A request's failure is never only a message.
  */
 export type ErrorData = components['schemas']['ErrorData'];
 
@@ -9831,8 +9921,8 @@ export type ErrorData = components['schemas']['ErrorData'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
 
 /**
- * errors/codes.json: the error codes a Xynolog client reports, in one
- * vocabulary for each kind of failure.
+ * definitions/tables/errors/codes.ml: the error codes a Xynolog client reports,
+ * in one vocabulary for each kind of failure.
  */
 export type ErrorsCodes = components['schemas']['ErrorsCodes'];
 
@@ -9940,10 +10030,10 @@ export type FrameAddTagSchemaCommand =
  * `--config`, or with a path that names no file, the gateway refuses to start
  * and says which. Secrets are never values here: a field that needs one names
  * the environment variable holding it. The gateway's other inputs are the
- * environment variables specs/src/service-environment/variables.json lists for
- * it, and the ones this document names. A document that does not validate is
- * refused at boot — the gateway exits without serving — and the refusal names
- * each failing field by its JSON pointer.
+ * environment variables definitions/tables/service_environment/variables.ml
+ * lists for it, and the ones this document names. A document that does not
+ * validate is refused at boot — the gateway exits without serving — and the
+ * refusal names each failing field by its JSON pointer.
  */
 export type GatewayConfig = components['schemas']['GatewayConfig'];
 
@@ -10108,14 +10198,6 @@ export type GraphResourceNode = components['schemas']['GraphResourceNode'];
 export type HealthResponse = components['schemas']['HealthResponse'];
 
 /**
- * The job a worker holds, as its claim hands it: read from the `JobRunning`
- * that `job:claimed` carries, its metadata's id, type, units, cursors and
- * retries, and its params with the resource they name. A unit the job has not
- * reached is no member of `completedUnits` and no key of `unitCursors`.
- */
-export type HeldJobRecord = components['schemas']['HeldJobRecord'];
-
-/**
  * What a highlighting job takes: passages of the resource worth a reader's
  * attention are marked, with no text of the job's own.
  */
@@ -10129,14 +10211,14 @@ export type HostPort = components['schemas']['HostPort'];
  * A knowledge base reached through its gateway, over HTTP. The gateway's origin
  * is the protocol, the host in lowercase and the port; a host that is not a
  * host's name is refused before it is put into a URL
- * (specs/src/session/gateway-url-cases.json).
+ * (definitions/tables/session/gateway_url_cases.ml).
  */
 export type HttpEndpoint = components['schemas']['HttpEndpoint'];
 
 /**
- * identifiers/kinds.json: the kinds of id the protocol names, the properties
- * that carry each, and the properties named like an id that carry something
- * else.
+ * definitions/tables/identifiers/kinds.ml: the kinds of id the protocol names,
+ * the properties that carry each, and the properties named like an id that
+ * carry something else.
  */
 export type IdentifiersKinds = components['schemas']['IdentifiersKinds'];
 
@@ -10488,7 +10570,7 @@ export type JobQueuedEvent = components['schemas']['JobQueuedEvent'];
  * dead-worker sweep reads `lastProgressAt`: a running job whose worker has
  * reported nothing for the configured interval is presumed dead. Where the
  * queue keeps these records is the job storage layout,
- * specs/src/jobs/storage.json.
+ * definitions/tables/jobs/storage.ml.
  */
 export type JobRecord = components['schemas']['JobRecord'];
 
@@ -10560,7 +10642,7 @@ export type KbEndpoint = components['schemas']['KbEndpoint'];
  * A knowledge base's committed identity (`project.name` and `site.domain` in
  * its .xynolog/config.yaml), as a service's document names the knowledge base
  * it serves. Its telemetry names it by its DID (`xynolog.kb`,
- * specs/src/service-telemetry/telemetry.json).
+ * definitions/tables/service_telemetry/telemetry.ml).
  */
 export type KbIdentity = components['schemas']['KbIdentity'];
 
@@ -10617,7 +10699,7 @@ export type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
  * The flat views of a knowledge graph's main resource: what it is connected to,
  * which resources cite it, and the entity types of the other annotations on it.
  * No message carries them: each reader derives them from the graph, as
- * librarian/derive-views-cases.json states.
+ * definitions/tables/librarian/derive_views_cases.ml states.
  */
 export type KnowledgeGraphViews = components['schemas']['KnowledgeGraphViews'];
 
@@ -10696,9 +10778,9 @@ export type LocalRoot = components['schemas']['LocalRoot'];
 export type LocalTarget = components['schemas']['LocalTarget'];
 
 /**
- * How each log line is written to stdout (service-telemetry/log-lines.json):
- * `json`, one JSON object per line; or `simple`, a line of words followed by
- * any metadata as JSON.
+ * How each log line is written to stdout
+ * (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON object
+ * per line; or `simple`, a line of words followed by any metadata as JSON.
  */
 export type LogFormat = components['schemas']['LogFormat'];
 
@@ -10860,9 +10942,9 @@ export type MatchSearchRequest = components['schemas']['MatchSearchRequest'];
 export type MatchSearchResult = components['schemas']['MatchSearchResult'];
 
 /**
- * mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods
- * it calls and its arguments and result by where the spec states them, and
- * every client method no tool calls.
+ * definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, each with
+ * the client methods it calls and its arguments and result by where the spec
+ * states them, and every client method no tool calls.
  */
 export type McpTools = components['schemas']['McpTools'];
 
@@ -10871,8 +10953,8 @@ export type MediaTokenRequest = components['schemas']['MediaTokenRequest'];
 export type MediaTokenResponse = components['schemas']['MediaTokenResponse'];
 
 /**
- * media-types/registry.json: the media types a knowledge base admits, and what
- * the system can do with each.
+ * definitions/tables/media_types/registry.ml: the media types a knowledge base
+ * admits, and what the system can do with each.
  */
 export type MediaTypesRegistry = components['schemas']['MediaTypesRegistry'];
 
@@ -10957,7 +11039,7 @@ export type OutputStream = components['schemas']['OutputStream'];
 
 /**
  * The class a PDF is sorted into, which decides how its text is read.
- * smelter/extraction-cases.json states what each class is.
+ * definitions/tables/smelter/extraction_cases.ml states what each class is.
  */
 export type PdfClass = components['schemas']['PdfClass'];
 
@@ -10998,8 +11080,8 @@ export type PrincipalProfiledPayload =
   components['schemas']['PrincipalProfiledPayload'];
 
 /**
- * principals/roles.json: the claims a token carries for the gateway to read its
- * holder's roles and kind by, and each role.
+ * definitions/tables/principals/roles.ml: the claims a token carries for the
+ * gateway to read its holder's roles and kind by, and each role.
  */
 export type PrincipalsRoles = components['schemas']['PrincipalsRoles'];
 
@@ -11198,8 +11280,8 @@ export type RootsListResult = components['schemas']['RootsListResult'];
 
 /**
  * One of a knowledge base's own services, which service.run runs: the seven
- * Xynolog services, as service-telemetry/telemetry.json names them. The
- * compiler holds the two lists to each other.
+ * Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names
+ * them. The compiler holds the two lists to each other.
  */
 export type RunService = components['schemas']['RunService'];
 
@@ -11227,9 +11309,9 @@ export type RuntimeState = components['schemas']['RuntimeState'];
 export type ScoredResource = components['schemas']['ScoredResource'];
 
 /**
- * sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports export
- * over OTLP: its spans and metrics, the transport each comes from, and the
- * attributes each carries.
+ * definitions/tables/sdk_telemetry/telemetry.ml: the telemetry a Xynolog SDK's
+ * transports export over OTLP: its spans and metrics, the transport each comes
+ * from, and the attributes each carries.
  */
 export type SdkTelemetryTelemetry =
   components['schemas']['SdkTelemetryTelemetry'];
@@ -11282,9 +11364,10 @@ export type ServiceOutput = components['schemas']['ServiceOutput'];
 
 /**
  * One service of a stack, as xynolog status names it: its role, whatever
- * product fills it. Each is in one ServiceGroup, as control/service-groups.json
- * states, and these are in that table's order. The compiler holds the two to
- * each other, and RunService's to these.
+ * product fills it. Each is in one ServiceGroup, as
+ * definitions/tables/control/service_groups.ml states, and these are in that
+ * table's order. The compiler holds the two to each other, and RunService's to
+ * these.
  */
 export type ServiceRole = components['schemas']['ServiceRole'];
 
@@ -11350,8 +11433,8 @@ export type SessionJoinedEvent = components['schemas']['SessionJoinedEvent'];
 export type SessionLeftEvent = components['schemas']['SessionLeftEvent'];
 
 /**
- * session/oauth.json: the clients a Xynolog client signs in to the issuer as,
- * and the scope every sign-in asks for.
+ * definitions/tables/session/oauth.ml: the clients a Xynolog client signs in to
+ * the issuer as, and the scope every sign-in asks for.
  */
 export type SessionOauth = components['schemas']['SessionOauth'];
 
@@ -11405,14 +11488,14 @@ export type SettingsThemeChangedEvent =
 export type SettingsUnsetParams = components['schemas']['SettingsUnsetParams'];
 
 /**
- * sign-in-store/names.json: the names of the store's files in the state home,
- * and where on its lock a Windows writer locks.
+ * definitions/tables/sign_in_store/names.ml: the names of the store's files in
+ * the state home, and where on its lock a Windows writer locks.
  */
 export type SignInStoreNames = components['schemas']['SignInStoreNames'];
 
 /**
- * sign-in-store/owner-only.json: how a writer keeps a directory and a file to
- * its owner.
+ * definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a
+ * directory and a file to its owner.
  */
 export type SignInStoreOwnerOnly =
   components['schemas']['SignInStoreOwnerOnly'];
@@ -11612,9 +11695,9 @@ export type TextualBody = components['schemas']['TextualBody'];
 
 /**
  * A W3C trace context, as a relayed frame's trace field carries it
- * (bus/registry.json `trace`) and a held job states it as its `trace`: the
- * trace a frame was sent under, so its reader's work is recorded in the same
- * trace.
+ * (definitions/tables/bus/registry.ml `trace`) and a held job states it as its
+ * `trace`: the trace a frame was sent under, so its reader's work is recorded
+ * in the same trace.
  */
 export type TraceCarrier = components['schemas']['TraceCarrier'];
 
@@ -11920,7 +12003,7 @@ export type YieldedResource = components['schemas']['YieldedResource'];
 
 /**
  * How a quoted selection was found in a text. Which word a span is found by is
- * reconcile's rule (specs/src/annotations/reconcile-cases.json).
+ * reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
  */
 export type AnchorMethod = records['AnchorMethod'];
 
@@ -11939,15 +12022,16 @@ export type BeginAuthorizationOptions = records['BeginAuthorizationOptions'];
 export type CacheStatus = records['CacheStatus'];
 
 /**
- * A channel of the bus, by its name: each of bus/registry.json's channels, in
- * its order. Which a channel is decides what it carries.
+ * A channel of the bus, by its name: each of
+ * definitions/tables/bus/registry.ml's channels, in its order. Which a channel
+ * is decides what it carries.
  */
 export type ChannelName = records['ChannelName'];
 
 /**
  * What a worker's claiming of jobs is told: the jobs it takes, and how long it
- * waits for what it waits on. A wait left out is client/timing.json's of the
- * same name.
+ * waits for what it waits on. A wait left out is
+ * definitions/tables/client/timing.ml's of the same name.
  */
 export type ClaimOptions = records['ClaimOptions'];
 
@@ -12053,17 +12137,25 @@ export type FrameRefusal = records['FrameRefusal'];
 /**
  * Why a reader refused a frame, for its first fault: `lacks`, a member it
  * lacks; `malformed`, a member that is not of its shape. A reader's rule
- * (specs/src/bus/frame-cases.json).
+ * (definitions/tables/bus/frame_cases.ml).
  */
 export type FrameRefusalReason = records['FrameRefusalReason'];
 
 /**
  * What gathering the context of a resource is told beside the resource:
  * GatherResourceRequestOptions, each member of which a caller may leave out.
- * client/surface.json's `gather.resource` cases state what is sent for one left
- * out.
+ * definitions/tables/client/surface.ml's `gather.resource` cases state what is
+ * sent for one left out.
  */
 export type GatherResourceOptions = records['GatherResourceOptions'];
+
+/**
+ * The job a worker holds, as its claim hands it: read from the `JobRunning`
+ * that `job:claimed` carries, its metadata's id, type, units, cursors and
+ * retries, and its params with the resource they name. A unit the job has not
+ * reached is no member of `completedUnits` and no key of `unitCursors`.
+ */
+export type HeldJobRecord = records['HeldJobRecord'];
 
 /**
  * A held job that showed no activity for `heldJobStallMs`
@@ -12100,7 +12192,7 @@ export type JobFailure = records['JobFailure'];
 /**
  * How a job's `pollUntilComplete` asks for the job's status: how long it waits
  * between its asks, and how long it goes on asking. A member left out is
- * client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.
+ * definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
  */
 export type JobPollOptions = records['JobPollOptions'];
 
@@ -12114,7 +12206,7 @@ export type JobReached = records['JobReached'];
  * A different knowledge base answers at a registered address. Both dids,
  * because neither alone says what to do: a person has to recognise which
  * knowledge base they registered and which one answers. What the session's
- * signals raise (client/surface.json's `sessionSignals`).
+ * signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
  */
 export type KbIdentityConflict = records['KbIdentityConflict'];
 
@@ -12137,22 +12229,22 @@ export type KbSessionStatus = records['KbSessionStatus'];
 /**
  * Which looser search found a quoted selection, stated of a span whose
  * `anchorMethod` is `fuzzy-match` and only then. Which search finds it is
- * reconcile's rule (specs/src/annotations/reconcile-cases.json).
+ * reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
  */
 export type MatchQuality = records['MatchQuality'];
 
 /**
  * What a search for what a reference could refer to is told beside the
  * reference and its context: MatchSearchRequest's other members.
- * client/surface.json's `match.search` cases state what is sent for one left
- * out.
+ * definitions/tables/client/surface.ml's `match.search` cases state what is
+ * sent for one left out.
  */
 export type MatchSearchOptions = records['MatchSearchOptions'];
 
 /**
  * A request/reply operation of the bus, by its request channel: each of
- * bus/registry.json's operations, in its order. Which an operation is decides
- * what its request, its result and its failure carry.
+ * definitions/tables/bus/registry.ml's operations, in its order. Which an
+ * operation is decides what its request, its result and its failure carry.
  */
 export type OperationName = records['OperationName'];
 
@@ -12178,7 +12270,7 @@ export type PendingAuthorization = records['PendingAuthorization'];
 
 /**
  * A request was refused for lack of permission. What the session's signals
- * raise (client/surface.json's `sessionSignals`).
+ * raise (definitions/tables/client/surface.ml's `sessionSignals`).
  */
 export type PermissionDenied = records['PermissionDenied'];
 
@@ -12212,15 +12304,15 @@ export type ResourceRepresentation = records['ResourceRepresentation'];
 
 /**
  * What a text search for resources is told beside its text:
- * MatchResourcesRequest's other members. client/surface.json's
+ * MatchResourcesRequest's other members. definitions/tables/client/surface.ml's
  * `match.resources` cases state what is sent for one left out.
  */
 export type ResourceSearchFilters = records['ResourceSearchFilters'];
 
 /**
  * A channel a resource's scope carries, by its name: each of
- * bus/registry.json's channels that its `audience.scoped` lists, in the
- * registry's order. One is read for a resource.
+ * definitions/tables/bus/registry.ml's channels that its `audience.scoped`
+ * lists, in the registry's order. One is read for a resource.
  */
 export type ScopedChannelName = records['ScopedChannelName'];
 
@@ -12232,7 +12324,7 @@ export type SessionEndReason = records['SessionEndReason'];
 
 /**
  * A session ended, and why. What the session's signals raise
- * (client/surface.json's `sessionSignals`).
+ * (definitions/tables/client/surface.ml's `sessionSignals`).
  */
 export type SessionEnded = records['SessionEnded'];
 
@@ -12278,8 +12370,8 @@ export type TextSpan = records['TextSpan'];
 
 /**
  * A channel no resource's scope carries, by its name: each of
- * bus/registry.json's channels that its `audience.scoped` does not list, in the
- * registry's order. One is read for no resource.
+ * definitions/tables/bus/registry.ml's channels that its `audience.scoped` does
+ * not list, in the registry's order. One is read for no resource.
  */
 export type UnscopedChannelName = records['UnscopedChannelName'];
 
@@ -12295,7 +12387,7 @@ export type UploadProgress = records['UploadProgress'];
  * What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md
  * V1): what a worker's claims hand it as `vitals`, and what the worker service
  * answers of each engine beside the engine and its jobs
- * (worker/WorkerEngineHealth.json).
+ * (definitions/schemas/worker/worker_engine_health.ml).
  */
 export type WorkerVitals = records['WorkerVitals'];
 
@@ -12316,17 +12408,18 @@ export type Delivered<P> = {
   scope?: components['schemas']['ResourceId'];
   /**
    * Who emitted it: the user the gateway stamped on its payload
-   * (bus/registry.json `stamps`).
+   * (definitions/tables/bus/registry.ml `stamps`).
    */
   userId?: components['schemas']['UserId'];
   /**
    * The trace its reader's work continues: the trace it was sent under
-   * (bus/registry.json `trace`). A frame sent under no trace is received in a
-   * `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json),
-   * and its trace is that span's when the installed OpenTelemetry tracer
-   * records it; it is absent when no tracer is installed or the sampler drops
-   * the span, since a trace nothing recorded has nothing to join. A held job is
-   * the exception: it always states a trace (WORKER-CONTRACT T1).
+   * (definitions/tables/bus/registry.ml `trace`). A frame sent under no trace
+   * is received in a `bus.recv:{channel}` span with no parent
+   * (definitions/tables/sdk_telemetry/telemetry.ml), and its trace is that
+   * span's when the installed OpenTelemetry tracer records it; it is absent
+   * when no tracer is installed or the sampler drops the span, since a trace
+   * nothing recorded has nothing to join. A held job is the exception: it
+   * always states a trace (WORKER-CONTRACT T1).
    */
   trace?: components['schemas']['TraceCarrier'];
 };
@@ -12686,8 +12779,9 @@ export type ArchivistMessagesRefusalsItem = {
   /** The situation's name. */
   name: string;
   /**
-   * The operations it refuses: requests of bus/registry.json's operations that
-   * the Archivist answers. `{channel}` in the message is the one refused.
+   * The operations it refuses: requests of definitions/tables/bus/registry.ml's
+   * operations that the Archivist answers. `{channel}` in the message is the
+   * one refused.
    */
   operations: string[];
   /**
@@ -12842,8 +12936,8 @@ export type DispatcherMessagesRefusalsItem = {
   /** The situation's name. */
   name: string;
   /**
-   * The operation it refuses: a request of bus/registry.json's operations that
-   * the dispatcher answers.
+   * The operation it refuses: a request of definitions/tables/bus/registry.ml's
+   * operations that the dispatcher answers.
    */
   operation: string;
   /**
@@ -12943,7 +13037,7 @@ export type GatewayMessagesMessagesItem = {
   status: components['schemas']['HttpStatus'];
   /**
    * Its `code`, where it carries one: a LimitRefusal's, or the transport code
-   * errors/codes.json names for its status.
+   * definitions/tables/errors/codes.ml names for its status.
    */
   code?: string;
   /** When the gateway answers it, and what fills each `{name}` of its texts. */
@@ -13053,8 +13147,8 @@ export type GraphSchemaNodesResource = {
   /** Its label. */
   label: string;
   /**
-   * The part of graph/codec-cases.json whose `properties` and `json` are the
-   * node's properties. A node without one holds its key alone.
+   * The part of definitions/tables/graph/codec_cases.ml whose `properties` and
+   * `json` are the node's properties. A node without one holds its key alone.
    */
   row?: string;
   /** The property no two nodes of its kind share. */
@@ -13148,8 +13242,8 @@ export type JobsStorageBucket = {
 
 export type LibrarianAnswerFormatsFormatsItem = {
   /**
-   * A prompt that asks for elements, as librarian/prompt-cases.json's
-   * `elements` names it.
+   * A prompt that asks for elements, as
+   * definitions/tables/librarian/prompt_cases.ml's `elements` names it.
    */
   name: string;
   /** What an element is, in prose. */
@@ -13212,9 +13306,9 @@ export type RetryRulesRefresh = {
  */
 export type RetryRulesFollow = {
   /**
-   * The codes an ask is asked again at, in the order errors/codes.json states
-   * them, its vocabularies in order. Any other ends the follower with that
-   * code.
+   * The codes an ask is asked again at, in the order
+   * definitions/tables/errors/codes.ml states them, its vocabularies in order.
+   * Any other ends the follower with that code.
    */
   codes: records['RequestFailureCode'][];
 };
@@ -13467,8 +13561,8 @@ export type SmelterMessagesRefusalsItem = {
   /** The situation's name. */
   name: string;
   /**
-   * The operation it refuses: a request of bus/registry.json's operations that
-   * the Smelter answers.
+   * The operation it refuses: a request of definitions/tables/bus/registry.ml's
+   * operations that the Smelter answers.
    */
   operation: string;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -13511,9 +13605,9 @@ export type WorkerMessagesBootItemSharedBootRefusal = {
   /** When it is written. What fills its text is the shared row's. */
   situation: string;
   /**
-   * The `name` of the row of service-environment/boot-refusals.json's
-   * `refusals` that is this refusal, with `{service}` `worker` and `{schema}`
-   * `WorkerConfig`.
+   * The `name` of the row of
+   * definitions/tables/service_environment/boot_refusals.ml's `refusals` that
+   * is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
    */
   bootRefusal: string;
 };
@@ -13961,8 +14055,8 @@ export type ClientDiscoveryAbsentReasonsItem = {
 
 export type ClientOptionDefaultsDefaultsItem = {
   /**
-   * What takes the option, as client/surface.json names it: a namespace's
-   * method, or a module's function, the two joined by a dot.
+   * What takes the option, as definitions/tables/client/surface.ml names it: a
+   * namespace's method, or a module's function, the two joined by a dot.
    */
   method: string;
   /** The parameter it is, or the parameter whose member it is. */
@@ -14001,8 +14095,8 @@ export type ClientOptionDefaultsDefaultsItemSchema =
 export type ClientOptionDefaultsDefaultsItemSchemaReference = {
   /**
    * The $id of a component, a member within one, or a client type of
-   * specs/src/client/types: an object is always one of these, so that it is
-   * named.
+   * definitions/schemas/client/types: an object is always one of these, so that
+   * it is named.
    */
   $ref: string;
   /**
@@ -14044,9 +14138,9 @@ export type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDec
     by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy;
     /**
      * The table that names the schema: `takes`, the member's own, by each of the
-     * enum's values in its order; `channels`, what bus/registry.json states a
-     * channel carries; `request` and `result`, what it states an operation's
-     * request or its result carries.
+     * enum's values in its order; `channels`, what
+     * definitions/tables/bus/registry.ml states a channel carries; `request` and
+     * `result`, what it states an operation's request or its result carries.
      */
     in: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn;
   };
@@ -14069,17 +14163,17 @@ export type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDec
   {
     /**
      * Another parameter of the function, whose value names a channel or an
-     * operation of bus/registry.json: the schema is what the registry states the
-     * channel, or the operation's request or result, carries.
+     * operation of definitions/tables/bus/registry.ml: the schema is what the
+     * registry states the channel, or the operation's request or result, carries.
      */
     parameter: string;
   };
 
 /**
  * The table that names the schema: `takes`, the member's own, by each of the
- * enum's values in its order; `channels`, what bus/registry.json states a
- * channel carries; `request` and `result`, what it states an operation's
- * request or its result carries.
+ * enum's values in its order; `channels`, what
+ * definitions/tables/bus/registry.ml states a channel carries; `request` and
+ * `result`, what it states an operation's request or its result carries.
  */
 export type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn =
   'takes' | 'channels' | 'request' | 'result';
@@ -14120,9 +14214,9 @@ export type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided = {
   by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy;
   /**
    * The table that names the schema: `takes`, the member's own, by each of the
-   * enum's values in its order; `channels`, what bus/registry.json states a
-   * channel carries; `request` and `result`, what it states an operation's
-   * request or its result carries.
+   * enum's values in its order; `channels`, what
+   * definitions/tables/bus/registry.ml states a channel carries; `request` and
+   * `result`, what it states an operation's request or its result carries.
    */
   in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn;
 };
@@ -14144,17 +14238,17 @@ export type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter =
   {
     /**
      * Another parameter of the function, whose value names a channel or an
-     * operation of bus/registry.json: the schema is what the registry states the
-     * channel, or the operation's request or result, carries.
+     * operation of definitions/tables/bus/registry.ml: the schema is what the
+     * registry states the channel, or the operation's request or result, carries.
      */
     parameter: string;
   };
 
 /**
  * The table that names the schema: `takes`, the member's own, by each of the
- * enum's values in its order; `channels`, what bus/registry.json states a
- * channel carries; `request` and `result`, what it states an operation's
- * request or its result carries.
+ * enum's values in its order; `channels`, what
+ * definitions/tables/bus/registry.ml states a channel carries; `request` and
+ * `result`, what it states an operation's request or its result carries.
  */
 export type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn =
   'takes' | 'channels' | 'request' | 'result';
@@ -14346,7 +14440,10 @@ export type ClientTestingRecordsItem = {
   name: string;
   /** What it is, in prose. */
   docs: string;
-  /** The record's members, named as surface.json names members. */
+  /**
+   * The record's members, named as definitions/tables/client/surface.ml names
+   * members.
+   */
   members: string[];
 };
 
@@ -14364,11 +14461,12 @@ export type ConformanceCaseTier = 'fleet' | 'parity';
  * Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer
  * installed. `recorded`: its sampler records every span, and once the client
  * has exited what it exported is held to
- * specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker
- * to a trace of its own for each job it ran (conformance/worker/README.md).
- * `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`),
- * and once the client has exited it has exported the table's metrics and no
- * span. Absent, the client runs with no tracer installed and exports nothing.
+ * definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds the
+ * worker to a trace of its own for each job it ran
+ * (conformance/worker/README.md). `dropped`: its sampler drops every span
+ * (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has
+ * exported the table's metrics and no span. Absent, the client runs with no
+ * tracer installed and exports nothing.
  */
 export type ConformanceCaseTelemetry = 'recorded' | 'dropped';
 
@@ -14426,7 +14524,8 @@ export type ConformanceDriverLineMisuse = {
 export type ConformanceDriverLineState = {
   /**
    * The state it is in now: one a case's `state` step names
-   * (ConformanceStep.json), or another the case never waits for.
+   * (definitions/schemas/conformance/conformance_step.ml), or another the case
+   * never waits for.
    */
   state: string;
 };
@@ -14447,7 +14546,8 @@ export type ConformanceDriverLineFrameFrame = {
   /** The frame's scope, when it has one. */
   scope?: components['schemas']['ResourceId'];
   /**
-   * The trace the frame was delivered in (Delivered.json `trace`), when it was
+   * The trace the frame was delivered in
+   * (definitions/schemas/client/types/delivered.ml `trace`), when it was
    * delivered in one: absent when its subscriber was handed none.
    */
   trace?: components['schemas']['TraceCarrier'];
@@ -14523,8 +14623,8 @@ export type ConformanceDriverLineCompleted = {
 
 /** A worker driver: its worker claimed a job. */
 export type ConformanceDriverLineClaimed = {
-  /** The job, as the worker read the record. */
-  claimed: components['schemas']['HeldJobRecord'];
+  /** The job the worker holds. */
+  claimed: components['schemas']['ConformanceHeldJob'];
 };
 
 /** A worker driver: a claim was refused. */
@@ -14547,6 +14647,15 @@ export type ConformanceDriverLineStalled = {
   /** The job's id. */
   stalled: string;
 };
+
+/**
+ * The params the worker hands out, as its verb's: a `mark` job's MarkJobParams,
+ * a `yield` job's GenerationJobParams, without what the dispatcher adds
+ * (contract/WORKER-CONTRACT.md R3).
+ */
+export type ConformanceHeldJobDescription =
+  | components['schemas']['MarkJobParams']
+  | components['schemas']['GenerationJobParams'];
 
 /** One SDK's drivers. */
 export type ConformanceImplementationsSdksValue = {
@@ -14812,7 +14921,7 @@ export type ConformanceStepObserve = {
 
 /** The live query. */
 export type ConformanceStepObserveObserve = {
-  /** The live query, by its name in specs/src/client/refresh.json. */
+  /** The live query, by its name in definitions/tables/client/refresh.ml. */
   query: string;
   resource?: unknown;
   annotation?: unknown;
@@ -14980,7 +15089,7 @@ export type ControlRpcCodesCodesItem = {
 
 /**
  * The JetStream broker holding the job queue, whose layout is
- * specs/src/jobs/storage.json.
+ * definitions/tables/jobs/storage.ml.
  */
 export type DispatcherConfigQueue = {
   /** The broker's address (`host:port`, or several, comma-separated). */
@@ -15127,7 +15236,7 @@ export type ErrorsCodesTransportCodesItemStatus = {
   /**
    * The limit refusals read as this code and not as the code of their status:
    * each a status and the LimitRefusal `code` it carries, as a row of
-   * gateway/messages.json states them.
+   * definitions/tables/gateway/messages.ml states them.
    */
   limitRefusals?: ErrorsCodesTransportCodesItemStatusLimitRefusalsItem[];
 };
@@ -15232,14 +15341,15 @@ export type ErrorsCodesControlCodesItem = {
   docs: string;
   /**
    * The JSON-RPC error's code an answer carries it under: a number of
-   * control/rpc-codes.json.
+   * definitions/tables/control/rpc_codes.ml.
    */
   rpc: number;
   /**
    * Whether the same request can succeed sent again unchanged, once something
    * outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's
    * retryable says of it when it is answered under its rpc. Under a code of
-   * control/rpc-codes.json that states its data, the data is that row's.
+   * definitions/tables/control/rpc_codes.ml that states its data, the data is
+   * that row's.
    */
   retryable: boolean;
 };
@@ -15677,8 +15787,9 @@ export type KnowledgeIndexSpec = {
   /**
    * The graph store the Weaver writes and the Librarian reads. The knowledge
    * base's graph is in the database its DID names
-   * (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it
-   * when it first starts, and one somebody else runs must already hold it.
+   * (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs
+   * makes it when it first starts, and one somebody else runs must already hold
+   * it.
    */
   graph: KnowledgeIndexSpecGraph;
   /**
@@ -15704,8 +15815,8 @@ export type KnowledgeIndexSpec = {
 /**
  * The graph store the Weaver writes and the Librarian reads. The knowledge
  * base's graph is in the database its DID names
- * (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it
- * when it first starts, and one somebody else runs must already hold it.
+ * (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes
+ * it when it first starts, and one somebody else runs must already hold it.
  */
 export type KnowledgeIndexSpecGraph = components['schemas']['Runner'] & {
   /** The graph store's driver: `neo4j`. */
@@ -16128,7 +16239,7 @@ export type ProjectConfigSite = {
    * The knowledge base's permanent identity, in did:web's colon-path form
    * (`owner.github.io:repo`): stamped into every event it records, so never a
    * machine's address and never changed. With no white space in it, which no
-   * DID holds (UserId.json).
+   * DID holds (definitions/schemas/components/schemas/user_id.ml).
    */
   domain: string;
   /** The name people see for the knowledge base. */

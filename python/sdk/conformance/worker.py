@@ -70,6 +70,7 @@ from xynolog.types import (
     ConformanceDriverLineStalled,
     ConformanceDriverLineState,
     ConformanceFailure,
+    ConformanceHeldJob,
     FailureClass,
     HeldJobStall,
     JobCheckpoint,
@@ -116,6 +117,22 @@ def _failure_class(args: Arguments) -> FailureClass | None:
     if "failureClass" not in args:
         return None
     return _as_the_suite_wrote_it(_CLASS, args["failureClass"], "failureClass")
+
+
+def _held_job_of(job: HeldJob) -> ConformanceHeldJob:
+    """The job as a claimed line reports it: its record, and its description as its verb's."""
+    record = job.record
+    return ConformanceHeldJob(
+        job_id=record.job_id,
+        job_type=record.job_type,
+        resource_id=record.resource_id,
+        params=record.params,
+        completed_units=record.completed_units,
+        unit_cursors=record.unit_cursors,
+        retry_count=record.retry_count,
+        max_retries=record.max_retries,
+        description=job.description,
+    )
 
 
 @final
@@ -251,7 +268,7 @@ class Worker:
                 continue
             self._hold(handed)
             self._telling.append(self._reporters.create_task(self._signalled(handed)))
-            say(ConformanceDriverLineClaimed(claimed=handed.record))
+            say(ConformanceDriverLineClaimed(claimed=_held_job_of(handed)))
 
     async def _signalled(self, job: HeldJob) -> None:
         async for cancelled in job.cancelled:

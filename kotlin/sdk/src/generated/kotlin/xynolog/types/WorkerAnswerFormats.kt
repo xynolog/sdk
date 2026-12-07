@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** worker/answer-formats.json: the element of the array each kind of detection asks a model for. */
+/** definitions/tables/worker/answer_formats.ml: the element of the array each kind of detection asks a model for. */
 @Serializable
 public data class WorkerAnswerFormats(
     /** The rule the table states, in prose. */

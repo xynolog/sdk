@@ -11,7 +11,7 @@ import xynolog.identifiers.ResourceId
 /** One frame of the bus stream, as the `data` line of a `bus-event` message carries it (JSON-serialised on one line). `payload` is the channel's payload as its registry entry declares it. A frame on a scoped subscription carries the scope it was published on; a correlated reply carries the `correlationId` of the request it answers. */
 @Serializable
 public data class BusFrame(
-    /** A channel of the bus registry (specs/src/bus/registry.json). */
+    /** A channel of the bus registry (definitions/tables/bus/registry.ml). */
     public val channel: String,
     /** The request this frame answers. Present on correlated replies; absent otherwise. */
     public val correlationId: String? = null,

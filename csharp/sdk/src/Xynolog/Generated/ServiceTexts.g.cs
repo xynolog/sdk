@@ -443,7 +443,7 @@ public static class ServiceTexts
     /// <summary>`/api/show` answered with no context length: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/14/error.</summary>
     public static string WorkerMessagesErrorsNoContextLength(string model) => global::System.String.Concat("/api/show reports no context length for '", model, "'");
 
-    /// <summary>A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type media-types/registry.json says is generatable, in its order, joined by ` or `. protocol/specs/src/worker/messages.json, /errors/15/error.</summary>
+    /// <summary>A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `. protocol/specs/src/worker/messages.json, /errors/15/error.</summary>
     public static string WorkerMessagesErrorsUnsupportedOutput(string mediaType, string generatable) => global::System.String.Concat("Unsupported outputMediaType for generation: ", mediaType, ". Generation produces ", generatable, ".");
 
     /// <summary>A yield job whose prompt and length are together over its model's window: `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits. protocol/specs/src/worker/messages.json, /errors/16/error.</summary>

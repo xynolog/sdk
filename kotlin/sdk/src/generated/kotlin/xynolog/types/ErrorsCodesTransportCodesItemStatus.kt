@@ -15,7 +15,7 @@ public data class ErrorsCodesTransportCodesItemStatus(
     public val docs: String,
     @get:JvmExposeBoxed
     public val status: HttpStatus,
-    /** The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them. */
+    /** The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of definitions/tables/gateway/messages.ml states them. */
     public val limitRefusals: kotlin.collections.List<ErrorsCodesTransportCodesItemStatusLimitRefusalsItem>? = null,
 ) : ErrorsCodesTransportCodesItem {
     /** How Java makes a `ErrorsCodesTransportCodesItemStatus`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

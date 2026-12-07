@@ -6,13 +6,13 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** worker/messages.json: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on. */
+/** definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on. */
 @Serializable
 public data class WorkerMessages(
     /** The rule the table states, in prose. */
     @SerialName("\$comment")
     public val comment: String,
-    /** Each refusal to start, written in service-environment/boot-refusals.json's `line`. */
+    /** Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`. */
     public val boot: kotlin.collections.List<WorkerMessagesBootItem>,
     /** Each line of the `{reasons}` of `invalid`. */
     public val reasons: kotlin.collections.List<WorkerMessagesReasonsItem>,

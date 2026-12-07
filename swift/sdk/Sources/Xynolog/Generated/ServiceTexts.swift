@@ -1148,7 +1148,7 @@ public func workerMessagesErrorsNoContextLength(model: String) -> String {
   return ["/api/show reports no context length for '", model, "'"].joined()
 }
 
-/// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type media-types/registry.json says is generatable, in its order, joined by ` or `.
+/// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/15/error.
 public func workerMessagesErrorsUnsupportedOutput(mediaType: String, generatable: String) -> String

@@ -24,6 +24,9 @@ the coming release's, and gathers its changes as they land.
   and makes the emit in a span of its own, `caller`, whose parent is that
   trace context, and given `child` as well, in caller's child, `callee`, for
   Protocol's `sdk/wire/emit-trace-dropped`.
+- `xynolog.types.ConformanceHeldJob`, with its `description` of either verb:
+  the job a worker driver's claimed line reports (protocol#184), every member of
+  `HeldJobRecord` and the held job's `description`.
 
 ### Changed
 
@@ -36,6 +39,18 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `ConformanceDriverLineClaimed`'s `claimed` is now
+  `xynolog.types.ConformanceHeldJob`, not `HeldJobRecord`: a worker driver's claimed
+  line carries the held job's `description` (protocol#184).
+- Protocol 92dff01 (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
 
 ### Fixed
 

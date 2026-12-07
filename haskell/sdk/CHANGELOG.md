@@ -26,6 +26,9 @@ the coming release's, and gathers its changes as they land.
   and makes the emit in a span of its own, `caller`, whose parent is that
   trace context, and given `child` as well, in caller's child, `callee`, for
   Protocol's `sdk/wire/emit-trace-dropped`.
+- `ConformanceHeldJob`, with its `description` of either verb:
+  the job a worker driver's claimed line reports (protocol#184), every member of
+  `HeldJobRecord` and the held job's `description`.
 
 ### Changed
 
@@ -38,6 +41,18 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `ConformanceDriverLineClaimed`'s `claimed` is now
+  `ConformanceHeldJob`, not `HeldJobRecord`: a worker driver's claimed
+  line carries the held job's `description` (protocol#184).
+- Protocol 92dff01 (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
 
 ### Fixed
 
@@ -58,6 +73,9 @@ the coming release's, and gathers its changes as they land.
   span of another trace, sent the job's messages in that trace, and code in
   a dropped span's child, which has no span id, sent them in none
   (`job-trace-elsewhere`).
+- The conformance worker driver decodes a claim's options without the
+  request's `id` and `op`, which the checked reader refuses. It had refused
+  every claim, so it failed each of Protocol's worker cases.
 - `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
   re-encoded a signed object to find the bytes its signature covers, so
   differently encoded copies of a certificate kept a valid signature, each

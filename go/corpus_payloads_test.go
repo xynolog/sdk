@@ -13,7 +13,10 @@ package xynolog
 // (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
 // binds before a case begins or a `let` step binds, and `$join` the text its
 // parts make. A payload that captures what only a run tells (an unbound
-// `$var`, or `_`) states nothing to compare, and is passed over. So is a frame
+// `$var`, or `_`) states nothing to compare, and is passed over. So is one
+// that holds a `$number`, a number by the text it is written as: that text is
+// a read or a written text of json/number-cases.json, which number_cases_test
+// holds. So is a frame
 // a `carry` step writes: one the gateway never sends, such as one BusFrame
 // refuses or one whose payload is not its channel's, or one it sends only when
 // it exports, its payload's trace field carrying the trace it was sent in. A
@@ -169,11 +172,14 @@ func boundBy(t *testing.T, names map[string]any, bindings map[string]any) {
 }
 
 // stated is value with what it states resolved by names; false when part of
-// it is known only to a run.
+// it is known only to a run, or is a `$number`.
 func stated(t *testing.T, names map[string]any, value any) (any, bool) {
 	t.Helper()
 	switch value := value.(type) {
 	case map[string]any:
+		if _, ok := value["$number"]; ok {
+			return nil, false
+		}
 		if name, ok := value["$var"]; ok {
 			named, ok := name.(string)
 			if !ok {

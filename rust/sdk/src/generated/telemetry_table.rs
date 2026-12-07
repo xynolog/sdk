@@ -4,7 +4,7 @@
 pub const CHANNEL: &str = "{channel}";
 /// A frame the client sent, in the trace of the work that sent it.
 pub const SPAN_BUS_EMIT: &str = "bus.emit:{channel}";
-/// A frame the client received, and the work done for it, in the trace the frame was sent under. A frame sent under no trace is received in a span with no parent, the root of a trace of its own, and its work continues that trace when the installed tracer records the span (client/types/Delivered.json `trace`).
+/// A frame the client received, and the work done for it, in the trace the frame was sent under. A frame sent under no trace is received in a span with no parent, the root of a trace of its own, and its work continues that trace when the installed tracer records the span (definitions/schemas/client/types/delivered.ml `trace`).
 pub const SPAN_BUS_RECV: &str = "bus.recv:{channel}";
 /// An upload.
 pub const SPAN_CONTENT_PUT: &str = "content.put";

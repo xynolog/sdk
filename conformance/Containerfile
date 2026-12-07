@@ -1,0 +1,64 @@
+# A language's driver image: Protocol's conformance harness, the services and
+# broker it starts, the runtimes the SDKs' drivers run on, and one language's
+# drivers. make conformance-<language> builds it with
+# conformance/build/<language> as its context, once the harness and the
+# language's drivers are built there beside implementations.json, and runs
+# the sdk and worker suites in it.
+#
+# The gateway, dispatcher and Archivist are images' published images, pinned by
+# digest (sdk-validation.md D2). Each binary is static, so it runs here as in
+# its own image. nats-server is the launcher's pin. The other images are the
+# SDKs' own toolchains' (make-target.sh passes their versions).
+ARG SWIFT_VERSION
+ARG NODE_MAJOR
+ARG JDK_MAJOR
+FROM ghcr.io/xynolog/xynolog-gateway:26.12.0@sha256:5df5fa5cca430a151d64a42b25273240d4d8afe1ca5c68df4ce3c9ba4b58dc55 AS gateway
+FROM ghcr.io/xynolog/xynolog-dispatcher:26.12.0@sha256:c66c8c41e0c72781d6591e8e78be4a87421d3ab5cb024465355368a0ff280cd6 AS dispatcher
+FROM ghcr.io/xynolog/xynolog-archivist:26.12.0@sha256:d8e2d51c66842d05e8859c313c43e22551f3c4d5aff7bbd8d5640e5b01f29f1d AS archivist
+FROM nats:2.15.2-alpine@sha256:823e7f1d6d8ffe3b30dbd73d4a06bbb939acf94929f7fdf224404da7a05bafb5 AS nats
+FROM node:${NODE_MAJOR}-trixie-slim AS node
+FROM eclipse-temurin:${JDK_MAJOR}-jre AS jre
+FROM python:3.12-slim-trixie AS python
+
+# Every language's drivers are built in its toolchain's image, and each runs
+# on a C library as new as the one it was built against, or newer. Swift's
+# image is the newest of them, so its runtime image is the base, and Swift's
+# runtime is here already.
+FROM swift:${SWIFT_VERSION}-slim
+# What the other drivers and the harness link that their runtime does not
+# carry: GMP for OCaml and Haskell, NUMA for GHC's runtime, libatomic for
+# Node, ICU for .NET, OpenSSL for .NET and the harness, and the libraries
+# Python's interpreter and its modules link.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+       ca-certificates libgmp10 libnuma1 libatomic1 libssl3t64 \
+       libffi8 libsqlite3-0 libbz2-1.0 liblzma5 zlib1g libuuid1 libzstd1 \
+       libncursesw6 libreadline8t64 libgdbm6t64 libdb5.3t64 libcrypt1 \
+       $(apt-cache search --names-only '^libicu[0-9]+$' | cut -d ' ' -f 1) \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=gateway /usr/local/bin/xynolog-gateway /usr/local/bin/
+COPY --from=dispatcher /usr/local/bin/xynolog-dispatcher /usr/local/bin/
+COPY --from=archivist /usr/local/bin/xynolog-archivist /usr/local/bin/
+COPY --from=nats /usr/local/bin/nats-server /usr/local/bin/
+COPY --from=node /usr/local/bin/node /usr/local/bin/
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
+# The Python drivers' environment names its interpreter where the Python
+# SDK's test image has it: /usr/local/bin.
+COPY --from=python /usr/local /usr/local
+ENV JAVA_HOME=/opt/java/openjdk PATH=/opt/java/openjdk/bin:$PATH
+RUN ldconfig
+COPY harness/xynolog-conformance /usr/local/bin/
+COPY implementations.json /opt/xynolog/conformance/
+ARG LANGUAGE
+# One archive of the drivers, laid out as implementations.json names them.
+ADD drivers.tar /opt/xynolog/conformance/build/${LANGUAGE}/
+# The run's manifest: implementations.json with this language's SDK alone,
+# beside it, so its relative paths resolve as the whole file's do.
+RUN python3 - "${LANGUAGE}" <<'PYTHON'
+import json
+import sys
+directory = '/opt/xynolog/conformance/'
+manifest = json.load(open(directory + 'implementations.json'))
+manifest['sdks'] = {sys.argv[1]: manifest['sdks'][sys.argv[1]]}
+json.dump(manifest, open(directory + 'run.implementations.json', 'w'), indent=2)
+PYTHON

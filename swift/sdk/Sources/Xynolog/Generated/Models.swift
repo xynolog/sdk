@@ -5894,8 +5894,8 @@ public enum ConformanceDriverLineAbandonedAbandoned: Codable, Sendable, Hashable
 }
 
 public struct ConformanceDriverLineClaimed: Codable, Sendable, Hashable {
-  public var claimed: HeldJobRecord
-  public init(claimed: HeldJobRecord) {
+  public var claimed: ConformanceHeldJob
+  public init(claimed: ConformanceHeldJob) {
     self.claimed = claimed
   }
   public init(from decoder: any Decoder) throws {
@@ -6425,6 +6425,160 @@ public struct ConformanceFailure: Codable, Sendable, Hashable {
 
 extension ConformanceFailure: Held {
   public static var heldShape: Shape { Shape(ref: "ConformanceFailure") }
+}
+
+public struct ConformanceHeldJob: Codable, Sendable, Hashable {
+  public var jobId: JobId
+  public var jobType: JobType
+  public var resourceId: ResourceId
+  public var params: JobParams
+  public var completedUnits: [String]
+  public var unitCursors: [String: UnitCursor]
+  public var retryCount: Int
+  public var maxRetries: Int
+  public var description: ConformanceHeldJobDescription
+  public init(
+    jobId: JobId, jobType: JobType, resourceId: ResourceId, params: JobParams,
+    completedUnits: [String], unitCursors: [String: UnitCursor], retryCount: Int, maxRetries: Int,
+    description: ConformanceHeldJobDescription
+  ) {
+    self.jobId = jobId
+    self.jobType = jobType
+    self.resourceId = resourceId
+    self.params = params
+    self.completedUnits = completedUnits
+    self.unitCursors = unitCursors
+    self.retryCount = retryCount
+    self.maxRetries = maxRetries
+    self.description = description
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      [
+        "jobId", "jobType", "resourceId", "params", "completedUnits", "unitCursors", "retryCount",
+        "maxRetries", "description",
+      ], in: "ConformanceHeldJob")
+    self.jobId = try c.value("jobId")
+    self.jobType = try c.value("jobType")
+    self.resourceId = try c.value("resourceId")
+    self.params = try c.value("params")
+    self.completedUnits = try c.value("completedUnits")
+    self.unitCursors = try c.value("unitCursors")
+    self.retryCount = try c.value("retryCount")
+    self.maxRetries = try c.value("maxRetries")
+    self.description = try c.value("description")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobId, as: "jobId")
+    try c.encode(self.jobType, as: "jobType")
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.params, as: "params")
+    try c.encode(self.completedUnits, as: "completedUnits")
+    try c.encode(self.unitCursors, as: "unitCursors")
+    try c.encode(self.retryCount, as: "retryCount")
+    try c.encode(self.maxRetries, as: "maxRetries")
+    try c.encode(self.description, as: "description")
+  }
+}
+
+extension ConformanceHeldJob: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceHeldJob") }
+}
+
+public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable {
+  case markJobParams(MarkJobParams)
+  case generationJobParams(GenerationJobParams)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["motivation"],
+        allowed: ["motivation", "instructions", "density", "sourceLanguage"],
+        fixed: [.init(property: "motivation", values: [.text("highlighting")])], values: nil),
+      UnionSignature(
+        kind: .object, required: ["motivation"],
+        allowed: ["motivation", "instructions", "tone", "density", "language", "sourceLanguage"],
+        fixed: [
+          .init(property: "motivation", values: [.text("commenting")]),
+          .init(
+            property: "tone",
+            values: [
+              .text("scholarly"), .text("explanatory"), .text("conversational"), .text("technical"),
+            ]),
+        ], values: nil),
+      UnionSignature(
+        kind: .object, required: ["motivation"],
+        allowed: ["motivation", "instructions", "tone", "density", "language", "sourceLanguage"],
+        fixed: [
+          .init(property: "motivation", values: [.text("assessing")]),
+          .init(
+            property: "tone",
+            values: [
+              .text("analytical"), .text("critical"), .text("balanced"), .text("constructive"),
+            ]),
+        ], values: nil),
+      UnionSignature(
+        kind: .object, required: ["motivation", "entityTypes"],
+        allowed: [
+          "motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage",
+        ], fixed: [.init(property: "motivation", values: [.text("linking")])], values: nil),
+      UnionSignature(
+        kind: .object, required: ["motivation", "schemaId", "categories"],
+        allowed: ["motivation", "schemaId", "categories", "language", "sourceLanguage"],
+        fixed: [.init(property: "motivation", values: [.text("tagging")])], values: nil),
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["title", "storageUri", "context"], allowed: nil,
+        fixed: [
+          .init(
+            property: "outputMediaType",
+            values: [
+              .text("text/plain"), .text("text/markdown"), .text("text/html"), .text("text/css"),
+              .text("text/csv"), .text("text/xml"), .text("application/json"),
+              .text("application/xml"), .text("application/yaml"), .text("application/x-yaml"),
+              .text("application/pdf"), .text("application/msword"),
+              .text("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+              .text("application/vnd.ms-excel"),
+              .text("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+              .text("application/vnd.ms-powerpoint"),
+              .text("application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+              .text("application/zip"), .text("application/gzip"), .text("application/x-tar"),
+              .text("application/x-7z-compressed"), .text("application/octet-stream"),
+              .text("application/wasm"), .text("image/png"), .text("image/jpeg"),
+              .text("image/gif"), .text("image/webp"), .text("image/svg+xml"), .text("image/bmp"),
+              .text("image/tiff"), .text("image/x-icon"), .text("video/mp4"), .text("video/mpeg"),
+              .text("video/webm"), .text("video/ogg"), .text("video/quicktime"),
+              .text("video/x-msvideo"), .text("audio/mpeg"), .text("audio/wav"), .text("audio/ogg"),
+              .text("audio/webm"), .text("audio/aac"), .text("audio/flac"),
+              .text("text/javascript"), .text("application/javascript"), .text("text/x-typescript"),
+              .text("application/typescript"), .text("text/x-python"), .text("text/x-java"),
+              .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"), .text("text/x-go"),
+              .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
+              .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
+              .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
+            ])
+        ], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "ConformanceHeldJobDescription", members: Self.members,
+      variants: [
+        ("markJobParams", { decoder in try Self.markJobParams(MarkJobParams(from: decoder)) }),
+        (
+          "generationJobParams",
+          { decoder in try Self.generationJobParams(GenerationJobParams(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .markJobParams(let value): try value.encode(to: encoder)
+    case .generationJobParams(let value): try value.encode(to: encoder)
+    }
+  }
 }
 
 public struct ConformanceHttpFetch: Codable, Sendable, Hashable {
@@ -28765,11 +28919,11 @@ public struct ClientTiming: Sendable {
 public struct TransportTiming: Sendable {
   /// The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it.
   public var emitRetry: RetryBudget
-  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (specs/src/archivist/openapi.json): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
+  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
   public var httpRequestTimeoutMs: Int
   /// How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send.
   public var streamOpenTimeoutMs: Int
-  /// The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request. It also paces a session's renewal after a renewal that got no answer: each wait is the equal jitter of its step, the step `reconnectMs` doubling to `maxReconnectMs` (specs/src/session/cases.json).
+  /// The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request. It also paces a session's renewal after a renewal that got no answer: each wait is the equal jitter of its step, the step `reconnectMs` doubling to `maxReconnectMs` (definitions/tables/session/cases.ml).
   public var reconnectMs: Int
   /// How long a superseded connection keeps draining after a make-before-break handoff. Closing it the instant its replacement opens discards replies already written to the old socket and not yet read. The overlap doubles nothing: a frame both connections carry has one id, and is delivered once (`seenEventIdsCount`).
   public var lingerMs: Int
@@ -29099,7 +29253,7 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
     ], kind: "consumer",
     meaning:
-      "A frame the client received, and the work done for it, in the trace the frame was sent under. A frame sent under no trace is received in a span with no parent, the root of a trace of its own, and its work continues that trace when the installed tracer records the span (client/types/Delivered.json `trace`).",
+      "A frame the client received, and the work done for it, in the trace the frame was sent under. A frame sent under no trace is received in a span with no parent, the root of a trace of its own, and its work continues that trace when the installed tracer records the span (definitions/schemas/client/types/delivered.ml `trace`).",
     name: "bus.recv:{channel}", transport: "bus"),
   SpecTelemetrySpansItem(
     attributes: [
@@ -32557,8 +32711,8 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["completed"], members: ["completed": Shape(kinds: [.string])],
         closed: ["completed"]),
       Shape(
-        kinds: [.object], required: ["claimed"], members: ["claimed": Shape(ref: "HeldJobRecord")],
-        closed: ["claimed"]),
+        kinds: [.object], required: ["claimed"],
+        members: ["claimed": Shape(ref: "ConformanceHeldJob")], closed: ["claimed"]),
       Shape(
         kinds: [.object], required: ["refused"],
         members: ["refused": Shape(ref: "ConformanceFailure")], closed: ["refused"]),
@@ -32575,6 +32729,26 @@ internal let requiredSchemas: [String: Shape] = {
       "code": Shape(kinds: [.string]), "detail": Shape(kinds: [.string]),
       "failureClass": Shape(ref: "FailureClass"), "status": Shape(ref: "HttpStatus"),
     ], closed: ["code", "detail", "failureClass", "status"])
+  shapes["ConformanceHeldJob"] = Shape(
+    kinds: [.object],
+    required: [
+      "jobId", "jobType", "resourceId", "params", "completedUnits", "unitCursors", "retryCount",
+      "maxRetries", "description",
+    ],
+    members: [
+      "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "description": Shape(
+        kinds: [.object], oneOf: [Shape(ref: "MarkJobParams"), Shape(ref: "GenerationJobParams")]),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "params": Shape(ref: "JobParams"), "resourceId": Shape(ref: "ResourceId"),
+      "retryCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
+    ],
+    closed: [
+      "completedUnits", "description", "jobId", "jobType", "maxRetries", "params", "resourceId",
+      "retryCount", "unitCursors",
+    ])
   shapes["ConformanceHttpFetch"] = Shape(
     kinds: [.object], required: ["fetch"],
     members: [

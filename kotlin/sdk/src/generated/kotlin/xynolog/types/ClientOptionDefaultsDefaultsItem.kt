@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class ClientOptionDefaultsDefaultsItem(
-    /** What takes the option, as client/surface.json names it: a namespace's method, or a module's function, the two joined by a dot. */
+    /** What takes the option, as definitions/tables/client/surface.ml names it: a namespace's method, or a module's function, the two joined by a dot. */
     public val method: String,
     /** The parameter it is, or the parameter whose member it is. */
     public val parameter: String,

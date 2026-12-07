@@ -256,6 +256,7 @@ __all__ = [
     "ConformanceDriverLineState",
     "ConformanceDriverLineUnsupported",
     "ConformanceFailure",
+    "ConformanceHeldJob",
     "ConformanceHttpFetch",
     "ConformanceImplementations",
     "ConformanceImplementationsSdksValue",
@@ -1128,7 +1129,7 @@ type Agent = Annotated[
 type AnchorMethod = Annotated[
     Literal["unique-match", "context-recovered", "first-of-many", "fuzzy-match"],
     Field(
-        description="How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (specs/src/annotations/reconcile-cases.json)."
+        description="How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml)."
     ),
 ]
 
@@ -1196,7 +1197,7 @@ type ExtractionMethod = Annotated[
 type PdfClass = Annotated[
     Literal["A", "B", "C", "D", "E", "F", "G"],
     Field(
-        description="The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is."
+        description="The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is."
     ),
 ]
 
@@ -1696,14 +1697,14 @@ type LogLevel = Annotated[
 type LogFormat = Annotated[
     Literal["json", "simple"],
     Field(
-        description="How each log line is written to stdout (service-telemetry/log-lines.json): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON."
+        description="How each log line is written to stdout (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON."
     ),
 ]
 
 
 class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables specs/src/service-environment/variables.json lists for it. A document that does not validate is refused at boot, naming each failing field.
+    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that does not validate is refused at boot, naming each failing field.
     """
 
     gateway_url: Annotated[
@@ -1751,7 +1752,7 @@ class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistDefaultEntityTypes(WireModel, frozen=True, extra="forbid"):
     """
-    archivist/default-entity-types.json: the entity types an Archivist seeds, in the order it seeds them.
+    definitions/tables/archivist/default_entity_types.ml: the entity types an Archivist seeds, in the order it seeds them.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -1938,7 +1939,7 @@ class ArchivistLayoutAnchoredTextStamp(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     """
-    archivist/layout.json: where the Archivist keeps the record on disk.
+    definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -1988,7 +1989,7 @@ class ArchivistMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     operations: Annotated[
         list[str],
         Field(
-            description="The operations it refuses: requests of bus/registry.json's operations that the Archivist answers. `{channel}` in the message is the one refused."
+            description="The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the Archivist answers. `{channel}` in the message is the one refused."
         ),
     ]
     code: CommandErrorCode | None = None
@@ -2051,13 +2052,15 @@ class ArchivistMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistMessages(WireModel, frozen=True, extra="forbid"):
     """
-    archivist/messages.json: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on.
+    definitions/tables/archivist/messages.ml: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     boot: Annotated[
         list[ArchivistMessagesBootItem],
-        Field(description="Each refusal to start of the Archivist's own, written in service-environment/boot-refusals.json's `line`."),
+        Field(
+            description="Each refusal to start of the Archivist's own, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
+        ),
     ]
     unsent: Annotated[
         list[ArchivistMessagesUnsentItem],
@@ -2242,7 +2245,7 @@ type HttpEndpointProtocol = Annotated[Literal["http", "https"], Field(descriptio
 
 class HttpEndpoint(WireModel, frozen=True):
     """
-    A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (specs/src/session/gateway-url-cases.json).
+    A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (definitions/tables/session/gateway_url_cases.ml).
     """
 
     kind: Annotated[Literal["http"], Field(description="Discriminant: the endpoint is a gateway reached over HTTP.")]
@@ -2275,7 +2278,7 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
 type Binary = Annotated[
     Annotated[bytes, StandardBase64()],
     Field(
-        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it."
+        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as definitions/tables/json/binary_cases.ml states it."
     ),
 ]
 
@@ -3050,7 +3053,7 @@ class BusEmitAccepted(WireModel, frozen=True):
 
 class BusEmitRequest(WireModel, frozen=True):
     """
-    One event for the bus. `channel` names a channel of the bus registry (specs/src/bus/registry.json) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.
+    One event for the bus. `channel` names a channel of the bus registry (definitions/tables/bus/registry.ml) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.
     """
 
     channel: Annotated[str, Field(description="A channel of the bus registry.")]
@@ -3105,7 +3108,7 @@ class BusFrame(WireModel, frozen=True, extra="forbid"):
     One frame of the bus stream, as the `data` line of a `bus-event` message carries it (JSON-serialised on one line). `payload` is the channel's payload as its registry entry declares it. A frame on a scoped subscription carries the scope it was published on; a correlated reply carries the `correlationId` of the request it answers.
     """
 
-    channel: Annotated[str, Field(description="A channel of the bus registry (specs/src/bus/registry.json).")]
+    channel: Annotated[str, Field(description="A channel of the bus registry (definitions/tables/bus/registry.ml).")]
     correlation_id: Annotated[
         str | None,
         Field(alias="correlationId", description="The request this frame answers. Present on correlated replies; absent otherwise."),
@@ -3164,7 +3167,7 @@ class BusReplyBoundsRepliesValueValueGrows(WireModel, frozen=True, extra="forbid
 
 class BusReplyBounds(WireModel, frozen=True, extra="forbid"):
     """
-    bus/reply-bounds.json: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.
+    definitions/tables/bus/reply_bounds.ml: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -3515,14 +3518,14 @@ type ChannelName = Annotated[
         "session:left",
     ],
     Field(
-        description="A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries."
+        description="A channel of the bus, by its name: each of definitions/tables/bus/registry.ml's channels, in its order. Which a channel is decides what it carries."
     ),
 ]
 
 
 class ClaimOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is client/timing.json's of the same name.
+    What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name.
     """
 
     accepts: Annotated[
@@ -3565,7 +3568,7 @@ class ClaimRefusal(WireModel, frozen=True, extra="forbid"):
 type ConnectionState = Annotated[
     Literal["initial", "connecting", "open", "reconnecting", "degraded", "unauthenticated", "closed"],
     Field(
-        description="Where a client's stream is: one of the states of client/connection-states.json, which says what each means and where it moves."
+        description="Where a client's stream is: one of the states of definitions/tables/client/connection_states.ml, which says what each means and where it moves."
     ),
 ]
 
@@ -3580,7 +3583,7 @@ class ClientConnectionStatesStatesItem(WireModel, frozen=True, extra="forbid"):
 
 class ClientConnectionStates(WireModel, frozen=True, extra="forbid"):
     """
-    client/connection-states.json: where a client's stream can be, and where it can move from each.
+    definitions/tables/client/connection_states.ml: where a client's stream can be, and where it can move from each.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -3593,7 +3596,7 @@ class ClientConnectionStates(WireModel, frozen=True, extra="forbid"):
 type DiscoveryAbsentReason = Annotated[
     Literal["not-found", "not-json", "invalid", "unsupported-version", "unreadable"],
     Field(
-        description="Why a client that read a launcher's discovery document found no launcher: one of the reasons of client/discovery-absent.json, which says what each means."
+        description="Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means."
     ),
 ]
 """`not-found`: There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.
@@ -3614,7 +3617,7 @@ class ClientDiscoveryAbsentReasonsItem(WireModel, frozen=True, extra="forbid"):
 
 class ClientDiscoveryAbsent(WireModel, frozen=True, extra="forbid"):
     """
-    client/discovery-absent.json: why a client that read a launcher's discovery document found no launcher.
+    definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -3646,7 +3649,7 @@ class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
     parameter: Annotated[
         str,
         Field(
-            description="Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries."
+            description="Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries."
         ),
     ]
 
@@ -3654,7 +3657,7 @@ class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = Annotated[
     Literal["takes", "channels", "request", "result"],
     Field(
-        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
     ),
 ]
 
@@ -3681,7 +3684,7 @@ class ClientOptionDefaultsDefaultsItemSchemaReference(WireModel, frozen=True, ex
         str,
         Field(
             alias="$ref",
-            description="The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named.",
+            description="The $id of a component, a member within one, or a client type of definitions/schemas/client/types: an object is always one of these, so that it is named.",
         ),
     ]
     type_arguments: Annotated[
@@ -3738,7 +3741,7 @@ class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter(WireMode
     parameter: Annotated[
         str,
         Field(
-            description="Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries."
+            description="Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries."
         ),
     ]
 
@@ -3746,7 +3749,7 @@ class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter(WireMode
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = Annotated[
     Literal["takes", "channels", "request", "result"],
     Field(
-        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
     ),
 ]
 
@@ -3771,7 +3774,7 @@ class ClientOptionDefaultsDefaultsItem(WireModel, frozen=True, extra="forbid"):
     method: Annotated[
         str,
         Field(
-            description="What takes the option, as client/surface.json names it: a namespace's method, or a module's function, the two joined by a dot."
+            description="What takes the option, as definitions/tables/client/surface.ml names it: a namespace's method, or a module's function, the two joined by a dot."
         ),
     ]
     parameter: Annotated[str, Field(description="The parameter it is, or the parameter whose member it is.")]
@@ -3799,7 +3802,7 @@ class ClientOptionDefaultsDefaultsItem(WireModel, frozen=True, extra="forbid"):
 
 class ClientOptionDefaults(WireModel, frozen=True, extra="forbid"):
     """
-    client/option-defaults.json: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
+    definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -3933,7 +3936,7 @@ type ClientRefreshRefreshItem = ClientRefreshRefreshItemOn | ClientRefreshRefres
 
 class ClientRefresh(WireModel, frozen=True, extra="forbid"):
     """
-    client/refresh.json: what a Xynolog client asks again for, and when.
+    definitions/tables/client/refresh.ml: what a Xynolog client asks again for, and when.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -3942,13 +3945,13 @@ class ClientRefresh(WireModel, frozen=True, extra="forbid"):
 
 
 type ClientSecretFormGrantType = Annotated[
-    Literal["client_credentials"], Field(description="The grant, client-assertion-cases.json's grantType.")
+    Literal["client_credentials"], Field(description="The grant, definitions/tables/session/client_assertion_cases.ml's grantType.")
 ]
 
 
 class ClientSecretForm(WireModel, frozen=True):
     """
-    The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of client-assertion-cases.json instead.
+    The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of definitions/tables/session/client_assertion_cases.ml instead.
     """
 
     grant_type: ClientSecretFormGrantType
@@ -3988,12 +3991,12 @@ class ClientTestingDeliveryOps(WireModel, frozen=True, extra="forbid"):
 class ClientTestingRecordsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The record's type's name.")]
     docs: Annotated[str, Field(description="What it is, in prose.")]
-    members: Annotated[list[str], Field(description="The record's members, named as surface.json names members.")]
+    members: Annotated[list[str], Field(description="The record's members, named as definitions/tables/client/surface.ml names members.")]
 
 
 class ClientTesting(WireModel, frozen=True, extra="forbid"):
     """
-    client/testing.json: the testing kit every SDK ships.
+    definitions/tables/client/testing.ml: the testing kit every SDK ships.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -4074,7 +4077,7 @@ class ConformanceBusFetch(WireModel, frozen=True, extra="forbid"):
     A request on the bus a live case expects the client to make, on this channel; `as` names its correlation id, for the backend to answer.
     """
 
-    fetch: Annotated[str, Field(description="The request's channel, a request of specs/src/bus/registry.json.")]
+    fetch: Annotated[str, Field(description="The request's channel, a request of definitions/tables/bus/registry.ml.")]
     payload: JsonValue | None = None
     as_: Annotated[str, Field(alias="as", description="The request's correlation id, for the backend's answer.")]
 
@@ -4091,7 +4094,7 @@ type ConformanceCaseTier = Annotated[
 type ConformanceCaseTelemetry = Annotated[
     Literal["recorded", "dropped"],
     Field(
-        description="Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing."
+        description="Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing."
     ),
 ]
 
@@ -4302,7 +4305,7 @@ class ConformanceStepObserveObserve(WireModel, frozen=True, extra="forbid"):
     The live query.
     """
 
-    query: Annotated[str, Field(description="The live query, by its name in specs/src/client/refresh.json.")]
+    query: Annotated[str, Field(description="The live query, by its name in definitions/tables/client/refresh.ml.")]
     resource: JsonValue | None = None
     annotation: JsonValue | None = None
     search: JsonValue | None = None
@@ -4442,7 +4445,7 @@ type ConformanceStep = Annotated[
     | ConformanceStepSignalled
     | ConformanceStepStalled,
     Field(
-        description='One step of a case of the conformance corpus (ConformanceCase.json): each is told apart by the member only it requires. conformance/sdk/README.md, "A case", says what each does.'
+        description='One step of a case of the conformance corpus (definitions/schemas/conformance/conformance_case.ml): each is told apart by the member only it requires. conformance/sdk/README.md, "A case", says what each does.'
     ),
 ]
 
@@ -4492,7 +4495,7 @@ class ConformanceFailure(WireModel, frozen=True, extra="forbid"):
     A failure as an SDK reports it to the suite (conformance/sdk/README.md, "The driver protocol"): its code, the status when a server stated one, and a job failure's class when it has one; and the SDK's own words for it.
     """
 
-    code: Annotated[str | None, Field(description="The SDK's code for it, from specs/src/errors/codes.json.")] = None
+    code: Annotated[str | None, Field(description="The SDK's code for it, from definitions/tables/errors/codes.ml.")] = None
     status: Annotated[HttpStatus | None, Field(description="The HTTP status, when a server stated one.")] = None
     failure_class: Annotated[FailureClass | None, Field(alias="failureClass", description="A job failure's class, when it has one.")] = None
     detail: Annotated[str, Field(description="The SDK's words, for a person; nothing compares it.")]
@@ -4542,14 +4545,14 @@ class ConformanceDriverLineState(WireModel, frozen=True, extra="forbid"):
     state: Annotated[
         str,
         Field(
-            description="The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for."
+            description="The state it is in now: one a case's `state` step names (definitions/schemas/conformance/conformance_step.ml), or another the case never waits for."
         ),
     ]
 
 
 class TraceCarrier(WireModel, frozen=True, extra="forbid"):
     """
-    A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
+    A W3C trace context, as a relayed frame's trace field carries it (definitions/tables/bus/registry.ml `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
     """
 
     traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
@@ -4568,7 +4571,7 @@ class ConformanceDriverLineFrameFrame(WireModel, frozen=True, extra="forbid"):
     trace: Annotated[
         TraceCarrier | None,
         Field(
-            description="The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none."
+            description="The trace the frame was delivered in (definitions/schemas/client/types/delivered.ml `trace`), when it was delivered in one: absent when its subscriber was handed none."
         ),
     ] = None
 
@@ -4726,9 +4729,433 @@ class UnitCursor(WireModel, frozen=True):
     ]
 
 
-class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
+class HighlightingJobParams(WireModel, frozen=True, extra="forbid"):
     """
-    The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+    What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.
+    """
+
+    motivation: Literal["highlighting"]
+    instructions: Annotated[str | None, Field(description="What to look for, in the caller's words. Added to the prompt.")] = None
+    density: Annotated[float | None, Field(description="How many annotations to aim for per 2000 words of the resource.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+class LinkingJobParams(WireModel, frozen=True, extra="forbid"):
+    """
+    What a linking job takes: mentions of the named entity types are marked as references, each unresolved until it is bound to a resource.
+    """
+
+    motivation: Literal["linking"]
+    entity_types: Annotated[
+        list[str], Field(alias="entityTypes", description="The entity types to find mentions of. Each is one the knowledge base registers.")
+    ]
+    include_descriptive_references: Annotated[
+        bool | None,
+        Field(
+            alias="includeDescriptiveReferences",
+            description='Whether a description that stands for an entity ("the wily hero") counts as a mention of it, beside its name.',
+        ),
+    ] = None
+    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+class TaggingJobParams(WireModel, frozen=True, extra="forbid"):
+    """
+    What a tagging job takes: passages of the resource are marked with categories of one tag schema.
+    """
+
+    motivation: Literal["tagging"]
+    schema_id: Annotated[str, Field(alias="schemaId", description="The tag schema to tag by. It is one the knowledge base registers.")]
+    categories: Annotated[list[str], Field(description="The categories of that schema to tag with.")]
+    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+type MarkJobParams = Annotated[
+    HighlightingJobParams | CommentingJobParams | AssessingJobParams | LinkingJobParams | TaggingJobParams,
+    Field(
+        description="The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created.",
+        discriminator="motivation",
+    ),
+]
+
+type SupportedMediaType = Annotated[
+    Literal[
+        "text/plain",
+        "text/markdown",
+        "text/html",
+        "text/css",
+        "text/csv",
+        "text/xml",
+        "application/json",
+        "application/xml",
+        "application/yaml",
+        "application/x-yaml",
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/zip",
+        "application/gzip",
+        "application/x-tar",
+        "application/x-7z-compressed",
+        "application/octet-stream",
+        "application/wasm",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/bmp",
+        "image/tiff",
+        "image/x-icon",
+        "video/mp4",
+        "video/mpeg",
+        "video/webm",
+        "video/ogg",
+        "video/quicktime",
+        "video/x-msvideo",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/ogg",
+        "audio/webm",
+        "audio/aac",
+        "audio/flac",
+        "text/javascript",
+        "application/javascript",
+        "text/x-typescript",
+        "application/typescript",
+        "text/x-python",
+        "text/x-java",
+        "text/x-c",
+        "text/x-c++",
+        "text/x-csharp",
+        "text/x-go",
+        "text/x-rust",
+        "text/x-ruby",
+        "text/x-php",
+        "text/x-swift",
+        "text/x-kotlin",
+        "text/x-shell",
+        "font/woff",
+        "font/woff2",
+        "font/ttf",
+        "font/otf",
+    ],
+    Field(
+        description="Base MIME types (no parameters) admitted by Xynolog. Membership is the create/yield gate — every member is storable, nameable, and uploadable. What more the system can do with a type (render, annotate, extract text, author) is curated per type in @xynolog/core's media-type registry, which is keyed by this enum."
+    ),
+]
+
+
+class GenerationJobRequest(WireModel, frozen=True):
+    """
+    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
+    """
+
+    title: Annotated[
+        str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
+    ]
+    storage_uri: Annotated[
+        str,
+        Field(
+            alias="storageUri",
+            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
+        ),
+    ]
+    prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
+    entity_types: Annotated[
+        list[str] | None,
+        Field(
+            alias="entityTypes",
+            description="Entity-type tags to stamp on the synthesized resource. Used both as a prompt bias for the generation worker and as the `entityTypes` set on the resulting resource.",
+        ),
+    ] = None
+    language: Annotated[
+        str | None,
+        Field(
+            description="Annotation/resource body locale — language the generated resource is written in (typically the user's UI locale). BCP-47."
+        ),
+    ] = None
+    source_language: Annotated[
+        str | None,
+        Field(
+            alias="sourceLanguage",
+            description="Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47.",
+        ),
+    ] = None
+    temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
+    max_tokens: Annotated[
+        int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
+    ] = None
+    output_media_type: Annotated[
+        SupportedMediaType | None,
+        Field(
+            alias="outputMediaType",
+            description="Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.",
+        ),
+    ] = None
+    task: Annotated[
+        str | None,
+        Field(
+            description="What the model is asked to produce — the prompt's framing verb. Canonical values ('resource', 'answer', 'summary') map to the worker's tested framings; any other string is used VERBATIM as the framing instruction (loud degrade: the worker warns, never silently falls back). Unset ⇒ 'resource' (article framing)."
+        ),
+    ] = None
+    structure: Annotated[
+        str | None,
+        Field(
+            description="How the output is internally segmented — shape for text-bearing media, subordinate to `outputMediaType` (never its peer). Canonical values: 'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' (speaker-labeled turns); any other string becomes a freeform \"organize as: …\" directive (loud degrade). Unset ⇒ NO structure directive at all — the task framing and the model determine shape."
+        ),
+    ] = None
+    cite: Annotated[
+        bool | None,
+        Field(
+            description="Ask the model to cite its sources, by the ids the gathered context labels its passages with. The model wraps the words a source supports as `[[<id>: <claim>]]`, the ids of several sources separated by commas; a bare `[[<id>]]` is replaced by the source's name. The worker checks every id against the gathered context (an id it did not show is dropped, with a warning), takes every token out of the stored content, and mints a W3C linking annotation on the new resource over exactly the words each token cites."
+        ),
+    ] = None
+
+
+type GatheredContextFocusAnnotationKind = Literal["annotation"]
+
+
+class GatheredContextFocusAnnotationSelected(WireModel, frozen=True):
+    """
+    Text context around the annotation target
+    """
+
+    before: Annotated[str | None, Field(description="Text appearing before the selected passage")] = None
+    text: Annotated[str, Field(description="The selected text passage (the annotation target)")]
+    after: Annotated[str | None, Field(description="Text appearing after the selected passage")] = None
+
+
+class GatheredContextFocusAnnotationTargetContext(WireModel, frozen=True):
+    """
+    Context about the annotation's link target. Dormant — produced/exposed but not yet consumed.
+    """
+
+    content: str
+    summary: str | None = None
+
+
+class GatheredContextFocusAnnotation(WireModel, frozen=True):
+    """
+    Annotation-anchored focus.
+    """
+
+    kind: GatheredContextFocusAnnotationKind
+    annotation: Annotated[Annotation, Field(description="The annotation this context was gathered for")]
+    source_resource: Annotated[ResourceDescriptor, Field(alias="sourceResource", description="The resource containing the annotation")]
+    selected: GatheredContextFocusAnnotationSelected | None = None
+    user_hint: Annotated[
+        str | None,
+        Field(alias="userHint", description="User-provided hint to supplement or replace the selected text for search and generation"),
+    ] = None
+    target_resource: Annotated[
+        ResourceDescriptor | None,
+        Field(
+            alias="targetResource",
+            description="The resource the annotation links to, if it is a resolved reference. Dormant capability — produced/exposed but not yet consumed.",
+        ),
+    ] = None
+    target_context: Annotated[GatheredContextFocusAnnotationTargetContext | None, Field(alias="targetContext")] = None
+
+
+type GatheredContextFocusResourceKind = Literal["resource"]
+
+
+class GatheredContextFocusResourceContent(WireModel, frozen=True):
+    """
+    Resource content (included when requested)
+    """
+
+    main: Annotated[str | None, Field(description="Content of the focal resource")] = None
+    related: Annotated[dict[str, str] | None, Field(description="Map of related resource IDs to their content")] = None
+
+
+class GatheredContextFocusResource(WireModel, frozen=True):
+    """
+    Whole-resource focus.
+    """
+
+    kind: GatheredContextFocusResourceKind
+    resource: Annotated[ResourceDescriptor, Field(description="The resource this context was gathered for")]
+    summary: str | None = None
+    suggested_references: Annotated[list[str] | None, Field(alias="suggestedReferences")] = None
+    content: GatheredContextFocusResourceContent | None = None
+
+
+class GraphResourceNode(WireModel, frozen=True):
+    """
+    A resource's presence in the gathered knowledge graph.
+    """
+
+    id: Annotated[ResourceId, Field(description="The resource's ResourceId")]
+    type: Literal["resource"]
+    label: Annotated[str, Field(description="The resource's display name — its raw id when the resource's view was missing at build time")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the resource")] = None
+    metadata: dict[str, JsonValue] | None = None
+
+
+class GraphAnnotationNode(WireModel, frozen=True):
+    """
+    An annotation's graph presence. The node IS the annotation, so the full W3C object is required — selectors and body included, which is what lets a client place context annotations without a second fetch. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
+    """
+
+    id: Annotated[AnnotationId, Field(description="The AnnotationId — the same value as annotation.id")]
+    type: Literal["annotation"]
+    label: Annotated[str, Field(description="The annotation's motivation, as a display label")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types carried by the annotation")] = None
+    annotation: Annotation
+    metadata: dict[str, JsonValue] | None = None
+
+
+type KnowledgeGraphNodesItem = Annotated[GraphResourceNode | GraphAnnotationNode, Field(discriminator="type")]
+
+
+class KnowledgeGraphEdgesItem(WireModel, frozen=True):
+    source: str
+    target: str
+    type: Annotated[
+        str,
+        Field(
+            description="Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)"
+        ),
+    ]
+    bidirectional: Annotated[
+        bool | None,
+        Field(
+            description="Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back"
+        ),
+    ] = None
+    metadata: dict[str, JsonValue] | None = None
+
+
+class KnowledgeGraph(WireModel, frozen=True):
+    """
+    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
+    """
+
+    nodes: list[KnowledgeGraphNodesItem]
+    edges: list[KnowledgeGraphEdgesItem]
+    truncated: Annotated[
+        bool | None,
+        Field(
+            description="Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
+        ),
+    ] = None
+
+
+class SemanticMatch(WireModel, frozen=True):
+    text: Annotated[str, Field(description="The chunk text that matched")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="Source resource ID")]
+    resource_name: Annotated[
+        str,
+        Field(
+            alias="resourceName",
+            description="The source resource's display name, resolved from its view at gather time. Required: a match card must name its source, and corpus matches routinely come from outside the graph neighborhood, so there is no node to borrow a name from. A match whose source no longer resolves to a view is dropped by the producer rather than served nameless.",
+        ),
+    ]
+    annotation_id: Annotated[
+        AnnotationId | None, Field(alias="annotationId", description="Source annotation ID, if the match is from an annotation")
+    ] = None
+    score: Annotated[float, Field(description="Cosine similarity score (0-1)")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the matched passage")] = None
+    machine_read: Annotated[
+        bool | None,
+        Field(
+            alias="machineRead",
+            description="True when this passage's text was recognized from pixels (OCR of a scanned page) rather than read from the document. Absent means read directly — the common case — so the flag is only present where it changes how the text should be trusted. It travels with the passage because a consumer receives the chunk with no document attached and cannot recompute how the text was obtained.",
+        ),
+    ] = None
+
+
+class GatheredContextSemanticContext(WireModel, frozen=True):
+    """
+    Semantically similar passages from across the knowledge base, found via vector search
+    """
+
+    similar: Annotated[list[SemanticMatch], Field(description="Passages ranked by cosine similarity to the focal text")]
+    excluded_entity_types: Annotated[
+        list[str] | None,
+        Field(
+            alias="excludedEntityTypes",
+            description="Entity types excluded from this recall — a record of how `similar` was filtered (e.g. ['Question'] so answer-generation never surfaces prior questions). Absent when no exclusion was applied.",
+        ),
+    ] = None
+
+
+class GatheredContextMetadata(WireModel, frozen=True):
+    """
+    Context metadata about the focal anchor and its source
+    """
+
+    resource_type: Annotated[
+        str | None, Field(alias="resourceType", description="Type of source resource (e.g., 'document', 'image', 'video')")
+    ] = None
+    language: Annotated[str | None, Field(description="BCP 47 language tag of source content")] = None
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types associated with the focal anchor")] = (
+        None
+    )
+    entity_type_frequencies: Annotated[
+        dict[str, int] | None,
+        Field(
+            alias="entityTypeFrequencies",
+            description="Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
+        ),
+    ] = None
+
+
+class GatheredContext(WireModel, frozen=True):
+    """
+    Context gathered for a gather.* call — consumed by yield.* (generation) and the matcher. A shared base (graph, semanticContext, metadata, inferredRelationshipSummary) plus a discriminated `focus` that names the anchor: an annotation or a whole resource.
+    """
+
+    focus: Annotated[
+        GatheredContextFocusAnnotation | GatheredContextFocusResource, Field(description="The gather anchor. Discriminated on `kind`.")
+    ]
+    graph: Annotated[
+        KnowledgeGraph,
+        Field(
+            description="Knowledge graph backbone — resources AND annotations as typed nodes. The flattened views (connections, citedBy, siblings) are derived from this."
+        ),
+    ]
+    semantic_context: Annotated[GatheredContextSemanticContext | None, Field(alias="semanticContext")] = None
+    metadata: GatheredContextMetadata
+    inferred_relationship_summary: Annotated[
+        str | None,
+        Field(
+            alias="inferredRelationshipSummary",
+            description="LLM-generated summary of the focal anchor's relationships in the knowledge graph",
+        ),
+    ] = None
+
+
+class GenerationJobParams(GenerationJobRequest, frozen=True):
+    """
+    The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
+    """
+
+    context: Annotated[
+        GatheredContext,
+        Field(
+            description="The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets."
+        ),
+    ]
+
+
+class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
+    """
+    A job a worker driver's worker holds, as its claimed line reports it (conformance/worker/README.md, "The worker driver"): every member of its HeldJobRecord, as the worker read the record, and the held job's `description`.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -4754,6 +5181,12 @@ class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
             description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
         ),
     ]
+    description: Annotated[
+        MarkJobParams | GenerationJobParams,
+        Field(
+            description="The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3)."
+        ),
+    ]
 
 
 class ConformanceDriverLineClaimed(WireModel, frozen=True, extra="forbid"):
@@ -4761,7 +5194,7 @@ class ConformanceDriverLineClaimed(WireModel, frozen=True, extra="forbid"):
     A worker driver: its worker claimed a job.
     """
 
-    claimed: Annotated[HeldJobRecord, Field(description="The job, as the worker read the record.")]
+    claimed: Annotated[ConformanceHeldJob, Field(description="The job the worker holds.")]
 
 
 class ConformanceDriverLineRefused(WireModel, frozen=True, extra="forbid"):
@@ -5005,7 +5438,7 @@ class ControlCliCommandsValue(WireModel, frozen=True, extra="forbid"):
 
 class ControlCli(WireModel, frozen=True, extra="forbid"):
     """
-    control/cli.json: every option of the launcher commands the control API covers, and what it is in the API.
+    definitions/tables/control/cli.ml: every option of the launcher commands the control API covers, and what it is in the API.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5025,11 +5458,11 @@ class FieldFault(WireModel, frozen=True, extra="forbid"):
 
 class ErrorData(WireModel, frozen=True, extra="forbid"):
     """
-    The data of a control error: the launcher's code for the failure, one of specs/src/errors/codes.json's control group, and what a client can act on. A request's failure is never only a message.
+    The data of a control error: the launcher's code for the failure, one of definitions/tables/errors/codes.ml's control group, and what a client can act on. A request's failure is never only a message.
     """
 
     code: Annotated[
-        ControlErrorCode, Field(description="Why the request failed: a code of the control group of specs/src/errors/codes.json.")
+        ControlErrorCode, Field(description="Why the request failed: a code of the control group of definitions/tables/errors/codes.ml.")
     ]
     retryable: Annotated[
         bool,
@@ -5065,7 +5498,7 @@ class ControlRpcCodesCodesItem(WireModel, frozen=True, extra="forbid"):
 
 class ControlRpcCodes(WireModel, frozen=True, extra="forbid"):
     """
-    control/rpc-codes.json: the JSON-RPC error codes the control API answers with.
+    definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the control API answers with.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5108,7 +5541,7 @@ type ServiceRole = Annotated[
         "metrics",
     ],
     Field(
-        description="One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these."
+        description="One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as definitions/tables/control/service_groups.ml states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these."
     ),
 ]
 
@@ -5120,7 +5553,7 @@ class ControlServiceGroupsGroupsItem(WireModel, frozen=True, extra="forbid"):
 
 class ControlServiceGroups(WireModel, frozen=True, extra="forbid"):
     """
-    control/service-groups.json: each service group's roles.
+    definitions/tables/control/service_groups.ml: each service group's roles.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5185,12 +5618,15 @@ class Delivered[P](WireModel, frozen=True, extra="forbid"):
     scope: Annotated[ResourceId | None, Field(description="The resource scope it was published on; absent when it names none.")] = None
     user_id: Annotated[
         UserId | None,
-        Field(alias="userId", description="Who emitted it: the user the gateway stamped on its payload (bus/registry.json `stamps`)."),
+        Field(
+            alias="userId",
+            description="Who emitted it: the user the gateway stamped on its payload (definitions/tables/bus/registry.ml `stamps`).",
+        ),
     ] = None
     trace: Annotated[
         TraceCarrier | None,
         Field(
-            description="The trace its reader's work continues: the trace it was sent under (bus/registry.json `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1)."
+            description="The trace its reader's work continues: the trace it was sent under (definitions/tables/bus/registry.ml `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (definitions/tables/sdk_telemetry/telemetry.ml), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1)."
         ),
     ] = None
 
@@ -5304,7 +5740,7 @@ class DiscoveryDiff(WireModel, frozen=True, extra="forbid"):
 
 class DiscoveryDocument(WireModel, frozen=True):
     """
-    The launcher's KB discovery document — the schema authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
+    The launcher's KB discovery document — the schema of <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
     """
 
     version: Annotated[
@@ -5332,7 +5768,7 @@ type DiscoveryRead = Annotated[
 
 class KbIdentity(WireModel, frozen=True, extra="forbid"):
     """
-    A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, specs/src/service-telemetry/telemetry.json).
+    A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
     """
 
     name: Annotated[str, Field(description="Its name. The gateway publishes it as its resource metadata's `resource_name`.")]
@@ -5346,7 +5782,7 @@ class KbIdentity(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherConfigQueue(WireModel, frozen=True, extra="forbid"):
     """
-    The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json.
+    The JetStream broker holding the job queue, whose layout is definitions/tables/jobs/storage.ml.
     """
 
     servers: Annotated[str, Field(description="The broker's address (`host:port`, or several, comma-separated).")]
@@ -5407,7 +5843,7 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
+    Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
     """
 
     kb: KbIdentity
@@ -5439,7 +5875,10 @@ class DispatcherHealth(WireModel, frozen=True, extra="forbid"):
 class DispatcherMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The situation's name.")]
     operation: Annotated[
-        str, Field(description="The operation it refuses: a request of bus/registry.json's operations that the dispatcher answers.")
+        str,
+        Field(
+            description="The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers."
+        ),
     ]
     code: Annotated[
         CommandErrorCode | None,
@@ -5470,7 +5909,7 @@ class DispatcherMessagesErrorsItem(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherMessages(WireModel, frozen=True, extra="forbid"):
     """
-    dispatcher/messages.json: the words of the dispatcher's own refusals, and of the errors it writes into a job.
+    definitions/tables/dispatcher/messages.ml: the words of the dispatcher's own refusals, and of the errors it writes into a job.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5549,7 +5988,7 @@ class EmbeddingRequestsBusy(WireModel, frozen=True, extra="forbid"):
 
 class EmbeddingRequests(WireModel, frozen=True, extra="forbid"):
     """
-    embedding/requests.json: how a service asks its embedding provider for the vectors of many texts.
+    definitions/tables/embedding/requests.ml: how a service asks its embedding provider for the vectors of many texts.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5741,7 +6180,7 @@ class ErrorsCodesTransportCodesItemStatus(WireModel, frozen=True, extra="forbid"
         list[ErrorsCodesTransportCodesItemStatusLimitRefusalsItem] | None,
         Field(
             alias="limitRefusals",
-            description="The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them.",
+            description="The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of definitions/tables/gateway/messages.ml states them.",
         ),
     ] = None
 
@@ -5797,11 +6236,13 @@ class ErrorsCodesJob(WireModel, frozen=True, extra="forbid"):
 class ErrorsCodesControlCodesItem(WireModel, frozen=True, extra="forbid"):
     code: Annotated[str, Field(description="The code, as every SDK names it.")]
     docs: Annotated[str, Field(description="Its documentation, in prose: what a generated type or member says of it.")]
-    rpc: Annotated[int, Field(description="The JSON-RPC error's code an answer carries it under: a number of control/rpc-codes.json.")]
+    rpc: Annotated[
+        int, Field(description="The JSON-RPC error's code an answer carries it under: a number of definitions/tables/control/rpc_codes.ml.")
+    ]
     retryable: Annotated[
         bool,
         Field(
-            description="Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's."
+            description="Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of definitions/tables/control/rpc_codes.ml that states its data, the data is that row's."
         ),
     ]
 
@@ -5817,7 +6258,7 @@ class ErrorsCodesControl(WireModel, frozen=True, extra="forbid"):
 
 class ErrorsCodes(WireModel, frozen=True, extra="forbid"):
     """
-    errors/codes.json: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.
+    definitions/tables/errors/codes.ml: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -5874,7 +6315,7 @@ type ExtractionOutcome = Annotated[
 type FrameRefusalReason = Annotated[
     Literal["lacks", "malformed"],
     Field(
-        description="Why a reader refused a frame, for its first fault: `lacks`, a member it lacks; `malformed`, a member that is not of its shape. A reader's rule (specs/src/bus/frame-cases.json)."
+        description="Why a reader refused a frame, for its first fault: `lacks`, a member it lacks; `malformed`, a member that is not of its shape. A reader's rule (definitions/tables/bus/frame_cases.ml)."
     ),
 ]
 
@@ -6006,7 +6447,7 @@ class GatewayConfigCapacity(WireModel, frozen=True, extra="forbid"):
 
 class GatewayConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
+    Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
     """
 
     kb: KbIdentity
@@ -6058,7 +6499,7 @@ class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
 
 class GatewayMediaToken(WireModel, frozen=True, extra="forbid"):
     """
-    gateway/media-token.json: what a media token is.
+    definitions/tables/gateway/media_token.ml: what a media token is.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -6073,7 +6514,7 @@ class GatewayMessagesMessagesItem(WireModel, frozen=True, extra="forbid"):
     code: Annotated[
         str | None,
         Field(
-            description="Its `code`, where it carries one: a LimitRefusal's, or the transport code errors/codes.json names for its status."
+            description="Its `code`, where it carries one: a LimitRefusal's, or the transport code definitions/tables/errors/codes.ml names for its status."
         ),
     ] = None
     situation: Annotated[str, Field(description="When the gateway answers it, and what fills each `{name}` of its texts.")]
@@ -6114,7 +6555,7 @@ class GatewayMessagesChallenges(WireModel, frozen=True, extra="forbid"):
 
 class GatewayMessages(WireModel, frozen=True, extra="forbid"):
     """
-    gateway/messages.json: the words of the gateway's own refusals.
+    definitions/tables/gateway/messages.ml: the words of the gateway's own refusals.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -6160,7 +6601,7 @@ class GatewayResponseHeadersPreflight(WireModel, frozen=True, extra="forbid"):
 
 class GatewayResponseHeaders(WireModel, frozen=True, extra="forbid"):
     """
-    gateway/response-headers.json: the headers on every response the gateway sends.
+    definitions/tables/gateway/response_headers.ml: the headers on every response the gateway sends.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -6168,221 +6609,6 @@ class GatewayResponseHeaders(WireModel, frozen=True, extra="forbid"):
     request_id: Annotated[str, Field(alias="requestId", description="The header that names the request.")]
     absent: Annotated[list[str], Field(description="Each header no response carries.")]
     preflight: GatewayResponseHeadersPreflight
-
-
-type GatheredContextFocusAnnotationKind = Literal["annotation"]
-
-
-class GatheredContextFocusAnnotationSelected(WireModel, frozen=True):
-    """
-    Text context around the annotation target
-    """
-
-    before: Annotated[str | None, Field(description="Text appearing before the selected passage")] = None
-    text: Annotated[str, Field(description="The selected text passage (the annotation target)")]
-    after: Annotated[str | None, Field(description="Text appearing after the selected passage")] = None
-
-
-class GatheredContextFocusAnnotationTargetContext(WireModel, frozen=True):
-    """
-    Context about the annotation's link target. Dormant — produced/exposed but not yet consumed.
-    """
-
-    content: str
-    summary: str | None = None
-
-
-class GatheredContextFocusAnnotation(WireModel, frozen=True):
-    """
-    Annotation-anchored focus.
-    """
-
-    kind: GatheredContextFocusAnnotationKind
-    annotation: Annotated[Annotation, Field(description="The annotation this context was gathered for")]
-    source_resource: Annotated[ResourceDescriptor, Field(alias="sourceResource", description="The resource containing the annotation")]
-    selected: GatheredContextFocusAnnotationSelected | None = None
-    user_hint: Annotated[
-        str | None,
-        Field(alias="userHint", description="User-provided hint to supplement or replace the selected text for search and generation"),
-    ] = None
-    target_resource: Annotated[
-        ResourceDescriptor | None,
-        Field(
-            alias="targetResource",
-            description="The resource the annotation links to, if it is a resolved reference. Dormant capability — produced/exposed but not yet consumed.",
-        ),
-    ] = None
-    target_context: Annotated[GatheredContextFocusAnnotationTargetContext | None, Field(alias="targetContext")] = None
-
-
-type GatheredContextFocusResourceKind = Literal["resource"]
-
-
-class GatheredContextFocusResourceContent(WireModel, frozen=True):
-    """
-    Resource content (included when requested)
-    """
-
-    main: Annotated[str | None, Field(description="Content of the focal resource")] = None
-    related: Annotated[dict[str, str] | None, Field(description="Map of related resource IDs to their content")] = None
-
-
-class GatheredContextFocusResource(WireModel, frozen=True):
-    """
-    Whole-resource focus.
-    """
-
-    kind: GatheredContextFocusResourceKind
-    resource: Annotated[ResourceDescriptor, Field(description="The resource this context was gathered for")]
-    summary: str | None = None
-    suggested_references: Annotated[list[str] | None, Field(alias="suggestedReferences")] = None
-    content: GatheredContextFocusResourceContent | None = None
-
-
-class GraphResourceNode(WireModel, frozen=True):
-    """
-    A resource's presence in the gathered knowledge graph.
-    """
-
-    id: Annotated[ResourceId, Field(description="The resource's ResourceId")]
-    type: Literal["resource"]
-    label: Annotated[str, Field(description="The resource's display name — its raw id when the resource's view was missing at build time")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the resource")] = None
-    metadata: dict[str, JsonValue] | None = None
-
-
-class GraphAnnotationNode(WireModel, frozen=True):
-    """
-    An annotation's graph presence. The node IS the annotation, so the full W3C object is required — selectors and body included, which is what lets a client place context annotations without a second fetch. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
-    """
-
-    id: Annotated[AnnotationId, Field(description="The AnnotationId — the same value as annotation.id")]
-    type: Literal["annotation"]
-    label: Annotated[str, Field(description="The annotation's motivation, as a display label")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types carried by the annotation")] = None
-    annotation: Annotation
-    metadata: dict[str, JsonValue] | None = None
-
-
-type KnowledgeGraphNodesItem = Annotated[GraphResourceNode | GraphAnnotationNode, Field(discriminator="type")]
-
-
-class KnowledgeGraphEdgesItem(WireModel, frozen=True):
-    source: str
-    target: str
-    type: Annotated[
-        str,
-        Field(
-            description="Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)"
-        ),
-    ]
-    bidirectional: Annotated[
-        bool | None,
-        Field(
-            description="Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back"
-        ),
-    ] = None
-    metadata: dict[str, JsonValue] | None = None
-
-
-class KnowledgeGraph(WireModel, frozen=True):
-    """
-    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
-    """
-
-    nodes: list[KnowledgeGraphNodesItem]
-    edges: list[KnowledgeGraphEdgesItem]
-    truncated: Annotated[
-        bool | None,
-        Field(
-            description="Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
-        ),
-    ] = None
-
-
-class SemanticMatch(WireModel, frozen=True):
-    text: Annotated[str, Field(description="The chunk text that matched")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="Source resource ID")]
-    resource_name: Annotated[
-        str,
-        Field(
-            alias="resourceName",
-            description="The source resource's display name, resolved from its view at gather time. Required: a match card must name its source, and corpus matches routinely come from outside the graph neighborhood, so there is no node to borrow a name from. A match whose source no longer resolves to a view is dropped by the producer rather than served nameless.",
-        ),
-    ]
-    annotation_id: Annotated[
-        AnnotationId | None, Field(alias="annotationId", description="Source annotation ID, if the match is from an annotation")
-    ] = None
-    score: Annotated[float, Field(description="Cosine similarity score (0-1)")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the matched passage")] = None
-    machine_read: Annotated[
-        bool | None,
-        Field(
-            alias="machineRead",
-            description="True when this passage's text was recognized from pixels (OCR of a scanned page) rather than read from the document. Absent means read directly — the common case — so the flag is only present where it changes how the text should be trusted. It travels with the passage because a consumer receives the chunk with no document attached and cannot recompute how the text was obtained.",
-        ),
-    ] = None
-
-
-class GatheredContextSemanticContext(WireModel, frozen=True):
-    """
-    Semantically similar passages from across the knowledge base, found via vector search
-    """
-
-    similar: Annotated[list[SemanticMatch], Field(description="Passages ranked by cosine similarity to the focal text")]
-    excluded_entity_types: Annotated[
-        list[str] | None,
-        Field(
-            alias="excludedEntityTypes",
-            description="Entity types excluded from this recall — a record of how `similar` was filtered (e.g. ['Question'] so answer-generation never surfaces prior questions). Absent when no exclusion was applied.",
-        ),
-    ] = None
-
-
-class GatheredContextMetadata(WireModel, frozen=True):
-    """
-    Context metadata about the focal anchor and its source
-    """
-
-    resource_type: Annotated[
-        str | None, Field(alias="resourceType", description="Type of source resource (e.g., 'document', 'image', 'video')")
-    ] = None
-    language: Annotated[str | None, Field(description="BCP 47 language tag of source content")] = None
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types associated with the focal anchor")] = (
-        None
-    )
-    entity_type_frequencies: Annotated[
-        dict[str, int] | None,
-        Field(
-            alias="entityTypeFrequencies",
-            description="Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
-        ),
-    ] = None
-
-
-class GatheredContext(WireModel, frozen=True):
-    """
-    Context gathered for a gather.* call — consumed by yield.* (generation) and the matcher. A shared base (graph, semanticContext, metadata, inferredRelationshipSummary) plus a discriminated `focus` that names the anchor: an annotation or a whole resource.
-    """
-
-    focus: Annotated[
-        GatheredContextFocusAnnotation | GatheredContextFocusResource, Field(description="The gather anchor. Discriminated on `kind`.")
-    ]
-    graph: Annotated[
-        KnowledgeGraph,
-        Field(
-            description="Knowledge graph backbone — resources AND annotations as typed nodes. The flattened views (connections, citedBy, siblings) are derived from this."
-        ),
-    ]
-    semantic_context: Annotated[GatheredContextSemanticContext | None, Field(alias="semanticContext")] = None
-    metadata: GatheredContextMetadata
-    inferred_relationship_summary: Annotated[
-        str | None,
-        Field(
-            alias="inferredRelationshipSummary",
-            description="LLM-generated summary of the focal anchor's relationships in the knowledge graph",
-        ),
-    ] = None
 
 
 class GatherAnnotationComplete(WireModel, frozen=True):
@@ -6510,7 +6736,7 @@ class GatherResourceFailed(CommandError, frozen=True):
 
 class GatherResourceOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. client/surface.json's `gather.resource` cases state what is sent for one left out.
+    What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. definitions/tables/client/surface.ml's `gather.resource` cases state what is sent for one left out.
     """
 
     depth: Annotated[
@@ -6578,158 +6804,6 @@ class GatherSummaryRequest(WireModel, frozen=True):
 
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-
-
-type SupportedMediaType = Annotated[
-    Literal[
-        "text/plain",
-        "text/markdown",
-        "text/html",
-        "text/css",
-        "text/csv",
-        "text/xml",
-        "application/json",
-        "application/xml",
-        "application/yaml",
-        "application/x-yaml",
-        "application/pdf",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "application/vnd.ms-excel",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "application/vnd.ms-powerpoint",
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "application/zip",
-        "application/gzip",
-        "application/x-tar",
-        "application/x-7z-compressed",
-        "application/octet-stream",
-        "application/wasm",
-        "image/png",
-        "image/jpeg",
-        "image/gif",
-        "image/webp",
-        "image/svg+xml",
-        "image/bmp",
-        "image/tiff",
-        "image/x-icon",
-        "video/mp4",
-        "video/mpeg",
-        "video/webm",
-        "video/ogg",
-        "video/quicktime",
-        "video/x-msvideo",
-        "audio/mpeg",
-        "audio/wav",
-        "audio/ogg",
-        "audio/webm",
-        "audio/aac",
-        "audio/flac",
-        "text/javascript",
-        "application/javascript",
-        "text/x-typescript",
-        "application/typescript",
-        "text/x-python",
-        "text/x-java",
-        "text/x-c",
-        "text/x-c++",
-        "text/x-csharp",
-        "text/x-go",
-        "text/x-rust",
-        "text/x-ruby",
-        "text/x-php",
-        "text/x-swift",
-        "text/x-kotlin",
-        "text/x-shell",
-        "font/woff",
-        "font/woff2",
-        "font/ttf",
-        "font/otf",
-    ],
-    Field(
-        description="Base MIME types (no parameters) admitted by Xynolog. Membership is the create/yield gate — every member is storable, nameable, and uploadable. What more the system can do with a type (render, annotate, extract text, author) is curated per type in @xynolog/core's media-type registry, which is keyed by this enum."
-    ),
-]
-
-
-class GenerationJobRequest(WireModel, frozen=True):
-    """
-    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
-    """
-
-    title: Annotated[
-        str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
-    ]
-    storage_uri: Annotated[
-        str,
-        Field(
-            alias="storageUri",
-            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
-        ),
-    ]
-    prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
-    entity_types: Annotated[
-        list[str] | None,
-        Field(
-            alias="entityTypes",
-            description="Entity-type tags to stamp on the synthesized resource. Used both as a prompt bias for the generation worker and as the `entityTypes` set on the resulting resource.",
-        ),
-    ] = None
-    language: Annotated[
-        str | None,
-        Field(
-            description="Annotation/resource body locale — language the generated resource is written in (typically the user's UI locale). BCP-47."
-        ),
-    ] = None
-    source_language: Annotated[
-        str | None,
-        Field(
-            alias="sourceLanguage",
-            description="Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47.",
-        ),
-    ] = None
-    temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
-    max_tokens: Annotated[
-        int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
-    ] = None
-    output_media_type: Annotated[
-        SupportedMediaType | None,
-        Field(
-            alias="outputMediaType",
-            description="Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.",
-        ),
-    ] = None
-    task: Annotated[
-        str | None,
-        Field(
-            description="What the model is asked to produce — the prompt's framing verb. Canonical values ('resource', 'answer', 'summary') map to the worker's tested framings; any other string is used VERBATIM as the framing instruction (loud degrade: the worker warns, never silently falls back). Unset ⇒ 'resource' (article framing)."
-        ),
-    ] = None
-    structure: Annotated[
-        str | None,
-        Field(
-            description="How the output is internally segmented — shape for text-bearing media, subordinate to `outputMediaType` (never its peer). Canonical values: 'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' (speaker-labeled turns); any other string becomes a freeform \"organize as: …\" directive (loud degrade). Unset ⇒ NO structure directive at all — the task framing and the model determine shape."
-        ),
-    ] = None
-    cite: Annotated[
-        bool | None,
-        Field(
-            description="Ask the model to cite its sources, by the ids the gathered context labels its passages with. The model wraps the words a source supports as `[[<id>: <claim>]]`, the ids of several sources separated by commas; a bare `[[<id>]]` is replaced by the source's name. The worker checks every id against the gathered context (an id it did not show is dropped, with a warning), takes every token out of the stored content, and mints a W3C linking annotation on the new resource over exactly the words each token cites."
-        ),
-    ] = None
-
-
-class GenerationJobParams(GenerationJobRequest, frozen=True):
-    """
-    The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
-    """
-
-    context: Annotated[
-        GatheredContext,
-        Field(
-            description="The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets."
-        ),
-    ]
 
 
 class GetAnnotationsResponse(WireModel, frozen=True):
@@ -6844,7 +6918,7 @@ class GraphSchemaNodesResource(WireModel, frozen=True, extra="forbid"):
     row: Annotated[
         str | None,
         Field(
-            description="The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone."
+            description="The part of definitions/tables/graph/codec_cases.ml whose `properties` and `json` are the node's properties. A node without one holds its key alone."
         ),
     ] = None
     key: Annotated[str, Field(description="The property no two nodes of its kind share.")]
@@ -6913,7 +6987,7 @@ class GraphSchemaStub(WireModel, frozen=True, extra="forbid"):
 
 class GraphSchema(WireModel, frozen=True, extra="forbid"):
     """
-    graph/schema.json: the shape of the graph a store keeps, as a reader of the store finds it.
+    definitions/tables/graph/schema.ml: the shape of the graph a store keeps, as a reader of the store finds it.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -6933,6 +7007,36 @@ class HealthResponse(WireModel, frozen=True):
     timestamp: str
 
 
+class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
+    """
+    The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    params: JobParams
+    completed_units: Annotated[
+        list[str],
+        Field(alias="completedUnits", description="The units a worker has finished, merged across checkpoints and failures as a set."),
+    ]
+    unit_cursors: Annotated[
+        dict[str, UnitCursor],
+        Field(
+            alias="unitCursors",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts.",
+        ),
+    ]
+    retry_count: Annotated[int, Field(alias="retryCount")]
+    max_retries: Annotated[
+        int,
+        Field(
+            alias="maxRetries",
+            description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
+        ),
+    ]
+
+
 class HeldJobStall(WireModel, frozen=True, extra="forbid"):
     """
     A held job that showed no activity for `heldJobStallMs` (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`. What its host does then is the host's.
@@ -6949,19 +7053,6 @@ class HeldJobStall(WireModel, frozen=True, extra="forbid"):
     ]
     silent_for_ms: Annotated[int, Field(alias="silentForMs", description="How long it has shown none, in milliseconds.")]
     threshold_ms: Annotated[int, Field(alias="thresholdMs", description="The `heldJobStallMs` it was held to, in milliseconds.")]
-
-
-class HighlightingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.
-    """
-
-    motivation: Literal["highlighting"]
-    instructions: Annotated[str | None, Field(description="What to look for, in the caller's words. Added to the prompt.")] = None
-    density: Annotated[float | None, Field(description="How many annotations to aim for per 2000 words of the resource.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
 
 
 class HostPort(WireModel, frozen=True, extra="forbid"):
@@ -6992,7 +7083,7 @@ class IdentifiersKindsOthersItem(WireModel, frozen=True, extra="forbid"):
 
 class IdentifiersKinds(WireModel, frozen=True, extra="forbid"):
     """
-    identifiers/kinds.json: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.
+    definitions/tables/identifiers/kinds.ml: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -7930,51 +8021,6 @@ class JobCompletedPayload(WireModel, frozen=True):
     durability: DurabilityEvidence | None = None
 
 
-class LinkingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a linking job takes: mentions of the named entity types are marked as references, each unresolved until it is bound to a resource.
-    """
-
-    motivation: Literal["linking"]
-    entity_types: Annotated[
-        list[str], Field(alias="entityTypes", description="The entity types to find mentions of. Each is one the knowledge base registers.")
-    ]
-    include_descriptive_references: Annotated[
-        bool | None,
-        Field(
-            alias="includeDescriptiveReferences",
-            description='Whether a description that stands for an entity ("the wily hero") counts as a mention of it, beside its name.',
-        ),
-    ] = None
-    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
-
-
-class TaggingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a tagging job takes: passages of the resource are marked with categories of one tag schema.
-    """
-
-    motivation: Literal["tagging"]
-    schema_id: Annotated[str, Field(alias="schemaId", description="The tag schema to tag by. It is one the knowledge base registers.")]
-    categories: Annotated[list[str], Field(description="The categories of that schema to tag with.")]
-    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
-
-
-type MarkJobParams = Annotated[
-    HighlightingJobParams | CommentingJobParams | AssessingJobParams | LinkingJobParams | TaggingJobParams,
-    Field(
-        description="The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created.",
-        discriminator="motivation",
-    ),
-]
-
-
 class MarkJobCreateCommand(WireModel, frozen=True, extra="forbid"):
     """
     Create a `mark` job: annotate one resource for one motivation.
@@ -8092,7 +8138,7 @@ class JobFailCommand(WireModel, frozen=True):
         bool | None,
         Field(
             alias="willRetry",
-            description="Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (specs/src/jobs/retry-cases.json, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
+            description="Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
         ),
     ] = None
     durability: DurabilityEvidence | None = None
@@ -8199,7 +8245,7 @@ class JobFailure(WireModel, frozen=True, extra="forbid"):
 
 class JobPollOptions(WireModel, frozen=True, extra="forbid"):
     """
-    How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.
+    How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
     """
 
     every_ms: Annotated[
@@ -8269,7 +8315,7 @@ class JobReached(WireModel, frozen=True, extra="forbid"):
 
 class JobRecord(WireModel, frozen=True, extra="forbid"):
     """
-    One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, specs/src/jobs/storage.json.
+    One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
     """
 
     job: Job
@@ -8397,7 +8443,7 @@ class JobsBudgetsBudgetsItem(WireModel, frozen=True, extra="forbid"):
 
 class JobsBudgets(WireModel, frozen=True, extra="forbid"):
     """
-    jobs/budgets.json: the retry budget of each job type.
+    definitions/tables/jobs/budgets.ml: the retry budget of each job type.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -8438,7 +8484,7 @@ class JobsStorageBucket(WireModel, frozen=True, extra="forbid"):
 
 class JobsStorage(WireModel, frozen=True, extra="forbid"):
     """
-    jobs/storage.json: where the job queue keeps its state on the broker.
+    definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -8475,7 +8521,7 @@ type KbEndpoint = Annotated[
 
 class KbIdentityConflict(WireModel, frozen=True, extra="forbid"):
     """
-    A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (client/surface.json's `sessionSignals`).
+    A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
     expected_did: Annotated[str, Field(alias="expectedDid", description="The did the entry records.")]
@@ -8617,7 +8663,9 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     """
 
     role: Annotated[ServiceRole, Field(description="The service, as xynolog status names it.")]
-    group: Annotated[ServiceGroup, Field(description="The group it belongs to: its role's, as control/service-groups.json states it.")]
+    group: Annotated[
+        ServiceGroup, Field(description="The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it.")
+    ]
     product: Annotated[str | None, Field(description="The product its driver names (Neo4j, Keycloak), when its record names a driver.")] = (
         None
     )
@@ -8755,7 +8803,7 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
 
 class KnowledgeGraphViews(WireModel, frozen=True, extra="forbid"):
     """
-    The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as librarian/derive-views-cases.json states.
+    The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as definitions/tables/librarian/derive_views_cases.ml states.
     """
 
     connections: Annotated[
@@ -8789,7 +8837,7 @@ class KnowledgeIndexSpecGraphExternal(WireModel, frozen=True, extra="forbid"):
 
 class KnowledgeIndexSpecGraph(Runner, frozen=True):
     """
-    The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
+    The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
     """
 
     type: Annotated[str, Field(description="The graph store's driver: `neo4j`.")]
@@ -8940,14 +8988,16 @@ Where a knowledge base's stream was: for each scope, a resource's id, the id of 
 
 
 class LibrarianAnswerFormatsFormatsItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it.")]
+    name: Annotated[
+        str, Field(description="A prompt that asks for elements, as definitions/tables/librarian/prompt_cases.ml's `elements` names it.")
+    ]
     about: Annotated[str, Field(description="What an element is, in prose.")]
     element: Annotated[JsonValue, Field(description="The JSON Schema of one element of the answer.")]
 
 
 class LibrarianAnswerFormats(WireModel, frozen=True, extra="forbid"):
     """
-    librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.
+    definitions/tables/librarian/answer_formats.ml: the element of the array each prompt that asks for elements asks a model for.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9058,7 +9108,7 @@ class LibrarianConfig(WireModel, frozen=True, extra="forbid"):
 
 class LibrarianFollowed(WireModel, frozen=True, extra="forbid"):
     """
-    librarian/followed.json: the signals a Librarian follows.
+    definitions/tables/librarian/followed.ml: the signals a Librarian follows.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9427,7 +9477,7 @@ class MarkUpdateEntityTypesCommand(WireModel, frozen=True):
 type MatchQuality = Annotated[
     Literal["normalized", "case-insensitive", "fuzzy"],
     Field(
-        description="Which looser search found a quoted selection, stated of a span whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it is reconcile's rule (specs/src/annotations/reconcile-cases.json)."
+        description="Which looser search found a quoted selection, stated of a span whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml)."
     ),
 ]
 
@@ -9486,7 +9536,7 @@ class MatchSearchFailed(CommandError, frozen=True):
 
 class MatchSearchOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. client/surface.json's `match.search` cases state what is sent for one left out.
+    What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. definitions/tables/client/surface.ml's `match.search` cases state what is sent for one left out.
     """
 
     limit: Annotated[int | None, Field(description="Maximum number of candidate results to return")] = None
@@ -9687,7 +9737,7 @@ class McpToolsToolsItem(WireModel, frozen=True, extra="forbid"):
 
 class McpTools(WireModel, frozen=True, extra="forbid"):
     """
-    mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
+    definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9722,7 +9772,7 @@ class MediaTypesRegistryMediaTypesItem(WireModel, frozen=True, extra="forbid"):
 
 class MediaTypesRegistry(WireModel, frozen=True, extra="forbid"):
     """
-    media-types/registry.json: the media types a knowledge base admits, and what the system can do with each.
+    definitions/tables/media_types/registry.ml: the media types a knowledge base admits, and what the system can do with each.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9816,7 +9866,7 @@ type OperationName = Annotated[
         "yield:clone-token-requested",
     ],
     Field(
-        description="A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry."
+        description="A request/reply operation of the bus, by its request channel: each of definitions/tables/bus/registry.ml's operations, in its order. Which an operation is decides what its request, its result and its failure carry."
     ),
 ]
 
@@ -9890,7 +9940,7 @@ class PendingAuthorization(WireModel, frozen=True):
 
 class PermissionDenied(WireModel, frozen=True, extra="forbid"):
     """
-    A request was refused for lack of permission. What the session's signals raise (client/surface.json's `sessionSignals`).
+    A request was refused for lack of permission. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
     detail: Annotated[str | None, Field(description="The refusal's own message, untranslated; null when it gave none.")]
@@ -9936,7 +9986,7 @@ class PrincipalsRolesRolesItem(WireModel, frozen=True, extra="forbid"):
 
 class PrincipalsRoles(WireModel, frozen=True, extra="forbid"):
     """
-    principals/roles.json: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.
+    definitions/tables/principals/roles.ml: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -10003,7 +10053,7 @@ class ProjectConfigSite(WireModel, frozen=True, extra="forbid"):
     domain: Annotated[
         str,
         Field(
-            description="The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (UserId.json)."
+            description="The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml)."
         ),
     ]
     site_name: Annotated[str, Field(alias="siteName", description="The name people see for the knowledge base.")]
@@ -10341,7 +10391,7 @@ class ResourceRepresentationStream:
 
 class ResourceSearchFilters(WireModel, frozen=True, extra="forbid"):
     """
-    What a text search for resources is told beside its text: MatchResourcesRequest's other members. client/surface.json's `match.resources` cases state what is sent for one left out.
+    What a text search for resources is told beside its text: MatchResourcesRequest's other members. definitions/tables/client/surface.ml's `match.resources` cases state what is sent for one left out.
     """
 
     archived: bool | None = None
@@ -10511,14 +10561,14 @@ class RetryRulesFollow(WireModel, frozen=True, extra="forbid"):
     codes: Annotated[
         list[RequestFailureCode],
         Field(
-            description="The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code."
+            description="The codes an ask is asked again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code."
         ),
     ]
 
 
 class RetryRules(WireModel, frozen=True, extra="forbid"):
     """
-    retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.
+    definitions/tables/retry/rules.ml: what each of the five retry rules retries, as sets. definitions/tables/retry/cases.ml's rows are examples of them.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -10628,7 +10678,7 @@ A run's instance, by the name its caller gave it: unique among the target's inst
 type RunService = Annotated[
     Literal["archivist", "dispatcher", "gateway", "librarian", "smelter", "weaver", "worker"],
     Field(
-        description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The compiler holds the two lists to each other."
+        description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names them. The compiler holds the two lists to each other."
     ),
 ]
 
@@ -10649,7 +10699,7 @@ type ScopedChannelName = Annotated[
         "job:failed",
     ],
     Field(
-        description="A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource."
+        description="A channel a resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource."
     ),
 ]
 
@@ -10723,7 +10773,7 @@ class SdkTelemetryTelemetryMetricsItem(WireModel, frozen=True, extra="forbid"):
 
 class SdkTelemetryTelemetry(WireModel, frozen=True, extra="forbid"):
     """
-    sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports export over OTLP: its spans and metrics, the transport each comes from, and the attributes each carries.
+    definitions/tables/sdk_telemetry/telemetry.ml: the telemetry a Xynolog SDK's transports export over OTLP: its spans and metrics, the transport each comes from, and the attributes each carries.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -10762,7 +10812,7 @@ class ServiceEnvironmentBootRefusalsMembersItem(WireModel, frozen=True, extra="f
 
 class ServiceEnvironmentBootRefusals(WireModel, frozen=True, extra="forbid"):
     """
-    service-environment/boot-refusals.json: what a service writes when it refuses to start on its configuration document or its environment.
+    definitions/tables/service_environment/boot_refusals.ml: what a service writes when it refuses to start on its configuration document or its environment.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -10799,7 +10849,7 @@ class ServiceEnvironmentVariablesVariablesItem(WireModel, frozen=True, extra="fo
 
 class ServiceEnvironmentVariables(WireModel, frozen=True, extra="forbid"):
     """
-    service-environment/variables.json: every environment variable a Xynolog service reads, beside its configuration document.
+    definitions/tables/service_environment/variables.ml: every environment variable a Xynolog service reads, beside its configuration document.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11037,7 +11087,7 @@ class ServiceTelemetryLogLinesSupervisor(WireModel, frozen=True, extra="forbid")
 
 class ServiceTelemetryLogLines(WireModel, frozen=True, extra="forbid"):
     """
-    service-telemetry/log-lines.json: the lines a service writes to its log, and the line of its supervisor it counts.
+    definitions/tables/service_telemetry/log_lines.ml: the lines a service writes to its log, and the line of its supervisor it counts.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11069,7 +11119,7 @@ class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
 
 class ServiceTelemetryMessages(WireModel, frozen=True, extra="forbid"):
     """
-    service-telemetry/messages.json: the words of the messages more than one service logs that a reader relies on.
+    definitions/tables/service_telemetry/messages.ml: the words of the messages more than one service logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11151,7 +11201,7 @@ class ServiceTelemetryTelemetryMetricsItem(WireModel, frozen=True, extra="forbid
 
 class ServiceTelemetryTelemetry(WireModel, frozen=True, extra="forbid"):
     """
-    service-telemetry/telemetry.json: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.
+    definitions/tables/service_telemetry/telemetry.ml: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11176,7 +11226,7 @@ type SessionEndReason = Annotated[
 
 class SessionEnded(WireModel, frozen=True, extra="forbid"):
     """
-    A session ended, and why. What the session's signals raise (client/surface.json's `sessionSignals`).
+    A session ended, and why. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
     reason: Annotated[SessionEndReason, Field(description="Why it ended.")]
@@ -11228,7 +11278,7 @@ class SessionOauthScopes(WireModel, frozen=True, extra="forbid"):
 
 class SessionOauth(WireModel, frozen=True, extra="forbid"):
     """
-    session/oauth.json: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.
+    definitions/tables/session/oauth.ml: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11439,7 +11489,7 @@ class SignInStoreNamesWindowsLockLength(WireModel, frozen=True, extra="forbid"):
 
 class SignInStoreNames(WireModel, frozen=True, extra="forbid"):
     """
-    sign-in-store/names.json: the names of the store's files in the state home, and where on its lock a Windows writer locks.
+    definitions/tables/sign_in_store/names.ml: the names of the store's files in the state home, and where on its lock a Windows writer locks.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11469,7 +11519,7 @@ class SignInStoreOwnerOnlyDirectoryAccessList(WireModel, frozen=True, extra="for
 
 class SignInStoreOwnerOnly(WireModel, frozen=True, extra="forbid"):
     """
-    sign-in-store/owner-only.json: how a writer keeps a directory and a file to its owner.
+    definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a directory and a file to its owner.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11570,7 +11620,7 @@ class SmeltSettled(WireModel, frozen=True):
 
 class SmelterApplied(WireModel, frozen=True, extra="forbid"):
     """
-    smelter/applied.json: the events of the record a Smelter applies.
+    definitions/tables/smelter/applied.ml: the events of the record a Smelter applies.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -11714,7 +11764,7 @@ class SmelterHealth(WireModel, frozen=True, extra="forbid"):
     stream: Annotated[
         ConnectionState,
         Field(
-            description="The state of its own stream of the record, one of client/connection-states.json's. Events are delivered to it while it is `open`."
+            description="The state of its own stream of the record, one of definitions/tables/client/connection_states.ml's. Events are delivered to it while it is `open`."
         ),
     ]
     following: Annotated[
@@ -11735,7 +11785,10 @@ class SmelterHealth(WireModel, frozen=True, extra="forbid"):
 class SmelterMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The situation's name.")]
     operation: Annotated[
-        str, Field(description="The operation it refuses: a request of bus/registry.json's operations that the Smelter answers.")
+        str,
+        Field(
+            description="The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers."
+        ),
     ]
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
     message: Annotated[
@@ -11748,7 +11801,7 @@ class SmelterMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
 
 class SmelterMessages(WireModel, frozen=True, extra="forbid"):
     """
-    smelter/messages.json: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
+    definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -12368,7 +12421,7 @@ type UnscopedChannelName = Annotated[
         "session:left",
     ],
     Field(
-        description="A channel no resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource."
+        description="A channel no resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource."
     ),
 ]
 
@@ -12539,7 +12592,7 @@ class WeaverConfig(WireModel, frozen=True, extra="forbid"):
 
 class WeaverFolded(WireModel, frozen=True, extra="forbid"):
     """
-    weaver/folded.json: the events of the record a Weaver's fold applies.
+    definitions/tables/weaver/folded.ml: the events of the record a Weaver's fold applies.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -12615,7 +12668,7 @@ class WorkerAnswerFormatsFormatsItem(WireModel, frozen=True, extra="forbid"):
 
 class WorkerAnswerFormats(WireModel, frozen=True, extra="forbid"):
     """
-    worker/answer-formats.json: the element of the array each kind of detection asks a model for.
+    definitions/tables/worker/answer_formats.ml: the element of the array each kind of detection asks a model for.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -12780,7 +12833,7 @@ class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="for
         str,
         Field(
             alias="bootRefusal",
-            description="The `name` of the row of service-environment/boot-refusals.json's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.",
+            description="The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.",
         ),
     ]
 
@@ -12841,13 +12894,13 @@ class WorkerMessagesWaitsItem(WireModel, frozen=True, extra="forbid"):
 
 class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     """
-    worker/messages.json: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
+    definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     boot: Annotated[
         list[WorkerMessagesBootItem],
-        Field(description="Each refusal to start, written in service-environment/boot-refusals.json's `line`."),
+        Field(description="Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`."),
     ]
     reasons: Annotated[list[WorkerMessagesReasonsItem], Field(description="Each line of the `{reasons}` of `invalid`.")]
     job: WorkerMessagesJob
@@ -12896,7 +12949,7 @@ class WorkerPool(WireModel, frozen=True, extra="forbid"):
 
 class WorkerVitals(WireModel, frozen=True, extra="forbid"):
     """
-    What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (worker/WorkerEngineHealth.json).
+    What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
     """
 
     last_queued_event_at: Annotated[

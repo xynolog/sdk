@@ -15,7 +15,7 @@ public data class SmelterHealth(
     /** The DID of the knowledge base it serves: the one its settings name, which that knowledge base said it is before the Smelter reached its index. */
     @get:JvmExposeBoxed
     public val kb: KbDid,
-    /** The state of its own stream of the record, one of client/connection-states.json's. Events are delivered to it while it is `open`. */
+    /** The state of its own stream of the record, one of definitions/tables/client/connection_states.ml's. Events are delivered to it while it is `open`. */
     public val stream: ConnectionState,
     /** How far it has followed the record. Its sweep is also `due` where its start's reconcile failed. */
     public val following: FollowerFollowing,

@@ -31,8 +31,8 @@ use xynolog::types::ConnectionState;
 use xynolog::types::{
     Annotation, ClaimOptions, ConformanceDriverLine, ConformanceDriverLineClaimed,
     ConformanceDriverLineErrorStream, ConformanceDriverLineRefused, ConformanceDriverLineSignalled,
-    ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure, JobProgress,
-    ResourceId,
+    ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure,
+    ConformanceHeldJob, ConformanceHeldJobDescription, JobProgress, ResourceId,
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
@@ -108,6 +108,31 @@ fn typed<T: DeserializeOwned>(value: &Value, name: &str) -> Result<T, Ended> {
 
 fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<T>, Ended> {
     args.get(name).map(|value| typed(value, name)).transpose()
+}
+
+/// `job` as a claimed line reports it: its record, and its description as
+/// its verb's.
+fn held_job_of(job: &HeldJob) -> ConformanceHeldJob {
+    let record = job.record().clone();
+    let description = match job {
+        HeldJob::Mark(held) => {
+            ConformanceHeldJobDescription::MarkJobParams(held.description().clone())
+        }
+        HeldJob::Yield(held) => {
+            ConformanceHeldJobDescription::GenerationJobParams(held.description().clone())
+        }
+    };
+    ConformanceHeldJob {
+        job_id: record.job_id,
+        job_type: record.job_type,
+        resource_id: record.resource_id,
+        params: record.params,
+        completed_units: record.completed_units,
+        unit_cursors: record.unit_cursors,
+        retry_count: record.retry_count,
+        max_retries: record.max_retries,
+        description,
+    }
 }
 
 /// Open the span `job` is run in, in the trace the job states, and answer
@@ -297,7 +322,7 @@ impl Worker {
             while let Some(handed) = claims.next().await {
                 match handed {
                     Ok(job) => {
-                        let claimed = job.record().clone();
+                        let claimed = held_job_of(&job);
                         let (mut cancelled, job_id) = (job.cancelled(), job.job_id().clone());
                         tokio::spawn(async move {
                             if cancelled.wait_for(|cancelled| *cancelled).await.is_ok() {

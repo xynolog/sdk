@@ -11,7 +11,7 @@ public data class KnowledgeIndexSpec(
     /** The name of the KnowledgeBase document whose record this indexes. */
     public val knowledgeBase: String,
     public val logLevel: LogLevel,
-    /** The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it. */
+    /** The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it. */
     public val graph: KnowledgeIndexSpecGraph,
     /** The vector store the Smelter writes and the Librarian reads: the one the launcher runs for the knowledge bases on a machine, at `shared`; one of the knowledge base's own the launcher runs, from `image` with `resources`; or somebody else's, at `external`. Exactly one of the three. */
     public val vectors: KnowledgeIndexSpecVectors,

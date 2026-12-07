@@ -11,8 +11,10 @@
 //! (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
 //! binds before a case begins or a `let` step binds, and `$join` the text its
 //! parts make. A payload that captures what only a run tells (an unbound
-//! `$var`, or `_`) states nothing to compare, and is passed over. So is a
-//! frame a `carry` step writes: one the gateway never sends, such as one
+//! `$var`, or `_`) states nothing to compare, and is passed over. So is one
+//! that holds a `$number`, a number by the text it is written as: that text
+//! is a read or a written text of json/number-cases.json, which
+//! tests/number_cases.rs holds. So is a frame a `carry` step writes: one the gateway never sends, such as one
 //! BusFrame refuses, or one it sends only when it exports, whose payload's
 //! trace field carries the trace it was sent in; its case holds what the
 //! client makes of it. A member that a gateway stamps (its name begins with
@@ -104,10 +106,13 @@ fn joined(names: &Map<String, Value>, parts: &Value) -> Option<Value> {
 }
 
 /// `value` with what it states resolved by `names`, or `None` when part of
-/// it is known only to a run.
+/// it is known only to a run, or is a `$number`.
 fn stated(names: &Map<String, Value>, value: &Value) -> Option<Value> {
     match value {
         Value::Object(members) => {
+            if members.contains_key("$number") {
+                return None;
+            }
             if let Some(name) = members.get("$var") {
                 let Value::String(name) = name else {
                     panic!("a $var names no value: {name}");

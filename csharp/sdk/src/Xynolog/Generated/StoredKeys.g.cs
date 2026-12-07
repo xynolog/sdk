@@ -5,7 +5,7 @@ namespace Xynolog.Registry;
 
 public static partial class RegistryStorage
 {
-    /// <summary>The registered knowledge bases: a JSON list of KnowledgeBase (components/schemas/KnowledgeBase.json).</summary>
+    /// <summary>The registered knowledge bases: a JSON list of KnowledgeBase (definitions/schemas/components/schemas/knowledge_base.ml).</summary>
     public const string KnowledgeBasesKey = "xynolog.knowledgeBases";
 
     /// <summary>The id of the active knowledge base. Nothing is kept under it while none is active.</summary>

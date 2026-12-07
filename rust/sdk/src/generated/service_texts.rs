@@ -1433,7 +1433,7 @@ pub fn worker_messages_errors_no_context_length(model: &str) -> String {
     ["/api/show reports no context length for '", model, "'"].concat()
 }
 
-/// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type media-types/registry.json says is generatable, in its order, joined by ` or `.
+/// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/15/error.
 pub fn worker_messages_errors_unsupported_output(media_type: &str, generatable: &str) -> String {

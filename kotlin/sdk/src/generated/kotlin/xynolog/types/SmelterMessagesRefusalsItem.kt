@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 public data class SmelterMessagesRefusalsItem(
     /** The situation's name. */
     public val name: String,
-    /** The operation it refuses: a request of bus/registry.json's operations that the Smelter answers. */
+    /** The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers. */
     public val operation: String,
     /** When it is written, and what fills each `{name}` of its text. */
     public val situation: String,

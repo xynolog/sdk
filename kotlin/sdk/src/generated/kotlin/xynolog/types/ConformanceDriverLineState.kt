@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 /** The transport's connection state changed. */
 @Serializable
 public data class ConformanceDriverLineState(
-    /** The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for. */
+    /** The state it is in now: one a case's `state` step names (definitions/schemas/conformance/conformance_step.ml), or another the case never waits for. */
     public val state: String,
 ) : ConformanceDriverLine {
     /** How Java makes a `ConformanceDriverLineState`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

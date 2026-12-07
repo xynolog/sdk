@@ -20,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync"
@@ -347,8 +348,43 @@ func (w *worker) reading(claims *xynolog.Claims) {
 				}
 			}
 		}()
-		protocol.Say(api.ConformanceDriverLineClaimed{Claimed: job.Record()})
+		claimed, err := heldJobOf(job)
+		if err != nil {
+			protocol.Say(api.ConformanceDriverLineErrorStream{Error: api.ConformanceFailure{Detail: err.Error()}})
+			continue
+		}
+		protocol.Say(api.ConformanceDriverLineClaimed{Claimed: claimed})
 	}
+}
+
+// heldJobOf is job as a claimed line reports it: its record, and its
+// description as its verb's.
+func heldJobOf(job xynolog.HeldJob) (api.ConformanceHeldJob, error) {
+	var description api.ConformanceHeldJobDescription
+	var err error
+	switch held := job.(type) {
+	case *xynolog.HeldMarkJob:
+		err = description.From(held.Description())
+	case *xynolog.HeldYieldJob:
+		err = description.From(held.Description())
+	default:
+		err = fmt.Errorf("a held job of no verb: %T", job)
+	}
+	if err != nil {
+		return api.ConformanceHeldJob{}, err
+	}
+	record := job.Record()
+	return api.ConformanceHeldJob{
+		JobId:          record.JobId,
+		JobType:        record.JobType,
+		ResourceId:     record.ResourceId,
+		Params:         record.Params,
+		CompletedUnits: record.CompletedUnits,
+		UnitCursors:    record.UnitCursors,
+		RetryCount:     record.RetryCount,
+		MaxRetries:     record.MaxRetries,
+		Description:    description,
+	}, nil
 }
 
 // hold holds job, and opens the span it is run in: in the trace the job

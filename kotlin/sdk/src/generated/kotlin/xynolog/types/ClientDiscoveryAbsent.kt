@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** client/discovery-absent.json: why a client that read a launcher's discovery document found no launcher. */
+/** definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher. */
 @Serializable
 public data class ClientDiscoveryAbsent(
     /** The rule the table states, in prose. */

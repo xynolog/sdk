@@ -33,6 +33,10 @@ the coming release's, and gathers its changes as they land.
   and makes the emit in a span of its own, `caller`, whose parent is that
   trace context, and given `child` as well, in caller's child, `callee`, for
   Protocol's `sdk/wire/emit-trace-dropped`.
+- `Records.Conformance_held_job`, with its `description` of either verb
+  (`Records.Conformance_held_job_description`): the job a worker driver's
+  claimed line reports (protocol#184), every member of
+  `Records.Held_job_record` and the held job's `description`.
 
 ### Changed
 
@@ -48,6 +52,18 @@ the coming release's, and gathers its changes as they land.
 - `Http_wire.emit`'s `trace` is an `Http_wire.trace`: `Held`, a held job's,
   sent in as WORKER-CONTRACT T1 has a job's messages sent, or `Continuing`,
   one the emit is sent in as given. `Http_wire.reply`'s is unchanged.
+- `Records.Conformance_driver_line_claimed`'s `claimed` is now
+  `Records.Conformance_held_job.t`, not `Records.Held_job_record.t`: a worker
+  driver's claimed line carries the held job's `description` (protocol#184).
+- Protocol 92dff01 (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
 
 ### Fixed
 

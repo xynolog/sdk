@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** control/cli.json: every option of the launcher commands the control API covers, and what it is in the API. */
+/** definitions/tables/control/cli.ml: every option of the launcher commands the control API covers, and what it is in the API. */
 @Serializable
 public data class ControlCli(
     /** The rule the table states, in prose. */

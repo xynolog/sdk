@@ -80,7 +80,7 @@ type TransportTiming struct {
 	// deadline: how long it takes is how large the resource is. A read of
 	// anchored text may be held by the Archivist while the Smelter reads the
 	// content, and the gateway waits for the Archivist as the Archivist's
-	// document states (specs/src/archivist/openapi.json): this deadline is
+	// document states (definitions/archivist/openapi.ml): this deadline is
 	// longer than its `connectSeconds` and `readSeconds` together, and the hold
 	// is shorter than `readSeconds`, which the compiler's protocol rules
 	// (`compiler/lib/protocol_rules.ml`) hold.
@@ -105,7 +105,7 @@ type TransportTiming struct {
 	// usable credential checks for one, which costs no request. It also paces a
 	// session's renewal after a renewal that got no answer: each wait is the
 	// equal jitter of its step, the step `reconnectMs` doubling to
-	// `maxReconnectMs` (specs/src/session/cases.json).
+	// `maxReconnectMs` (definitions/tables/session/cases.ml).
 	Reconnect time.Duration
 	// Linger is lingerMs: How long a superseded connection keeps draining after
 	// a make-before-break handoff. Closing it the instant its replacement opens

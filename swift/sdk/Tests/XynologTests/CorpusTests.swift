@@ -4,10 +4,13 @@ import Testing
 @testable import Xynolog
 
 /// `value`, a part of a conformance case, with each `$var` the case has bound in `names` and each
-/// `$join` resolved: none where it names one unbound, or a `_`.
+/// `$join` resolved: none where it names one unbound, or a `_`, or where it holds a `$number`, a
+/// number by the text it is written as, which its value does not say. That text is a read or a
+/// written text of json/number-cases.json, which NumberCasesTests holds.
 func resolvedInCase(_ value: JSONValue, names: [String: JSONValue]) throws -> JSONValue? {
   switch value {
   case .object(let object):
+    if object["$number"] != nil { return nil }
     if let key = object["$var"] { return names[try key.text] }
     if let joined = object["$join"] {
       var text = ""

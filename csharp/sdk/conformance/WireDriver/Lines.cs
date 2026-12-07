@@ -63,8 +63,28 @@ internal static class Lines
     internal static ConformanceDriverLine Completed(string observer) =>
         new ConformanceDriverLine.Completed(new() { Completed = observer });
 
-    internal static ConformanceDriverLine Claimed(HeldJobRecord job) =>
-        new ConformanceDriverLine.Claimed(new() { Claimed = job });
+    // The job as a claimed line reports it: its record, and its description as its verb's.
+    internal static ConformanceDriverLine Claimed(IHeldJob job) =>
+        new ConformanceDriverLine.Claimed(new()
+        {
+            Claimed = new()
+            {
+                JobId = job.Record.JobId,
+                JobType = job.Record.JobType,
+                ResourceId = job.Record.ResourceId,
+                Params = job.Record.Params,
+                CompletedUnits = job.Record.CompletedUnits,
+                UnitCursors = job.Record.UnitCursors,
+                RetryCount = job.Record.RetryCount,
+                MaxRetries = job.Record.MaxRetries,
+                Description = job switch
+                {
+                    HeldMarkJob mark => new ConformanceHeldJobDescription.MarkJobParams(mark.Description),
+                    HeldYieldJob yielding => new ConformanceHeldJobDescription.GenerationJobParams(yielding.Description),
+                    _ => throw new InvalidOperationException($"a held job of no verb: {job.GetType()}"),
+                },
+            },
+        });
 
     internal static ConformanceDriverLine Refused(ClaimRefusal refusal) =>
         new ConformanceDriverLine.Refused(new() { Refused = new() { Code = refusal.Code, Detail = refusal.Message } });

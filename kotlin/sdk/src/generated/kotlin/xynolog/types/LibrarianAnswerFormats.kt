@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for. */
+/** definitions/tables/librarian/answer_formats.ml: the element of the array each prompt that asks for elements asks a model for. */
 @Serializable
 public data class LibrarianAnswerFormats(
     /** The rule the table states, in prose. */

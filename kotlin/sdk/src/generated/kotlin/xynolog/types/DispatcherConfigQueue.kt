@@ -5,7 +5,7 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 
-/** The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json. */
+/** The JetStream broker holding the job queue, whose layout is definitions/tables/jobs/storage.ml. */
 @Serializable
 public data class DispatcherConfigQueue(
     /** The broker's address (`host:port`, or several, comma-separated). */

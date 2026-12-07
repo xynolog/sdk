@@ -241,7 +241,7 @@ func (e AgentSoftwareType) Valid() bool {
 
 // AnchorMethod How a quoted selection was found in a text. Which word a span
 // is found by is reconcile's rule
-// (specs/src/annotations/reconcile-cases.json).
+// (definitions/tables/annotations/reconcile_cases.ml).
 type AnchorMethod string
 
 // The values of AnchorMethod.
@@ -844,8 +844,9 @@ func (e ApiVersion) Valid() bool {
 // either: its name, its `site.domain` and its `git.sync` are read from the
 // committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's
 // other inputs are the environment variables
-// specs/src/service-environment/variables.json lists for it. A document that
-// does not validate is refused at boot, naming each failing field.
+// definitions/tables/service_environment/variables.ml lists for it. A
+// document that does not validate is refused at boot, naming each failing
+// field.
 type ArchivistConfig struct {
 	// GatewayUrl The URL the Archivist reaches the gateway at: its only route to
 	// the bus.
@@ -889,8 +890,9 @@ type ArchivistConfigStaging struct {
 	MaxWaitMs int `json:"maxWaitMs"`
 }
 
-// ArchivistDefaultEntityTypes archivist/default-entity-types.json: the entity
-// types an Archivist seeds, in the order it seeds them.
+// ArchivistDefaultEntityTypes
+// definitions/tables/archivist/default_entity_types.ml: the entity types an
+// Archivist seeds, in the order it seeds them.
 type ArchivistDefaultEntityTypes struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -1013,8 +1015,8 @@ func (e ArchivistHealthStatus) Valid() bool {
 	return false
 }
 
-// ArchivistLayout archivist/layout.json: where the Archivist keeps the record
-// on disk.
+// ArchivistLayout definitions/tables/archivist/layout.ml: where the Archivist
+// keeps the record on disk.
 type ArchivistLayout struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -1171,13 +1173,14 @@ type ArchivistLayoutView struct {
 	Schema any `json:"schema"`
 }
 
-// ArchivistMessages archivist/messages.json: the words of the Archivist's own
-// refusals, and of the messages it logs that a reader relies on.
+// ArchivistMessages definitions/tables/archivist/messages.ml: the words of
+// the Archivist's own refusals, and of the messages it logs that a reader
+// relies on.
 type ArchivistMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Boot Each refusal to start of the Archivist's own, written in
-	// service-environment/boot-refusals.json's `line`.
+	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []ArchivistMessagesBootItem `json:"boot"`
 	// Unsent The failure a reply that cannot be sent is answered with instead,
 	// on the operation's failure channel.
@@ -1271,9 +1274,9 @@ type ArchivistMessagesLoggedItem struct {
 type ArchivistMessagesRefusalsItem struct {
 	// Name The situation's name.
 	Name string `json:"name"`
-	// Operations The operations it refuses: requests of bus/registry.json's
-	// operations that the Archivist answers. `{channel}` in the message is the
-	// one refused.
+	// Operations The operations it refuses: requests of
+	// definitions/tables/bus/registry.ml's operations that the Archivist
+	// answers. `{channel}` in the message is the one refused.
 	Operations []string `json:"operations"`
 	// Code Machine-readable failure class, for consumers that must BRANCH on why
 	// a command failed rather than log it. Optional and deliberately sparse:
@@ -1539,7 +1542,7 @@ type BeginAuthorizationOptions struct {
 
 // Binary Bytes held whole: all of them at once, read as often as wanted. In
 // JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as
-// json/binary-cases.json states it.
+// definitions/tables/json/binary_cases.ml states it.
 type Binary []byte
 
 // BindBodyOperation One edit to a linking annotation's body list: add or
@@ -2123,11 +2126,11 @@ type BusEmitAccepted struct {
 }
 
 // BusEmitRequest One event for the bus. `channel` names a channel of the bus
-// registry (specs/src/bus/registry.json) and `payload` must match the schema
-// the registry's `validate` names for it. `scope` publishes a resource-bound
-// broadcast to that resource's subscribers only; everything else is unscoped.
-// `clientId` and `correlationId` are routing facts beside the payload, never
-// inside it.
+// registry (definitions/tables/bus/registry.ml) and `payload` must match the
+// schema the registry's `validate` names for it. `scope` publishes a
+// resource-bound broadcast to that resource's subscribers only; everything
+// else is unscoped. `clientId` and `correlationId` are routing facts beside
+// the payload, never inside it.
 type BusEmitRequest struct {
 	// Channel A channel of the bus registry.
 	Channel string `json:"channel"`
@@ -2182,7 +2185,8 @@ func (e BusEventMessageEvent) Valid() bool {
 // subscription carries the scope it was published on; a correlated reply
 // carries the `correlationId` of the request it answers.
 type BusFrame struct {
-	// Channel A channel of the bus registry (specs/src/bus/registry.json).
+	// Channel A channel of the bus registry
+	// (definitions/tables/bus/registry.ml).
 	Channel string `json:"channel"`
 	// CorrelationId The request this frame answers. Present on correlated
 	// replies; absent otherwise.
@@ -2222,8 +2226,9 @@ func (e BusPingMessageEvent) Valid() bool {
 	return false
 }
 
-// BusReplyBounds bus/reply-bounds.json: each list or map an operation's reply
-// carries that its own schema does not bound, and what bounds it.
+// BusReplyBounds definitions/tables/bus/reply_bounds.ml: each list or map an
+// operation's reply carries that its own schema does not bound, and what
+// bounds it.
 type BusReplyBounds struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -2480,8 +2485,9 @@ type Cancelled struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
-// ChannelName A channel of the bus, by its name: each of bus/registry.json's
-// channels, in its order. Which a channel is decides what it carries.
+// ChannelName A channel of the bus, by its name: each of
+// definitions/tables/bus/registry.ml's channels, in its order. Which a
+// channel is decides what it carries.
 type ChannelName string
 
 // The values of ChannelName.
@@ -2686,7 +2692,7 @@ func (e ChannelName) Valid() bool {
 
 // ClaimOptions What a worker's claiming of jobs is told: the jobs it takes,
 // and how long it waits for what it waits on. A wait left out is
-// client/timing.json's of the same name.
+// definitions/tables/client/timing.ml's of the same name.
 type ClaimOptions struct {
 	// Accepts The jobs this claim takes. A job is handed over when it matches
 	// any one of them.
@@ -2726,8 +2732,8 @@ type ClaimRefusal struct {
 	Message string `json:"message"`
 }
 
-// ClientConnectionStates client/connection-states.json: where a client's
-// stream can be, and where it can move from each.
+// ClientConnectionStates definitions/tables/client/connection_states.ml:
+// where a client's stream can be, and where it can move from each.
 type ClientConnectionStates struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -2761,8 +2767,8 @@ func (v ClientConnectionStatesStatesItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// ClientDiscoveryAbsent client/discovery-absent.json: why a client that read
-// a launcher's discovery document found no launcher.
+// ClientDiscoveryAbsent definitions/tables/client/discovery_absent.ml: why a
+// client that read a launcher's discovery document found no launcher.
 type ClientDiscoveryAbsent struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -2784,9 +2790,9 @@ type ClientDiscoveryAbsentReasonsItem struct {
 	Docs string `json:"docs"`
 }
 
-// ClientOptionDefaults client/option-defaults.json: what a public option of a
-// Xynolog client is when its caller leaves it out, where the client, not the
-// service, decides.
+// ClientOptionDefaults definitions/tables/client/option_defaults.ml: what a
+// public option of a Xynolog client is when its caller leaves it out, where
+// the client, not the service, decides.
 type ClientOptionDefaults struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -2803,8 +2809,9 @@ func (v ClientOptionDefaults) MarshalJSON() ([]byte, error) {
 }
 
 type ClientOptionDefaultsDefaultsItem struct {
-	// Method What takes the option, as client/surface.json names it: a
-	// namespace's method, or a module's function, the two joined by a dot.
+	// Method What takes the option, as definitions/tables/client/surface.ml
+	// names it: a namespace's method, or a module's function, the two joined by
+	// a dot.
 	Method string `json:"method"`
 	// Parameter The parameter it is, or the parameter whose member it is.
 	Parameter string `json:"parameter"`
@@ -2925,9 +2932,9 @@ type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy `json:"by"`
 	// In The table that names the schema: `takes`, the member's own, by each of
-	// the enum's values in its order; `channels`, what bus/registry.json states
-	// a channel carries; `request` and `result`, what it states an operation's
-	// request or its result carries.
+	// the enum's values in its order; `channels`, what
+	// definitions/tables/bus/registry.ml states a channel carries; `request` and
+	// `result`, what it states an operation's request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn `json:"in"`
 }
 
@@ -2968,8 +2975,9 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember) memberOfCl
 
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter struct {
 	// Parameter Another parameter of the function, whose value names a channel
-	// or an operation of bus/registry.json: the schema is what the registry
-	// states the channel, or the operation's request or result, carries.
+	// or an operation of definitions/tables/bus/registry.ml: the schema is what
+	// the registry states the channel, or the operation's request or result,
+	// carries.
 	Parameter string `json:"parameter"`
 }
 
@@ -2978,9 +2986,9 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter) memberO
 
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn The table that names
 // the schema: `takes`, the member's own, by each of the enum's values in its
-// order; `channels`, what bus/registry.json states a channel carries;
-// `request` and `result`, what it states an operation's request or its result
-// carries.
+// order; `channels`, what definitions/tables/bus/registry.ml states a channel
+// carries; `request` and `result`, what it states an operation's request or
+// its result carries.
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn string
 
 // The values of ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn.
@@ -3003,8 +3011,8 @@ func (e ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn) Valid() bool {
 
 type ClientOptionDefaultsDefaultsItemSchemaReference struct {
 	// Ref The $id of a component, a member within one, or a client type of
-	// specs/src/client/types: an object is always one of these, so that it is
-	// named.
+	// definitions/schemas/client/types: an object is always one of these, so
+	// that it is named.
 	Ref string `json:"$ref"`
 	// TypeArguments What each of the client type's type parameters is here, by
 	// its name: a type parameter of the unit it is given in, or a schema a value
@@ -3057,9 +3065,9 @@ type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDec
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy `json:"by"`
 	// In The table that names the schema: `takes`, the member's own, by each of
-	// the enum's values in its order; `channels`, what bus/registry.json states
-	// a channel carries; `request` and `result`, what it states an operation's
-	// request or its result carries.
+	// the enum's values in its order; `channels`, what
+	// definitions/tables/bus/registry.ml states a channel carries; `request` and
+	// `result`, what it states an operation's request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn `json:"in"`
 }
 
@@ -3103,8 +3111,9 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter struct {
 	// Parameter Another parameter of the function, whose value names a channel
-	// or an operation of bus/registry.json: the schema is what the registry
-	// states the channel, or the operation's request or result, carries.
+	// or an operation of definitions/tables/bus/registry.ml: the schema is what
+	// the registry states the channel, or the operation's request or result,
+	// carries.
 	Parameter string `json:"parameter"`
 }
 
@@ -3113,9 +3122,9 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 
 // ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
 // The table that names the schema: `takes`, the member's own, by each of the
-// enum's values in its order; `channels`, what bus/registry.json states a
-// channel carries; `request` and `result`, what it states an operation's
-// request or its result carries.
+// enum's values in its order; `channels`, what
+// definitions/tables/bus/registry.ml states a channel carries; `request` and
+// `result`, what it states an operation's request or its result carries.
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn string
 
 // The values of
@@ -3156,8 +3165,8 @@ type ClientOptionDefaultsDefaultsItemSchemaTypeParameter struct {
 func (ClientOptionDefaultsDefaultsItemSchemaTypeParameter) memberOfClientOptionDefaultsDefaultsItemSchema() {
 }
 
-// ClientRefresh client/refresh.json: what a Xynolog client asks again for,
-// and when.
+// ClientRefresh definitions/tables/client/refresh.ml: what a Xynolog client
+// asks again for, and when.
 type ClientRefresh struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -3462,10 +3471,11 @@ func (e ClientRefreshRefreshItemStreamStream) Valid() bool {
 // ClientSecretForm The form a service account that holds a client secret
 // posts to its issuer's token endpoint for a client-credentials grant: its
 // client id and secret in the body (RFC 6749 §2.3.1). An account that holds a
-// key proves itself by the client assertion of client-assertion-cases.json
-// instead.
+// key proves itself by the client assertion of
+// definitions/tables/session/client_assertion_cases.ml instead.
 type ClientSecretForm struct {
-	// GrantType The grant, client-assertion-cases.json's grantType.
+	// GrantType The grant,
+	// definitions/tables/session/client_assertion_cases.ml's grantType.
 	GrantType ClientSecretFormGrantType `json:"grant_type"`
 	// ClientId The account's client id.
 	ClientId string `json:"client_id"`
@@ -3473,8 +3483,8 @@ type ClientSecretForm struct {
 	ClientSecret string `json:"client_secret"`
 }
 
-// ClientSecretFormGrantType The grant, client-assertion-cases.json's
-// grantType.
+// ClientSecretFormGrantType The grant,
+// definitions/tables/session/client_assertion_cases.ml's grantType.
 type ClientSecretFormGrantType string
 
 // The values of ClientSecretFormGrantType.
@@ -3491,7 +3501,8 @@ func (e ClientSecretFormGrantType) Valid() bool {
 	return false
 }
 
-// ClientTesting client/testing.json: the testing kit every SDK ships.
+// ClientTesting definitions/tables/client/testing.ml: the testing kit every
+// SDK ships.
 type ClientTesting struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -3562,7 +3573,8 @@ type ClientTestingRecordsItem struct {
 	Name string `json:"name"`
 	// Docs What it is, in prose.
 	Docs string `json:"docs"`
-	// Members The record's members, named as surface.json names members.
+	// Members The record's members, named as
+	// definitions/tables/client/surface.ml names members.
 	Members []string `json:"members"`
 }
 
@@ -3801,7 +3813,8 @@ func (e CommentingJobParamsTone) Valid() bool {
 // make, on this channel; `as` names its correlation id, for the backend to
 // answer.
 type ConformanceBusFetch struct {
-	// Fetch The request's channel, a request of specs/src/bus/registry.json.
+	// Fetch The request's channel, a request of
+	// definitions/tables/bus/registry.ml.
 	Fetch   string `json:"fetch"`
 	Payload any    `json:"payload,omitempty"`
 	// As The request's correlation id, for the backend's answer.
@@ -3830,8 +3843,8 @@ type ConformanceCase struct {
 	// Telemetry Run the client exporting to an OTLP receiver, with an
 	// OpenTelemetry tracer installed. `recorded`: its sampler records every
 	// span, and once the client has exited what it exported is held to
-	// specs/src/sdk-telemetry/telemetry.json; a worker case also holds the
-	// worker to a trace of its own for each job it ran
+	// definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds
+	// the worker to a trace of its own for each job it ran
 	// (conformance/worker/README.md). `dropped`: its sampler drops every span
 	// (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has
 	// exported the table's metrics and no span. Absent, the client runs with no
@@ -3852,11 +3865,12 @@ func (v ConformanceCase) MarshalJSON() ([]byte, error) {
 // ConformanceCaseTelemetry Run the client exporting to an OTLP receiver, with
 // an OpenTelemetry tracer installed. `recorded`: its sampler records every
 // span, and once the client has exited what it exported is held to
-// specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker
-// to a trace of its own for each job it ran (conformance/worker/README.md).
-// `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`),
-// and once the client has exited it has exported the table's metrics and no
-// span. Absent, the client runs with no tracer installed and exports nothing.
+// definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds the
+// worker to a trace of its own for each job it ran
+// (conformance/worker/README.md). `dropped`: its sampler drops every span
+// (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has
+// exported the table's metrics and no span. Absent, the client runs with no
+// tracer installed and exports nothing.
 type ConformanceCaseTelemetry string
 
 // The values of ConformanceCaseTelemetry.
@@ -3973,8 +3987,8 @@ func (e ConformanceDriverLineAbandonedAbandoned) Valid() bool {
 
 // ConformanceDriverLineClaimed A worker driver: its worker claimed a job.
 type ConformanceDriverLineClaimed struct {
-	// Claimed The job, as the worker read the record.
-	Claimed HeldJobRecord `json:"claimed"`
+	// Claimed The job the worker holds.
+	Claimed ConformanceHeldJob `json:"claimed"`
 }
 
 func (ConformanceDriverLineClaimed) memberOfConformanceDriverLine() {}
@@ -4151,8 +4165,9 @@ type ConformanceDriverLineFrameFrame struct {
 	CorrelationId *string `json:"correlationId,omitempty"`
 	// Scope The frame's scope, when it has one.
 	Scope *ResourceId `json:"scope,omitempty"`
-	// Trace The trace the frame was delivered in (Delivered.json `trace`), when
-	// it was delivered in one: absent when its subscriber was handed none.
+	// Trace The trace the frame was delivered in
+	// (definitions/schemas/client/types/delivered.ml `trace`), when it was
+	// delivered in one: absent when its subscriber was handed none.
 	Trace *TraceCarrier `json:"trace,omitempty"`
 }
 
@@ -4250,7 +4265,8 @@ func (ConformanceDriverLineStalled) memberOfConformanceDriverLine() {}
 // ConformanceDriverLineState The transport's connection state changed.
 type ConformanceDriverLineState struct {
 	// State The state it is in now: one a case's `state` step names
-	// (ConformanceStep.json), or another the case never waits for.
+	// (definitions/schemas/conformance/conformance_step.ml), or another the case
+	// never waits for.
 	State string `json:"state"`
 }
 
@@ -4290,7 +4306,7 @@ func (e ConformanceDriverLineUnsupportedUnsupported) Valid() bool {
 // when a server stated one, and a job failure's class when it has one; and
 // the SDK's own words for it.
 type ConformanceFailure struct {
-	// Code The SDK's code for it, from specs/src/errors/codes.json.
+	// Code The SDK's code for it, from definitions/tables/errors/codes.ml.
 	Code *string `json:"code,omitempty"`
 	// Status The HTTP status, when a server stated one.
 	Status *HttpStatus `json:"status,omitempty"`
@@ -4298,6 +4314,66 @@ type ConformanceFailure struct {
 	FailureClass *FailureClass `json:"failureClass,omitempty"`
 	// Detail The SDK's words, for a person; nothing compares it.
 	Detail string `json:"detail"`
+}
+
+// ConformanceHeldJob A job a worker driver's worker holds, as its claimed
+// line reports it (conformance/worker/README.md, "The worker driver"): every
+// member of its HeldJobRecord, as the worker read the record, and the held
+// job's `description`.
+type ConformanceHeldJob struct {
+	JobId      JobId      `json:"jobId"`
+	JobType    JobType    `json:"jobType"`
+	ResourceId ResourceId `json:"resourceId"`
+	Params     JobParams  `json:"params"`
+	// CompletedUnits The units a worker has finished, merged across checkpoints
+	// and failures as a set.
+	CompletedUnits []string `json:"completedUnits"`
+	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
+	// had counted there. A finished unit keeps its cursor: where it ended, and
+	// its final counts.
+	UnitCursors map[string]UnitCursor `json:"unitCursors"`
+	RetryCount  int                   `json:"retryCount"`
+	// MaxRetries How many transient failures the queue retries: 0 for
+	// generation, whose re-run produces different content; 1 for every other
+	// type.
+	MaxRetries int `json:"maxRetries"`
+	// Description The params the worker hands out, as its verb's: a `mark` job's
+	// MarkJobParams, a `yield` job's GenerationJobParams, without what the
+	// dispatcher adds (contract/WORKER-CONTRACT.md R3).
+	Description ConformanceHeldJobDescription `json:"description"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConformanceHeldJob) MarshalJSON() ([]byte, error) {
+	type written ConformanceHeldJob
+	v.CompletedUnits = listOf(v.CompletedUnits)
+	return json.Marshal(written(v))
+}
+
+// ConformanceHeldJobDescription The params the worker hands out, as its
+// verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams,
+// without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+type ConformanceHeldJobDescription struct {
+	union[ConformanceHeldJobDescriptionMember]
+}
+
+// ConformanceHeldJobDescriptionMember is a member of
+// ConformanceHeldJobDescription: MarkJobParams, GenerationJobParams.
+type ConformanceHeldJobDescriptionMember interface {
+	memberOfConformanceHeldJobDescription()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ConformanceHeldJobDescription) Member() (any, error) {
+	return u.member("ConformanceHeldJobDescription", conformanceHeldJobDescriptionMembers)
+}
+
+// conformanceHeldJobDescriptionMembers is what each member of
+// ConformanceHeldJobDescription admits, and how a value of it is read.
+var conformanceHeldJobDescriptionMembers = []unionMember{
+	{"MarkJobParams", readAs[MarkJobParams], []signature{{kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "density", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"highlighting"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"commenting"}}, {"tone", []any{"scholarly", "explanatory", "conversational", "technical"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"assessing"}}, {"tone", []any{"analytical", "critical", "balanced", "constructive"}}}}, {kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}, {kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
+	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
 }
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
@@ -4398,8 +4474,9 @@ func (v ConformanceImplementationsSdksValueLive) MarshalJSON() ([]byte, error) {
 }
 
 // ConformanceStep One step of a case of the conformance corpus
-// (ConformanceCase.json): each is told apart by the member only it requires.
-// conformance/sdk/README.md, "A case", says what each does.
+// (definitions/schemas/conformance/conformance_case.ml): each is told apart
+// by the member only it requires. conformance/sdk/README.md, "A case", says
+// what each does.
 type ConformanceStep struct {
 	union[ConformanceStepMember]
 }
@@ -4740,7 +4817,7 @@ func (ConformanceStepObserve) memberOfConformanceStep() {}
 
 // ConformanceStepObserveObserve The live query.
 type ConformanceStepObserveObserve struct {
-	// Query The live query, by its name in specs/src/client/refresh.json.
+	// Query The live query, by its name in definitions/tables/client/refresh.ml.
 	Query      string `json:"query"`
 	Resource   any    `json:"resource,omitempty"`
 	Annotation any    `json:"annotation,omitempty"`
@@ -4924,8 +5001,8 @@ type ConnectionIdentity struct {
 }
 
 // ConnectionState Where a client's stream is: one of the states of
-// client/connection-states.json, which says what each means and where it
-// moves.
+// definitions/tables/client/connection_states.ml, which says what each means
+// and where it moves.
 type ConnectionState string
 
 // The values of ConnectionState.
@@ -4987,8 +5064,8 @@ func (v ContextualSummaryResponseRelevantFields) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// ControlCli control/cli.json: every option of the launcher commands the
-// control API covers, and what it is in the API.
+// ControlCli definitions/tables/control/cli.ml: every option of the launcher
+// commands the control API covers, and what it is in the API.
 type ControlCli struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -5127,8 +5204,8 @@ func (v ControlCliCommandsValuePositionalsItemFields) MarshalJSON() ([]byte, err
 	return json.Marshal(written(v))
 }
 
-// ControlRpcCodes control/rpc-codes.json: the JSON-RPC error codes the
-// control API answers with.
+// ControlRpcCodes definitions/tables/control/rpc_codes.ml: the JSON-RPC error
+// codes the control API answers with.
 type ControlRpcCodes struct {
 	// Comment The rule the table states, in prose.
 	Comment string                     `json:"$comment"`
@@ -5174,8 +5251,8 @@ func (e ControlSender) Valid() bool {
 	return false
 }
 
-// ControlServiceGroups control/service-groups.json: each service group's
-// roles.
+// ControlServiceGroups definitions/tables/control/service_groups.ml: each
+// service group's roles.
 type ControlServiceGroups struct {
 	// Comment The rule the table states, in prose.
 	Comment string                           `json:"$comment"`
@@ -5280,15 +5357,16 @@ type Delivered[P any] struct {
 	// Scope The resource scope it was published on; absent when it names none.
 	Scope *ResourceId `json:"scope,omitempty"`
 	// UserId Who emitted it: the user the gateway stamped on its payload
-	// (bus/registry.json `stamps`).
+	// (definitions/tables/bus/registry.ml `stamps`).
 	UserId *UserId `json:"userId,omitempty"`
 	// Trace The trace its reader's work continues: the trace it was sent under
-	// (bus/registry.json `trace`). A frame sent under no trace is received in a
-	// `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json),
-	// and its trace is that span's when the installed OpenTelemetry tracer
-	// records it; it is absent when no tracer is installed or the sampler drops
-	// the span, since a trace nothing recorded has nothing to join. A held job
-	// is the exception: it always states a trace (WORKER-CONTRACT T1).
+	// (definitions/tables/bus/registry.ml `trace`). A frame sent under no trace
+	// is received in a `bus.recv:{channel}` span with no parent
+	// (definitions/tables/sdk_telemetry/telemetry.ml), and its trace is that
+	// span's when the installed OpenTelemetry tracer records it; it is absent
+	// when no tracer is installed or the sampler drops the span, since a trace
+	// nothing recorded has nothing to join. A held job is the exception: it
+	// always states a trace (WORKER-CONTRACT T1).
 	Trace *TraceCarrier `json:"trace,omitempty"`
 }
 
@@ -5432,7 +5510,7 @@ func (e DiscoveryAbsentKind) Valid() bool {
 
 // DiscoveryAbsentReason Why a client that read a launcher's discovery
 // document found no launcher: one of the reasons of
-// client/discovery-absent.json, which says what each means.
+// definitions/tables/client/discovery_absent.ml, which says what each means.
 type DiscoveryAbsentReason string
 
 // The values of DiscoveryAbsentReason.
@@ -5495,13 +5573,13 @@ func (v DiscoveryDiff) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// DiscoveryDocument The launcher's KB discovery document — the schema
-// authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI
-// (xynolog/cli) regenerates on every stack mutation and the Browser container
-// mounts read-only at /discovery. NOT an API endpoint: a static document
-// fetched same-origin by browsers (via the Browser's static server). An empty
-// kbs list is meaningful ("the launcher manages nothing right now") and
-// distinct from an absent file.
+// DiscoveryDocument The launcher's KB discovery document — the schema of
+// <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
+// regenerates on every stack mutation and the Browser container mounts
+// read-only at /discovery. NOT an API endpoint: a static document fetched
+// same-origin by browsers (via the Browser's static server). An empty kbs
+// list is meaningful ("the launcher manages nothing right now") and distinct
+// from an absent file.
 type DiscoveryDocument struct {
 	// Version Document schema version. Consumers MUST check it and ignore
 	// documents they do not understand.
@@ -5660,9 +5738,9 @@ func (e DiscoveryUnchangedKind) Valid() bool {
 // that names no file, the dispatcher refuses to start and says which. Secrets
 // are never values here: a field that needs one names the environment
 // variable holding it. The dispatcher's other inputs are the environment
-// variables specs/src/service-environment/variables.json lists for it, and
-// the ones this document names. A document that does not validate is refused
-// at boot, naming each failing field.
+// variables definitions/tables/service_environment/variables.ml lists for it,
+// and the ones this document names. A document that does not validate is
+// refused at boot, naming each failing field.
 type DispatcherConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the dispatcher reaches the gateway at: its only route
@@ -5671,7 +5749,7 @@ type DispatcherConfig struct {
 	// Identity The issuer the dispatcher's service account signs in at.
 	Identity ServiceIdentity `json:"identity"`
 	// Queue The JetStream broker holding the job queue, whose layout is
-	// specs/src/jobs/storage.json.
+	// definitions/tables/jobs/storage.ml.
 	Queue DispatcherConfigQueue `json:"queue"`
 	// Port The port the dispatcher answers `/health` on.
 	Port int `json:"port"`
@@ -5683,7 +5761,7 @@ type DispatcherConfig struct {
 }
 
 // DispatcherConfigQueue The JetStream broker holding the job queue, whose
-// layout is specs/src/jobs/storage.json.
+// layout is definitions/tables/jobs/storage.ml.
 type DispatcherConfigQueue struct {
 	// Servers The broker's address (`host:port`, or several, comma-separated).
 	Servers string `json:"servers"`
@@ -5762,8 +5840,8 @@ func (e DispatcherHealthStatus) Valid() bool {
 	return false
 }
 
-// DispatcherMessages dispatcher/messages.json: the words of the dispatcher's
-// own refusals, and of the errors it writes into a job.
+// DispatcherMessages definitions/tables/dispatcher/messages.ml: the words of
+// the dispatcher's own refusals, and of the errors it writes into a job.
 type DispatcherMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -5798,8 +5876,9 @@ type DispatcherMessagesErrorsItem struct {
 type DispatcherMessagesRefusalsItem struct {
 	// Name The situation's name.
 	Name string `json:"name"`
-	// Operation The operation it refuses: a request of bus/registry.json's
-	// operations that the dispatcher answers.
+	// Operation The operation it refuses: a request of
+	// definitions/tables/bus/registry.ml's operations that the dispatcher
+	// answers.
 	Operation string `json:"operation"`
 	// Code Machine-readable failure class, for consumers that must BRANCH on why
 	// a command failed rather than log it. Optional and deliberately sparse:
@@ -5899,8 +5978,8 @@ var embeddingConfigMembers = []unionMember{
 	{"VoyageEmbeddingConfig", readAs[VoyageEmbeddingConfig], []signature{{kind: objectKind, required: []string{"type", "model", "endpoint", "apiKeyEnv"}, allowed: []string{"type", "model", "endpoint", "apiKeyEnv"}, fixed: []fixedValues{{"type", []any{"voyage"}}}}}},
 }
 
-// EmbeddingRequests embedding/requests.json: how a service asks its embedding
-// provider for the vectors of many texts.
+// EmbeddingRequests definitions/tables/embedding/requests.ml: how a service
+// asks its embedding provider for the vectors of many texts.
 type EmbeddingRequests struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -6082,11 +6161,11 @@ type Envelope struct {
 type EphemeralEventId string
 
 // ErrorData The data of a control error: the launcher's code for the failure,
-// one of specs/src/errors/codes.json's control group, and what a client can
-// act on. A request's failure is never only a message.
+// one of definitions/tables/errors/codes.ml's control group, and what a
+// client can act on. A request's failure is never only a message.
 type ErrorData struct {
 	// Code Why the request failed: a code of the control group of
-	// specs/src/errors/codes.json.
+	// definitions/tables/errors/codes.ml.
 	Code ControlErrorCode `json:"code"`
 	// Retryable Whether the same request can succeed sent again unchanged, once
 	// something outside it changes: a start finishes, a runtime is installed, a
@@ -6118,8 +6197,8 @@ type ErrorResponse struct {
 	Details any     `json:"details,omitempty"`
 }
 
-// ErrorsCodes errors/codes.json: the error codes a Xynolog client reports, in
-// one vocabulary for each kind of failure.
+// ErrorsCodes definitions/tables/errors/codes.ml: the error codes a Xynolog
+// client reports, in one vocabulary for each kind of failure.
 type ErrorsCodes struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -6229,13 +6308,13 @@ type ErrorsCodesControlCodesItem struct {
 	// it.
 	Docs string `json:"docs"`
 	// Rpc The JSON-RPC error's code an answer carries it under: a number of
-	// control/rpc-codes.json.
+	// definitions/tables/control/rpc_codes.ml.
 	Rpc int `json:"rpc"`
 	// Retryable Whether the same request can succeed sent again unchanged, once
 	// something outside it changes (contract/LAUNCHER-CONTROL.md E3): what
 	// ErrorData's retryable says of it when it is answered under its rpc. Under
-	// a code of control/rpc-codes.json that states its data, the data is that
-	// row's.
+	// a code of definitions/tables/control/rpc_codes.ml that states its data,
+	// the data is that row's.
 	Retryable bool `json:"retryable"`
 }
 
@@ -6329,7 +6408,7 @@ type ErrorsCodesTransportCodesItemStatus struct {
 	Status HttpStatus `json:"status"`
 	// LimitRefusals The limit refusals read as this code and not as the code of
 	// their status: each a status and the LimitRefusal `code` it carries, as a
-	// row of gateway/messages.json states them.
+	// row of definitions/tables/gateway/messages.ml states them.
 	LimitRefusals *[]ErrorsCodesTransportCodesItemStatusLimitRefusalsItem `json:"limitRefusals,omitempty"`
 }
 
@@ -6757,7 +6836,7 @@ type FrameRefusal struct {
 
 // FrameRefusalReason Why a reader refused a frame, for its first fault:
 // `lacks`, a member it lacks; `malformed`, a member that is not of its shape.
-// A reader's rule (specs/src/bus/frame-cases.json).
+// A reader's rule (definitions/tables/bus/frame_cases.ml).
 type FrameRefusalReason string
 
 // The values of FrameRefusalReason.
@@ -6784,10 +6863,10 @@ func (e FrameRefusalReason) Valid() bool {
 // refuses to start and says which. Secrets are never values here: a field
 // that needs one names the environment variable holding it. The gateway's
 // other inputs are the environment variables
-// specs/src/service-environment/variables.json lists for it, and the ones
-// this document names. A document that does not validate is refused at boot —
-// the gateway exits without serving — and the refusal names each failing
-// field by its JSON pointer.
+// definitions/tables/service_environment/variables.ml lists for it, and the
+// ones this document names. A document that does not validate is refused at
+// boot — the gateway exits without serving — and the refusal names each
+// failing field by its JSON pointer.
 type GatewayConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// Port The port the gateway listens on, on every address the host has: IPv4
@@ -6870,7 +6949,8 @@ func (e GatewayConfigSignalType) Valid() bool {
 	return false
 }
 
-// GatewayMediaToken gateway/media-token.json: what a media token is.
+// GatewayMediaToken definitions/tables/gateway/media_token.ml: what a media
+// token is.
 type GatewayMediaToken struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -6976,8 +7056,8 @@ func (e GatewayMediaTokenHeaderTyp) Valid() bool {
 	return false
 }
 
-// GatewayMessages gateway/messages.json: the words of the gateway's own
-// refusals.
+// GatewayMessages definitions/tables/gateway/messages.ml: the words of the
+// gateway's own refusals.
 type GatewayMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -7031,7 +7111,7 @@ type GatewayMessagesMessagesItem struct {
 	Name   string     `json:"name"`
 	Status HttpStatus `json:"status"`
 	// Code Its `code`, where it carries one: a LimitRefusal's, or the transport
-	// code errors/codes.json names for its status.
+	// code definitions/tables/errors/codes.ml names for its status.
 	Code *string `json:"code,omitempty"`
 	// Situation When the gateway answers it, and what fills each `{name}` of its
 	// texts.
@@ -7043,8 +7123,8 @@ type GatewayMessagesMessagesItem struct {
 	Hint *string `json:"hint,omitempty"`
 }
 
-// GatewayResponseHeaders gateway/response-headers.json: the headers on every
-// response the gateway sends.
+// GatewayResponseHeaders definitions/tables/gateway/response_headers.ml: the
+// headers on every response the gateway sends.
 type GatewayResponseHeaders struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -7254,8 +7334,8 @@ type GatherResourceFailed struct {
 
 // GatherResourceOptions What gathering the context of a resource is told
 // beside the resource: GatherResourceRequestOptions, each member of which a
-// caller may leave out. client/surface.json's `gather.resource` cases state
-// what is sent for one left out.
+// caller may leave out. definitions/tables/client/surface.ml's
+// `gather.resource` cases state what is sent for one left out.
 type GatherResourceOptions struct {
 	// Depth How many links out from the resource the knowledge graph reaches,
 	// nearest first: 1 is what the resource links to and what cites it, and each
@@ -7550,6 +7630,8 @@ type GenerationJobParams struct {
 	// its embedding carries are the only valid citation targets.
 	Context GatheredContext `json:"context"`
 }
+
+func (GenerationJobParams) memberOfConformanceHeldJobDescription() {}
 
 // GenerationJobRequest What a `yield` job is asked to make: every parameter
 // of GenerationJobParams but its `context`, the input the resource is made
@@ -7868,8 +7950,8 @@ func (e GraphResourceNodeType) Valid() bool {
 	return false
 }
 
-// GraphSchema graph/schema.json: the shape of the graph a store keeps, as a
-// reader of the store finds it.
+// GraphSchema definitions/tables/graph/schema.ml: the shape of the graph a
+// store keeps, as a reader of the store finds it.
 type GraphSchema struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -7902,8 +7984,9 @@ type GraphSchemaNodes struct {
 type GraphSchemaNodesResource struct {
 	// Label Its label.
 	Label string `json:"label"`
-	// Row The part of graph/codec-cases.json whose `properties` and `json` are
-	// the node's properties. A node without one holds its key alone.
+	// Row The part of definitions/tables/graph/codec_cases.ml whose `properties`
+	// and `json` are the node's properties. A node without one holds its key
+	// alone.
 	Row *string `json:"row,omitempty"`
 	// Key The property no two nodes of its kind share.
 	Key string `json:"key"`
@@ -8069,7 +8152,7 @@ type HostPort struct {
 // HttpEndpoint A knowledge base reached through its gateway, over HTTP. The
 // gateway's origin is the protocol, the host in lowercase and the port; a
 // host that is not a host's name is refused before it is put into a URL
-// (specs/src/session/gateway-url-cases.json).
+// (definitions/tables/session/gateway_url_cases.ml).
 type HttpEndpoint struct {
 	// Kind Discriminant: the endpoint is a gateway reached over HTTP.
 	Kind HttpEndpointKind `json:"kind"`
@@ -8123,9 +8206,9 @@ func (e HttpEndpointProtocol) Valid() bool {
 // states it, so it is no component.
 type HttpStatus int
 
-// IdentifiersKinds identifiers/kinds.json: the kinds of id the protocol
-// names, the properties that carry each, and the properties named like an id
-// that carry something else.
+// IdentifiersKinds definitions/tables/identifiers/kinds.ml: the kinds of id
+// the protocol names, the properties that carry each, and the properties
+// named like an id that carry something else.
 type IdentifiersKinds struct {
 	// Comment The rule the table states, in prose.
 	Comment string                       `json:"$comment"`
@@ -9074,8 +9157,8 @@ type JobFailCommand struct {
 	FailureClass *FailureClass          `json:"failureClass,omitempty"`
 	// WillRetry Whether the queue will re-queue this job for another attempt.
 	// Computed by the worker from the SAME rule the queue applies when it takes
-	// the failure (specs/src/jobs/retry-cases.json, which every SDK and the
-	// dispatcher run) using the retry budget carried on the claimed record.
+	// the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and
+	// the dispatcher run) using the retry budget carried on the claimed record.
 	// FALSE (or absent) means this failure is TERMINAL: a client's job-watch
 	// stream ends here. TRUE means the work continues on a fresh attempt — the
 	// failure is an event, not the end, and a stream that terminated on it would
@@ -9274,7 +9357,7 @@ func (e JobPendingStatus) Valid() bool {
 
 // JobPollOptions How a job's `pollUntilComplete` asks for the job's status:
 // how long it waits between its asks, and how long it goes on asking. A
-// member left out is client/timing.json's: `jobPollMs` and
+// member left out is definitions/tables/client/timing.ml's: `jobPollMs` and
 // `jobPollTimeoutMs`.
 type JobPollOptions struct {
 	// EveryMs How long it waits between one ask and the next, in milliseconds.
@@ -9795,7 +9878,7 @@ type JobReached struct {
 // life. The dead-worker sweep reads `lastProgressAt`: a running job whose
 // worker has reported nothing for the configured interval is presumed dead.
 // Where the queue keeps these records is the job storage layout,
-// specs/src/jobs/storage.json.
+// definitions/tables/jobs/storage.ml.
 type JobRecord struct {
 	Job Job `json:"job"`
 	// LastProgressAt When the job was created, claimed, checkpointed or last
@@ -10029,7 +10112,8 @@ func (e JobType) Valid() bool {
 	return false
 }
 
-// JobsBudgets jobs/budgets.json: the retry budget of each job type.
+// JobsBudgets definitions/tables/jobs/budgets.ml: the retry budget of each
+// job type.
 type JobsBudgets struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -10052,8 +10136,8 @@ type JobsBudgetsBudgetsItem struct {
 	MaxRetries int `json:"maxRetries"`
 }
 
-// JobsStorage jobs/storage.json: where the job queue keeps its state on the
-// broker.
+// JobsStorage definitions/tables/jobs/storage.ml: where the job queue keeps
+// its state on the broker.
 type JobsStorage struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -10141,7 +10225,7 @@ var kbEndpointMembers = []unionMember{
 // KbIdentity A knowledge base's committed identity (`project.name` and
 // `site.domain` in its .xynolog/config.yaml), as a service's document names
 // the knowledge base it serves. Its telemetry names it by its DID
-// (`xynolog.kb`, specs/src/service-telemetry/telemetry.json).
+// (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
 type KbIdentity struct {
 	// Name Its name. The gateway publishes it as its resource metadata's
 	// `resource_name`.
@@ -10155,7 +10239,8 @@ type KbIdentity struct {
 // KbIdentityConflict A different knowledge base answers at a registered
 // address. Both dids, because neither alone says what to do: a person has to
 // recognise which knowledge base they registered and which one answers. What
-// the session's signals raise (client/surface.json's `sessionSignals`).
+// the session's signals raise (definitions/tables/client/surface.ml's
+// `sessionSignals`).
 type KbIdentityConflict struct {
 	// ExpectedDid The did the entry records.
 	ExpectedDid string `json:"expectedDid"`
@@ -10528,7 +10613,8 @@ var knowledgeGraphNodesItemMembers = []unionMember{
 // KnowledgeGraphViews The flat views of a knowledge graph's main resource:
 // what it is connected to, which resources cite it, and the entity types of
 // the other annotations on it. No message carries them: each reader derives
-// them from the graph, as librarian/derive-views-cases.json states.
+// them from the graph, as definitions/tables/librarian/derive_views_cases.ml
+// states.
 type KnowledgeGraphViews struct {
 	// Connections One for each edge from the main resource that is no citation,
 	// in the order of the edges.
@@ -10591,8 +10677,9 @@ type KnowledgeIndexSpec struct {
 	LogLevel      LogLevel `json:"logLevel"`
 	// Graph The graph store the Weaver writes and the Librarian reads. The
 	// knowledge base's graph is in the database its DID names
-	// (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it
-	// when it first starts, and one somebody else runs must already hold it.
+	// (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs
+	// makes it when it first starts, and one somebody else runs must already
+	// hold it.
 	Graph KnowledgeIndexSpecGraph `json:"graph"`
 	// Vectors The vector store the Smelter writes and the Librarian reads: the
 	// one the launcher runs for the knowledge bases on a machine, at `shared`;
@@ -10637,8 +10724,9 @@ type KnowledgeIndexSpecEmbeddingChunking struct {
 
 // KnowledgeIndexSpecGraph The graph store the Weaver writes and the Librarian
 // reads. The knowledge base's graph is in the database its DID names
-// (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it
-// when it first starts, and one somebody else runs must already hold it.
+// (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs
+// makes it when it first starts, and one somebody else runs must already hold
+// it.
 type KnowledgeIndexSpecGraph struct {
 	// Type The graph store's driver: `neo4j`.
 	Type string `json:"type"`
@@ -10734,8 +10822,8 @@ type KnowledgeIndexSpecWeaver struct {
 // resource's id, the id of the last recorded event delivered on it.
 type LastEventIds map[ResourceId]PersistedEventId
 
-// LibrarianAnswerFormats librarian/answer-formats.json: the element of the
-// array each prompt that asks for elements asks a model for.
+// LibrarianAnswerFormats definitions/tables/librarian/answer_formats.ml: the
+// element of the array each prompt that asks for elements asks a model for.
 type LibrarianAnswerFormats struct {
 	// Comment The rule the table states, in prose.
 	Comment string                              `json:"$comment"`
@@ -10751,8 +10839,8 @@ func (v LibrarianAnswerFormats) MarshalJSON() ([]byte, error) {
 }
 
 type LibrarianAnswerFormatsFormatsItem struct {
-	// Name A prompt that asks for elements, as librarian/prompt-cases.json's
-	// `elements` names it.
+	// Name A prompt that asks for elements, as
+	// definitions/tables/librarian/prompt_cases.ml's `elements` names it.
 	Name string `json:"name"`
 	// About What an element is, in prose.
 	About string `json:"about"`
@@ -10828,7 +10916,8 @@ type LibrarianEngineConfig struct {
 	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
 }
 
-// LibrarianFollowed librarian/followed.json: the signals a Librarian follows.
+// LibrarianFollowed definitions/tables/librarian/followed.ml: the signals a
+// Librarian follows.
 type LibrarianFollowed struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -11195,8 +11284,9 @@ func (e LocalTargetKind) Valid() bool {
 }
 
 // LogFormat How each log line is written to stdout
-// (service-telemetry/log-lines.json): `json`, one JSON object per line; or
-// `simple`, a line of words followed by any metadata as JSON.
+// (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON
+// object per line; or `simple`, a line of words followed by any metadata as
+// JSON.
 type LogFormat string
 
 // The values of LogFormat.
@@ -11574,6 +11664,8 @@ var markJobParamsMembers = []unionMember{
 	{"TaggingJobParams", readAs[TaggingJobParams], []signature{{kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
 }
 
+func (MarkJobParams) memberOfConformanceHeldJobDescription() {}
+
 // MarkJobQueuedEvent A pending `mark` job, announced with its parameters as
 // it was created.
 type MarkJobQueuedEvent struct {
@@ -11711,7 +11803,7 @@ func (v MarkUpdateEntityTypesCommand) MarshalJSON() ([]byte, error) {
 
 // MatchQuality Which looser search found a quoted selection, stated of a span
 // whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it
-// is reconcile's rule (specs/src/annotations/reconcile-cases.json).
+// is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
 type MatchQuality string
 
 // The values of MatchQuality.
@@ -11842,8 +11934,8 @@ type MatchSearchFailed struct {
 
 // MatchSearchOptions What a search for what a reference could refer to is
 // told beside the reference and its context: MatchSearchRequest's other
-// members. client/surface.json's `match.search` cases state what is sent for
-// one left out.
+// members. definitions/tables/client/surface.ml's `match.search` cases state
+// what is sent for one left out.
 type MatchSearchOptions struct {
 	// Limit Maximum number of candidate results to return
 	Limit *int `json:"limit,omitempty"`
@@ -11886,9 +11978,9 @@ func (v MatchSearchResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// McpTools mcp/tools.json: the tools `xynolog mcp` serves, each with the
-// client methods it calls and its arguments and result by where the spec
-// states them, and every client method no tool calls.
+// McpTools definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves,
+// each with the client methods it calls and its arguments and result by where
+// the spec states them, and every client method no tool calls.
 type McpTools struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -12283,8 +12375,8 @@ type MediaTokenResponse struct {
 	Token string `json:"token"`
 }
 
-// MediaTypesRegistry media-types/registry.json: the media types a knowledge
-// base admits, and what the system can do with each.
+// MediaTypesRegistry definitions/tables/media_types/registry.ml: the media
+// types a knowledge base admits, and what the system can do with each.
 type MediaTypesRegistry struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -12659,8 +12751,9 @@ type OpenResource struct {
 }
 
 // OperationName A request/reply operation of the bus, by its request channel:
-// each of bus/registry.json's operations, in its order. Which an operation is
-// decides what its request, its result and its failure carry.
+// each of definitions/tables/bus/registry.ml's operations, in its order.
+// Which an operation is decides what its request, its result and its failure
+// carry.
 type OperationName string
 
 // The values of OperationName.
@@ -12736,7 +12829,8 @@ func (e OutputStream) Valid() bool {
 }
 
 // PdfClass The class a PDF is sorted into, which decides how its text is
-// read. smelter/extraction-cases.json states what each class is.
+// read. definitions/tables/smelter/extraction_cases.ml states what each class
+// is.
 type PdfClass string
 
 // The values of PdfClass.
@@ -12850,7 +12944,8 @@ type PendingAuthorizationIssuer struct {
 }
 
 // PermissionDenied A request was refused for lack of permission. What the
-// session's signals raise (client/surface.json's `sessionSignals`).
+// session's signals raise (definitions/tables/client/surface.ml's
+// `sessionSignals`).
 type PermissionDenied struct {
 	// Detail The refusal's own message, untranslated; null when it gave none.
 	Detail *string `json:"detail"`
@@ -12898,8 +12993,9 @@ type PrincipalProfiledPayload struct {
 	Name string `json:"name"`
 }
 
-// PrincipalsRoles principals/roles.json: the claims a token carries for the
-// gateway to read its holder's roles and kind by, and each role.
+// PrincipalsRoles definitions/tables/principals/roles.ml: the claims a token
+// carries for the gateway to read its holder's roles and kind by, and each
+// role.
 type PrincipalsRoles struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -13034,7 +13130,7 @@ type ProjectConfigSite struct {
 	// Domain The knowledge base's permanent identity, in did:web's colon-path
 	// form (`owner.github.io:repo`): stamped into every event it records, so
 	// never a machine's address and never changed. With no white space in it,
-	// which no DID holds (UserId.json).
+	// which no DID holds (definitions/schemas/components/schemas/user_id.ml).
 	Domain string `json:"domain"`
 	// SiteName The name people see for the knowledge base.
 	SiteName string `json:"siteName"`
@@ -13968,8 +14064,9 @@ type ResourceRepresentationStream struct {
 }
 
 // ResourceSearchFilters What a text search for resources is told beside its
-// text: MatchResourcesRequest's other members. client/surface.json's
-// `match.resources` cases state what is sent for one left out.
+// text: MatchResourcesRequest's other members.
+// definitions/tables/client/surface.ml's `match.resources` cases state what
+// is sent for one left out.
 type ResourceSearchFilters struct {
 	Archived   *bool   `json:"archived,omitempty"`
 	EntityType *string `json:"entityType,omitempty"`
@@ -14082,8 +14179,9 @@ type RetryBudget struct {
 	MaxDelayMs int `json:"maxDelayMs"`
 }
 
-// RetryRules retry/rules.json: what each of the five retry rules retries, as
-// sets. retry/cases.json's rows are examples of them.
+// RetryRules definitions/tables/retry/rules.ml: what each of the five retry
+// rules retries, as sets. definitions/tables/retry/cases.ml's rows are
+// examples of them.
 type RetryRules struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -14124,9 +14222,9 @@ func (v RetryRulesBoot) MarshalJSON() ([]byte, error) {
 // (`job:status-requested`), asked about the code the ask failed with
 // (contract/JOBS.md § Following a job).
 type RetryRulesFollow struct {
-	// Codes The codes an ask is asked again at, in the order errors/codes.json
-	// states them, its vocabularies in order. Any other ends the follower with
-	// that code.
+	// Codes The codes an ask is asked again at, in the order
+	// definitions/tables/errors/codes.ml states them, its vocabularies in order.
+	// Any other ends the follower with that code.
 	Codes []RequestFailureCode `json:"codes"`
 }
 
@@ -14334,8 +14432,9 @@ func (v RootsListResult) MarshalJSON() ([]byte, error) {
 type RunInstance string
 
 // RunService One of a knowledge base's own services, which service.run runs:
-// the seven Xynolog services, as service-telemetry/telemetry.json names them.
-// The compiler holds the two lists to each other.
+// the seven Xynolog services, as
+// definitions/tables/service_telemetry/telemetry.ml names them. The compiler
+// holds the two lists to each other.
 type RunService string
 
 // The values of RunService.
@@ -14391,8 +14490,8 @@ type RuntimeState struct {
 }
 
 // ScopedChannelName A channel a resource's scope carries, by its name: each
-// of bus/registry.json's channels that its `audience.scoped` lists, in the
-// registry's order. One is read for a resource.
+// of definitions/tables/bus/registry.ml's channels that its `audience.scoped`
+// lists, in the registry's order. One is read for a resource.
 type ScopedChannelName string
 
 // The values of ScopedChannelName.
@@ -14502,9 +14601,9 @@ func (v *ScoredResource) UnmarshalJSON(raw []byte) error {
 	return readOpen(raw, (*read)(v), &v.AdditionalProperties)
 }
 
-// SdkTelemetryTelemetry sdk-telemetry/telemetry.json: the telemetry a Xynolog
-// SDK's transports export over OTLP: its spans and metrics, the transport
-// each comes from, and the attributes each carries.
+// SdkTelemetryTelemetry definitions/tables/sdk_telemetry/telemetry.ml: the
+// telemetry a Xynolog SDK's transports export over OTLP: its spans and
+// metrics, the transport each comes from, and the attributes each carries.
 type SdkTelemetryTelemetry struct {
 	// Comment The rule the table states, in prose.
 	Comment string                             `json:"$comment"`
@@ -14776,9 +14875,10 @@ type ServiceAddress struct {
 	Port int    `json:"port"`
 }
 
-// ServiceEnvironmentBootRefusals service-environment/boot-refusals.json: what
-// a service writes when it refuses to start on its configuration document or
-// its environment.
+// ServiceEnvironmentBootRefusals
+// definitions/tables/service_environment/boot_refusals.ml: what a service
+// writes when it refuses to start on its configuration document or its
+// environment.
 type ServiceEnvironmentBootRefusals struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -14825,9 +14925,9 @@ type ServiceEnvironmentBootRefusalsRefusalsItem struct {
 	Refusal string `json:"refusal"`
 }
 
-// ServiceEnvironmentVariables service-environment/variables.json: every
-// environment variable a Xynolog service reads, beside its configuration
-// document.
+// ServiceEnvironmentVariables
+// definitions/tables/service_environment/variables.ml: every environment
+// variable a Xynolog service reads, beside its configuration document.
 type ServiceEnvironmentVariables struct {
 	// Comment The rule the table states, in prose.
 	Comment   string                                     `json:"$comment"`
@@ -14975,8 +15075,9 @@ type ServiceOutput struct {
 
 // ServiceRole One service of a stack, as xynolog status names it: its role,
 // whatever product fills it. Each is in one ServiceGroup, as
-// control/service-groups.json states, and these are in that table's order.
-// The compiler holds the two to each other, and RunService's to these.
+// definitions/tables/control/service_groups.ml states, and these are in that
+// table's order. The compiler holds the two to each other, and RunService's
+// to these.
 type ServiceRole string
 
 // The values of ServiceRole.
@@ -15138,8 +15239,8 @@ type ServiceStarted struct {
 type ServiceStatus struct {
 	// Role The service, as xynolog status names it.
 	Role ServiceRole `json:"role"`
-	// Group The group it belongs to: its role's, as control/service-groups.json
-	// states it.
+	// Group The group it belongs to: its role's, as
+	// definitions/tables/control/service_groups.ml states it.
 	Group ServiceGroup `json:"group"`
 	// Product The product its driver names (Neo4j, Keycloak), when its record
 	// names a driver.
@@ -15202,8 +15303,9 @@ func (e ServiceStatusState) Valid() bool {
 	return false
 }
 
-// ServiceTelemetryLogLines service-telemetry/log-lines.json: the lines a
-// service writes to its log, and the line of its supervisor it counts.
+// ServiceTelemetryLogLines definitions/tables/service_telemetry/log_lines.ml:
+// the lines a service writes to its log, and the line of its supervisor it
+// counts.
 type ServiceTelemetryLogLines struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -15335,8 +15437,9 @@ type ServiceTelemetryLogLinesSupervisor struct {
 	Counted string `json:"counted"`
 }
 
-// ServiceTelemetryMessages service-telemetry/messages.json: the words of the
-// messages more than one service logs that a reader relies on.
+// ServiceTelemetryMessages definitions/tables/service_telemetry/messages.ml:
+// the words of the messages more than one service logs that a reader relies
+// on.
 type ServiceTelemetryMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -15355,9 +15458,10 @@ func (v ServiceTelemetryMessages) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// ServiceTelemetryTelemetry service-telemetry/telemetry.json: the telemetry
-// each Xynolog service exports over OTLP: its spans and metrics, the services
-// that export each, and the attributes each carries.
+// ServiceTelemetryTelemetry
+// definitions/tables/service_telemetry/telemetry.ml: the telemetry each
+// Xynolog service exports over OTLP: its spans and metrics, the services that
+// export each, and the attributes each carries.
 type ServiceTelemetryTelemetry struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -15680,7 +15784,7 @@ func (e SessionEndReason) Valid() bool {
 }
 
 // SessionEnded A session ended, and why. What the session's signals raise
-// (client/surface.json's `sessionSignals`).
+// (definitions/tables/client/surface.ml's `sessionSignals`).
 type SessionEnded struct {
 	// Reason Why it ended.
 	Reason SessionEndReason `json:"reason"`
@@ -15712,8 +15816,8 @@ type SessionLeftEvent struct {
 	ConnectionId string `json:"connectionId"`
 }
 
-// SessionOauth session/oauth.json: the clients a Xynolog client signs in to
-// the issuer as, and the scope every sign-in asks for.
+// SessionOauth definitions/tables/session/oauth.ml: the clients a Xynolog
+// client signs in to the issuer as, and the scope every sign-in asks for.
 type SessionOauth struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -15982,8 +16086,9 @@ type SignInOutcome struct {
 	Expected *Expected `json:"expected,omitempty"`
 }
 
-// SignInStoreNames sign-in-store/names.json: the names of the store's files
-// in the state home, and where on its lock a Windows writer locks.
+// SignInStoreNames definitions/tables/sign_in_store/names.ml: the names of
+// the store's files in the state home, and where on its lock a Windows writer
+// locks.
 type SignInStoreNames struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -16026,8 +16131,8 @@ type SignInStoreNamesWindowsLockOffsetHigh struct {
 	Docs  string `json:"docs"`
 }
 
-// SignInStoreOwnerOnly sign-in-store/owner-only.json: how a writer keeps a
-// directory and a file to its owner.
+// SignInStoreOwnerOnly definitions/tables/sign_in_store/owner_only.ml: how a
+// writer keeps a directory and a file to its owner.
 type SignInStoreOwnerOnly struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -16148,8 +16253,8 @@ func (e SmeltSettledReason) Valid() bool {
 	return false
 }
 
-// SmelterApplied smelter/applied.json: the events of the record a Smelter
-// applies.
+// SmelterApplied definitions/tables/smelter/applied.ml: the events of the
+// record a Smelter applies.
 type SmelterApplied struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -16221,8 +16326,8 @@ type SmelterHealth struct {
 	// which that knowledge base said it is before the Smelter reached its index.
 	Kb KbDid `json:"kb"`
 	// Stream The state of its own stream of the record, one of
-	// client/connection-states.json's. Events are delivered to it while it is
-	// `open`.
+	// definitions/tables/client/connection_states.ml's. Events are delivered to
+	// it while it is `open`.
 	Stream ConnectionState `json:"stream"`
 	// Following How far it has followed the record. Its sweep is also `due`
 	// where its start's reconcile failed.
@@ -16307,8 +16412,8 @@ func (e SmelterHealthStatus) Valid() bool {
 	return false
 }
 
-// SmelterMessages smelter/messages.json: the words of the Smelter's refusals,
-// and of the messages it logs that a reader relies on.
+// SmelterMessages definitions/tables/smelter/messages.ml: the words of the
+// Smelter's refusals, and of the messages it logs that a reader relies on.
 type SmelterMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -16358,8 +16463,8 @@ func (v SmelterMessagesLoggedItem) MarshalJSON() ([]byte, error) {
 type SmelterMessagesRefusalsItem struct {
 	// Name The situation's name.
 	Name string `json:"name"`
-	// Operation The operation it refuses: a request of bus/registry.json's
-	// operations that the Smelter answers.
+	// Operation The operation it refuses: a request of
+	// definitions/tables/bus/registry.ml's operations that the Smelter answers.
 	Operation string `json:"operation"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
@@ -17326,9 +17431,9 @@ func (e TextualBodyType) Valid() bool {
 }
 
 // TraceCarrier A W3C trace context, as a relayed frame's trace field carries
-// it (bus/registry.json `trace`) and a held job states it as its `trace`: the
-// trace a frame was sent under, so its reader's work is recorded in the same
-// trace.
+// it (definitions/tables/bus/registry.ml `trace`) and a held job states it as
+// its `trace`: the trace a frame was sent under, so its reader's work is
+// recorded in the same trace.
 type TraceCarrier struct {
 	// Traceparent W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).
 	Traceparent string `json:"traceparent"`
@@ -17386,8 +17491,9 @@ type UnitCursor struct {
 }
 
 // UnscopedChannelName A channel no resource's scope carries, by its name:
-// each of bus/registry.json's channels that its `audience.scoped` does not
-// list, in the registry's order. One is read for no resource.
+// each of definitions/tables/bus/registry.ml's channels that its
+// `audience.scoped` does not list, in the registry's order. One is read for
+// no resource.
 type UnscopedChannelName string
 
 // The values of UnscopedChannelName.
@@ -17897,8 +18003,8 @@ type WeaverConfig struct {
 	LogFormat LogFormat `json:"logFormat"`
 }
 
-// WeaverFolded weaver/folded.json: the events of the record a Weaver's fold
-// applies.
+// WeaverFolded definitions/tables/weaver/folded.ml: the events of the record
+// a Weaver's fold applies.
 type WeaverFolded struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -18002,8 +18108,8 @@ type WorkerActiveJob struct {
 	Since string `json:"since"`
 }
 
-// WorkerAnswerFormats worker/answer-formats.json: the element of the array
-// each kind of detection asks a model for.
+// WorkerAnswerFormats definitions/tables/worker/answer_formats.ml: the
+// element of the array each kind of detection asks a model for.
 type WorkerAnswerFormats struct {
 	// Comment The rule the table states, in prose.
 	Comment string                           `json:"$comment"`
@@ -18234,14 +18340,14 @@ func (e WorkerKnowledgeBaseHealthState) Valid() bool {
 	return false
 }
 
-// WorkerMessages worker/messages.json: the words of a Worker service's
-// refusals to start, of the errors it fails a job with, and of the messages
-// it logs that a reader relies on.
+// WorkerMessages definitions/tables/worker/messages.ml: the words of a Worker
+// service's refusals to start, of the errors it fails a job with, and of the
+// messages it logs that a reader relies on.
 type WorkerMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Boot Each refusal to start, written in
-	// service-environment/boot-refusals.json's `line`.
+	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
 	// Reasons Each line of the `{reasons}` of `invalid`.
 	Reasons []WorkerMessagesReasonsItem `json:"reasons"`
@@ -18315,8 +18421,8 @@ type WorkerMessagesBootItemSharedBootRefusal struct {
 	// Situation When it is written. What fills its text is the shared row's.
 	Situation string `json:"situation"`
 	// BootRefusal The `name` of the row of
-	// service-environment/boot-refusals.json's `refusals` that is this refusal,
-	// with `{service}` `worker` and `{schema}` `WorkerConfig`.
+	// definitions/tables/service_environment/boot_refusals.ml's `refusals` that
+	// is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
 	BootRefusal string `json:"bootRefusal"`
 }
 
@@ -18416,7 +18522,7 @@ type WorkerPoolSpecWorker struct {
 // WorkerVitals What a worker can say of itself at any moment
 // (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as
 // `vitals`, and what the worker service answers of each engine beside the
-// engine and its jobs (worker/WorkerEngineHealth.json).
+// engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
 type WorkerVitals struct {
 	// LastQueuedEventAt When a `job:queued` last reached it, or null.
 	LastQueuedEventAt *string `json:"lastQueuedEventAt"`

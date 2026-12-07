@@ -1177,8 +1177,8 @@ func WorkerMessagesErrorsNoContextLength(model string) string {
 // protocol/specs/src/worker/messages.json, /errors/15/error. A yield job for
 // a media type the worker does not generate: `{mediaType}` is the job's
 // `outputMediaType`, and `{generatable}` each media type
-// media-types/registry.json says is generatable, in its order, joined by ` or
-// `.
+// definitions/tables/media_types/registry.ml says is generatable, in its
+// order, joined by ` or `.
 func WorkerMessagesErrorsUnsupportedOutput(mediaType string, generatable string) string {
 	return "Unsupported outputMediaType for generation: " + mediaType + ". Generation produces " + generatable + "."
 }
