@@ -13,6 +13,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 
 import pytest
 from aio import pass_time, run, run_still, soon, turns
+from json_values import JsonObject
 from kb import (
     ANNOTATION,
     LIMITS,
@@ -32,7 +33,6 @@ from kb import (
     silent,
 )
 from pydantic import JsonValue, TypeAdapter
-from spec import JsonObject
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient

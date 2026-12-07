@@ -14,19 +14,35 @@ what it was answered.
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Final, final
 
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
+from json_values import JsonObject
 from pydantic import JsonValue
-from spec import SPEC, JsonObject, objects, read, text
 from surface_arguments import Args, Client
 from surface_calls import CALLS, EVENTS
 
+from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
+from xynolog.protocol_data import (
+    ClientSurfaceCasesItem,
+    ClientSurfaceContent,
+    ClientSurfaceEmit,
+    ClientSurfaceGateway,
+    ClientSurfaceItemVia,
+    ClientSurfaceLocal,
+    ClientSurfaceMethodsItem,
+    ClientSurfaceObserves,
+    ClientSurfaceRequest,
+    ClientSurfaceThenItem,
+    ClientSurfaceThenItemContent,
+    ClientSurfaceThenItemRequest,
+)
 from xynolog.testing import (
     ContentCall,
     FaultyTransport,
@@ -42,16 +58,9 @@ from xynolog.testing import (
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 
-TABLE = read(SPEC / "client/surface.json")
-
-
-def fixtures() -> JsonObject:
-    stated = TABLE["fixtures"]
-    assert isinstance(stated, dict)
-    return stated
-
-
-FIXTURES: Final = fixtures()
+TABLE: Final = protocol_data.client_surface(PROTOCOL)
+FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
+"""Each fixture of the table, by its name."""
 
 
 def resolved(value: JsonValue) -> JsonValue:
@@ -159,14 +168,27 @@ async def eventually[T](what: str, seen: Callable[[], T | None]) -> T:
     raise AssertionError(f"{what} did not happen")
 
 
-def via(step: JsonObject) -> tuple[str, str]:
+type Step = ClientSurfaceItemVia | ClientSurfaceThenItem
+
+
+def via(step: Step) -> tuple[str, str]:
     """What a row, or one further step of a case, goes through: the kind, and what it names."""
-    (kind, named), *others = ((kind, named) for kind, named in step.items() if kind != "sends")
-    assert not others, "a step goes through exactly one thing"
-    return kind, text(named, kind)
+    match step:
+        case ClientSurfaceRequest(request=named) | ClientSurfaceThenItemRequest(request=named):
+            return "request", named
+        case ClientSurfaceEmit(emit=named):
+            return "emit", named
+        case ClientSurfaceLocal(local=named):
+            return "local", named
+        case ClientSurfaceContent(content=named) | ClientSurfaceThenItemContent(content=named):
+            return "content", named
+        case ClientSurfaceGateway(gateway=named):
+            return "gateway", named
+        case ClientSurfaceObserves(observes=named):
+            return "observes", named
 
 
-async def held_to(world: World, at: int, step: JsonObject, sends: JsonValue, why: str) -> None:
+async def held_to(world: World, at: int, step: Step, sends: JsonValue, why: str) -> None:
     """One step of a case: what was done, and what it was given."""
     kind, named = via(step)
     if kind in ("request", "emit"):
@@ -195,47 +217,42 @@ async def held_to(world: World, at: int, step: JsonObject, sends: JsonValue, why
         raise AssertionError(f"{why}: a step through {kind} is not one this runner holds")
 
 
-def cases() -> list[tuple[str, str, JsonObject, JsonObject]]:
-    """Every case of every row: the namespace, the method, the row and the case."""
-    found_cases: list[tuple[str, str, JsonObject, JsonObject]] = []
-    for namespace in objects(TABLE["namespaces"], "namespaces"):
-        for row in objects(namespace["methods"], "methods"):
-            for case in objects(row["cases"], "cases"):
-                found_cases.append((text(namespace["namespace"], "namespace"), text(row["method"], "method"), row, case))
-    return found_cases
+type Case = tuple[str, str, ClientSurfaceMethodsItem, ClientSurfaceCasesItem]
+
+CASES: Final[list[Case]] = [
+    (namespace.namespace, row.method, row, case) for namespace in TABLE.namespaces for row in namespace.methods for case in row.cases
+]
+"""Every case of every row: the namespace, the method, the row and the case."""
 
 
-CASES = cases()
-
-
-def named(case: tuple[str, str, JsonObject, JsonObject]) -> str:
+def named(case: Case) -> str:
     namespace, method, _, stated = case
-    return f"{namespace}.{method} ({stated.get('why', 'as stated')})"
+    return f"{namespace}.{method} ({'as stated' if stated.why is None else stated.why})"
 
 
 @pytest.mark.parametrize("case", CASES, ids=named)
-def test_a_method_does_what_its_row_says(case: tuple[str, str, JsonObject, JsonObject]) -> None:
+def test_a_method_does_what_its_row_says(case: Case) -> None:
     namespace, method, row, stated = case
     why = named(case)
-    step = row["via"]
-    assert isinstance(step, dict)
+    step = row.via
     kind, channel = via(step)
-    args = resolved(stated["args"])
+    args = resolved(stated.args)
     assert isinstance(args, dict)
-    sends = resolved(stated["sends"])
+    sends = resolved(stated.sends)
 
     async def scenario() -> None:
         world = World()
         try:
-            if "answers" in stated:
-                world.transport.queue_reply(channel, [resolved(stated["answers"])])
+            # A case that states its answer, `null` among them, is answered so.
+            if "answers" in stated.model_fields_set:
+                world.transport.queue_reply(channel, [resolved(stated.answers)])
             if kind == "local":
                 published = world.client.bus.frames_on(channel)
                 world.call(namespace, method, args)
                 frame = await soon(anext(published), within=1.0)
                 assert isinstance(frame, Frame), f"{why}: what was published was refused: {frame!r}"
                 assert numbers(dict(frame.payload)) == numbers(sends), f"{why}: what was published"
-                assert frame.correlation_id == stated.get("correlationId"), f"{why}: the key on its envelope"
+                assert frame.correlation_id == stated.correlation_id, f"{why}: the key on its envelope"
                 await asyncio.sleep(0.02)
                 assert world.transport.emitted == [], f"{why}: a signal never reaches the wire"
             elif kind == "observes":
@@ -247,9 +264,9 @@ def test_a_method_does_what_its_row_says(case: tuple[str, str, JsonObject, JsonO
             else:
                 world.call(namespace, method, args)
                 await held_to(world, 0, step, sends, why)
-                then = stated.get("then", [])
-                for index, further in enumerate(objects(then, "then")):
-                    await held_to(world, index + 1, further, resolved(further["sends"]), why)
+                if stated.then is not None:
+                    for index, further in enumerate(stated.then):
+                        await held_to(world, index + 1, further, resolved(further.sends), why)
         finally:
             await world.over()
 

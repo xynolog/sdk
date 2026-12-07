@@ -1,7 +1,7 @@
 """A client hands on what it was sent: every payload Protocol's conformance corpora state, read and written back, is the JSON it was.
 
-Each payload is read as its channel's. The corpora are `protocol/conformance/sdk/wire`, `sdk/live` and
-`worker/cases`, and every case of them is a `ConformanceCase`. A frame's
+Each payload is read as its channel's. The corpora are the suites `sdk` and
+`worker`, and every case of them is a `ConformanceCase`. A frame's
 payload is read as a typed read of its channel reads a frame
 (`xynolog.bus.heard`); a recorded event's payload, which a `record` step hands
 the backend to record, as the event's own payload, which its channel names
@@ -28,12 +28,13 @@ which hold no value a client recognizes. Every other payload is read whole.
 import contextlib
 import json
 from collections.abc import Iterator, Mapping
-from pathlib import Path
 from typing import Final
 
+from checkout import PROTOCOL
+from json_values import JsonObject
 from pydantic import JsonValue, ValidationError
-from spec import CONFORMANCE, JsonObject, read
 
+from xynolog import protocol_data
 from xynolog.bus import heard
 from xynolog.channel import AnyChannel, Channel, RecordedChannel, ScopedChannel
 from xynolog.channels import CHANNELS
@@ -49,7 +50,7 @@ from xynolog.types import (
     FrameRefusal,
 )
 
-CORPORA: Final = tuple(CONFORMANCE / corpus for corpus in ("sdk/wire", "sdk/live", "worker/cases"))
+CORPORA: Final = {"sdk": protocol_data.sdk_suite(PROTOCOL), "worker": protocol_data.worker_suite(PROTOCOL)}
 
 BOUND: Final[Mapping[str, JsonValue]] = {
     **{name: name for name in ("r1", "r2", "r3", "a1", "a2")},
@@ -219,20 +220,20 @@ def read_back(channel: AnyChannel, payload: JsonObject) -> JsonValue | str:
             raise AssertionError(f"{channel.name} is no channel this walk reads")
 
 
-def corpus() -> list[tuple[Path, JsonObject]]:
-    """Every case of the corpora, each with its file."""
-    return [(file, read(file)) for directory in CORPORA for file in sorted(directory.rglob("*.json"))]
+def corpus() -> list[tuple[str, JsonValue]]:
+    """Every case of the corpora, each by its suite and its name."""
+    return [(f"{suite} {name}", case) for suite, cases in CORPORA.items() for name, case in cases.items()]
 
 
 def test_every_case_is_a_conformance_case() -> None:
     cases = corpus()
     assert cases, "the corpora state no case"
     refused: list[str] = []
-    for file, case in cases:
+    for where, case in cases:
         try:
             ConformanceCase.model_validate(case)
         except ValidationError as error:
-            refused.append(f"{file.relative_to(CONFORMANCE)}: {error}")
+            refused.append(f"{where}: {error}")
     assert refused == []
 
 
@@ -242,9 +243,9 @@ def test_every_payload_is_written_back_as_it_was_read() -> None:
     refused = 0
     read_without = 0
     recorded = 0
-    for file, case in corpus():
+    for named, case in corpus():
         for name, payload, turned_away in frames(case):
-            where = f"{file.relative_to(CONFORMANCE)} {name}"
+            where = f"{named} {name}"
             channel = CHANNELS.get(name)
             if channel is None:
                 failed.append(f"{where}: no channel of the registry")

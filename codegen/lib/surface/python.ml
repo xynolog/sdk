@@ -221,7 +221,7 @@ let file ~kinds (typing : Typing.t) methods =
               ];
               [ P.From ("pydantic", "TypeAdapter" :: listed [ "JsonValue" ]) ];
               ([
-                 P.From ("spec", [ "JsonObject" ]);
+                 P.From ("json_values", [ "JsonObject" ]);
                  P.From
                    ( "surface_arguments",
                      List.sort compare !helpers

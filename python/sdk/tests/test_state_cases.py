@@ -8,22 +8,50 @@ each unit's own test holds.
 """
 
 import asyncio
-import copy
 import re
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from typing import Final, Protocol, TypedDict, final, get_type_hints
 
 import pytest
 from aio import pass_time, run_still, turns
+from checkout import PROTOCOL
+from json_values import text
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, strings, text, timing_row
+from timing_rows import timing_row
 
+from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.errors import BusRequestError, JobError, TransportError, XynologError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel, written
+from xynolog.protocol_data import (
+    ClientStateUnitsAnswer,
+    ClientStateUnitsAnswers,
+    ClientStateUnitsAnswerSearch,
+    ClientStateUnitsBusDestroyed,
+    ClientStateUnitsCasesItem,
+    ClientStateUnitsCorrelationIdObject,
+    ClientStateUnitsDeliver,
+    ClientStateUnitsDispose,
+    ClientStateUnitsEnded,
+    ClientStateUnitsExpect,
+    ClientStateUnitsHeard,
+    ClientStateUnitsInvoke,
+    ClientStateUnitsMadeValue,
+    ClientStateUnitsNothingSent,
+    ClientStateUnitsObject,
+    ClientStateUnitsPass,
+    ClientStateUnitsQueueReply,
+    ClientStateUnitsSay,
+    ClientStateUnitsSearched,
+    ClientStateUnitsSentCount,
+    ClientStateUnitsSentPayloads,
+    ClientStateUnitsStepsItem,
+    ClientStateUnitsStepsItemPass,
+    ClientStateUnitsTransport,
+)
 from xynolog.session_signals import SessionSignals
 from xynolog.state import (
     BeckonStateUnit,
@@ -50,8 +78,9 @@ async def settle() -> None:
     await turns(SETTLE_TURNS)
 
 
-TABLE: Final = read(SPEC / "client/state-units.json")
-NAMES: Final = read(SPEC / "client/surface.json")
+TABLE: Final = protocol_data.client_state_units(PROTOCOL)
+NAMES: Final = protocol_data.client_surface(PROTOCOL)
+FIXTURES: Final = written(TABLE.fixtures)
 
 type Client = XynologClient[Transport]
 
@@ -79,7 +108,7 @@ class Searches:
         self.asked[nth][1].put_nowait(results)
 
 
-type Make = Callable[[Client, Searches, JsonObject], StateUnit]
+type Make = Callable[[Client, Searches, ClientStateUnitsMadeValue], StateUnit]
 
 
 class _SearchOptions(TypedDict, total=False):
@@ -89,35 +118,46 @@ class _SearchOptions(TypedDict, total=False):
     initial_query: str
 
 
-def search_pipeline(searches: Searches, made: JsonObject) -> SearchPipeline[str]:
+def search_pipeline(searches: Searches, made: ClientStateUnitsMadeValue) -> SearchPipeline[str]:
     options: _SearchOptions = {}
-    if "debounceMs" in made:
-        options["debounce_ms"] = round(duration_ms(made["debounceMs"]))
-    if "initialQuery" in made:
-        options["initial_query"] = text(made["initialQuery"], "an initial query")
+    if made.debounce_ms is not None:
+        options["debounce_ms"] = made.debounce_ms
+    if made.initial_query is not None:
+        options["initial_query"] = made.initial_query
     return SearchPipeline(searches.search, **options)
+
+
+def resource(made: ClientStateUnitsMadeValue) -> ResourceId:
+    assert made.resource_id is not None, "the unit is made of a resource"
+    return ResourceId(made.resource_id)
+
+
+def dwell_ms(made: ClientStateUnitsMadeValue) -> int:
+    assert made.delay_ms is not None, "the dwell is made of its delay"
+    return round(duration_ms(made.delay_ms))
+
+
+def locale(made: ClientStateUnitsMadeValue) -> str:
+    assert made.locale is not None, "the unit is made of a locale"
+    return made.locale
 
 
 MAKERS: Final[Mapping[str, Make]] = {
     "match": lambda client, searches, made: MatchStateUnit(client),
-    "beckon": lambda client, searches, made: BeckonStateUnit(client, ResourceId(text(made["resourceId"], "a resource"))),
-    "hoverDwell": lambda client, searches, made: HoverDwell(client.beckon.hover, round(duration_ms(made["delayMs"]))),
-    "gather": lambda client, searches, made: GatherStateUnit(client, ResourceId(text(made["resourceId"], "a resource"))),
+    "beckon": lambda client, searches, made: BeckonStateUnit(client, resource(made)),
+    "hoverDwell": lambda client, searches, made: HoverDwell(client.beckon.hover, dwell_ms(made)),
+    "gather": lambda client, searches, made: GatherStateUnit(client, resource(made)),
     "search": lambda client, searches, made: search_pipeline(searches, made),
-    "yield": lambda client, searches, made: YieldStateUnit(client, text(made["locale"], "a locale")),
-    "mark": lambda client, searches, made: MarkStateUnit(client, ResourceId(text(made["resourceId"], "a resource"))),
+    "yield": lambda client, searches, made: YieldStateUnit(client, locale(made)),
+    "mark": lambda client, searches, made: MarkStateUnit(client, resource(made)),
     "sessionSignals": lambda client, searches, made: SessionSignals(),
 }
 """How this SDK makes each unit, from the client and what the case makes it from."""
 
-CASES: Final = objects(TABLE["cases"], "cases")
-
 
 def fixture(name: str) -> JsonValue:
-    fixtures = TABLE["fixtures"]
-    assert isinstance(fixtures, dict)
-    assert name in fixtures, f"the table has no fixture {name}"
-    return fixtures[name]
+    assert name in FIXTURES, f"the table has no fixture {name}"
+    return FIXTURES[name]
 
 
 def resolved(value: JsonValue) -> JsonValue:
@@ -141,18 +181,20 @@ def snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def duration_ms(value: JsonValue) -> float:
-    """A duration as the table states it, in milliseconds."""
-    if isinstance(value, int):
-        return value
-    assert isinstance(value, dict), "a duration is milliseconds, or a timing"
-    base = timing_row(text(value["timing"], "a timing"))
-    assert isinstance(base, int), f"{value['timing']} is no duration of this SDK's timing"
-    times = value.get("times", 1)
-    plus = value.get("plusMs", 0)
-    assert isinstance(times, int | float)
-    assert isinstance(plus, int)
-    return base * times + plus
+def duration_ms(value: ClientStateUnitsPass) -> float:
+    """A duration as the table states it, in milliseconds.
+
+    A timing the table names is taken once, and nothing added to it, where it states no `times` and no `plusMs`.
+    """
+    match value:
+        case int():
+            return value
+        case ClientStateUnitsObject():
+            base = timing_row(value.timing)
+            assert isinstance(base, int), f"{value.timing} is no duration of this SDK's timing"
+            times = 1 if value.times is None else value.times
+            plus = 0 if value.plus_ms is None else value.plus_ms
+            return base * times + plus
 
 
 # ── The transport ───────────────────────────────────────────────────────
@@ -180,27 +222,25 @@ def _jobs(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
             refuse_unscripted_operation(operation, asked)
 
 
-def transport_of(stated: JsonValue) -> FaultyTransport:
-    """The transport a case states. Its stream carries what a client's does: the replies and the broadcasts, never the requests."""
-    assert isinstance(stated, dict)
-    answers = text(stated["answers"], "transport.answers")
-    delay = stated.get("delayMs")
-    schedule: list[FaultAction] = [] if delay is None else [Delay(ms=round(duration_ms(delay)))]
+def answering(answers: ClientStateUnitsAnswers, delay_ms: int | None) -> FaultyTransport:
+    """A transport that answers as `answers` says, after `delay_ms`, when the case states one."""
+    schedule: list[FaultAction] = [] if delay_ms is None else [Delay(ms=delay_ms)]
     match answers:
         case "never":
-            assert delay is None, "a transport that never answers holds no reply"
-            transport = FaultyTransport([DropReply()], make_response=_never, channels=BRIDGED_CHANNELS)
+            assert delay_ms is None, "a transport that never answers holds no reply"
+            return FaultyTransport([DropReply()], make_response=_never, channels=BRIDGED_CHANNELS)
         case "refuses":
-            transport = FaultyTransport(schedule, channels=BRIDGED_CHANNELS)
+            return FaultyTransport(schedule, channels=BRIDGED_CHANNELS)
         case "jobs":
-            transport = FaultyTransport(schedule, make_response=_jobs, channels=BRIDGED_CHANNELS)
-        case _:
-            raise AssertionError(f"no transport answers {answers}")
-    replies = stated.get("replies", {})
-    assert isinstance(replies, dict)
-    for operation, responses in replies.items():
-        assert isinstance(responses, list)
-        transport.queue_reply(operation, [resolved(response) for response in responses])
+            return FaultyTransport(schedule, make_response=_jobs, channels=BRIDGED_CHANNELS)
+
+
+def transport_of(stated: ClientStateUnitsTransport) -> FaultyTransport:
+    """The transport a case states. Its stream carries what a client's does: the replies and the broadcasts, never the requests."""
+    transport = answering(stated.answers, stated.delay_ms)
+    if stated.replies is not None:
+        for operation, responses in stated.replies.items():
+            transport.queue_reply(operation, [resolved(response) for response in responses])
     return transport
 
 
@@ -312,28 +352,20 @@ async def collect(frames: Events[Frame | FrameRefusal], heard: list[Frame | Fram
             heard.append(frame)
 
 
-async def play(case: JsonObject) -> None:
-    unit_kind = text(case["unit"], "a case's unit")
-    transport = transport_of(case["transport"])
+async def play(case: ClientStateUnitsCasesItem) -> None:
+    transport = transport_of(case.transport)
     made = create_test_client(timing=ClientTiming(), transport=transport)
     client = made.client
-    made_from = case["made"]
-    assert isinstance(made_from, dict)
     searches = Searches()
     async with client:
-        units: dict[str, StateUnit] = {}
-        for name, given in made_from.items():
-            assert isinstance(given, dict)
-            units[name] = MAKERS[unit_kind](client, searches, given)
+        units: dict[str, StateUnit] = {name: MAKERS[case.unit](client, searches, given) for name, given in case.made.items()}
         heard: list[Frame | FrameRefusal] = []
-        listening = strings(case.get("listen", []), "listen")
+        listening = case.listen
         # Taken now, before anything runs, so what is said from the moment the units are made is heard.
         collector = asyncio.ensure_future(collect(client.bus.frames_among(listening), heard)) if listening else None
-        steps = case["steps"]
-        assert isinstance(steps, list)
         told = 0
         try:
-            for at, step in enumerate(steps):
+            for at, step in enumerate(case.steps):
                 try:
                     told = await perform(step, client, transport, searches, units, heard, told)
                 except AssertionError as broken:
@@ -347,18 +379,20 @@ async def play(case: JsonObject) -> None:
             await settle()
 
 
-def request_id(transport: FaultyTransport, named: JsonValue) -> str | None:
-    """The correlation id the `nth` request sent on a channel carried."""
-    assert isinstance(named, dict)
-    channel, nth = text(named["sent"], "a request's channel"), named["nth"]
-    assert isinstance(nth, int)
+def request_id(transport: FaultyTransport, channel: str, nth: int) -> str | None:
+    """The correlation id the `nth` request sent on `channel` carried."""
     sent = [entry for entry in transport.request_log if entry.channel == channel]
     assert len(sent) > nth, f"request #{nth} on {channel} was not sent"
     return sent[nth].correlation_id
 
 
+def sent_on(transport: FaultyTransport, channel: str) -> list[JsonValue]:
+    """The payload of each request sent on `channel`, in order."""
+    return [dict(entry.payload) for entry in transport.request_log if entry.channel == channel]
+
+
 async def perform(
-    step: JsonValue,
+    step: ClientStateUnitsStepsItem,
     client: Client,
     transport: FaultyTransport,
     searches: Searches,
@@ -367,88 +401,72 @@ async def perform(
     told: int,
 ) -> int:
     """Perform one step. Returns how much of what was heard has been checked."""
-    if step == "settle":
-        await settle()
-        return told
-    assert isinstance(step, dict)
-    if "say" in step:
-        correlation = step.get("correlationId")
-        assert correlation is None or isinstance(correlation, str)
-        client.bus.emit(text(step["say"], "a channel"), payload(step["payload"]), correlation_id=correlation)
-    elif "deliver" in step:
-        correlation = step.get("correlationId")
-        assert correlation is None or isinstance(correlation, str)
-        transport.deliver(Frame(channel=text(step["deliver"], "a channel"), payload=payload(step["payload"]), correlation_id=correlation))
-    elif "answer" in step:
-        asked = request_id(transport, {"sent": step["answer"], "nth": step["nth"]})
-        transport.deliver(Frame(channel=text(step["reply"], "a reply's channel"), payload=payload(step["payload"]), correlation_id=asked))
-    elif "queueReply" in step:
-        transport.queue_reply(text(step["queueReply"], "an operation"), [resolved(step["response"])])
-    elif "invoke" in step:
-        args = step["args"]
-        assert isinstance(args, dict)
-        invoked = text(step["invoke"], "a member")
-        method: Method = getattr(units[text(step["of"], "a unit")], snake(invoked))
-        method(**arguments(invoked, method, args))
-    elif "pass" in step:
-        # What is ready runs at the time it became ready, before the clock moves; what falls due runs to its end.
-        await settle()
-        await pass_time(duration_ms(step["pass"]) / 1000)
-        await settle()
-    elif "dispose" in step:
-        units[text(step["dispose"], "a unit")].dispose()
-    elif "answerSearch" in step:
-        nth, results = step["answerSearch"], step["results"]
-        assert isinstance(nth, int)
-        searches.answer(nth, None if results is None else strings(results, "an answer's results"))
-    elif "searched" in step:
-        queries = [query for query, _ in searches.asked]
-        assert queries == strings(step["searched"], "searched"), f"the search was asked {queries!r}"
-    elif "expect" in step:
-        expected = step["expect"]
-        assert isinstance(expected, dict)
-        for name, members in expected.items():
-            assert isinstance(members, dict)
-            for member, value in members.items():
-                held = state_of(units, name, member).value
-                assert holds(value, held), f"{name}.{member} holds {wire(held)!r}, not {value!r}"
-    elif "sent" in step:
-        channel = text(step["sent"], "a request's channel")
-        sent: list[JsonValue] = [dict(entry.payload) for entry in transport.request_log if entry.channel == channel]
-        if "count" in step:
-            assert len(sent) == step["count"], f"{len(sent)} requests were sent on {channel}, not {step['count']}"
-        else:
-            assert matches(resolved(step["payloads"]), sent), f"sent on {channel}: {sent!r}"
-    elif "nothingSent" in step:
-        assert list(transport.request_log) == [], f"requests were sent: {list(transport.request_log)!r}"
-    elif "heard" in step:
-        await settle()
-        frames: list[Frame] = []
-        for one in heard[told:]:
-            assert isinstance(one, Frame), f"heard a refusal: {one!r}"
-            frames.append(one)
-        stated = step["heard"]
-        assert isinstance(stated, list)
-        got = [{"channel": frame.channel, "payload": dict(frame.payload), "correlationId": frame.correlation_id} for frame in frames]
-        assert len(stated) == len(got), f"heard {got!r}"
-        for wanted, frame in zip(stated, frames, strict=True):
-            assert isinstance(wanted, dict)
-            correlation = wanted.get("correlationId")
-            expected_id = request_id(transport, correlation) if isinstance(correlation, dict) else correlation
-            assert frame.channel == wanted["channel"], f"heard {got!r}"
-            assert matches(resolved(wanted["payload"]), dict(frame.payload)), f"heard {got!r}"
-            assert frame.correlation_id == expected_id, f"heard {got!r}"
-        return len(heard)
-    elif "ended" in step:
-        ended = step["ended"]
-        assert isinstance(ended, dict)
-        for name, members in ended.items():
-            for member in strings(members, "ended"):
-                assert await has_ended(state_of(units, name, member)), f"{name}.{member} has not ended"
-    elif "busDestroyed" in step:
-        assert client.bus.destroyed is step["busDestroyed"], f"the client's bus is{'' if client.bus.destroyed else ' not'} destroyed"
-    else:
-        raise AssertionError("no step this runner performs")
+    match step:
+        case "settle":
+            await settle()
+        case ClientStateUnitsSay():
+            client.bus.emit(step.say, payload(step.payload), correlation_id=step.correlation_id)
+        case ClientStateUnitsDeliver():
+            transport.deliver(Frame(channel=step.deliver, payload=payload(step.payload), correlation_id=step.correlation_id))
+        case ClientStateUnitsAnswer():
+            asked = request_id(transport, step.answer, step.nth)
+            transport.deliver(Frame(channel=step.reply, payload=payload(step.payload), correlation_id=asked))
+        case ClientStateUnitsQueueReply():
+            transport.queue_reply(step.queue_reply, [resolved(step.response)])
+        case ClientStateUnitsInvoke():
+            method: Method = getattr(units[step.of], snake(step.invoke))
+            method(**arguments(step.invoke, method, step.args))
+        case ClientStateUnitsStepsItemPass():
+            # What is ready runs at the time it became ready, before the clock moves; what falls due runs to its end.
+            await settle()
+            await pass_time(duration_ms(step.pass_) / 1000)
+            await settle()
+        case ClientStateUnitsDispose():
+            units[step.dispose].dispose()
+        case ClientStateUnitsAnswerSearch():
+            searches.answer(step.answer_search, step.results)
+        case ClientStateUnitsSearched():
+            queries = [query for query, _ in searches.asked]
+            assert queries == step.searched, f"the search was asked {queries!r}"
+        case ClientStateUnitsExpect():
+            for name, members in step.expect.items():
+                for member, value in members.items():
+                    held = state_of(units, name, member).value
+                    assert holds(value, held), f"{name}.{member} holds {wire(held)!r}, not {value!r}"
+        case ClientStateUnitsSentCount():
+            sent = sent_on(transport, step.sent)
+            assert len(sent) == step.count, f"{len(sent)} requests were sent on {step.sent}, not {step.count}"
+        case ClientStateUnitsSentPayloads():
+            sent = sent_on(transport, step.sent)
+            assert matches(resolved(step.payloads), sent), f"sent on {step.sent}: {sent!r}"
+        case ClientStateUnitsNothingSent():
+            assert list(transport.request_log) == [], f"requests were sent: {list(transport.request_log)!r}"
+        case ClientStateUnitsHeard():
+            await settle()
+            frames: list[Frame] = []
+            for one in heard[told:]:
+                assert isinstance(one, Frame), f"heard a refusal: {one!r}"
+                frames.append(one)
+            got = [{"channel": frame.channel, "payload": dict(frame.payload), "correlationId": frame.correlation_id} for frame in frames]
+            assert len(step.heard) == len(got), f"heard {got!r}"
+            for wanted, frame in zip(step.heard, frames, strict=True):
+                correlation = wanted.correlation_id
+                expected_id = (
+                    request_id(transport, correlation.sent, correlation.nth)
+                    if isinstance(correlation, ClientStateUnitsCorrelationIdObject)
+                    else correlation
+                )
+                assert frame.channel == wanted.channel, f"heard {got!r}"
+                assert matches(resolved(wanted.payload), dict(frame.payload)), f"heard {got!r}"
+                assert frame.correlation_id == expected_id, f"heard {got!r}"
+            return len(heard)
+        case ClientStateUnitsEnded():
+            for name, ended in step.ended.items():
+                for member in ended:
+                    assert await has_ended(state_of(units, name, member)), f"{name}.{member} has not ended"
+        case ClientStateUnitsBusDestroyed():
+            destroyed = client.bus.destroyed
+            assert destroyed is step.bus_destroyed, f"the client's bus is{'' if destroyed else ' not'} destroyed"
     return told
 
 
@@ -457,25 +475,22 @@ async def perform(
 
 def test_this_sdk_makes_each_unit_it_has_cases_of_and_no_other() -> None:
     # A unit the table states no case of (the cache, whose behaviour its own tables hold) needs no maker here.
-    assert set(MAKERS) == {text(case["unit"], "a case's unit") for case in CASES}
+    assert set(MAKERS) == {case.unit for case in TABLE.cases}
 
 
 def test_every_case_is_of_a_unit_the_names_table_has() -> None:
-    named = {text(row["unit"], "a unit") for row in objects(NAMES["stateUnits"], "stateUnits")}
-    assert {text(case["unit"], "a case's unit") for case in CASES} <= named
+    named = {row.unit for row in NAMES.state_units}
+    assert {case.unit for case in TABLE.cases} <= named
 
 
-@pytest.mark.parametrize("case", CASES, ids=[f"{case['unit']}: {case['case']}" for case in CASES])
-def test_a_unit_does_what_its_case_says(case: JsonObject) -> None:
+@pytest.mark.parametrize("case", TABLE.cases, ids=[f"{case.unit}: {case.case}" for case in TABLE.cases])
+def test_a_unit_does_what_its_case_says(case: ClientStateUnitsCasesItem) -> None:
     run_still(play(case))
 
 
 def test_the_runner_fails_a_case_whose_check_is_wrong() -> None:
-    told = copy.deepcopy(next(case for case in CASES if case["unit"] == "match"))
-    steps = told["steps"]
-    assert isinstance(steps, list)
-    for step in steps:
-        if isinstance(step, dict) and "heard" in step:
-            step["heard"] = []
+    case = next(case for case in TABLE.cases if case.unit == "match")
+    steps = [ClientStateUnitsHeard(heard=[]) if isinstance(step, ClientStateUnitsHeard) else step for step in case.steps]
+    told = case.model_copy(update={"steps": steps})
     with pytest.raises(AssertionError, match="heard"):
         run_still(play(told))

@@ -18,9 +18,9 @@ import pytest
 from aio import run, soon
 from gateway_server import Answer, Asked, GatewayServer, Recording
 from issuer import ALICE, CONFIGURATION, ME, METADATA, REFUSED, REVOKE, TOKEN, issuer_of, says, trusting
+from json_values import JsonObject, text
 from kb import recorded
 from pydantic import JsonValue, TypeAdapter
-from spec import JsonObject, text
 from tokens import expired, token
 
 from xynolog.errors import IdentityUnverifiableError, SignInError, TransportError

@@ -36,10 +36,10 @@ from issuer import (
     says,
     trusting,
 )
+from json_values import JsonObject, text
 from kb import recorded
 from pydantic import JsonValue, TypeAdapter
 from shown import CARRIED, parts_of, printed
-from spec import JsonObject, text
 from storages import Refusing
 from tokens import expired, token
 

@@ -14,8 +14,8 @@ from typing import Final, final, override
 
 import pytest
 from aio import pass_time, run, soon, turns
+from json_values import JsonObject
 from pydantic import JsonValue
-from spec import JsonObject
 from tokens import token
 
 from xynolog._option_defaults import TESTING_CREATE_TEST_SESSION_KB

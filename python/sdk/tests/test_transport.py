@@ -9,9 +9,10 @@ from collections.abc import Collection, Mapping
 
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
 from pydantic import JsonValue
-from spec import SPEC, objects, read, text
 
+from xynolog import protocol_data
 from xynolog.bus import request
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
@@ -112,12 +113,9 @@ def test_a_request_is_one_emit_under_an_id_of_its_own_and_resolves_with_the_repl
 
 
 def test_a_request_answered_on_its_failure_channel_fails_under_the_code_the_table_gives_the_failure_s_own() -> None:
-    table = read(SPEC / "errors/codes.json")["busRequest"]
-    assert isinstance(table, dict)
-    by_wire = {
-        text(entry["wire"], "a wire code"): text(entry["code"], "a code") for entry in objects(table["codes"], "codes") if "wire" in entry
-    }
-    unrecognized = text(table["unrecognizedFailure"], "unrecognizedFailure")
+    table = protocol_data.errors_codes(PROTOCOL).bus_request
+    by_wire = {entry.wire: entry.code for entry in table.codes if entry.wire is not None}
+    unrecognized = table.unrecognized_failure
     assert by_wire
 
     async def scenario(failure: Mapping[str, JsonValue]) -> BusRequestError:

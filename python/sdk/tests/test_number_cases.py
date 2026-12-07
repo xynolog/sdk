@@ -22,16 +22,17 @@ from typing import Final
 
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from kb import NothingRuns, nothing_fetched
-from pydantic import BaseModel
-from spec import SPEC
 
+from xynolog import protocol_data
 from xynolog.bus import Bus
 from xynolog.cache import Cache
 from xynolog.channels import BROWSE_CLICK, JOB_REPORT_PROGRESS
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
+from xynolog.protocol_data import JsonNumberCasesCasesItem
 from xynolog.storage import MemoryStorage, StoragePersister
 from xynolog.testing import create_test_client
 from xynolog.timing import ClientTiming
@@ -39,18 +40,7 @@ from xynolog.transport import Frame
 from xynolog.types import AnchorRect, BrowseClickEvent, Delivered, JobProgress, JobReportProgressCommand, RetryBudget
 from xynolog.watched import Variable, reached
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    read: str
-    written: str
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "json/number-cases.json").read_bytes())
+TABLE: Final = protocol_data.json_number_cases(PROTOCOL)
 
 QUICK: Final = TransportTiming(
     reconnect_ms=10, lazy_remove_ms=10, linger_ms=10, emit_retry=RetryBudget(attempts=2, initial_delay_ms=1, max_delay_ms=1)
@@ -66,7 +56,7 @@ KEPT: Final = "xynolog.cache.job-progress"
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_number_member_is_written_as_the_table_states(case: Case) -> None:
+def test_a_number_member_is_written_as_the_table_states(case: JsonNumberCasesCasesItem) -> None:
     async def scenario() -> str:
         async with (
             GatewayServer() as gateway,
@@ -93,7 +83,7 @@ def test_a_number_member_is_written_as_the_table_states(case: Case) -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_number_a_payload_carries_without_naming_it_is_written_as_the_table_states(case: Case) -> None:
+def test_a_number_a_payload_carries_without_naming_it_is_written_as_the_table_states(case: JsonNumberCasesCasesItem) -> None:
     async def scenario() -> str:
         async with (
             GatewayServer() as gateway,

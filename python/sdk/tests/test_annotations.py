@@ -4,9 +4,10 @@ from collections.abc import Callable
 from typing import Final
 
 import pytest
-from pydantic import BaseModel, JsonValue
-from spec import SPEC, JsonObject
+from checkout import PROTOCOL
+from pydantic import JsonValue
 
+from xynolog import protocol_data
 from xynolog.annotations import (
     annotation_exact_text,
     body_source,
@@ -28,21 +29,10 @@ from xynolog.annotations import (
     text_quote_selector,
 )
 from xynolog.model import WireModel, written
+from xynolog.protocol_data import AnnotationsReaderCasesCasesItem
 from xynolog.types import Annotation, AnnotationSelector
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    annotation: Annotation
-    reads: JsonObject
-
-
-class Table(BaseModel, frozen=True, populate_by_name=True):
-    readers: list[str]
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "annotations/reader-cases.json").read_bytes())
+TABLE: Final = protocol_data.annotations_reader_cases(PROTOCOL)
 
 
 def _as_written(selector: AnnotationSelector | WireModel | None) -> JsonValue:
@@ -88,10 +78,11 @@ def test_there_is_a_reader_here_for_each_the_table_names_and_no_other() -> None:
 
 def test_every_case_states_every_reader() -> None:
     for case in TABLE.cases:
-        assert sorted(case.reads) == sorted(TABLE.readers), case.why
+        assert sorted(written(case.reads)) == sorted(TABLE.readers), case.why
 
 
-@pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.annotation.id)
-def test_every_reader_gives_what_the_table_says(case: Case) -> None:
-    for reader, answer in case.reads.items():
-        assert READERS[reader](case.annotation) == answer, f"{case.why}: {reader}"
+@pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
+def test_every_reader_gives_what_the_table_says(case: AnnotationsReaderCasesCasesItem) -> None:
+    annotation = Annotation.model_validate(case.annotation)
+    for reader, answer in written(case.reads).items():
+        assert READERS[reader](annotation) == answer, f"{case.why}: {reader}"

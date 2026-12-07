@@ -7,10 +7,12 @@ states is `test_client_assertion_cases.py`'s.
 
 import base64
 import time
+from typing import Final
 from urllib.parse import parse_qs
 
 import pytest
 from aio import pass_time, run, soon
+from checkout import PROTOCOL
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
@@ -18,9 +20,9 @@ from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 from gateway_server import Asked, GatewayServer
 from issuer import TOKEN, issuer_of, says, trusting
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, read, strings, text
 from tokens import token
 
+from xynolog import protocol_data
 from xynolog.errors import SignInError
 from xynolog.http import KeyCredential, NotAnRsaKey, ServiceToken, UnreadableKey, private_key_from_pem
 from xynolog.http._client_assertion import thumbprint
@@ -28,9 +30,7 @@ from xynolog.http._client_assertion_facts import JWT_BEARER, LIFETIME_SECONDS
 from xynolog.timing import TransportTiming
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
-TABLE = read(SPEC / "session/client-assertion-cases.json")
-FORM = strings(TABLE["form"], "form")
-GRANT = text(TABLE["grantType"], "grantType")
+TABLE: Final = protocol_data.session_client_assertion_cases(PROTOCOL)
 CLIENT = "xynolog-worker-alice-laptop"
 
 
@@ -73,8 +73,8 @@ def test_each_grant_carries_an_assertion_signed_for_it_alone_and_no_secret() -> 
             jtis: list[JsonValue] = []
             for asked in gateway.of("POST", TOKEN):
                 sent = form(asked)
-                assert sorted(sent) == sorted(FORM)
-                assert (sent["grant_type"], sent["client_assertion_type"]) == (GRANT, JWT_BEARER)
+                assert sorted(sent) == sorted(TABLE.form)
+                assert (sent["grant_type"], sent["client_assertion_type"]) == (TABLE.grant_type, JWT_BEARER)
                 head, claims = checked(sent["client_assertion"], key)
                 assert head == {"alg": "RS256", "kid": thumbprint(key.public_key())}
                 assert isinstance(claims, dict)

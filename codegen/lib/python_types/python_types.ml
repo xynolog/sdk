@@ -526,6 +526,98 @@ let held (typing : T.t) ?at (s : Definitions.t) =
         refuse "a value stated alone is a type types.py declares nowhere";
       t
 
+(* A table's model, as Protocol's compiler derives it from the table's schema
+   ([Model]), declared as a schema is: a record a [WireModel] closed to
+   every member it does not name, an enum a [Literal] of its words, and a
+   variant the union of its cases, told apart by the member each fixes where
+   each is a record that fixes one to a word. [named] gives a declaration's
+   Python name. *)
+module M = Xynolog_protocol_model.Model
+
+let rec model_type ~named : M.ty -> P.expr = function
+  | String | Reference -> name "str"
+  | Int -> name "int"
+  | Float -> name "float"
+  | Bool -> name "bool"
+  | Json | Json_schema -> json
+  | Constant (`String s) -> sub "Literal" [ Str s ]
+  | Constant (`Int n) -> sub "Literal" [ Int n ]
+  | Constant (`Bool b) -> sub "Literal" [ name (if b then "True" else "False") ]
+  | Constant `Null -> none
+  | Constant other ->
+      refuse "a constant no Literal holds: %s" (Yojson.Safe.to_string other)
+  | List t -> sub "list" [ model_type ~named t ]
+  | Map (keys, values) ->
+      sub "dict" [ model_type ~named keys; model_type ~named values ]
+  | Nullable t -> union [ model_type ~named t; none ]
+  | Named n -> name (named n)
+
+let model_fields ~named owner (fields : M.field list) =
+  let seen = Hashtbl.create 8 in
+  List.map
+    (fun (f : M.field) ->
+      let python = python_name f.key in
+      (match Hashtbl.find_opt seen python with
+      | Some other ->
+          refuse "%s: the members %S and %S would both be the Python field %s"
+            owner other f.key python
+      | None -> Hashtbl.replace seen python f.key);
+      let t = model_type ~named f.ty in
+      let nullable = match f.ty with Nullable _ -> true | _ -> false in
+      let t = if f.required || nullable then t else union [ t; none ] in
+      P.field python
+        (if python = f.key then t
+         else
+           sub "Annotated"
+             [ t; P.call "Field" [ P.keyword "alias" (Str f.key) ] ])
+        ?default:(if f.required then None else Some none))
+    fields
+
+(* The member each case of a variant fixes to a word of its own, where each
+   case is a record that fixes it. *)
+let model_tag (cases : M.case list) =
+  let words (c : M.case) =
+    match (c.dispatch, c.payload) with
+    | Object { fixed; _ }, Named _ ->
+        Some
+          (List.filter_map
+             (function key, `String word -> Some (key, word) | _ -> None)
+             fixed)
+    | _ -> None
+  in
+  match List.map words cases with
+  | Some first :: _ as all when List.for_all Option.is_some all ->
+      let all = List.filter_map Fun.id all in
+      let tells key =
+        let words = List.filter_map (List.assoc_opt key) all in
+        List.length words = List.length all
+        && List.length (List.sort_uniq compare words) = List.length words
+      in
+      List.find_opt tells (List.map fst first)
+  | _ -> None
+
+let model_declaration ~named : M.decl -> P.stmt = function
+  | Record (n, fields) ->
+      class_ (named n) ~parameters:[] ~bases:[ "WireModel" ]
+        ~extra:(Some "forbid") ~doc:None
+        (model_fields ~named n fields)
+  | Enum (n, cases) ->
+      P.alias (named n) (sub "Literal" (List.map (fun (_, v) -> P.Str v) cases))
+  | Variant (n, cases) ->
+      let members =
+        union (List.map (fun (c : M.case) -> model_type ~named c.payload) cases)
+      in
+      P.alias (named n)
+        (match model_tag cases with
+        | Some key ->
+            sub "Annotated"
+              [
+                members;
+                P.call "Field"
+                  [ P.keyword "discriminator" (Str (python_name key)) ];
+              ]
+        | None -> members)
+
 (* Pydantic reads a model's annotations as Python runs its class, and a name
    not yet defined leaves the model unbuilt until it is first used; so each
    declaration follows every one it names, as far as a cycle allows. *)
