@@ -24,6 +24,10 @@ the coming release's, and gathers its changes as they land.
 - `telemetry.in_trace(trace)`: be in `trace`, in the span current where it
   is entered when that span is of `trace`, and continuing `trace` otherwise.
   It is what a held job sends each of its messages in.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 
 ### Changed
 

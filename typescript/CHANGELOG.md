@@ -21,6 +21,10 @@ the coming release's, and gathers its changes as they land.
 - `sendingTrace`: the trace a message given a held job's trace is sent in,
   which every transport sends it in. It is the active span when that span is
   of the job's trace, and the job's trace otherwise.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 
 ### Changed
 

@@ -25,6 +25,10 @@ the coming release's, and gathers its changes as they land.
   generated as every component's is.
 - `sign_in_store::LOCK_NAME`: the name of the lock every writer of the store
   takes beside it, generated from that table, as `FILE_NAME` is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 
 ### Changed
 
