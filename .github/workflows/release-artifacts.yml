@@ -60,6 +60,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/release-ready.sh
 
+      # The tree main's CI printed for this commit, which make build lays
+      # over the protocol checkout and every bundle carries
+      # (scripts/print-protocol.sh). Absent, make build prints it on the OCaml
+      # toolchain's image.
+      - name: Restore Protocol's printed tree
+        id: protocol-tree
+        uses: ./.github/actions/restore-protocol-tree
+
+      - name: Restore the OCaml toolchain's image
+        if: steps.protocol-tree.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-toolchain-image
+
+      - name: Restore dune's build of the generator's locked packages
+        if: steps.protocol-tree.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-dune-cache
+        with:
+          workspace: codegen
+
       - name: Build native packages and bundle
         shell: bash
         run: |
