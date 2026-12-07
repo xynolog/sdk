@@ -54,6 +54,9 @@ the coming release's, and gathers its changes as they land.
   span of another trace, sent the job's messages in that trace, and code in
   a dropped span's child, which has no span id, sent them in none
   (`job-trace-elsewhere`).
+- The conformance worker driver decodes a claim's options without the
+  request's `id` and `op`, which the checked reader refuses. It had refused
+  every claim, so it failed each of Protocol's worker cases.
 - `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
   re-encoded a signed object to find the bytes its signature covers, so
   differently encoded copies of a certificate kept a valid signature, each

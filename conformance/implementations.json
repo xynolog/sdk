@@ -1,0 +1,156 @@
+{
+  "gateway": [
+    "/usr/local/bin/xynolog-gateway"
+  ],
+  "dispatcher": [
+    "/usr/local/bin/xynolog-dispatcher"
+  ],
+  "archivist": [
+    "/usr/local/bin/xynolog-archivist"
+  ],
+  "sdks": {
+    "typescript": {
+      "wire": [
+        "node",
+        "./build/typescript/http-transport/conformance/driver.ts"
+      ],
+      "live": {
+        "command": [
+          "node",
+          "./build/typescript/sdk/conformance/driver.ts"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "node",
+        "./build/typescript/sdk/conformance/worker-driver.ts"
+      ]
+    },
+    "python": {
+      "wire": [
+        "./build/python/.venv/bin/python",
+        "./build/python/conformance/wire.py"
+      ],
+      "live": {
+        "command": [
+          "./build/python/.venv/bin/python",
+          "./build/python/conformance/live.py"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/python/.venv/bin/python",
+        "./build/python/conformance/worker.py"
+      ]
+    },
+    "rust": {
+      "wire": [
+        "./build/rust/xynolog-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/rust/xynolog-live-driver"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/rust/xynolog-worker-driver"
+      ]
+    },
+    "go": {
+      "wire": [
+        "./build/go/xynolog-go-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/go/xynolog-go-live-driver"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/go/xynolog-go-worker-driver"
+      ]
+    },
+    "csharp": {
+      "wire": [
+        "./build/csharp/xynolog-csharp-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/csharp/xynolog-csharp-wire-driver",
+          "--live"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/csharp/xynolog-csharp-wire-driver",
+        "--worker"
+      ]
+    },
+    "haskell": {
+      "wire": [
+        "./build/haskell/xynolog-haskell-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/haskell/xynolog-haskell-live-driver"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/haskell/xynolog-haskell-wire-driver",
+        "--worker"
+      ]
+    },
+    "kotlin": {
+      "wire": [
+        "./build/kotlin/bin/xynolog-kotlin-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/kotlin/bin/xynolog-kotlin-live-driver"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/kotlin/bin/xynolog-kotlin-worker-driver"
+      ]
+    },
+    "ocaml": {
+      "wire": [
+        "./build/ocaml/wire_driver.exe"
+      ],
+      "live": {
+        "command": [
+          "./build/ocaml/wire_driver.exe",
+          "--live"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/ocaml/wire_driver.exe",
+        "--worker"
+      ]
+    },
+    "swift": {
+      "wire": [
+        "./build/swift/xynolog-swift-wire-driver"
+      ],
+      "live": {
+        "command": [
+          "./build/swift/xynolog-swift-wire-driver",
+          "--live"
+        ],
+        "tier": "parity"
+      },
+      "worker": [
+        "./build/swift/xynolog-swift-wire-driver",
+        "--worker"
+      ]
+    }
+  },
+  "workerServices": {},
+  "weaverServices": {},
+  "smelterServices": {},
+  "librarianServices": {}
+}

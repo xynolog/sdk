@@ -12,7 +12,7 @@ source "$ROOT/scripts/checkout-build-dir.sh"
 prune_checkout_dirs "$ROOT"
 
 usage() {
-  echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
+  echo 'Usage: make-target.sh test-<language>|conformance-<language>|haskell-dependencies|test-tooling' >&2
   echo '       make-target.sh test-codegen|generate|check-generated [DIRECTORY]' >&2
   echo '       make-target.sh codegen-binary DIRECTORY' >&2
   echo '       make-target.sh --ocaml-toolchain TARGET' >&2
@@ -32,6 +32,9 @@ ocaml_toolchain_use() {
     test-ocaml) OCAML_WORKSPACE=ocaml/sdk ;;
     test-typescript|test-python|test-rust|test-csharp|test-kotlin|test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
       OCAML_WORKSPACE=none ;;
+    # Each builds Protocol's harness, and one language's drivers as the
+    # language's tests build its SDK.
+    conformance-*) OCAML_WORKSPACE=protocol/conformance/ocaml ;;
     *) usage ;;
   esac
 }
@@ -64,14 +67,16 @@ esac
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
 PYTHON_IMAGE=python:3.12-bookworm
+NODE_MAJOR=26
 
-# A language's tests read Protocol's tree, as the printer writes it of the
-# pinned model, laid over the protocol checkout (print-protocol.sh). CI's
-# tests job fetches the tree its protocol job printed, so its targets print
-# none, and build no OCaml toolchain container for it.
+# A language's tests, and the conformance harness's cases, read Protocol's
+# tree, as the printer writes it of the pinned model, laid over the protocol
+# checkout (print-protocol.sh). CI's tests job fetches the tree its protocol
+# job printed, so its targets print none, and build no OCaml toolchain
+# container for it.
 case "$1" in
   test-codegen|test-tooling) ;;
-  test-*) bash "$ROOT/scripts/print-protocol.sh" ;;
+  test-*|conformance-*) bash "$ROOT/scripts/print-protocol.sh" ;;
 esac
 
 # Run a language's checks in its toolchain's container, on a copy of the
@@ -134,14 +139,14 @@ coverage_reports() {
 # held to build-tools' pins, then the target's dune cache, as
 # ocaml_toolchain_use says.
 if [[ "$OCAML_WORKSPACE" != none ]]; then
-  bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/ocaml/sdk" "$ROOT/codegen"
+  bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/ocaml/sdk" "$ROOT/codegen" "$ROOT/protocol/conformance/ocaml"
   ocaml_dune_options "$OCAML_WORKSPACE"
 fi
 
 case "${1:-}" in
   test-typescript)
     measure_coverage
-    in_container node:26-bookworm '
+    in_container node:$NODE_MAJOR-bookworm '
       # The censuses ask git what the repository holds, and the copy belongs
       # to another user than the container runs as.
       git config --global --add safe.directory /tmp/sdk
@@ -168,7 +173,7 @@ case "${1:-}" in
     coverage_reports typescript lcov .
     ;;
   test-tooling)
-    in_container node:26-bookworm '
+    in_container node:$NODE_MAJOR-bookworm '
       # The census asks git what the repository holds, and the copy belongs
       # to another user than the container runs as.
       git config --global --add safe.directory /tmp/sdk
@@ -436,7 +441,7 @@ case "${1:-}" in
     work=$(mktemp -d)
     # The containers write into it as their own users, root among them, so a
     # container empties it.
-    trap '"$RUNTIME" run --rm --volume "$work:/work" node:26-bookworm find /work -mindepth 1 -delete
+    trap '"$RUNTIME" run --rm --volume "$work:/work" node:$NODE_MAJOR-bookworm find /work -mindepth 1 -delete
       rmdir "$work"' EXIT
     if [[ "$1" == generate ]]; then
       target=$ROOT
@@ -450,7 +455,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
       "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --volume "$generator:/generator:ro" \
-        --workdir /tmp --memory 4g node:26-bookworm bash -euc '
+        --workdir /tmp --memory 4g node:$NODE_MAJOR-bookworm bash -euc '
           set -o pipefail
           /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
     else
@@ -467,7 +472,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     # Prettier is installed in the container's copy of typescript/, not into
     # the checkout it lays out.
     checkout_archive "$target" typescript |
-      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
+      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:$NODE_MAJOR-bookworm bash -euc '
         mkdir /tmp/sdk
         tar -C /tmp/sdk -xf -
         (cd /tmp/sdk/typescript && npm install --no-package-lock --ignore-scripts)
@@ -493,6 +498,141 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
       fi
       if ((drifted || census)); then exit 1; fi
     fi
+    ;;
+  conformance-*)
+    # Protocol's sdk and worker suites, run by its harness against one
+    # language's drivers, in that language's driver image
+    # (conformance/Containerfile): the harness, the services and broker it
+    # starts, and the drivers, with conformance/build as its context.
+    # The image's context is conformance/build/<language>, each language's
+    # own, so the languages' runs go on side by side.
+    language="${1#conformance-}"
+    context="$ROOT/conformance/build/$language"
+    rm -rf "$context"
+    mkdir -p "$context/harness"
+    cp "$ROOT/conformance/implementations.json" "$context/"
+    in_container xynolog-ocaml-toolchain '
+      cd /tmp/sdk/protocol/conformance/ocaml
+      dune build --root . ./bin/main.exe
+      cp _build/default/bin/main.exe /out/xynolog-conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
+      --volume "$context/harness:/out"
+    # Each language's drivers, as one archive, /out/drivers.tar, laid out as
+    # implementations.json names them under build/<language>.
+    case "$language" in
+      typescript)
+        in_container "node:$NODE_MAJOR-bookworm" '
+          cd /tmp/sdk/typescript
+          npm install --no-package-lock
+          npm run build:packages
+          tar -cf /out/drivers.tar .' --memory 4g --volume "$context:/out"
+        ;;
+      python)
+        in_container "$PYTHON_IMAGE" '
+          python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
+          cd /tmp/sdk/python/sdk
+          uv sync --locked --no-editable
+          tar -cf /out/drivers.tar .' --memory 4g --volume "$context:/out"
+        ;;
+      rust)
+        in_container "rust:$(sh "$ROOT/rust/scripts/rust-toolchain.sh")-bookworm" '
+          cd /tmp/sdk/rust
+          cargo build --release --locked -p xynolog-conformance-drivers
+          tar -C target/release -cf /out/drivers.tar xynolog-wire-driver xynolog-live-driver xynolog-worker-driver' \
+          --memory "$(sh "$ROOT/rust/scripts/container-memory.sh")" --volume "$context:/out"
+        ;;
+      go)
+        go_modules="$HOME/.cache/xynolog/go-modules"
+        mkdir -p "$go_modules"
+        in_container "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" '
+          cd /tmp/sdk/go/conformance
+          CGO_ENABLED=0 go build -buildvcs=false -o /tmp/drivers/ ./cmd/...
+          tar -C /tmp/drivers -cf /out/drivers.tar .' --memory 4g \
+          --volume "$go_modules:/go/pkg/mod" --volume "$context:/out"
+        ;;
+      csharp)
+        in_container "mcr.microsoft.com/dotnet/sdk:$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)" '
+          cd /tmp/sdk/csharp/sdk
+          case "$(uname -m)" in x86_64) rid=linux-x64 ;; aarch64) rid=linux-arm64 ;; esac
+          dotnet publish conformance/WireDriver -c Release --self-contained -r "$rid" -o /tmp/drivers -p:RestoreLockedMode=true
+          tar -C /tmp/drivers -cf /out/drivers.tar .' \
+          --memory 4g --volume "$context:/out"
+        ;;
+      kotlin)
+        gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
+        mkdir -p "$gradle_home"
+        in_container "eclipse-temurin:$(sh "$ROOT/kotlin/scripts/jdk-version.sh")-jdk" '
+          cd /tmp/sdk/kotlin/sdk
+          ./gradlew --no-daemon --console=plain installConformance
+          tar -C build/conformance -cf /out/drivers.tar .
+          find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
+          --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$context:/out"
+        ;;
+      swift)
+        swift_build="$(checkout_build_dir "$ROOT" swift-build)"
+        mkdir -p "$swift_build"
+        in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
+          git config --global --add safe.directory "/swift-build/*"
+          cd /tmp/sdk/swift/sdk
+          rm -rf .build
+          ln -s /swift-build .build
+          Scripts/install-driver.sh
+          tar -C .build/conformance -cf /out/drivers.tar .
+          find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
+          --volume "$swift_build:/swift-build" --volume "$context:/out"
+        ;;
+      haskell)
+        bash "$ROOT/haskell/toolchain/toolchain-image.sh"
+        cabal_home="$HOME/.cache/xynolog/haskell-cabal"
+        haskell_build="$(checkout_build_dir "$ROOT" haskell-build)"
+        mkdir -p "$cabal_home" "$haskell_build"
+        # The plan run.sh builds, so the dependencies are those the tests job
+        # caches.
+        in_container xynolog-haskell-toolchain '
+          cd /tmp/sdk/haskell/sdk
+          rm -rf dist-newstyle
+          ln -s /haskell-build dist-newstyle
+          find . -name "*.c" -exec touch {} +
+          cabal update
+          cabal build --enable-tests --enable-coverage xynolog-haskell-wire-driver xynolog-haskell-live-driver
+          mkdir /tmp/drivers
+          for role in wire live; do
+            name="xynolog-haskell-$role-driver"
+            cp "$(cabal list-bin --enable-tests --enable-coverage "$name")" "/tmp/drivers/$name.native"
+            cp conformance/launch.sh "/tmp/drivers/$name"
+            chmod +x "/tmp/drivers/$name"
+          done
+          tar -C /tmp/drivers -cf /out/drivers.tar .
+          find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
+          --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$haskell_build:/haskell-build" \
+          --volume "$context:/out"
+        ;;
+      ocaml)
+        ocaml_dune_options ocaml/sdk
+        in_container xynolog-ocaml-toolchain '
+          cd /tmp/sdk/ocaml/sdk
+          dune build ./conformance/wire_driver.exe
+          tar -C _build/default/conformance -cf /out/drivers.tar wire_driver.exe' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
+          --volume "$context:/out"
+        ;;
+      *) usage ;;
+    esac
+    image="xynolog-conformance-$language"
+    "$RUNTIME" build --file "$ROOT/conformance/Containerfile" --tag "$image" \
+      --build-arg "LANGUAGE=$language" --build-arg "NODE_MAJOR=$NODE_MAJOR" \
+      --build-arg "SWIFT_VERSION=$(sh "$ROOT/swift/scripts/swift-version.sh")" \
+      --build-arg "JDK_MAJOR=$(sh "$ROOT/kotlin/scripts/jdk-version.sh")" "$context"
+    # The harness reads Protocol from its working directory, the pinned
+    # checkout's root.
+    checkout_archive "$ROOT" protocol |
+      "$RUNTIME" run --rm --interactive --memory 8g "$image" bash -euc '
+        mkdir /tmp/checkout
+        tar -C /tmp/checkout -xf -
+        cd /tmp/checkout/protocol
+        manifest=/opt/xynolog/conformance/run.implementations.json
+        status=0
+        xynolog-conformance sdk --implementations "$manifest" || status=1
+        xynolog-conformance worker --implementations "$manifest" || status=1
+        exit "$status"'
     ;;
   *)
     usage
