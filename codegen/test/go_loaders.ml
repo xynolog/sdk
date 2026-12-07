@@ -1,8 +1,8 @@
 (* Go's typed loaders (go/protocoldata) of the pinned Protocol: a loader for
    each item of the catalog, named as the census looks for it, and each
-   table read as one type: package api's, where api declares the table's
-   type, else one protocoldata writes from the table's model, of a name api
-   declares none of. *)
+   table read as the type the catalog says Roots gives it: package api's, of
+   that name, which api declares; else one protocoldata writes from the
+   table's model, of a name api declares none of. *)
 
 open Xynolog_codegen
 module Catalog = Loaders.Catalog
@@ -71,27 +71,24 @@ let each_reference_is_a_loader () =
        items
     |> List.sort_uniq compare)
 
-let one_type_per_table () =
+let each_table_as_its_type () =
   let declared = List.map fst (Go_types.declared protocol.spec) in
-  let returned =
-    List.map
-      (fun t -> List.assoc (unqualified (writer.reference (Table t))) loaders)
-      catalog.tables
-  in
-  let of_api, of_its_own =
-    List.partition (String.starts_with ~prefix:"api.") returned
-  in
-  Alcotest.(check int)
-    "tables read as package api's types" 42 (List.length of_api);
-  Alcotest.(check int)
-    "tables read as types of protocoldata's own" 67 (List.length of_its_own);
-  Alcotest.check strings "each api type, one api declares" []
-    (List.filter
-       (fun t -> not (List.mem (String.sub t 4 (String.length t - 4)) declared))
-       of_api);
-  Alcotest.check strings "each of protocoldata's, a name api declares none of"
-    []
-    (List.filter (fun t -> List.mem t declared) of_its_own)
+  Alcotest.check strings "each table, read as the type the catalog gives it" []
+    (List.filter_map
+       (fun (t : Catalog.table) ->
+         let returned =
+           List.assoc (unqualified (writer.reference (Table t))) loaders
+         in
+         let read_as_its_type =
+           match t.typed with
+           | Carried name | Rooted name ->
+               returned = "api." ^ name && List.mem name declared
+           | From_model ->
+               (not (String.contains returned '.'))
+               && not (List.mem returned declared)
+         in
+         if read_as_its_type then None else Some (t.path ^ ": " ^ returned))
+       catalog.tables)
 
 let () =
   Alcotest.run "go_loaders"
@@ -99,6 +96,6 @@ let () =
       ( "loaders",
         [
           case "each item's reference is a loader" each_reference_is_a_loader;
-          case "one type per table" one_type_per_table;
+          case "each table, as its type" each_table_as_its_type;
         ] );
     ]

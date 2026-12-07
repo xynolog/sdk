@@ -1,10 +1,9 @@
 (* Go's loader writer: package protocoldata of the Go module
    (go/protocoldata), which a test of this repository's or of a product's
    imports to read Protocol's printed tree, laid at the root it names. For
-   each table, a function that reads it as its schema's type: package api's,
-   where the table is one api types (each carried table and each table Roots
-   roots), else one of this package's, written from the table's model
-   ([Go_types.Models]). For each schema, by its $id, each OpenAPI document,
+   each table, a function that reads it as its type: package api's, where
+   Roots gives the table one ([Catalog.typed]), else one of this package's,
+   written from the table's model ([Go_types.Models]). For each schema, by its $id, each OpenAPI document,
    bundled, and each suite of the corpus, the JSON as it is. Beside them the
    lists of what it has: every table, with its loader, and every schema's
    $id. Each reads through internal/protocoltable, which reads a file of the
@@ -21,20 +20,17 @@ let loaders_path = directory ^ "/loaders_gen.go"
 let api = "github.com/xynolog/sdk/go/api"
 let protocoltable = "github.com/xynolog/sdk/go/internal/protocoltable"
 
-(* The table's own type's name: its schema's, as package api names a
-   carried table's. *)
-let owner (table : Catalog.table) = Definitions.stem table.model.schema
+(* The name of [table]'s type, and of its loader: the one Roots gives the
+   type package api has of it, else its schema's. *)
+let owner (table : Catalog.table) =
+  match table.typed with
+  | Carried name | Rooted name -> name
+  | From_model -> Definitions.stem table.model.schema
 
-(* Whether package api has [table]'s type: each table that is no case table
-   and that Roots roots, and the client tables, which Roots does not root
-   since every SDK carries them typed by their schemas. *)
-let in_api (table : Catalog.table) =
-  (not (Catalog.is_case_table table))
-  && ((not (List.mem table.model.path Roots.unrooted_tables))
-     || List.mem table.model.path Roots.client_tables)
-
-let table_type table =
-  if in_api table then G.Named ("api." ^ owner table) else G.Named (owner table)
+let table_type (table : Catalog.table) =
+  match table.typed with
+  | Carried _ | Rooted _ -> G.Named ("api." ^ owner table)
+  | From_model -> G.Named (owner table)
 
 (* A document's name: its bundle's, which names the area of a service's
    own. *)
@@ -243,11 +239,16 @@ let declared decls =
     decls
 
 let files (catalog : Catalog.t) =
-  let typed = List.filter (fun t -> not (in_api t)) catalog.tables in
+  let modelled =
+    List.filter
+      (fun (t : Catalog.table) ->
+        match t.typed with Carried _ | Rooted _ -> false | From_model -> true)
+      catalog.tables
+  in
   let types =
     List.concat_map
       (fun (t : Catalog.table) -> Models.decls ~owner:(owner t) t.model)
-      typed
+      modelled
   in
   let loaders =
     tables_list catalog
@@ -275,12 +276,12 @@ let files (catalog : Catalog.t) =
                   used
                     (List.exists
                        (fun (t : Catalog.table) -> Models.holds_json t.model)
-                       typed)
+                       modelled)
                     "encoding/json";
                   used
                     (List.exists
                        (fun (t : Catalog.table) -> Models.has_variant t.model)
-                       typed)
+                       modelled)
                     protocoltable;
                 ]
                 |> List.filter (( <> ) []);
