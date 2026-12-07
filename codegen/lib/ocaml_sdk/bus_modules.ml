@@ -18,12 +18,15 @@ let labeled_call f labeled =
     @ [ (Asttypes.Nolabel, O.unit) ])
 
 type row = {
-  channel : string;
+  record : Bus.Registry.channel;
   name : string;
   type_ : Parsetree.core_type;
   shape : Parsetree.expression;
-  emittable : bool;
 }
+
+(* Whether the gateway validates a payload emitted on the channel: what the
+   OCaml SDK calls emittable. *)
+let emittable row = Option.is_some row.record.validate
 
 let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
   let reg = bus.registry in
@@ -45,31 +48,27 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
   if event = "" then
     refuse ~file:"components/schemas/BusEventMessage.json"
       "/properties/event/enum" "is not one event name";
-  let delivery = Bus.Registry.delivery_classes reg in
   let index name = O.tags [ name ] in
   let rows =
     List.mapi
-      (fun i (c : R.channels_item) ->
-        let at = Printf.sprintf "/channels/%d" i in
+      (fun i (c : Bus.Registry.channel) ->
+        let at = Printf.sprintf "/channelOrder/eventMap/%d" i in
         let named schema =
           if not (known schema) then
             refuse at (Printf.sprintf "names %s, which no component is" schema)
         in
         let type_, shape =
-          match c with
-          | Schema { schema; _ } ->
+          match c.shape with
+          | Schema { component = schema } ->
               named schema;
               ( O.type_ "component" ~args:[ index schema ],
                 O.construct "Component" ~arg:(O.string schema) )
-          | Envelope { schema; _ } ->
+          | Envelope { component = schema } ->
               named schema;
               ( O.type_ "envelope" ~args:[ index schema ],
                 O.construct "Envelope" ~arg:(O.string schema) )
           | Stored_event { enriched; payload; _ } ->
-              let envelope =
-                Bus.Registry.stored_event_component
-                  ~enriched:(Option.is_some enriched)
-              in
+              let envelope = Bus.Registry.stored_event_component ~enriched in
               named envelope;
               named payload;
               ( O.type_ "recorded"
@@ -81,26 +80,20 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                          ("envelope", O.string envelope);
                          ("payload", O.string payload);
                        ]) )
-          | Void _ -> (O.type_ "void", O.construct "Void")
-          | Empty _ -> (O.type_ "empty", O.construct "Empty")
+          | Void -> (O.type_ "void", O.construct "Void")
+          | Empty -> (O.type_ "empty", O.construct "Empty")
         in
-        {
-          channel = Bus.Registry.name c;
-          name = name_of (Bus.Registry.name c);
-          type_;
-          shape;
-          emittable = Option.is_some (Bus.Registry.validate_of c);
-        })
-      reg.channels
+        { record = c; name = name_of c.name; type_; shape })
+      bus.channels
   in
   let names = List.map (fun r -> r.name) rows in
   if List.length (List.sort_uniq compare names) <> List.length names then
     refuse "/channels" "names two channels one OCaml name";
-  let row channel = List.find (fun r -> r.channel = channel) rows in
+  let row channel = List.find (fun r -> r.record.name = channel) rows in
   let operations =
     List.mapi
       (fun i (o : R.operations_item) ->
-        if not (row o.request).emittable then
+        if not (emittable (row o.request)) then
           refuse
             (Printf.sprintf "/operations/%d/request" i)
             (Printf.sprintf "is %s, which cannot be emitted" o.request);
@@ -120,16 +113,18 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
   in
   if List.length (List.sort_uniq compare bridged) <> List.length bridged then
     refuse "/audience/everyone" "names a channel a full client hears already";
-  let audience channel =
-    if List.mem channel reg.audience.declared then Some "declared"
-    else if List.mem channel reg.audience.scoped then Some "scoped"
-    else if List.mem channel reg.audience.everyone then Some "everyone"
-    else None
+  let audience (c : Bus.Registry.channel) =
+    Option.map
+      (function
+        | Bus.Registry.Everyone -> "everyone"
+        | Scoped -> "scoped"
+        | Declared -> "declared")
+      c.audience
   in
-  let effect_ channel =
-    if List.mem channel reg.effect_.writes then Some "writes"
-    else if List.mem channel reg.effect_.reads then Some "reads"
-    else None
+  let effect_ (c : Bus.Registry.channel) =
+    Option.map
+      (function Bus.Registry.Writes -> "writes" | Reads -> "reads")
+      c.effect_
   in
   let banner source = Banner.ocaml ~from_:source __FILE__ in
   let registry_banner =
@@ -371,8 +366,8 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.let_ "stream_event" (O.string event);
       ]
   in
-  let delivery_of channel =
-    match Hashtbl.find_opt delivery channel with
+  let delivery_of (c : Bus.Registry.channel) =
+    match c.delivery with
     | None -> O.none
     | Some Bus.Registry.Positioned -> O.some (O.construct "Positioned")
     | Some Correlated -> O.some (O.construct "Correlated")
@@ -384,13 +379,12 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.let_ r.name
           (O.record
              [
-               ("name", O.string r.channel);
+               ("name", O.string r.record.name);
                ("payload", r.shape);
-               ("delivery", delivery_of r.channel);
-               ("emittable", O.bool r.emittable);
-               ("audience", some (audience r.channel));
-               ( "in_process",
-                 O.bool (List.mem r.channel reg.in_process.channels) );
+               ("delivery", delivery_of r.record);
+               ("emittable", O.bool (emittable r));
+               ("audience", some (audience r.record));
+               ("in_process", O.bool r.record.in_process);
              ]))
       rows
   in
@@ -411,7 +405,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                  O.list
                    (List.map O.string (List.assoc o.request bus.failure_names))
                );
-               ("operation_effect", some (effect_ o.request));
+               ("operation_effect", some (effect_ (bus.channel o.request)));
              ]))
       operations
   in
@@ -437,15 +431,15 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.let_ "channel_schemas"
           (O.list
              (List.map
-                (fun (channel, schema) ->
+                (fun (c : Bus.Registry.channel) ->
                   O.tuple
                     [
-                      O.string channel;
-                      (match schema with
+                      O.string c.name;
+                      (match c.validate with
                       | Some schema -> O.some (O.string schema)
                       | None -> O.none);
                     ])
-                (Bus.Registry.channel_schemas bus.registry)));
+                (Bus.Registry.in_schemas_order bus)));
       ]
   in
   let registry_mli =

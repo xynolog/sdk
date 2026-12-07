@@ -38,24 +38,24 @@ let type_of (carried : Registry.carried) =
   | Nothing -> G.Named "Empty"
 
 let typed (bus : Registry.t) channel =
-  type_of (Registry.carried (bus.channel channel))
+  type_of (Registry.carried (bus.channel channel).shape)
 
 (* The kind of a channel's typed value (go/bus/typed.go): whether it is
    emitted, read for a resource, or of the record. A scoped channel is a
    stored event. *)
-let kind (bus : Registry.t) (c : R.channels_item) =
-  match c with
+let kind (c : Registry.channel) =
+  match c.shape with
   | Stored_event _ ->
-      if List.mem (Registry.name c) bus.registry.audience.scoped then "Scoped"
-      else "Recorded"
-  | _ -> if Option.is_some (Registry.validate_of c) then "Emittable" else "Of"
+      if c.audience = Some Registry.Scoped then "Scoped" else "Recorded"
+  | Schema _ | Envelope _ | Void | Empty ->
+      if Option.is_some c.validate then "Emittable" else "Of"
 
 (* A channel's typed value: what it carries, and its kind. *)
-let value (bus : Registry.t) (c : R.channels_item) =
-  let type_ = type_of (Registry.carried c) in
-  match c with
-  | Stored_event { payload; _ } -> G.Generic (kind bus c, [ type_; api payload ])
-  | _ -> G.Generic (kind bus c, [ type_ ])
+let value (c : Registry.channel) =
+  let type_ = type_of (Registry.carried c.shape) in
+  match c.shape with
+  | Stored_event { payload; _ } -> G.Generic (kind c, [ type_; api payload ])
+  | Schema _ | Envelope _ | Void | Empty -> G.Generic (kind c, [ type_ ])
 
 let quoted channels = List.map (fun c -> G.item (G.Quoted c)) channels
 
@@ -82,15 +82,13 @@ let channels (bus : Registry.t) =
               spacing = G.Packed;
               specs =
                 List.filter_map
-                  (fun (c : R.channels_item) ->
-                    if List.mem (Registry.name c) requests then None
+                  (fun (c : Registry.channel) ->
+                    if List.mem c.name requests then None
                     else
                       Some
-                        (G.spec
-                           (name (Registry.name c))
-                           (G.inline ~of_:(value bus c)
-                              (quoted [ Registry.name c ]))))
-                  reg.channels;
+                        (G.spec (name c.name)
+                           (G.inline ~of_:(value c) (quoted [ c.name ]))))
+                  bus.channels;
             };
           G.Var
             (G.spec
@@ -105,13 +103,13 @@ let channels (bus : Registry.t) =
                (G.lines
                   ~of_:(G.Map (G.Named "Channel", G.Pointer (G.Named "string")))
                   (List.map
-                     (fun (channel, schema) ->
-                       G.element ~key:(G.Quoted channel)
-                         (match schema with
+                     (fun (c : Registry.channel) ->
+                       G.element ~key:(G.Quoted c.name)
+                         (match c.validate with
                          | Some schema ->
                              G.Call (G.Name "new", [ G.Quoted schema ])
                          | None -> G.Name "nil"))
-                     (Registry.channel_schemas reg))));
+                     (Registry.in_schemas_order bus))));
           G.Const
             (G.spec
                ~doc:(G.prose reg.trace.meaning)
@@ -260,9 +258,11 @@ let bridged (bus : Registry.t) =
              repairs a passing frame)."
             "PersistedEventTypes"
             (List.filter_map
-               (fun (c : R.channels_item) ->
-                 if Registry.is_recorded c then Some (Registry.name c) else None)
-               reg.channels);
+               (fun (c : Registry.channel) ->
+                 match c.shape with
+                 | Stored_event _ -> Some c.name
+                 | Schema _ | Envelope _ | Void | Empty -> None)
+               bus.channels);
         ];
     }
 
@@ -275,11 +275,10 @@ let readers (bus : Registry.t) =
   let requests =
     List.map (fun (o : R.operations_item) -> o.request) reg.operations
   in
-  let reader (c : R.channels_item) =
-    let channel = Registry.name c in
-    if List.mem channel requests then
-      G.call "readEmittable" [ G.call ("bus." ^ name channel ^ ".Request") [] ]
-    else G.call ("read" ^ kind bus c) [ G.Name ("bus." ^ name channel) ]
+  let reader (c : Registry.channel) =
+    if List.mem c.name requests then
+      G.call "readEmittable" [ G.call ("bus." ^ name c.name ^ ".Request") [] ]
+    else G.call ("read" ^ kind c) [ G.Name ("bus." ^ name c.name) ]
   in
   G.text
     {
@@ -297,7 +296,7 @@ let readers (bus : Registry.t) =
                      what it carries.")
                "channelReaders"
                (G.lines ~of_:(G.Slice (G.Named "channelReader"))
-                  (List.map (fun c -> G.item (reader c)) reg.channels)));
+                  (List.map (fun c -> G.item (reader c)) bus.channels)));
         ];
     }
 
@@ -305,8 +304,8 @@ let readers (bus : Registry.t) =
 let collisions (bus : Registry.t) =
   let seen = Hashtbl.create 256 in
   List.filter_map
-    (fun (c : R.channels_item) ->
-      let go = name (Registry.name c) in
+    (fun (c : Registry.channel) ->
+      let go = name c.name in
       match Hashtbl.find_opt seen go with
       | Some other ->
           Some
@@ -315,12 +314,12 @@ let collisions (bus : Registry.t) =
               pointer = "/channels";
               message =
                 Printf.sprintf "%S and %S would both be the Go name %s" other
-                  (Registry.name c) go;
+                  c.name go;
             }
       | None ->
-          Hashtbl.replace seen go (Registry.name c);
+          Hashtbl.replace seen go c.name;
           None)
-    bus.registry.channels
+    bus.channels
 
 let files bus : (Output.file list, Decode.error list) result =
   match collisions bus with

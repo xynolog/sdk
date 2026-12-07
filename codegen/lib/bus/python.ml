@@ -39,8 +39,8 @@ let type_of (carried : Registry.carried) =
 
 (* The schemas a channel's type names: for a stored event, the event's own
    payload's too. *)
-let names (c : R.channels_item) =
-  match (c, Registry.carried c) with
+let names (c : Registry.channel) =
+  match (c.shape, Registry.carried c.shape) with
   | Stored_event { payload; _ }, Component event -> [ event; payload ]
   | _, (Component schema | Response schema) -> [ schema ]
   | _, Nothing -> []
@@ -77,29 +77,26 @@ let by_name ~about ~value_type names =
 
 let channels (bus : Registry.t) =
   let reg = bus.registry in
-  let scoped = reg.audience.scoped in
-  let declaration (c : R.channels_item) =
-    let type_ = type_of (Registry.carried c) in
-    let name = P.item (P.Str (Registry.name c)) in
+  let declaration (c : Registry.channel) =
+    let type_ = type_of (Registry.carried c.shape) in
+    let name = P.item (P.Str c.name) in
     let call =
-      match c with
+      match c.shape with
       | Stored_event { payload; _ } ->
           P.Call
             ( P.sub
-                (if List.mem (Registry.name c) scoped then "ScopedChannel"
+                (if c.audience = Some Registry.Scoped then "ScopedChannel"
                  else "RecordedChannel")
                 [ P.item type_; P.item (P.Name payload) ],
               P.items [ name; P.item type_; P.item (P.Name payload) ] )
-      | _ ->
+      | Schema _ | Envelope _ | Void | Empty ->
           P.Call
             (P.sub "Channel" [ P.item type_ ], P.items [ name; P.item type_ ])
     in
-    P.assign
-      (constant (Registry.name c))
-      ~annotation:(P.Name "Final") ~value:call
+    P.assign (constant c.name) ~annotation:(P.Name "Final") ~value:call
   in
   let all_names =
-    List.map (fun (c : R.channels_item) -> Registry.name c) reg.channels
+    List.map (fun (c : Registry.channel) -> c.name) bus.channels
   in
   let bridged =
     List.concat_map
@@ -157,7 +154,7 @@ let channels (bus : Registry.t) =
             From
               ( "xynolog.types",
                 List.sort_uniq String.compare
-                  ("ChannelName" :: List.concat_map names reg.channels) );
+                  ("ChannelName" :: List.concat_map names bus.channels) );
           ];
         ];
       body =
@@ -177,7 +174,7 @@ let channels (bus : Registry.t) =
           P.assign "CHANNEL_NAMES"
             ~annotation:(final_tuple "ChannelName")
             ~value:(P.strings ~magic:true all_names);
-          P.Adjacent (List.map declaration reg.channels);
+          P.Adjacent (List.map declaration bus.channels);
           by_name
             ~about:
               [
@@ -211,12 +208,12 @@ let channels (bus : Registry.t) =
                      (P.Dict
                         (P.items ~magic:true
                            (List.map
-                              (fun (channel, schema) ->
-                                P.entry (P.Str channel)
-                                  (match schema with
+                              (fun (c : Registry.channel) ->
+                                P.entry (P.Str c.name)
+                                  (match c.validate with
                                   | Some schema -> P.Str schema
                                   | None -> P.Name "None"))
-                              (Registry.channel_schemas reg))));
+                              (Registry.in_schemas_order bus))));
                  ])
             "CHANNEL_SCHEMAS";
           listed
@@ -234,7 +231,7 @@ let channels (bus : Registry.t) =
                   "The channels a resource's scope carries: what holding a \
                    resource adds to a client's stream.";
               ]
-            "RESOURCE_SCOPED_CHANNELS" scoped;
+            "RESOURCE_SCOPED_CHANNELS" reg.audience.scoped;
           listed
             ~about:
               (P.verbatim
@@ -245,9 +242,11 @@ let channels (bus : Registry.t) =
                   a passing frame).")
             "PERSISTED_EVENT_TYPES"
             (List.filter_map
-               (fun (c : R.channels_item) ->
-                 if Registry.is_recorded c then Some (Registry.name c) else None)
-               reg.channels);
+               (fun (c : Registry.channel) ->
+                 match c.shape with
+                 | Stored_event _ -> Some c.name
+                 | Schema _ | Envelope _ | Void | Empty -> None)
+               bus.channels);
           P.assign
             ~about:[ Prose reg.trace.meaning ]
             "TRACE_FIELD" ~annotation:(P.Name "Final")
@@ -337,8 +336,8 @@ let operations (bus : Registry.t) =
 let collisions (bus : Registry.t) =
   let seen = Hashtbl.create 256 in
   List.filter_map
-    (fun (c : R.channels_item) ->
-      let python = constant (Registry.name c) in
+    (fun (c : Registry.channel) ->
+      let python = constant c.name in
       match Hashtbl.find_opt seen python with
       | Some other ->
           Some
@@ -347,12 +346,12 @@ let collisions (bus : Registry.t) =
               pointer = "/channels";
               message =
                 Printf.sprintf "%S and %S would both be the Python constant %s"
-                  other (Registry.name c) python;
+                  other c.name python;
             }
       | None ->
-          Hashtbl.replace seen python (Registry.name c);
+          Hashtbl.replace seen python c.name;
           None)
-    bus.registry.channels
+    bus.channels
 
 let files bus : (Output.file list, Decode.error list) result =
   match collisions bus with

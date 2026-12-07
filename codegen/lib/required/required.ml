@@ -196,17 +196,16 @@ let files ~root ({ spec; _ } : Protocol.t) =
   let* derivation = derive spec in
   let shapes = derivation.shapes in
   let known name = List.mem_assoc name shapes in
+  let* bus = Bus.Registry.of_spec spec in
   let* channels =
     collect
       (List.map
-         (fun (c : Tables.Bus_registry.channels_item) ->
-           Result.map
-             (fun shape -> (Bus.Registry.name c, shape))
-             (Event.channel ~known c))
-         spec.tables.bus_registry.channels)
+         (fun (c : Bus.Registry.channel) ->
+           Result.map (fun shape -> (c.name, shape)) (Event.channel ~known c))
+         bus.channels)
   in
   let* http = collect (replies spec derivation) in
-  let* csharp = Csharp.file derivation spec.tables.bus_registry in
+  let* csharp = Csharp.file derivation bus.channels in
   let* kotlin_holders = Kotlin_sdk.holders spec in
   match
     Go.check ~declared:(Go_types.declared spec) ~by_name:[ Roots.sign_in_name ]

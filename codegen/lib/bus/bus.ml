@@ -17,22 +17,16 @@ module Log_lines = Log_lines
 let errors = function Ok _ -> [] | Error errors -> errors
 
 let files ~root:_ ({ spec; _ } : Protocol.t) =
-  let component = Registry.component spec in
-  match
-    Result.bind (User_stamp.field spec.Spec.tables.identifiers_kinds)
-      (fun user_field ->
-        Registry.derive ~ids:spec.Spec.ids ~component ~user_field
-          spec.Spec.tables.bus_registry)
-  with
+  match Registry.of_spec spec with
   | Ok bus -> (
       let kotlin =
         Result.bind (Kotlin_sdk.types_of spec) (fun types ->
-            Kotlin.files ~component ~types bus)
+            Kotlin.files ~types bus)
       in
       match
         ( Go.files bus,
           Python.files bus,
-          Rust.files bus component,
+          Rust.files bus,
           kotlin,
           Credentials.files spec.tables.bus_log_cases,
           Log_lines.files spec.tables.service_telemetry_log_lines )
