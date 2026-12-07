@@ -135,8 +135,7 @@ let channels_file ?(schemas = schemas) events () =
   | Error errors ->
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
-  | Ok bus ->
-      (Bus.Kotlin.channels_file ~component ~types:(types schemas) bus).text
+  | Ok bus -> (Bus.Kotlin.channels_file ~types:(types schemas) bus).text
 
 let channels =
   [

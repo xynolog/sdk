@@ -27,18 +27,19 @@ type carried = {
 
 let serializer_of name = K.call (K.Member (K.Name name, "serializer")) []
 
-let carried ~(types : Typing.t) (c : R.channels_item) =
+let carried ~(types : Typing.t) (c : Registry.channel) =
   let component name =
     if List.mem name channel_types then
       Names.refuse
-        "%s carries %s, which xynolog.channels names a type of its own"
-        (Registry.name c) name;
+        "%s carries %s, which xynolog.channels names a type of its own" c.name
+        name;
     if not (List.mem name types.names) then
-      Names.refuse "%s carries %s, which is no component schema"
-        (Registry.name c) name
+      Names.refuse "%s carries %s, which is no component schema" c.name name
   in
-  (match c with Stored_event { payload; _ } -> component payload | _ -> ());
-  match Registry.carried c with
+  (match c.shape with
+  | Stored_event { payload; _ } -> component payload
+  | Schema _ | Envelope _ | Void | Empty -> ());
+  match Registry.carried c.shape with
   | Component name ->
       component name;
       {
@@ -66,19 +67,6 @@ let carried ~(types : Typing.t) (c : R.channels_item) =
         own = [];
       }
 
-(* The stamps a channel's payload declares: those of the component it
-   carries. *)
-let stamps ~ids ~component (c : R.channels_item) =
-  match Registry.carried c with
-  | Component name -> (
-      match
-        Registry.stamps ~ids component ~of_:name (Registry.named component name)
-      with
-      | stamps -> List.sort_uniq String.compare stamps
-      | exception Registry.Problem message ->
-          Names.refuse "%s: %s" (Registry.name c) message)
-  | Response _ | Nothing -> []
-
 let constant = Names.constant_name
 let strings list = K.call (K.Name "listOf") (List.map (fun s -> K.Str s) list)
 
@@ -91,18 +79,17 @@ let imports ~types carried =
            c.components)
        carried)
 
-let channels_file ~component ~types (bus : Registry.t) =
+let channels_file ~types (bus : Registry.t) =
   let reg = bus.registry in
   let rows =
-    List.map (fun (c : R.channels_item) -> (c, carried ~types c)) reg.channels
+    List.map (fun (c : Registry.channel) -> (c, carried ~types c)) bus.channels
   in
-  let scoped (c : R.channels_item) =
-    List.mem (Registry.name c) reg.audience.scoped
-  in
-  let member ((c : R.channels_item), carried) =
-    let kind = if scoped c then "ScopedChannel" else "Channel" in
+  let member ((c : Registry.channel), carried) =
+    let kind =
+      if c.audience = Some Registry.Scoped then "ScopedChannel" else "Channel"
+    in
     let stamps =
-      match stamps ~ids:bus.ids ~component c with
+      match c.stamps with
       | [] -> K.call (K.Name "emptySet") []
       | stamps -> K.call (K.Name "setOf") (List.map (fun s -> K.Str s) stamps)
     in
@@ -112,9 +99,8 @@ let channels_file ~component ~types (bus : Registry.t) =
       ~type_:(K.Generic (kind, [ carried.type_ ]))
       ~value:
         (K.Same_line
-           (K.call (K.Name kind)
-              [ K.Str (Registry.name c); carried.serializer; stamps ]))
-      (constant (Registry.name c))
+           (K.call (K.Name kind) [ K.Str c.name; carried.serializer; stamps ]))
+      (constant c.name)
   in
   let names ?(visibility = K.Public) ~about name list =
     K.property ~about:(K.Doc about)
@@ -137,9 +123,11 @@ let channels_file ~component ~types (bus : Registry.t) =
   in
   let persisted =
     List.filter_map
-      (fun (c : R.channels_item) ->
-        match c with Stored_event { event; _ } -> Some event | _ -> None)
-      reg.channels
+      (fun (c : Registry.channel) ->
+        match c.shape with
+        | Stored_event { payload; _ } -> Some (c.name, payload)
+        | Schema _ | Envelope _ | Void | Empty -> None)
+      bus.channels
   in
   Kotlin_sdk.table ~from_:Registry.file __FILE__ ~package:"xynolog.channels"
     ~name:"Channels"
@@ -166,7 +154,7 @@ let channels_file ~component ~types (bus : Registry.t) =
         ~members:(List.map member rows) K.Object "Channels";
       names ~about:"Every channel's name, in the registry's order."
         "CHANNEL_NAMES"
-        (List.map (fun (c : R.channels_item) -> Registry.name c) reg.channels);
+        (List.map (fun (c : Registry.channel) -> c.name) bus.channels);
       names
         ~about:
           "What a full client gives its transport to name on no scope: the \
@@ -175,7 +163,8 @@ let channels_file ~component ~types (bus : Registry.t) =
       names ~about:"The channels a resource's scope carries."
         "RESOURCE_SCOPED_CHANNELS" reg.audience.scoped;
       names ~visibility:K.Internal
-        ~about:"The type of every event of the record." "PERSISTED" persisted;
+        ~about:"The type of every event of the record." "PERSISTED"
+        (List.map fst persisted);
       K.property
         ~about:
           (K.Doc
@@ -189,7 +178,7 @@ let channels_file ~component ~types (bus : Registry.t) =
                 (List.map
                    (fun (event, payload) ->
                      K.Binary (K.Str event, K.To, K.Str payload))
-                   (Registry.persisted_payloads reg))))
+                   persisted)))
         "PERSISTED_EVENT_PAYLOADS";
       K.property
         ~about:
@@ -204,14 +193,14 @@ let channels_file ~component ~types (bus : Registry.t) =
           (K.Same_line
              (K.call ~layout:K.Lines (K.Name "mapOf")
                 (List.map
-                   (fun (channel, schema) ->
+                   (fun (c : Registry.channel) ->
                      K.Binary
-                       ( K.Str channel,
+                       ( K.Str c.name,
                          K.To,
-                         match schema with
+                         match c.validate with
                          | Some schema -> K.Str schema
                          | None -> K.Null ))
-                   (Registry.channel_schemas reg))))
+                   (Registry.in_schemas_order bus))))
         "CHANNEL_SCHEMAS";
     ]
 
@@ -302,6 +291,6 @@ let operations_file ~types (bus : Registry.t) =
         "LIMITS_OPERATIONS";
     ]
 
-let files ~component ~types bus =
+let files ~types bus =
   Kotlin_sdk.written ~from_:Registry.file (fun () ->
-      [ channels_file ~component ~types bus; operations_file ~types bus ])
+      [ channels_file ~types bus; operations_file ~types bus ])

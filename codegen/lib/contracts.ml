@@ -180,9 +180,10 @@ let titles spec entries =
 (* ---- The generated kinds ---- *)
 
 let channels t (spec : Spec.t) =
-  kind "bus channels" spec.tables.bus_registry.channels ~item:Bus.Registry.name
-    ~declared:(fun sdk c ->
-      let n = Bus.Registry.name c in
+  kind "bus channels" (derived (Bus.Registry.of_spec spec)).channels
+    ~item:(fun (c : Bus.Registry.channel) -> c.name)
+    ~declared:(fun sdk (c : Bus.Registry.channel) ->
+      let n = c.name in
       match sdk with
       | Go ->
           (* A request channel is its operation's, in operations_gen.go. *)
