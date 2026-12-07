@@ -21,7 +21,9 @@ remove_path() {
 
 clean_language() {
   local language="$1"
-  local source_root="$ROOT/$language"
+  local source_root="$ROOT/$language" build
+  # A build's own directories, claimed by runs that never handed them back
+  # (claim_build_dir), go with it.
   local -a cache_paths=()
 
   case "$language" in
@@ -30,10 +32,14 @@ clean_language() {
     rust) cache_paths=("$LOCAL_PACKAGES/rust" "$LOCAL_CACHES/rust") ;;
     go) cache_paths=("$LOCAL_PACKAGES/go-proxy" "$LOCAL_CACHES/go-mod-cache" "$LOCAL_CACHES/go-build-cache") ;;
     csharp) cache_paths=("$LOCAL_PACKAGES/nuget" "$LOCAL_CACHES/nuget-cache") ;;
-    haskell) cache_paths=("$LOCAL_PACKAGES/haskell" "$(checkout_build_dir "$ROOT" haskell-build)") ;;
+    haskell)
+      build="$(checkout_build_dir "$ROOT" haskell-build)"
+      cache_paths=("$LOCAL_PACKAGES/haskell" "$build" "$build".run.*) ;;
     kotlin) cache_paths=("$LOCAL_PACKAGES/kotlin-maven" "$LOCAL_CACHES/gradle-cache") ;;
     ocaml) cache_paths=("$LOCAL_PACKAGES/opam-repo") ;;
-    swift) cache_paths=("$LOCAL_PACKAGES/swift" "$LOCAL_CACHES/swift-cache" "$(checkout_build_dir "$ROOT" swift-build)") ;;
+    swift)
+      build="$(checkout_build_dir "$ROOT" swift-build)"
+      cache_paths=("$LOCAL_PACKAGES/swift" "$LOCAL_CACHES/swift-cache" "$build" "$build".run.*) ;;
     *) echo "Unknown SDK language: $language" >&2; return 2 ;;
   esac
 
