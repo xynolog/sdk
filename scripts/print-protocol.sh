@@ -18,6 +18,13 @@
 # commits each file the printer writes with the same bytes, or ignores it,
 # and commits no file of the tree's that the printer does not write.
 #
+# Runs started together in one checkout, a language's tests beside another's,
+# each print and lay the one tree, and none takes a file from under another:
+# the store's archive and each file of the tree are written beside where they
+# go and renamed into place. The protocol checkout's git directory records
+# the fingerprint of the tree last laid, so a run that finds that tree laid,
+# every file of it there, lays nothing.
+#
 #   print-protocol.sh            lay the tree, printing it into the store
 #                                first when the store lacks it
 #   print-protocol.sh --store    print the store's directory, the fingerprint
@@ -47,15 +54,17 @@ case "${1:-}" in
   *) usage ;;
 esac
 
+printing='' log='' laying=''
+trap 'rm -rf "$printing" "$log" "$laying"' EXIT
+
 if [[ ! -f "$store/tree.tar" ]]; then
   echo "Printing Protocol's tree of pinned revision $revision…"
   RUNTIME="$(detect_container_runtime)"
   run_container_quietly bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/codegen"
   ocaml_dune_options codegen
-  mkdir -p "$(dirname "$store")"
-  staging="$(mktemp -d "$store.XXXXXX")"
+  mkdir -p "$store"
+  printing="$(mktemp "$store/tree.tar.XXXXXX")"
   log="$(mktemp "${TMPDIR:-/tmp}/xynolog-protocol-tree.XXXXXX")"
-  trap 'rm -rf "$staging" "$log"' EXIT
   # The printer writes into a directory it alone writes, so the archive holds
   # exactly what it printed. The archive reaches the host on standard output,
   # so it is the checkout's user's; the build's progress is kept, and shown
@@ -74,15 +83,11 @@ if [[ ! -f "$store/tree.tar" ]]; then
         ./_build/default/bin/main.exe print /tmp/tree | LC_ALL=C sort > /tmp/printed
         test -s /tmp/printed
         tar -C /tmp/tree --format=ustar --owner=0 --group=0 --numeric-owner --mode=0644 --mtime=@0 \
-          -cf - -T /tmp/printed >&3' > "$staging/tree.tar" 2> "$log"; then
+          -cf - -T /tmp/printed >&3' > "$printing" 2> "$log"; then
     cat "$log" >&2
     exit 1
   fi
-  if [[ -e "$store" ]]; then
-    rm -rf "$staging"
-  else
-    mv "$staging" "$store"
-  fi
+  mv -f "$printing" "$store/tree.tar"
 fi
 
 printed="$(tar -tf "$store/tree.tar")"
@@ -106,13 +111,42 @@ if [[ -n "$unprinted" ]]; then
   exit 1
 fi
 
-# What Protocol ignores there, an earlier tree among it, goes first, so the
-# checkout holds this tree's files and no other's. Each file the archive holds
-# takes the time it is laid at, as a checkout's would, so no build takes a
-# file it changed for one it already built.
-git -C "$ROOT/protocol" clean -fdXq -- "${tree_directories[@]}"
-tar -C "$ROOT/protocol" -xmf "$store/tree.tar"
-changed="$(git -C "$ROOT/protocol" status --porcelain --untracked-files=all)"
+protocol_git="$(git -C "$ROOT/protocol" rev-parse --absolute-git-dir)"
+laid="$protocol_git/printed-tree"
+fingerprint="${store##*/}"
+every_file_there() {
+  local file
+  while IFS= read -r file; do
+    [[ -f "$ROOT/protocol/$file" ]] || return 1
+  done <<< "$printed"
+}
+if [[ "$(cat "$laid" 2> /dev/null)" != "$fingerprint" ]] || ! every_file_there; then
+  # What Protocol ignores there and the printer does not write, an earlier
+  # tree's files among it, goes, so the checkout holds this tree's files and
+  # no other's.
+  ignored="$(git -C "$ROOT/protocol" ls-files --others --ignored --exclude-standard -- "${tree_directories[@]}")"
+  LC_ALL=C comm -23 <(printf '%s\n' "$ignored" | LC_ALL=C sort) <(printf '%s\n' "$printed" | LC_ALL=C sort) |
+    while IFS= read -r file; do
+      [[ -z "$file" ]] || rm -f "$ROOT/protocol/$file"
+    done
+  # The archive is unpacked in the protocol checkout's git directory, on the
+  # checkout's file system and out of its work tree, and each file renamed
+  # from there into place. Each takes the time it is laid at, as a
+  # checkout's would, so no build takes a file it changed for one it already
+  # built.
+  laying="$(mktemp -d "$protocol_git/printed-tree.XXXXXX")"
+  tar -C "$laying" -xmf "$store/tree.tar"
+  printf '%s\n' "$printed" | sed 's|/[^/]*$||' | LC_ALL=C sort -u |
+    while IFS= read -r directory; do
+      mkdir -p "$ROOT/protocol/$directory"
+    done
+  while IFS= read -r file; do
+    mv -f "$laying/$file" "$ROOT/protocol/$file"
+  done <<< "$printed"
+  printf '%s\n' "$fingerprint" > "$laying/fingerprint"
+  mv -f "$laying/fingerprint" "$laid"
+fi
+changed="$(git -C "$ROOT/protocol" --no-optional-locks status --porcelain --untracked-files=all)"
 if [[ -n "$changed" ]]; then
   printf 'Protocol %s, its tree laid over it as the printer writes it, is not as Protocol commits it:\n%s\n' \
     "$revision" "$changed" >&2

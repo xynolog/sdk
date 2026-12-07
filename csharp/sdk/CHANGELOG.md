@@ -60,6 +60,13 @@ the coming release's, and gathers its changes as they land.
   dropped carries that span's trace, unsampled, which
   `sdk/wire/emit-trace-dropped` holds an SDK to.
 
+### Fixed
+
+- `HttpTransport` opens its stream once for a change it is opened with. A
+  token given, or a resource subscribed, while the stream was being opened
+  could be read into that stream and still wake it once it was open, so it
+  opened again with the same credential and channels.
+
 ## 0.8.3
 
 ### Added

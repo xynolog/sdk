@@ -106,8 +106,8 @@ public sealed partial class HttpTransport : IDisposable
             if (token == value || closed) return;
             token = value;
             refusedToken = null;
+            if (value is null || state != ConnectionState.Open) changed.Writer.TryWrite(Change.Debounced);
         }
-        if (value is null || State != ConnectionState.Open) changed.Writer.TryWrite(Change.Debounced);
     }
 
     /// <summary>Whether the stream was opened for <paramref name="channel"/>.</summary>
@@ -357,17 +357,14 @@ public sealed partial class HttpTransport : IDisposable
         {
             while (!lifetime.IsCancellationRequested)
             {
-                while (changed.Reader.TryRead(out _)) { }
-                var sent = Token();
-                if (string.IsNullOrEmpty(sent) || IsRefused(sent))
-                {
-                    Transition(ConnectionState.Unauthenticated);
-                    await WaitChangeAsync(TimeSpan.FromMilliseconds(timing.ReconnectMs)).ConfigureAwait(Spawning.Captures);
-                    continue;
-                }
+                string? sent;
                 BusSubscribeRequest body;
+                // What changed is taken with what the stream is opened with, under the gate each change is made and
+                // signalled under: a change signalled before is in this stream, and one signalled after opens another.
                 lock (gate)
                 {
+                    while (changed.Reader.TryRead(out _)) { }
+                    sent = token;
                     body = new BusSubscribeRequest
                     {
                         ClientId = clientId,
@@ -380,6 +377,12 @@ public sealed partial class HttpTransport : IDisposable
                             LastEventId = watermarks.TryGetValue(scope, out var id) ? id : null,
                         }).ToArray(),
                     };
+                }
+                if (string.IsNullOrEmpty(sent) || IsRefused(sent))
+                {
+                    Transition(ConnectionState.Unauthenticated);
+                    await WaitChangeAsync(TimeSpan.FromMilliseconds(timing.ReconnectMs)).ConfigureAwait(Spawning.Captures);
+                    continue;
                 }
                 if (channels.Length == 0 && body.Scoped.Count == 0)
                 {
