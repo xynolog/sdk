@@ -9,9 +9,10 @@ description = "The telemetry a Xynolog transport and a Xynolog service share: th
 documentation = "https://docs.rs/xynolog-telemetry"
 keywords = ["xynolog", "opentelemetry", "tracing", "telemetry"]
 categories = ["development-tools::debugging", "development-tools::profiling"]
-# specs links into Protocol's printed tree in the checkout, which only the
-# crate's tests read; the published crate carries none of it.
-exclude = ["specs"]
+# The crate's tests run from the repository's checkout, reading Protocol's
+# printed tree through the specs link there; the published crate carries
+# neither.
+exclude = ["/specs", "/tests"]
 
 [dependencies]
 opentelemetry = { workspace = true, features = ["trace", "metrics"] }
