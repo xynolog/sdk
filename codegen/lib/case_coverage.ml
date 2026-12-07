@@ -540,7 +540,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Rust ->
           Run_by
             [ "rust/sdk/tests/session.rs"; "rust/sdk/tests/session_cases.rs" ]
-      | Go -> Run_by [ "go/session_test.go"; "go/token_test.go" ]
+      | Go -> Run_by [ "go/session_cases_test.go"; "go/token_test.go" ]
       | Csharp ->
           Run_by
             [

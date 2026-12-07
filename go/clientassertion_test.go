@@ -1,66 +1,33 @@
 package xynolog
 
 // A service account's assertion of itself, held to
-// protocol/specs/src/session/client-assertion-cases.json: the thumbprint a key is
-// named by, and the header and claims an assertion carries. The signature over
-// them, and the form a grant posts, are held in keycredential_test.go, where a
-// grant's assertion is checked with the key's public half as an issuer checks
-// it.
+// session/client-assertion-cases.json: the thumbprint a key is named by, and
+// the header and claims an assertion carries. The signature over them, and the
+// form a grant posts, are held in keycredential_test.go, where a grant's
+// assertion is checked with the key's public half as an issuer checks it.
 
 import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
 	"math/big"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-type assertionJWK struct {
-	Kty string `json:"kty"`
-	N   string `json:"n"`
-	E   string `json:"e"`
-}
-
-type assertionTable struct {
-	Form        []string `json:"form"`
-	GrantType   string   `json:"grantType"`
-	Thumbprints []struct {
-		Why        string       `json:"why"`
-		JWK        assertionJWK `json:"jwk"`
-		Thumbprint string       `json:"thumbprint"`
-	} `json:"thumbprints"`
-	Cases []struct {
-		Why           string         `json:"why"`
-		JWK           assertionJWK   `json:"jwk"`
-		ClientID      string         `json:"clientId"`
-		TokenEndpoint string         `json:"tokenEndpoint"`
-		IssuedAt      int64          `json:"issuedAt"`
-		JTI           string         `json:"jti"`
-		Header        map[string]any `json:"header"`
-		Claims        map[string]any `json:"claims"`
-	} `json:"cases"`
-}
-
-func readAssertionTable(t *testing.T) assertionTable {
+func readAssertionTable(t *testing.T) protocoldata.SessionClientAssertionCases {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "session", "client-assertion-cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table assertionTable
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
+	table := protocoldata.LoadSessionClientAssertionCases(protocolroot.Root)
 	if len(table.Cases) == 0 || len(table.Thumbprints) == 0 || len(table.Form) == 0 {
 		t.Fatal("session/client-assertion-cases.json states no case")
 	}
 	return table
 }
 
-func publicKeyOf(t *testing.T, why string, jwk assertionJWK) *rsa.PublicKey {
+func publicKeyOf(t *testing.T, why string, jwk protocoldata.SessionClientAssertionCasesJwk) *rsa.PublicKey {
 	t.Helper()
 	if jwk.Kty != "RSA" {
 		t.Fatalf("%s: its key is not RSA", why)
@@ -76,8 +43,8 @@ func publicKeyOf(t *testing.T, why string, jwk assertionJWK) *rsa.PublicKey {
 	return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}
 }
 
-// asJSON is a value as the table's JSON would decode it, so numbers compare as
-// numbers and members by name.
+// asJSON is a value as its JSON decodes, so numbers compare as numbers and
+// members by name.
 func asJSON(t *testing.T, v any) map[string]any {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -93,7 +60,7 @@ func asJSON(t *testing.T, v any) map[string]any {
 
 func TestAKeyIsNamedByItsThumbprint(t *testing.T) {
 	for _, c := range readAssertionTable(t).Thumbprints {
-		if got := JWKThumbprint(publicKeyOf(t, c.Why, c.JWK)); got != c.Thumbprint {
+		if got := JWKThumbprint(publicKeyOf(t, c.Why, c.Jwk)); got != c.Thumbprint {
 			t.Errorf("%s: thumbprint %s, want %s", c.Why, got, c.Thumbprint)
 		}
 	}
@@ -101,11 +68,11 @@ func TestAKeyIsNamedByItsThumbprint(t *testing.T) {
 
 func TestAnAssertionCarriesTheHeaderAndClaimsTheTableStates(t *testing.T) {
 	for _, c := range readAssertionTable(t).Cases {
-		if got := asJSON(t, assertionHeaderOf(publicKeyOf(t, c.Why, c.JWK))); !reflect.DeepEqual(got, c.Header) {
-			t.Errorf("%s: header %v, want %v", c.Why, got, c.Header)
+		if got, want := asJSON(t, assertionHeaderOf(publicKeyOf(t, c.Why, c.Jwk))), asJSON(t, c.Header); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: header %v, want %v", c.Why, got, want)
 		}
-		if got := asJSON(t, assertionClaimsOf(c.ClientID, c.TokenEndpoint, c.IssuedAt, c.JTI)); !reflect.DeepEqual(got, c.Claims) {
-			t.Errorf("%s: claims %v, want %v", c.Why, got, c.Claims)
+		if got, want := asJSON(t, assertionClaimsOf(c.ClientId, c.TokenEndpoint, int64(c.IssuedAt), c.Jti)), asJSON(t, c.Claims); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: claims %v, want %v", c.Why, got, want)
 		}
 	}
 }

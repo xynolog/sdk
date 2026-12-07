@@ -1,54 +1,33 @@
 package xynolog_test
 
 // What text a resource's bytes are, and what the readers of a resource's
-// description answer, held to the tables every SDK runs:
-// protocol/specs/src/text/decode-cases.json (written by hand: what is said of a content
-// type, of a media type whose text is not its bytes, of a label, of a
-// byte-order mark and of malformed UTF-8 and UTF-16),
-// protocol/specs/src/text/encoding-cases.json (generated: every label of the Encoding
-// Standard, every byte of each of its single-byte encodings, and some bytes of
-// each other) and protocol/specs/src/resources/reader-cases.json. A text case is read
-// through a client, from bytes its content transport serves with the case's
-// content type, as the Python and Rust runners read it.
+// description answer, held to the tables every SDK runs, read through
+// protocoldata: text/decode-cases.json (written by hand: what is said of a
+// content type, of a media type whose text is not its bytes, of a label, of a
+// byte-order mark and of malformed UTF-8 and UTF-16), text/encoding-cases.json
+// (generated: every label of the Encoding Standard, every byte of each of its
+// single-byte encodings, and some bytes of each other) and
+// resources/reader-cases.json. A text case is read through a client, from
+// bytes its content transport serves with the case's content type, as the
+// Python and Rust runners read it.
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/mediatypes"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
-
-// strictly decodes data into into, refusing a member into does not read: a
-// member this runner does not read would be a rule this SDK is not held to.
-func strictly(t *testing.T, data []byte, into any) {
-	t.Helper()
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(into); err != nil {
-		t.Fatalf("%s: %v", data, err)
-	}
-}
-
-func readSpec(t *testing.T, path ...string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join(append([]string{"..", "protocol", "specs", "src"}, path...)...))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
-}
 
 func bytesOf(t *testing.T, hexadecimal string) []byte {
 	t.Helper()
@@ -90,43 +69,31 @@ func reading(t *testing.T) func(data []byte, contentType string) (string, error)
 	}
 }
 
-type decodeCase struct {
-	Why         string  `json:"why"`
-	ContentType string  `json:"contentType"`
-	Bytes       string  `json:"bytes"`
-	Text        *string `json:"text"`
-	Refused     *string `json:"refused"`
-}
-
 func TestAResourcesBytesAreTheTextTheTableSays(t *testing.T) {
-	var table struct {
-		Comment string            `json:"$comment"`
-		Cases   []json.RawMessage `json:"cases"`
-	}
-	strictly(t, readSpec(t, "text", "decode-cases.json"), &table)
-	if len(table.Cases) < 90 {
-		t.Fatalf("the table has %d cases: it was not read", len(table.Cases))
+	cases := protocoldata.LoadTextDecodeCases(protocolroot.Root).Cases
+	if len(cases) < 90 {
+		t.Fatalf("the table has %d cases: it was not read", len(cases))
 	}
 	readText := reading(t)
 	read, refusedOf := 0, map[mediatypes.TextSource]bool{}
-	for _, raw := range table.Cases {
-		var stated decodeCase
-		strictly(t, raw, &stated)
-		data := bytesOf(t, stated.Bytes)
-		text, err := readText(data, stated.ContentType)
+	for _, item := range cases {
 		switch {
-		case stated.Text != nil && stated.Refused == nil:
+		case item.Text != nil:
+			stated := item.Text
 			read++
+			text, err := readText(bytesOf(t, stated.Bytes), stated.ContentType)
 			if err != nil {
-				t.Errorf("%s: refused as %v, and the table says the text is %q", stated.Why, err, *stated.Text)
-			} else if text != *stated.Text {
-				t.Errorf("%s: read %q, and the table says %q", stated.Why, text, *stated.Text)
+				t.Errorf("%s: refused as %v, and the table says the text is %q", stated.Why, err, stated.Text)
+			} else if text != stated.Text {
+				t.Errorf("%s: read %q, and the table says %q", stated.Why, text, stated.Text)
 			}
-		case stated.Refused != nil && stated.Text == nil:
+		case item.Refused != nil:
+			stated := item.Refused
 			refusedOf[mediatypes.TextSourceOf(stated.ContentType)] = true
-			refusedNaming(t, stated.Why, err, *stated.Refused)
+			_, err := readText(bytesOf(t, stated.Bytes), stated.ContentType)
+			refusedNaming(t, stated.Why, err, stated.Refused)
 		default:
-			t.Errorf("%s: a case states a text or a refusal, and only one", stated.Why)
+			t.Fatal("a case of no kind the table's model states")
 		}
 	}
 	if read == 0 {
@@ -140,69 +107,50 @@ func TestAResourcesBytesAreTheTextTheTableSays(t *testing.T) {
 	}
 }
 
-type encodingCase struct {
-	Encoding  string   `json:"encoding"`
-	Labels    []string `json:"labels"`
-	EveryByte *string  `json:"everyByte"`
-	Bytes     *string  `json:"bytes"`
-	Text      *string  `json:"text"`
-	Refused   *bool    `json:"refused"`
-}
-
-type encodingTable struct {
-	Comment string            `json:"$comment"`
-	Cases   []json.RawMessage `json:"cases"`
-}
-
-func readEncodings(t *testing.T) []encodingCase {
-	t.Helper()
-	var table encodingTable
-	strictly(t, readSpec(t, "text", "encoding-cases.json"), &table)
-	cases := make([]encodingCase, 0, len(table.Cases))
-	for _, raw := range table.Cases {
-		var stated encodingCase
-		strictly(t, raw, &stated)
-		cases = append(cases, stated)
-	}
-	return cases
-}
-
 func TestEveryLabelOfTheStandardNamesItsEncodingAndEveryByteIsItsCharacter(t *testing.T) {
-	cases := readEncodings(t)
+	cases := protocoldata.LoadTextEncodingCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
+		t.Fatal("the table has no case")
+	}
 	readText := reading(t)
 	everyByte := make([]byte, 256)
 	for i := range everyByte {
 		everyByte[i] = byte(i)
 	}
 	singleByte, probed, refused, labels := 0, 0, 0, 0
-	for _, stated := range cases {
-		for _, label := range stated.Labels {
+	eachLabel := func(encoding string, named []string, check func(why, label, contentType string)) {
+		for _, label := range named {
 			labels++
-			contentType := "text/plain; charset=" + label
-			why := stated.Encoding + ": " + label
-			switch {
-			case stated.EveryByte != nil:
-				if text, err := readText(everyByte, contentType); err != nil || text != *stated.EveryByte {
-					t.Errorf("%s: read %q (%v), and the table says %q", why, text, err, *stated.EveryByte)
+			check(encoding+": "+label, label, "text/plain; charset="+label)
+		}
+	}
+	for _, item := range cases {
+		switch {
+		case item.EveryByte != nil:
+			stated := item.EveryByte
+			singleByte++
+			eachLabel(stated.Encoding, stated.Labels, func(why, _, contentType string) {
+				if text, err := readText(everyByte, contentType); err != nil || text != stated.EveryByte {
+					t.Errorf("%s: read %q (%v), and the table says %q", why, text, err, stated.EveryByte)
 				}
-			case stated.Bytes != nil && stated.Text != nil:
-				if text, err := readText(bytesOf(t, *stated.Bytes), contentType); err != nil || text != *stated.Text {
-					t.Errorf("%s: read %q (%v), and the table says %q", why, text, err, *stated.Text)
+			})
+		case item.Bytes != nil:
+			stated := item.Bytes
+			probed++
+			eachLabel(stated.Encoding, stated.Labels, func(why, _, contentType string) {
+				if text, err := readText(bytesOf(t, stated.Bytes), contentType); err != nil || text != stated.Text {
+					t.Errorf("%s: read %q (%v), and the table says %q", why, text, err, stated.Text)
 				}
-			case stated.Refused != nil && *stated.Refused:
+			})
+		case item.Refused != nil:
+			stated := item.Refused
+			refused++
+			eachLabel(stated.Encoding, stated.Labels, func(why, label, contentType string) {
 				_, err := readText(everyByte, contentType)
 				refusedNaming(t, why, err, label)
-			default:
-				t.Fatalf("%s: a case of no kind this runner knows", why)
-			}
-		}
-		switch {
-		case stated.EveryByte != nil:
-			singleByte++
-		case stated.Bytes != nil:
-			probed++
+			})
 		default:
-			refused++
+			t.Fatal("a case of no kind the table's model states")
 		}
 	}
 	if singleByte < 29 || probed == 0 || refused == 0 || labels < 180 {
@@ -211,35 +159,23 @@ func TestEveryLabelOfTheStandardNamesItsEncodingAndEveryByteIsItsCharacter(t *te
 }
 
 func TestEveryReaderOfAResourceGivesWhatTheTableSays(t *testing.T) {
-	var table struct {
-		Comment string            `json:"$comment"`
-		Cases   []json.RawMessage `json:"cases"`
-	}
-	strictly(t, readSpec(t, "resources", "reader-cases.json"), &table)
-	if len(table.Cases) == 0 {
+	cases := protocoldata.LoadResourcesReaderCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
 		t.Fatal("the table has no case")
 	}
 	shapes := map[string]bool{}
-	for _, raw := range table.Cases {
-		var stated struct {
-			Why                   string                  `json:"why"`
-			Resource              json.RawMessage         `json:"resource"`
-			EntityTypes           []string                `json:"entityTypes"`
-			PrimaryRepresentation json.RawMessage         `json:"primaryRepresentation"`
-			PrimaryMediaType      *string                 `json:"primaryMediaType"`
-			Refused               *bool                   `json:"refused"`
-			Member                *string                 `json:"member"`
-			Reason                *api.FrameRefusalReason `json:"reason"`
-		}
-		strictly(t, raw, &stated)
-		// What the SDK holds a resource to before it decodes it.
-		_, fault, faulty := required.Read(stated.Resource, reflect.TypeFor[api.ResourceDescriptor]())
-		if stated.Refused != nil && *stated.Refused {
-			shapes["refused, "+string(*stated.Reason)] = true
-			if want := (api.Fault{Member: *stated.Member, Reason: *stated.Reason}); !faulty || fault != want {
+	for _, item := range cases {
+		switch {
+		case item.Refused != nil:
+			stated := item.Refused
+			reason := api.FrameRefusalReason(stated.Reason)
+			shapes["refused, "+string(reason)] = true
+			// What the SDK holds a resource to before it decodes it.
+			_, fault, faulty := required.Read(stated.Resource, reflect.TypeFor[api.ResourceDescriptor]())
+			if want := (api.Fault{Member: stated.Member, Reason: reason}); !faulty || fault != want {
 				t.Errorf("%s: has the fault %+v (%v), and the table says it is refused for %+v", stated.Why, fault, faulty, want)
 			}
-			if *stated.Member == "representations" && *stated.Reason == api.FrameRefusalReasonMalformed {
+			if stated.Member == "representations" && reason == api.FrameRefusalReasonMalformed {
 				// A resource no reply brought can reach the readers, which refuse it.
 				var resource api.ResourceDescriptor
 				if err := json.Unmarshal(stated.Resource, &resource); err != nil {
@@ -250,56 +186,59 @@ func TestEveryReaderOfAResourceGivesWhatTheTableSays(t *testing.T) {
 				_, _, err = xynolog.PrimaryMediaType(resource)
 				refusedNaming(t, stated.Why+": PrimaryMediaType", err, "representation")
 			}
-			continue
-		}
-		if faulty {
-			t.Errorf("%s: has the fault %+v, and the table says it has none", stated.Why, fault)
-		}
-		var resource api.ResourceDescriptor
-		if err := json.Unmarshal(stated.Resource, &resource); err != nil {
-			t.Fatalf("%s: the resource does not decode: %v", stated.Why, err)
-		}
-		representation, ok, err := xynolog.PrimaryRepresentation(resource)
-		if err != nil {
-			t.Errorf("%s: refused as %v, and the table says the resource is one", stated.Why, err)
-		}
-		switch {
-		case stated.PrimaryRepresentation == nil && ok:
-			t.Errorf("%s: a primary representation, and the table says there is none", stated.Why)
-		case stated.PrimaryRepresentation != nil && !ok:
-			t.Errorf("%s: no primary representation, and the table says there is one", stated.Why)
-		case ok:
-			written, err := json.Marshal(representation)
+		case item.Read != nil:
+			stated := item.Read
+			if _, fault, faulty := required.Read(stated.Resource, reflect.TypeFor[api.ResourceDescriptor]()); faulty {
+				t.Errorf("%s: has the fault %+v, and the table says it has none", stated.Why, fault)
+			}
+			var resource api.ResourceDescriptor
+			if err := json.Unmarshal(stated.Resource, &resource); err != nil {
+				t.Fatalf("%s: the resource does not decode: %v", stated.Why, err)
+			}
+			representation, ok, err := xynolog.PrimaryRepresentation(resource)
 			if err != nil {
+				t.Errorf("%s: refused as %v, and the table says the resource is one", stated.Why, err)
+			}
+			switch {
+			case stated.PrimaryRepresentation == nil && ok:
+				t.Errorf("%s: a primary representation, and the table says there is none", stated.Why)
+			case stated.PrimaryRepresentation != nil && !ok:
+				t.Errorf("%s: no primary representation, and the table says there is one", stated.Why)
+			case ok:
+				written, err := json.Marshal(representation)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !sameJSON(t, written, stated.PrimaryRepresentation) {
+					t.Errorf("%s: the primary representation is %s, and the table says %s", stated.Why, written, stated.PrimaryRepresentation)
+				}
+			}
+			mediaType, ok, err := xynolog.PrimaryMediaType(resource)
+			if err != nil || (stated.PrimaryMediaType == nil) == ok || (ok && mediaType != *stated.PrimaryMediaType) {
+				t.Errorf("%s: the primary media type is (%q, %v), and the table says %v", stated.Why, mediaType, ok, stated.PrimaryMediaType)
+			}
+			if got := xynolog.ResourceEntityTypes(resource); !reflect.DeepEqual(got, stated.EntityTypes) {
+				t.Errorf("%s: the entity types are %q, and the table says %q", stated.Why, got, stated.EntityTypes)
+			}
+			// What the cases must tell apart: one representation from a list of
+			// them, the first of a list from the others, a resource with none, and
+			// a resource that states entity types from one that states none.
+			var representations any
+			if err := json.Unmarshal(mustField(t, stated.Resource, "representations"), &representations); err != nil {
 				t.Fatal(err)
 			}
-			if !sameJSON(t, written, stated.PrimaryRepresentation) {
-				t.Errorf("%s: the primary representation is %s, and the table says %s", stated.Why, written, stated.PrimaryRepresentation)
+			switch listed := representations.(type) {
+			case map[string]any:
+				shapes["one"] = true
+			case []any:
+				shapes["none"] = shapes["none"] || len(listed) == 0
+				shapes["list"] = shapes["list"] || len(listed) > 1
 			}
+			shapes["entity types"] = shapes["entity types"] || len(stated.EntityTypes) > 0
+			shapes["no entity types"] = shapes["no entity types"] || len(stated.EntityTypes) == 0
+		default:
+			t.Fatal("a case of no kind the table's model states")
 		}
-		mediaType, ok, err := xynolog.PrimaryMediaType(resource)
-		if err != nil || (stated.PrimaryMediaType == nil) == ok || (ok && mediaType != *stated.PrimaryMediaType) {
-			t.Errorf("%s: the primary media type is (%q, %v), and the table says %v", stated.Why, mediaType, ok, stated.PrimaryMediaType)
-		}
-		if got := xynolog.ResourceEntityTypes(resource); !reflect.DeepEqual(got, stated.EntityTypes) {
-			t.Errorf("%s: the entity types are %q, and the table says %q", stated.Why, got, stated.EntityTypes)
-		}
-		// What the cases must tell apart: one representation from a list of
-		// them, the first of a list from the others, a resource with none, and
-		// a resource that states entity types from one that states none.
-		var representations any
-		if err := json.Unmarshal(mustField(t, stated.Resource, "representations"), &representations); err != nil {
-			t.Fatal(err)
-		}
-		switch listed := representations.(type) {
-		case map[string]any:
-			shapes["one"] = true
-		case []any:
-			shapes["none"] = shapes["none"] || len(listed) == 0
-			shapes["list"] = shapes["list"] || len(listed) > 1
-		}
-		shapes["entity types"] = shapes["entity types"] || len(stated.EntityTypes) > 0
-		shapes["no entity types"] = shapes["no entity types"] || len(stated.EntityTypes) == 0
 	}
 	for _, shape := range []string{"one", "list", "none", "entity types", "no entity types", "refused, lacks", "refused, malformed"} {
 		if !shapes[shape] {

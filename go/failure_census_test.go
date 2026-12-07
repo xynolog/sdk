@@ -18,6 +18,8 @@ import (
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 var delegationFailureCarriers = map[string]func(code string) DelegationFailure{
@@ -43,33 +45,30 @@ func TestEachVocabularyOfAFailureUnionIsCarriedByExactlyOneOfItsTypes(t *testing
 
 func heldToUnion[F any](t *testing.T, union string, carriers map[string]func(code string) F, code func(F) string, implementers []string) {
 	t.Helper()
-	vocabularies := readSpec[struct {
+	var schema struct {
 		Codes []string `json:"x-xynolog-codes"`
-	}](t, "client", "types", union+".json").Codes
+	}
+	if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, "https://xynolog.org/protocol/"+union+".json"), &schema); err != nil {
+		t.Fatal(err)
+	}
+	vocabularies := schema.Codes
 	slices.Sort(vocabularies)
 	carried := slices.Sorted(maps.Keys(carriers))
 	if !slices.Equal(vocabularies, carried) {
 		t.Fatalf("%s is made of %v; its failures carry %v", union, vocabularies, carried)
 	}
 
-	tables := readSpec[map[string]json.RawMessage](t, "errors", "codes.json")
+	table := protocoldata.LoadErrorsCodes(protocolroot.Root)
 	var types []string
 	for _, vocabulary := range vocabularies {
-		var table struct {
-			Codes []struct {
-				Code string `json:"code"`
-			} `json:"codes"`
-		}
-		if err := json.Unmarshal(tables[vocabulary], &table); err != nil {
-			t.Fatalf("codes.json's %s: %v", vocabulary, err)
-		}
-		if len(table.Codes) == 0 {
+		codes := failureVocabularyCodes(t, table, vocabulary)
+		if len(codes) == 0 {
 			t.Fatalf("codes.json states no codes of %s", vocabulary)
 		}
-		for _, stated := range table.Codes {
-			failure := carriers[vocabulary](stated.Code)
-			if got := code(failure); got != stated.Code {
-				t.Errorf("%s's %s carrier gives %q as %s %q", union, vocabulary, got, union, stated.Code)
+		for _, stated := range codes {
+			failure := carriers[vocabulary](stated)
+			if got := code(failure); got != stated {
+				t.Errorf("%s's %s carrier gives %q as %s %q", union, vocabulary, got, union, stated)
 			}
 		}
 		carrier := reflect.TypeOf(carriers[vocabulary]("")).Elem().Name()
@@ -82,6 +81,43 @@ func heldToUnion[F any](t *testing.T, union string, carriers map[string]func(cod
 	if !slices.Equal(types, implementers) {
 		t.Fatalf("%s is implemented by %v; its vocabularies are carried by %v", union, implementers, types)
 	}
+}
+
+// failureVocabularyCodes is the codes errors/codes.json states of its vocabulary
+// vocabulary.
+func failureVocabularyCodes(t *testing.T, table api.ErrorsCodes, vocabulary string) []string {
+	t.Helper()
+	var codes []string
+	switch vocabulary {
+	case "job":
+		for _, stated := range table.Job.Codes {
+			codes = append(codes, stated.Code)
+		}
+	case "busRequest":
+		for _, stated := range table.BusRequest.Codes {
+			codes = append(codes, stated.Code)
+		}
+	case "transport":
+		for _, item := range table.Transport.Codes {
+			member, err := item.Member()
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch stated := member.(type) {
+			case api.ErrorsCodesTransportCodesItemStatus:
+				codes = append(codes, stated.Code)
+			case api.ErrorsCodesTransportCodesItemStatusFrom:
+				codes = append(codes, stated.Code)
+			case api.ErrorsCodesTransportCodesItemNoStatus:
+				codes = append(codes, stated.Code)
+			default:
+				t.Fatalf("a transport code of no member the table's model states: %T", member)
+			}
+		}
+	default:
+		t.Fatalf("no vocabulary of codes.json is read as %s", vocabulary)
+	}
+	return codes
 }
 
 // implementersOf is the types of this package's own source that declare each

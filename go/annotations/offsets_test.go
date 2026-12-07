@@ -1,37 +1,19 @@
 package annotations
 
-// What a text offset counts, held to protocol/specs/src/text/offset-cases.json: run
-// both ways, from where a search of the string found a span to its offsets,
-// and from its offsets to the text there.
+// What a text offset counts, held to text/offset-cases.json: run both ways,
+// from where a search of the string found a span to its offsets, and from its
+// offsets to the text there.
 
 import (
-	"encoding/json"
-	"os"
 	"strings"
 	"testing"
+
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 func TestAnOffsetCountsCodePointsBothWays(t *testing.T) {
-	text, err := os.ReadFile("../../protocol/specs/src/text/offset-cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Cases []struct {
-			Why        string `json:"why"`
-			Text       string `json:"text"`
-			CodePoints int    `json:"codePoints"`
-			Spans      []struct {
-				Exact      string `json:"exact"`
-				Occurrence int    `json:"occurrence"`
-				Start      int    `json:"start"`
-				End        int    `json:"end"`
-			} `json:"spans"`
-		} `json:"cases"`
-	}
-	if err := json.Unmarshal(text, &table); err != nil {
-		t.Fatal(err)
-	}
+	table := protocoldata.LoadTextOffsetCases(protocolroot.Root)
 	if len(table.Cases) == 0 {
 		t.Fatal("the table has no case")
 	}

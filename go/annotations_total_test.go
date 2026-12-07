@@ -1,25 +1,25 @@
 package xynolog
 
 // A resource's annotation list keeps its total as events write into it
-// (protocol/specs/src/client/refresh.json, contract/CACHE-SEMANTICS.md
-// B13b): an annotation the list lacks is added at its end and the total grows
-// by one, and one it holds is replaced where it is and the total stays. Held
-// to protocol/conformance/sdk/live/body-updated-appends.json, read as it is
-// written: the list its backend answers is what the cache is first answered,
-// each annotation an event it records carries is written as the client writes
-// one, and each value its observer reaches or holds is the cache's list then,
-// as browse.annotations shows it. The case states no total: the one the
-// backend answered with stays the list's length, as refresh.json says.
+// (client/refresh.json, contract/CACHE-SEMANTICS.md B13b): an annotation the
+// list lacks is added at its end and the total grows by one, and one it holds
+// is replaced where it is and the total stays. Held to the sdk suite's case
+// body-updated-appends, read as it is written: the list its backend answers
+// is what the cache is first answered, each annotation an event it records
+// carries is written as the client writes one, and each value its observer
+// reaches or holds is the cache's list then, as browse.annotations shows it.
+// The case states no total: the one the backend answered with stays the
+// list's length, as refresh.json says.
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 // statedAs is what value states, with names resolved, as T.
@@ -41,10 +41,7 @@ func statedAs[T any](t *testing.T, names map[string]any, value any) T {
 }
 
 func TestAnAnnotationAnEventAddsGrowsTheListsTotalAndOneItReplacesKeepsIt(t *testing.T) {
-	text, err := os.ReadFile(filepath.Join("..", "protocol", "conformance", "sdk", "live", "body-updated-appends.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := corpusCaseNamed(t, protocoldata.LoadSdkSuite(protocolroot.Root), "body-updated-appends")
 	decoder := json.NewDecoder(bytes.NewReader(text))
 	decoder.UseNumber()
 	var stating struct {

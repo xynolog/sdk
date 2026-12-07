@@ -2,13 +2,13 @@ package xynolog
 
 // Job.Claim: a worker's claims and the jobs it comes to hold.
 //
-// The rules are protocol/contract/WORKER-CONTRACT.md's, and the worker
-// conformance suite (protocol/conformance/worker) holds them on the wire. These
-// are the same rules over a transport the test answers by hand: the stand-in
-// dispatcher below answers each job:claim with what a test offered, refused,
-// or with nothing pending, and the stand-in record answers each commit and
-// each question asked about one. Two tables are run here too: whether a job
-// matches a filter, and whether a failed job is retried.
+// The rules are contract/WORKER-CONTRACT.md's, and the worker conformance
+// suite holds them on the wire. These are the same rules over a transport the
+// test answers by hand: the stand-in dispatcher below answers each job:claim
+// with what a test offered, refused, or with nothing pending, and the
+// stand-in record answers each commit and each question asked about one. Two
+// tables are run here too: whether a job matches a filter, and whether a
+// failed job is retried.
 
 import (
 	"context"
@@ -17,8 +17,6 @@ import (
 	"fmt"
 	"iter"
 	"maps"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -29,9 +27,11 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/sampling"
 	"github.com/xynolog/sdk/go/internal/timing"
 	"github.com/xynolog/sdk/go/internal/wiretrace"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 // workerWire is a transport a test answers by hand: every request goes to
@@ -406,34 +406,20 @@ func finish(t *testing.T, job HeldJob) {
 	}
 }
 
-func specCases(t *testing.T, path string) []json.RawMessage {
-	t.Helper()
-	text, err := os.ReadFile("../protocol/specs/src/" + path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Cases []json.RawMessage `json:"cases"`
-	}
-	if err := json.Unmarshal(text, &table); err != nil {
-		t.Fatal(err)
-	}
-	return table.Cases
-}
-
+// JobMatchesFilter is asked of a filter and a job as the wire carries them,
+// decoded JSON: each case's, written as JSON and read back.
 func TestWhetherAJobMatchesAFilterIsTheTablesAnswer(t *testing.T) {
+	cases := protocoldata.LoadJobsFilterCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
+		t.Fatal("the table has no case")
+	}
 	asked := map[bool]bool{}
-	for _, raw := range specCases(t, "jobs/filter-cases.json") {
-		var c struct {
-			Why     string `json:"why"`
-			Filter  any    `json:"filter"`
-			Job     any    `json:"job"`
-			Matches bool   `json:"matches"`
-		}
-		if err := json.Unmarshal(raw, &c); err != nil {
+	for _, c := range cases {
+		job, err := json.Marshal(c.Job)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if got := JobMatchesFilter(c.Filter, c.Job); got != c.Matches {
+		if got := JobMatchesFilter(readJSON[any](t, string(c.Filter)), readJSON[any](t, string(job))); got != c.Matches {
 			t.Errorf("%s: matched %v", c.Why, got)
 		}
 		asked[c.Matches] = true
@@ -444,22 +430,17 @@ func TestWhetherAJobMatchesAFilterIsTheTablesAnswer(t *testing.T) {
 }
 
 func TestWhetherAFailedJobIsRetriedIsTheTablesAnswer(t *testing.T) {
-	cases := specCases(t, "jobs/retry-cases.json")
+	cases := protocoldata.LoadJobsRetryCases(protocolroot.Root).Cases
 	if len(cases) == 0 {
 		t.Fatal("the table has no case")
 	}
-	for _, raw := range cases {
-		var c struct {
-			Why          string            `json:"why"`
-			RetryCount   int               `json:"retryCount"`
-			MaxRetries   int               `json:"maxRetries"`
-			FailureClass *api.FailureClass `json:"failureClass"`
-			Retries      bool              `json:"retries"`
+	for _, c := range cases {
+		var class *api.FailureClass
+		if c.FailureClass != nil {
+			stated := api.FailureClass(*c.FailureClass)
+			class = &stated
 		}
-		if err := json.Unmarshal(raw, &c); err != nil {
-			t.Fatal(err)
-		}
-		if got := WillRetryAfter(c.RetryCount, c.MaxRetries, c.FailureClass); got != c.Retries {
+		if got := WillRetryAfter(c.RetryCount, c.MaxRetries, class); got != c.Retries {
 			t.Errorf("%s: retried %v", c.Why, got)
 		}
 	}
@@ -475,16 +456,15 @@ func TestEveryFailureClassAndEveryObservationTheSpecNamesIsAnswered(t *testing.T
 	for observed := range maps.Keys(weakness) {
 		evidence = append(evidence, string(observed))
 	}
-	for schema, answered := range map[string][]string{"FailureClass": classes, "DurabilityEvidence": evidence} {
+	for schema, answered := range map[string][]string{
+		"https://xynolog.org/protocol/FailureClass.json":       classes,
+		"https://xynolog.org/protocol/DurabilityEvidence.json": evidence,
+	} {
 		slices.Sort(answered)
-		text, err := os.ReadFile("../protocol/specs/src/components/schemas/" + schema + ".json")
-		if err != nil {
-			t.Fatal(err)
-		}
 		var stated struct {
 			Enum []string `json:"enum"`
 		}
-		if err := json.Unmarshal(text, &stated); err != nil {
+		if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, schema), &stated); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(slices.Sorted(slices.Values(stated.Enum)), answered) {
@@ -810,7 +790,7 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 }
 
 // WORKER-CONTRACT L1: an anchored job's failure names its annotation, as its
-// start and its progress do (worker/cases/anchored-job.json).
+// start and its progress do (the worker suite's case anchored-job).
 func TestAJobAnchoredToAnAnnotationNamesItWhenItFails(t *testing.T) {
 	w := newClaimWorld(t)
 	w.offer(running("job-1", "yield", `"maxRetries": 3`, generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
@@ -1460,15 +1440,12 @@ func TestAHeldJobWhoseRepliesArrivalSpanWasDroppedStatesAFreshTrace(t *testing.T
 // names). Each case's reply is handed over, and the held job describes the
 // params that reply carried.
 func TestAHeldJobDescribesItsParamsAsItsVerbReadThem(t *testing.T) {
+	suite := protocoldata.LoadWorkerSuite(protocolroot.Root)
 	for _, name := range []string{"lifecycle", "anchored-job"} {
-		text, err := os.ReadFile(filepath.Join("..", "protocol", "conformance", "worker", "cases", name+".json"))
-		if err != nil {
-			t.Fatal(err)
-		}
 		var stating struct {
 			Steps []map[string]any `json:"steps"`
 		}
-		if err := json.Unmarshal(text, &stating); err != nil {
+		if err := json.Unmarshal(corpusCaseNamed(t, suite, name), &stating); err != nil {
 			t.Fatal(err)
 		}
 		names := corpusBound()

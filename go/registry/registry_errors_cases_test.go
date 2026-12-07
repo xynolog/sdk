@@ -1,9 +1,8 @@
 package registry_test
 
-// protocol/specs/src/session/registry-errors-cases.json: how a registry reads
-// the errors of each session it activates, as their one reader. Every row is
-// run here, over a factory that reads none of its sessions' errors, and a
-// difference fails.
+// session/registry-errors-cases.json: how a registry reads the errors of each
+// session it activates, as their one reader. Every row is run here, over a
+// factory that reads none of its sessions' errors, and a difference fails.
 //
 // Two factories build the sessions. A session's own keep-failed and
 // save-refused are said only by one whose client keeps what it holds, which
@@ -18,12 +17,8 @@ package registry_test
 // registry's, which no row allows.
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -33,58 +28,27 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/registry"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
-// registryErrorsCases is the table. Each code is read as the generated
-// vocabulary's type, whose constants are errors/codes.json's codes.
-type registryErrorsCases struct {
-	Comment string               `json:"$comment"`
-	Cases   []registryErrorsCase `json:"cases"`
-	Closing []registryClosingRow `json:"closing"`
-}
-
-type registryErrorsCase struct {
-	Why   string `json:"why"`
-	While string `json:"while"`
-	// Said is what the session says on its errors, in order: each one of its
-	// own errors, or a failure of its transport with that message.
-	Said []struct {
-		Own       *api.SessionErrorCode   `json:"own"`
-		Transport *api.TransportErrorCode `json:"transport"`
-		Message   *string                 `json:"message"`
-	} `json:"said"`
-	RegistryErrors []api.SessionErrorCode `json:"registryErrors"`
-	// PermissionDenied is nil for a case that says no refusal for lack of
-	// permission through the session's signals.
-	PermissionDenied *string `json:"permissionDenied"`
-}
-
-type registryClosingRow struct {
-	Why            string                 `json:"why"`
-	Owed           *bool                  `json:"owed"`
-	RegistryErrors []api.SessionErrorCode `json:"registryErrors"`
-}
-
-// readRegistryErrorsCases is the table, read whole: a member it gains that
-// this runner does not read fails here.
-func readRegistryErrorsCases(t *testing.T) registryErrorsCases {
-	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "registry-errors-cases.json"))
-	must(t, err)
-	decoder := json.NewDecoder(bytes.NewReader(text))
-	decoder.DisallowUnknownFields()
-	var table registryErrorsCases
-	must(t, decoder.Decode(&table))
-	if len(table.Cases) == 0 || len(table.Closing) == 0 {
-		t.Fatal("a part of the registry's errors cases has no rows")
+// sessionErrorCodes is codes a row states, as the generated vocabulary's
+// type, whose constants are errors/codes.json's codes.
+func sessionErrorCodes(codes []string) []api.SessionErrorCode {
+	var vocabulary []api.SessionErrorCode
+	for _, code := range codes {
+		vocabulary = append(vocabulary, api.SessionErrorCode(code))
 	}
-	return table
+	return vocabulary
 }
 
 func TestTheRegistryErrorsCases(t *testing.T) {
-	table := readRegistryErrorsCases(t)
+	table := protocoldata.LoadSessionRegistryErrorsCases(protocolroot.Root)
+	if len(table.Cases) == 0 || len(table.Closing) == 0 {
+		t.Fatal("a part of the registry's errors cases has no rows")
+	}
 	t.Run("cases", func(t *testing.T) {
 		for _, c := range table.Cases {
 			t.Run(c.Why, func(t *testing.T) { runRegistryErrorsCase(t, c) })
@@ -97,18 +61,18 @@ func TestTheRegistryErrorsCases(t *testing.T) {
 	})
 }
 
-func runRegistryErrorsCase(t *testing.T, c registryErrorsCase) {
+func runRegistryErrorsCase(t *testing.T, c protocoldata.SessionRegistryErrorsCasesCasesItem) {
 	if len(c.Said) == 0 || c.RegistryErrors == nil {
 		t.Fatal("the case states nothing said, or no registryErrors")
 	}
 	failures := 0
 	for _, each := range c.Said {
 		switch {
-		case each.Own != nil && each.Transport == nil && each.Message == nil:
-		case each.Own == nil && each.Transport != nil && each.Message != nil:
+		case each.Own != nil:
+		case each.Transport != nil:
 			failures++
 		default:
-			t.Fatalf("%s is neither one of the session's own errors nor a failure of its transport with its message", marshal(each))
+			t.Fatal("the case says something that is neither one of the session's own errors nor a failure of its transport")
 		}
 	}
 	if failures == len(c.Said) {
@@ -174,7 +138,7 @@ func keptNamingAlice(ctx context.Context, t *testing.T, s *stage, kept xynolog.S
 // lack of permission the gateway's refusal of a read of a resource's bytes.
 // Each is read off the registry's errors, or said through the signals, before
 // the next is made, since each own error needs a save of its own.
-func runOwnErrorsCase(t *testing.T, c registryErrorsCase) {
+func runOwnErrorsCase(t *testing.T, c protocoldata.SessionRegistryErrorsCasesCasesItem) {
 	s := newStage(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -182,14 +146,14 @@ func runOwnErrorsCase(t *testing.T, c registryErrorsCase) {
 	readable := &unreadableSignIn{MemorySignIn: &xynolog.MemorySignIn{}}
 	var kept xynolog.SignInKept
 	switch c.While {
-	case "opening":
+	case protocoldata.SessionRegistryErrorsCasesWhileOpening:
 		for _, each := range c.Said {
-			if each.Own == nil || *each.Own != api.SessionErrorCodeKeepFailed {
+			if each.Own == nil || api.SessionErrorCode(each.Own.Own) != api.SessionErrorCodeKeepFailed {
 				t.Fatalf("this runner cannot have a session over the stage say %s as its factory builds it", marshal(each))
 			}
 		}
 		kept = unrecordable{&xynolog.MemorySignIn{}}
-	case "active":
+	case protocoldata.SessionRegistryErrorsCasesWhileActive:
 		kept = readable
 	default:
 		t.Fatalf("while %q is none this runner knows", c.While)
@@ -206,34 +170,35 @@ func runOwnErrorsCase(t *testing.T, c registryErrorsCase) {
 	for n, each := range c.Said {
 		resource := id(fmt.Sprintf("res-%d", n+1))
 		if each.Transport != nil {
-			if *each.Transport != api.TransportErrorCodeForbidden {
-				t.Fatalf("over the stage this runner has the gateway refuse a read for lack of permission only, not %s", *each.Transport)
+			if code := api.TransportErrorCode(each.Transport.Transport); code != api.TransportErrorCodeForbidden {
+				t.Fatalf("over the stage this runner has the gateway refuse a read for lack of permission only, not %s", code)
 			}
-			s.refuseRead(resource, *each.Message)
+			s.refuseRead(resource, each.Transport.Message)
 			if _, err := session.Client().Browse.ResourceRepresentation(ctx, resource); err == nil {
 				t.Fatal("the gateway's refusal of a read was not met")
 			}
 			until(t, "the refusal for lack of permission is said", func() bool {
-				return slices.ContainsFunc(refusals.said(), detailed(*each.Message))
+				return slices.ContainsFunc(refusals.said(), detailed(each.Transport.Message))
 			})
 			continue
 		}
-		if c.While == "active" {
-			switch *each.Own {
+		own := api.SessionErrorCode(each.Own.Own)
+		if c.While == protocoldata.SessionRegistryErrorsCasesWhileActive {
+			switch own {
 			case api.SessionErrorCodeSaveRefused:
 				caches.sets.Store(true)
 			case api.SessionErrorCodeKeepFailed:
 				readable.unreadable.Store(true)
 			default:
-				t.Fatalf("this runner cannot have an active session say %s", *each.Own)
+				t.Fatalf("this runner cannot have an active session say %s", own)
 			}
 			_, err := session.Client().Browse.Resource(resource).Fresh(ctx)
 			must(t, err)
 		}
 		for {
-			said := heard.next(t, string(*each.Own))
+			said := heard.next(t, string(own))
 			codes = append(codes, said.Code)
-			if said.Code == *each.Own {
+			if said.Code == own {
 				break
 			}
 		}
@@ -277,14 +242,14 @@ func (f failingAsItBuilds) Session(ctx context.Context, options registry.Session
 // active each is read before the next is said, so each refusal said through
 // the signals is seen; as its factory builds it, all are said before the
 // registry reads any.
-func runTransportFailuresCase(t *testing.T, c registryErrorsCase) {
-	last := c.Said[len(c.Said)-1]
-	if *last.Transport != api.TransportErrorCodeForbidden {
-		t.Fatalf("a case whose last failure is %s has no effect this runner can wait for", *last.Transport)
+func runTransportFailuresCase(t *testing.T, c protocoldata.SessionRegistryErrorsCasesCasesItem) {
+	last := c.Said[len(c.Said)-1].Transport
+	if code := api.TransportErrorCode(last.Transport); code != api.TransportErrorCodeForbidden {
+		t.Fatalf("a case whose last failure is %s has no effect this runner can wait for", code)
 	}
 	failures := make([]*xynolog.TransportError, len(c.Said))
 	for i, each := range c.Said {
-		failures[i] = &xynolog.TransportError{Code: *each.Transport, Message: *each.Message}
+		failures[i] = &xynolog.TransportError{Code: api.TransportErrorCode(each.Transport.Transport), Message: each.Transport.Message}
 	}
 	bubble(t, func(t *testing.T, w *world) {
 		w.with(kbOfA())
@@ -292,9 +257,9 @@ func runTransportFailuresCase(t *testing.T, c registryErrorsCase) {
 		sessions := &startedSessions{who: &person, renewed: jwt(2 * time.Hour)}
 		var factory registry.SessionFactory
 		switch c.While {
-		case "opening":
+		case protocoldata.SessionRegistryErrorsCasesWhileOpening:
 			factory = failingAsItBuilds{startedSessions: sessions, failures: failures}
-		case "active":
+		case protocoldata.SessionRegistryErrorsCasesWhileActive:
 			factory = sessions
 		default:
 			t.Fatalf("while %q is none this runner knows", c.While)
@@ -309,7 +274,7 @@ func runTransportFailuresCase(t *testing.T, c registryErrorsCase) {
 		close(gate.open)
 		live(t, browser)
 		refusals := watchPermissionRefusals(ctx, t, browser)
-		if c.While == "active" {
+		if c.While == protocoldata.SessionRegistryErrorsCasesWhileActive {
 			for _, failure := range failures {
 				sessions.last().Fail(failure)
 				settle()
@@ -317,7 +282,7 @@ func runTransportFailuresCase(t *testing.T, c registryErrorsCase) {
 		}
 
 		until(t, "the last refusal for lack of permission is said", func() bool {
-			return slices.ContainsFunc(refusals.said(), detailed(*last.Message))
+			return slices.ContainsFunc(refusals.said(), detailed(last.Message))
 		})
 		settle()
 
@@ -386,9 +351,9 @@ func detailed(detail string) func(api.PermissionDenied) bool {
 // holdSaid holds what the case says the registry made of what its session
 // said, once the last of it had its effect: codes, said on the registry's
 // errors, and refusals, said through the session's signals.
-func holdSaid(t *testing.T, c registryErrorsCase, codes []api.SessionErrorCode, refusals []api.PermissionDenied) {
+func holdSaid(t *testing.T, c protocoldata.SessionRegistryErrorsCasesCasesItem, codes []api.SessionErrorCode, refusals []api.PermissionDenied) {
 	t.Helper()
-	if !slices.Equal(codes, c.RegistryErrors) {
+	if !slices.Equal(codes, sessionErrorCodes(c.RegistryErrors)) {
 		t.Errorf("the registry said %v on its errors; the case's are %v", codes, c.RegistryErrors)
 	}
 	switch {
@@ -408,9 +373,9 @@ func holdSaid(t *testing.T, c registryErrorsCase, codes []api.SessionErrorCode, 
 // closes, and reads the registry's errors from its close until they end. On the
 // test's own clock, which nothing moves between a read and the close: a save
 // owed is made by the close.
-func runRegistryClosing(t *testing.T, row registryClosingRow) {
-	if row.Owed == nil || row.RegistryErrors == nil {
-		t.Fatal("the row states no owed, or no registryErrors")
+func runRegistryClosing(t *testing.T, row protocoldata.SessionRegistryErrorsCasesClosingItem) {
+	if row.RegistryErrors == nil {
+		t.Fatal("the row states no registryErrors")
 	}
 	synctest.Test(t, func(t *testing.T) {
 		s := bubbledStage(t)
@@ -421,7 +386,7 @@ func runRegistryClosing(t *testing.T, row registryClosingRow) {
 		caches := &refusing{SharedStorage: xynologtest.NewSharedStorage()}
 		browser := stagedRegistry(t, s, keepingSessions{stage: s, kept: kept, caches: caches})
 		session := liveOver(t, browser)
-		if *row.Owed {
+		if row.Owed {
 			_, err := session.Client().Browse.Resource(id("res-1")).Fresh(ctx)
 			must(t, err)
 			if session.Client().PersistenceSettled() {
@@ -441,7 +406,7 @@ func runRegistryClosing(t *testing.T, row registryClosingRow) {
 		if ctx.Err() != nil {
 			t.Fatal("the registry's errors did not end once it closed: what ended them was the wait")
 		}
-		if !slices.Equal(codes, row.RegistryErrors) {
+		if !slices.Equal(codes, sessionErrorCodes(row.RegistryErrors)) {
 			t.Errorf("from its close until its errors ended the registry said %v; the row's are %v", codes, row.RegistryErrors)
 		}
 	})

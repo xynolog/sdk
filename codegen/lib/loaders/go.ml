@@ -52,8 +52,9 @@ let json = G.Named "json.RawMessage"
 
 let header from_ =
   G.verbatim
-    ("Code generated from " ^ from_ ^ " — DO NOT EDIT.\n\n\
-      Regenerate: make generate (" ^ Banner.writer __FILE__ ^ ")")
+    ("Code generated from " ^ from_
+   ^ " — DO NOT EDIT.\n\nRegenerate: make generate (" ^ Banner.writer __FILE__
+   ^ ")")
 
 (* protocoltable.Load of [path] as a [t], from root. *)
 let load t path =
@@ -89,7 +90,12 @@ let tables_list (catalog : Catalog.t) =
             {
               fields =
                 [
-                  { G.doc = []; names = [ "Name" ]; type_ = G.Named "string"; tag = None };
+                  {
+                    G.doc = [];
+                    names = [ "Name" ];
+                    type_ = G.Named "string";
+                    tag = None;
+                  };
                   {
                     G.doc = [];
                     names = [ "Load" ];
@@ -102,7 +108,8 @@ let tables_list (catalog : Catalog.t) =
       };
     G.Var
       (G.spec
-         ~doc:(G.prose "Tables is every table of Protocol's, in its model's order.")
+         ~doc:
+           (G.prose "Tables is every table of Protocol's, in its model's order.")
          "Tables"
          (G.lines ~of_:(G.Slice (G.Named "Table"))
             (List.map
@@ -132,7 +139,8 @@ let schemas (catalog : Catalog.t) =
       (G.spec
          ~doc:(G.prose "schemaFiles is each schema's file, by its $id.")
          "schemaFiles"
-         (G.lines ~of_:(G.Map (G.Named "string", G.Named "string"))
+         (G.lines
+            ~of_:(G.Map (G.Named "string", G.Named "string"))
             (List.map
                (fun (s : Catalog.schema) ->
                  G.element ~key:(G.Quoted s.id) (G.Quoted s.path))
@@ -141,11 +149,10 @@ let schemas (catalog : Catalog.t) =
       ~doc:
         (G.prose
            "LoadSchema is the schema whose $id is id, of the tree laid at \
-            root, as its JSON. Protocol states no schema of any other $id \
-            than SchemaIDs names.")
+            root, as its JSON. Protocol states no schema of any other $id than \
+            SchemaIDs names.")
       ~params:[ ("root", G.Named "string"); ("id", G.Named "string") ]
-      ~results:(G.Unnamed [ json ])
-      "LoadSchema"
+      ~results:(G.Unnamed [ json ]) "LoadSchema"
       (G.Block
          [
            G.Return
@@ -164,7 +171,8 @@ let document_loader (document : Catalog.document) =
          (Printf.sprintf
             "%s is the OpenAPI document %s, bundled as one file, %s, of the \
              tree laid at root, as its JSON."
-            (loader (Document document)) document.path document.bundle))
+            (loader (Document document))
+            document.path document.bundle))
     ~params:root ~results:(G.Unnamed [ json ])
     (loader (Document document))
     (G.Block [ G.Return [ load json document.bundle ] ])
@@ -183,7 +191,12 @@ let corpus_case =
           {
             fields =
               [
-                { G.doc = []; names = [ "Name" ]; type_ = G.Named "string"; tag = None };
+                {
+                  G.doc = [];
+                  names = [ "Name" ];
+                  type_ = G.Named "string";
+                  tag = None;
+                };
                 { G.doc = []; names = [ "JSON" ]; type_ = json; tag = None };
               ];
             spacing = Packed;
@@ -198,8 +211,7 @@ let suite_loader (suite : Catalog.suite) =
             "%s is every case of the corpus's %s suite, of the tree laid at \
              root: its layers' in their order, each layer's by name."
             (loader (Suite suite)) suite.name))
-    ~params:root
-    ~results:(G.Unnamed [ G.Slice (G.Named "CorpusCase") ])
+    ~params:root ~results:(G.Unnamed [ G.Slice (G.Named "CorpusCase") ])
     (loader (Suite suite))
     (G.Block
        [
@@ -253,12 +265,23 @@ let files (catalog : Catalog.t) =
         text =
           G.text
             {
-              header = header "the models of Protocol's tables that package api does not type";
+              header =
+                header
+                  "the models of Protocol's tables that package api does not \
+                   type";
               package;
               imports =
                 [
-                  used (List.exists (fun (t : Catalog.table) -> Models.holds_json t.model) typed) "encoding/json";
-                  used (List.exists (fun (t : Catalog.table) -> Models.has_variant t.model) typed) protocoltable;
+                  used
+                    (List.exists
+                       (fun (t : Catalog.table) -> Models.holds_json t.model)
+                       typed)
+                    "encoding/json";
+                  used
+                    (List.exists
+                       (fun (t : Catalog.table) -> Models.has_variant t.model)
+                       typed)
+                    protocoltable;
                 ]
                 |> List.filter (( <> ) []);
               decls = types;

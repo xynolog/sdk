@@ -1,36 +1,33 @@
 package xynolog
 
 // What a request by its channel settles as, the wire driver's `request`:
-// held to protocol/conformance/sdk/wire/job-cancel-outcomes.json and
-// failure-codes.json, read as they are written. Each `request` step is asked
-// of a transport that answers it with the frame the `emit` after it states,
-// on the channel it names, and settles as the `settles` step that names it
-// says: what it returns, or the code it fails with. A cancellation the
-// dispatcher did not act on returns `cancelled: false`; a failure with words
-// and no code is rejected; one with no words is not its channel's, and fails
-// as the transport's `error`.
+// held to the sdk suite's cases job-cancel-outcomes and failure-codes, read
+// as they are written. Each `request` step is asked of a transport that
+// answers it with the frame the `emit` after it states, on the channel it
+// names, and settles as the `settles` step that names it says: what it
+// returns, or the code it fails with. A cancellation the dispatcher did not
+// act on returns `cancelled: false`; a failure with words and no code is
+// rejected; one with no words is not its channel's, and fails as the
+// transport's `error`.
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 func TestARequestSettlesAsTheCasesOfItsOutcomesSay(t *testing.T) {
-	for _, name := range []string{"job-cancel-outcomes.json", "failure-codes.json"} {
-		text, err := os.ReadFile(filepath.Join("..", "protocol", "conformance", "sdk", "wire", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		decoder := json.NewDecoder(bytes.NewReader(text))
+	suite := protocoldata.LoadSdkSuite(protocolroot.Root)
+	for _, name := range []string{"job-cancel-outcomes", "failure-codes"} {
+		decoder := json.NewDecoder(bytes.NewReader(corpusCaseNamed(t, suite, name)))
 		decoder.UseNumber()
 		var stating struct {
 			Steps []map[string]any `json:"steps"`

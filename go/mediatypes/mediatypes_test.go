@@ -1,39 +1,36 @@
 package mediatypes
 
 import (
-	"encoding/json"
-	"os"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-// registry is protocol/specs/src/media-types/registry.json, read by the test itself:
-// the oracle is the registry, not the Go generated from it.
-type registry struct {
-	ExtensionAliases map[string]string `json:"extensionAliases"`
-	TextSource       []string          `json:"textSource"`
-	MediaTypes       []struct {
-		MediaType  string `json:"mediaType"`
-		Extension  string `json:"extension"`
-		TextSource string `json:"textSource"`
-		Authorable bool   `json:"authorable"`
-	} `json:"mediaTypes"`
-}
-
-func readRegistry(t *testing.T) registry {
+// readRegistry is media-types/registry.json, read by the test itself: the
+// oracle is the registry, not the Go generated from it.
+func readRegistry(t *testing.T) api.MediaTypesRegistry {
 	t.Helper()
-	b, err := os.ReadFile("../../protocol/specs/src/media-types/registry.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var r registry
-	if err := json.Unmarshal(b, &r); err != nil {
-		t.Fatal(err)
-	}
-	if len(r.MediaTypes) == 0 {
-		t.Fatal("the registry lists no media types")
+	r := protocoldata.LoadMediaTypesRegistry(protocolroot.Root)
+	if len(r.MediaTypes) == 0 || len(r.TextSource) == 0 || len(r.ExtensionAliases) == 0 {
+		t.Fatal("the registry lists no media types, no text sources or no extension aliases")
 	}
 	return r
+}
+
+// membersOf is each member T, a type of a table's model, states, by its name
+// in the table.
+func membersOf[T any]() []string {
+	var names []string
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[T]()) {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		names = append(names, name)
+	}
+	return names
 }
 
 // An extension names the FIRST row that states it — the registry's rule for
@@ -43,7 +40,7 @@ func TestForExtensionFollowsTheRegistry(t *testing.T) {
 	first := map[string]string{}
 	for _, row := range r.MediaTypes {
 		if _, seen := first[row.Extension]; !seen {
-			first[row.Extension] = row.MediaType
+			first[row.Extension] = string(row.MediaType)
 		}
 	}
 	for ext, want := range first {
@@ -84,59 +81,18 @@ func TestForExtensionSpellings(t *testing.T) {
 	}
 }
 
-// Every row this package holds is the registry's, in its order, with what the
-// rules read of it.
-func TestTheRowsAreTheRegistrys(t *testing.T) {
-	r := readRegistry(t)
-	if len(Rows) != len(r.MediaTypes) {
-		t.Fatalf("the generated table has %d rows, the registry %d", len(Rows), len(r.MediaTypes))
-	}
-	for i, stated := range r.MediaTypes {
-		held := Rows[i]
-		if held.MediaType != stated.MediaType || held.Extension != stated.Extension || string(held.TextSource) != stated.TextSource || held.Authorable != stated.Authorable {
-			t.Errorf("row %d is %+v, and the registry states %+v", i, held, stated)
-		}
-	}
-}
-
-// The rules every SDK reads from the registry, as protocol/specs/src/media-types/cases.json
-// states them.
-type mediaTypeCases struct {
-	CloneFormat []struct {
-		Why    string  `json:"why"`
-		Source *string `json:"source"`
-		Format string  `json:"format"`
-	} `json:"cloneFormat"`
-	StorageFileName []struct {
-		Why      string `json:"why"`
-		Name     string `json:"name"`
-		Format   string `json:"format"`
-		FileName string `json:"fileName"`
-	} `json:"storageFileName"`
-	TextSource []map[string]any `json:"textSource"`
-}
-
-func readCases(t *testing.T) mediaTypeCases {
+// readCases is the rules every SDK reads from the registry, as
+// media-types/cases.json states them.
+func readCases(t *testing.T) protocoldata.MediaTypesCases {
 	t.Helper()
-	b, err := os.ReadFile("../../protocol/specs/src/media-types/cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
 	// Every section the table has is one this runner runs: a section it
 	// gains is a rule this SDK is not yet held to, and fails here until it is.
-	var sections map[string]json.RawMessage
-	if err := json.Unmarshal(b, &sections); err != nil {
-		t.Fatal(err)
-	}
-	for section := range sections {
+	for _, section := range membersOf[protocoldata.MediaTypesCases]() {
 		if !slices.Contains([]string{"$comment", "cloneFormat", "storageFileName", "textSource"}, section) {
 			t.Errorf("the table has a section %q, which this runner does not run", section)
 		}
 	}
-	var cases mediaTypeCases
-	if err := json.Unmarshal(b, &cases); err != nil {
-		t.Fatal(err)
-	}
+	cases := protocoldata.LoadMediaTypesCases(protocolroot.Root)
 	if len(cases.CloneFormat) < 7 || len(cases.StorageFileName) < 7 || len(cases.TextSource) == 0 {
 		t.Fatal("the table was not read: every test below would pass for the wrong reason")
 	}
@@ -175,35 +131,27 @@ func TestWhereATypesTextComesFromAndWhatFollowsFromItAreWhatTheTableSays(t *test
 	seen := map[string]bool{}
 	unlisted := map[string]bool{}
 	parameters := false
+	// A member this does not read would be a rule this SDK is not held to.
+	for _, member := range membersOf[protocoldata.MediaTypesCasesTextSourceItem]() {
+		if !slices.Contains([]string{"why", "format", "textSource", "yieldsGeometry", "derivesText"}, member) {
+			t.Errorf("a case states %q, which this runner does not read", member)
+		}
+	}
 	for _, stated := range readCases(t).TextSource {
-		// A member this does not read would be a rule this SDK is not held to.
-		for member := range stated {
-			if !slices.Contains([]string{"why", "format", "textSource", "yieldsGeometry", "derivesText"}, member) {
-				t.Errorf("a case states %q, which this runner does not read: %v", member, stated)
-			}
+		if got := TextSourceOf(stated.Format); string(got) != stated.TextSource {
+			t.Errorf("%s: TextSourceOf(%q) = %q, want %q", stated.Why, stated.Format, got, stated.TextSource)
 		}
-		why, _ := stated["why"].(string)
-		format, ok := stated["format"].(string)
-		source, okSource := stated["textSource"].(string)
-		geometry, okGeometry := stated["yieldsGeometry"].(bool)
-		derived, okDerived := stated["derivesText"].(bool)
-		if !ok || !okSource || !okGeometry || !okDerived {
-			t.Fatalf("%s: a case that does not state all three: %v", why, stated)
+		if got := YieldsGeometryOf(stated.Format); got != stated.YieldsGeometry {
+			t.Errorf("%s: YieldsGeometryOf(%q) = %v, want %v", stated.Why, stated.Format, got, stated.YieldsGeometry)
 		}
-		if got := TextSourceOf(format); string(got) != source {
-			t.Errorf("%s: TextSourceOf(%q) = %q, want %q", why, format, got, source)
+		if got := DerivesTextOf(stated.Format); got != stated.DerivesText {
+			t.Errorf("%s: DerivesTextOf(%q) = %v, want %v", stated.Why, stated.Format, got, stated.DerivesText)
 		}
-		if got := YieldsGeometryOf(format); got != geometry {
-			t.Errorf("%s: YieldsGeometryOf(%q) = %v, want %v", why, format, got, geometry)
+		seen[stated.TextSource] = true
+		if _, listed := CapabilitiesOf(stated.Format); !listed {
+			unlisted[stated.TextSource] = true
 		}
-		if got := DerivesTextOf(format); got != derived {
-			t.Errorf("%s: DerivesTextOf(%q) = %v, want %v", why, format, got, derived)
-		}
-		seen[source] = true
-		if _, listed := CapabilitiesOf(format); !listed {
-			unlisted[source] = true
-		}
-		parameters = parameters || format != BaseMediaType(format)
+		parameters = parameters || stated.Format != BaseMediaType(stated.Format)
 	}
 	// What the cases must tell apart: each of the registry's words, each
 	// answer for a type the registry lacks, and a format from its parameters

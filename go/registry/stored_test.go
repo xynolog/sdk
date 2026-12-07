@@ -3,93 +3,48 @@ package registry_test
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"io/fs"
 	"maps"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/registry"
 )
 
-// storedTable is protocol/specs/src/session/stored.json: what a registry keeps in its
-// storage, which this test holds Go's registry to.
-type storedTable struct {
-	SessionKeyPrefix struct {
-		Prefix string `json:"prefix"`
-	} `json:"sessionKeyPrefix"`
-	StoredSession referred `json:"storedSession"`
-	OpenResource  referred `json:"openResource"`
-}
-
-// referred is an object's schema the table names by its $id, read from the
-// spec file that states that $id.
-type referred struct {
+// objectSchema is what these tests read of an object's schema: its members,
+// and those it requires.
+type objectSchema struct {
 	Properties map[string]json.RawMessage `json:"properties"`
 	Required   []string                   `json:"required"`
 }
 
-func (r *referred) UnmarshalJSON(text []byte) error {
+// referredTo is the object's schema a member of session/stored.json names by
+// its $id.
+func referredTo(t *testing.T, member json.RawMessage) objectSchema {
+	t.Helper()
 	var reference struct {
 		Ref string `json:"$ref"`
 	}
-	if err := json.Unmarshal(text, &reference); err != nil {
-		return err
-	}
-	var stating []string
-	err := filepath.WalkDir(filepath.Join("..", "..", "protocol", "specs", "src"), func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".json" {
-			return err
-		}
-		schema, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		var stated struct {
-			ID string `json:"$id"`
-		}
-		if json.Unmarshal(schema, &stated) == nil && stated.ID == reference.Ref {
-			stating = append(stating, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	if len(stating) != 1 {
-		return fmt.Errorf("%d spec files state the $id %q: %v", len(stating), reference.Ref, stating)
-	}
-	schema, err := os.ReadFile(stating[0])
-	if err != nil {
-		return err
-	}
-	type object referred
-	return json.Unmarshal(schema, (*object)(r))
-}
-
-func readStoredTable(t *testing.T) storedTable {
-	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "stored.json"))
-	must(t, err)
-	var table storedTable
-	must(t, json.Unmarshal(text, &table))
-	return table
+	must(t, json.Unmarshal(member, &reference))
+	var schema objectSchema
+	must(t, json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, reference.Ref), &schema))
+	return schema
 }
 
 // A member the table gains fails here until Go has it.
 func TestWhatARegistryKeepsIsTheTables(t *testing.T) {
-	table := readStoredTable(t)
+	table := protocoldata.LoadSessionStored(protocolroot.Root)
+	storedSession := referredTo(t, table.StoredSession)
 
 	if got, want := registry.SessionKey("kb-a"), table.SessionKeyPrefix.Prefix+"kb-a"; got != want {
 		t.Errorf("a knowledge base's session key is %q; the table's is %q", got, want)
 	}
 
-	members := slices.Sorted(maps.Keys(table.StoredSession.Properties))
+	members := slices.Sorted(maps.Keys(storedSession.Properties))
 	storage := xynolog.NewMemoryStorage()
 	person := xynolog.PersonKey("did:web:example.org:users:alice")
 	must(t, registry.StoreSession(storage, "kb-a", api.StoredSession{
@@ -118,7 +73,7 @@ func TestWhatARegistryKeepsIsTheTables(t *testing.T) {
 		must(t, err)
 		must(t, storage.Set(registry.SessionKey("kb-a"), string(value)))
 		_, read := registry.StoredSessionOf(storage, "kb-a")
-		if required := slices.Contains(table.StoredSession.Required, left); read == required {
+		if required := slices.Contains(storedSession.Required, left); read == required {
 			t.Errorf("a stored value without %s reads as a session: %v; the table requires it: %v", left, read, required)
 		}
 	}
@@ -129,9 +84,9 @@ func TestWhatARegistryKeepsIsTheTables(t *testing.T) {
 // more are. A member the table gains, or one it stops requiring, fails here
 // until Go writes it so.
 func TestAnOpenResourceIsWrittenWithTheTablesMembers(t *testing.T) {
-	table := readStoredTable(t)
-	members := slices.Sorted(maps.Keys(table.OpenResource.Properties))
-	requiredMembers := slices.Sorted(slices.Values(table.OpenResource.Required))
+	openResource := referredTo(t, protocoldata.LoadSessionStored(protocolroot.Root).OpenResource)
+	members := slices.Sorted(maps.Keys(openResource.Properties))
+	requiredMembers := slices.Sorted(slices.Values(openResource.Required))
 	bubble(t, func(t *testing.T, w *world) {
 		browser := w.with(kbOfA()).browser()
 		live(t, browser)
@@ -159,8 +114,8 @@ func TestAnOpenResourceIsWrittenWithTheTablesMembers(t *testing.T) {
 // one with a member of the wrong type is: what is stored does not read, and
 // nothing is shown open.
 func TestAStoredOpenResourceThatLacksAMemberTheTableRequiresIsNone(t *testing.T) {
-	table := readStoredTable(t)
-	members := slices.Sorted(maps.Keys(table.OpenResource.Properties))
+	openResource := referredTo(t, protocoldata.LoadSessionStored(protocolroot.Root).OpenResource)
+	members := slices.Sorted(maps.Keys(openResource.Properties))
 	whole := map[string]any{"id": "r1", "name": "One", "openedAt": 1, "order": 0, "mediaType": "text/plain", "storageUri": "file://docs/one.md"}
 	if got := slices.Sorted(maps.Keys(whole)); !slices.Equal(got, members) {
 		t.Fatalf("the open resource stored here has %v; the table's members are %v", got, members)
@@ -174,7 +129,7 @@ func TestAStoredOpenResourceThatLacksAMemberTheTableRequiresIsNone(t *testing.T)
 			browser := w.browser()
 			live(t, browser)
 			shown := len(open(browser)) == 1
-			if required := slices.Contains(table.OpenResource.Required, left); shown == required {
+			if required := slices.Contains(openResource.Required, left); shown == required {
 				t.Errorf("an open resource stored without %s is shown: %v; the table requires it: %v", left, shown, required)
 			}
 		})

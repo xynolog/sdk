@@ -1,8 +1,8 @@
 package xynolog
 
-// What a bus log shows of a payload, held to protocol/specs/src/bus/log-cases.json: the
-// table every bus log runs. A runner compares values, never text. And what a
-// line is, held to protocol/specs/src/service-telemetry/log-lines.json's `bus`.
+// What a bus log shows of a payload, held to bus/log-cases.json: the table
+// every bus log runs. A runner compares values, never text. And what a line
+// is, held to service-telemetry/log-lines.json's `bus`.
 
 import (
 	"bufio"
@@ -14,7 +14,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -25,33 +24,33 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/servicetables"
 	"go.opentelemetry.io/otel/propagation"
 )
 
-type busLogTable struct {
-	Names []string `json:"names"`
-	Cases []struct {
-		Why     string `json:"why"`
-		Payload any    `json:"payload"`
-		Shown   any    `json:"shown"`
-	} `json:"cases"`
-}
-
-func readBusLogTable(t *testing.T) busLogTable {
+func readBusLogTable(t *testing.T) protocoldata.BusLogCases {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "bus", "log-cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table busLogTable
-	if err := json.Unmarshal(text, &table); err != nil {
-		t.Fatal(err)
-	}
+	table := protocoldata.LoadBusLogCases(protocolroot.Root)
 	if len(table.Names) == 0 || len(table.Cases) == 0 {
 		t.Fatal("the table was not read")
 	}
 	return table
+}
+
+// busLogValue is members, an object a case states, as JSON decodes it.
+func busLogValue(t *testing.T, members map[string]json.RawMessage) map[string]any {
+	t.Helper()
+	value := map[string]any{}
+	for name, raw := range members {
+		var member any
+		if err := json.Unmarshal(raw, &member); err != nil {
+			t.Fatal(err)
+		}
+		value[name] = member
+	}
+	return value
 }
 
 func TestTheValueOfAMemberUnderEachNameOfTheTableIsWithheld(t *testing.T) {
@@ -67,10 +66,11 @@ func TestEveryPayloadOfTheTableIsShownAsTheTableSays(t *testing.T) {
 	table := readBusLogTable(t)
 	carrying := 0
 	for _, stated := range table.Cases {
-		if got := withheldFrom(stated.Payload); !reflect.DeepEqual(got, stated.Shown) {
+		payload, shown := busLogValue(t, stated.Payload), busLogValue(t, stated.Shown)
+		if got := withheldFrom(payload); !reflect.DeepEqual(got, shown) {
 			t.Errorf("%s: shown as %v", stated.Why, got)
 		}
-		if !reflect.DeepEqual(stated.Payload, stated.Shown) {
+		if !reflect.DeepEqual(payload, shown) {
 			carrying++
 		}
 	}

@@ -1,17 +1,14 @@
 package registry_test
 
-// protocol/specs/src/session/persisted-cases.json: what a client keeps of one
-// person in a storage, and when it is read, written and deleted. Every part
-// of the table is run here, and a difference fails.
+// session/persisted-cases.json: what a client keeps of one person in a
+// storage, and when it is read, written and deleted. Every part of the table
+// is run here, and a difference fails.
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -25,144 +22,36 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/optional"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/registry"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
-type person struct {
-	Did       string `json:"did"`
-	PersonKey string `json:"personKey"`
-}
-
-type forgetRow struct {
-	Why string `json:"why"`
-	By  string `json:"by"`
-	// Stored is the token kb-a's session found, for a row whose session
-	// forgets the sign-in; "" for the registry's.
-	Stored   string `json:"stored"`
-	SignedIn string `json:"signedIn"`
-	Open     bool   `json:"open"`
-	Removes  string `json:"removes"`
-}
-
-type persistedCases struct {
-	Comment string            `json:"$comment"`
-	People  map[string]person `json:"people"`
-	Keys    []struct {
-		Why            string `json:"why"`
-		KbID           string `json:"kbId"`
-		Did            string `json:"did"`
-		PersonKey      string `json:"personKey"`
-		LastEventIDKey string `json:"lastEventIdKey"`
-		// CacheKeys is read in its order, which is the refresh table's.
-		CacheKeys json.RawMessage `json:"cacheKeys"`
-	} `json:"keys"`
-	ForgetStorage  map[string]string `json:"forgetStorage"`
-	Forget         []forgetRow       `json:"forget"`
-	WhoAmI         json.RawMessage   `json:"whoAmI"`
-	StartupStorage map[string]string `json:"startupStorage"`
-	Startup        []struct {
-		Why       string  `json:"why"`
-		SignedIn  string  `json:"signedIn"`
-		Gateway   string  `json:"gateway"`
-		First     string  `json:"first"`
-		Then      string  `json:"then"`
-		Recorded  *string `json:"recorded"`
-		Place     *string `json:"place"`
-		Untouched *bool   `json:"untouched"`
-	} `json:"startup"`
-	CrossTab   []changedSignInRow `json:"crossTab"`
-	InProcess  []changedSignInRow `json:"inProcess"`
-	ResumeFrom []struct {
-		Why string `json:"why"`
-		// Frames is the id of each event delivered on res-1's scope, in order.
-		Frames  []string `json:"frames"`
-		Resumes *string  `json:"resumes"`
-	} `json:"resumeFrom"`
-}
-
-// changedSignInRow is a row of crossTab or inProcess: what kb-a's stored sign-in
-// becomes while its client holds a value it has not written, and whether the
-// value is written.
-type changedSignInRow struct {
-	Why    string `json:"why"`
-	Stored *struct {
-		PersonKey *string `json:"personKey"`
-	} `json:"stored"`
-	Saved bool `json:"saved"`
-}
-
-// readPersistedCases is the table, read whole: a member it gains that this
-// runner does not read fails here.
-func readPersistedCases(t *testing.T) persistedCases {
+// readPersistedCases is the table, every part of it stating rows.
+func readPersistedCases(t *testing.T) protocoldata.SessionPersistedCases {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "persisted-cases.json"))
-	must(t, err)
-	decoder := json.NewDecoder(bytes.NewReader(text))
-	decoder.DisallowUnknownFields()
-	var table persistedCases
-	must(t, decoder.Decode(&table))
-	if len(table.People) == 0 || len(table.Keys) == 0 || len(table.Forget) == 0 || len(table.Startup) == 0 || len(table.CrossTab) == 0 || len(table.InProcess) == 0 || len(table.ResumeFrom) == 0 {
+	table := protocoldata.LoadSessionPersistedCases(protocolroot.Root)
+	if len(table.People) == 0 || len(table.Keys) == 0 || len(table.ForgetStorage) == 0 || len(table.Forget) == 0 || len(table.StartupStorage) == 0 || len(table.Startup) == 0 || len(table.CrossTab) == 0 || len(table.InProcess) == 0 || len(table.ResumeFrom) == 0 {
 		t.Fatal("a part of the persisted cases has no rows")
 	}
 	return table
 }
 
 // keyPrefixes is the beginnings of the keys a client keeps a person's
-// caches and stream places under, as protocol/specs/src/session/stored.json
-// states them.
-func keyPrefixes(t *testing.T) []string {
-	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "stored.json"))
-	must(t, err)
-	var stored struct {
-		LastEventID struct {
-			Prefix string `json:"prefix"`
-		} `json:"lastEventIdKeyPrefix"`
-		Cache struct {
-			Prefix string `json:"prefix"`
-		} `json:"cacheKeyPrefix"`
-	}
-	must(t, json.Unmarshal(text, &stored))
-	return []string{stored.LastEventID.Prefix, stored.Cache.Prefix}
-}
-
-// inOrder is a JSON object of text, its names in the order it states them.
-func inOrder(t *testing.T, object json.RawMessage) ([]string, map[string]string) {
-	t.Helper()
-	decoder := json.NewDecoder(bytes.NewReader(object))
-	if open, err := decoder.Token(); err != nil || open != json.Delim('{') {
-		t.Fatalf("%s is not an object", object)
-	}
-	var names []string
-	values := map[string]string{}
-	for decoder.More() {
-		name, err := decoder.Token()
-		must(t, err)
-		value, err := decoder.Token()
-		must(t, err)
-		text, ok := value.(string)
-		if !ok {
-			t.Fatalf("%v of %s is not text", name, object)
-		}
-		names = append(names, name.(string))
-		values[name.(string)] = text
-	}
-	return names, values
+// caches and stream places under, as session/stored.json states them.
+func keyPrefixes() []string {
+	stored := protocoldata.LoadSessionStored(protocolroot.Root)
+	return []string{stored.LastEventIdKeyPrefix.Prefix, stored.CacheKeyPrefix.Prefix}
 }
 
 // keysOf is every key the table says is kept on kbID for the person whose
-// key is personKey: the stream's places, then each persisted query's.
-func keysOf(t *testing.T, table persistedCases, kbID, personKey string) []string {
+// key is personKey: the stream's places, and each persisted query's.
+func keysOf(t *testing.T, table protocoldata.SessionPersistedCases, kbID, personKey string) []string {
 	t.Helper()
 	for _, row := range table.Keys {
-		if row.KbID == kbID && row.PersonKey == personKey {
-			names, values := inOrder(t, row.CacheKeys)
-			keys := []string{row.LastEventIDKey}
-			for _, name := range names {
-				keys = append(keys, values[name])
-			}
-			return keys
+		if row.KbId == kbID && row.PersonKey == personKey {
+			return append([]string{row.LastEventIdKey}, slices.Collect(maps.Values(row.CacheKeys))...)
 		}
 	}
 	t.Fatalf("the table names no keys of %s on %s", personKey, kbID)
@@ -171,12 +60,11 @@ func keysOf(t *testing.T, table persistedCases, kbID, personKey string) []string
 
 // keyOf is the key of query the table says is kept on kbID for the person
 // whose key is personKey.
-func keyOf(t *testing.T, table persistedCases, kbID, personKey, query string) string {
+func keyOf(t *testing.T, table protocoldata.SessionPersistedCases, kbID, personKey, query string) string {
 	t.Helper()
 	for _, row := range table.Keys {
-		if row.KbID == kbID && row.PersonKey == personKey {
-			_, values := inOrder(t, row.CacheKeys)
-			if key, ok := values[query]; ok {
+		if row.KbId == kbID && row.PersonKey == personKey {
+			if key, ok := row.CacheKeys[query]; ok {
 				return key
 			}
 		}
@@ -185,7 +73,7 @@ func keyOf(t *testing.T, table persistedCases, kbID, personKey, query string) st
 	return ""
 }
 
-func personOf(t *testing.T, table persistedCases, name string) person {
+func personOf(t *testing.T, table protocoldata.SessionPersistedCases, name string) protocoldata.SessionPersistedCasesPeopleValue {
 	t.Helper()
 	named, ok := table.People[name]
 	if !ok {
@@ -204,7 +92,7 @@ func TestThePersistedCases(t *testing.T) {
 	t.Run("resumeFrom", func(t *testing.T) { runPersistedResumeFrom(t, table) })
 }
 
-func runPersistedKeys(t *testing.T, table persistedCases) {
+func runPersistedKeys(t *testing.T, table protocoldata.SessionPersistedCases) {
 	for name, each := range table.People {
 		if got := xynolog.PersonKey(each.Did); got != each.PersonKey {
 			t.Errorf("%s's key is %q; the table's is %q", name, got, each.PersonKey)
@@ -214,21 +102,22 @@ func runPersistedKeys(t *testing.T, table persistedCases) {
 	for _, query := range xynolog.PersistedCacheQueries {
 		persisted = append(persisted, string(query))
 	}
+	slices.Sort(persisted)
 	for _, row := range table.Keys {
 		t.Run(row.Why, func(t *testing.T) {
 			if got := xynolog.PersonKey(row.Did); got != row.PersonKey {
 				t.Errorf("the key of %s is %q; the table's is %q", row.Did, got, row.PersonKey)
 			}
-			if got := xynolog.LastEventIDKey(row.KbID, row.PersonKey); got != row.LastEventIDKey {
-				t.Errorf("the stream's places are kept under %q; the table's key is %q", got, row.LastEventIDKey)
+			if got := xynolog.LastEventIDKey(row.KbId, row.PersonKey); got != row.LastEventIdKey {
+				t.Errorf("the stream's places are kept under %q; the table's key is %q", got, row.LastEventIdKey)
 			}
-			names, values := inOrder(t, row.CacheKeys)
+			names := slices.Sorted(maps.Keys(row.CacheKeys))
 			if !slices.Equal(persisted, names) {
 				t.Errorf("Go keeps %v; the table keeps %v", persisted, names)
 			}
 			for _, name := range names {
-				if got := xynolog.CacheKey(row.KbID, row.PersonKey, xynolog.CacheQuery(name)); got != values[name] {
-					t.Errorf("%s is kept under %q; the table's key is %q", name, got, values[name])
+				if got := xynolog.CacheKey(row.KbId, row.PersonKey, xynolog.CacheQuery(name)); got != row.CacheKeys[name] {
+					t.Errorf("%s is kept under %q; the table's key is %q", name, got, row.CacheKeys[name])
 				}
 			}
 		})
@@ -260,14 +149,14 @@ func (c closingWrites) Session(ctx context.Context, options registry.SessionFact
 	}, nil
 }
 
-func runPersistedForget(t *testing.T, table persistedCases) {
+func runPersistedForget(t *testing.T, table protocoldata.SessionPersistedCases) {
 	jo := personOf(t, table, "jo").PersonKey
 	for _, row := range table.Forget {
 		t.Run(row.Why, func(t *testing.T) {
 			switch row.By {
-			case "signOut", "removal", "signIn":
+			case protocoldata.SessionPersistedCasesBySignOut, protocoldata.SessionPersistedCasesByRemoval, protocoldata.SessionPersistedCasesBySignIn:
 				forgottenByTheRegistry(t, table, row, jo)
-			case "expiry", "refusal":
+			case protocoldata.SessionPersistedCasesByExpiry, protocoldata.SessionPersistedCasesByRefusal:
 				forgottenByTheSession(t, table, row, jo)
 			default:
 				t.Fatalf("by %q is none this runner knows", row.By)
@@ -281,7 +170,7 @@ func runPersistedForget(t *testing.T, table persistedCases) {
 // is open, over scripted sessions whose kb-a session kept for jo writes under
 // jo's resource key as it closes. After a sign-in, kb-a's stored sign-in is
 // the new one.
-func forgottenByTheRegistry(t *testing.T, table persistedCases, row forgetRow, jo string) {
+func forgottenByTheRegistry(t *testing.T, table protocoldata.SessionPersistedCases, row protocoldata.SessionPersistedCasesForgetItem, jo string) {
 	bubble(t, func(t *testing.T, w *world) {
 		for key, value := range table.ForgetStorage {
 			must(t, w.storage.Set(key, value))
@@ -289,11 +178,11 @@ func forgottenByTheRegistry(t *testing.T, table persistedCases, row forgetRow, j
 		must(t, registry.SaveKnowledgeBases(w.storage, []api.KnowledgeBase{kbOfA(), kbOfB()}))
 		must(t, registry.StoreSession(w.storage, kbB, tokens("r-b")))
 		switch row.SignedIn {
-		case "named":
+		case protocoldata.SessionPersistedCasesSignedInNamed:
 			must(t, registry.StoreSession(w.storage, kbA, naming(tokens("r-a"), jo)))
-		case "unnamed":
+		case protocoldata.SessionPersistedCasesSignedInUnnamed:
 			must(t, registry.StoreSession(w.storage, kbA, tokens("r-a")))
-		case "none":
+		case protocoldata.SessionPersistedCasesSignedInNone:
 		default:
 			t.Fatalf("signedIn %q is none this runner knows", row.SignedIn)
 		}
@@ -311,11 +200,11 @@ func forgottenByTheRegistry(t *testing.T, table persistedCases, row forgetRow, j
 		}
 
 		switch row.By {
-		case "signOut":
+		case protocoldata.SessionPersistedCasesBySignOut:
 			must(t, browser.SignOut(kbA))
-		case "removal":
+		case protocoldata.SessionPersistedCasesByRemoval:
 			must(t, browser.RemoveKb(kbA))
-		case "signIn":
+		case protocoldata.SessionPersistedCasesBySignIn:
 			signIn := tokens("r-new")
 			must(t, browser.SignIn(kbA, signIn))
 			if stored, saved := registry.StoredSessionOf(w.storage, kbA); !saved || !reflect.DeepEqual(stored, signIn) {
@@ -330,9 +219,12 @@ func forgottenByTheRegistry(t *testing.T, table persistedCases, row forgetRow, j
 // find its token refused, as the row's `by` and `stored` say: the issuer
 // grants nothing, so a renewal is refused, except that a refusal's renewal is
 // granted and the gateway refuses the renewed token too.
-func forgottenByTheSession(t *testing.T, table persistedCases, row forgetRow, jo string) {
+func forgottenByTheSession(t *testing.T, table protocoldata.SessionPersistedCases, row protocoldata.SessionPersistedCasesForgetItem, jo string) {
 	if !row.Open {
 		t.Fatalf("a session that is not open ends by no %s", row.By)
+	}
+	if row.Stored == nil {
+		t.Fatalf("a row whose session ends by %s states no stored", row.By)
 	}
 	s := newStage(t)
 	storage := xynolog.NewMemoryStorage()
@@ -341,29 +233,29 @@ func forgottenByTheSession(t *testing.T, table persistedCases, row forgetRow, jo
 	}
 	must(t, registry.SaveKnowledgeBases(storage, []api.KnowledgeBase{s.registered(t, kbA)}))
 	var access string
-	switch row.Stored {
-	case "expired":
+	switch *row.Stored {
+	case protocoldata.SessionPersistedCasesStoredExpired:
 		access = jwt(-time.Minute)
-	case "unexpired":
+	case protocoldata.SessionPersistedCasesStoredUnexpired:
 		access = jwt(time.Hour)
 	default:
-		t.Fatalf("stored %q is none this runner knows", row.Stored)
+		t.Fatalf("stored %q is none this runner knows", *row.Stored)
 	}
 	signIn := s.stored(access, "r1")
 	switch row.SignedIn {
-	case "named":
+	case protocoldata.SessionPersistedCasesSignedInNamed:
 		signIn = naming(signIn, jo)
-	case "unnamed":
+	case protocoldata.SessionPersistedCasesSignedInUnnamed:
 	default:
 		t.Fatalf("signedIn %q is none this runner knows", row.SignedIn)
 	}
 	must(t, registry.StoreSession(storage, kbA, signIn))
 	s.mu.Lock()
 	s.who = table.WhoAmI
-	if row.Stored == "unexpired" {
+	if *row.Stored == protocoldata.SessionPersistedCasesStoredUnexpired {
 		s.refusesWho[access] = true
 	}
-	if row.By == "refusal" {
+	if row.By == protocoldata.SessionPersistedCasesByRefusal {
 		renewed := jwt(2 * time.Hour)
 		s.grants = append(s.grants, [2]string{renewed, "r2"})
 		s.refusesWho[renewed] = true
@@ -386,15 +278,15 @@ func forgottenByTheSession(t *testing.T, table persistedCases, row forgetRow, jo
 // leftAsTheRowSays holds storage, once kb-a's client has closed, to the row's
 // `removes`: jo's keys on kb-a gone, or none, and every other key of
 // `forgetStorage` holding what it held.
-func leftAsTheRowSays(t *testing.T, table persistedCases, row forgetRow, storage xynolog.SessionStorage, jo string) {
+func leftAsTheRowSays(t *testing.T, table protocoldata.SessionPersistedCases, row protocoldata.SessionPersistedCasesForgetItem, storage xynolog.SessionStorage, jo string) {
 	t.Helper()
 	removed := map[string]bool{}
 	switch row.Removes {
-	case "person":
+	case protocoldata.SessionPersistedCasesRemovesPerson:
 		for _, key := range keysOf(t, table, kbA, jo) {
 			removed[key] = true
 		}
-	case "nothing":
+	case protocoldata.SessionPersistedCasesRemovesNothing:
 	default:
 		t.Fatalf("removes %q is none this runner knows", row.Removes)
 	}
@@ -465,9 +357,9 @@ func (w *watchedStorage) under(seen *[]string, prefixes []string) []string {
 // what the client gives before then is read from the storage: `kept` is a
 // client that read the person's resource key before the gateway answered,
 // `fresh` one that read no key a person's things are kept under.
-func runPersistedStartup(t *testing.T, table persistedCases) {
+func runPersistedStartup(t *testing.T, table protocoldata.SessionPersistedCases) {
 	jo := personOf(t, table, "jo").PersonKey
-	prefixes := keyPrefixes(t)
+	prefixes := keyPrefixes()
 	resource := keyOf(t, table, kbA, jo, "resource")
 	for _, row := range table.Startup {
 		t.Run(row.Why, func(t *testing.T) {
@@ -476,9 +368,9 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 			s.mu.Lock()
 			s.answerWho = answer
 			switch row.Gateway {
-			case "names":
+			case protocoldata.SessionPersistedCasesGatewayNames:
 				s.who = table.WhoAmI
-			case "unreachable":
+			case protocoldata.SessionPersistedCasesGatewayUnreachable:
 				s.who = nil
 			default:
 				s.mu.Unlock()
@@ -493,9 +385,9 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 			must(t, registry.SaveKnowledgeBases(storage, []api.KnowledgeBase{s.registered(t, kbA)}))
 			signIn := s.stored(jwt(time.Hour), "r1")
 			switch row.SignedIn {
-			case "named":
+			case protocoldata.SessionPersistedCasesSignedInNamed:
 				signIn = naming(signIn, jo)
-			case "unnamed":
+			case protocoldata.SessionPersistedCasesSignedInUnnamed:
 			default:
 				t.Fatalf("signedIn %q is none this runner knows", row.SignedIn)
 			}
@@ -514,12 +406,12 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 			close(answer)
 			session := liveOver(t, browser)
 
-			var first string
+			var first protocoldata.SessionPersistedCasesFirst
 			switch {
 			case len(readFirst) == 0:
-				first = "fresh"
+				first = protocoldata.SessionPersistedCasesFirstFresh
 			case slices.Contains(readFirst, resource):
-				first = "kept"
+				first = protocoldata.SessionPersistedCasesFirstKept
 			default:
 				t.Fatalf("before the gateway answered, the client read %v", readFirst)
 			}
@@ -546,7 +438,7 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 			}()
 			select {
 			case then := <-given:
-				if then != row.Then {
+				if then != string(row.Then) {
 					t.Errorf("then: %s; the table's is %s", then, row.Then)
 				}
 			case <-time.After(10 * time.Second):
@@ -585,7 +477,7 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 	}
 }
 
-func runPersistedCrossTab(t *testing.T, table persistedCases) {
+func runPersistedCrossTab(t *testing.T, table protocoldata.SessionPersistedCases) {
 	jo := personOf(t, table, "jo").PersonKey
 	resource := keyOf(t, table, kbA, jo, "resource")
 	for _, row := range table.CrossTab {
@@ -645,7 +537,7 @@ func runPersistedCrossTab(t *testing.T, table persistedCases) {
 // memory sign-in that names jo, keep its caches in a storage of their own, the
 // gateway naming jo; the sign-in is changed through the memory sign-in:
 // forgotten, a new one kept in its place, or renewed with other tokens.
-func runPersistedInProcess(t *testing.T, table persistedCases) {
+func runPersistedInProcess(t *testing.T, table protocoldata.SessionPersistedCases) {
 	jo := personOf(t, table, "jo").PersonKey
 	resource := keyOf(t, table, kbA, jo, "resource")
 	for _, row := range table.InProcess {
@@ -709,7 +601,7 @@ func runPersistedInProcess(t *testing.T, table persistedCases) {
 // runPersistedResumeFrom has kb-a's client, kept for jo, hold res-1's scope
 // while the stream delivers each of a row's events on it, then hold res-2's
 // too: the subscription that names res-2 says where res-1's scope resumes.
-func runPersistedResumeFrom(t *testing.T, table persistedCases) {
+func runPersistedResumeFrom(t *testing.T, table protocoldata.SessionPersistedCases) {
 	jo := personOf(t, table, "jo").PersonKey
 	for _, row := range table.ResumeFrom {
 		t.Run(row.Why, func(t *testing.T) {
@@ -936,7 +828,7 @@ func TestASignInUnreadableAtASaveStopsTheClientKeepingAndIsSaidOnce(t *testing.T
 	must(t, err)
 	ended()
 
-	if written := caches.under(&caches.written, keyPrefixes(t)); len(written) > 0 {
+	if written := caches.under(&caches.written, keyPrefixes()); len(written) > 0 {
 		t.Errorf("the client wrote %v", written)
 	}
 	if told := append([]*xynolog.SessionError{first}, heard.rest(t)...); !keptFailedOnce(told) {
@@ -1064,7 +956,7 @@ func TestAKeepFailedOfTheClosingSaveIsSaidBeforeTheErrorsEnd(t *testing.T) {
 		if told := heard.rest(t); !keptFailedOnce(told) {
 			t.Errorf("by the end of its errors stream the session said %v; it says session.keep-failed of kb-a, once", codesOf(told))
 		}
-		if written := caches.under(&caches.written, keyPrefixes(t)); len(written) > 0 {
+		if written := caches.under(&caches.written, keyPrefixes()); len(written) > 0 {
 			t.Errorf("the client wrote %v", written)
 		}
 	})
@@ -1129,7 +1021,7 @@ func TestASignInThatCannotRecordThePersonStopsTheClientKeepingAndIsSaidOnce(t *t
 			if told := append([]*xynolog.SessionError{first}, heard.rest(t)...); !keptFailedOnce(told) {
 				t.Errorf("the session said %v; it says session.keep-failed of kb-a, once", codesOf(told))
 			}
-			if written := caches.under(&caches.written, keyPrefixes(t)); len(written) > 0 {
+			if written := caches.under(&caches.written, keyPrefixes()); len(written) > 0 {
 				t.Errorf("the client wrote %v", written)
 			}
 		})
@@ -1204,7 +1096,7 @@ func TestASessionEndedOnTheKeepFailedItSaidEnds(t *testing.T) {
 // refusingSession is a session with kb-a at the stage s over a sign-in that
 // names jo, keeping what its client holds for jo in caches; and what ends it,
 // once.
-func refusingSession(ctx context.Context, t *testing.T, s *stage, caches *refusing) (persistedCases, *xynolog.Session, func()) {
+func refusingSession(ctx context.Context, t *testing.T, s *stage, caches *refusing) (protocoldata.SessionPersistedCases, *xynolog.Session, func()) {
 	t.Helper()
 	table := readPersistedCases(t)
 	jo := personOf(t, table, "jo").PersonKey

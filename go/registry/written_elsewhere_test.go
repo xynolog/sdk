@@ -1,65 +1,23 @@
 package registry_test
 
 // What a registry does when another context writes what it keeps, as every
-// SDK takes it (protocol/specs/src/session/registry-cases.json, its
-// writtenElsewhere, openWrittenElsewhere and viewedWrittenElsewhere). Apart
-// from same_place_test.go, which runs the table's other cases within the
-// package: these need xynologtest's shared storage and sessions, which import
-// it.
+// SDK takes it (session/registry-cases.json, its writtenElsewhere,
+// openWrittenElsewhere and viewedWrittenElsewhere). Apart from
+// same_place_test.go, which runs the table's other cases within the package:
+// these need xynologtest's shared storage and sessions, which import it.
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/required"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/registry"
 )
-
-type writtenElsewhereCases struct {
-	WrittenElsewhere []struct {
-		Why             string   `json:"why"`
-		Registered      []string `json:"registered"`
-		Stored          []string `json:"stored"`
-		Active          *string  `json:"active"`
-		RegisteredThen  []string `json:"registeredThen"`
-		StoredThen      []string `json:"storedThen"`
-		ActiveThen      *string  `json:"activeThen"`
-		Rewritten       []string `json:"rewritten"`
-		RegisteredAfter []string `json:"registeredAfter"`
-		ActiveAfter     *string  `json:"activeAfter"`
-		SessionAfter    bool     `json:"sessionAfter"`
-	} `json:"writtenElsewhere"`
-	OpenWrittenElsewhere []struct {
-		Why     string          `json:"why"`
-		Open    json.RawMessage `json:"open"`
-		Written *string         `json:"written"`
-		Shown   []string        `json:"shown"`
-	} `json:"openWrittenElsewhere"`
-	ViewedWrittenElsewhere []struct {
-		Why         string  `json:"why"`
-		Viewed      *string `json:"viewed"`
-		Written     *string `json:"written"`
-		ViewedAfter *string `json:"viewedAfter"`
-	} `json:"viewedWrittenElsewhere"`
-}
-
-func readWrittenElsewhereCases(t *testing.T) writtenElsewhereCases {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "registry-cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table writtenElsewhereCases
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	return table
-}
 
 // idOf is an id as a row states it: "" for none.
 func idOf(id *string) string {
@@ -100,7 +58,7 @@ func kbIDs(kbs []api.KnowledgeBase) []string {
 func writtenAs(signIn api.StoredSession) string { return string(marshal(signIn)) }
 
 func TestWhatARegistryDoesWhenAnotherContextWritesWhatItKeepsIsTheTables(t *testing.T) {
-	table := readWrittenElsewhereCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.WrittenElsewhere) == 0 {
 		t.Fatal("the table states nothing written elsewhere")
 	}
@@ -221,19 +179,20 @@ func writtenElsewhere(t *testing.T, there xynolog.SessionStorage, key string, wr
 }
 
 func TestWhatARegistryShowsOpenWhenAnotherContextWritesItIsTheTables(t *testing.T) {
-	table := readWrittenElsewhereCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.OpenWrittenElsewhere) == 0 {
 		t.Fatal("the table states nothing open written elsewhere")
 	}
 	for _, row := range table.OpenWrittenElsewhere {
 		t.Run(row.Why, func(t *testing.T) {
 			bubble(t, func(t *testing.T, w *world) {
-				resources, ok := required.ReadAs[[]api.OpenResource](row.Open)
+				stated := marshal(row.Open)
+				resources, ok := required.ReadAs[[]api.OpenResource](stated)
 				if !ok {
 					t.Fatal("the open resources do not read as a registry keeps them")
 				}
 				opened := ids(registry.SortOpenResources(resources))
-				b, there := signedInTo(t, w, registry.OpenResourcesByKbKey, row.Open)
+				b, there := signedInTo(t, w, registry.OpenResourcesByKbKey, stated)
 				if got := open(b); !slices.Equal(got, opened) {
 					t.Fatalf("%v are shown open before, want %v", got, opened)
 				}
@@ -249,7 +208,7 @@ func TestWhatARegistryShowsOpenWhenAnotherContextWritesItIsTheTables(t *testing.
 }
 
 func TestWhatARegistryHoldsAsLastViewedWhenAnotherContextWritesItIsTheTables(t *testing.T) {
-	table := readWrittenElsewhereCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.ViewedWrittenElsewhere) == 0 {
 		t.Fatal("the table states nothing viewed written elsewhere")
 	}

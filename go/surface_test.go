@@ -1,6 +1,7 @@
 package xynolog_test
 
-// The client's surface against protocol/specs/src/client/surface.json.
+// The client's surface against client/surface.json, read through
+// protocoldata.
 //
 // Every method the table lists is called as each of its cases states, and
 // what the call did first is held to the row. A row with no call here fails,
@@ -21,8 +22,6 @@ import (
 	"fmt"
 	"io"
 	"iter"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"sync"
@@ -32,34 +31,10 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
-
-type surfaceCase struct {
-	Why   string                     `json:"why"`
-	Args  map[string]json.RawMessage `json:"args"`
-	Sends json.RawMessage            `json:"sends"`
-	// Answers is what the row's operation is answered with: absent (empty)
-	// for none scripted, `null` for a reply that carries no response.
-	Answers       json.RawMessage              `json:"answers"`
-	Then          []map[string]json.RawMessage `json:"then"`
-	CorrelationID *string                      `json:"correlationId"`
-}
-
-type surfaceRow struct {
-	Method string            `json:"method"`
-	Shape  string            `json:"shape"`
-	Via    map[string]string `json:"via"`
-	Cases  []surfaceCase     `json:"cases"`
-}
-
-type surfaceTable struct {
-	Fixtures   map[string]json.RawMessage `json:"fixtures"`
-	Namespaces []struct {
-		Namespace string       `json:"namespace"`
-		Methods   []surfaceRow `json:"methods"`
-	} `json:"namespaces"`
-}
 
 // keyOf is a correlation id, quoted, or "none".
 func keyOf(correlationID *string) string {
@@ -69,22 +44,20 @@ func keyOf(correlationID *string) string {
 	return fmt.Sprintf("%q", *correlationID)
 }
 
-func readSurface(t *testing.T) surfaceTable {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "client", "surface.json"))
-	if err != nil {
-		t.Fatal(err)
+// fixtureNamed is the table's fixture of name.
+func fixtureNamed(fixtures protocoldata.ClientSurfaceFixtures, name string) (json.RawMessage, bool) {
+	switch name {
+	case "context":
+		return fixtures.Context, true
+	case "selector":
+		return fixtures.Selector, true
 	}
-	var table surfaceTable
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	return table
+	return nil, false
 }
 
 // resolved is value with each {"$fixture": name} replaced by the table's
 // fixture of that name.
-func resolved(t *testing.T, fixtures map[string]json.RawMessage, value json.RawMessage) json.RawMessage {
+func resolved(t *testing.T, fixtures protocoldata.ClientSurfaceFixtures, value json.RawMessage) json.RawMessage {
 	t.Helper()
 	var decoded any
 	if err := json.Unmarshal(value, &decoded); err != nil {
@@ -95,9 +68,9 @@ func resolved(t *testing.T, fixtures map[string]json.RawMessage, value json.RawM
 		switch v := v.(type) {
 		case map[string]any:
 			if name, ok := v["$fixture"].(string); ok && len(v) == 1 {
-				fixture, found := fixtures[name]
+				fixture, found := fixtureNamed(fixtures, name)
 				if !found {
-					t.Fatalf("the table has no fixture %q", name)
+					t.Fatalf("this runner reads no fixture %q", name)
 				}
 				var f any
 				if err := json.Unmarshal(fixture, &f); err != nil {
@@ -543,16 +516,39 @@ func within[T any](t *testing.T, what string, next func() T) T {
 	}
 }
 
-// step is what one step of a case goes through: the kind, and what it names.
-func step(t *testing.T, via map[string]string) (kind, named string) {
+// step is what a row's call goes through: the kind, and what it names.
+func step(t *testing.T, via protocoldata.ClientSurfaceItemVia) (kind, named string) {
 	t.Helper()
-	if len(via) != 1 {
-		t.Fatalf("a step goes through exactly one thing, and this one names %v", via)
+	switch {
+	case via.Request != nil:
+		return "request", via.Request.Request
+	case via.Emit != nil:
+		return "emit", via.Emit.Emit
+	case via.Local != nil:
+		return "local", via.Local.Local
+	case via.Content != nil:
+		return "content", via.Content.Content
+	case via.Gateway != nil:
+		return "gateway", via.Gateway.Gateway
+	case via.Observes != nil:
+		return "observes", via.Observes.Observes
 	}
-	for kind, named := range via {
-		return kind, named
+	t.Fatal("a row goes through nothing the table's model states")
+	return "", ""
+}
+
+// furtherStep is what a further step of a case goes through: the kind, what
+// it names, and what it is given.
+func furtherStep(t *testing.T, further protocoldata.ClientSurfaceThenItem) (kind, named string, sends json.RawMessage) {
+	t.Helper()
+	switch {
+	case further.Request != nil:
+		return "request", further.Request.Request, further.Request.Sends
+	case further.Content != nil:
+		return "content", further.Content.Content, further.Content.Sends
 	}
-	panic("unreachable")
+	t.Fatal("a further step goes through nothing the table's model states")
+	return "", "", nil
 }
 
 // heldTo holds one step of a case to what was done: the kind's at-th call,
@@ -654,11 +650,12 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 // rowCase is one case of one row this SDK has.
 type rowCase struct {
 	name string
-	row  surfaceRow
-	c    surfaceCase
+	row  protocoldata.ClientSurfaceMethodsItem
+	c    protocoldata.ClientSurfaceCasesItem
 }
 
-func surfaceCases(t *testing.T, table surfaceTable) []rowCase {
+func surfaceCases(t *testing.T, table protocoldata.ClientSurface) []rowCase {
+	t.Helper()
 	var found []rowCase
 	for _, namespace := range table.Namespaces {
 		for _, row := range namespace.Methods {
@@ -667,22 +664,28 @@ func surfaceCases(t *testing.T, table surfaceTable) []rowCase {
 			}
 		}
 	}
+	if len(found) == 0 {
+		t.Fatal("the table states no case: every test below would pass for the wrong reason")
+	}
 	return found
 }
 
 func TestAMethodDoesWhatItsRowSays(t *testing.T) {
-	table := readSurface(t)
+	table := protocoldata.LoadClientSurface(protocolroot.Root)
 	for _, rc := range surfaceCases(t, table) {
-		why := rc.c.Why
-		if why == "" {
-			why = "as stated"
+		why := "as stated"
+		if rc.c.Why != nil {
+			why = *rc.c.Why
 		}
 		t.Run(rc.name+" ("+why+")", func(t *testing.T) {
 			t.Parallel()
 			why := rc.name + " (" + why + ")"
 			kind, channel := step(t, rc.row.Via)
-			given := map[string]json.RawMessage{}
-			for name, raw := range rc.c.Args {
+			var given map[string]json.RawMessage
+			if err := json.Unmarshal(rc.c.Args, &given); err != nil {
+				t.Fatalf("%s: the args %s are no object: %v", why, rc.c.Args, err)
+			}
+			for name, raw := range given {
 				given[name] = resolved(t, table.Fixtures, raw)
 			}
 			a := args{t: t, method: rc.name, given: given}
@@ -692,7 +695,8 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 			}
 
 			var answers xynologtest.MakeResponse
-			if len(rc.c.Answers) > 0 {
+			// A case that states no answers has none scripted.
+			if rc.c.Answers != nil {
 				// A case that answers null is answered with a reply that carries no response.
 				var response json.RawMessage
 				if string(rc.c.Answers) != "null" {
@@ -725,8 +729,8 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				if !reflect.DeepEqual(normal(t, frame.Payload), sends) {
 					t.Fatalf("%s: what was published\n got: %v\nwant: %v", why, normal(t, frame.Payload), sends)
 				}
-				if !reflect.DeepEqual(frame.CorrelationId, rc.c.CorrelationID) {
-					t.Fatalf("%s: the key on its envelope is %s, the case says %s", why, keyOf(frame.CorrelationId), keyOf(rc.c.CorrelationID))
+				if !reflect.DeepEqual(frame.CorrelationId, rc.c.CorrelationId) {
+					t.Fatalf("%s: the key on its envelope is %s, the case says %s", why, keyOf(frame.CorrelationId), keyOf(rc.c.CorrelationId))
 				}
 				time.Sleep(20 * time.Millisecond)
 				if sent := w.transport.Emitted(); len(sent) > 0 {
@@ -766,24 +770,16 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				made := map[string]int{}
 				heldTo(t, w, kind, channel, made[kind], sends, why)
 				made[kind]++
-				for _, further := range rc.c.Then {
-					var furtherSends any
-					if err := json.Unmarshal(resolved(t, table.Fixtures, further["sends"]), &furtherSends); err != nil {
-						t.Fatal(err)
-					}
-					via := map[string]string{}
-					for name, raw := range further {
-						if name != "sends" {
-							var named string
-							if err := json.Unmarshal(raw, &named); err != nil {
-								t.Fatal(err)
-							}
-							via[name] = named
+				if rc.c.Then != nil {
+					for _, further := range *rc.c.Then {
+						furtherKind, furtherNamed, stated := furtherStep(t, further)
+						var furtherSends any
+						if err := json.Unmarshal(resolved(t, table.Fixtures, stated), &furtherSends); err != nil {
+							t.Fatal(err)
 						}
+						heldTo(t, w, furtherKind, furtherNamed, made[furtherKind], furtherSends, why)
+						made[furtherKind]++
 					}
-					furtherKind, furtherNamed := step(t, via)
-					heldTo(t, w, furtherKind, furtherNamed, made[furtherKind], furtherSends, why)
-					made[furtherKind]++
 				}
 			}
 		})

@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `protocoldata`: Protocol's printed tree, read into this module's types
+  from the root a test names. `LoadX(root)` reads each of Protocol's tables
+  as `api`'s type of its schema where `api` has one, else as a type of
+  `protocoldata`'s own written from the table's model, each oneOf a struct
+  with a field for each member, of which the one a row is is set.
+  `LoadSchema(root, id)` reads a schema by its `$id`; `LoadOpenapi`,
+  `LoadArchivistOpenapi`, `LoadSdkSuite` and `LoadWorkerSuite` read the
+  OpenAPI documents and the conformance corpus's suites as their JSON; and
+  `Tables` and `SchemaIDs` list what it has. A file missing from the tree,
+  or one that does not read as its type, panics. This module's tests read
+  Protocol through it alone, and a product's tests can too.
 - `api.DeriveViews(graph, resource, annotation)`: the views of a knowledge
   graph's main resource, read off it flat as the generated
   `api.KnowledgeGraphViews`. Its `Connections` are the edges out of the main

@@ -1,104 +1,40 @@
 package xynolog_test
 
-// The failure vocabularies' two mappings, held to protocol/specs/src/errors/codes.json:
-// the code an HTTP status becomes, and the bus code a peer's wire code becomes.
-// That each vocabulary's constants are the table's codes is the drift gate's:
-// codegen writes api/errorcodes_gen.go from the table, and make check-generated
-// holds it to that.
+// The bus code a peer's wire code becomes, held to errors/codes.json, read
+// through protocoldata. That each vocabulary's constants are the table's
+// codes, and the code an HTTP status becomes, are the drift gate's: codegen
+// writes api/errorcodes_gen.go from the table, and make check-generated holds
+// it to that.
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-type codeEntry struct {
-	Code       string `json:"code"`
-	Wire       string `json:"wire"`
-	Status     *int   `json:"status"`
-	StatusFrom *int   `json:"statusFrom"`
-}
-
-type codesTable struct {
-	BusRequest struct {
-		UnrecognizedFailure string      `json:"unrecognizedFailure"`
-		Codes               []codeEntry `json:"codes"`
-	} `json:"busRequest"`
-	Transport struct {
-		Unclassified string      `json:"unclassified"`
-		Codes        []codeEntry `json:"codes"`
-	} `json:"transport"`
-}
-
-func readCodes(t *testing.T) codesTable {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "errors", "codes.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table codesTable
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	if len(table.BusRequest.Codes) == 0 || len(table.Transport.Codes) == 0 {
-		t.Fatal("the table states no bus or transport codes: every test below would pass for the wrong reason")
-	}
-	return table
-}
-
-func TestAStatusBecomesTheTransportCodeTheTableGivesIt(t *testing.T) {
-	table := readCodes(t)
-	stated := map[int]bool{}
-	for _, entry := range table.Transport.Codes {
-		want := api.TransportErrorCode(entry.Code)
-		switch {
-		case entry.Status != nil:
-			stated[*entry.Status] = true
-			if got := api.TransportErrorCodeOfStatus(*entry.Status); got != want {
-				t.Errorf("status %d becomes %q; the table says %q", *entry.Status, got, want)
-			}
-		case entry.StatusFrom != nil:
-			for _, status := range []int{*entry.StatusFrom, *entry.StatusFrom + 3, *entry.StatusFrom + 99} {
-				stated[status] = true
-				if got := api.TransportErrorCodeOfStatus(status); got != want {
-					t.Errorf("status %d, at or above %d, becomes %q; the table says %q", status, *entry.StatusFrom, got, want)
-				}
-			}
-		}
-	}
-	unclassified := api.TransportErrorCode(table.Transport.Unclassified)
-	for _, status := range []int{302, 418, 422} {
-		if stated[status] {
-			continue
-		}
-		if got := api.TransportErrorCodeOfStatus(status); got != unclassified {
-			t.Errorf("status %d, which the table maps to nothing, becomes %q; the table says %q", status, got, unclassified)
-		}
-	}
-}
-
 func TestAWireCodeBecomesTheBusCodeThatRestatesIt(t *testing.T) {
-	table := readCodes(t)
-	unrecognized := api.BusRequestErrorCode(table.BusRequest.UnrecognizedFailure)
-	for _, entry := range table.BusRequest.Codes {
+	table := protocoldata.LoadErrorsCodes(protocolroot.Root).BusRequest
+	if len(table.Codes) == 0 {
+		t.Fatal("the table states no bus codes: this test would pass for the wrong reason")
+	}
+	unrecognized := api.BusRequestErrorCode(table.UnrecognizedFailure)
+	for _, entry := range table.Codes {
 		code := api.BusRequestErrorCode(entry.Code)
 		wire, restates := code.Wire()
-		if entry.Wire == "" {
+		if entry.Wire == nil {
 			if restates {
 				t.Errorf("%q restates the wire code %q; the table says it restates none", code, wire)
 			}
 			continue
 		}
-		if !restates || string(wire) != entry.Wire {
-			t.Errorf("%q restates %q (%v); the table says %q", code, wire, restates, entry.Wire)
+		if !restates || wire != *entry.Wire {
+			t.Errorf("%q restates %q (%v); the table says %q", code, wire, restates, *entry.Wire)
 		}
-		stated := api.CommandErrorCode(entry.Wire)
-		if got := api.BusRequestErrorCodeOfWire(&stated); got != code {
-			t.Errorf("the wire code %q becomes %q; the table says %q", entry.Wire, got, code)
+		if got := api.BusRequestErrorCodeOfWire(entry.Wire); got != code {
+			t.Errorf("the wire code %q becomes %q; the table says %q", *entry.Wire, got, code)
 		}
 	}
 	if got := api.BusRequestErrorCodeOfWire(nil); got != unrecognized {

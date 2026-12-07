@@ -1,7 +1,7 @@
 package xynolog_test
 
-// A number is written as protocol/specs/src/json/number-cases.json states,
-// whatever text it was read as. Each case's `read` is run twice through a
+// A number is written as json/number-cases.json states, whatever text it was
+// read as. Each case's `read` is run twice through a
 // frame read by its channel's typed reader and emitted again: as the
 // percentage of a job:report-progress frame, a number its type names, and as
 // a member of a browse:resource-result's resource that its type does not
@@ -17,7 +17,6 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -25,31 +24,18 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
-type numberCase struct {
-	Why     string `json:"why"`
-	Read    string `json:"read"`
-	Written string `json:"written"`
-}
-
-func readNumberCases(t *testing.T) []numberCase {
+func readNumberCases(t *testing.T) []protocoldata.JsonNumberCasesCasesItem {
 	t.Helper()
-	text, err := os.ReadFile("../protocol/specs/src/json/number-cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Cases []numberCase `json:"cases"`
-	}
-	if err := json.Unmarshal(text, &table); err != nil {
-		t.Fatal(err)
-	}
-	if len(table.Cases) == 0 {
+	cases := protocoldata.LoadJsonNumberCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
 		t.Fatal("the table states no case")
 	}
-	return table.Cases
+	return cases
 }
 
 // heldAs is the double text is read as.

@@ -1,25 +1,25 @@
 package xynolog
 
 // What a session and a sign-in by a page redirect keep in a SessionStorage,
-// held to protocol/specs/src/session/stored.json: the keys of a stream's places
-// and of the kept queries, which queries are kept, the form of a kept document
-// and of the places, and how a sign-in pending is read. What each document
-// holds is cache_cases_test.go's. The fixed keys, the prefixes and the whole
-// key and a kept document's version are generated from the table (stored_gen.go,
-// registry/stored_gen.go).
+// held to session/stored.json: the keys of a stream's places and of the kept
+// queries, the form of a kept document and of the places, and how a sign-in
+// pending is read. What each document holds is cache_cases_test.go's. The
+// fixed keys, the prefixes and the whole key and a kept document's version are
+// generated from the table (stored_gen.go, registry/stored_gen.go), and the
+// queries kept from client/refresh.json (refresh_gen.go).
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 // objectShape is an object schema of the table: the members it names, and
@@ -29,102 +29,49 @@ type objectShape struct {
 	Required   []string                   `json:"required"`
 }
 
-// keyExample is one key a prefix of the table works out: from a knowledge
-// base's id, a person's did and, for a query, its name.
-type keyExample struct {
-	KbID  string `json:"kbId"`
-	Did   string `json:"did"`
-	Query string `json:"query"`
-	Key   string `json:"key"`
-}
-
-type sessionTable struct {
-	LastEventIDKeyPrefix struct {
-		Prefix  string     `json:"prefix"`
-		Example keyExample `json:"example"`
-	} `json:"lastEventIdKeyPrefix"`
-	CacheKeyPrefix struct {
-		Prefix  string     `json:"prefix"`
-		Example keyExample `json:"example"`
-	} `json:"cacheKeyPrefix"`
-	CacheDocument struct {
-		Properties map[string]json.RawMessage `json:"properties"`
-	} `json:"cacheDocument"`
-	PendingAuthorization objectShape `json:"pendingAuthorization"`
-}
-
-// readSpec is what the spec's file at way, under protocol/specs/src, holds.
-func readSpec[T any](t *testing.T, way ...string) T {
+// objectShapeOf is the object schema schema states.
+func objectShapeOf(t *testing.T, schema json.RawMessage) objectShape {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join(append([]string{"..", "protocol", "specs", "src"}, way...)...))
-	if err != nil {
+	var shape objectShape
+	if err := json.Unmarshal(schema, &shape); err != nil {
 		t.Fatal(err)
 	}
-	var read T
-	if err := json.Unmarshal(text, &read); err != nil {
-		t.Fatal(err)
-	}
-	return read
-}
-
-func readSessionTable(t *testing.T) sessionTable {
-	t.Helper()
-	return readSpec[sessionTable](t, "session", "stored.json")
+	return shape
 }
 
 func TestTheKeysOfAStreamsPlacesAndOfTheKeptQueriesAreTheTables(t *testing.T) {
-	table := readSessionTable(t)
+	table := protocoldata.LoadSessionStored(protocolroot.Root)
 	person := PersonKey("did:web:kb.example.org:users:jo%40example.org")
-	if got, want := LastEventIDKey("kb-a", person), table.LastEventIDKeyPrefix.Prefix+"kb-a."+person; got != want {
+	if got, want := LastEventIDKey("kb-a", person), table.LastEventIdKeyPrefix.Prefix+"kb-a."+person; got != want {
 		t.Errorf("a knowledge base's stream's places are kept under %q; the table's key is %q", got, want)
 	}
 	if got, want := CacheKey("kb-a", person, CacheQueryResource), table.CacheKeyPrefix.Prefix+"kb-a."+person+".resource"; got != want {
 		t.Errorf("a kept query is kept under %q; the table's key is %q", got, want)
 	}
 
-	places := table.LastEventIDKeyPrefix.Example
-	if places.KbID == "" || places.Did == "" || places.Key == "" || places.Query != "" {
+	places := table.LastEventIdKeyPrefix.Example
+	if places.KbId == "" || places.Did == "" || places.Key == "" {
 		t.Fatalf("the stream's places' example is %+v", places)
 	}
-	if got := LastEventIDKey(places.KbID, PersonKey(places.Did)); got != places.Key {
-		t.Errorf("the stream's places of %s on %s are kept under %q; the table's example is %q", places.Did, places.KbID, got, places.Key)
+	if got := LastEventIDKey(places.KbId, PersonKey(places.Did)); got != places.Key {
+		t.Errorf("the stream's places of %s on %s are kept under %q; the table's example is %q", places.Did, places.KbId, got, places.Key)
 	}
 	query := table.CacheKeyPrefix.Example
-	if query.KbID == "" || query.Did == "" || query.Query == "" || query.Key == "" {
+	if query.KbId == "" || query.Did == "" || query.Query == "" || query.Key == "" {
 		t.Fatalf("a kept query's example is %+v", query)
 	}
-	if got := CacheKey(query.KbID, PersonKey(query.Did), CacheQuery(query.Query)); got != query.Key {
-		t.Errorf("%s of %s on %s is kept under %q; the table's example is %q", query.Query, query.Did, query.KbID, got, query.Key)
-	}
-}
-
-// The queries a client keeps are those protocol/specs/src/client/refresh.json
-// marks persisted, in its order.
-func TestTheQueriesKeptAreThoseTheRefreshTablePersists(t *testing.T) {
-	refresh := readSpec[struct {
-		Queries []struct {
-			Name      string `json:"name"`
-			Persisted *bool  `json:"persisted"`
-		} `json:"queries"`
-	}](t, "client", "refresh.json")
-	var persisted []CacheQuery
-	for _, query := range refresh.Queries {
-		if query.Persisted != nil && *query.Persisted {
-			persisted = append(persisted, CacheQuery(query.Name))
-		}
-	}
-	if len(persisted) == 0 || !slices.Equal(PersistedCacheQueries, persisted) {
-		t.Errorf("Go keeps %v; the refresh table persists %v", PersistedCacheQueries, persisted)
+	if got := CacheKey(query.KbId, PersonKey(query.Did), CacheQuery(query.Query)); got != query.Key {
+		t.Errorf("%s of %s on %s is kept under %q; the table's example is %q", query.Query, query.Did, query.KbId, got, query.Key)
 	}
 }
 
 func TestAKeptDocumentAndThePlacesAreOfTheTablesForm(t *testing.T) {
-	table := readSessionTable(t)
+	document := objectShapeOf(t, protocoldata.LoadSessionStored(protocolroot.Root).CacheDocument)
 	storage := NewMemoryStorage()
 	key := CacheKey("kb-a", PersonKey("did:web:kb.example.org:users:jo%40example.org"), CacheQueryEntityTypes)
 	NewStoragePersister[whole, []string](storage, key).Save(map[whole][]string{{}: {"Person"}})
 	written, _ := storage.Get(key)
-	if got, want := membersOf(t, []byte(written)), slices.Sorted(maps.Keys(table.CacheDocument.Properties)); !slices.Equal(got, want) {
+	if got, want := membersOf(t, []byte(written)), slices.Sorted(maps.Keys(document.Properties)); !slices.Equal(got, want) {
 		t.Errorf("a kept document is written with %v; the table's members are %v", got, want)
 	}
 }
@@ -171,12 +118,15 @@ func without(t *testing.T, text string, way []string) string {
 // taken, and completing it is refused as no-pending, as every SDK refuses it.
 // One that lacks a member the table does not require completes.
 func TestAPendingSignInIsReadAsTheTableRequiresIt(t *testing.T) {
-	pending := readSessionTable(t).PendingAuthorization
-	var issuer objectShape
-	if err := json.Unmarshal(pending.Properties["issuer"], &issuer); err != nil {
+	pending := objectShapeOf(t, protocoldata.LoadSessionStored(protocolroot.Root).PendingAuthorization)
+	issuer := objectShapeOf(t, pending.Properties["issuer"])
+	var targetRef struct {
+		ID string `json:"$ref"`
+	}
+	if err := json.Unmarshal(pending.Properties["target"], &targetRef); err != nil {
 		t.Fatal(err)
 	}
-	target := readSpec[objectShape](t, "components", "schemas", "HttpEndpoint.json")
+	target := objectShapeOf(t, protocoldata.LoadSchema(protocolroot.Root, targetRef.ID))
 	s := newStack(t)
 	granting(s, "an-access-token", "a-refresh-token")
 	begun := NewMemoryStorage()
@@ -198,6 +148,9 @@ func TestAPendingSignInIsReadAsTheTableRequiresIt(t *testing.T) {
 		way   []string
 		shape objectShape
 	}{{nil, pending}, {[]string{"issuer"}, issuer}, {[]string{"target"}, target}} {
+		if len(within.shape.Properties) == 0 {
+			t.Fatalf("the table states no members of the sign-in pending's %s", strings.Join(append([]string{"record"}, within.way...), "."))
+		}
 		for name := range within.shape.Properties {
 			way := append(slices.Clone(within.way), name)
 			required := slices.Contains(within.shape.Required, name)

@@ -84,7 +84,8 @@ let record ~owner decl (fields : M.field list) =
         params = [];
         doc =
           G.prose
-            (if decl = "t" then go ^ " is the table, as its schema's model states it."
+            (if decl = "t" then
+               go ^ " is the table, as its schema's model states it."
              else go ^ " is " ^ decl ^ " of " ^ owner ^ "'s model.");
         name = go;
         def = G.Struct { fields; spacing = Packed };
@@ -119,7 +120,8 @@ let members (case : M.case) field =
       [
         member
           ([ G.keyed "Kind" (G.Name "protocoltable.Object") ]
-          @ (if required = [] then [] else [ G.keyed "Required" (words required) ])
+          @ (if required = [] then []
+             else [ G.keyed "Required" (words required) ])
           @ (if stated = [] then [] else [ G.keyed "Stated" (words stated) ])
           @ (if fixed = [] then []
              else
@@ -176,7 +178,12 @@ let variant ~owner decl (cases : M.case list) =
               fields =
                 List.map
                   (fun (f, t, _) ->
-                    { G.doc = []; names = [ f ]; type_ = G.Pointer t; tag = None })
+                    {
+                      G.doc = [];
+                      names = [ f ];
+                      type_ = G.Pointer t;
+                      tag = None;
+                    })
                   fields;
               spacing = Packed;
             };
@@ -185,8 +192,7 @@ let variant ~owner decl (cases : M.case list) =
       ~doc:(G.prose "UnmarshalJSON reads v as the one of its members raw is.")
       ~receiver:("v", G.Pointer (G.Named go))
       ~params:[ ("raw", G.Slice (G.Named "byte")) ]
-      ~results:(G.Unnamed [ G.Named "error" ])
-      "UnmarshalJSON"
+      ~results:(G.Unnamed [ G.Named "error" ]) "UnmarshalJSON"
       (G.Block
          [
            G.Return
@@ -194,8 +200,7 @@ let variant ~owner decl (cases : M.case list) =
                G.call "protocoltable.OneOf"
                  [
                    G.Name "raw";
-                   G.lines
-                     ~of_:(G.Slice (G.Named "protocoltable.Member"))
+                   G.lines ~of_:(G.Slice (G.Named "protocoltable.Member"))
                      (List.concat_map (fun (f, _, c) -> members c f) fields);
                  ];
              ];
@@ -221,11 +226,15 @@ let holds_json (model : M.model) =
   in
   List.exists
     (function
-      | M.Record (_, fields) -> List.exists (fun (f : M.field) -> has f.ty) fields
+      | M.Record (_, fields) ->
+          List.exists (fun (f : M.field) -> has f.ty) fields
       | Enum _ -> false
-      | Variant (_, cases) -> List.exists (fun (c : M.case) -> has c.payload) cases)
+      | Variant (_, cases) ->
+          List.exists (fun (c : M.case) -> has c.payload) cases)
     model.decls
 
 (* Whether [model] declares a variant, which protocoltable reads. *)
 let has_variant (model : M.model) =
-  List.exists (function M.Variant _ -> true | Record _ | Enum _ -> false) model.decls
+  List.exists
+    (function M.Variant _ -> true | Record _ | Enum _ -> false)
+    model.decls

@@ -63,8 +63,7 @@ let each_reference_is_a_loader () =
     @ List.map (fun d -> Catalog.Document d) catalog.documents
     @ List.map (fun s -> Catalog.Suite s) catalog.suites
   in
-  Alcotest.check strings "every item's reference, a loader the file declares"
-    []
+  Alcotest.check strings "every item's reference, a loader the file declares" []
     (List.filter_map
        (fun item ->
          let name = unqualified (writer.reference item) in
@@ -82,17 +81,17 @@ let one_type_per_table () =
   let of_api, of_its_own =
     List.partition (String.starts_with ~prefix:"api.") returned
   in
-  Alcotest.(check int) "tables read as package api's types" 42
-    (List.length of_api);
-  Alcotest.(check int) "tables read as types of protocoldata's own" 67
-    (List.length of_its_own);
+  Alcotest.(check int)
+    "tables read as package api's types" 42 (List.length of_api);
+  Alcotest.(check int)
+    "tables read as types of protocoldata's own" 67 (List.length of_its_own);
   Alcotest.check strings "each api type, one api declares" []
     (List.filter
-       (fun t ->
-         not (List.mem (String.sub t 4 (String.length t - 4)) declared))
+       (fun t -> not (List.mem (String.sub t 4 (String.length t - 4)) declared))
        of_api);
   Alcotest.check strings "each of protocoldata's, a name api declares none of"
-    [] (List.filter (fun t -> List.mem t declared) of_its_own)
+    []
+    (List.filter (fun t -> List.mem t declared) of_its_own)
 
 let () =
   Alcotest.run "go_loaders"
