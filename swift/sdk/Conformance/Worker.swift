@@ -95,8 +95,9 @@ actor WorkerDriver {
     }
     let record = job.record
     return ConformanceHeldJob(
-      jobId: record.jobId, jobType: record.jobType, resourceId: record.resourceId, params: record.params,
-      completedUnits: record.completedUnits, unitCursors: record.unitCursors, retryCount: record.retryCount,
+      jobId: record.jobId, jobType: record.jobType, resourceId: record.resourceId,
+      params: record.params, completedUnits: record.completedUnits,
+      unitCursors: record.unitCursors, retryCount: record.retryCount,
       maxRetries: record.maxRetries, description: description)
   }
 
