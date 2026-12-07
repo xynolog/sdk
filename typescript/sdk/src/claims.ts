@@ -321,10 +321,15 @@ interface Holder {
     payload: EventMap[K],
     trace: TraceCarrier,
   ): Promise<unknown>;
-  /** One of a commit's requests, awaited for `markCommitTimeoutMs`. It fails as `Bus.request` fails. */
+  /**
+   * One of a commit's requests, sent in `trace`, the job's, when no trace is
+   * active (WORKER-CONTRACT T1), and awaited for `markCommitTimeoutMs`. It
+   * fails as `Bus.request` fails.
+   */
   request<Op extends JobCommitChannelsOperation>(
     operation: Op,
     payload: EventMap[Op],
+    trace: TraceCarrier,
   ): Promise<unknown>;
   /** The work showed it is alive. */
   active(): void;
@@ -510,11 +515,11 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     // A batch of no annotations is no commit: there is nothing to establish.
     if (last === undefined) return;
     try {
-      await this.holder.request('mark:commit', {
-        resourceId,
-        annotations: [...annotations],
-        jobId: this.jobId,
-      });
+      await this.holder.request(
+        'mark:commit',
+        { resourceId, annotations: [...annotations], jobId: this.jobId },
+        this.trace,
+      );
     } catch (error) {
       // The record's refusal, and every other failure of the request, is the
       // commit's failure as it is. Only an acknowledgement that did not
@@ -550,10 +555,11 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     annotationId: AnnotationId,
   ): Promise<Exclude<DurabilityEvidence, 'acknowledged'>> {
     try {
-      await this.holder.request('browse:annotation-requested', {
-        resourceId,
-        annotationId,
-      });
+      await this.holder.request(
+        'browse:annotation-requested',
+        { resourceId, annotationId },
+        this.trace,
+      );
       return 'probe-confirmed';
     } catch (error) {
       // A failure reply (`bus.rejected`) means the question was answered and
@@ -757,8 +763,15 @@ class ClaimLoop implements Holder {
   request<Op extends JobCommitChannelsOperation>(
     operation: Op,
     payload: EventMap[Op],
+    trace: TraceCarrier,
   ): Promise<unknown> {
-    return this.wire.request(operation, payload, this.markCommitTimeoutMs);
+    return this.wire.request(
+      operation,
+      payload,
+      this.markCommitTimeoutMs,
+      undefined,
+      trace,
+    );
   }
 
   active(): void {

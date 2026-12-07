@@ -445,12 +445,18 @@ export class Bus {
    * stream that carries its reply opened, it sends nothing. The rejection
    * carries no `BusRequestErrorCode`: it states the caller's own act, not a
    * failure.
+   *
+   * `trace`, when given, is the trace the request is sent in when no trace is
+   * active: a held job's own, which its commits are in (WORKER-CONTRACT T1)
+   * whether or not a tracer is installed (`ITransport.emit`). A trace that is
+   * active is sent in instead.
    */
   async request<Op extends BusOperationKey>(
     operation: Op,
     payload: EventMap[Op],
     timeoutMs: number = this.#busRequestTimeoutMs,
     signal?: AbortSignal,
+    trace?: TraceCarrier,
   ): Promise<BusResult<Op>> {
     const bus = this.#transport;
     signal?.throwIfAborted();
@@ -689,7 +695,7 @@ export class Bus {
       try {
         // The key goes on the ENVELOPE. A responder reads it from there and
         // echoes it back on one; no channel's domain type ever carries it.
-        await bus.emit(operation, payload, { correlationId }, ended);
+        await bus.emit(operation, payload, { correlationId }, ended, trace);
       } catch (emitError) {
         releaseTracking?.();
         if (ended.aborted) throw ended.reason;

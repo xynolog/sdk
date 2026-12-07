@@ -2691,4 +2691,29 @@ describe('job.claim — with no tracer installed, each job sends in a trace of i
     ]);
     r.subscription.unsubscribe();
   });
+
+  it('sends a commit, and the question an unacknowledged commit asks, in the trace the job states', async () => {
+    const h = fakeBus();
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
+
+    expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+
+    const trace = job.trace.traceparent;
+    expect(
+      [...h.commits(), ...h.questions()].map(({ channel, trace }) => ({
+        channel,
+        trace,
+      })),
+    ).toEqual([
+      { channel: 'mark:commit', trace },
+      { channel: 'browse:annotation-requested', trace },
+    ]);
+    subscription.unsubscribe();
+  });
 });

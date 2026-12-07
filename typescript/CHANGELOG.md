@@ -13,6 +13,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- `Bus.request` takes an optional `trace` after `signal`: the trace the
+  request is sent in when no trace is active. A held job's `mark:commit`, and
+  the question an unacknowledged commit asks, are sent in the job's own trace
+  (WORKER-CONTRACT T1), as its other messages are.
 
 ### Changed
 
@@ -41,7 +45,8 @@ the coming release's, and gathers its changes as they land.
   trace begins its `bus.emit` span in that trace, so a tracer that records
   the span does not put it in a trace of its own. To carry this,
   `ITransport.emit` and `BusPrimitive.emit` take the trace as an optional last
-  argument; `Bus.emit` is unchanged.
+  argument; `Bus.emit` is unchanged. A held job's commits are sent in its
+  trace the same way, through `Bus.request`'s new `trace`.
 - An upload of a held file opens the file and reads its first bytes before
   each sending's request is made. A file whose size changed since the upload
   began fails the upload with no second request.
