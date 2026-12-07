@@ -35,6 +35,7 @@ import {
   gatewayResponseHeaders,
   gatewayRoutes,
   relayFrames,
+  sendingTrace,
 } from '@xynolog/core';
 import {
   ATTR_BUS_CHANNEL,
@@ -42,7 +43,6 @@ import {
   SPAN_BUS_EMIT,
   SpanKind,
   TELEMETRY_CHANNEL,
-  getActiveTraceparent,
   recordBusSent,
   withSpan,
   withTraceparent,
@@ -556,12 +556,13 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     trace?: TraceCarrier,
   ): Promise<number | undefined> {
     recordBusSent(channel as string, envelope?.scope);
-    // The emit's span is begun in the trace given when no trace is active, so
-    // its request is sent in that trace whatever tracer is installed. Where
-    // no context manager carries it, the actor sends in it all the same.
+    // The emit's span is begun in the trace it is sent in: the given one,
+    // unless the active span is of that trace and is kept. So its request is
+    // sent in that trace whatever tracer is installed. Where no context
+    // manager carries it, the actor sends in it all the same.
     const sending = () =>
       this.emitInSpan(channel, payload, envelope, signal, trace);
-    return trace !== undefined && getActiveTraceparent() === undefined
+    return sendingTrace(trace) === trace
       ? withTraceparent(trace, sending)
       : sending();
   }

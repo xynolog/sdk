@@ -86,12 +86,13 @@ let table : t =
   ({
      comment =
        "The messages more than one service logs that a reader of its output \
-        relies on, word for word: each service's own messages.json holds the \
-        messages it alone logs. `services` is each service that logs every row \
-        of `logged`. `logged` is each such message, at its `level`, with the \
-        facts named in `fields`, each of the form given, and the facts named \
-        in `carries` beside them. A field's `{name}` is filled as the row's \
-        `situation` says, and nothing else in it varies.";
+        relies on, word for word: each service's own messages.ml in \
+        definitions/tables/ holds the messages it alone logs. `services` is \
+        each service that logs every row of `logged`. `logged` is each such \
+        message, at its `level`, with the facts named in `fields`, each of the \
+        form given, and the facts named in `carries` beside them. A field's \
+        `{name}` is filled as the row's `situation` says, and nothing else in \
+        it varies.";
      services =
        [
          (Librarian : service_telemetry_telemetry_services_item);

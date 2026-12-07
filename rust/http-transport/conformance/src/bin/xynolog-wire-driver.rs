@@ -29,8 +29,9 @@ use xynolog::types::{
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, count, failure, identifier, locked, object,
-    optional_identifier, optional_text, read_timing, say, serve, text, texts, transport_row,
+    Arguments, Driver, Ended, Running, continued, count, failure, flag, identifier, in_driver_span,
+    locked, object, optional_identifier, optional_text, read_timing, say, serve, text, texts,
+    transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -274,14 +275,25 @@ impl Wire {
             correlation_id: optional_text(args, "correlationId")?,
             scope: optional_identifier(args, "scope")?,
         };
-        let subscribers = client
-            .transport
-            .emit(
-                text(args, "channel")?,
-                object(args, "payload")?.clone(),
-                envelope,
-            )
-            .await?;
+        let emitted = client.transport.emit(
+            text(args, "channel")?,
+            object(args, "payload")?.clone(),
+            envelope,
+        );
+        // Given `continuing`, the emit is made in a span `caller` of that
+        // trace, and given `child` as well, in caller's child `callee`.
+        let subscribers = match (optional_text(args, "continuing")?, flag(args, "child")?) {
+            (None, false) => emitted.await,
+            (None, true) => {
+                return Err(Ended::Misuse(
+                    "child is a child of the span continuing opens".to_owned(),
+                ));
+            }
+            (Some(traceparent), false) => continued(&traceparent, "caller", emitted).await,
+            (Some(traceparent), true) => {
+                continued(&traceparent, "caller", in_driver_span("callee", emitted)).await
+            }
+        }?;
         Ok(match subscribers {
             Some(subscribers) => json!({ "subscribers": subscribers }),
             None => json!({}),

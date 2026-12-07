@@ -201,28 +201,28 @@ let table : t =
         store holds `kept` for the stack when the row begins, and its renewer \
         holds the access token `holding`, null for none: the one the gateway \
         refused, the one due, or the one found expired at a session's start \
-        (specs/src/session/cases.json). `meanwhile` is what another program \
-        does to the stack's sign-in, null for nothing: it `renews` (its own \
-        renewal, or a sign-in again), leaving `theirs`, or it `signs-out`; \
-        `before` the renewal reads the store, or `during` the renewal's grant, \
-        after its read and before its write. The issuer answers a grant with \
-        `issues`, which has no `refreshToken` when the issuer rotates none. \
-        `spends` is the refresh token the renewal's grant presents to the \
-        issuer, null when it makes no grant; a runner fails a renewal that \
-        makes more than one. `leaves` is what the store then holds for the \
-        stack, null for nothing, and `gives` the access token the renewal \
-        gives its holder, null for none. A sign-in here is its `token` and its \
-        `refreshToken`; a runner keeps the rest as a sign-in learns it. Each \
-        access token is a name: a runner mints a distinct JWT for each, naming \
-        who signed in and at which issuer (`email`, `iss`) and expiring an \
-        hour from now, or an hour ago when the row lists it in `expired`. A \
-        refresh token is its name. Every store each SDK has, the one on disk \
-        and the one in memory, runs every row, through that SDK's renewal. \
-        `layout`: the text the store is written as, and the files it is not \
-        (definitions/schemas/sign_in_store/README.md, Its text). A row's \
-        `read` is the text tokens.json holds when the row begins, and the \
-        runner forgets the stack `local:gone` through that SDK's store, so a \
-        row the store is written in holds a member for that stack. `written` \
+        (definitions/tables/session/cases.ml). `meanwhile` is what another \
+        program does to the stack's sign-in, null for nothing: it `renews` \
+        (its own renewal, or a sign-in again), leaving `theirs`, or it \
+        `signs-out`; `before` the renewal reads the store, or `during` the \
+        renewal's grant, after its read and before its write. The issuer \
+        answers a grant with `issues`, which has no `refreshToken` when the \
+        issuer rotates none. `spends` is the refresh token the renewal's grant \
+        presents to the issuer, null when it makes no grant; a runner fails a \
+        renewal that makes more than one. `leaves` is what the store then \
+        holds for the stack, null for nothing, and `gives` the access token \
+        the renewal gives its holder, null for none. A sign-in here is its \
+        `token` and its `refreshToken`; a runner keeps the rest as a sign-in \
+        learns it. Each access token is a name: a runner mints a distinct JWT \
+        for each, naming who signed in and at which issuer (`email`, `iss`) \
+        and expiring an hour from now, or an hour ago when the row lists it in \
+        `expired`. A refresh token is its name. Every store each SDK has, the \
+        one on disk and the one in memory, runs every row, through that SDK's \
+        renewal. `layout`: the text the store is written as, and the files it \
+        is not (definitions/schemas/sign_in_store/README.md, Its text). A \
+        row's `read` is the text tokens.json holds when the row begins, and \
+        the runner forgets the stack `local:gone` through that SDK's store, so \
+        a row the store is written in holds a member for that stack. `written` \
         is the text tokens.json then holds, byte for byte. Null means \
         tokens.json is no document: the store refuses the change, and \
         tokens.json is still `read`, with no temporary file left beside it; \
@@ -751,7 +751,8 @@ let table : t =
          ({
             why =
               "each number is written by the number rule \
-               (json/number-cases.json), whatever text it was read as";
+               (definitions/tables/json/number_cases.ml), whatever text it was \
+               read as";
             read =
               "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"numbers\":[3.0,-0,-0.0,1E2,0.50,1e21,1e-7,2.5e-5,123e-20,0.1]}}";
             written =
@@ -787,7 +788,8 @@ let table : t =
             why =
               "a number no double holds (1e400), which IEEE 754's rounding \
                takes past the greatest finite double, is no number any SDK can \
-               hold (json/number-cases.json): the file is no document";
+               hold (definitions/tables/json/number_cases.ml): the file is no \
+               document";
             read =
               "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"count\":1e400}}";
             written = None;

@@ -19,6 +19,20 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The worker conformance driver runs each job it is handed as a worker's code
+  does, in a span of its own, `job:{jobType}`, carrying the job's id as
+  `job.id`: begun in the trace the job states, where the job is handed to it,
+  and ended once it has settled the job. Everything it does for the job it
+  does in that span, but an operation given `continuing`, a W3C
+  `traceparent`, which it runs as a worker's code serving something else
+  runs it: in a span of its own, `elsewhere`, in that trace, with no
+  `job.id`, for Protocol's `worker/job-trace-elsewhere`. It ran `start`,
+  `progress`, `checkpoint` and `commit` in no span, and a settle in a
+  `worker.run` span it handed only to its telemetry sink.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `Records.Conformance_held_job`, with its `description` of either verb
   (`Records.Conformance_held_job_description`): the job a worker driver's
   claimed line reports (protocol#184), every member of
@@ -35,6 +49,9 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `Http_wire.emit`'s `trace` is an `Http_wire.trace`: `Held`, a held job's,
+  sent in as WORKER-CONTRACT T1 has a job's messages sent, or `Continuing`,
+  one the emit is sent in as given. `Http_wire.reply`'s is unchanged.
 - `Records.Conformance_driver_line_claimed`'s `claimed` is now
   `Records.Conformance_held_job.t`, not `Records.Held_job_record.t`: a worker
   driver's claimed line carries the held job's `description` (protocol#184).
@@ -42,6 +59,35 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
+
+### Fixed
+
+- A held job sends every message in its own trace, the one `Worker.trace`
+  states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
+  `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,
+  `job:fail`, `job:cancel`, `mark:commit`, and the
+  `browse:annotation-requested` question an unacknowledged commit asks. Sent
+  from inside a span of the job's trace, the worker's own span for the job,
+  each is sent in a span of its own whose parent is that span, so the
+  worker's spans for the job hold its messages; sent from inside a span of
+  another trace, or of none, or where the installed tracer records no span
+  of its own, it is sent in the job's trace as the job states it. It was
+  always sent in the job's trace as the job states it, outside any span the
+  worker had open for the job.
+- An emit, request, upload or read of content made in a span the tracer's
+  sampler dropped is sent in that span's trace, unsampled (EVENT-BUS § Trace
+  context on a relayed frame). The SDK sent it in no trace. A held job's
+  message sent in a dropped span of the job's trace is sent there too,
+  unsampled. A frame that carried no trace is still delivered in none when
+  its `bus.recv` span is dropped.
 
 ## 0.8.3
 

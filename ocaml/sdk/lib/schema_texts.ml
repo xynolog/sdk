@@ -105,10 +105,10 @@ let gateway_openapi =
    with, it is answered as the first was, status and body; with another body, \
    it is refused 422. One that arrives while the first is still being carried \
    out waits for it, then is answered the same way; a first attempt that has \
-   not settled within `emitTimeoutMs` (specs/src/client/timing.json) is taken \
-   as never carried out. A refusal another attempt may not get holds nothing, \
-   so the attempt after it is carried out afresh.\\n\\n**Claims.** On a \
-   registry operation's request carrying a `correlationId`, the emit claims \
+   not settled within `emitTimeoutMs` (definitions/tables/client/timing.ml) is \
+   taken as never carried out. A refusal another attempt may not get holds \
+   nothing, so the attempt after it is carried out afresh.\\n\\n**Claims.** On \
+   a registry operation's request carrying a `correlationId`, the emit claims \
    that id for (`clientId`, principal) before it is published, so the reply \
    reaches only that client (see `POST /bus/subscribe`). A live id cannot be \
    claimed twice (409); a repeat of the request that claimed it is answered by \
@@ -551,7 +551,7 @@ let gateway_openapi =
    annotation\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]},\"Binary\":{\"description\":\"Bytes \
    held whole: all of them at once, read as often as wanted. In JSON, the \
    standard base64 of the bytes, padded (RFC 4648 section 4), as \
-   json/binary-cases.json states \
+   definitions/tables/json/binary_cases.ml states \
    it.\",\"type\":\"string\",\"format\":\"binary\"},\"BindBodyOperation\":{\"description\":\"One \
    edit to a linking annotation's body list: add or remove a body item, or \
    replace an existing \
@@ -718,8 +718,8 @@ let gateway_openapi =
    gateway that did not observe that never makes \
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}},\"BusEmitRequest\":{\"description\":\"One \
    event for the bus. `channel` names a channel of the bus registry \
-   (specs/src/bus/registry.json) and `payload` must match the schema the \
-   registry's `validate` names for it. `scope` publishes a resource-bound \
+   (definitions/tables/bus/registry.ml) and `payload` must match the schema \
+   the registry's `validate` names for it. `scope` publishes a resource-bound \
    broadcast to that resource's subscribers only; everything else is unscoped. \
    `clientId` and `correlationId` are routing facts beside the payload, never \
    inside \
@@ -753,7 +753,7 @@ let gateway_openapi =
    `correlationId` of the request it \
    answers.\",\"type\":\"object\",\"properties\":{\"channel\":{\"description\":\"A \
    channel of the bus registry \
-   (specs/src/bus/registry.json).\",\"type\":\"string\",\"minLength\":1},\"correlationId\":{\"description\":\"The \
+   (definitions/tables/bus/registry.ml).\",\"type\":\"string\",\"minLength\":1},\"correlationId\":{\"description\":\"The \
    request this frame answers. Present on correlated replies; absent \
    otherwise.\",\"type\":\"string\",\"minLength\":1},\"payload\":{\"description\":\"The \
    channel's payload. A replayed persisted event is the stored event itself, \
@@ -1381,7 +1381,7 @@ let gateway_openapi =
    knowledge base reached through its gateway, over HTTP. The gateway's origin \
    is the protocol, the host in lowercase and the port; a host that is not a \
    host's name is refused before it is put into a URL \
-   (specs/src/session/gateway-url-cases.json).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
+   (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
    gateway's host, as a person or a discovery document gave \
@@ -1625,12 +1625,12 @@ let gateway_openapi =
    backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
    the queue will re-queue this job for another attempt. Computed by the \
    worker from the SAME rule the queue applies when it takes the failure \
-   (specs/src/jobs/retry-cases.json, which every SDK and the dispatcher run) \
-   using the retry budget carried on the claimed record. FALSE (or absent) \
-   means this failure is TERMINAL: a client's job-watch stream ends here. TRUE \
-   means the work continues on a fresh attempt \226\128\148 the failure is an \
-   event, not the end, and a stream that terminated on it would report a \
-   recovering run as a failed \
+   (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher \
+   run) using the retry budget carried on the claimed record. FALSE (or \
+   absent) means this failure is TERMINAL: a client's job-watch stream ends \
+   here. TRUE means the work continues on a fresh attempt \226\128\148 the \
+   failure is an event, not the end, and a stream that terminated on it would \
+   report a recovering run as a failed \
    one.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
    job that failed and will not be \
    retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
@@ -1840,7 +1840,7 @@ let gateway_openapi =
    dead-worker sweep reads `lastProgressAt`: a running job whose worker has \
    reported nothing for the configured interval is presumed dead. Where the \
    queue keeps these records is the job storage layout, \
-   specs/src/jobs/storage.json.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/components/schemas/Job\"},\"lastProgressAt\":{\"description\":\"When \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/components/schemas/Job\"},\"lastProgressAt\":{\"description\":\"When \
    the job was created, claimed, checkpointed or last reported progress, as an \
    ISO 8601 \
    timestamp.\",\"type\":\"string\"}},\"required\":[\"job\",\"lastProgressAt\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"Command \
@@ -1928,7 +1928,7 @@ let gateway_openapi =
    knowledge base's committed identity (`project.name` and `site.domain` in \
    its .xynolog/config.yaml), as a service's document names the knowledge base \
    it serves. Its telemetry names it by its DID (`xynolog.kb`, \
-   specs/src/service-telemetry/telemetry.json).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
+   definitions/tables/service_telemetry/telemetry.ml).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
    name. The gateway publishes it as its resource metadata's \
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
@@ -1987,7 +1987,7 @@ let gateway_openapi =
    flat views of a knowledge graph's main resource: what it is connected to, \
    which resources cite it, and the entity types of the other annotations on \
    it. No message carries them: each reader derives them from the graph, as \
-   librarian/derive-views-cases.json \
+   definitions/tables/librarian/derive_views_cases.ml \
    states.\",\"type\":\"object\",\"properties\":{\"connections\":{\"description\":\"One \
    for each edge from the main resource that is no citation, in the order of \
    the \
@@ -2034,9 +2034,9 @@ let gateway_openapi =
    loaded knowledge base, named by an id that means something to the host \
    process \
    alone.\",\"type\":\"string\"}},\"required\":[\"kind\",\"kbId\"]},\"LogFormat\":{\"description\":\"How \
-   each log line is written to stdout (service-telemetry/log-lines.json): \
-   `json`, one JSON object per line; or `simple`, a line of words followed by \
-   any metadata as \
+   each log line is written to stdout \
+   (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON \
+   object per line; or `simple`, a line of words followed by any metadata as \
    JSON.\",\"type\":\"string\",\"enum\":[\"json\",\"simple\"]},\"LogLevel\":{\"description\":\"How \
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
@@ -2279,7 +2279,7 @@ let gateway_openapi =
    or \
    several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
-   smelter/extraction-cases.json states what each class \
+   definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
    positioned text run. Coordinates are PDF points with the origin at the \
    bottom-left of the page, Y increasing upward; the flip to canvas pixels \
@@ -3001,15 +3001,15 @@ let gateway_openapi =
    present, `email_verified: false` is refused. `name` and `picture` are \
    displayed when present. Capabilities ride a flat `roles` array: \
    `xynolog-service` marks a service's account, and `xynolog-worker` grants \
-   the right to claim jobs. specs/src/principals/roles.json states the claims \
-   and the roles. A token whose claims do not make a `UserId` names no \
+   the right to claim jobs. definitions/tables/principals/roles.ml states the \
+   claims and the roles. A token whose claims do not make a `UserId` names no \
    principal and is refused. Whatever route it reaches, the verified holder's \
    DID is what `POST /bus/emit` stamps as `_userId`, and the token's `roles` \
    what it stamps as `_roles`. How every name here is formed \226\128\148 the \
    encoding exactly, with cases \226\128\148 is \
-   specs/src/principals/cases.json.\\n\\n**Refused requests.** A request whose \
-   credential is refused is counted against the holder its token names, read \
-   without verifying it: the claim the gateway names a holder by, \
+   definitions/tables/principals/cases.ml.\\n\\n**Refused requests.** A \
+   request whose credential is refused is counted against the holder its token \
+   names, read without verifying it: the claim the gateway names a holder by, \
    `identity.subjectClaim`, of a token naming the trusted issuer as its `iss`. \
    A request with no token, or with one that names another issuer or no \
    holder, is counted in one count shared by every such request. Each holder \
@@ -3022,13 +3022,14 @@ let gateway_openapi =
    claims are not read. The gateway counts at most `refusalHolders` holders, \
    and drops the one it began counting first to count \
    another.\",\"x-xynolog-limits\":{\"keySetMaxAgeSeconds\":600,\"keyRefetchCooldownSeconds\":30,\"keyFetchDeadlineSeconds\":5,\"refusalsPerSecond\":10,\"refusalBurst\":100,\"refusalHolders\":1024}},\"mediaToken\":{\"type\":\"apiKey\",\"in\":\"query\",\"name\":\"token\",\"description\":\"A \
-   media token from `POST /api/tokens/media`, as gateway/media-token.json \
-   states it: signed by the gateway's own key ring (`JWT_SECRET`), which signs \
-   nothing else, naming the knowledge base whose gateway minted it and one of \
-   its resources. Accepted only by `GET /api/resources/{id}` of that knowledge \
-   base's gateway, and only for the resource it names: a gateway sharing the \
-   ring but serving another knowledge base refuses it \226\128\148 for \
-   `<img>`, PDF.js and download links, which cannot send a header.\"}}}}"
+   media token from `POST /api/tokens/media`, as \
+   definitions/tables/gateway/media_token.ml states it: signed by the \
+   gateway's own key ring (`JWT_SECRET`), which signs nothing else, naming the \
+   knowledge base whose gateway minted it and one of its resources. Accepted \
+   only by `GET /api/resources/{id}` of that knowledge base's gateway, and \
+   only for the resource it names: a gateway sharing the ring but serving \
+   another knowledge base refuses it \226\128\148 for `<img>`, PDF.js and \
+   download links, which cannot send a header.\"}}}}"
 [@@ocaml.doc
   "The gateway's OpenAPI document, bundled whole, as the gateway serves it."]
 
@@ -3055,9 +3056,10 @@ let archivist_openapi =
    together, within which the answer to a read the gateway makes begins from \
    the read's first send, its retry included, are shorter than a client's \
    deadline on a request to the gateway (`httpRequestTimeoutMs`, \
-   specs/src/client/timing.json), so a read the gateway makes for a client has \
-   failed, and the gateway has answered, before the client stops waiting. The \
-   compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold the \
+   definitions/tables/client/timing.ml), so a read the gateway makes for a \
+   client has failed, and the gateway has answered, before the client stops \
+   waiting. The compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
+   hold the \
    order.\",\"license\":{\"name\":\"Apache-2.0\",\"url\":\"https://www.apache.org/licenses/LICENSE-2.0\"}},\"servers\":[{\"url\":\"http://{host}:{port}\",\"description\":\"The \
    address the gateway's configuration names (`archivist.host`, \
    `archivist.port`).\",\"variables\":{\"host\":{\"default\":\"archivist\"},\"port\":{\"default\":\"24103\"}}}],\"x-xynolog-limits\":{\"connectSeconds\":5,\"readSeconds\":20},\"paths\":{\"/health\":{\"get\":{\"operationId\":\"getHealth\",\"summary\":\"Liveness\",\"description\":\"Answers \
@@ -3483,7 +3485,7 @@ let archivist_openapi =
    /events`.\",\"type\":\"object\",\"properties\":{\"streams\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ArchivistStream\"}}},\"required\":[\"streams\"],\"additionalProperties\":false},\"Binary\":{\"description\":\"Bytes \
    held whole: all of them at once, read as often as wanted. In JSON, the \
    standard base64 of the bytes, padded (RFC 4648 section 4), as \
-   json/binary-cases.json states \
+   definitions/tables/json/binary_cases.ml states \
    it.\",\"type\":\"string\",\"format\":\"binary\"},\"BodyPurpose\":{\"description\":\"W3C \
    Web Annotation body purpose vocabulary - \
    https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"CreateResourceResponse\":{\"description\":\"The \
@@ -3577,7 +3579,7 @@ let archivist_openapi =
    or \
    several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
-   smelter/extraction-cases.json states what each class \
+   definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
    positioned text run. Coordinates are PDF points with the origin at the \
    bottom-left of the page, Y increasing upward; the flip to canvas pixels \
@@ -4012,9 +4014,9 @@ let service_schemas =
    the knowledge base says of itself is not here either: its name, its \
    `site.domain` and its `git.sync` are read from the committed \
    `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs \
-   are the environment variables specs/src/service-environment/variables.json \
-   lists for it. A document that does not validate is refused at boot, naming \
-   each failing \
+   are the environment variables \
+   definitions/tables/service_environment/variables.ml lists for it. A \
+   document that does not validate is refused at boot, naming each failing \
    field.\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
    URL the Archivist reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
@@ -4116,7 +4118,7 @@ let service_schemas =
    annotation\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]},\"Binary\":{\"description\":\"Bytes \
    held whole: all of them at once, read as often as wanted. In JSON, the \
    standard base64 of the bytes, padded (RFC 4648 section 4), as \
-   json/binary-cases.json states \
+   definitions/tables/json/binary_cases.ml states \
    it.\",\"type\":\"string\",\"format\":\"binary\"},\"BindBodyOperation\":{\"description\":\"One \
    edit to a linking annotation's body list: add or remove a body item, or \
    replace an existing \
@@ -4283,8 +4285,8 @@ let service_schemas =
    gateway that did not observe that never makes \
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}},\"BusEmitRequest\":{\"description\":\"One \
    event for the bus. `channel` names a channel of the bus registry \
-   (specs/src/bus/registry.json) and `payload` must match the schema the \
-   registry's `validate` names for it. `scope` publishes a resource-bound \
+   (definitions/tables/bus/registry.ml) and `payload` must match the schema \
+   the registry's `validate` names for it. `scope` publishes a resource-bound \
    broadcast to that resource's subscribers only; everything else is unscoped. \
    `clientId` and `correlationId` are routing facts beside the payload, never \
    inside \
@@ -4318,7 +4320,7 @@ let service_schemas =
    `correlationId` of the request it \
    answers.\",\"type\":\"object\",\"properties\":{\"channel\":{\"description\":\"A \
    channel of the bus registry \
-   (specs/src/bus/registry.json).\",\"type\":\"string\",\"minLength\":1},\"correlationId\":{\"description\":\"The \
+   (definitions/tables/bus/registry.ml).\",\"type\":\"string\",\"minLength\":1},\"correlationId\":{\"description\":\"The \
    request this frame answers. Present on correlated replies; absent \
    otherwise.\",\"type\":\"string\",\"minLength\":1},\"payload\":{\"description\":\"The \
    channel's payload. A replayed persisted event is the stored event itself, \
@@ -4432,8 +4434,9 @@ let service_schemas =
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
    47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"ConnectionState\":{\"title\":\"ConnectionState\",\"description\":\"Where \
-   a client's stream is: one of the states of client/connection-states.json, \
-   which says what each means and where it \
+   a client's stream is: one of the states of \
+   definitions/tables/client/connection_states.ml, which says what each means \
+   and where it \
    moves.\",\"type\":\"string\",\"enum\":[\"initial\",\"connecting\",\"open\",\"reconnecting\",\"degraded\",\"unauthenticated\",\"closed\"]},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
@@ -4528,16 +4531,16 @@ let service_schemas =
    dispatcher refuses to start and says which. Secrets are never values here: \
    a field that needs one names the environment variable holding it. The \
    dispatcher's other inputs are the environment variables \
-   specs/src/service-environment/variables.json lists for it, and the ones \
-   this document names. A document that does not validate is refused at boot, \
-   naming each failing \
+   definitions/tables/service_environment/variables.ml lists for it, and the \
+   ones this document names. A document that does not validate is refused at \
+   boot, naming each failing \
    field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the dispatcher reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the dispatcher's service account signs in \
    at.\"},\"queue\":{\"description\":\"The JetStream broker holding the job \
    queue, whose layout is \
-   specs/src/jobs/storage.json.\",\"type\":\"object\",\"properties\":{\"servers\":{\"description\":\"The \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"servers\":{\"description\":\"The \
    broker's address (`host:port`, or several, \
    comma-separated).\",\"type\":\"string\",\"minLength\":1},\"userEnv\":{\"description\":\"The \
    environment variable holding the broker user, when the broker requires \
@@ -4766,10 +4769,10 @@ let service_schemas =
    refuses to start and says which. Secrets are never values here: a field \
    that needs one names the environment variable holding it. The gateway's \
    other inputs are the environment variables \
-   specs/src/service-environment/variables.json lists for it, and the ones \
-   this document names. A document that does not validate is refused at boot \
-   \226\128\148 the gateway exits without serving \226\128\148 and the refusal \
-   names each failing field by its JSON \
+   definitions/tables/service_environment/variables.ml lists for it, and the \
+   ones this document names. A document that does not validate is refused at \
+   boot \226\128\148 the gateway exits without serving \226\128\148 and the \
+   refusal names each failing field by its JSON \
    pointer.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
    port the gateway listens on, on every address the host has: IPv4 and \
    IPv6.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"publicUrl\":{\"description\":\"The \
@@ -5070,7 +5073,7 @@ let service_schemas =
    knowledge base reached through its gateway, over HTTP. The gateway's origin \
    is the protocol, the host in lowercase and the port; a host that is not a \
    host's name is refused before it is put into a URL \
-   (specs/src/session/gateway-url-cases.json).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
+   (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
    gateway's host, as a person or a discovery document gave \
@@ -5321,12 +5324,12 @@ let service_schemas =
    backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
    the queue will re-queue this job for another attempt. Computed by the \
    worker from the SAME rule the queue applies when it takes the failure \
-   (specs/src/jobs/retry-cases.json, which every SDK and the dispatcher run) \
-   using the retry budget carried on the claimed record. FALSE (or absent) \
-   means this failure is TERMINAL: a client's job-watch stream ends here. TRUE \
-   means the work continues on a fresh attempt \226\128\148 the failure is an \
-   event, not the end, and a stream that terminated on it would report a \
-   recovering run as a failed \
+   (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher \
+   run) using the retry budget carried on the claimed record. FALSE (or \
+   absent) means this failure is TERMINAL: a client's job-watch stream ends \
+   here. TRUE means the work continues on a fresh attempt \226\128\148 the \
+   failure is an event, not the end, and a stream that terminated on it would \
+   report a recovering run as a failed \
    one.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
    job that failed and will not be \
    retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
@@ -5536,7 +5539,7 @@ let service_schemas =
    dead-worker sweep reads `lastProgressAt`: a running job whose worker has \
    reported nothing for the configured interval is presumed dead. Where the \
    queue keeps these records is the job storage layout, \
-   specs/src/jobs/storage.json.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/definitions/Job\"},\"lastProgressAt\":{\"description\":\"When \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/definitions/Job\"},\"lastProgressAt\":{\"description\":\"When \
    the job was created, claimed, checkpointed or last reported progress, as an \
    ISO 8601 \
    timestamp.\",\"type\":\"string\"}},\"required\":[\"job\",\"lastProgressAt\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"Command \
@@ -5627,7 +5630,7 @@ let service_schemas =
    knowledge base's committed identity (`project.name` and `site.domain` in \
    its .xynolog/config.yaml), as a service's document names the knowledge base \
    it serves. Its telemetry names it by its DID (`xynolog.kb`, \
-   specs/src/service-telemetry/telemetry.json).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
+   definitions/tables/service_telemetry/telemetry.ml).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
    name. The gateway publishes it as its resource metadata's \
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
@@ -5686,7 +5689,7 @@ let service_schemas =
    flat views of a knowledge graph's main resource: what it is connected to, \
    which resources cite it, and the entity types of the other annotations on \
    it. No message carries them: each reader derives them from the graph, as \
-   librarian/derive-views-cases.json \
+   definitions/tables/librarian/derive_views_cases.ml \
    states.\",\"type\":\"object\",\"properties\":{\"connections\":{\"description\":\"One \
    for each edge from the main resource that is no citation, in the order of \
    the \
@@ -5785,9 +5788,9 @@ let service_schemas =
    loaded knowledge base, named by an id that means something to the host \
    process \
    alone.\",\"type\":\"string\"}},\"required\":[\"kind\",\"kbId\"]},\"LogFormat\":{\"description\":\"How \
-   each log line is written to stdout (service-telemetry/log-lines.json): \
-   `json`, one JSON object per line; or `simple`, a line of words followed by \
-   any metadata as \
+   each log line is written to stdout \
+   (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON \
+   object per line; or `simple`, a line of words followed by any metadata as \
    JSON.\",\"type\":\"string\",\"enum\":[\"json\",\"simple\"]},\"LogLevel\":{\"description\":\"How \
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
@@ -6062,7 +6065,7 @@ let service_schemas =
    or \
    several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
-   smelter/extraction-cases.json states what each class \
+   definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
    positioned text run. Coordinates are PDF points with the origin at the \
    bottom-left of the page, Y increasing upward; the flip to canvas pixels \
@@ -6503,7 +6506,8 @@ let service_schemas =
    knowledge base said it is before the Smelter reached its \
    index.\"},\"stream\":{\"$ref\":\"#/definitions/ConnectionState\",\"description\":\"The \
    state of its own stream of the record, one of \
-   client/connection-states.json's. Events are delivered to it while it is \
+   definitions/tables/client/connection_states.ml's. Events are delivered to \
+   it while it is \
    `open`.\"},\"following\":{\"$ref\":\"#/definitions/FollowerFollowing\",\"description\":\"How \
    far it has followed the record. Its sweep is also `due` where its start's \
    reconcile failed.\"},\"eventsProcessed\":{\"description\":\"How many events \
@@ -7153,11 +7157,11 @@ let control_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/ErrorData.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ErrorData.json\",\"title\":\"ErrorData\",\"description\":\"The \
        data of a control error: the launcher's code for the failure, one of \
-       specs/src/errors/codes.json's control group, and what a client can act \
-       on. A request's failure is never only a \
+       definitions/tables/errors/codes.ml's control group, and what a client \
+       can act on. A request's failure is never only a \
        message.\",\"type\":\"object\",\"properties\":{\"code\":{\"description\":\"Why \
        the request failed: a code of the control group of \
-       specs/src/errors/codes.json.\",\"type\":\"string\",\"x-xynolog-codes\":[\"control\"]},\"retryable\":{\"description\":\"Whether \
+       definitions/tables/errors/codes.ml.\",\"type\":\"string\",\"x-xynolog-codes\":[\"control\"]},\"retryable\":{\"description\":\"Whether \
        the same request can succeed sent again unchanged, once something \
        outside it changes: a start finishes, a runtime is installed, a stack \
        comes up.\",\"type\":\"boolean\"},\"fields\":{\"description\":\"For \
@@ -7461,8 +7465,8 @@ let control_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/RunService.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RunService.json\",\"title\":\"RunService\",\"description\":\"One \
        of a knowledge base's own services, which service.run runs: the seven \
-       Xynolog services, as service-telemetry/telemetry.json names them. The \
-       compiler holds the two lists to each \
+       Xynolog services, as definitions/tables/service_telemetry/telemetry.ml \
+       names them. The compiler holds the two lists to each \
        other.\",\"type\":\"string\",\"enum\":[\"archivist\",\"dispatcher\",\"gateway\",\"librarian\",\"smelter\",\"weaver\",\"worker\"]}"
     );
     ( "https://xynolog.org/protocol/Runtime.json",
@@ -7519,8 +7523,9 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceRole.json\",\"title\":\"ServiceRole\",\"description\":\"One \
        service of a stack, as xynolog status names it: its role, whatever \
        product fills it. Each is in one ServiceGroup, as \
-       control/service-groups.json states, and these are in that table's \
-       order. The compiler holds the two to each other, and RunService's to \
+       definitions/tables/control/service_groups.ml states, and these are in \
+       that table's order. The compiler holds the two to each other, and \
+       RunService's to \
        these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"browser\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceRunParams.json",
@@ -7621,7 +7626,8 @@ let control_schemas : (string * string) list =
        answers.\",\"type\":\"object\",\"properties\":{\"role\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\",\"description\":\"The \
        service, as xynolog status names \
        it.\"},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"The \
-       group it belongs to: its role's, as control/service-groups.json states \
+       group it belongs to: its role's, as \
+       definitions/tables/control/service_groups.ml states \
        it.\"},\"product\":{\"description\":\"The product its driver names \
        (Neo4j, Keycloak), when its record names a \
        driver.\",\"type\":\"string\"},\"runsOn\":{\"description\":\"Where it \
@@ -8065,7 +8071,7 @@ let stack_schemas : (string * string) list =
        (`owner.github.io:repo`): stamped into every event it records, so never \
        a machine's address and never changed. With no white space in it, which \
        no DID holds \
-       (UserId.json).\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"},\"siteName\":{\"description\":\"The \
+       (definitions/schemas/components/schemas/user_id.ml).\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"},\"siteName\":{\"description\":\"The \
        name people see for the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"domain\",\"siteName\"],\"additionalProperties\":false}},\"required\":[\"project\",\"git\",\"site\"],\"additionalProperties\":false}"
     );
@@ -8162,8 +8168,9 @@ let stack_schemas : (string * string) list =
        indexes.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$\"},\"logLevel\":{\"$ref\":\"https://xynolog.org/protocol/LogLevel.json\"},\"graph\":{\"description\":\"The \
        graph store the Weaver writes and the Librarian reads. The knowledge \
        base's graph is in the database its DID names \
-       (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes \
-       it when it first starts, and one somebody else runs must already hold \
+       (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs \
+       makes it when it first starts, and one somebody else runs must already \
+       hold \
        it.\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"The \
        graph store's driver: \
        `neo4j`.\",\"type\":\"string\",\"minLength\":1},\"username\":{\"description\":\"The \

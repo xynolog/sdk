@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** bus/reply-bounds.json: each list or map an operation's reply carries that its own schema does not bound, and what bounds it. */
+/** definitions/tables/bus/reply_bounds.ml: each list or map an operation's reply carries that its own schema does not bound, and what bounds it. */
 @Serializable
 public data class BusReplyBounds(
     /** The rule the table states, in prose. */

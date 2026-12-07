@@ -1545,7 +1545,8 @@ let relayed_emit () =
         }
       in
       ignore
-        (Http_wire.emit (Client.http client) ~client_id:"test" ~trace:sent_in
+        (Http_wire.emit (Client.http client) ~client_id:"test"
+           ~trace:(Http_wire.Continuing sent_in)
            Bus_registry.Channels.beckon_focus
            {|{"resourceId":"res-1","annotationId":"ann-1"}|});
       check

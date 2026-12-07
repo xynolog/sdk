@@ -282,21 +282,22 @@ let table : t =
         writes what it keeps. Every SDK runs every case of the seven tables \
         against its registry's own rule, and fails on a difference. A gateway \
         is one place with another when the two have one origin, as \
-        specs/src/session/gateway-url-cases.json makes it: the same protocol, \
-        the same host once each is put in lowercase, and the same port. An \
-        entry at another origin is another place, though only the protocol \
-        differs: the session would talk to the entry's address, which the \
-        sign-in's read never proved. A knowledge base the host process has \
+        definitions/tables/session/gateway_url_cases.ml makes it: the same \
+        protocol, the same host once each is put in lowercase, and the same \
+        port. An entry at another origin is another place, though only the \
+        protocol differs: the session would talk to the entry's address, which \
+        the sign-in's read never proved. A knowledge base the host process has \
         loaded is the place its id names. A gateway and a loaded knowledge \
         base are never one place. READING A CASE. In `cases`, `one` and \
-        `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), \
-        and `samePlace` whether a registry takes them for one place. In \
+        `other` are each a KbEndpoint \
+        (definitions/schemas/components/schemas/kb_endpoint.ml), and \
+        `samePlace` whether a registry takes them for one place. In \
         `openResourceOrder`, `open` is a list of open resources as a registry \
-        keeps them (specs/src/session/stored.json's `openResource`), and \
-        `shown` the ids of the same resources in the order a registry shows \
-        them: by place, and two in one place by when each was opened, first \
-        first. In `activations`, `registered` is the ids of the entries a \
-        registry holds and `active` the one it holds active, or null; \
+        keeps them (definitions/tables/session/stored.ml's `openResource`), \
+        and `shown` the ids of the same resources in the order a registry \
+        shows them: by place, and two in one place by when each was opened, \
+        first first. In `activations`, `registered` is the ids of the entries \
+        a registry holds and `active` the one it holds active, or null; \
         `activates` is the id it is asked to activate; `refused` whether it \
         refuses, with the SDK's own error naming the id; and `activeAfter` \
         what it holds active after, and keeps under `activeKey`. A registry \
@@ -319,13 +320,14 @@ let table : t =
         of an entry. A sign-out leaves the entry, and a removal takes it. Each \
         sign-in a row forgets, an id of `stored` that is not of `storedAfter`, \
         is revoked at its issuer, by a removal as by a sign-out, in the \
-        background and as a best effort (specs/src/client/surface.json's \
-        registry module), so that no credential nobody holds stays live at its \
-        issuer. Asked to forget an id it holds no entry of and no sign-in is \
-        stored for, it refuses, and changes nothing it holds or keeps: the id \
-        names nothing, so the call is its caller's mistake, as an activation \
-        of it is. WRITTEN ELSEWHERE. More than one context can write one \
-        storage (specs/src/client/surface.json's `storage`), and a registry \
+        background and as a best effort \
+        (definitions/tables/client/surface.ml's registry module), so that no \
+        credential nobody holds stays live at its issuer. Asked to forget an \
+        id it holds no entry of and no sign-in is stored for, it refuses, and \
+        changes nothing it holds or keeps: the id names nothing, so the call \
+        is its caller's mistake, as an activation of it is. WRITTEN ELSEWHERE. \
+        More than one context can write one storage \
+        (definitions/tables/client/surface.ml's `storage`), and a registry \
         hears each write another context makes through the storage's \
         `subscribe`; where a storage has no `subscribe`, no other context \
         writes and none of this arises. The active knowledge base is each \
@@ -349,16 +351,17 @@ let table : t =
         sign-out leaves it. When a sign-in is stored for the active one and it \
         holds no session of it, it opens one over that sign-in. A sign-in \
         written anew under the one its session holds leaves the session as it \
-        is: what its client keeps is specs/src/session/persisted-cases.json's \
-        `crossTab`. Another context's writes of the other knowledge bases' \
-        sign-ins, and of `activeKey`, change nothing it holds, and it writes \
-        nothing in answer to them. In `openWrittenElsewhere`, before each row \
-        storage holds `open` for kb-a under `openResourcesByKbKey`, and kb-a \
-        is registered, signed in to and active; another context then writes \
-        `written` under that key, or deletes it when `written` is null, and \
-        `shown` is the ids the registry then shows as open in kb-a, in the \
-        order `openResourceOrder` says. In `viewedWrittenElsewhere`, the same \
-        holds of `viewed`, the resource last viewed in kb-a, kept under \
+        is: what its client keeps is \
+        definitions/tables/session/persisted_cases.ml's `crossTab`. Another \
+        context's writes of the other knowledge bases' sign-ins, and of \
+        `activeKey`, change nothing it holds, and it writes nothing in answer \
+        to them. In `openWrittenElsewhere`, before each row storage holds \
+        `open` for kb-a under `openResourcesByKbKey`, and kb-a is registered, \
+        signed in to and active; another context then writes `written` under \
+        that key, or deletes it when `written` is null, and `shown` is the ids \
+        the registry then shows as open in kb-a, in the order \
+        `openResourceOrder` says. In `viewedWrittenElsewhere`, the same holds \
+        of `viewed`, the resource last viewed in kb-a, kept under \
         `lastViewedResourceByKbKey`, and `viewedAfter`, the one the registry \
         then holds as last viewed there, or null for none. What another \
         context writes is what the registry then holds, as it would read it at \

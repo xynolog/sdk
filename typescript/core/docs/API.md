@@ -101,6 +101,7 @@ import type { EventMap, EventName } from '@xynolog/core';
 - **`CHANNEL_SCHEMAS`** — maps each channel to its OpenAPI payload schema
 - **`busLog`** — cross-wire bus observability
 - **`setActiveTraceProvider`** — what answers the trace work runs in, as a W3C `TraceCarrier`; `@xynolog/observability` registers it when it loads, and `FaultyTransport`'s frames read it
+- **`sendingTrace`** — the trace a message given a held job's trace is sent in (WORKER-CONTRACT T1): the active span when it is of that trace, and the job's trace otherwise; every transport, `FaultyTransport` too, sends in it
 - **`setArrivalMarker`** — what marks the arrival of a frame a transport receives, its `bus.recv:{channel}` span, and gives the trace the frame is delivered in; `@xynolog/observability` registers it when it loads, and `FaultyTransport` marks each frame it carries with it
 
 ## Transport Contract

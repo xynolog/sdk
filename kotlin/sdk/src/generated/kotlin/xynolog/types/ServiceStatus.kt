@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 public data class ServiceStatus(
     /** The service, as xynolog status names it. */
     public val role: ServiceRole,
-    /** The group it belongs to: its role's, as control/service-groups.json states it. */
+    /** The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it. */
     public val group: ServiceGroup,
     /** The product its driver names (Neo4j, Keycloak), when its record names a driver. */
     public val product: String? = null,

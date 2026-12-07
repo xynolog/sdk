@@ -15,19 +15,22 @@ import binascii
 import sys
 import tempfile
 from collections.abc import Callable
-from contextlib import AsyncExitStack, aclosing
+from contextlib import AsyncExitStack, ExitStack, aclosing
 from dataclasses import replace
 from pathlib import Path
 from typing import final
 
 from protocol import (
+    DRIVER_TRACER,
     TRANSPORT_ROWS,
     Arguments,
     Misuse,
     Operation,
+    continued,
     count,
     exporting,
     failure,
+    flag,
     object_of,
     optional_text,
     say,
@@ -213,12 +216,21 @@ class Wire:
         return None
 
     async def emit(self, _: int, args: Arguments) -> JsonValue:
-        subscribers = await self._opened().emit(
-            text(args, "channel"),
-            object_of(args, "payload"),
-            scope=None if args.get("scope") is None else _resource(args, "scope"),
-            correlation_id=optional_text(args, "correlationId"),
-        )
+        """Given `continuing`, the emit is made in a span `caller` of that trace, and given `child` too, in caller's child `callee`."""
+        child = flag(args, "child")
+        if child and "continuing" not in args:
+            raise Misuse("child is a child of the span continuing opens")
+        with ExitStack() as made_in:
+            if "continuing" in args:
+                made_in.enter_context(continued(args, "caller"))
+            if child:
+                made_in.enter_context(DRIVER_TRACER.start_as_current_span("callee"))
+            subscribers = await self._opened().emit(
+                text(args, "channel"),
+                object_of(args, "payload"),
+                scope=None if args.get("scope") is None else _resource(args, "scope"),
+                correlation_id=optional_text(args, "correlationId"),
+            )
         return {} if subscribers is None else {"subscribers": subscribers}
 
     async def request(self, _: int, args: Arguments) -> JsonValue:

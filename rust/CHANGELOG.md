@@ -25,6 +25,10 @@ the coming release's, and gathers its changes as they land.
   generated as every component's is.
 - `sign_in_store::LOCK_NAME`: the name of the lock every writer of the store
   takes beside it, generated from that table, as `FILE_NAME` is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `types::ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `types::HeldJobRecord` and the held job's `description`.
@@ -51,9 +55,31 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
 
 ### Fixed
 
+- A held job sends every message in its own trace, whatever trace the code
+  that sends it is in (Protocol's WORKER-CONTRACT T1): its `job:start`,
+  progress, checkpoints and settle, its commits, and the
+  `browse:annotation-requested` question a commit nobody acknowledged asks.
+  Sent from inside a span of the job's trace, it keeps that span as its
+  parent, so a worker's own spans for the job still nest; sent from inside a
+  span of another trace, or of none, it continues the trace the job states.
+  It was sent in the trace of whatever span was active, and in the job's
+  only when none was.
+- The worker conformance driver runs `start`, `progress`, `checkpoint`,
+  `commit`, `complete`, `fail` and `cancel` given `continuing`, a W3C
+  `traceparent`, in a span `elsewhere` whose parent is that trace context,
+  not in its span for the job, as a worker's code serving something else
+  does.
 - `xynolog-http-transport` builds with no warnings without its `sign-in`
   feature, as a service builds it. Two things only a person's session uses
   were compiled without the feature, where nothing used them: its ask of

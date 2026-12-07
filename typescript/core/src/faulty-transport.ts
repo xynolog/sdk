@@ -12,8 +12,9 @@
  * `@xynolog/core/testing` without a dependency cycle.
  *
  * Each frame emitted is relayed back in the trace it was sent under, the
- * active trace at the emit (`activeTrace`), as a gateway relays a frame in
- * the trace its sender put on it; a reply carries none. Each frame its
+ * active trace at the emit or the held job's it was given (`sendingTrace`),
+ * as a gateway relays a frame in the trace its sender put on it; a reply
+ * carries none. Each frame its
  * stream carries arrives as a frame a wire transport reads arrives: its
  * arrival is marked in the trace it was sent under (`arrived`, the
  * `bus.recv:{channel}` span `@xynolog/observability` registers), and it is
@@ -29,7 +30,7 @@
 
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { activeTrace, arrived } from './active-trace';
+import { arrived, sendingTrace } from './active-trace';
 import { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
@@ -202,9 +203,8 @@ export class FaultyTransport implements ITransport {
     if (this.disposed) return undefined;
     const name = channel as string;
     // The frame as it is relayed back: its envelope, and the trace it was sent
-    // under, when there is one: the active trace, or else the one it was
-    // given to be sent in.
-    const trace = activeTrace() ?? held;
+    // under, when there is one.
+    const trace = sendingTrace(held);
     const sent: Frame<EventMap[K]> =
       trace === undefined
         ? { ...envelope, payload }

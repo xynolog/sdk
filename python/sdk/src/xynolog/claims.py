@@ -49,8 +49,11 @@ job before it runs inside that job's span, and a claim made there would be in
 that job's trace. A held job states the trace its reply arrived in (`trace`),
 which is the claim's own once the dispatcher has answered in it, and a job
 held with `async with` runs its block in that trace: so a span a worker
-starts there, and every message the job sends from inside it, continue the
-trace that began with the claim, with nothing written for it.
+starts there continues the trace that began with the claim, with nothing
+written for it. Every message the job sends is in that trace wherever it is
+sent from: in the span current there when that span is of the job's trace,
+so the worker's spans for the job nest, and continuing the job's trace when
+a span of another trace is current, or none.
 
     async with client.job.claim(ClaimOptions(accepts=accepts)) as claims:
         async for handed in claims:
@@ -85,7 +88,7 @@ from xynolog._kept_for_first_reader import KeptForFirstReader, Latest
 from xynolog._reading import Reading
 from xynolog._worker_channels import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
 from xynolog.bus import Bus, answer_of, request
-from xynolog.channel import Operation
+from xynolog.channel import Channel, Operation
 from xynolog.channels import (
     JOB_CANCEL,
     JOB_CANCEL_REQUESTED,
@@ -314,7 +317,7 @@ class _Held(HeldJobRecordMembers):
         self._holder: Final = holder
         self.trace: Final = trace
         """The trace the job is run in: the one its reply arrived in, or, for a reply that arrived in none, one begun for the job alone
-        where its reply was read (WORKER-CONTRACT T1). Every message the SDK sends for the job on its own is sent in it.
+        where its reply was read (WORKER-CONTRACT T1). Every message the job sends is sent in it, wherever it is sent from.
 
         A block that holds the job with `async with` runs in it. It is a
         value, for what is done for the job where that block does not reach.
@@ -362,7 +365,7 @@ class _Held(HeldJobRecordMembers):
         if self._begun:
             raise RuntimeError(f"job:start is a held job's first message, said once: job {self.job_id} has already said more")
         self._begun = True
-        await self._holder.wire.emit(
+        await self._said(
             JOB_START,
             JobStartCommand(
                 resource_id=self.resource_id,
@@ -379,7 +382,7 @@ class _Held(HeldJobRecordMembers):
         self._begun = True
         self._holder.active()
         said = progress if self.annotation_id is None else progress.model_copy(update={"annotation_id": self.annotation_id})
-        await self._holder.wire.emit(
+        await self._said(
             JOB_REPORT_PROGRESS,
             JobReportProgressCommand(
                 resource_id=self.resource_id,
@@ -401,7 +404,7 @@ class _Held(HeldJobRecordMembers):
         self._unsettled(JOB_CHECKPOINT.name)
         self._begun = True
         self._holder.active()
-        await self._holder.wire.emit(
+        await self._said(
             JOB_CHECKPOINT,
             JobCheckpointCommand(job_id=self.job_id, completed_units=checkpoint.completed_units, unit_cursors=checkpoint.unit_cursors),
         )
@@ -484,12 +487,18 @@ class _Held(HeldJobRecordMembers):
         what establishes a commit, so an acknowledgement, or an answer to the
         question, that this SDK cannot type is the answer it is all the same.
         """
-        await request(
-            self._holder.transport,
-            operation,
-            operation.request.encode(payload),
-            timeout_ms=self._holder.mark_commit_timeout_ms,
-        )
+        with telemetry.in_trace(self.trace):
+            await request(
+                self._holder.transport,
+                operation,
+                operation.request.encode(payload),
+                timeout_ms=self._holder.mark_commit_timeout_ms,
+            )
+
+    async def _said[P: WireModel](self, channel: Channel[P], payload: P) -> None:
+        """One of the job's messages that awaits no answer, sent in the job's trace."""
+        with telemetry.in_trace(self.trace):
+            await self._holder.wire.emit(channel, payload)
 
     def _observe(self, evidence: DurabilityEvidence) -> None:
         """Remember `evidence` if it is weaker than what is remembered. Of two equally weak, the first seen is kept."""
@@ -525,7 +534,7 @@ class _Held(HeldJobRecordMembers):
             durability=observed if not_established else None,
         )
         try:
-            await self._holder.wire.emit(JOB_FAIL, failed)
+            await self._said(JOB_FAIL, failed)
         finally:
             self._holder.released(self, False)
 
@@ -547,7 +556,7 @@ class _Held(HeldJobRecordMembers):
             unit_cursors=stated.unit_cursors,
         )
         try:
-            await self._holder.wire.emit(JOB_CANCEL, cancelled)
+            await self._said(JOB_CANCEL, cancelled)
         finally:
             self._holder.released(self, False)
 
@@ -580,10 +589,8 @@ async def _fail_for(job: _Held, reason: str) -> None:
     """
     if job.settled:
         return
-    # In the job's trace, whatever the caller is in: the SDK's own message of the job is the job's (T1).
     try:
-        with telemetry.continuing(job.trace):
-            await job.fail(reason)
+        await job.fail(reason)
     except XynologError:
         return
 
@@ -626,7 +633,7 @@ class HeldMarkJob(_Held):
             durability=self._durability,
         )
         try:
-            await self._holder.wire.emit(JOB_COMPLETE, completed)
+            await self._said(JOB_COMPLETE, completed)
         finally:
             self._holder.released(self, True)
 
@@ -670,7 +677,7 @@ class HeldYieldJob(_Held):
             durability=self._durability,
         )
         try:
-            await self._holder.wire.emit(JOB_COMPLETE, completed)
+            await self._said(JOB_COMPLETE, completed)
         finally:
             self._holder.released(self, True)
 

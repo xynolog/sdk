@@ -1316,9 +1316,9 @@ let worker_messages_errors_unsupported_output ~media_type ~generatable =
 [@@ocaml.doc
   "A yield job for a media type the worker does not generate: \
    `\\{mediaType\\}` is the job's `outputMediaType`, and `\\{generatable\\}` \
-   each media type media-types/registry.json says is generatable, in its \
-   order, joined by ` or `. protocol/specs/src/worker/messages.json, \
-   /errors/15/error."]
+   each media type definitions/tables/media_types/registry.ml says is \
+   generatable, in its order, joined by ` or `. \
+   protocol/specs/src/worker/messages.json, /errors/15/error."]
 
 let worker_messages_errors_over_window ~prompt_tokens ~max_tokens ~model
     ~context_tokens =

@@ -296,7 +296,7 @@ impl AgentSoftwareType {
     }
 }
 
-/// How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (specs/src/annotations/reconcile-cases.json).
+/// How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -1280,7 +1280,7 @@ impl ApiVersion {
 schema!(ApiVersion);
 held!(ApiVersion);
 
-/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables specs/src/service-environment/variables.json lists for it. A document that does not validate is refused at boot, naming each failing field.
+/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConfig {
@@ -1326,7 +1326,7 @@ pub struct ArchivistConfigStaging {
     pub max_wait_ms: u64,
 }
 
-/// archivist/default-entity-types.json: the entity types an Archivist seeds, in the order it seeds them.
+/// definitions/tables/archivist/default_entity_types.ml: the entity types an Archivist seeds, in the order it seeds them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistDefaultEntityTypes {
@@ -1463,7 +1463,7 @@ impl ArchivistHealthStatus {
     }
 }
 
-/// archivist/layout.json: where the Archivist keeps the record on disk.
+/// definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayout {
@@ -1626,14 +1626,14 @@ pub struct ArchivistLayoutView {
     pub schema: serde_json::Value,
 }
 
-/// archivist/messages.json: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on.
+/// definitions/tables/archivist/messages.ml: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistMessages {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// Each refusal to start of the Archivist's own, written in service-environment/boot-refusals.json's `line`.
+    /// Each refusal to start of the Archivist's own, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<ArchivistMessagesBootItem>,
     /// The failure a reply that cannot be sent is answered with instead, on the operation's failure channel.
     pub unsent: Vec<ArchivistMessagesUnsentItem>,
@@ -1744,7 +1744,7 @@ pub struct ArchivistMessagesLoggedItem {
 pub struct ArchivistMessagesRefusalsItem {
     /// The situation's name.
     pub name: String,
-    /// The operations it refuses: requests of bus/registry.json's operations that the Archivist answers. `{channel}` in the message is the one refused.
+    /// The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the Archivist answers. `{channel}` in the message is the one refused.
     pub operations: Vec<String>,
     /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — the resource this command addressed does not exist in this knowledge base. A verdict, not a symptom: it is emitted only where the answer comes from the event store, which is the system of record, and never from a projection that may merely be lagging. Deterministic, so unlike `peer-unavailable` retrying is pointless — and consumers may act destructively on it (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2150,7 +2150,7 @@ impl BeginAuthorizationOptions {
 schema!(BeginAuthorizationOptions);
 held!(BeginAuthorizationOptions);
 
-/// Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it.
+/// Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as definitions/tables/json/binary_cases.ml states it.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -3066,7 +3066,7 @@ pub struct BusEmitAccepted {
 schema!(BusEmitAccepted);
 held!(BusEmitAccepted);
 
-/// One event for the bus. `channel` names a channel of the bus registry (specs/src/bus/registry.json) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.
+/// One event for the bus. `channel` names a channel of the bus registry (definitions/tables/bus/registry.ml) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BusEmitRequest {
     /// A channel of the bus registry.
@@ -3149,7 +3149,7 @@ impl BusEventMessageEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusFrame {
-    /// A channel of the bus registry (specs/src/bus/registry.json).
+    /// A channel of the bus registry (definitions/tables/bus/registry.ml).
     pub channel: String,
     /// The request this frame answers. Present on correlated replies; absent otherwise.
     #[serde(rename = "correlationId")]
@@ -3218,7 +3218,7 @@ impl BusPingMessageEvent {
     }
 }
 
-/// bus/reply-bounds.json: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.
+/// definitions/tables/bus/reply_bounds.ml: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusReplyBounds {
@@ -3500,7 +3500,7 @@ impl Cancelled {
 schema!(Cancelled);
 held!(Cancelled);
 
-/// A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries.
+/// A channel of the bus, by its name: each of definitions/tables/bus/registry.ml's channels, in its order. Which a channel is decides what it carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -4079,7 +4079,7 @@ impl ChannelName {
 schema!(ChannelName);
 held!(ChannelName);
 
-/// What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is client/timing.json's of the same name.
+/// What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClaimOptions {
@@ -4132,7 +4132,7 @@ pub struct ClaimRefusal {
 schema!(ClaimRefusal);
 held!(ClaimRefusal);
 
-/// client/connection-states.json: where a client's stream can be, and where it can move from each.
+/// definitions/tables/client/connection_states.ml: where a client's stream can be, and where it can move from each.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientConnectionStates {
@@ -4156,7 +4156,7 @@ pub struct ClientConnectionStatesStatesItem {
     pub moves: Vec<ConnectionState>,
 }
 
-/// client/discovery-absent.json: why a client that read a launcher's discovery document found no launcher.
+/// definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientDiscoveryAbsent {
@@ -4178,7 +4178,7 @@ pub struct ClientDiscoveryAbsentReasonsItem {
     pub docs: String,
 }
 
-/// client/option-defaults.json: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
+/// definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientOptionDefaults {
@@ -4195,7 +4195,7 @@ held!(ClientOptionDefaults);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientOptionDefaultsDefaultsItem {
-    /// What takes the option, as client/surface.json names it: a namespace's method, or a module's function, the two joined by a dot.
+    /// What takes the option, as definitions/tables/client/surface.ml names it: a namespace's method, or a module's function, the two joined by a dot.
     pub method: String,
     /// The parameter it is, or the parameter whose member it is.
     pub parameter: String,
@@ -4384,7 +4384,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecided {
 pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn,
 }
 
@@ -4432,11 +4432,11 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter {
-    /// Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.
+    /// Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries.
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -4466,7 +4466,7 @@ impl ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientOptionDefaultsDefaultsItemSchemaReference {
-    /// The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named.
+    /// The $id of a component, a member within one, or a client type of definitions/schemas/client/types: an object is always one of these, so that it is named.
     #[serde(rename = "$ref")]
     pub _ref: String,
     /// What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any.
@@ -4536,7 +4536,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
 pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn,
 }
 
@@ -4586,11 +4586,11 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
 #[serde(deny_unknown_fields)]
 pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter
 {
-    /// Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.
+    /// Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries.
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -4633,7 +4633,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaTypeParameter {
     pub type_parameter: String,
 }
 
-/// client/refresh.json: what a Xynolog client asks again for, and when.
+/// definitions/tables/client/refresh.ml: what a Xynolog client asks again for, and when.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientRefresh {
@@ -5056,10 +5056,10 @@ impl ClientRefreshRefreshItemStreamStream {
     }
 }
 
-/// The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of client-assertion-cases.json instead.
+/// The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of definitions/tables/session/client_assertion_cases.ml instead.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ClientSecretForm {
-    /// The grant, client-assertion-cases.json's grantType.
+    /// The grant, definitions/tables/session/client_assertion_cases.ml's grantType.
     pub grant_type: ClientSecretFormGrantType,
     /// The account's client id.
     pub client_id: String,
@@ -5081,7 +5081,7 @@ impl ClientSecretForm {
 schema!(ClientSecretForm);
 held!(ClientSecretForm);
 
-/// The grant, client-assertion-cases.json's grantType.
+/// The grant, definitions/tables/session/client_assertion_cases.ml's grantType.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -5099,7 +5099,7 @@ impl ClientSecretFormGrantType {
     }
 }
 
-/// client/testing.json: the testing kit every SDK ships.
+/// definitions/tables/client/testing.ml: the testing kit every SDK ships.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClientTesting {
@@ -5163,7 +5163,7 @@ pub struct ClientTestingRecordsItem {
     pub name: String,
     /// What it is, in prose.
     pub docs: String,
-    /// The record's members, named as surface.json names members.
+    /// The record's members, named as definitions/tables/client/surface.ml names members.
     pub members: Vec<String>,
 }
 
@@ -5431,7 +5431,7 @@ impl CommentingJobParamsTone {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceBusFetch {
-    /// The request's channel, a request of specs/src/bus/registry.json.
+    /// The request's channel, a request of definitions/tables/bus/registry.ml.
     pub fetch: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payload: Option<serde_json::Value>,
@@ -5467,7 +5467,7 @@ pub struct ConformanceCase {
     /// A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tier: Option<ConformanceCaseTier>,
-    /// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
+    /// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub telemetry: Option<ConformanceCaseTelemetry>,
     /// The steps, run in order.
@@ -5495,7 +5495,7 @@ impl ConformanceCase {
 schema!(ConformanceCase);
 held!(ConformanceCase);
 
-/// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
+/// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to definitions/tables/sdk_telemetry/telemetry.ml; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -5956,7 +5956,7 @@ pub struct ConformanceDriverLineFrameFrame {
     /// The frame's scope, when it has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ResourceId>,
-    /// The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none.
+    /// The trace the frame was delivered in (definitions/schemas/client/types/delivered.ml `trace`), when it was delivered in one: absent when its subscriber was handed none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trace: Option<TraceCarrier>,
 }
@@ -6084,7 +6084,7 @@ pub struct ConformanceDriverLineStalled {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceDriverLineState {
-    /// The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for.
+    /// The state it is in now: one a case's `state` step names (definitions/schemas/conformance/conformance_step.ml), or another the case never waits for.
     pub state: String,
 }
 
@@ -6118,7 +6118,7 @@ constant!(ConformanceDriverLineUnsupportedUnsupported, bool, true);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceFailure {
-    /// The SDK's code for it, from specs/src/errors/codes.json.
+    /// The SDK's code for it, from definitions/tables/errors/codes.ml.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
     /// The HTTP status, when a server stated one.
@@ -6451,7 +6451,7 @@ pub struct ConformanceImplementationsSdksValueLive {
     pub tier: ConformanceCaseTier,
 }
 
-/// One step of a case of the conformance corpus (ConformanceCase.json): each is told apart by the member only it requires. conformance/sdk/README.md, "A case", says what each does.
+/// One step of a case of the conformance corpus (definitions/schemas/conformance/conformance_case.ml): each is told apart by the member only it requires. conformance/sdk/README.md, "A case", says what each does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum ConformanceStep {
@@ -7115,7 +7115,7 @@ pub struct ConformanceStepObserve {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceStepObserveObserve {
-    /// The live query, by its name in specs/src/client/refresh.json.
+    /// The live query, by its name in definitions/tables/client/refresh.ml.
     pub query: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource: Option<serde_json::Value>,
@@ -7333,7 +7333,7 @@ pub struct ConnectionIdentity {
 schema!(ConnectionIdentity);
 held!(ConnectionIdentity);
 
-/// Where a client's stream is: one of the states of client/connection-states.json, which says what each means and where it moves.
+/// Where a client's stream is: one of the states of definitions/tables/client/connection_states.ml, which says what each means and where it moves.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -7426,7 +7426,7 @@ pub struct ContextualSummaryResponseRelevantFields {
     pub entity_types: Vec<String>,
 }
 
-/// control/cli.json: every option of the launcher commands the control API covers, and what it is in the API.
+/// definitions/tables/control/cli.ml: every option of the launcher commands the control API covers, and what it is in the API.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ControlCli {
@@ -7596,7 +7596,7 @@ pub struct ControlCliCommandsValuePositionalsItemFields {
     pub fields: Vec<String>,
 }
 
-/// control/rpc-codes.json: the JSON-RPC error codes the control API answers with.
+/// definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the control API answers with.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ControlRpcCodes {
@@ -7659,7 +7659,7 @@ impl ControlSender {
 schema!(ControlSender);
 held!(ControlSender);
 
-/// control/service-groups.json: each service group's roles.
+/// definitions/tables/control/service_groups.ml: each service group's roles.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ControlServiceGroups {
@@ -7810,11 +7810,11 @@ pub struct Delivered<P> {
     /// The resource scope it was published on; absent when it names none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ResourceId>,
-    /// Who emitted it: the user the gateway stamped on its payload (bus/registry.json `stamps`).
+    /// Who emitted it: the user the gateway stamped on its payload (definitions/tables/bus/registry.ml `stamps`).
     #[serde(rename = "userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_id: Option<UserId>,
-    /// The trace its reader's work continues: the trace it was sent under (bus/registry.json `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1).
+    /// The trace its reader's work continues: the trace it was sent under (definitions/tables/bus/registry.ml `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (definitions/tables/sdk_telemetry/telemetry.ml), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trace: Option<TraceCarrier>,
 }
@@ -8059,7 +8059,7 @@ impl DiscoveryAbsentKind {
     }
 }
 
-/// Why a client that read a launcher's discovery document found no launcher: one of the reasons of client/discovery-absent.json, which says what each means.
+/// Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -8331,7 +8331,7 @@ impl DiscoveryUnchangedKind {
     }
 }
 
-/// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
+/// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfig {
@@ -8341,7 +8341,7 @@ pub struct DispatcherConfig {
     pub gateway_url: String,
     /// The issuer the dispatcher's service account signs in at.
     pub identity: ServiceIdentity,
-    /// The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json.
+    /// The JetStream broker holding the job queue, whose layout is definitions/tables/jobs/storage.ml.
     pub queue: DispatcherConfigQueue,
     /// The port the dispatcher answers `/health` on.
     pub port: u16,
@@ -8356,7 +8356,7 @@ pub struct DispatcherConfig {
 schema!(DispatcherConfig);
 held!(DispatcherConfig);
 
-/// The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json.
+/// The JetStream broker holding the job queue, whose layout is definitions/tables/jobs/storage.ml.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfigQueue {
@@ -8473,7 +8473,7 @@ impl DispatcherHealthStatus {
     }
 }
 
-/// dispatcher/messages.json: the words of the dispatcher's own refusals, and of the errors it writes into a job.
+/// definitions/tables/dispatcher/messages.ml: the words of the dispatcher's own refusals, and of the errors it writes into a job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherMessages {
@@ -8506,7 +8506,7 @@ pub struct DispatcherMessagesErrorsItem {
 pub struct DispatcherMessagesRefusalsItem {
     /// The situation's name.
     pub name: String,
-    /// The operation it refuses: a request of bus/registry.json's operations that the dispatcher answers.
+    /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers.
     pub operation: String,
     /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — the resource this command addressed does not exist in this knowledge base. A verdict, not a symptom: it is emitted only where the answer comes from the event store, which is the system of record, and never from a projection that may merely be lagging. Deterministic, so unlike `peer-unavailable` retrying is pointless — and consumers may act destructively on it (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -8607,7 +8607,7 @@ member!(EmbeddingConfig::VoyageEmbeddingConfig(
 schema!(EmbeddingConfig);
 held!(EmbeddingConfig);
 
-/// embedding/requests.json: how a service asks its embedding provider for the vectors of many texts.
+/// definitions/tables/embedding/requests.ml: how a service asks its embedding provider for the vectors of many texts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmbeddingRequests {
@@ -8846,11 +8846,11 @@ pub struct EphemeralEventId(pub String);
 schema!(EphemeralEventId);
 held!(EphemeralEventId);
 
-/// The data of a control error: the launcher's code for the failure, one of specs/src/errors/codes.json's control group, and what a client can act on. A request's failure is never only a message.
+/// The data of a control error: the launcher's code for the failure, one of definitions/tables/errors/codes.ml's control group, and what a client can act on. A request's failure is never only a message.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ErrorData {
-    /// Why the request failed: a code of the control group of specs/src/errors/codes.json.
+    /// Why the request failed: a code of the control group of definitions/tables/errors/codes.ml.
     pub code: crate::errors::ControlErrorCode,
     /// Whether the same request can succeed sent again unchanged, once something outside it changes: a start finishes, a runtime is installed, a stack comes up.
     pub retryable: bool,
@@ -8916,7 +8916,7 @@ impl ErrorResponse {
 schema!(ErrorResponse);
 held!(ErrorResponse);
 
-/// errors/codes.json: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.
+/// definitions/tables/errors/codes.ml: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ErrorsCodes {
@@ -9000,9 +9000,9 @@ pub struct ErrorsCodesControlCodesItem {
     pub code: String,
     /// Its documentation, in prose: what a generated type or member says of it.
     pub docs: String,
-    /// The JSON-RPC error's code an answer carries it under: a number of control/rpc-codes.json.
+    /// The JSON-RPC error's code an answer carries it under: a number of definitions/tables/control/rpc_codes.ml.
     pub rpc: i64,
-    /// Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's.
+    /// Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of definitions/tables/control/rpc_codes.ml that states its data, the data is that row's.
     pub retryable: bool,
 }
 
@@ -9092,7 +9092,7 @@ pub struct ErrorsCodesTransportCodesItemStatus {
     /// Its documentation, in prose: what a generated type or member says of it.
     pub docs: String,
     pub status: HttpStatus,
-    /// The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them.
+    /// The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of definitions/tables/gateway/messages.ml states them.
     #[serde(rename = "limitRefusals")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit_refusals: Option<Vec<ErrorsCodesTransportCodesItemStatusLimitRefusalsItem>>,
@@ -9702,7 +9702,7 @@ impl FrameRefusal {
 schema!(FrameRefusal);
 held!(FrameRefusal);
 
-/// Why a reader refused a frame, for its first fault: `lacks`, a member it lacks; `malformed`, a member that is not of its shape. A reader's rule (specs/src/bus/frame-cases.json).
+/// Why a reader refused a frame, for its first fault: `lacks`, a member it lacks; `malformed`, a member that is not of its shape. A reader's rule (definitions/tables/bus/frame_cases.ml).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -9726,7 +9726,7 @@ impl FrameRefusalReason {
 schema!(FrameRefusalReason);
 held!(FrameRefusalReason);
 
-/// Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
+/// Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayConfig {
@@ -9823,7 +9823,7 @@ impl GatewayConfigSignalType {
     }
 }
 
-/// gateway/media-token.json: what a media token is.
+/// definitions/tables/gateway/media_token.ml: what a media token is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayMediaToken {
@@ -9976,7 +9976,7 @@ impl GatewayMediaTokenHeaderTyp {
     }
 }
 
-/// gateway/messages.json: the words of the gateway's own refusals.
+/// definitions/tables/gateway/messages.ml: the words of the gateway's own refusals.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayMessages {
@@ -10023,7 +10023,7 @@ pub struct GatewayMessagesMessagesItem {
     /// The situation's name.
     pub name: String,
     pub status: HttpStatus,
-    /// Its `code`, where it carries one: a LimitRefusal's, or the transport code errors/codes.json names for its status.
+    /// Its `code`, where it carries one: a LimitRefusal's, or the transport code definitions/tables/errors/codes.ml names for its status.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
     /// When the gateway answers it, and what fills each `{name}` of its texts.
@@ -10054,7 +10054,7 @@ impl GatewayMessagesMessagesItem {
     }
 }
 
-/// gateway/response-headers.json: the headers on every response the gateway sends.
+/// definitions/tables/gateway/response_headers.ml: the headers on every response the gateway sends.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayResponseHeaders {
@@ -10281,7 +10281,7 @@ impl GatherResourceFailed {
 schema!(GatherResourceFailed);
 held!(GatherResourceFailed);
 
-/// What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. client/surface.json's `gather.resource` cases state what is sent for one left out.
+/// What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. definitions/tables/client/surface.ml's `gather.resource` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatherResourceOptions {
@@ -11121,7 +11121,7 @@ impl GraphResourceNodeType {
     }
 }
 
-/// graph/schema.json: the shape of the graph a store keeps, as a reader of the store finds it.
+/// definitions/tables/graph/schema.ml: the shape of the graph a store keeps, as a reader of the store finds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GraphSchema {
@@ -11157,7 +11157,7 @@ pub struct GraphSchemaNodes {
 pub struct GraphSchemaNodesResource {
     /// Its label.
     pub label: String,
-    /// The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone.
+    /// The part of definitions/tables/graph/codec_cases.ml whose `properties` and `json` are the node's properties. A node without one holds its key alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<String>,
     /// The property no two nodes of its kind share.
@@ -11349,7 +11349,7 @@ pub struct HostPort {
 schema!(HostPort);
 held!(HostPort);
 
-/// A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (specs/src/session/gateway-url-cases.json).
+/// A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (definitions/tables/session/gateway_url_cases.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct HttpEndpoint {
     /// Discriminant: the endpoint is a gateway reached over HTTP.
@@ -11426,7 +11426,7 @@ pub struct HttpStatus(pub u16);
 schema!(HttpStatus);
 held!(HttpStatus);
 
-/// identifiers/kinds.json: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.
+/// definitions/tables/identifiers/kinds.ml: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentifiersKinds {
@@ -12673,7 +12673,7 @@ pub struct JobFailCommand {
     #[serde(rename = "failureClass")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure_class: Option<FailureClass>,
-    /// Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (specs/src/jobs/retry-cases.json, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.
+    /// Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.
     #[serde(rename = "willRetry")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub will_retry: Option<bool>,
@@ -13084,7 +13084,7 @@ impl JobPendingStatus {
     }
 }
 
-/// How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.
+/// How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobPollOptions {
@@ -13872,7 +13872,7 @@ pub struct JobReached {
 schema!(JobReached);
 held!(JobReached);
 
-/// One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, specs/src/jobs/storage.json.
+/// One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobRecord {
@@ -14340,7 +14340,7 @@ impl JobType {
 schema!(JobType);
 held!(JobType);
 
-/// jobs/budgets.json: the retry budget of each job type.
+/// definitions/tables/jobs/budgets.ml: the retry budget of each job type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsBudgets {
@@ -14363,7 +14363,7 @@ pub struct JobsBudgetsBudgetsItem {
     pub max_retries: u64,
 }
 
-/// jobs/storage.json: where the job queue keeps its state on the broker.
+/// definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsStorage {
@@ -14481,7 +14481,7 @@ member!(KbEndpoint::LocalEndpoint(LocalEndpoint));
 schema!(KbEndpoint);
 held!(KbEndpoint);
 
-/// A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, specs/src/service-telemetry/telemetry.json).
+/// A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KbIdentity {
@@ -14494,7 +14494,7 @@ pub struct KbIdentity {
 schema!(KbIdentity);
 held!(KbIdentity);
 
-/// A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (client/surface.json's `sessionSignals`).
+/// A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KbIdentityConflict {
@@ -15014,7 +15014,7 @@ member!(KnowledgeGraphNodesItem::GraphAnnotationNode(
     GraphAnnotationNode,
 ));
 
-/// The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as librarian/derive-views-cases.json states.
+/// The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as definitions/tables/librarian/derive_views_cases.ml states.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeGraphViews {
@@ -15087,7 +15087,7 @@ pub struct KnowledgeIndexSpec {
     pub knowledge_base: String,
     #[serde(rename = "logLevel")]
     pub log_level: LogLevel,
-    /// The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
+    /// The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
     pub graph: KnowledgeIndexSpecGraph,
     /// The vector store the Smelter writes and the Librarian reads: the one the launcher runs for the knowledge bases on a machine, at `shared`; one of the knowledge base's own the launcher runs, from `image` with `resources`; or somebody else's, at `external`. Exactly one of the three.
     pub vectors: KnowledgeIndexSpecVectors,
@@ -15147,7 +15147,7 @@ pub struct KnowledgeIndexSpecEmbeddingChunking {
     pub overlap: u64,
 }
 
-/// The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
+/// The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndexSpecGraph {
@@ -15294,7 +15294,7 @@ pub struct LastEventIds(pub std::collections::BTreeMap<ResourceId, PersistedEven
 schema!(LastEventIds);
 held!(LastEventIds);
 
-/// librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.
+/// definitions/tables/librarian/answer_formats.ml: the element of the array each prompt that asks for elements asks a model for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianAnswerFormats {
@@ -15309,7 +15309,7 @@ schema!(LibrarianAnswerFormats);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianAnswerFormatsFormatsItem {
-    /// A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it.
+    /// A prompt that asks for elements, as definitions/tables/librarian/prompt_cases.ml's `elements` names it.
     pub name: String,
     /// What an element is, in prose.
     pub about: String,
@@ -15399,7 +15399,7 @@ impl LibrarianEngineConfig {
 schema!(LibrarianEngineConfig);
 held!(LibrarianEngineConfig);
 
-/// librarian/followed.json: the signals a Librarian follows.
+/// definitions/tables/librarian/followed.ml: the signals a Librarian follows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianFollowed {
@@ -15833,7 +15833,7 @@ impl LocalTargetKind {
     }
 }
 
-/// How each log line is written to stdout (service-telemetry/log-lines.json): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON.
+/// How each log line is written to stdout (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -16701,7 +16701,7 @@ impl MarkUpdateEntityTypesCommand {
 schema!(MarkUpdateEntityTypesCommand);
 held!(MarkUpdateEntityTypesCommand);
 
-/// Which looser search found a quoted selection, stated of a span whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it is reconcile's rule (specs/src/annotations/reconcile-cases.json).
+/// Which looser search found a quoted selection, stated of a span whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -16841,7 +16841,7 @@ impl MatchSearchFailed {
 schema!(MatchSearchFailed);
 held!(MatchSearchFailed);
 
-/// What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. client/surface.json's `match.search` cases state what is sent for one left out.
+/// What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. definitions/tables/client/surface.ml's `match.search` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MatchSearchOptions {
@@ -16909,7 +16909,7 @@ pub struct MatchSearchResult {
 schema!(MatchSearchResult);
 held!(MatchSearchResult);
 
-/// mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
+/// definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpTools {
@@ -17346,7 +17346,7 @@ pub struct MediaTokenResponse {
 schema!(MediaTokenResponse);
 held!(MediaTokenResponse);
 
-/// media-types/registry.json: the media types a knowledge base admits, and what the system can do with each.
+/// definitions/tables/media_types/registry.ml: the media types a knowledge base admits, and what the system can do with each.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaTypesRegistry {
@@ -17877,7 +17877,7 @@ impl OpenResource {
 schema!(OpenResource);
 held!(OpenResource);
 
-/// A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry.
+/// A request/reply operation of the bus, by its request channel: each of definitions/tables/bus/registry.ml's operations, in its order. Which an operation is decides what its request, its result and its failure carry.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -18044,7 +18044,7 @@ impl OutputStream {
 schema!(OutputStream);
 held!(OutputStream);
 
-/// The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is.
+/// The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -18226,7 +18226,7 @@ impl PendingAuthorizationIssuer {
     }
 }
 
-/// A request was refused for lack of permission. What the session's signals raise (client/surface.json's `sessionSignals`).
+/// A request was refused for lack of permission. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PermissionDenied {
@@ -18281,7 +18281,7 @@ pub struct PrincipalProfiledPayload {
 schema!(PrincipalProfiledPayload);
 held!(PrincipalProfiledPayload);
 
-/// principals/roles.json: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.
+/// definitions/tables/principals/roles.ml: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrincipalsRoles {
@@ -18445,7 +18445,7 @@ impl ProjectConfigProject {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectConfigSite {
-    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (UserId.json).
+    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml).
     pub domain: String,
     /// The name people see for the knowledge base.
     #[serde(rename = "siteName")]
@@ -19846,7 +19846,7 @@ pub struct ResourceRepresentationStream {
     pub content_type: String,
 }
 
-/// What a text search for resources is told beside its text: MatchResourcesRequest's other members. client/surface.json's `match.resources` cases state what is sent for one left out.
+/// What a text search for resources is told beside its text: MatchResourcesRequest's other members. definitions/tables/client/surface.ml's `match.resources` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceSearchFilters {
@@ -20029,7 +20029,7 @@ pub struct RetryBudget {
 schema!(RetryBudget);
 held!(RetryBudget);
 
-/// retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.
+/// definitions/tables/retry/rules.ml: what each of the five retry rules retries, as sets. definitions/tables/retry/cases.ml's rows are examples of them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RetryRules {
@@ -20062,7 +20062,7 @@ pub struct RetryRulesBoot {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RetryRulesFollow {
-    /// The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code.
+    /// The codes an ask is asked again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code.
     pub codes: Vec<RequestFailureCode>,
 }
 
@@ -20363,7 +20363,7 @@ pub struct RunInstance(pub String);
 schema!(RunInstance);
 held!(RunInstance);
 
-/// One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The compiler holds the two lists to each other.
+/// One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names them. The compiler holds the two lists to each other.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -20448,7 +20448,7 @@ pub struct RuntimeState {
 schema!(RuntimeState);
 held!(RuntimeState);
 
-/// A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource.
+/// A channel a resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -20649,7 +20649,7 @@ impl ScoredResource {
 schema!(ScoredResource);
 held!(ScoredResource);
 
-/// sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports export over OTLP: its spans and metrics, the transport each comes from, and the attributes each carries.
+/// definitions/tables/sdk_telemetry/telemetry.ml: the telemetry a Xynolog SDK's transports export over OTLP: its spans and metrics, the transport each comes from, and the attributes each carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SdkTelemetryTelemetry {
@@ -20982,7 +20982,7 @@ pub struct ServiceAddress {
 schema!(ServiceAddress);
 held!(ServiceAddress);
 
-/// service-environment/boot-refusals.json: what a service writes when it refuses to start on its configuration document or its environment.
+/// definitions/tables/service_environment/boot_refusals.ml: what a service writes when it refuses to start on its configuration document or its environment.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceEnvironmentBootRefusals {
@@ -21026,7 +21026,7 @@ pub struct ServiceEnvironmentBootRefusalsRefusalsItem {
     pub refusal: String,
 }
 
-/// service-environment/variables.json: every environment variable a Xynolog service reads, beside its configuration document.
+/// definitions/tables/service_environment/variables.ml: every environment variable a Xynolog service reads, beside its configuration document.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceEnvironmentVariables {
@@ -21203,7 +21203,7 @@ pub struct ServiceOutput {
 schema!(ServiceOutput);
 held!(ServiceOutput);
 
-/// One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these.
+/// One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as definitions/tables/control/service_groups.ml states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -21469,7 +21469,7 @@ held!(ServiceStarted);
 pub struct ServiceStatus {
     /// The service, as xynolog status names it.
     pub role: ServiceRole,
-    /// The group it belongs to: its role's, as control/service-groups.json states it.
+    /// The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it.
     pub group: ServiceGroup,
     /// The product its driver names (Neo4j, Keycloak), when its record names a driver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -21564,7 +21564,7 @@ impl ServiceStatusState {
     }
 }
 
-/// service-telemetry/log-lines.json: the lines a service writes to its log, and the line of its supervisor it counts.
+/// definitions/tables/service_telemetry/log_lines.ml: the lines a service writes to its log, and the line of its supervisor it counts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceTelemetryLogLines {
@@ -21711,7 +21711,7 @@ pub struct ServiceTelemetryLogLinesSupervisor {
     pub counted: String,
 }
 
-/// service-telemetry/messages.json: the words of the messages more than one service logs that a reader relies on.
+/// definitions/tables/service_telemetry/messages.ml: the words of the messages more than one service logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceTelemetryMessages {
@@ -21726,7 +21726,7 @@ pub struct ServiceTelemetryMessages {
 
 schema!(ServiceTelemetryMessages);
 
-/// service-telemetry/telemetry.json: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.
+/// definitions/tables/service_telemetry/telemetry.ml: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceTelemetryTelemetry {
@@ -22114,7 +22114,7 @@ impl SessionEndReason {
 schema!(SessionEndReason);
 held!(SessionEndReason);
 
-/// A session ended, and why. What the session's signals raise (client/surface.json's `sessionSignals`).
+/// A session ended, and why. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionEnded {
@@ -22151,7 +22151,7 @@ pub struct SessionLeftEvent {
 schema!(SessionLeftEvent);
 held!(SessionLeftEvent);
 
-/// session/oauth.json: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.
+/// definitions/tables/session/oauth.ml: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionOauth {
@@ -22569,7 +22569,7 @@ impl SignInOutcome {
 schema!(SignInOutcome);
 held!(SignInOutcome);
 
-/// sign-in-store/names.json: the names of the store's files in the state home, and where on its lock a Windows writer locks.
+/// definitions/tables/sign_in_store/names.ml: the names of the store's files in the state home, and where on its lock a Windows writer locks.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignInStoreNames {
@@ -22625,7 +22625,7 @@ pub struct SignInStoreNamesWindowsLockOffsetHigh {
     pub docs: String,
 }
 
-/// sign-in-store/owner-only.json: how a writer keeps a directory and a file to its owner.
+/// definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a directory and a file to its owner.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignInStoreOwnerOnly {
@@ -22811,7 +22811,7 @@ impl SmeltSettledReason {
     }
 }
 
-/// smelter/applied.json: the events of the record a Smelter applies.
+/// definitions/tables/smelter/applied.ml: the events of the record a Smelter applies.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmelterApplied {
@@ -22876,7 +22876,7 @@ pub struct SmelterHealth {
     pub status: SmelterHealthStatus,
     /// The DID of the knowledge base it serves: the one its settings name, which that knowledge base said it is before the Smelter reached its index.
     pub kb: KbDid,
-    /// The state of its own stream of the record, one of client/connection-states.json's. Events are delivered to it while it is `open`.
+    /// The state of its own stream of the record, one of definitions/tables/client/connection_states.ml's. Events are delivered to it while it is `open`.
     pub stream: ConnectionState,
     /// How far it has followed the record. Its sweep is also `due` where its start's reconcile failed.
     pub following: FollowerFollowing,
@@ -23009,7 +23009,7 @@ impl SmelterHealthStatus {
     }
 }
 
-/// smelter/messages.json: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
+/// definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmelterMessages {
@@ -23045,7 +23045,7 @@ pub struct SmelterMessagesLoggedItem {
 pub struct SmelterMessagesRefusalsItem {
     /// The situation's name.
     pub name: String,
-    /// The operation it refuses: a request of bus/registry.json's operations that the Smelter answers.
+    /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers.
     pub operation: String,
     /// When it is written, and what fills each `{name}` of its text.
     pub situation: String,
@@ -24523,7 +24523,7 @@ impl TextualBodyType {
     }
 }
 
-/// A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
+/// A W3C trace context, as a relayed frame's trace field carries it (definitions/tables/bus/registry.ml `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TraceCarrier {
@@ -24569,7 +24569,7 @@ pub struct UnitCursor {
 schema!(UnitCursor);
 held!(UnitCursor);
 
-/// A channel no resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource.
+/// A channel no resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -25654,7 +25654,7 @@ pub struct WeaverConfig {
 schema!(WeaverConfig);
 held!(WeaverConfig);
 
-/// weaver/folded.json: the events of the record a Weaver's fold applies.
+/// definitions/tables/weaver/folded.ml: the events of the record a Weaver's fold applies.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WeaverFolded {
@@ -25793,7 +25793,7 @@ pub struct WorkerActiveJob {
 schema!(WorkerActiveJob);
 held!(WorkerActiveJob);
 
-/// worker/answer-formats.json: the element of the array each kind of detection asks a model for.
+/// definitions/tables/worker/answer_formats.ml: the element of the array each kind of detection asks a model for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerAnswerFormats {
@@ -26021,14 +26021,14 @@ impl WorkerKnowledgeBaseHealthState {
     }
 }
 
-/// worker/messages.json: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
+/// definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerMessages {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// Each refusal to start, written in service-environment/boot-refusals.json's `line`.
+    /// Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
     /// Each line of the `{reasons}` of `invalid`.
     pub reasons: Vec<WorkerMessagesReasonsItem>,
@@ -26093,7 +26093,7 @@ pub struct WorkerMessagesBootItemSharedBootRefusal {
     pub name: String,
     /// When it is written. What fills its text is the shared row's.
     pub situation: String,
-    /// The `name` of the row of service-environment/boot-refusals.json's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
+    /// The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
     #[serde(rename = "bootRefusal")]
     pub boot_refusal: String,
 }
@@ -26212,7 +26212,7 @@ pub struct WorkerPoolSpecWorker {
     pub resources: Resources,
 }
 
-/// What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (worker/WorkerEngineHealth.json).
+/// What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerVitals {

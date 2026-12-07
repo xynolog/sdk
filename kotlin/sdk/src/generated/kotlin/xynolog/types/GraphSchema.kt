@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** graph/schema.json: the shape of the graph a store keeps, as a reader of the store finds it. */
+/** definitions/tables/graph/schema.ml: the shape of the graph a store keeps, as a reader of the store finds it. */
 @Serializable
 public data class GraphSchema(
     /** The rule the table states, in prose. */

@@ -16,6 +16,8 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Arguments is an operation's arguments, by name.
@@ -86,6 +88,39 @@ func OptionalText(args Arguments, name string) (text string, ok bool, err error)
 	}
 	text, err = Text(args, name)
 	return text, err == nil, err
+}
+
+// Flag is the argument name, a boolean, false when it is not given.
+func Flag(args Arguments, name string) (bool, error) {
+	raw, given := args[name]
+	if !given {
+		return false, nil
+	}
+	var flag bool
+	if err := json.Unmarshal(raw, &flag); err != nil {
+		return false, Misused("%s is no boolean", name)
+	}
+	return flag, nil
+}
+
+// TracerName is the tracer the drivers' own spans are begun by.
+const TracerName = "xynolog-conformance-driver"
+
+// Continued is ctx in a span of the driver's own, named name, whose parent is
+// the traceparent the case gives as continuing, as code serving something
+// else runs in; done ends the span. When the case gives no continuing, given
+// is false and ctx is as it was.
+func Continued(ctx context.Context, args Arguments, name string) (in context.Context, done func(), given bool, err error) {
+	traceparent, given, err := OptionalText(args, "continuing")
+	if err != nil || !given {
+		return ctx, func() {}, false, err
+	}
+	parent := trace.SpanContextFromContext(xynolog.Continuing(context.Background(), &api.TraceCarrier{Traceparent: traceparent}))
+	if !parent.IsValid() {
+		return nil, nil, false, Misused("continuing is no W3C traceparent: %s", traceparent)
+	}
+	in, span := otel.Tracer(TracerName).Start(trace.ContextWithRemoteSpanContext(ctx, parent), name)
+	return in, func() { span.End() }, true, nil
 }
 
 // Texts is the argument name, a list of strings.

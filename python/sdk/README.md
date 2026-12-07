@@ -644,11 +644,16 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   for it. A claim is made in no trace, whatever span the job before it was
   settled in, and `async with job` runs its block in the trace the job's
   reply arrived in, which is its claim's: a span a worker that exports
-  telemetry starts in the block, and what the job sends from inside it,
-  continue that trace. `job.trace` is the same trace as a value, a
-  `TraceCarrier` (`traceparent`, and `tracestate` when there is one): for
-  what is done for the job where its block does not reach, such as another
-  task, which enters it with `with xynolog.telemetry.continuing(job.trace):`.
+  telemetry starts in the block continues that trace. `job.trace` is the
+  same trace as a value, a `TraceCarrier` (`traceparent`, and `tracestate`
+  when there is one): for what is done for the job where its block does not
+  reach, such as another task, which enters it with
+  `with xynolog.telemetry.continuing(job.trace):`. Every message the job
+  sends, its lifecycle, its commits and the question an unacknowledged commit
+  asks, is in its trace wherever it is sent from: in the span current there
+  when that span is of the job's trace, so a worker's spans for the job nest,
+  and continuing the job's trace when a span of another trace is current, or
+  none.
   A job whose reply arrived in no trace has one all the same, begun for it
   alone as its reply is read, and every message the SDK sends for it on its
   own, a failure for params that are not its job type's or a stop's, is sent
@@ -1169,8 +1174,9 @@ SDK does: a span for each frame sent and each received, a span for each upload
 and each read, and a count of the emits sent. A request carries the trace it
 is made in, and a frame continues the trace it was sent under (`frame.trace`).
 One sent under none is in the trace its arrival's span began when the
-installed tracer records that span, and in none otherwise. A job a worker holds states the trace it is run in (`job.trace`), and runs
-the block that holds it in that trace. `xynolog.telemetry.continuing(trace)`
+installed tracer records that span, and in none otherwise. A job a worker holds states the trace it is run in (`job.trace`), runs
+the block that holds it in that trace, and sends every message of its own in
+that trace wherever it is sent from. `xynolog.telemetry.continuing(trace)`
 holds either for as long as its `with` block lasts.
 
 With `XYNOLOG_BUS_LOG` set to any value that is not empty, a transport over

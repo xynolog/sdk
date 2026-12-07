@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** control/service-groups.json: each service group's roles. */
+/** definitions/tables/control/service_groups.ml: each service group's roles. */
 @Serializable
 public data class ControlServiceGroups(
     /** The rule the table states, in prose. */

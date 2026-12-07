@@ -6,12 +6,12 @@ export const schema = {
   $id: 'https://xynolog.org/protocol/ErrorData.json',
   title: 'ErrorData',
   description:
-    "The data of a control error: the launcher's code for the failure, one of specs/src/errors/codes.json's control group, and what a client can act on. A request's failure is never only a message.",
+    "The data of a control error: the launcher's code for the failure, one of definitions/tables/errors/codes.ml's control group, and what a client can act on. A request's failure is never only a message.",
   type: 'object',
   properties: {
     code: {
       description:
-        'Why the request failed: a code of the control group of specs/src/errors/codes.json.',
+        'Why the request failed: a code of the control group of definitions/tables/errors/codes.ml.',
       type: 'string',
       'x-xynolog-codes': ['control'],
     },

@@ -125,6 +125,16 @@ pub fn active_trace() -> Option<TraceCarrier> {
     span_context.is_valid().then(|| written(span_context))
 }
 
+/// Whether a span is active, and is of the trace `trace` states: the same
+/// trace id.
+pub(crate) fn active_in(trace: &TraceCarrier) -> bool {
+    let context = Context::current();
+    let span = context.span();
+    let active = span.span_context();
+    let stated = w3c(&trace.traceparent, trace.tracestate.as_deref());
+    active.is_valid() && stated.is_some_and(|stated| stated.trace_id() == active.trace_id())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

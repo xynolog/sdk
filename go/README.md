@@ -749,7 +749,9 @@ func Run(ctx context.Context, client *xynolog.Client) error {
 - **Each job has a trace of its own.** `job.Trace()` is the trace its reply
   arrived in, or one begun for it where its reply was read, never none; with
   `trace := job.Trace()`, `xynolog.Continuing(ctx, &trace)` is a context whose
-  spans continue it.
+  spans continue it. Every message the job sends goes in it: under a span of
+  its trace, in that span, and under a span of another trace, or none,
+  continuing it.
 - **`claims.Vitals()`** is what the worker can say of itself: when it last
   heard an announcement, claimed, was active and settled, the job it holds,
   and how many it has completed. **`claims.Stalled()`** is each held job

@@ -6,7 +6,9 @@
 //! The two drivers are this crate's binaries: `xynolog-wire-driver` holds a
 //! transport, and `xynolog-live-driver` the SDK's client over one.
 
-use opentelemetry::KeyValue;
+use opentelemetry::context::FutureExt;
+use opentelemetry::trace::{TraceContextExt, Tracer};
+use opentelemetry::{Context, KeyValue, global};
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -129,6 +131,52 @@ pub fn optional_text(args: &Arguments, name: &str) -> Result<Option<String>, End
         None => Ok(None),
         Some(_) => text(args, name).map(|text| Some(text.to_owned())),
     }
+}
+
+/// The argument `name`, true or false, and false when it is not given.
+pub fn flag(args: &Arguments, name: &str) -> Result<bool, Ended> {
+    match args.get(name) {
+        None => Ok(false),
+        Some(value) => value
+            .as_bool()
+            .ok_or_else(|| Ended::Misuse(format!("{name} must be true or false"))),
+    }
+}
+
+/// The tracer the drivers' own spans are begun by.
+pub const DRIVER_TRACER: &str = "xynolog-conformance-driver";
+
+/// Run `operation` as code serving something else runs it: in a span of the
+/// driver's own, `name`, whose parent is the trace context `traceparent`, a
+/// W3C `traceparent`, states, ended once it is done.
+pub async fn continued<T>(
+    traceparent: &str,
+    name: &'static str,
+    operation: impl Future<Output = T>,
+) -> T {
+    in_span(
+        xynolog::trace::continued(Some(traceparent), None),
+        name,
+        operation,
+    )
+    .await
+}
+
+/// Run `operation` in a span of the driver's own, `name`, a child of the span
+/// it is in, ended once it is done.
+pub async fn in_driver_span<T>(name: &'static str, operation: impl Future<Output = T>) -> T {
+    in_span(Context::current(), name, operation).await
+}
+
+async fn in_span<T>(within: Context, name: &'static str, operation: impl Future<Output = T>) -> T {
+    let tracer = global::tracer(DRIVER_TRACER);
+    let span = tracer
+        .span_builder(name)
+        .start_with_context(&tracer, &within);
+    let within = within.with_span(span);
+    let done = operation.with_context(within.clone()).await;
+    within.span().end();
+    done
 }
 
 /// An id the suite names, as the SDK's type for it. One the type refuses is

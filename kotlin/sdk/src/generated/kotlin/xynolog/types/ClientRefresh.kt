@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** client/refresh.json: what a Xynolog client asks again for, and when. */
+/** definitions/tables/client/refresh.ml: what a Xynolog client asks again for, and when. */
 @Serializable
 public data class ClientRefresh(
     /** The rule the table states, in prose. */

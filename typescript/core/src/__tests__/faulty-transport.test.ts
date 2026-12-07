@@ -478,6 +478,37 @@ describe('what a reader is given', () => {
     transport.dispose();
   });
 
+  // WORKER-CONTRACT T1: a held job's message is sent in the job's trace,
+  // which a span of the job's own trace it is sent from is kept in.
+  it("relays a frame given a held job's trace in that trace, sent from a span of another trace, and in the span of the job's trace it was sent from", () => {
+    const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
+    const focused = collect(transport.frames('beckon:focus'));
+    const held = {
+      traceparent: `00-${'2'.repeat(32)}-${'2'.repeat(16)}-00`,
+    };
+    const elsewhere = {
+      traceparent: `00-${'3'.repeat(32)}-${'3'.repeat(16)}-01`,
+    };
+    const workersForTheJob = {
+      traceparent: `00-${'2'.repeat(32)}-${'5'.repeat(16)}-01`,
+    };
+
+    try {
+      for (const active of [elsewhere, workersForTheJob]) {
+        setActiveTraceProvider(() => active);
+        void transport.emit('beckon:focus', FOCUS, undefined, undefined, held);
+      }
+    } finally {
+      setActiveTraceProvider(undefined);
+    }
+
+    expect(focused.map((frame) => frame.trace)).toEqual([
+      held,
+      workersForTheJob,
+    ]);
+    transport.dispose();
+  });
+
   it('relays an emitted frame in no trace when no active trace is answered', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const focused = collect(transport.frames('beckon:focus'));

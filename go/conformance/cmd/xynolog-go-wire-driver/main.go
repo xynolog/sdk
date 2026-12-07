@@ -21,6 +21,8 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/conformance/internal/protocol"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // renewals is the refresher a case's renewals give the client: each time it
@@ -312,6 +314,21 @@ func (w *wire) emit(ctx context.Context, args protocol.Arguments) (any, error) {
 			return nil, protocol.Misused("scope: %v", err)
 		}
 		envelope.Scope = &resource
+	}
+	ctx, done, given, err := protocol.Continued(ctx, args, "caller")
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	if child, err := protocol.Flag(args, "child"); err != nil {
+		return nil, err
+	} else if child {
+		if !given {
+			return nil, protocol.Misused("child is a child of the span continuing opens, and the case gives no continuing")
+		}
+		var callee trace.Span
+		ctx, callee = otel.Tracer(protocol.TracerName).Start(ctx, "callee")
+		defer callee.End()
 	}
 	subscribers, counted, err := c.transport.Emit(ctx, bus.Channel(channel), payload, envelope)
 	if err != nil {

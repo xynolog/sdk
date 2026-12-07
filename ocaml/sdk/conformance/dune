@@ -10,7 +10,8 @@
   uri
   cstruct
   base64
-  opentelemetry))
+  opentelemetry
+  ambient-context-eio))
 
 ; The driver's smoke run is conformance, which sdk's CI runs (make test-ocaml),
 ; so it is no part of the package's @runtest.

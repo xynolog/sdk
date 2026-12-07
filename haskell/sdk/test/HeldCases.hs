@@ -11,7 +11,7 @@ import Control.Concurrent.Async (async, cancel, concurrently, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, try)
-import Control.Monad (foldM, forM_, unless, when)
+import Control.Monad (foldM, forM, forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -32,6 +32,7 @@ import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
+import OpenTelemetry.Trace.Sampler (alwaysOff)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((<.>), (</>))
 import System.Timeout (timeout)
@@ -193,6 +194,7 @@ heldCases root bound fixtures = do
           >> failedSettle fixtures
           >> stopping fixtures
           >> stoppingInTrace fixtures
+          >> heldJobTraces fixtures
           >> idleAndStalled fixtures
           >> yieldJob fixtures
           >> malformedParams fixtures
@@ -439,6 +441,89 @@ stoppingInTrace fixtures = withCarriedTrace $ \carrier inCarriedTrace -> rig fix
   Worker.stop worker
   (_, context) <- outgoingIn rigValue (channelName JobFail)
   inCarriedTrace context >>= require "a job held when the worker stopped was not failed in its own trace"
+
+-- | Each message of a held job goes in the job's own trace, the one it states, whatever trace the code sending it runs
+-- in (WORKER-CONTRACT T1). Code in a span of another trace sends the job's lifecycle, its commits and the question an
+-- unacknowledged commit asks in the job's trace. Code in a span of the job's own trace sends in that span, so a worker's
+-- spans for the job still nest. So under no tracer, one that records every span, and one whose sampler drops every
+-- span, where a dropped span's child, begun with no span id, is kept too: what is sent in it carries the job's trace.
+heldJobTraces :: Map.Map Text Value -> IO ()
+heldJobTraces fixtures = do
+  ambient <- Trace.getGlobalTracerProvider
+  let anyProcessor =
+        SpanProcessor
+          { spanProcessorOnStart = \_ _ -> pure (),
+            spanProcessorOnEnd = \_ -> pure (),
+            spanProcessorShutdown = pure ShutdownSuccess,
+            spanProcessorForceFlush = pure FlushSuccess
+          }
+      jobTrace = TraceCarrier {traceCarrierTraceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", traceCarrierTracestate = Nothing}
+      otherTrace = TraceCarrier {traceCarrierTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", traceCarrierTracestate = Nothing}
+      tracers =
+        [ ("no tracer", [], Trace.emptyTracerProviderOptions),
+          ("a recording tracer", [anyProcessor], Trace.emptyTracerProviderOptions),
+          ("a dropping tracer", [anyProcessor], Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = alwaysOff})
+        ]
+  wrong <- flip finally (Trace.setGlobalTracerProvider ambient) $ fmap concat $ forM tracers $ \(tracerName, processors, options) -> do
+    provider <- Trace.createTracerProvider processors options
+    Trace.setGlobalTracerProvider provider
+    tracer <- Trace.getTracer provider (Trace.instrumentationLibrary "held-cases" "0") Trace.tracerOptions
+    let inSpanNamed :: Text -> IO result -> IO result
+        inSpanNamed name action = Trace.inSpan'' tracer name Trace.defaultSpanArguments (const action)
+        elsewhere = Telemetry.inTrace (Just otherTrace) . inSpanNamed "elsewhere"
+        spanOf context = traverse Trace.getSpanContext (Context.lookupSpan context)
+        activeSpan = getContext >>= spanOf
+        -- The next frame, on the channel named, and what is wrong of it when it was not sent in the job's trace.
+        sentElsewhere rigValue job channel = do
+          (frame, context) <- outgoingIn rigValue channel
+          inside <- inSpanOf (Worker.trace job) context
+          pure (frame, [T.unpack channel ++ " sent from another trace under " ++ tracerName ++ " was not sent in the job's" | not inside])
+    lifecycleWrong <- rig fixtures $ \rigValue@(Rig _ _ _ clock _) -> do
+      job <- acquireIn fixtures rigValue (Just jobTrace)
+      annotation <- fixture fixtures "Annotation"
+      progressValue <- fixture fixtures "JobProgress"
+      result <- fixture fixtures "MarkJobResult"
+      elsewhere (Worker.start job)
+      (_, started) <- sentElsewhere rigValue job (channelName JobStart)
+      elsewhere (Worker.progress job progressValue)
+      (_, reported) <- sentElsewhere rigValue job (channelName JobReportProgress)
+      elsewhere (Worker.checkpoint job (JobCheckpoint ["done"] Nothing))
+      (_, checkpointed) <- sentElsewhere rigValue job (channelName Ch.JobCheckpoint)
+      acknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation]))
+      (acknowledged, committed) <- sentElsewhere rigValue job (channelName MarkCommit)
+      fixture fixtures "MarkCommitOk" >>= reply rigValue acknowledged Ch.MarkCommitOk
+      wait acknowledging
+      unacknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation]))
+      (_, recommitted) <- sentElsewhere rigValue job (channelName MarkCommit)
+      atomically (writeTVar clock 10000000)
+      (probe, probed) <- sentElsewhere rigValue job (channelName BrowseAnnotationRequested)
+      fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
+      wait unacknowledging
+      elsewhere (Worker.complete job result)
+      (_, completed) <- sentElsewhere rigValue job (channelName Ch.JobComplete)
+      pure (concat [started, reported, checkpointed, committed, recommitted, probed, completed])
+    settledWrong <- forM [(\job -> Worker.fail job "work failed" Nothing, channelName JobFail), (\job -> Worker.cancel job Nothing, channelName JobCancel)] $ \(settle, channel) ->
+      rig fixtures $ \rigValue -> do
+        job <- acquireIn fixtures rigValue (Just jobTrace)
+        elsewhere (settle job)
+        snd <$> sentElsewhere rigValue job channel
+    keptWrong <- rig fixtures $ \rigValue -> do
+      job <- acquireIn fixtures rigValue (Just jobTrace)
+      progressValue <- fixture fixtures "JobProgress"
+      let inJobs = Telemetry.inTrace (Just (Worker.trace job))
+          -- What is wrong of the next frame, on the channel named, sent by code whose active span, one of the job's
+          -- trace, was called: it was not sent in that span.
+          kept label called channel = do
+            (_, context) <- outgoingIn rigValue channel
+            sentFrom <- spanOf context
+            pure [label ++ " under " ++ tracerName ++ " was sent in " ++ show sentFrom ++ ", called in " ++ show called | sentFrom /= called]
+      startedIn <- inJobs (inSpanNamed "the worker's" (Worker.start job >> activeSpan))
+      started <- kept "a start made in a span of the job's trace" startedIn (channelName JobStart)
+      reportedIn <- inJobs (inSpanNamed "the worker's" (inSpanNamed "a step" (Worker.progress job progressValue >> activeSpan)))
+      reported <- kept "a progress made in a span's child, of the job's trace" reportedIn (channelName JobReportProgress)
+      pure (started ++ reported)
+    pure (lifecycleWrong ++ concat settledWrong ++ keptWrong)
+  require (unlines ("a held job sent a message out of its own trace:" : wrong)) (null wrong)
 
 -- | A job whose params are not its job type's is failed at once, in the trace its claim's reply arrived in, said by its
 -- first fault, never handed out, and the worker claims again (WORKER-CONTRACT R3).

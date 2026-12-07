@@ -19,6 +19,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
 import Data.HashMap.Strict qualified as HashMap
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -283,7 +284,14 @@ perform driver identifier operation args = case operation of
     payload <- BusFramePayload <$> need args "payload"
     scope <- optional args "scope"
     correlation <- optional args "correlationId"
-    count <- Transport.emit transport (BusFrame channel correlation payload scope)
+    continuing <- optional args "continuing"
+    child <- fromMaybe False <$> optional args "child"
+    let emitted = Transport.emit transport (BusFrame channel correlation payload scope)
+    count <- case continuing of
+      Nothing
+        | child -> throwIO (Misuse "child is a child of the span continuing opens")
+        | otherwise -> emitted
+      Just traceparent -> continued traceparent "caller" $ if child then inDriverSpan "callee" emitted else emitted
     pure (object (maybe [] (\value -> ["subscribers" .= value]) count))
   "request" -> Just $ request driver args
   "put" -> Just $ upload driver identifier False (pure . Content.byteSourceOf) args
@@ -332,12 +340,41 @@ perform driver identifier operation args = case operation of
     gatewayRead :: (ToJSON answer) => (Gateway.GatewayOperations -> IO answer) -> IO Value
     gatewayRead readGateway = opened driver >>= fmap toJSON . readGateway . Http.gateway
 
-withJob :: Driver -> (forall result. Worker.HeldJob result -> IO Value) -> IO Value
-withJob driver action = do
+withJob :: Driver -> Object -> (forall result. Worker.HeldJob result -> IO Value) -> IO Value
+withJob driver args action = onJob driver args $ \some -> case some of Worker.HeldMark job -> action job; Worker.HeldYield job -> action job
+
+-- | Run an operation on the held job in the driver's span for the job; or,
+-- given @continuing@, a W3C traceparent, in a span of its own, @elsewhere@,
+-- whose parent is that trace context, as a worker's code serving something
+-- else runs it.
+onJob :: Driver -> Object -> (Worker.SomeHeldJob -> IO Value) -> IO Value
+onJob driver args action = do
   value <- readTVarIO (currentJob driver) >>= maybe (throwIO (Misuse "No job is held")) pure
-  case value of
-    ActiveJob some context -> bracket (attachContext context) detachContext $ \_ ->
-      case some of Worker.HeldMark job -> action job; Worker.HeldYield job -> action job
+  continuing <- optional args "continuing"
+  case (value, continuing) of
+    (ActiveJob some context, Nothing) -> bracket (attachContext context) detachContext (const (action some))
+    (ActiveJob some _, Just traceparent) -> continued traceparent "elsewhere" (action some)
+
+-- | Run @action@ as code serving something else runs it: in a span of the
+-- driver's own, named @name@, whose parent is the trace context
+-- @traceparent@ states, and in no span the driver had open.
+continued :: Text -> Text -> IO a -> IO a
+continued traceparent name action = bracket (attachContext Context.empty) detachContext $ \_ ->
+  Telemetry.inTrace (Just (TraceCarrier {traceCarrierTraceparent = traceparent, traceCarrierTracestate = Nothing})) $
+    inDriverSpan name action
+
+-- | Run @action@ in a span of the driver's own, named @name@, a child of the
+-- span it is in.
+inDriverSpan :: Text -> IO a -> IO a
+inDriverSpan name action = do
+  tracer <- driverTracer
+  Trace.inSpan'' tracer name Trace.defaultSpanArguments (const action)
+
+-- | The driver's own tracer, through the installed provider.
+driverTracer :: IO TraceCore.Tracer
+driverTracer = do
+  provider <- Trace.getGlobalTracerProvider
+  Trace.getTracer provider (TraceCore.instrumentationLibrary "xynolog-conformance" "1") Trace.tracerOptions
 
 reportJobs :: Driver -> Worker.Claims -> IO ()
 reportJobs driver worker = do
@@ -346,8 +383,7 @@ reportJobs driver worker = do
     let runJob :: Worker.HeldJob result -> IO ()
         runJob job =
           Telemetry.inTrace (Just (Worker.trace job)) $ do
-            provider <- Trace.getGlobalTracerProvider
-            tracer <- Trace.getTracer provider (TraceCore.instrumentationLibrary "xynolog-conformance" "1") Trace.tracerOptions
+            tracer <- driverTracer
             Trace.inSpan''
               tracer
               ("job:" <> (case Worker.jobType job of JobTypeMark -> "mark"; JobTypeYield -> "yield"))
@@ -390,34 +426,32 @@ workerPerform driver identifier operation args = case operation of
     reporter driver $ \ready -> Worker.stalled worker $ \events -> ready >> Stream.mapM_ (\event -> say driver (ConformanceDriverLineStalled (MkConformanceDriverLineStalled (jobIdValue (heldJobStallJobId event))))) events
     reporter driver $ \ready -> ready >> reportJobs driver worker
     pure Null
-  "start" -> Just $ withJob driver (\job -> Worker.start job >> pure Null)
-  "progress" -> Just $ withJob driver $ \job -> do
-    value <- decode (Object (foldr KM.delete args ["id", "op"]))
+  "start" -> Just $ withJob driver args (\job -> Worker.start job >> pure Null)
+  "progress" -> Just $ withJob driver args $ \job -> do
+    value <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
     Worker.progress job value
     pure Null
-  "checkpoint" -> Just $ withJob driver $ \job -> do
-    value <- decode (Object (foldr KM.delete args ["id", "op"]))
+  "checkpoint" -> Just $ withJob driver args $ \job -> do
+    value <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
     Worker.checkpoint job value
     pure Null
-  "commit" -> Just $ withJob driver $ \job -> do
+  "commit" -> Just $ withJob driver args $ \job -> do
     resource <- need args "resourceId"
     annotations <- need args "annotations"
     Worker.commit job resource annotations
     pure Null
-  "complete" -> Just $ do
-    value <- readTVarIO (currentJob driver) >>= maybe (throwIO (Misuse "No job is held")) pure
-    case value of
-      ActiveJob some context -> bracket (attachContext context) detachContext $ \_ -> case some of
-        Worker.HeldMark job -> need args "result" >>= Worker.complete job
-        Worker.HeldYield job -> need args "result" >>= Worker.complete job
+  "complete" -> Just $ onJob driver args $ \some -> do
+    case some of
+      Worker.HeldMark job -> need args "result" >>= Worker.complete job
+      Worker.HeldYield job -> need args "result" >>= Worker.complete job
     pure Null
-  "fail" -> Just $ withJob driver $ \job -> do
+  "fail" -> Just $ withJob driver args $ \job -> do
     message <- need args "error"
-    failureValue <- decode (Object (foldr KM.delete args ["id", "op", "error"]))
+    failureValue <- decode (Object (foldr KM.delete args ["id", "op", "error", "continuing"]))
     Worker.fail job message (Just failureValue)
     pure Null
-  "cancel" -> Just $ withJob driver $ \job -> do
-    reached <- decode (Object (foldr KM.delete args ["id", "op"]))
+  "cancel" -> Just $ withJob driver args $ \job -> do
+    reached <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
     Worker.cancel job (Just reached)
     pure Null
   "vitals" -> Just $ do

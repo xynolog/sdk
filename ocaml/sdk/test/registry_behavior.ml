@@ -1278,7 +1278,8 @@ let session_unit startup () =
   Client.close client;
   Client.await_closed client
 
-(* A worker's claims over the testing transport. [answer] answers each request
+(* A worker's claims over the testing transport, its stream hearing the
+   replies a commit awaits. [answer] answers each request
    the claims make, handed the transport so it can announce the queue,
    [heard] hears each frame emitted with the traceparent it carries, and a
    frame on a channel [refuses] names is refused. *)
@@ -1324,7 +1325,8 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
         else
           Testing.call testing ~sw ~meth ~path ~headers
             ~body:(Eio.Flow.string_source body))
-      ~global:Claims.job_claim_channels ~on_event:ignore ()
+      ~global:(Claims.job_claim_channels @ Claims.job_commit_channels)
+      ~on_event:ignore ()
   in
   let filter =
     decode Models.job_filter
@@ -2133,6 +2135,163 @@ let claims_traceless_traced () =
       Alcotest.(check int)
         "an unsampled root is not recorded" 0
         (List.length (recorded ())))
+
+(* The messages of a held job whose work [around] runs, handed the job:
+   job:start, a mark:commit nobody acknowledges, the
+   browse:annotation-requested question it then asks, and job:complete. Gives
+   each, in order, with the traceparent it was sent in, and the job's trace. *)
+let held_job_sent around =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let claimed = ref false and heard = ref [] in
+  let client, claims =
+    claims_over ~sw ~clock
+      ~heard:(fun ~channel ~traceparent ->
+        if channel <> "job:claim" then heard := (channel, traceparent) :: !heard)
+      (fun _ ~channel _ ->
+        if channel = "job:claim" && not !claimed then (
+          claimed := true;
+          Some ("job:claimed", running "job-1" "mark" highlighting))
+        else None)
+  in
+  let job = Option.get (Claims.next claims) in
+  let asked = ref 0 in
+  let correlation_id () =
+    incr asked;
+    "asked-" ^ string_of_int !asked
+  in
+  let timeout_ms = 1000 in
+  around job (fun () ->
+      Worker.start job;
+      Fiber.both
+        (fun () ->
+          ignore
+            (Worker.commit job
+               (Client.subscription client)
+               ~correlation_id ~timeout_ms
+               ~resource:
+                 (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+               ~annotations:
+                 [
+                   `Assoc
+                     [
+                       ("@context", text "http://www.w3.org/ns/anno.jsonld");
+                       ("type", text "Annotation");
+                       ("id", text "ann-1");
+                       ("motivation", text "highlighting");
+                       ("target", text "res-1");
+                       ("created", text "2026-01-01T00:00:00Z");
+                     ];
+                 ]
+               ()))
+        (fun () ->
+          pass mono clock (timeout_ms + 1);
+          pass mono clock (timeout_ms + 1));
+      Worker.Mark.complete job
+        (decode Models.mark_job_result
+           (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ])));
+  let trace = (Worker.trace job).traceparent in
+  Claims.stop claims;
+  Client.close client;
+  (List.rev !heard, trace)
+
+let job_messages =
+  [ "job:start"; "mark:commit"; "browse:annotation-requested"; "job:complete" ]
+
+(* A span begun in a held job's trace, as a worker's span for the job is,
+   running [f] in it. *)
+let in_job_span job f =
+  Otel.Trace_provider.with_
+    ~parent_ctx:
+      (Otel.Span_ctx.of_w3c_trace_context_exn
+         (Bytes.of_string (Worker.trace job).traceparent))
+    "job:mark" f
+
+(* Each message, sent from where nothing records a span of its own, is sent in
+   the job's trace as the job states it. *)
+let sent_as_stated (heard, trace) =
+  Alcotest.(check (list (pair string (option string))))
+    "each message is sent in the job's trace as it states it"
+    (List.map (fun channel -> (channel, Some trace)) job_messages)
+    heard
+
+(* WORKER-CONTRACT T1: code in a span of the held job's own trace, as a
+   worker's span for the job is, keeps it. Each message the job sends there,
+   its lifecycle, a commit and the question an unacknowledged commit asks, is
+   sent in a span of its own, recorded, whose parent is that span. *)
+let held_job_in_its_own_span () =
+  with_tracer Otel.Trace_sampler.always_on (fun recorded ->
+      let worker = ref None in
+      let heard, trace =
+        held_job_sent (fun job work ->
+            in_job_span job (fun span ->
+                worker := Some span;
+                work ()))
+      in
+      let worker = Option.get !worker in
+      let trace_id sent = List.nth (String.split_on_char '-' sent) 1 in
+      let span_id sent = List.nth (String.split_on_char '-' sent) 2 in
+      let parent_of sent =
+        List.find_map
+          (fun span ->
+            if
+              Otel.Span_id.to_hex (Otel.Span.id span) = span_id sent
+              && Otel.Proto.Trace.span_has_parent_span_id span
+            then
+              Some
+                Otel.(
+                  Span_id.to_hex
+                    (Span_id.of_bytes Proto.Trace.(span.parent_span_id)))
+            else None)
+          (recorded ())
+      in
+      let worker = Some (Otel.Span_id.to_hex (Otel.Span.id worker)) in
+      Alcotest.(check (list (triple string string (option string))))
+        "each is sent in the job's trace, in a child of the worker's span"
+        (List.map
+           (fun channel -> (channel, trace_id trace, worker))
+           job_messages)
+        (List.map
+           (fun (channel, sent) ->
+             match sent with
+             | Some sent -> (channel, trace_id sent, parent_of sent)
+             | None -> (channel, "none", None))
+           heard))
+
+(* Code in a span of another trace, as a worker's code serving something else
+   is, gives way: each message is sent in the job's trace. *)
+let held_job_elsewhere () =
+  with_tracer Otel.Trace_sampler.always_on (fun _ ->
+      sent_as_stated
+        (held_job_sent (fun _ work ->
+             Otel.Trace_provider.with_ "elsewhere" (fun _ -> work ()))))
+
+(* A span of the job's trace that the sampler dropped is still the span the
+   messages are sent in: each is sent in the job's trace, unsampled (EVENT-BUS
+   § Trace context on a relayed frame). One begun with no tracer installed
+   gives way: each is sent in the job's trace as the job states it. Either
+   way, no message is sent in no trace. *)
+let held_job_unrecorded () =
+  with_tracer Otel.Trace_sampler.always_off (fun _ ->
+      let heard, trace =
+        held_job_sent (fun job work -> in_job_span job (fun _ -> work ()))
+      in
+      let in_trace sent =
+        match String.split_on_char '-' sent with
+        | [ _; trace; _; flags ] -> (trace, flags)
+        | _ -> (sent, "")
+      in
+      Alcotest.(check (list (pair string (option (pair string string)))))
+        "each message is sent in the job's trace, unsampled"
+        (List.map
+           (fun channel -> (channel, Some (fst (in_trace trace), "00")))
+           job_messages)
+        (List.map
+           (fun (channel, sent) -> (channel, Option.map in_trace sent))
+           heard));
+  sent_as_stated
+    (held_job_sent (fun job work -> in_job_span job (fun _ -> work ())))
 
 (* Every job:claimed reply the worker cases send, as the case states it, with
    the record the case says the worker holds from it: a reply the backend
@@ -3873,6 +4032,16 @@ let () =
           Alcotest.test_case
             "an installed tracer's sampler flags a job's fresh trace" `Quick
             claims_traceless_traced;
+          Alcotest.test_case
+            "a held job's message keeps a span of its trace as its parent"
+            `Quick held_job_in_its_own_span;
+          Alcotest.test_case
+            "a held job's message in another trace is sent in the job's" `Quick
+            held_job_elsewhere;
+          Alcotest.test_case
+            "a held job's message where nothing records it is sent in the \
+             job's trace"
+            `Quick held_job_unrecorded;
           Alcotest.test_case "a held job gives its params typed by its verb"
             `Quick claims_description;
           Alcotest.test_case "a number is written back as every SDK writes it"

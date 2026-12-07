@@ -10,7 +10,9 @@
 //! As a worker's code does, it runs each job it is handed in a span of its
 //! own, `job:{jobType}` carrying the job's id as `job.id`: opened in the
 //! trace the job states, where the job is handed to it, and ended once it has
-//! settled the job. Everything it does for the job it does in that span.
+//! settled the job. Everything it does for the job it does in that span,
+//! but an operation given `continuing`, which it runs as a worker's code
+//! serving something else does: in a span `elsewhere` of that trace.
 
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanKind, TraceContextExt, Tracer};
@@ -34,8 +36,8 @@ use xynolog::types::{
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, count, failure, identifier, locked, read_timing, say, serve,
-    text, texts, transport_row,
+    Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier,
+    locked, optional_text, read_timing, say, serve, text, texts, transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
@@ -141,7 +143,7 @@ fn span_of(job: &HeldJob) -> Context {
         Some(trace.traceparent.as_str()),
         trace.tracestate.as_deref(),
     );
-    let tracer = global::tracer("xynolog-conformance-driver");
+    let tracer = global::tracer(DRIVER_TRACER);
     let span = tracer
         .span_builder(format!("job:{}", job.job_type().as_str()))
         .with_kind(SpanKind::Consumer)
@@ -150,13 +152,29 @@ fn span_of(job: &HeldJob) -> Context {
     within.with_span(span)
 }
 
-/// Settle a job as `settle` does, in the job's span, and end the span once
-/// that is done, however it went.
+/// Run `operation` on a held job in the job's span `span`; or, given
+/// `continuing`, a W3C `traceparent`, in a span `elsewhere` whose parent is
+/// that trace context, ended once it is done. `elsewhere` carries no
+/// `job.id`.
+async fn run_in<T>(
+    span: &Context,
+    continuing: Option<&str>,
+    operation: impl Future<Output = T>,
+) -> T {
+    match continuing {
+        None => operation.with_context(span.clone()).await,
+        Some(traceparent) => continued(traceparent, "elsewhere", operation).await,
+    }
+}
+
+/// Settle a job as `settle` does, where `run_in` runs it, and end the job's
+/// span once that is done, however it went.
 async fn settled(
     span: Context,
+    continuing: Option<&str>,
     settle: impl Future<Output = Result<(), Ended>>,
 ) -> Result<Value, Ended> {
-    let outcome = settle.with_context(span.clone()).await;
+    let outcome = run_in(&span, continuing, settle).await;
     span.span().end();
     outcome.map(|()| Value::Null)
 }
@@ -338,6 +356,9 @@ impl Worker {
     }
 
     async fn operation(self: &Arc<Self>, op: &str, args: Arguments) -> Result<Value, Ended> {
+        // Where an operation on the held job runs (`run_in`).
+        let continuing = optional_text(&args, "continuing")?;
+        let continuing = continuing.as_deref();
         match op {
             "open" => self.open(&args),
             // A worker that stops: a job it still holds is failed first.
@@ -361,7 +382,7 @@ impl Worker {
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                job.start().with_context(span.clone()).await?;
+                run_in(span, continuing, job.start()).await?;
                 Ok(Value::Null)
             }
             "progress" => {
@@ -379,7 +400,7 @@ impl Worker {
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                job.progress(progress).with_context(span.clone()).await?;
+                run_in(span, continuing, job.progress(progress)).await?;
                 Ok(Value::Null)
             }
             "checkpoint" => {
@@ -391,9 +412,7 @@ impl Worker {
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                job.checkpoint(checkpoint)
-                    .with_context(span.clone())
-                    .await?;
+                run_in(span, continuing, job.checkpoint(checkpoint)).await?;
                 Ok(Value::Null)
             }
             // The held job commits for itself: it cites its own id, and
@@ -411,9 +430,7 @@ impl Worker {
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                job.commit(&resource, annotations)
-                    .with_context(span.clone())
-                    .await?;
+                run_in(span, continuing, job.commit(&resource, annotations)).await?;
                 Ok(Value::Null)
             }
             // A completion is its verb's, so the verb is matched before the
@@ -424,7 +441,7 @@ impl Worker {
                     .get("result")
                     .ok_or_else(|| Ended::Misuse("result must be an object".to_owned()))?;
                 let (job, span) = self.settling().await?;
-                settled(span, async {
+                settled(span, continuing, async {
                     match job {
                         HeldJob::Mark(job) => job.complete(typed(result, "result")?).await?,
                         HeldJob::Yield(job) => job.complete(typed(result, "result")?).await?,
@@ -441,7 +458,10 @@ impl Worker {
                 };
                 let error = text(&args, "error")?.to_owned();
                 let (job, span) = self.settling().await?;
-                settled(span, async { Ok(job.fail(error, failure).await?) }).await
+                settled(span, continuing, async {
+                    Ok(job.fail(error, failure).await?)
+                })
+                .await
             }
             "cancel" => {
                 let reached = JobReached {
@@ -449,7 +469,10 @@ impl Worker {
                     unit_cursors: optional(&args, "unitCursors")?,
                 };
                 let (job, span) = self.settling().await?;
-                settled(span, async { Ok(job.cancel(Some(reached)).await?) }).await
+                settled(span, continuing, async {
+                    Ok(job.cancel(Some(reached)).await?)
+                })
+                .await
             }
             "vitals" => {
                 Ok(serde_json::to_value(self.claiming()?.vitals()).expect("vitals are JSON"))

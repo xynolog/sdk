@@ -37,15 +37,28 @@ val subscribe :
   bearer:string ->
   (Eio.Buf_read.t, Subscription.credential_error) result
 
+(** The trace an emit is sent in. *)
+type trace =
+  | Continuing of Records.Trace_carrier.t
+      (** This one, as it is given: a claim's. *)
+  | Held of Records.Trace_carrier.t
+      (** A held job's (WORKER-CONTRACT T1). The emit keeps the ambient span as
+          its span's parent when that span is of the job's trace and the
+          installed tracer records the emit's, so that a worker's spans for the
+          job hold its messages; otherwise it is sent in the job's trace as
+          given. *)
+
 val emit :
   t ->
   client_id:string ->
   ?scope:Identifiers.Resource_id.t ->
   ?correlation_id:string ->
-  ?trace:Records.Trace_carrier.t ->
+  ?trace:trace ->
   'a Bus_registry.channel ->
   string ->
   string
+(** Given no trace, an emit is sent in its own span's, begun through the
+    installed tracer under the ambient span. *)
 
 val reply :
   t ->

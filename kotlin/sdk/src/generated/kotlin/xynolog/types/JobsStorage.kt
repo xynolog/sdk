@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** jobs/storage.json: where the job queue keeps its state on the broker. */
+/** definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker. */
 @Serializable
 public data class JobsStorage(
     /** The rule the table states, in prose. */

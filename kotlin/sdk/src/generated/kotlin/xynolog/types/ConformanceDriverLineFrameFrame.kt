@@ -19,7 +19,7 @@ public data class ConformanceDriverLineFrameFrame(
     /** The frame's scope, when it has one. */
     @get:JvmExposeBoxed
     public val scope: ResourceId? = null,
-    /** The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none. */
+    /** The trace the frame was delivered in (definitions/schemas/client/types/delivered.ml `trace`), when it was delivered in one: absent when its subscriber was handed none. */
     public val trace: TraceCarrier? = null,
 ) {
     /** How Java makes a `ConformanceDriverLineFrameFrame`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

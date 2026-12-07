@@ -42,11 +42,12 @@ package xynolog
 // trace: the claiming runs as the client's, never in the context of the code
 // that settled the job before it. A held job states the trace its reply
 // arrived in (Trace), or, when its reply arrived in none, a trace begun for
-// it where its reply is read, which is no claim's and no other job's. A
-// message it sends under a context in no trace is sent in that one, the
-// job:fail the SDK says for params that are not its job type's among them,
-// so a job never sends under no trace; a worker's span for the job continues
-// it: trace := job.Trace(), then Continuing(ctx, &trace).
+// it where its reply is read, which is no claim's and no other job's. Every
+// message it sends is sent in that one, the job:fail the SDK says for params
+// that are not its job type's among them: under a span of the job's trace, in
+// that span, and under a span of another trace, or none, continuing the
+// job's. A worker's span for the job continues it: trace := job.Trace(), then
+// Continuing(ctx, &trace).
 //
 //	claims := client.Job.Claim(api.ClaimOptions{Accepts: accepts})
 //	defer claims.Close()
@@ -80,12 +81,13 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/kept"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
-	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // stoppedWhileHeld is the error of a job failed because its worker stopped,
@@ -297,12 +299,14 @@ func (h *heldJob) anchor() *api.AnnotationId {
 	return &anchored
 }
 
-// inTrace is ctx, in the job's trace when ctx is in none.
+// inTrace is ctx in the job's trace: ctx as it is when its span is of that
+// trace, so a worker's spans for the job nest; otherwise ctx continuing it.
 func (h *heldJob) inTrace(ctx context.Context) context.Context {
-	if wiretrace.Active(ctx) == nil {
-		return Continuing(ctx, &h.trace)
+	continuing := Continuing(ctx, &h.trace)
+	if trace.SpanContextFromContext(ctx).TraceID() == trace.SpanContextFromContext(continuing).TraceID() {
+		return ctx
 	}
-	return ctx
+	return continuing
 }
 
 // unsettled refuses a message of a job that is settled.

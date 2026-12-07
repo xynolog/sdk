@@ -22,6 +22,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `HeldJobRecord` and the held job's `description`.
@@ -44,6 +48,14 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
 
 ### Fixed
 
@@ -53,6 +65,17 @@ the coming release's, and gathers its changes as they land.
   spans inside it had no trace for the request to carry. A worker that runs
   a job in a span of its own, under a sampler that drops every span, sent the
   job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+- A held job sends every message in its own trace, the one `Worker.trace`
+  states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
+  `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,
+  `job:fail`, `job:cancel`, `mark:commit`, and the
+  `browse:annotation-requested` question an unacknowledged commit asks. A span
+  of the job's trace that is active where the message is sent is kept, so a
+  worker's own spans for the job still nest; otherwise the message goes in
+  the job's trace, continuing its carrier. Code serving something else, in a
+  span of another trace, sent the job's messages in that trace, and code in
+  a dropped span's child, which has no span id, sent them in none
+  (`job-trace-elsewhere`).
 - The conformance worker driver decodes a claim's options without the
   request's `id` and `op`, which the checked reader refuses. It had refused
   every claim, so it failed each of Protocol's worker cases.
@@ -64,6 +87,13 @@ the coming release's, and gathers its changes as they land.
   `crypton-x509-store` and `crypton-x509-system` to 1.10.2,
   `crypton-x509-validation` to 1.11.0, and `tls` to 2.6.5: 2.5.1 admits no
   `crypton-x509` past 1.10.
+- An emit, request or upload made in a dropped span's child, at any depth,
+  is sent in the dropped span's trace, unsampled, as one made in the dropped
+  span is (EVENT-BUS § Trace context on a relayed frame). hs-opentelemetry
+  begins a dropped span's child in its parent's trace with no span id, and
+  the SDK sent it in no trace; it now writes it with a span id drawn for it.
+  A held job's message sent in such a child of the job's trace is sent there
+  too, unsampled, and no longer gives way to the job's carrier.
 
 ## 0.8.3
 

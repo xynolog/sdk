@@ -152,14 +152,14 @@ let table : t =
        "What a stream's reader takes for a frame, and who it tells of one it \
         refuses, as every SDK's reader must. A frame is the JSON object the \
         `data` line of a `bus-event` message carries, and it carries what \
-        BusFrame (specs/src/components/schemas/BusFrame.json) names and \
-        nothing more: its `channel` and its `payload`, and its `correlationId` \
-        and its `scope` when it has them. THE RULE. A reader holds every frame \
-        to BusFrame before it delivers it. A frame BusFrame allows is \
-        delivered, with its channel, payload, correlationId and scope as it \
-        states them. A frame BusFrame does not allow is refused, and the \
-        stream goes on to what else it carries. It is refused for its first \
-        fault, found as every SDK finds a value's first fault (the \
+        BusFrame (definitions/schemas/components/schemas/bus_frame.ml) names \
+        and nothing more: its `channel` and its `payload`, and its \
+        `correlationId` and its `scope` when it has them. THE RULE. A reader \
+        holds every frame to BusFrame before it delivers it. A frame BusFrame \
+        allows is delivered, with its channel, payload, correlationId and \
+        scope as it states them. A frame BusFrame does not allow is refused, \
+        and the stream goes on to what else it carries. It is refused for its \
+        first fault, found as every SDK finds a value's first fault (the \
         consumer-owned generator): a member it lacks (`lacks`), or a member \
         that is not what BusFrame allows (`malformed`), a member BusFrame does \
         not name among them; a `data` line that is no JSON object is itself \
@@ -182,7 +182,7 @@ let table : t =
         no payload, whatever its first fault, since no SDK can give the \
         payload as it came. A number whose text rounds below the least \
         positive double is 0, whatever its exponent \
-        (`1e-9223372036854775809`), as specs/src/json/number-cases.json \
+        (`1e-9223372036854775809`), as definitions/tables/json/number_cases.ml \
         states. The greatest finite double (`1.7976931348623157e308`) is a \
         number, and a frame holding it is delivered. BusFrame takes any object \
         for a payload, so a frame whose payload is not its channel's is \
@@ -221,9 +221,9 @@ let table : t =
         are on `browse:resource-failed` and `browse:resource-result`, read by \
         type as `beckon:focus` is. A FAILURE'S CODE. A failure's `code` that \
         is none of the codes CommandError names (its `recognized` codes in the \
-        table) is read as absent, as specs/src/errors/codes.json reads it \
-        (`busRequest.unrecognizedFailure`, the same as a failure that states \
-        none): the stream delivers the frame as it states it, and its \
+        table) is read as absent, as definitions/tables/errors/codes.ml reads \
+        it (`busRequest.unrecognizedFailure`, the same as a failure that \
+        states none): the stream delivers the frame as it states it, and its \
         channel's typed reader reads its payload with no code and every other \
         member kept, and refuses it for no fault of its code. A request whose \
         reply that failure is fails with the failure as read. These cases are \

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** client/testing.json: the testing kit every SDK ships. */
+/** definitions/tables/client/testing.ml: the testing kit every SDK ships. */
 @Serializable
 public data class ClientTesting(
     /** The rule the table states, in prose. */

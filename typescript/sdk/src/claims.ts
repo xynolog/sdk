@@ -315,16 +315,21 @@ interface Named<T extends JobType> {
 
 /** What a held job asks of the loop that claimed it. */
 interface Holder {
-  /** One of the job's messages, sent in `trace`, the job's, when no trace is active (WORKER-CONTRACT T1). */
+  /** One of the job's messages, sent in `trace`, the job's, unless the active span is of that trace (WORKER-CONTRACT T1). */
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
     trace: TraceCarrier,
   ): Promise<unknown>;
-  /** One of a commit's requests, awaited for `markCommitTimeoutMs`. It fails as `Bus.request` fails. */
+  /**
+   * One of a commit's requests, sent in `trace`, the job's, unless the active
+   * span is of that trace (WORKER-CONTRACT T1), and awaited for
+   * `markCommitTimeoutMs`. It fails as `Bus.request` fails.
+   */
   request<Op extends JobCommitChannelsOperation>(
     operation: Op,
     payload: EventMap[Op],
+    trace: TraceCarrier,
   ): Promise<unknown>;
   /** The work showed it is alive. */
   active(): void;
@@ -510,11 +515,11 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     // A batch of no annotations is no commit: there is nothing to establish.
     if (last === undefined) return;
     try {
-      await this.holder.request('mark:commit', {
-        resourceId,
-        annotations: [...annotations],
-        jobId: this.jobId,
-      });
+      await this.holder.request(
+        'mark:commit',
+        { resourceId, annotations: [...annotations], jobId: this.jobId },
+        this.trace,
+      );
     } catch (error) {
       // The record's refusal, and every other failure of the request, is the
       // commit's failure as it is. Only an acknowledgement that did not
@@ -550,10 +555,11 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     annotationId: AnnotationId,
   ): Promise<Exclude<DurabilityEvidence, 'acknowledged'>> {
     try {
-      await this.holder.request('browse:annotation-requested', {
-        resourceId,
-        annotationId,
-      });
+      await this.holder.request(
+        'browse:annotation-requested',
+        { resourceId, annotationId },
+        this.trace,
+      );
       return 'probe-confirmed';
     } catch (error) {
       // A failure reply (`bus.rejected`) means the question was answered and
@@ -757,8 +763,15 @@ class ClaimLoop implements Holder {
   request<Op extends JobCommitChannelsOperation>(
     operation: Op,
     payload: EventMap[Op],
+    trace: TraceCarrier,
   ): Promise<unknown> {
-    return this.wire.request(operation, payload, this.markCommitTimeoutMs);
+    return this.wire.request(
+      operation,
+      payload,
+      this.markCommitTimeoutMs,
+      undefined,
+      trace,
+    );
   }
 
   active(): void {
@@ -897,12 +910,8 @@ class ClaimLoop implements Holder {
             // Answered after the worker stopped: the job is this worker's at the
             // dispatcher, and nobody here will run it.
             // In the trace its reply arrived in, as every message a job sends (T1).
-            if ('job' in outcome) {
-              const { job } = outcome;
-              void withTraceparent(job.trace, () =>
-                job.fail(STOPPED_WHILE_HELD),
-              ).catch(() => {});
-            }
+            if ('job' in outcome)
+              void outcome.job.fail(STOPPED_WHILE_HELD).catch(() => {});
             return;
           }
           if ('job' in outcome) {
@@ -974,22 +983,19 @@ class ClaimLoop implements Holder {
       const failureClass = 'deterministic';
       try {
         // In the trace its reply arrived in, as every message a job sends
-        // (T1), whatever trace is active here: the trace is given as well, for
-        // where no context manager carries one.
-        await withTraceparent(trace, () =>
-          this.emit(
-            'job:fail',
-            {
-              resourceId: params.resourceId,
-              jobId: metadata.id,
-              jobType: metadata.type,
-              attempt: attemptOf(metadata),
-              error: read.error,
-              failureClass,
-              willRetry: willRetryAfter(metadata, failureClass),
-            },
-            trace,
-          ),
+        // (T1), whatever trace is active here.
+        await this.emit(
+          'job:fail',
+          {
+            resourceId: params.resourceId,
+            jobId: metadata.id,
+            jobType: metadata.type,
+            attempt: attemptOf(metadata),
+            error: read.error,
+            failureClass,
+            willRetry: willRetryAfter(metadata, failureClass),
+          },
+          trace,
         );
       } catch {
         // A failure the gateway did not take still settles the job here: the
@@ -1039,9 +1045,7 @@ class ClaimLoop implements Holder {
     // class, so the record's retry budget decides what becomes of the job. It
     // is said in the job's trace (T1), not in that of whoever stopped.
     if (held !== null && !held.settled)
-      await withTraceparent(held.trace, () =>
-        held.fail(STOPPED_WHILE_HELD),
-      ).catch(() => {});
+      await held.fail(STOPPED_WHILE_HELD).catch(() => {});
     this.refused.end();
     this.stalled.end();
     this.reader?.complete();

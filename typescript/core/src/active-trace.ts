@@ -26,8 +26,32 @@ export function setActiveTraceProvider(
 }
 
 /** The active trace, as the registered provider answers it: none when none is registered. */
-export function activeTrace(): TraceCarrier | undefined {
+function activeTrace(): TraceCarrier | undefined {
   return activeTraceProvider?.();
+}
+
+/**
+ * The trace's id a W3C `traceparent` names: its second field
+ * (`00-<traceId>-<spanId>-<flags>`).
+ */
+export const traceIdOf = (trace: TraceCarrier): string | undefined =>
+  trace.traceparent.split('-')[1];
+
+/**
+ * The trace a message given `given`, the trace of the held job it is one of,
+ * is sent in (WORKER-CONTRACT T1): the active trace when it is `given`'s own
+ * (the same trace id), so the worker's span for the job it is sent from is
+ * kept; `given` when a span of another trace is active, or none is. A message
+ * given no trace is sent in the active trace.
+ */
+export function sendingTrace(
+  given: TraceCarrier | undefined,
+): TraceCarrier | undefined {
+  const active = activeTrace();
+  if (given === undefined) return active;
+  return active !== undefined && traceIdOf(active) === traceIdOf(given)
+    ? active
+    : given;
 }
 
 /**

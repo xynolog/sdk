@@ -11,12 +11,15 @@ the next is read.
 import asyncio
 import os
 import sys
-from collections.abc import Awaitable, Callable, Collection, Mapping
+from collections.abc import Awaitable, Callable, Collection, Generator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from typing import Final, final
 
+from opentelemetry import trace as otel_trace
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
+from xynolog import telemetry
 from xynolog.errors import (
     BusRequestError,
     IdentityUnverifiableError,
@@ -41,18 +44,22 @@ from xynolog.types import (
     ConformanceDriverLineUnsupported,
     ConformanceFailure,
     HttpStatus,
+    TraceCarrier,
 )
 
 __all__ = [
     "CLIENT_ROWS",
+    "DRIVER_TRACER",
     "TRANSPORT_ROWS",
     "Arguments",
     "Misuse",
     "Operation",
     "client_timing",
+    "continued",
     "count",
     "exporting",
     "failure",
+    "flag",
     "object_of",
     "optional_text",
     "say",
@@ -103,6 +110,25 @@ def text(args: Arguments, name: str) -> str:
 def optional_text(args: Arguments, name: str) -> str | None:
     """The argument `name`, which is text when it is given."""
     return None if args.get(name) is None else text(args, name)
+
+
+def flag(args: Arguments, name: str) -> bool:
+    """The argument `name`, which is true or false, and false when it is not given."""
+    value = args.get(name, False)
+    if not isinstance(value, bool):
+        raise Misuse(f"{name} must be true or false")
+    return value
+
+
+DRIVER_TRACER: Final = otel_trace.get_tracer("xynolog-conformance-driver")
+
+
+@contextmanager
+def continued(args: Arguments, name: str) -> Generator[None]:
+    """Where an operation given `continuing`, a W3C traceparent, is made, as code serving something else makes it:
+    in a span of the driver's own, `name`, whose parent is that trace context."""
+    with telemetry.continuing(TraceCarrier(traceparent=text(args, "continuing"))), DRIVER_TRACER.start_as_current_span(name):
+        yield
 
 
 def count(args: Arguments, name: str) -> int:

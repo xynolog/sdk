@@ -13,6 +13,18 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- `Bus.request` takes an optional `trace` after `signal`: a held job's trace,
+  which the request is sent in unless the active span is of that trace. A
+  held job's `mark:commit`, and the question an unacknowledged commit asks,
+  are sent in the job's own trace (WORKER-CONTRACT T1), as its other messages
+  are.
+- `sendingTrace`: the trace a message given a held job's trace is sent in,
+  which every transport sends it in. It is the active span when that span is
+  of the job's trace, and the job's trace otherwise.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `HeldJobRecord` and the held job's `description`.
@@ -40,6 +52,14 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
 
 ### Fixed
 
@@ -47,11 +67,14 @@ the coming release's, and gathers its changes as they land.
   installed (WORKER-CONTRACT T1). A job handed over in no trace has an
   unsampled trace begun for it. Its `job:start`, progress, checkpoints and
   settling were sent in no trace where no context manager carried that trace.
-  They are now sent in it whenever no other trace is active. An emit given a
-  trace begins its `bus.emit` span in that trace, so a tracer that records
-  the span does not put it in a trace of its own. To carry this,
+  They are now sent in it unless the active span is of that trace, which is
+  kept, so the worker's own spans for the job still nest. Code that sends
+  them from a span of another trace, or from none, sends them in the job's
+  trace. An emit given a trace begins its `bus.emit` span in that trace, so a
+  tracer that records the span does not put it in a trace of its own. To carry this,
   `ITransport.emit` and `BusPrimitive.emit` take the trace as an optional last
-  argument; `Bus.emit` is unchanged.
+  argument; `Bus.emit` is unchanged. A held job's commits are sent in its
+  trace the same way, through `Bus.request`'s new `trace`.
 - An upload of a held file opens the file and reads its first bytes before
   each sending's request is made. A file whose size changed since the upload
   began fails the upload with no second request.

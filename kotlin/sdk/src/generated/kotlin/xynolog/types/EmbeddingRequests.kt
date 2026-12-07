@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** embedding/requests.json: how a service asks its embedding provider for the vectors of many texts. */
+/** definitions/tables/embedding/requests.ml: how a service asks its embedding provider for the vectors of many texts. */
 @Serializable
 public data class EmbeddingRequests(
     /** The rule the table states, in prose. */

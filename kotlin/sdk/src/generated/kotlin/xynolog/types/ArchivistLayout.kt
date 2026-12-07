@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-/** archivist/layout.json: where the Archivist keeps the record on disk. */
+/** definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk. */
 @Serializable
 public data class ArchivistLayout(
     /** The rule the table states, in prose. */

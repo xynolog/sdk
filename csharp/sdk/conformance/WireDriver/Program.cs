@@ -90,11 +90,20 @@ internal sealed class WireDriver : IDisposable
                     heldStack.Pop().Dispose();
                     break;
                 case "emit":
-                    var count = await Current.EmitAsync(Text(args, "channel"), args.GetProperty("payload"),
-                        args.TryGetProperty("scope", out var scope) ? ResourceId.Parse(scope.GetString() ?? throw new InvalidOperationException("Null scope")) : null,
-                        args.TryGetProperty("correlationId", out var correlation) ? correlation.GetString() : null, cancellation.Token);
-                    answer = count is long subscribers ? new { subscribers } : (object)new { };
-                    break;
+                    {
+                        // Given `continuing`, the emit is made in a span `caller` of that trace, and given `child` as
+                        // well, in caller's child `callee`.
+                        var child = args.TryGetProperty("child", out var childGiven) && childGiven.GetBoolean();
+                        var continuing = args.TryGetProperty("continuing", out _);
+                        if (child && !continuing) throw new InvalidOperationException("child is a child of the span continuing opens");
+                        using var caller = continuing ? DriverSpans.Continued(Text(args, "continuing"), "caller") : null;
+                        using var callee = child ? DriverSpans.Activities.StartActivity("callee") : null;
+                        var count = await Current.EmitAsync(Text(args, "channel"), args.GetProperty("payload"),
+                            args.TryGetProperty("scope", out var scope) ? ResourceId.Parse(scope.GetString() ?? throw new InvalidOperationException("Null scope")) : null,
+                            args.TryGetProperty("correlationId", out var correlation) ? correlation.GetString() : null, cancellation.Token);
+                        answer = count is long subscribers ? new { subscribers } : (object)new { };
+                        break;
+                    }
                 case "request":
                     var response = await Current.RequestAsync(Text(args, "operation"), args.GetProperty("payload"), args.GetProperty("timeoutMs").GetInt32(), cancellation.Token);
                     answer = response is JsonElement payload ? new { response = payload } : (object)new { };

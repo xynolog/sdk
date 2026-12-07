@@ -83,10 +83,11 @@ export interface ITransport {
    * aborts, an attempt in flight is cancelled, no attempt is made after it,
    * and the emit rejects.
    *
-   * `trace`, when given, is the trace the emit is sent in when no trace is
-   * active: a held job's own, which every message the job sends is in
-   * (WORKER-CONTRACT T1) whether or not a tracer is installed. A trace that
-   * is active is sent in instead.
+   * `trace`, when given, is a held job's own, which every message the job
+   * sends is in (WORKER-CONTRACT T1) whether or not a tracer is installed.
+   * The emit is sent in it when a span of another trace is active, or none
+   * is; a span of that trace that is active is kept, and the emit is sent in
+   * it (`sendingTrace`).
    */
   emit<K extends keyof EventMap>(
     channel: K,

@@ -76,7 +76,7 @@ use crate::locked;
 use crate::required::read_as;
 use crate::rfc3339::to_the_millisecond;
 use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_TIMEOUT};
-use crate::trace::{active_trace, begun, continuing};
+use crate::trace::{active_in, begun, continuing};
 use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
@@ -453,12 +453,12 @@ struct Core {
 }
 
 impl Core {
-    /// What the job sends, sent in the job's trace when its sender is in no
-    /// trace, so that the job never sends under none (WORKER-CONTRACT T1). A
-    /// sender inside a span of its own, the worker's span for the job, keeps
-    /// it as the parent of what it sends.
+    /// What the job sends, sent in the job's trace whatever trace its sender
+    /// is in, or none (WORKER-CONTRACT T1). A sender inside a span of the
+    /// job's trace, the worker's span for the job, keeps it as the parent of
+    /// what it sends; any other sends it continuing the trace the job states.
     async fn in_trace<T>(&self, sending: impl Future<Output = T>) -> T {
-        if active_trace().is_some() {
+        if active_in(&self.holding.trace) {
             sending.await
         } else {
             continuing(Some(&self.holding.trace), sending).await

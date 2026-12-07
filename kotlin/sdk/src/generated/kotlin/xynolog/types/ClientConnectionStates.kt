@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** client/connection-states.json: where a client's stream can be, and where it can move from each. */
+/** definitions/tables/client/connection_states.ml: where a client's stream can be, and where it can move from each. */
 @Serializable
 public data class ClientConnectionStates(
     /** The rule the table states, in prose. */

@@ -1,9 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, withinTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
 
 import Control.Exception (bracket)
-import Control.Monad (guard, mfilter)
+import Control.Monad (guard)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (Result (..), Value, fromJSON)
 import Data.Aeson.Key qualified as Key
@@ -167,6 +167,18 @@ inTrace carrier action = do
   caller <- getContext
   bracket (attachContext (carriedOnto caller carrier)) detachContext (const action)
 
+-- | Run an action in the trace a carrier states: in the active span when it
+-- is a span of that trace, so spans begun in the action still nest in it,
+-- and otherwise as 'inTrace' runs it, in the carrier's span. A span of
+-- another trace, or none, gives way to the carrier's. A dropped span's child
+-- of that trace is kept: what is sent in it carries the trace ('activeTrace').
+withinTrace :: TraceCarrier -> IO result -> IO result
+withinTrace carrier action = do
+  active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
+  if or (inIt <$> remoteContext carrier <*> active) then action else inTrace (Just carrier) action
+  where
+    inIt stated current = not (Id.isEmptyTraceId (Trace.traceId current)) && Trace.traceId current == Trace.traceId stated
+
 -- | A trace begun afresh for a job whose reply arrived in no recorded trace:
 -- a trace id and parent id drawn from a cryptographic source, written as W3C
 -- Trace Context states one, unsampled. W3C's flag says the caller may have
@@ -189,11 +201,20 @@ traceCarrier value = case faultOf "TraceCarrier" value of
 
 -- | The trace the active span is in, written as W3C Trace Context states it,
 -- the wire's, whatever propagator the process installed, or none: none when
--- no valid span is active.
+-- no span of a trace is active. A dropped span's child, which
+-- hs-opentelemetry begins in its parent's trace with no span id, is written
+-- with a span id drawn for it, unsampled as it is, so what is sent in it
+-- carries its trace (EVENT-BUS § Trace context on a relayed frame).
 activeTrace :: IO (Maybe TraceCarrier)
 activeTrace = do
   active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
-  pure (written <$> mfilter Trace.isValid active)
+  case active of
+    Just context
+      | Trace.isValid context -> pure (Just (written context))
+      | not (Id.isEmptyTraceId (Trace.traceId context)) -> do
+          drawn <- either fail pure . Id.bytesToSpanId =<< getRandomBytes 8
+          pure (Just (written context {Trace.spanId = drawn}))
+    _ -> pure Nothing
 
 -- | The trace every request to the gateway carries: the active one
 -- ('activeTrace'); no header when no span is active.

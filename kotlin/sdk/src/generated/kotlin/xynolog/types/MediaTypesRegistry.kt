@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** media-types/registry.json: the media types a knowledge base admits, and what the system can do with each. */
+/** definitions/tables/media_types/registry.ml: the media types a knowledge base admits, and what the system can do with each. */
 @Serializable
 public data class MediaTypesRegistry(
     /** The rule the table states, in prose. */

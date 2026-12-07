@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class LibrarianAnswerFormatsFormatsItem(
-    /** A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it. */
+    /** A prompt that asks for elements, as definitions/tables/librarian/prompt_cases.ml's `elements` names it. */
     public val name: String,
     /** What an element is, in prose. */
     public val about: String,

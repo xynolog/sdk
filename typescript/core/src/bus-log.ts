@@ -25,6 +25,7 @@
  *   - Node:     `XYNOLOG_BUS_LOG=1` in the process env (read at module load)
  */
 
+import { traceIdOf } from './active-trace';
 import { BUS_PARTS, type BusPart } from './bus-log-line';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
@@ -139,13 +140,6 @@ function shown(value: unknown, copies: Map<unknown, unknown>): unknown {
   }
   return members;
 }
-
-/**
- * The trace's id a W3C `traceparent` names: its second field
- * (`00-<traceId>-<spanId>-<flags>`).
- */
-const traceIdOf = (trace: TraceCarrier): string | undefined =>
-  trace.traceparent.split('-')[1];
 
 /**
  * Write the line of one frame sent or received, or of one read or upload of

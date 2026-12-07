@@ -62,6 +62,7 @@ import {
   faultOf,
   membersOf,
   said,
+  sendingTrace,
 } from '@xynolog/core';
 import {
   ClaimsObservable,
@@ -189,13 +190,13 @@ function fakeBus(initialState: ConnectionState = 'open') {
         held?: TraceCarrier,
       ) => {
         // The pair is this call's own two arguments; the assertion is what buys
-        // narrowing at every read site. It is sent in the active trace, or
-        // else in the one it was given, as a transport sends it.
+        // narrowing at every read site. It is sent in the trace a transport
+        // sends it in.
         const emitted = {
           channel,
           payload,
           envelope,
-          trace: (getActiveTraceparent() ?? held)?.traceparent,
+          trace: sendingTrace(held)?.traceparent,
         } as Emitted;
         emits.push(emitted);
         if (failing.has(channel))
@@ -2618,6 +2619,58 @@ describe('job.claim — each job has a trace of its own', () => {
     expect(h.claimTraceAt(1)).toBeUndefined();
     r.subscription.unsubscribe();
   });
+
+  /** What the held job sent, by channel and the `traceparent` it was sent in. */
+  const sentByJob = () =>
+    [...h.said(), ...h.commits(), ...h.questions()].map(
+      ({ channel, trace }) => ({ channel, trace }),
+    );
+
+  it("sends a held job's message, its commit and the question an unacknowledged commit asks in the job's trace, from code in a span of another trace", async () => {
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
+
+    await inTrace(trace(7), async () => {
+      await job.start();
+      expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+    });
+
+    const own = job.trace.traceparent;
+    expect(sentByJob()).toEqual([
+      { channel: 'job:start', trace: own },
+      { channel: 'mark:commit', trace: own },
+      { channel: 'browse:annotation-requested', trace: own },
+    ]);
+    subscription.unsubscribe();
+  });
+
+  it("sends a held job's message, its commit and the question an unacknowledged commit asks in the span of the job's trace they are sent from", async () => {
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
+    const workersForTheJob = `00-${traceIdOf(job.trace.traceparent)}-${'5'.repeat(16)}-01`;
+
+    await inTrace(workersForTheJob, async () => {
+      await job.start();
+      expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+    });
+
+    expect(sentByJob()).toEqual([
+      { channel: 'job:start', trace: workersForTheJob },
+      { channel: 'mark:commit', trace: workersForTheJob },
+      { channel: 'browse:annotation-requested', trace: workersForTheJob },
+    ]);
+    subscription.unsubscribe();
+  });
 });
 
 // Two consumers must never disagree about whether a failure is the end: the
@@ -2690,5 +2743,30 @@ describe('job.claim — with no tracer installed, each job sends in a trace of i
       { channel: 'job:complete', trace: second },
     ]);
     r.subscription.unsubscribe();
+  });
+
+  it('sends a commit, and the question an unacknowledged commit asks, in the trace the job states', async () => {
+    const h = fakeBus();
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
+
+    expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+
+    const trace = job.trace.traceparent;
+    expect(
+      [...h.commits(), ...h.questions()].map(({ channel, trace }) => ({
+        channel,
+        trace,
+      })),
+    ).toEqual([
+      { channel: 'mark:commit', trace },
+      { channel: 'browse:annotation-requested', trace },
+    ]);
+    subscription.unsubscribe();
   });
 });

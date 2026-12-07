@@ -1,8 +1,9 @@
 (* A span begun through the OpenTelemetry tracer the process installed, so
    that the installed sampler decides it: with no parent when [root], and under
-   the ambient span otherwise. [f] runs in the span, handed the trace it is in:
-   the span's context, as W3C Trace Context, when the tracer records it, and
-   none when it does not or no tracer is installed. *)
+   the ambient span otherwise. [f] runs in the span, handed the trace it is in,
+   the span's context as W3C Trace Context, unsampled when the sampler dropped
+   the span, and none when no tracer is installed; and [recorded], whether the
+   tracer records the span. *)
 let within ~root (name, kind) attributes f =
   let module Otel = Opentelemetry in
   if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
@@ -26,8 +27,8 @@ let within ~root (name, kind) attributes f =
         (fun span ->
           let context = Otel.Span.to_span_ctx span in
           f
-            (if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
-             then
+            ~recorded:(Otel.Span.is_recording span)
+            (if Otel.Span_ctx.is_valid context then
                Some
                  {
                    Records.Trace_carrier.traceparent =
@@ -43,7 +44,22 @@ let within ~root (name, kind) attributes f =
     if root then
       Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient begun
     else begun ()
-  else f None
+  else f ~recorded:false None
+
+(* Whether the ambient span is a valid span of the trace [trace] states: one
+   of its trace id. *)
+let ambient_in (trace : Records.Trace_carrier.t) =
+  let module Otel = Opentelemetry in
+  match
+    ( Otel.Ambient_span.get (),
+      Otel.Span_ctx.of_w3c_trace_context (Bytes.of_string trace.traceparent) )
+  with
+  | Some span, Ok stated ->
+      Otel.Span_ctx.is_valid (Otel.Span.to_span_ctx span)
+      && Otel.Trace_id.compare (Otel.Span.trace_id span)
+           (Otel.Span_ctx.trace_id stated)
+         = 0
+  | _ -> false
 
 (* The headers a request sent in [trace] carries. *)
 let headers (trace : Records.Trace_carrier.t) =

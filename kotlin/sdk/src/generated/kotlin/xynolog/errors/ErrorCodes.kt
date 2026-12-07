@@ -296,7 +296,7 @@ public enum class IdentityUnverifiableReason(
     NotReported("not-reported"),
 }
 
-/** Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. specs/src/annotations/builder-cases.json holds when each is given. */
+/** Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. definitions/tables/annotations/builder_cases.ml holds when each is given. */
 @Generated
 @Serializable
 public enum class SpanRefusal(

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** gateway/messages.json: the words of the gateway's own refusals. */
+/** definitions/tables/gateway/messages.ml: the words of the gateway's own refusals. */
 @Serializable
 public data class GatewayMessages(
     /** The rule the table states, in prose. */

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** service-telemetry/log-lines.json: the lines a service writes to its log, and the line of its supervisor it counts. */
+/** definitions/tables/service_telemetry/log_lines.ml: the lines a service writes to its log, and the line of its supervisor it counts. */
 @Serializable
 public data class ServiceTelemetryLogLines(
     /** The rule the table states, in prose. */

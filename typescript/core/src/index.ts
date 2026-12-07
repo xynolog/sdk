@@ -101,7 +101,9 @@ export {
   type PayloadBusOp,
 } from './bus-log';
 // The trace work runs in, a frame's arrival, and work that continues a delivered frame's trace, which `@xynolog/observability` answers once loaded.
+// And the trace a held job's message is sent in, which every transport reads.
 export {
+  sendingTrace,
   setActiveTraceProvider,
   setArrivalMarker,
   setTraceContinuation,

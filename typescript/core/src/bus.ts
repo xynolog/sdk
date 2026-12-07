@@ -78,7 +78,7 @@ export interface BusPrimitive {
    * the primitive must stay assignable from every ITransport. A request gives
    * its emit a `signal` that aborts when its deadline falls due or its caller
    * abandons it, and the emit is given up then. A held job gives its emit
-   * its `trace`, which it is sent in when no trace is active
+   * its `trace`, which it is sent in unless the active span is of that trace
    * (`ITransport.emit`).
    */
   emit<K extends keyof EventMap>(
@@ -445,12 +445,18 @@ export class Bus {
    * stream that carries its reply opened, it sends nothing. The rejection
    * carries no `BusRequestErrorCode`: it states the caller's own act, not a
    * failure.
+   *
+   * `trace`, when given, is a held job's own, which its commits are in
+   * (WORKER-CONTRACT T1) whether or not a tracer is installed. The request is
+   * sent in it unless the active span is of that trace, which it is sent in
+   * then (`ITransport.emit`).
    */
   async request<Op extends BusOperationKey>(
     operation: Op,
     payload: EventMap[Op],
     timeoutMs: number = this.#busRequestTimeoutMs,
     signal?: AbortSignal,
+    trace?: TraceCarrier,
   ): Promise<BusResult<Op>> {
     const bus = this.#transport;
     signal?.throwIfAborted();
@@ -689,7 +695,7 @@ export class Bus {
       try {
         // The key goes on the ENVELOPE. A responder reads it from there and
         // echoes it back on one; no channel's domain type ever carries it.
-        await bus.emit(operation, payload, { correlationId }, ended);
+        await bus.emit(operation, payload, { correlationId }, ended, trace);
       } catch (emitError) {
         releaseTracking?.();
         if (ended.aborted) throw ended.reason;

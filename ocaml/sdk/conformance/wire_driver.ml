@@ -9,6 +9,7 @@ module D = Xynolog.Delegation
 module W = Xynolog.Worker
 module C = Xynolog.Error_codes
 module Line = Xynolog.Records.Conformance_driver_line
+module Otel = Opentelemetry
 
 exception Misuse of string
 
@@ -44,6 +45,43 @@ let received text =
   match Xynolog.Json.read text with
   | Ok json -> json
   | Error message -> raise (Yojson.Json_error message)
+
+(* A held job, run as a worker's code runs it: in a span of its own,
+   job:{jobType}, carrying the job's id as job.id, begun in the trace the job
+   states, its state among it, where the job is handed over ([begun]), and
+   ended, once, by forcing [ended]. *)
+type running = { job : W.held; span : Otel.Span.t; ended : unit Lazy.t }
+
+let begun job =
+  let stated = W.trace job in
+  let opened, finished =
+    Otel.Trace_provider.with_thunk_and_finally
+      Otel.Trace_provider.default_tracer ~kind:Otel.Span_kind.Span_kind_consumer
+      ~attrs:[ ("job.id", `String (W.id job)) ]
+      ~parent_ctx:
+        (Otel.Span_ctx.of_w3c_trace_context_exn
+           (Bytes.of_string stated.traceparent))
+      ?trace_state:stated.tracestate
+      ("job:" ^ Xynolog.Enums.Job_type.to_string (W.job_type job))
+      Fun.id
+  in
+  { job; span = opened (); ended = lazy (finished (Ok ())) }
+
+(* [made] made as code serving something else makes it: given [continuing],
+   a traceparent, in a span of the driver's own, caller, whose parent is that
+   trace context, and with [child] in caller's child, callee. *)
+let made_in ~continuing ~child made =
+  match (continuing, child) with
+  | None, false -> made ()
+  | None, true -> raise (Misuse "child is a child of the span continuing opens")
+  | Some traceparent, _ ->
+      Otel.Trace_provider.with_
+        ~parent_ctx:
+          (Otel.Span_ctx.of_w3c_trace_context_exn (Bytes.of_string traceparent))
+        "caller"
+        (fun _ ->
+          if child then Otel.Trace_provider.with_ "callee" (fun _ -> made ())
+          else made ())
 
 (* A live query, and how its value is written as JSON. *)
 type observed =
@@ -679,23 +717,46 @@ let run mode env =
         let rec consume () =
           match Xynolog.Claims.next stream with
           | Some job when not !stopping ->
-              held := Some job;
+              held := Some (begun job);
               output_json (Line.Claimed { claimed = held_job_of job });
               consume ()
           | _ -> ()
         in
         consume ())
   in
-  let job () =
-    match !held with Some job -> job | None -> raise (Misuse "no held job")
+  let held_job () =
+    match !held with
+    | Some running -> running
+    | None -> raise (Misuse "no held job")
   in
-  let settle action =
-    let job = job () in
-    Xynolog.Telemetry.around ~trace:(W.trace job) telemetry
-      ~clock:(get_client ()).clock
-      ("worker.run", Xynolog.Telemetry.Consumer)
-      [ ("job.id", Xynolog.Telemetry.String (W.id job)) ]
-      (fun () -> action job);
+  (* An operation given [continuing] is run as the worker's code serving
+     something else runs it: in a span of its own, [elsewhere], in that trace,
+     and not in the job's. Any other is run in the job's span. *)
+  let elsewhere input =
+    Option.map
+      (fun traceparent action ->
+        Xynolog.Telemetry.around
+          ~trace:
+            { Xynolog.Records.Trace_carrier.traceparent; tracestate = None }
+          telemetry ~clock:(get_client ()).clock
+          ("elsewhere", Xynolog.Telemetry.Consumer)
+          [] action)
+      (optional J.to_string "continuing" input)
+  in
+  let working input action =
+    let running = held_job () in
+    match elsewhere input with
+    | Some within -> within (fun () -> action running.job)
+    | None ->
+        Otel.Ambient_span.with_ambient running.span (fun () ->
+            action running.job)
+  in
+  (* A settle ends the job's span, however it went. *)
+  let settle input action =
+    let running = held_job () in
+    Fun.protect
+      ~finally:(fun () -> Lazy.force running.ended)
+      (fun () -> working input action);
     held := None
   in
   let close ?(settle_worker = false) () =
@@ -755,36 +816,38 @@ let run mode env =
                  (Xynolog.Claims.vitals claims))
         | None -> raise (Misuse "no claims"))
     | "start" when mode = Worker ->
-        W.start (job ());
+        working input W.start;
         done_
     | "progress" when mode = Worker ->
-        W.progress (job ())
-          (Xynolog.Records.Job_progress.of_model
-             (model Xynolog.Models.job_progress
-                (`Assoc
-                   (List.filter
-                      (fun (name, _) -> name = "percentage" || name = "message")
-                      (J.to_assoc input)))));
+        let progress =
+          Xynolog.Records.Job_progress.of_model
+            (model Xynolog.Models.job_progress
+               (`Assoc
+                  (List.filter
+                     (fun (name, _) -> name = "percentage" || name = "message")
+                     (J.to_assoc input))))
+        in
+        working input (fun job -> W.progress job progress);
         done_
     | "checkpoint" when mode = Worker ->
-        W.checkpoint (job ())
-          (record Xynolog.Records.Job_checkpoint.of_json input);
+        let checkpoint = record Xynolog.Records.Job_checkpoint.of_json input in
+        working input (fun job -> W.checkpoint job checkpoint);
         done_
     | "commit" when mode = Worker -> (
         let client = get_client () in
+        let resource = resource_of_name (string "resourceId" input) in
+        let annotations = J.to_list (field "annotations" input) in
         match
-          W.commit (job ()) client.subscription
-            ~correlation_id:(fun () -> uuid env)
-            ?timeout_ms:!commit_timeout
-            ~resource:(resource_of_name (string "resourceId" input))
-            ~annotations:(J.to_list (field "annotations" input))
-            ()
+          working input (fun job ->
+              W.commit job client.subscription
+                ~correlation_id:(fun () -> uuid env)
+                ?timeout_ms:!commit_timeout ~resource ~annotations ())
         with
         | Ok () -> done_
         | Error failure -> failed (request_failed failure))
     | "complete" when mode = Worker ->
         let result = field "result" input in
-        settle (fun job ->
+        settle input (fun job ->
             match W.job_type job with
             | Mark ->
                 W.Mark.complete job
@@ -795,11 +858,12 @@ let run mode env =
         done_
     | "cancel" when mode = Worker ->
         let reached = record Xynolog.Records.Job_reached.of_json input in
-        settle (fun job -> W.cancel job ~reached);
+        settle input (fun job -> W.cancel job ~reached);
         done_
     | "fail" when mode = Worker ->
         let failure = record Xynolog.Records.Job_failure.of_json input in
-        settle (fun job -> W.fail job ~failure ~error:(string "error" input));
+        settle input (fun job ->
+            W.fail job ~failure ~error:(string "error" input));
         done_
     | "delete" when mode = Live -> (
         let annotation =
@@ -897,6 +961,11 @@ let run mode env =
         done_
     | "emit" ->
         let (B.Channel channel) = channel (string "channel" input) in
+        made_in
+          ~continuing:(optional J.to_string "continuing" input)
+          ~child:
+            (Option.value (optional J.to_bool "child" input) ~default:false)
+        @@ fun () ->
         ok
           (emit (get_client ())
              ?scope:
@@ -1047,4 +1116,8 @@ let () =
     | [ _; "--live" ] -> Live
     | _ -> Wire
   in
+  (* Each fiber has an ambient span of its own, the one it was forked in
+     unless it begins another, so the job's span is the ambient span of what
+     the driver does for the job, and of nothing else that runs meanwhile. *)
+  Ambient_context.set_current_storage Ambient_context_eio.storage;
   Eio_main.run (run mode)

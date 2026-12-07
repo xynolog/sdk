@@ -20,6 +20,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `xynolog.types.ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `HeldJobRecord` and the held job's `description`.
@@ -42,6 +46,28 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+- Protocol 56ea5eb (protocol#185 to protocol#189): a held job sends every
+  message in its own trace, whatever trace its code is in, which
+  `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
+  name the module each printed file is written of. The schema texts change
+  with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
+
+### Fixed
+
+- A held job sends everything in its own trace, whatever span the code that
+  sends is in (WORKER-CONTRACT T1): `start`, `progress`, `checkpoint`,
+  `commit` and the question an unacknowledged commit asks, `complete`,
+  `fail` and `cancel`. A span current of the job's trace is kept, so a
+  worker's own spans for the job still nest what is sent; with a span of
+  another trace current, or none, what is sent continues the job's `trace`.
+  Each was sent in whatever trace its caller was in, and a stop's or a
+  close's failure always continued `trace`, dropping the worker's span. The
+  worker conformance driver runs `start`, `progress`, `checkpoint`, `commit`,
+  `complete`, `fail` and `cancel` given `continuing` in a span `elsewhere`
+  of that trace context, and not in its span for the job.
 
 ## 0.8.3
 

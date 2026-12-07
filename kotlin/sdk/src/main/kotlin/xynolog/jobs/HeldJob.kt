@@ -19,8 +19,9 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
-import xynolog.telemetry.continuing
+import xynolog.telemetry.callersTrace
 import xynolog.telemetry.futureOf
+import xynolog.telemetry.inTheJobsTrace
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.Annotation
@@ -122,7 +123,7 @@ internal suspend fun failUnrun(holder: Holder, claimed: JobRunning, trace: Trace
         willRetry = willRetryAfter(claimed.metadata.retryCount, claimed.metadata.maxRetries, failureClass),
     )
     try {
-        withContext(continuing(trace)) { holder.wire.emit(Channels.JOB_FAIL, said) }
+        withContext(inTheJobsTrace(trace)) { holder.wire.emit(Channels.JOB_FAIL, said) }
     } catch (_: XynologError) {
         // Never held, so nothing to release.
     }
@@ -154,7 +155,9 @@ private fun heldRecord(claimed: JobRunning): HeldJobRecord = HeldJobRecord(
  * Its values are the claimed record's (WORKER-CONTRACT R1, R2); `trace` is
  * the trace its reply arrived in, which a worker's span for the job
  * continues, and a fresh one of its own for a reply that arrived in none
- * (T1).
+ * (T1). Everything it sends goes in that trace, whatever span the sender is
+ * in: in the span current when it is of that trace, and otherwise
+ * continuing `trace`.
  */
 public sealed class HeldJob(
     private val holder: Holder,
@@ -214,7 +217,7 @@ public sealed class HeldJob(
             check(!begun) { "job:start is a held job's first message, said once: job ${jobId.value} has already said more" }
             begun = true
         }
-        holder.wire.emit(Channels.JOB_START, JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId))
+        sent { holder.wire.emit(Channels.JOB_START, JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId)) }
     }
 
     /** `start`, for Java. */
@@ -224,10 +227,12 @@ public sealed class HeldJob(
     public suspend fun progress(progress: JobProgress) {
         working(Channels.JOB_REPORT_PROGRESS.name)
         val said = if (annotationId == null) progress else progress.copy(annotationId = annotationId)
-        holder.wire.emit(
-            Channels.JOB_REPORT_PROGRESS,
-            JobReportProgressCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, percentage = progress.percentage, progress = said),
-        )
+        sent {
+            holder.wire.emit(
+                Channels.JOB_REPORT_PROGRESS,
+                JobReportProgressCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, percentage = progress.percentage, progress = said),
+            )
+        }
     }
 
     /** `progress`, for Java. */
@@ -236,7 +241,7 @@ public sealed class HeldJob(
     /** `job:checkpoint`: what a later attempt resumes from. The units finished, and the furthest each unit begun got. Counts as activity. */
     public suspend fun checkpoint(checkpoint: JobCheckpoint) {
         working(Channels.JOB_CHECKPOINT.name)
-        holder.wire.emit(Channels.JOB_CHECKPOINT, JobCheckpointCommand(jobId = jobId, completedUnits = checkpoint.completedUnits, unitCursors = checkpoint.unitCursors))
+        sent { holder.wire.emit(Channels.JOB_CHECKPOINT, JobCheckpointCommand(jobId = jobId, completedUnits = checkpoint.completedUnits, unitCursors = checkpoint.unitCursors)) }
     }
 
     /** `checkpoint`, for Java. */
@@ -293,8 +298,11 @@ public sealed class HeldJob(
 
     /** One of a commit's requests, waiting as long as a commit waits. What it is answered with is not read: that the record answered establishes it. */
     private suspend fun answered(operation: Operation<*, *, *>, payload: JsonObject) {
-        resultOf(holder.transport, operation, payload, holder.markCommitTimeoutMs, holder.clock)
+        sent { resultOf(holder.transport, operation, payload, holder.markCommitTimeoutMs, holder.clock) }
     }
+
+    /** Send in the job's own trace, whoever sends (T1). */
+    private suspend fun <T> sent(send: suspend () -> T): T = withContext(inTheJobsTrace(trace)) { send() }
 
     /** Remember `evidence` if it is weaker than what is remembered; of two equally weak, the first seen is kept. */
     private fun observe(evidence: DurabilityEvidence): Unit = synchronized(this) {
@@ -338,7 +346,7 @@ public sealed class HeldJob(
             durability = if (notEstablished) observed else null,
         )
         try {
-            holder.wire.emit(Channels.JOB_FAIL, said)
+            sent { holder.wire.emit(Channels.JOB_FAIL, said) }
         } finally {
             holder.released(this, false)
         }
@@ -347,13 +355,13 @@ public sealed class HeldJob(
     /**
      * Fail the job for a reason that is not the work's, unless it is settled
      * already: with no class, so the record's budget decides what becomes of
-     * it. It is said in the job's trace, whoever asks for it (T1). One that
-     * cannot be said is not said; the dispatcher's sweep concludes the job.
+     * it. One that cannot be said is not said; the dispatcher's sweep
+     * concludes the job.
      */
     internal suspend fun failFor(reason: String) {
         if (!settlingIfUnsettled()) return
         try {
-            withContext(continuing(trace)) { failed(reason, null) }
+            failed(reason, null)
         } catch (_: XynologError) {
             // Released all the same.
         }
@@ -369,7 +377,7 @@ public sealed class HeldJob(
         settling(Channels.JOB_CANCEL.name)
         val said = JobCancelCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, annotationId = annotationId, completedUnits = reached?.completedUnits, unitCursors = reached?.unitCursors)
         try {
-            holder.wire.emit(Channels.JOB_CANCEL, said)
+            sent { holder.wire.emit(Channels.JOB_CANCEL, said) }
         } finally {
             holder.released(this, false)
         }
@@ -381,16 +389,16 @@ public sealed class HeldJob(
     /** Say `job:complete`, released whether or not the gateway took it. */
     internal suspend fun completed(say: suspend () -> Unit) {
         try {
-            say()
+            sent { say() }
         } finally {
             holder.released(this, true)
         }
     }
 
-    /** Let go of the job: one nobody settled is failed, in its trace, as a task of the worker's, since closing cannot wait. A settled one is let go of as it is. */
+    /** Let go of the job: one nobody settled is failed, as a task of the worker's, since closing cannot wait. A settled one is let go of as it is. */
     override fun close() {
         if (!settlingIfUnsettled()) return
-        holder.scope.launch(continuing(trace)) {
+        holder.scope.launch(callersTrace()) {
             try {
                 failed(LET_GO_UNSETTLED, null)
             } catch (_: XynologError) {

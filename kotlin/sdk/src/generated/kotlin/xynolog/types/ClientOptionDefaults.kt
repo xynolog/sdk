@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** client/option-defaults.json: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides. */
+/** definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides. */
 @Serializable
 public data class ClientOptionDefaults(
     /** The rule the table states, in prose. */

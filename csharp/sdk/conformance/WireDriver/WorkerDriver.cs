@@ -10,7 +10,6 @@ using Xynolog.Types;
 
 internal sealed class WorkerDriver : IDisposable
 {
-    private static readonly ActivitySource Activities = new("xynolog");
     private readonly object gate = new();
     private readonly List<IDisposable> scopes = [];
     private XynologClient? client;
@@ -75,7 +74,7 @@ internal sealed class WorkerDriver : IDisposable
         {
             var previous = Activity.Current;
             var verb = JsonSerializer.SerializeToElement(job.JobType).GetString();
-            var span = Activities.StartActivity("job:" + verb, ActivityKind.Internal, job.Trace,
+            var span = DriverSpans.Activities.StartActivity("job:" + verb, ActivityKind.Internal, job.Trace,
                 new ActivityTagsCollection { ["job.id"] = job.JobId.Value });
             Activity.Current = previous;
             var cancellation = job.Cancelled.Register(() => WireDriver.Say(Lines.Signalled(job.JobId)));
@@ -116,7 +115,13 @@ internal sealed class WorkerDriver : IDisposable
         lock (gate) current = held ?? throw new InvalidOperationException("No job is held.");
         var job = current.Job;
         var previous = Activity.Current;
-        Activity.Current = current.Span;
+        // An operation given `continuing` is run as the worker's code serving something else runs it: in a span of
+        // that trace, not in the job's.
+        var continuing = args.TryGetProperty("continuing", out _);
+        var elsewhere = continuing
+            ? DriverSpans.Continued(Text(args, "continuing"), "elsewhere")
+            : null;
+        Activity.Current = continuing ? elsewhere : current.Span;
         try
         {
             switch (Text(args, "op"))
@@ -160,6 +165,7 @@ internal sealed class WorkerDriver : IDisposable
         }
         finally
         {
+            elsewhere?.Dispose();
             Activity.Current = previous;
             if (job.Settled)
             {

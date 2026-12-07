@@ -6,10 +6,13 @@ on the SDK's client, the claims it returns, and the held jobs they hand out.
 As a worker's code does, it runs each job it is handed in a span of its own,
 `job:{jobType}` carrying the job's id as `job.id`: opened in the trace the
 job states, where the job is handed to it, and ended once it has settled the
-job. Everything it does for the job it does in that span. The suite's
-operations for one job arrive one at a time, each in a task of its own, so no
-`async with job` block can hold them: the span is opened in `job.trace`, the
-value, as work outside such a block is.
+job. Everything it does for the job it does in that span, but an operation
+the suite gives `continuing`, a W3C `traceparent`: that one it runs as a
+worker's code serving something else runs it, in a span `elsewhere` whose
+parent is that trace, carrying no `job.id`. The suite's operations for one
+job arrive one at a time, each in a task of its own, so no `async with job`
+block can hold them: the span is opened in `job.trace`, the value, as work
+outside such a block is.
 
 Started with `OTEL_EXPORTER_OTLP_ENDPOINT` in its environment, it exports its
 telemetry there over OTLP/HTTP, and has exported all of it by the time it
@@ -27,10 +30,12 @@ from opentelemetry import trace as otel_trace
 from opentelemetry.context import Context
 from opentelemetry.trace import Span, SpanKind
 from protocol import (
+    DRIVER_TRACER,
     TRANSPORT_ROWS,
     Arguments,
     Misuse,
     Operation,
+    continued,
     count,
     exporting,
     failure,
@@ -162,17 +167,19 @@ class Worker:
     def _hold(self, job: HeldJob) -> None:
         """Hold `job`, and open the span it is run in: in the trace the job states."""
         with telemetry.continuing(job.trace):
-            span = otel_trace.get_tracer("xynolog-conformance-driver").start_span(
-                f"job:{job.job_type}", kind=SpanKind.CONSUMER, attributes={"job.id": job.job_id}
-            )
+            span = DRIVER_TRACER.start_span(f"job:{job.job_type}", kind=SpanKind.CONSUMER, attributes={"job.id": job.job_id})
             self._job = job
             self._span = (span, otel_trace.set_span_in_context(span))
 
     @contextmanager
-    def _working(self) -> Generator[HeldJob]:
-        """The held job, for something done for it: done in the job's span."""
+    def _working(self, args: Arguments) -> Generator[HeldJob]:
+        """The held job, for something done for it: done in the job's span, or, given `continuing`, in a span `elsewhere` of that trace."""
         if self._job is None or self._span is None:
             raise Misuse("the worker has held no job")
+        if "continuing" in args:
+            with continued(args, "elsewhere"):
+                yield self._job
+            return
         current = otel_context.attach(self._span[1])
         try:
             yield self._job
@@ -180,11 +187,11 @@ class Worker:
             otel_context.detach(current)
 
     @contextmanager
-    def _settling(self) -> Generator[HeldJob]:
+    def _settling(self, args: Arguments) -> Generator[HeldJob]:
         """The held job, to be settled: its span ends once that is done, however it went."""
         span = self._span
         try:
-            with self._working() as job:
+            with self._working(args) as job:
                 yield job
         finally:
             if span is not None:
@@ -272,19 +279,19 @@ class Worker:
         async for stall in stalls:
             say(ConformanceDriverLineStalled(stalled=stall.job_id))
 
-    async def start(self, _: int, __: Arguments) -> JsonValue:
-        with self._working() as job:
+    async def start(self, _: int, args: Arguments) -> JsonValue:
+        with self._working(args) as job:
             await job.start()
         return None
 
     async def progress(self, _: int, args: Arguments) -> JsonValue:
         stated = {name: args[name] for name in ("percentage", "message") if name in args}
-        with self._working() as job:
+        with self._working(args) as job:
             await job.progress(_as_the_suite_wrote_it(_PROGRESS, stated, "progress"))
         return None
 
     async def checkpoint(self, _: int, args: Arguments) -> JsonValue:
-        with self._working() as job:
+        with self._working(args) as job:
             await job.checkpoint(JobCheckpoint(completed_units=texts(args, "completedUnits"), unit_cursors=_cursors(args)))
         return None
 
@@ -298,7 +305,7 @@ class Worker:
         except InvalidIdentifier as error:
             raise Misuse(f"resourceId is not a resource's id: {error}") from error
         annotations = _as_the_suite_wrote_it(_ANNOTATIONS, args.get("annotations"), "annotations")
-        with self._working() as job:
+        with self._working(args) as job:
             await job.commit(resource, annotations)
         return None
 
@@ -309,7 +316,7 @@ class Worker:
         refuses one that is the other verb's.
         """
         result = object_of(args, "result")
-        with self._settling() as job:
+        with self._settling(args) as job:
             if job.job_type == "mark":
                 await job.complete(_as_the_suite_wrote_it(_MARK_RESULT, result, "result"))
             else:
@@ -317,7 +324,7 @@ class Worker:
         return None
 
     async def fail(self, _: int, args: Arguments) -> JsonValue:
-        with self._settling() as job:
+        with self._settling(args) as job:
             await job.fail(
                 text(args, "error"),
                 JobFailure(
@@ -329,7 +336,7 @@ class Worker:
         return None
 
     async def cancel(self, _: int, args: Arguments) -> JsonValue:
-        with self._settling() as job:
+        with self._settling(args) as job:
             await job.cancel(
                 JobReached(
                     completed_units=texts(args, "completedUnits") if "completedUnits" in args else None,
