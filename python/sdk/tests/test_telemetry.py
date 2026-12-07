@@ -19,7 +19,9 @@ from pathlib import Path
 
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
 from gateway_server import GatewayServer
+from json_values import JsonObject, objects, text
 from opentelemetry import metrics, trace
 from opentelemetry.baggage.propagation import W3CBaggagePropagator
 from opentelemetry.propagate import get_global_textmap, set_global_textmap
@@ -32,10 +34,9 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
 from pydantic import JsonValue
-from spec import CONFORMANCE, JsonObject, objects, read, text
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import telemetry
+from xynolog import protocol_data, telemetry
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.errors import TransportError
@@ -339,13 +340,22 @@ def test_an_emit_from_inside_a_span_carries_its_trace_whichever_propagator_is_in
     )
 
 
+def case_steps(suite: Mapping[str, JsonValue], case: str) -> list[JsonObject]:
+    """The steps of `suite`'s case `case`."""
+    stated = suite[case]
+    assert isinstance(stated, dict), f"{case} is no object"
+    return objects(stated["steps"], f"{case}'s steps")
+
+
 async def delivered_in_no_trace() -> Frame:
     """The frame of no trace Protocol's telemetry case has the gateway send, on a channel no job is claimed on, as a transport delivers it.
 
-    protocol/conformance/sdk/wire/telemetry.json, its backend's `emit`.
+    The `sdk` suite's `telemetry`, its backend's `emit`.
     """
-    steps = objects(read(CONFORMANCE / "sdk/wire/telemetry.json")["steps"], "the telemetry case's steps")
-    (sent,) = objects([step["with"] for step in steps if step.get("backend") == "emit"], "what its gateway sends")
+    (sent,) = objects(
+        [step["with"] for step in case_steps(protocol_data.sdk_suite(PROTOCOL), "telemetry") if step.get("backend") == "emit"],
+        "what its gateway sends",
+    )
     channel = text(sent["channel"], "its channel")
     async with (
         GatewayServer() as gateway,
@@ -360,13 +370,13 @@ async def delivered_in_no_trace() -> Frame:
 
 
 def job_trace_traceless() -> dict[str, JsonValue]:
-    """What protocol/conformance/worker/cases/job-trace-traceless.json names.
+    """What the `worker` suite's `job-trace-traceless` names.
 
     Among them, the job it hands out of a reply of no trace (`job2`), and what
     its worker `accepts`.
     """
     names: dict[str, JsonValue] = dict(BOUND)
-    for step in objects(read(CONFORMANCE / "worker/cases/job-trace-traceless.json")["steps"], "the case's steps"):
+    for step in case_steps(protocol_data.worker_suite(PROTOCOL), "job-trace-traceless"):
         if isinstance(bindings := step.get("let"), dict):
             names.update({name: resolved(bound, names) for name, bound in bindings.items()})
     return names
@@ -375,9 +385,8 @@ def job_trace_traceless() -> dict[str, JsonValue]:
 async def held_in_no_trace() -> TraceCarrier:
     """The trace a worker's job states whose claim's reply arrived in no trace, claimed through a transport.
 
-    protocol/conformance/worker/cases/job-trace-traceless.json: the job it
-    hands out of a reply of no trace (`job2`), to a worker that claims what it
-    `accepts`.
+    The `worker` suite's `job-trace-traceless`: the job it hands out of a reply
+    of no trace (`job2`), to a worker that claims what it `accepts`.
     """
     names = job_trace_traceless()
     offered = [names["job2"]]

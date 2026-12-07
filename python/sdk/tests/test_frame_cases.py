@@ -12,14 +12,16 @@ channel is read by type on it, the channel taken from its frame or its line.
 """
 
 import asyncio
-from typing import Final, Literal
+from typing import Final
 
 import pytest
 from aio import run, soon, turns
+from checkout import PROTOCOL
 from gateway_server import GatewayServer
-from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
-from spec import SPEC, JsonObject
+from json_values import JsonObject
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
+from xynolog import protocol_data
 from xynolog.bus import Bus, Heard, Typed
 from xynolog.channels import BECKON_FOCUS, GATHER_FAILED
 from xynolog.errors import TransportError
@@ -27,68 +29,21 @@ from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
+from xynolog.protocol_data import (
+    BusFrameCasesCasesItem,
+    BusFrameCasesDelivered,
+    BusFrameCasesFrameRefusalReason,
+    BusFrameCasesFrameRefused,
+    BusFrameCasesLineRefused,
+)
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, FrameRefusal, GatherFailed, RetryBudget
 from xynolog.watched import Variable, reached
 
-type Told = Literal["readers", "failure-report"]
-type Reason = Literal["lacks", "malformed"]
-type Request = Literal["fails", "waits"]
-type Payload = Literal["as it came", "none"]
-
-
-class DeliveredFrame(BaseModel, frozen=True, extra="forbid"):
-    """A frame BusFrame allows, which the reader delivers as it states it."""
-
-    why: str
-    frame: JsonObject
-    read: JsonObject | None = None
-    """The payload its channel's typed reader reads, when that is not the payload as the frame states it."""
-
-
-class RefusedFrame(BaseModel, frozen=True, extra="forbid"):
-    """A frame BusFrame does not allow, or whose payload is not its channel's, refused for its first fault."""
-
-    why: str
-    frame: JsonObject
-    refused: Literal[True]
-    member: str
-    """The way to the member its first fault is at, from the frame: the names of the members it is within, and its own, joined by dots."""
-    reason: Reason
-    told: Told
-    payload: Payload
-    """Whether its refusal holds the frame's payload as the frame states it, or none."""
-    correlation_id: str | None = Field(default=None, alias="correlationId")
-    """The correlation id its refusal carries, when it carries one."""
-    request: Request | None = None
-    """What becomes of a reply awaited by `AWAITED` on the frame's channel when the line is carried, when the case says."""
-
-
-class RefusedLine(BaseModel, frozen=True, extra="forbid"):
-    """A `data` line refused as it is written: one that is no JSON, or one that holds a number no double holds."""
-
-    why: str
-    data: str
-    refused: Literal[True]
-    member: str
-    reason: Reason
-    told: Told
-    payload: Payload
-    """Whether its refusal holds the line's payload as the line states it, or none."""
-    correlation_id: str | None = Field(default=None, alias="correlationId")
-    """The correlation id its refusal carries, when it carries one."""
-    request: Request | None = None
-    """What becomes of a reply awaited by `AWAITED` on the line's channel when the line is carried, when the case says."""
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[DeliveredFrame | RefusedFrame | RefusedLine]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "bus/frame-cases.json").read_bytes())
-DELIVERED: Final = [case for case in TABLE.cases if isinstance(case, DeliveredFrame)]
-REFUSED: Final = [case for case in TABLE.cases if not isinstance(case, DeliveredFrame)]
+TABLE: Final = protocol_data.bus_frame_cases(PROTOCOL)
+DELIVERED: Final = [case for case in TABLE.cases if isinstance(case, BusFrameCasesDelivered)]
+REFUSED: Final = [case for case in TABLE.cases if not isinstance(case, BusFrameCasesDelivered)]
 
 QUICK: Final = TransportTiming(
     reconnect_ms=10, lazy_remove_ms=10, linger_ms=10, emit_retry=RetryBudget(attempts=2, initial_delay_ms=1, max_delay_ms=1)
@@ -103,7 +58,7 @@ AFTER: Final[JsonObject] = {"channel": BECKON_FOCUS.name, "payload": {"resourceI
 _JSON: Final = TypeAdapter[JsonValue](JsonValue)
 
 
-def said(member: str, reason: Reason) -> str:
+def said(member: str, reason: BusFrameCasesFrameRefusalReason) -> str:
     """A fault in the words every SDK says one in."""
     if reason == "lacks":
         return f"it has no `{member}`"
@@ -120,26 +75,42 @@ def stated(frame: Frame) -> JsonObject:
     return line
 
 
-def members_of(case: DeliveredFrame | RefusedFrame | RefusedLine) -> JsonObject:
+def frame_of(case: BusFrameCasesDelivered) -> JsonObject:
+    """The frame a delivered case states, as it states it."""
+    return case.frame.model_dump(mode="json", exclude_unset=True)
+
+
+def refused_frame_of(case: BusFrameCasesFrameRefused) -> JsonObject:
+    """The frame a refused case states."""
+    frame = case.frame
+    assert isinstance(frame, dict), f"{case.why}: the frame is no object"
+    return frame
+
+
+def members_of(case: BusFrameCasesCasesItem) -> JsonObject:
     """The members of a case's frame, or of its line: none for a line that is no JSON object.
 
     A number no double holds is read here as an infinity, or as an integer
     no float holds, which is all this runner reads of it.
     """
-    if isinstance(case, DeliveredFrame | RefusedFrame):
-        return case.frame
-    try:
-        value = _JSON.validate_json(case.data)
-    except ValidationError:
-        return {}
-    return value if isinstance(value, dict) else {}
+    match case:
+        case BusFrameCasesDelivered():
+            return frame_of(case)
+        case BusFrameCasesFrameRefused():
+            return refused_frame_of(case)
+        case BusFrameCasesLineRefused():
+            try:
+                value = _JSON.validate_json(case.data)
+            except ValidationError:
+                return {}
+            return value if isinstance(value, dict) else {}
 
 
 CHANNELS: Final = tuple(dict.fromkeys(channel for case in TABLE.cases if isinstance(channel := members_of(case).get("channel"), str)))
 """Each channel the table's frames and lines name, once: the channels the transport subscribes to."""
 
 
-def read_on(case: RefusedFrame | RefusedLine) -> str:
+def read_on(case: BusFrameCasesFrameRefused | BusFrameCasesLineRefused) -> str:
     """The channel a case is read on by type: a reply's or a failure's for a case on one, every other on `beckon:focus`."""
     channel = members_of(case).get("channel")
     return channel if isinstance(channel, str) and channel in (REPLY.name, FAILED.name) else BECKON_FOCUS.name
@@ -151,7 +122,7 @@ def by_type(bus: Bus, channel: str) -> Typed[BeckonFocusEvent] | Typed[BrowseRes
     return bus.frames(FAILED) if channel == FAILED.name else bus.frames(BECKON_FOCUS)
 
 
-def refusal_of(case: RefusedFrame | RefusedLine) -> FrameRefusal:
+def refusal_of(case: BusFrameCasesFrameRefused | BusFrameCasesLineRefused) -> FrameRefusal:
     """The refusal a case told to its readers is given as."""
     members = members_of(case)
     scope = members.get("scope")
@@ -165,9 +136,9 @@ def refusal_of(case: RefusedFrame | RefusedLine) -> FrameRefusal:
     )
 
 
-def carry(gateway: GatewayServer, case: RefusedFrame | RefusedLine) -> None:
-    if isinstance(case, RefusedFrame):
-        gateway.send("e-case", case.frame)
+def carry(gateway: GatewayServer, case: BusFrameCasesFrameRefused | BusFrameCasesLineRefused) -> None:
+    if isinstance(case, BusFrameCasesFrameRefused):
+        gateway.send("e-case", refused_frame_of(case))
     else:
         gateway.write(f"id: e-case\nevent: bus-event\ndata: {case.data}\n\n")
     gateway.send("e-after", AFTER)
@@ -203,9 +174,9 @@ def failure_by_type(bus: Bus, channel: str) -> Typed[CommandError] | Typed[Gathe
 
 
 @pytest.mark.parametrize("case", DELIVERED, ids=lambda case: case.why)
-def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: DeliveredFrame) -> None:
-    channel = case.frame["channel"]
-    assert isinstance(channel, str)
+def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: BusFrameCasesDelivered) -> None:
+    channel = case.frame.channel
+    frame = frame_of(case)
     on_a_failure = channel in (FAILED.name, GATHER_FAILED.name)
     # What is read by type is held to the case on a failure's channel, and a case on another states none.
     assert on_a_failure or case.read is None, f"this runner reads no frame on {channel} by type"
@@ -218,7 +189,7 @@ def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: DeliveredFra
             await soon(reached(transport.state, lambda state: state == "open"))
             frames, failures = transport.frames(channel), transport.failures()
             typed = failure_by_type(Bus(transport, ClientTiming()), channel) if on_a_failure else None
-            gateway.send("e-case", case.frame)
+            gateway.send("e-case", frame)
             delivered = await soon(anext(frames))
             heard = None if typed is None else await soon(anext(typed))
         assert isinstance(delivered, Frame), delivered
@@ -227,17 +198,15 @@ def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: DeliveredFra
         assert isinstance(heard, Delivered), heard
         return stated(delivered), written(heard.payload), [failure async for failure in failures]
 
-    read: JsonObject | None = None
+    read: JsonValue = None
     if on_a_failure:
-        payload = case.frame["payload"]
-        assert isinstance(payload, dict)
-        read = payload if case.read is None else case.read
-    assert run(scenario()) == (case.frame, read, [])
+        read = case.frame.payload if case.read is None else case.read
+    assert run(scenario()) == (frame, read, [])
 
 
 @pytest.mark.parametrize("case", REFUSED, ids=lambda case: case.why)
 def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_and_the_stream_goes_on(
-    case: RefusedFrame | RefusedLine,
+    case: BusFrameCasesFrameRefused | BusFrameCasesLineRefused,
 ) -> None:
     channel = read_on(case)
 

@@ -6,50 +6,54 @@ this SDK comes to keep, fails here until this file says so.
 """
 
 import asyncio
+from typing import Final
 
 import pytest
 from aio import run
+from checkout import PROTOCOL
 from pydantic import TypeAdapter
-from spec import SPEC, JsonObject, objects, read, text
 
+from xynolog import protocol_data
 from xynolog.errors import TransportError, XynologError
+from xynolog.protocol_data import (
+    RetryCasesBoot,
+    RetryCasesFollow,
+    RetryCasesJob,
+    RetryCasesRefresh,
+    RetryCasesRetryAfterItem,
+    RetryCasesRulesItem,
+    RetryCasesTransport,
+)
 from xynolog.retry import BOOT, RETRY_RULES, RetryFacts, equal_jitter, retry_after_ms, retry_with_backoff
 from xynolog.types import RequestFailureCode, RetryBudget
 
-TABLE = read(SPEC / "retry/cases.json")
-RULES = objects(TABLE["rules"], "rules")
-STATED_WAITS = objects(TABLE["retryAfter"], "retryAfter")
+TABLE: Final = protocol_data.retry_cases(PROTOCOL)
 CODE: TypeAdapter[RequestFailureCode] = TypeAdapter(RequestFailureCode)
 
 
-def whole(row: JsonObject, name: str) -> int | None:
-    value = row.get(name)
-    assert value is None or (isinstance(value, int) and not isinstance(value, bool)), f"{name} is not a whole number"
-    return value
-
-
 def test_every_rule_of_the_table_is_kept() -> None:
-    assert set(RETRY_RULES) == {text(row["rule"], "a rule") for row in RULES}
+    assert set(RETRY_RULES) == {row.rule for row in TABLE.rules}
 
 
-@pytest.mark.parametrize("row", RULES, ids=lambda row: f"{row['rule']}: {row['why']}")
-def test_a_rule_answers_as_the_table_does(row: JsonObject) -> None:
-    rule = RETRY_RULES[text(row["rule"], "a rule")]
-    method = row.get("method")
-    assert method is None or isinstance(method, str)
-    # A row that omits `keyed` states a request with no key (the table's `$comment`).
-    keyed = row.get("keyed", False)
-    assert isinstance(keyed, bool), "keyed is not true or false"
-    code = None if "code" not in row else CODE.validate_python(row["code"])
-    facts = RetryFacts(status=whole(row, "status"), method=method, keyed=keyed, code=code)
-    assert rule.retryable(facts) is row["retries"], row["why"]
+def facts(row: RetryCasesRulesItem) -> RetryFacts:
+    match row:
+        case RetryCasesBoot() | RetryCasesJob() | RetryCasesRefresh():
+            return RetryFacts(status=row.status)
+        case RetryCasesTransport():
+            # A row that omits `keyed` states a request with no key (the table's `$comment`).
+            return RetryFacts(status=row.status, method=row.method, keyed=row.keyed is True)
+        case RetryCasesFollow():
+            return RetryFacts(code=CODE.validate_python(row.code))
 
 
-@pytest.mark.parametrize("row", STATED_WAITS, ids=lambda row: str(row["why"]))
-def test_a_retry_after_header_states_the_wait_the_table_gives(row: JsonObject) -> None:
-    header = row["header"]
-    assert header is None or isinstance(header, str)
-    assert retry_after_ms(header) == whole(row, "ms"), row["why"]
+@pytest.mark.parametrize("row", TABLE.rules, ids=lambda row: f"{row.rule}: {row.why}")
+def test_a_rule_answers_as_the_table_does(row: RetryCasesRulesItem) -> None:
+    assert RETRY_RULES[row.rule].retryable(facts(row)) is row.retries, row.why
+
+
+@pytest.mark.parametrize("row", TABLE.retry_after, ids=lambda row: row.why)
+def test_a_retry_after_header_states_the_wait_the_table_gives(row: RetryCasesRetryAfterItem) -> None:
+    assert retry_after_ms(row.header) == row.ms, row.why
 
 
 def test_jitter_stays_between_half_the_cap_and_the_cap() -> None:

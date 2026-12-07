@@ -6,10 +6,13 @@ types are generated from the same table and each kind's schema, so nothing here
 states the rule a second time.
 """
 
-import pytest
-from pydantic import TypeAdapter, ValidationError
-from spec import SPEC, objects, read, text
+from typing import Final
 
+import pytest
+from checkout import PROTOCOL
+from pydantic import TypeAdapter, ValidationError
+
+from xynolog import protocol_data
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, ResourceId, UserId
 
 type Kind = type[ResourceId] | type[AnnotationId] | type[JobId] | type[UserId]
@@ -22,28 +25,18 @@ KINDS: dict[str, Kind] = {
     "UserId": UserId,
 }
 
-TABLE = objects(read(SPEC / "identifiers/kinds.json")["kinds"], "kinds")
-
-
-def cases(side: str) -> list[tuple[str, str, str]]:
-    """Each `(kind, string, why)` the table lists under `accepts` or `refuses`."""
-    return [
-        (text(kind["schema"], "a kind's schema"), text(case["id"], "a case's id"), text(case["why"], "a case's why"))
-        for kind in TABLE
-        for case in objects(kind[side], side)
-    ]
+TABLE: Final = protocol_data.identifiers_kinds(PROTOCOL)
+ACCEPTED: Final = [(kind.schema_, case.id, case.why) for kind in TABLE.kinds for case in kind.accepts]
+"""Each `(kind, string, why)` the table lists under `accepts`."""
+REFUSED: Final = [(kind.schema_, case.id, case.why) for kind in TABLE.kinds for case in kind.refuses]
+"""Each `(kind, string, why)` the table lists under `refuses`."""
 
 
 def test_every_kind_the_table_names_is_held() -> None:
-    assert {text(kind["schema"], "a kind's schema") for kind in TABLE} == set(KINDS)
+    assert {kind.schema_ for kind in TABLE.kinds} == set(KINDS)
 
 
-def test_each_kind_states_the_rule_its_schema_states() -> None:
-    for name, kind in KINDS.items():
-        assert read(SPEC / f"components/schemas/{name}.json")["pattern"] == kind.PATTERN
-
-
-@pytest.mark.parametrize(("name", "string", "why"), cases("accepts"))
+@pytest.mark.parametrize(("name", "string", "why"), ACCEPTED)
 def test_a_kind_accepts(name: str, string: str, why: str) -> None:
     kind = KINDS[name]
     made = kind(string)
@@ -54,7 +47,7 @@ def test_a_kind_accepts(name: str, string: str, why: str) -> None:
     assert type(TypeAdapter(kind).validate_json(TypeAdapter(str).dump_json(string))) is kind
 
 
-@pytest.mark.parametrize(("name", "string", "why"), cases("refuses"))
+@pytest.mark.parametrize(("name", "string", "why"), REFUSED)
 def test_a_kind_refuses(name: str, string: str, why: str) -> None:
     kind = KINDS[name]
     with pytest.raises(InvalidIdentifier) as refused:

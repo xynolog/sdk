@@ -1,8 +1,8 @@
 """An issuer and a gateway's own answers, scripted on the tests' gateway server: what a sign-in is made against."""
 
 from gateway_server import Answer, GatewayServer
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
-from spec import JsonObject
 
 from xynolog.http import SecretCredential
 from xynolog.identity import agent_did

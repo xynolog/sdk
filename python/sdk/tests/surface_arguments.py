@@ -7,9 +7,9 @@ whose type is never JSON, by a reader here of the name the calls give it.
 from collections.abc import Awaitable, Mapping
 from typing import Final, Protocol, final
 
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
 from pydantic.alias_generators import to_snake
-from spec import JsonObject
 
 from xynolog.bus import Typed
 from xynolog.cached import Cached

@@ -4,15 +4,17 @@ import asyncio
 import logging
 from collections.abc import Mapping
 from operator import methodcaller
+from typing import Final
 
 import pytest
 from aio import run, soon, turns
+from checkout import PROTOCOL
+from json_values import JsonObject, objects, text
 from kb import recorded, refusing, silent
 from pydantic import JsonValue
-from spec import CONFORMANCE, JsonObject, objects, read, text
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import telemetry
+from xynolog import protocol_data, telemetry
 from xynolog.bus import Bus, decoded, heard, reply_channels_for, request
 from xynolog.channels import (
     BECKON_FOCUS,
@@ -65,6 +67,16 @@ from xynolog.types import (
 )
 
 RESOURCE, ANNOTATION = ResourceId("res-1"), AnnotationId("ann-1")
+SDK_SUITE: Final = protocol_data.sdk_suite(PROTOCOL)
+
+
+def steps(case: str) -> list[JsonObject]:
+    """The steps of the `sdk` suite's case `case`."""
+    stated = SDK_SUITE[case]
+    assert isinstance(stated, dict), f"{case} is no object"
+    return objects(stated["steps"], f"{case}'s steps")
+
+
 CONTEXT: Mapping[str, JsonValue] = {
     "focus": {
         "kind": "resource",
@@ -145,9 +157,9 @@ def test_a_payload_is_read_without_the_stamps_its_channel_does_not_declare() -> 
 
 def test_a_payload_is_decoded_as_a_typed_read_of_its_channel_reads_it() -> None:
     # failure-codes.json's `asked6` is answered with a failure under a code no client knows yet.
-    steps = objects(read(CONFORMANCE / "sdk/wire/failure-codes.json")["steps"], "failure-codes.json's steps")
-    asked = next(i for i, step in enumerate(steps) if step.get("as") == "asked6")
-    answer = next(step["with"] for step in steps[asked:] if step.get("backend") == "emit")
+    stated = steps("failure-codes")
+    asked = next(i for i, step in enumerate(stated) if step.get("as") == "asked6")
+    answer = next(step["with"] for step in stated[asked:] if step.get("backend") == "emit")
     assert isinstance(answer, dict)
     assert answer["channel"] == BROWSE_RESOURCE_FAILED.name
     payload = answer["payload"]
@@ -379,7 +391,7 @@ def test_a_request_settles_as_its_wire_case_says_with_the_reply_the_case_answers
     operation: str | None = None
     payload: JsonValue = None
     reply: JsonObject | None = None
-    for step in objects(read(CONFORMANCE / f"sdk/wire/{case}.json")["steps"], "steps"):
+    for step in steps(case):
         if step.get("driver") == "request":
             (asking_with,) = objects([step["with"]], "with")
             operation, payload = text(asking_with["operation"], "operation"), resolved(asking_with["payload"], BOUND)

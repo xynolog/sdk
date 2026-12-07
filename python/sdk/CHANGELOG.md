@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.protocol_data`: Protocol's printed tree, read into this package's
+  types, for a test that lays the tree and names its root. A function for each
+  table reads it as its type: the one `xynolog.types` declares of the table's
+  schema, else one the module declares of the table's model (`RetryCasesTable`
+  for `retry/cases.json`). `schema` reads a schema by its `$id`, `openapi` and
+  `archivist_openapi` each OpenAPI document, bundled, and `sdk_suite` and
+  `worker_suite` each case of the conformance corpus by its name. It is
+  generated from the catalog of Protocol's tree, and lists every table's
+  function (`TABLES`), every schema's `$id` and each suite's cases. A program
+  that runs reads none of it. This package's tests read the tree through it
+  alone.
 - `xynolog.knowledge_graph_views.derive_views`: the views of a knowledge
   graph's main resource, read off the graph: its connections, the resources
   that cite it (`cited_by`, `cited_by_count`) and the entity types of the other

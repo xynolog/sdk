@@ -11,7 +11,6 @@ Protocol's compiler, `protocol/compiler`, holds it to.
 """
 
 import asyncio
-import copy
 import random
 import re
 from collections import Counter
@@ -23,12 +22,14 @@ from typing import Final, Literal, NoReturn, Self, final, override
 import httpx
 import pytest
 from aio import StillLoop, run_still, turns
+from checkout import PROTOCOL
+from json_values import JsonObject
 from kb import RESOURCE, NothingRuns, asked_for, event, knowing, knowing_content, nothing_fetched
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, strings, text, timing_row
+from timing_rows import timing_row
 from tokens import token
 
-from xynolog import retry, timing
+from xynolog import protocol_data, retry, timing
 from xynolog.bus import request
 from xynolog.cache import Cache, CachePersister
 from xynolog.channels import BRIDGED_CHANNELS
@@ -42,6 +43,15 @@ from xynolog.http.oauth import sign_in_with_device_grant
 from xynolog.http.transport import HttpTransport
 from xynolog.identifiers import JobId
 from xynolog.operations import BROWSE_EVENTS_REQUESTED
+from xynolog.protocol_data import (
+    ClientClockCasesCasesItem,
+    ClientClockCasesCounted,
+    ClientClockCasesGiven,
+    ClientClockCasesObject,
+    ClientClockCasesPass,
+    ClientClockCasesPassPass,
+    ClientClockCasesStepsItem,
+)
 from xynolog.session import MemorySignIn, XynologSession
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.timing import ClientTiming, TransportTiming
@@ -64,8 +74,7 @@ from xynolog.types import (
 )
 from xynolog.watched import Variable
 
-TABLE: Final = read(SPEC / "client/clock-cases.json")
-CASES: Final = objects(TABLE["cases"], "cases")
+TABLE: Final = protocol_data.client_clock_cases(PROTOCOL)
 
 SETTLE_TURNS: Final = 200
 """How many turns of the loop a settle lets pass: enough for what any case sets going to run as far as it can without the clock moving."""
@@ -157,18 +166,20 @@ def timing_ms(name: str) -> int:
     return kept
 
 
-def duration_ms(value: JsonValue) -> int:
-    """A duration as the table states it, in milliseconds: a whole number of them."""
-    if isinstance(value, int):
-        return value
-    assert isinstance(value, dict), "a duration is milliseconds, or a timing"
-    times = value.get("times", 1)
-    plus = value.get("plusMs", 0)
-    assert isinstance(times, int | float)
-    assert isinstance(plus, int)
-    scaled = timing_ms(text(value["timing"], "a timing")) * times + plus
-    assert scaled == int(scaled), f"{value} is not a whole number of milliseconds"
-    return int(scaled)
+def duration_ms(value: ClientClockCasesPassPass) -> int:
+    """A duration as the table states it, in milliseconds: a whole number of them.
+
+    A timing the table names is taken once, and nothing added to it, where it states no `times` and no `plusMs`.
+    """
+    match value:
+        case int():
+            return value
+        case ClientClockCasesObject():
+            times = 1 if value.times is None else value.times
+            plus = 0 if value.plus_ms is None else value.plus_ms
+            scaled = timing_ms(value.timing) * times + plus
+            assert scaled == int(scaled), f"{value} is not a whole number of milliseconds"
+            return int(scaled)
 
 
 # ── What a case drives ──────────────────────────────────────────────────
@@ -183,8 +194,8 @@ class Subject:
     act: Callable[[], Awaitable[object]] | None
 
 
-type Build = Callable[[JsonObject, AsyncExitStack], Awaitable[Subject]]
-"""How a subject is built, from what the case's `given` states, with what is to be closed once the case is over put on the stack."""
+type Build = Callable[[ClientClockCasesGiven | None, AsyncExitStack], Awaitable[Subject]]
+"""How a subject is built, from the case's `given`, if it states one, with what is to be closed once the case is over put on the stack."""
 
 
 async def cancelled(task: asyncio.Task[object]) -> None:
@@ -218,11 +229,15 @@ def tally[T](held: AsyncExitStack, given: AsyncIterable[T], counts: Callable[[T]
     return lambda: seen
 
 
-def given_seconds(given: JsonObject, name: str) -> int | None:
-    """A span of seconds the case's `given` states, when it states one."""
-    value = given.get(name)
-    assert value is None or isinstance(value, int), f"given.{name} is not a whole number of seconds"
-    return value
+def stated(given: ClientClockCasesGiven | None) -> ClientClockCasesGiven:
+    """The case's `given`, which its subject is built from."""
+    assert given is not None, "the case states nothing given"
+    return given
+
+
+def retry_after_seconds(given: ClientClockCasesGiven | None) -> int | None:
+    """The wait a refusal states, when the case's `given` states one."""
+    return None if given is None else given.retry_after_seconds
 
 
 # ── The gateway ─────────────────────────────────────────────────────────
@@ -314,25 +329,25 @@ class Gateway:
         )
 
 
-async def refused_stream(given: JsonObject, held: AsyncExitStack) -> Subject:
-    gateway = Gateway("refuses", retry_after_seconds=given_seconds(given, "retryAfterSeconds"), unanswered=frozenset())
+async def refused_stream(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    gateway = Gateway("refuses", retry_after_seconds=retry_after_seconds(given), unanswered=frozenset())
     await gateway.transport(held)
     return Subject(counted=lambda: gateway.asked[SUBSCRIBE], act=None)
 
 
-async def unanswered_stream(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def unanswered_stream(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("never", retry_after_seconds=None, unanswered=frozenset())
     await gateway.transport(held)
     return Subject(counted=lambda: gateway.asked[SUBSCRIBE], act=None)
 
 
-async def degraded_stream(given: JsonObject, held: AsyncExitStack) -> Subject:
-    gateway = Gateway("refuses", retry_after_seconds=given_seconds(given, "retryAfterSeconds"), unanswered=frozenset())
+async def degraded_stream(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    gateway = Gateway("refuses", retry_after_seconds=retry_after_seconds(given), unanswered=frozenset())
     transport = await gateway.transport(held)
     return Subject(counted=tally(held, transport.state, lambda state: state == "degraded"), act=None)
 
 
-async def scope_taken(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def scope_taken(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("holds", retry_after_seconds=None, unanswered=frozenset())
     transport = await gateway.transport(held)
 
@@ -342,7 +357,7 @@ async def scope_taken(given: JsonObject, held: AsyncExitStack) -> Subject:
     return Subject(counted=lambda: gateway.asked[SUBSCRIBE], act=take)
 
 
-async def scope_let_go(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def scope_let_go(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("holds", retry_after_seconds=None, unanswered=frozenset())
     transport = await gateway.transport(held)
     await settle()
@@ -355,7 +370,7 @@ async def scope_let_go(given: JsonObject, held: AsyncExitStack) -> Subject:
     return Subject(counted=lambda: gateway.asked[SUBSCRIBE], act=let_go)
 
 
-async def handoff_linger(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def handoff_linger(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("holds", retry_after_seconds=None, unanswered=frozenset())
     transport = await gateway.transport(held)
 
@@ -365,7 +380,7 @@ async def handoff_linger(given: JsonObject, held: AsyncExitStack) -> Subject:
     return Subject(counted=lambda: gateway.closed, act=take)
 
 
-async def unanswered_request(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def unanswered_request(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("holds", retry_after_seconds=None, unanswered=frozenset({HEALTH}))
     transport = await gateway.transport(held)
     asked = running(held, transport.health_check())
@@ -381,7 +396,7 @@ async def unanswered_request(given: JsonObject, held: AsyncExitStack) -> Subject
     return Subject(counted=failed, act=None)
 
 
-async def unanswered_emit(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def unanswered_emit(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway = Gateway("holds", retry_after_seconds=None, unanswered=frozenset({EMIT}))
     transport = await gateway.transport(held)
     # Its attempts are cut before the transport closes, which waits for every emit under way to end.
@@ -389,18 +404,16 @@ async def unanswered_emit(given: JsonObject, held: AsyncExitStack) -> Subject:
     return Subject(counted=lambda: gateway.asked[EMIT], act=None)
 
 
-async def refused_request(given: JsonObject, held: AsyncExitStack) -> tuple[Gateway, asyncio.Task[object]]:
+async def refused_request(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> tuple[Gateway, asyncio.Task[object]]:
     """A bus request of a resource's events, made as the case begins, over a gateway that holds its stream open and refuses every emit."""
-    gateway = Gateway(
-        "holds", retry_after_seconds=given_seconds(given, "retryAfterSeconds"), unanswered=frozenset(), refused=frozenset({EMIT})
-    )
+    gateway = Gateway("holds", retry_after_seconds=retry_after_seconds(given), unanswered=frozenset(), refused=frozenset({EMIT}))
     transport = await gateway.transport(held)
     return gateway, running(
         held, request(transport, BROWSE_EVENTS_REQUESTED, {"resourceId": RESOURCE}, timeout_ms=ClientTiming().bus_request_timeout_ms)
     )
 
 
-async def refused_bus_request(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def refused_bus_request(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     gateway, asked = await refused_request(given, held)
 
     def attempts() -> int:
@@ -412,7 +425,7 @@ async def refused_bus_request(given: JsonObject, held: AsyncExitStack) -> Subjec
     return Subject(counted=attempts, act=None)
 
 
-async def timed_out_bus_request(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def timed_out_bus_request(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     _, asked = await refused_request(given, held)
 
     def timed_out() -> int:
@@ -479,8 +492,10 @@ class Issuer:
         raise AssertionError(f"the issuer was asked {request.method} {where}, which a device grant does not ask")
 
 
-async def device_grant(given: JsonObject, held: AsyncExitStack) -> Subject:
-    issuer = Issuer(interval_seconds=given_seconds(given, "intervalSeconds"), answers=strings(given["answers"], "given.answers"))
+async def device_grant(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    answers = stated(given).answers
+    assert answers is not None, "a device grant's case states its issuer's answers"
+    issuer = Issuer(interval_seconds=stated(given).interval_seconds, answers=answers)
     http = await held.enter_async_context(httpx.AsyncClient(transport=httpx.MockTransport(issuer.answer), trust_env=False))
     running(held, sign_in_with_device_grant(GATEWAY, lambda code: None, http=http, timing=TransportTiming()))
     return Subject(counted=lambda: issuer.token_asks, act=None)
@@ -560,21 +575,21 @@ async def agent_sign_in(held: AsyncExitStack, servers: AgentServers) -> Subject:
     return Subject(counted=requests, act=None)
 
 
-def given_status(given: JsonObject) -> int:
-    status = given["status"]
-    assert isinstance(status, int), "given.status is a status"
+def given_status(given: ClientClockCasesGiven | None) -> int:
+    status = stated(given).status
+    assert status is not None, "the case states a status"
     return status
 
 
-async def refused_agent_sign_in(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def refused_agent_sign_in(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     return await agent_sign_in(held, AgentServers(grant_status=None, naming_status=given_status(given), unreachable=False))
 
 
-async def unreachable_agent_sign_in(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def unreachable_agent_sign_in(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     return await agent_sign_in(held, AgentServers(grant_status=None, naming_status=None, unreachable=True))
 
 
-async def refused_agent_grant(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def refused_agent_grant(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     return await agent_sign_in(held, AgentServers(grant_status=given_status(given), naming_status=None, unreachable=False))
 
 
@@ -586,8 +601,8 @@ ALICE: Final = UserResponse.model_validate(
 )
 
 
-async def renewal(given: JsonObject, held: AsyncExitStack) -> Subject:
-    lifetime = given_seconds(given, "lifetimeSeconds")
+async def renewal(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    lifetime = stated(given).lifetime_seconds
     assert lifetime is not None, "a renewal's case states how long its tokens live"
     renewals = 0
 
@@ -645,7 +660,7 @@ def dispatcher(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
     refuse_unscripted_operation(operation, asked)
 
 
-async def held_job_stall(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(channels=JOB_CLAIM_CHANNELS, make_response=dispatcher)
     held.push_async_callback(transport.close)
     client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
@@ -685,7 +700,7 @@ class LauncherDocument(DiscoveryTransport):
         return MANAGED if self.reads == 1 else DiscoveryUnchanged(kind="unchanged")
 
 
-async def discovery(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def discovery(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     document = LauncherDocument()
 
     async def follow() -> None:
@@ -704,7 +719,7 @@ async def drained(values: AsyncIterator[object]) -> None:
         pass
 
 
-async def invalidation_window(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def invalidation_window(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=knowing)
     client = XynologClient(transport, knowing_content(), StubGateway(), timing=ClientTiming())
     await held.enter_async_context(client)
@@ -736,7 +751,7 @@ class Saves(CachePersister[str, int]):
         self.saved.append(dict(entries))
 
 
-async def save_debounce(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def save_debounce(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     saves = Saves()
     cache = Cache[str, int](nothing_fetched, tasks=NothingRuns(), persister=saves)
     held.callback(cache.dispose)
@@ -770,7 +785,7 @@ def job_queue(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
             return refuse_unscripted_operation(operation, asked)
 
 
-async def job_follower(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def job_follower(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(make_response=job_queue, channels=BRIDGED_CHANNELS)
     client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     await held.enter_async_context(client)
@@ -796,12 +811,12 @@ async def polled(held: AsyncExitStack) -> tuple[FaultyTransport, asyncio.Task[ob
     return transport, running(held, client.job.poll_until_complete(JobId("job-1")))
 
 
-async def job_poll(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def job_poll(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     transport, _ = await polled(held)
     return Subject(counted=lambda: len(asked_for(transport, "job:status-requested")), act=None)
 
 
-async def job_poll_timeout(given: JsonObject, held: AsyncExitStack) -> Subject:
+async def job_poll_timeout(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     _, polling = await polled(held)
 
     def timed_out() -> int:
@@ -845,33 +860,28 @@ SUBJECTS: Final[Mapping[str, Build]] = {
 # ── A case, played ──────────────────────────────────────────────────────
 
 
-async def perform(step: JsonValue, subject: Subject, clock: Clock) -> None:
-    if step == "settle":
-        await settle()
-    elif step == "act":
-        assert subject.act is not None, "the subject has no action"
-        await at_once(subject.act())
-        await settle()
-    elif isinstance(step, dict) and "pass" in step:
-        await clock.pass_ms(duration_ms(step["pass"]))
-    elif isinstance(step, dict) and "counted" in step:
-        await settle()
-        counted = subject.counted()
-        assert counted == step["counted"], f"counted {counted}, not {step['counted']}"
-    else:
-        raise AssertionError("no step this runner performs")
+async def perform(step: ClientClockCasesStepsItem, subject: Subject, clock: Clock) -> None:
+    match step:
+        case "settle":
+            await settle()
+        case "act":
+            assert subject.act is not None, "the subject has no action"
+            await at_once(subject.act())
+            await settle()
+        case ClientClockCasesPass(pass_=duration):
+            await clock.pass_ms(duration_ms(duration))
+        case ClientClockCasesCounted(counted=stated_count):
+            await settle()
+            counted = subject.counted()
+            assert counted == stated_count, f"counted {counted}, not {stated_count}"
 
 
-async def play(case: JsonObject) -> None:
-    given = case.get("given", {})
-    assert isinstance(given, dict)
-    steps = case["steps"]
-    assert isinstance(steps, list)
+async def play(case: ClientClockCasesCasesItem) -> None:
     clock = Clock()
     held = AsyncExitStack()
     try:
-        subject = await at_once(SUBJECTS[text(case["subject"], "a case's subject")](given, held))
-        for at, step in enumerate(steps):
+        subject = await at_once(SUBJECTS[case.subject](case.given, held))
+        for at, step in enumerate(case.steps):
             try:
                 await perform(step, subject, clock)
             except AssertionError as broken:
@@ -884,22 +894,20 @@ async def play(case: JsonObject) -> None:
 
 
 def test_this_runner_builds_every_subject_the_table_names_and_no_other() -> None:
-    assert set(SUBJECTS) == {text(case["subject"], "a case's subject") for case in CASES}
+    assert set(SUBJECTS) == {case.subject for case in TABLE.cases}
 
 
-@pytest.mark.parametrize("case", CASES, ids=[f"{case['subject']}: {case['case']}" for case in CASES])
-def test_a_wait_ends_when_its_case_says(case: JsonObject, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("case", TABLE.cases, ids=[f"{case.subject}: {case.case}" for case in TABLE.cases])
+def test_a_wait_ends_when_its_case_says(case: ClientClockCasesCasesItem, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(retry, "random", LowestDraw())
     run_still(play(case))
 
 
 def test_the_runner_fails_a_case_whose_wait_ends_a_millisecond_early(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(retry, "random", LowestDraw())
-    told = copy.deepcopy(next(case for case in CASES if case["subject"] == "refusedStream"))
-    steps = told["steps"]
-    assert isinstance(steps, list)
+    case = next(case for case in TABLE.cases if case.subject == "refusedStream")
     # The last millisecond of the first wait: the case is told the stream was opened again in it.
-    assert steps[2] == {"counted": 1}
-    steps[2] = {"counted": 2}
+    assert case.steps[2] == ClientClockCasesCounted(counted=1)
+    told = case.model_copy(update={"steps": [*case.steps[:2], ClientClockCasesCounted(counted=2), *case.steps[3:]]})
     with pytest.raises(AssertionError, match="steps\\[2\\]"):
         run_still(play(told))

@@ -9,18 +9,27 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Final, Literal
+from typing import Final
 
 import pytest
 from aio import run, settle, soon, turns
-from pydantic import BaseModel, Field, JsonValue
-from spec import SPEC
+from checkout import PROTOCOL
+from pydantic import JsonValue, TypeAdapter
 from tokens import token
 
+from xynolog import protocol_data
 from xynolog._endpoints import same_place
 from xynolog.errors import UnknownKbError
-from xynolog.identifiers import ResourceId
 from xynolog.model import written
+from xynolog.protocol_data import (
+    SessionRegistryCasesActivationsItem,
+    SessionRegistryCasesCasesItem,
+    SessionRegistryCasesForgetsItem,
+    SessionRegistryCasesOpenResourceOrderItem,
+    SessionRegistryCasesOpenWrittenElsewhereItem,
+    SessionRegistryCasesViewedWrittenElsewhereItem,
+    SessionRegistryCasesWrittenElsewhereItem,
+)
 from xynolog.registry import XynologBrowser, XynologBrowserConfig, save_knowledge_bases, sort_open_resources, store_session
 from xynolog.storage import MemoryStorage
 from xynolog.storage_keys import session_key
@@ -30,92 +39,25 @@ from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import AccessToken, HttpEndpoint, KbEndpoint, KnowledgeBase, OpenResource, StoredSession, UserResponse
 from xynolog.watched import reached
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    one: KbEndpoint
-    other: KbEndpoint
-    same_place: bool = Field(alias="samePlace")
+TABLE: Final = protocol_data.session_registry_cases(PROTOCOL)
+ENDPOINT: TypeAdapter[KbEndpoint] = TypeAdapter(KbEndpoint)
 
 
-class OrderCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    open: list[OpenResource]
-    shown: list[ResourceId]
-
-
-class ActivationCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    registered: list[str]
-    active: str | None
-    activates: str
-    refused: bool
-    active_after: str | None = Field(alias="activeAfter")
-
-
-class ForgetCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    by: Literal["signOut", "removal"]
-    registered: list[str]
-    stored: list[str]
-    active: str | None
-    forgets: str
-    refused: bool
-    registered_after: list[str] = Field(alias="registeredAfter")
-    stored_after: list[str] = Field(alias="storedAfter")
-    active_after: str | None = Field(alias="activeAfter")
-
-
-class WrittenElsewhereCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    registered: list[str]
-    stored: list[str]
-    active: str | None
-    registered_then: list[str] = Field(alias="registeredThen")
-    stored_then: list[str] = Field(alias="storedThen")
-    active_then: str | None = Field(alias="activeThen")
-    rewritten: list[str]
-    registered_after: list[str] = Field(alias="registeredAfter")
-    active_after: str | None = Field(alias="activeAfter")
-    session_after: bool = Field(alias="sessionAfter")
-
-
-class OpenWrittenElsewhereCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    open: list[OpenResource]
-    written: str | None
-    shown: list[ResourceId]
-
-
-class ViewedWrittenElsewhereCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    viewed: ResourceId
-    written: str | None
-    viewed_after: ResourceId | None = Field(alias="viewedAfter")
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-    open_resource_order: list[OrderCase] = Field(alias="openResourceOrder")
-    activations: list[ActivationCase]
-    forgets: list[ForgetCase]
-    written_elsewhere: list[WrittenElsewhereCase] = Field(alias="writtenElsewhere")
-    open_written_elsewhere: list[OpenWrittenElsewhereCase] = Field(alias="openWrittenElsewhere")
-    viewed_written_elsewhere: list[ViewedWrittenElsewhereCase] = Field(alias="viewedWrittenElsewhere")
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "session/registry-cases.json").read_bytes())
+def opened(stated: list[JsonValue]) -> list[OpenResource]:
+    """The open resources a case states."""
+    return [OpenResource.model_validate(resource) for resource in stated]
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_one_place_is_as_the_shared_table_states(case: Case) -> None:
-    assert same_place(case.one, case.other) is case.same_place
-    assert same_place(case.other, case.one) is case.same_place
+def test_one_place_is_as_the_shared_table_states(case: SessionRegistryCasesCasesItem) -> None:
+    one, other = ENDPOINT.validate_python(case.one), ENDPOINT.validate_python(case.other)
+    assert same_place(one, other) is case.same_place
+    assert same_place(other, one) is case.same_place
 
 
 @pytest.mark.parametrize("case", TABLE.open_resource_order, ids=lambda case: case.why)
-def test_what_is_open_is_shown_in_the_order_the_shared_table_states(case: OrderCase) -> None:
-    assert [resource.id for resource in sort_open_resources(case.open)] == case.shown
+def test_what_is_open_is_shown_in_the_order_the_shared_table_states(case: SessionRegistryCasesOpenResourceOrderItem) -> None:
+    assert [resource.id for resource in sort_open_resources(opened(case.open))] == case.shown
 
 
 def registered(kb_id: str) -> KnowledgeBase:
@@ -128,7 +70,7 @@ def registered(kb_id: str) -> KnowledgeBase:
 
 
 @pytest.mark.parametrize("case", TABLE.activations, ids=lambda case: case.why)
-def test_activating_a_knowledge_base_is_as_the_shared_table_states(case: ActivationCase) -> None:
+def test_activating_a_knowledge_base_is_as_the_shared_table_states(case: SessionRegistryCasesActivationsItem) -> None:
     async def scenario() -> None:
         storage = MemoryStorage()
         save_knowledge_bases(storage, [registered(kb_id) for kb_id in case.registered])
@@ -171,7 +113,7 @@ def signed_in(kb_id: str) -> StoredSession:
 
 
 @pytest.mark.parametrize("case", TABLE.forgets, ids=lambda case: case.why)
-def test_forgetting_a_knowledge_base_is_as_the_shared_table_states(case: ForgetCase) -> None:
+def test_forgetting_a_knowledge_base_is_as_the_shared_table_states(case: SessionRegistryCasesForgetsItem) -> None:
     named = sorted({*case.registered, *case.stored, case.forgets})
 
     def kept(storage: MemoryStorage) -> dict[str, str | None]:
@@ -256,7 +198,7 @@ async def settled(browser: XynologBrowser) -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.written_elsewhere, ids=lambda case: case.why)
-def test_what_another_context_writes_is_followed_as_the_shared_table_states(case: WrittenElsewhereCase) -> None:
+def test_what_another_context_writes_is_followed_as_the_shared_table_states(case: SessionRegistryCasesWrittenElsewhereItem) -> None:
     async def scenario() -> None:
         here = SharedStorage()
         there = here.context()
@@ -331,10 +273,12 @@ def written_elsewhere(there: SharedStorage, key: str, text: str | None) -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.open_written_elsewhere, ids=lambda case: case.why)
-def test_what_another_context_writes_open_is_shown_as_the_shared_table_states(case: OpenWrittenElsewhereCase) -> None:
+def test_what_another_context_writes_open_is_shown_as_the_shared_table_states(case: SessionRegistryCasesOpenWrittenElsewhereItem) -> None:
+    resources = opened(case.open)
+
     async def scenario() -> None:
-        async with signed_in_to(OPEN_RESOURCES_BY_KB_KEY, [written(resource) for resource in case.open]) as (browser, there):
-            assert [resource.id for resource in browser.open_resources.value] == [resource.id for resource in case.open]
+        async with signed_in_to(OPEN_RESOURCES_BY_KB_KEY, [written(resource) for resource in resources]) as (browser, there):
+            assert [resource.id for resource in browser.open_resources.value] == [resource.id for resource in resources]
 
             written_elsewhere(there, OPEN_RESOURCES_BY_KB_KEY, case.written)
 
@@ -344,7 +288,9 @@ def test_what_another_context_writes_open_is_shown_as_the_shared_table_states(ca
 
 
 @pytest.mark.parametrize("case", TABLE.viewed_written_elsewhere, ids=lambda case: case.why)
-def test_what_another_context_writes_last_viewed_is_held_as_the_shared_table_states(case: ViewedWrittenElsewhereCase) -> None:
+def test_what_another_context_writes_last_viewed_is_held_as_the_shared_table_states(
+    case: SessionRegistryCasesViewedWrittenElsewhereItem,
+) -> None:
     async def scenario() -> None:
         async with signed_in_to(LAST_VIEWED_RESOURCE_BY_KB_KEY, case.viewed) as (browser, there):
             assert browser.last_viewed_resource.value == case.viewed

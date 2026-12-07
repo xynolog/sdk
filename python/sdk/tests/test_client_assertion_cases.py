@@ -7,51 +7,40 @@ grant's assertion is checked with the key's public half as an issuer checks it.
 """
 
 import base64
+from typing import Final
 
 import pytest
+from checkout import PROTOCOL
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey, RSAPublicNumbers
-from spec import SPEC, JsonObject, objects, read, text
 
+from xynolog import protocol_data
 from xynolog.http._client_assertion import claims, header, thumbprint
+from xynolog.model import written
+from xynolog.protocol_data import (
+    SessionClientAssertionCasesCasesItem,
+    SessionClientAssertionCasesJwk,
+    SessionClientAssertionCasesThumbprintsItem,
+)
 
-TABLE = read(SPEC / "session/client-assertion-cases.json")
-THUMBPRINTS = objects(TABLE["thumbprints"], "thumbprints")
-CASES = objects(TABLE["cases"], "cases")
-
-
-def why(case: JsonObject) -> str:
-    return text(case["why"], "why")
+TABLE: Final = protocol_data.session_client_assertion_cases(PROTOCOL)
 
 
 def number(member: str) -> int:
     return int.from_bytes(base64.urlsafe_b64decode(member + "=" * (-len(member) % 4)), "big")
 
 
-def key_of(case: JsonObject) -> RSAPublicKey:
-    jwk = case["jwk"]
-    assert isinstance(jwk, dict), f"{why(case)}: its jwk is not an object"
-    assert jwk["kty"] == "RSA", f"{why(case)}: its key is not RSA"
-    return RSAPublicNumbers(number(text(jwk["e"], "e")), number(text(jwk["n"], "n"))).public_key()
+def key_of(jwk: SessionClientAssertionCasesJwk) -> RSAPublicKey:
+    assert jwk.kty == "RSA", "the key is not RSA"
+    return RSAPublicNumbers(number(jwk.e), number(jwk.n)).public_key()
 
 
-def whole(value: object, what: str) -> int:
-    assert isinstance(value, int), f"{what} is not a whole number"
-    assert not isinstance(value, bool), f"{what} is a truth value, not a number"
-    return value
+@pytest.mark.parametrize("case", TABLE.thumbprints, ids=lambda case: case.why)
+def test_a_key_is_named_by_its_thumbprint(case: SessionClientAssertionCasesThumbprintsItem) -> None:
+    assert thumbprint(key_of(case.jwk)) == case.thumbprint
 
 
-@pytest.mark.parametrize("case", THUMBPRINTS, ids=why)
-def test_a_key_is_named_by_its_thumbprint(case: JsonObject) -> None:
-    assert thumbprint(key_of(case)) == case["thumbprint"]
-
-
-@pytest.mark.parametrize("case", CASES, ids=why)
-def test_an_assertion_carries_the_header_and_claims_the_table_states(case: JsonObject) -> None:
-    assert header(key_of(case)) == case["header"]
-    stated = claims(
-        text(case["clientId"], "clientId"),
-        text(case["tokenEndpoint"], "tokenEndpoint"),
-        issued_at=whole(case["issuedAt"], "issuedAt"),
-        jti=text(case["jti"], "jti"),
-    )
-    assert stated == case["claims"]
+@pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
+def test_an_assertion_carries_the_header_and_claims_the_table_states(case: SessionClientAssertionCasesCasesItem) -> None:
+    assert header(key_of(case.jwk)) == written(case.header)
+    stated = claims(case.client_id, case.token_endpoint, issued_at=case.issued_at, jti=case.jti)
+    assert stated == written(case.claims)
