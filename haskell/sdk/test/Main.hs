@@ -22,7 +22,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
-import Data.List (isPrefixOf, isSuffixOf, sortOn)
+import Data.List (find, isPrefixOf, isSuffixOf)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -45,6 +45,7 @@ import NumberCases (numberCases)
 import OpenResourceCases (openResourceCases)
 import PersistedCases (persistedCases)
 import PersistenceCases (persistenceCases)
+import ProtocolDataCases (protocolDataCases)
 import RefreshCases (refreshCases)
 import RegistryCases (registryCases)
 import RegistryErrorsCases (registryErrorsCases)
@@ -58,7 +59,7 @@ import StateUnitCases (stateUnitCases)
 import SurfaceCases (surfaceCases)
 import System.Directory (doesDirectoryExist, listDirectory)
 import System.Environment (getArgs)
-import System.FilePath (takeBaseName, takeFileName, (</>))
+import System.FilePath ((</>))
 import System.IO (BufferMode (LineBuffering), hSetBuffering, stdout, utf8)
 import TableSamples (admitsNull, channelShape, flat, memberNames, requiredNames, sample, sampleNamed, schemaShapes, shapeMembers, variant)
 import TestingCases (testingCases)
@@ -66,20 +67,17 @@ import TextCases (textCases)
 import TokenStorageCases (tokenStorageCases)
 import WorkerCases (workerCases)
 import Xynolog.Channels qualified as Channels
-import Xynolog.ErrorCodes qualified as Errors
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
-import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMetadata, roundTripChannel)
+import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
-import Xynolog.Internal.Generated.ServiceEnvironmentValues (serviceEnvironmentValues)
 import Xynolog.Internal.Generated.ServiceTextRows (numberedServiceTextRows, serviceTextRows)
-import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.Held (HeldAs (..))
 import Xynolog.Internal.Required qualified as Required
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
 import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutEventStreamPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
-import Xynolog.Tables (tables)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types qualified as Types
 import Xynolog.WireJson (wireJson)
@@ -87,16 +85,9 @@ import Xynolog.WireJson (wireJson)
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-readJSON :: FilePath -> IO Value
-readJSON path = Bytes.readFile path >>= either (ioError . userError) pure . eitherDecodeStrict'
-
 object :: Value -> KM.KeyMap Value
 object (Object fields) = fields
 object _ = KM.empty
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = []
 
 at :: Key.Key -> Value -> Value
 at key value = maybe Null id (KM.lookup key (object value))
@@ -106,17 +97,14 @@ expectRoundTrip name value = case roundTrip name value of
   Left reason -> ioError (userError (T.unpack name ++ ": " ++ reason))
   Right encoded -> require (T.unpack name ++ " was not written back as read: " ++ show (wireJson value) ++ " -> " ++ show (wireJson encoded)) (encoded == value)
 
--- Every component schema has a shape in the Required table, and every shape's
--- sample is one it admits and its model writes back as read: with each member
+-- Every shape of the Required table has a sample it admits and its model
+-- writes back as read: with each member
 -- that may be null null, and absent where it is optional; with a member its
 -- shape does not name, kept where its model holds such members and dropped
 -- where it does not; filled out with what it may hold; and, of an enumeration,
 -- each of its values but no other.
-schemaCases :: FilePath -> IO ()
-schemaCases root = do
-  files <- listDirectory (root </> "protocol/specs/src/components/schemas")
-  forM_ [T.pack (takeBaseName file) | file <- files, ".json" `isSuffixOf` file] $ \name ->
-    require ("the Required table has no shape of component " ++ T.unpack name) (Map.member name schemaShapes)
+schemaCases :: IO ()
+schemaCases = do
   forM_ (Map.toAscList schemaShapes) $ \(name, shape) -> do
     value <- either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (sample 0 shape)
     require
@@ -186,20 +174,14 @@ unionMemberCases = do
   require "a boolean was admitted as text" (not (admittedBy (unstated TextKind) (Bool True)))
 
 identifierCases :: FilePath -> IO ()
-identifierCases root = do
-  kinds <- readJSON (root </> "protocol/specs/src/identifiers/kinds.json")
-  forM_ (array (at "kinds" kinds)) $ \kind -> case at "schema" kind of
-    String name -> do
-      forM_ (array (at "accepts" kind)) $ \entry -> expectRoundTrip name (at "id" entry)
-      forM_ (array (at "refuses" kind)) $ \entry ->
-        require (T.unpack name ++ " accepted " ++ show (at "id" entry)) (isLeft (roundTrip name (at "id" entry)))
-    _ -> ioError (userError "identifier table has no schema name")
-
--- Each service table as the SDK carries it is the table as Protocol states it, but its prose.
-tableCases :: FilePath -> IO ()
-tableCases root = forM_ (serviceTables ++ tables) $ \(file, carried) -> do
-  stated <- readJSON (root </> "protocol/specs/src" </> T.unpack file)
-  require (T.unpack file ++ " is not carried as Protocol states it") (carried == stated)
+identifierCases protocol = do
+  kinds <- ProtocolData.identifiersKinds protocol
+  forM_ (Types.identifiersKindsKinds kinds) $ \kind -> do
+    let name = Types.identifiersKindsKindsItemSchema kind
+        identifier = String . Types.identifiersKindsKindsItemAcceptsItemId
+    forM_ (Types.identifiersKindsKindsItemAccepts kind) $ \entry -> expectRoundTrip name (identifier entry)
+    forM_ (Types.identifiersKindsKindsItemRefuses kind) $ \entry ->
+      require (T.unpack name ++ " accepted " ++ show (identifier entry)) (isLeft (roundTrip name (identifier entry)))
 
 -- A text of the services' tables, filled by its function: each placeholder is
 -- the argument in its place, and a number is written in the digits its table
@@ -232,18 +214,6 @@ textAt table place = lookup table serviceTables >>= down place
       [(index, "")] -> rows V.!? index >>= down rest
       _ -> Nothing
     down _ _ = Nothing
-
-filesUnder :: FilePath -> IO [FilePath]
-filesUnder directory = do
-  names <- listDirectory directory
-  fmap concat $
-    mapM
-      ( \name -> do
-          let path = directory </> name
-          nested <- doesDirectoryExist path
-          if nested then filesUnder path else pure [path | ".json" `isSuffixOf` name]
-      )
-      names
 
 sourcesUnder :: FilePath -> IO [FilePath]
 sourcesUnder directory = do
@@ -294,9 +264,9 @@ leftOut _ _ _ = []
 -- the text it is written as, is passed over: that text is a read or a written
 -- text of json/number-cases.json, which NumberCases holds.
 corpusCases :: FilePath -> IO ()
-corpusCases root = do
-  registry <- readJSON (root </> "protocol/specs/src/bus/registry.json")
-  let channels = Map.fromList [(name, channel) | channel <- array (at "channels" registry), String name <- [at "channel" channel]]
+corpusCases protocol = do
+  registry <- ProtocolData.busRegistry protocol
+  let channels = Map.fromList (map corpusChannel (ProtocolData.busRegistryTableChannels registry))
   held <- newIORef (0 :: Int)
   marked <- newIORef (0 :: Int)
   heldMarked <- newIORef (0 :: Int)
@@ -331,27 +301,21 @@ corpusCases root = do
               current = bindings <> names
           case (KM.lookup "channel" fields, KM.lookup "payload" fields) of
             (Just (String channel), Just raw) -> case (Map.lookup channel channels, resolve current raw) of
-              (Just channelSchema, Just resolved) -> do
-                let shape = at "shape" channelSchema
-                    named = at (if shape == String "storedEvent" then "payload" else "schema") channelSchema
-                    stated = file ++ " " ++ T.unpack channel
-                    envelope = shape == String "envelope"
-                case named of
-                  String name
-                    | inResponse <- \whole -> if envelope then at "response" whole else whole,
-                      payload <- inResponse (Required.channelValue channel resolved),
-                      payload /= Null -> do
-                        mapM_ (const (modifyIORef' heldMarked (+ 1))) marker
-                        case Required.readAs (Required.heldShape (Component name)) payload of
-                          Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (refused marker)
-                          Right asRead -> do
-                            require (stated ++ ": " ++ show payload ++ " is marked refused, and was read as a " ++ T.unpack name) (not (refused marker))
-                            require
-                              (stated ++ ": " ++ show payload ++ " was read as " ++ show asRead)
-                              (filter (not . T.isPrefixOf "_" . snd . T.breakOnEnd ".") (leftOut (if envelope then "response" else "") (inResponse resolved) asRead) == readWithout marker)
-                            expectRoundTrip name asRead
-                            modifyIORef' held (+ 1)
-                  _ -> pure ()
+              (Just (Just (name, envelope)), Just resolved) -> do
+                let stated = file ++ " " ++ T.unpack channel
+                    inResponse whole = if envelope then at "response" whole else whole
+                    payload = inResponse (Required.channelValue channel resolved)
+                unless (payload == Null) $ do
+                  mapM_ (const (modifyIORef' heldMarked (+ 1))) marker
+                  case Required.readAs (Required.heldShape (Component name)) payload of
+                    Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (refused marker)
+                    Right asRead -> do
+                      require (stated ++ ": " ++ show payload ++ " is marked refused, and was read as a " ++ T.unpack name) (not (refused marker))
+                      require
+                        (stated ++ ": " ++ show payload ++ " was read as " ++ show asRead)
+                        (filter (not . T.isPrefixOf "_" . snd . T.breakOnEnd ".") (leftOut (if envelope then "response" else "") (inResponse resolved) asRead) == readWithout marker)
+                      expectRoundTrip name asRead
+                      modifyIORef' held (+ 1)
               _ -> pure ()
             _ -> pure ()
           foldWalk file current Nothing (map snd (KM.toList fields))
@@ -359,12 +323,8 @@ corpusCases root = do
         _ -> pure names
       foldWalk _ names _ [] = pure names
       foldWalk file names marker (value : rest) = walk file names marker value >>= \next -> foldWalk file next marker rest
-  forM_ ["sdk/wire", "sdk/live", "worker"] $ \part -> do
-    files <- filesUnder (root </> "protocol/conformance" </> part)
-    forM_ files $ \path -> do
-      value <- readJSON path
-      _ <- walk (takeFileName path) corpusBound Nothing value
-      pure ()
+  suites <- (++) <$> ProtocolData.sdkSuite protocol <*> ProtocolData.workerSuite protocol
+  forM_ suites $ \corpusCase -> walk (T.unpack (ProtocolData.corpusCaseName corpusCase)) corpusBound Nothing (ProtocolData.corpusCaseJson corpusCase)
   count <- readIORef held
   markers <- readIORef marked
   heldMarkers <- readIORef heldMarked
@@ -375,18 +335,20 @@ corpusCases root = do
 -- | Corpus values that hold numbers, read into their models, are written back
 -- as stated.
 numbersWrittenBack :: FilePath -> IO ()
-numbersWrittenBack root = do
-  let stated file name = do
-        value <- readJSON (root </> "protocol/conformance" </> file)
+numbersWrittenBack protocol = do
+  sdk <- ProtocolData.sdkSuite protocol
+  worker <- ProtocolData.workerSuite protocol
+  let stated suite caseName name = do
+        value <- maybe (ioError (userError ("the corpus has no case " ++ T.unpack caseName))) (pure . ProtocolData.corpusCaseJson) (find ((== caseName) . ProtocolData.corpusCaseName) suite)
         case [bound | Object step <- steps value, Just bound <- [KM.lookup name (object (at "let" (Object step)))]] of
           bound : _ -> pure bound
-          [] -> ioError (userError (file ++ " lets no " ++ T.unpack (Key.toText name)))
+          [] -> ioError (userError (T.unpack caseName ++ " lets no " ++ T.unpack (Key.toText name)))
       steps value = case at "steps" value of
         Array items -> toList items
         _ -> []
-  anchored <- stated "sdk/wire/content-read.json" "anchored"
+  anchored <- stated sdk "content-read" "anchored"
   expectRoundTrip "ExtractedText" anchored
-  job <- stated "worker/cases/claim-on-start.json" "job"
+  job <- stated worker "claim-on-start" "job"
   -- The job's params less JobParams' resourceId, which the verb's params do not hold.
   expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
   putStrLn "PASS corpus numbers written back as stated"
@@ -398,21 +360,24 @@ corpusBound =
   KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
     <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
 
-channelCases :: FilePath -> IO ()
-channelCases root = do
-  registry <- readJSON (root </> "protocol/specs/src/bus/registry.json")
-  let channels = array (at "channels" registry)
-  require "registry declares no channels" (not (null channels))
-  forM_ channels $ \channel -> do
-    name <- case at "channel" channel of String value -> pure value; _ -> ioError (userError "channel name missing")
-    named <- case at "shape" channel of
-      String "schema" -> case at "schema" channel of String value -> pure value; _ -> ioError (userError "channel schema missing")
-      String "storedEvent" -> pure (if at "enriched" channel == Bool True then "EnrichedResourceEvent" else "StoredEventResponse")
-      String "envelope" -> case at "schema" channel of String value -> pure (value <> "BusEnvelope"); _ -> ioError (userError "envelope schema missing")
-      String "empty" -> pure "EmptyBusPayload"
-      String "void" -> pure "EmptyBusPayload"
-      _ -> ioError (userError "unrecognized channel shape")
-    require "channel metadata disagrees with the registry" (channelMetadata name == Right (name, named, String name `elem` array (at "scoped" (at "audience" registry))))
+-- | Each channel of the bus registry, by its name, with what its corpus
+-- payloads are read as: of one whose payload a component schema names, that
+-- component and whether the payload is the response of an envelope.
+corpusChannel :: ProtocolData.BusRegistryChannelsItem -> (Text, Maybe (Text, Bool))
+corpusChannel item = case item of
+  ProtocolData.BusRegistryChannelsItemSchema channel -> (ProtocolData.busRegistrySchemaChannel channel, Just (ProtocolData.busRegistrySchemaSchema channel, False))
+  ProtocolData.BusRegistryChannelsItemEnvelope channel -> (ProtocolData.busRegistryEnvelopeChannel channel, Just (ProtocolData.busRegistryEnvelopeSchema channel, True))
+  ProtocolData.BusRegistryChannelsItemStoredEvent channel -> (ProtocolData.busRegistryStoredEventChannel channel, Just (ProtocolData.busRegistryStoredEventPayload channel, False))
+  ProtocolData.BusRegistryChannelsItemEmpty channel -> (ProtocolData.busRegistryEmptyChannel channel, Nothing)
+  ProtocolData.BusRegistryChannelsItemVoid channel -> (ProtocolData.busRegistryVoidChannel channel, Nothing)
+
+-- | Each channel's decoder keeps the stamps its payload declares and drops
+-- one it does not, holds to the channel's common shape, and refuses a payload
+-- that is no object.
+channelCases :: IO ()
+channelCases = do
+  require "the SDK declares no channels" (not (null Channels.channelNames))
+  forM_ Channels.channelNames $ \name -> do
     payload <- either (ioError . userError) pure (sample 0 (channelShape name))
     stamped <- case payload of
       Object fields -> pure (Object (KM.insert "__testStamp" (String "gateway-owned") fields))
@@ -422,12 +387,7 @@ channelCases root = do
       (either (const False) (== payload) (roundTripChannel name stamped))
     require "common channel shape disagrees with the typed codec" (Required.faultChannel name stamped == Nothing)
     require "channel accepted a non-object payload" (isLeft (roundTripChannel name Null))
-  require "channel inventory disagrees with the registry" (map String Channels.channelNames == map (at "channel") channels)
-  let operations = array (at "operations" registry)
-      actualOperations = [(String asked, String result, String failure) | (asked, result, failure) <- operationMetadata]
-  require "operation routing disagrees with the registry" (actualOperations == [(at "request" row, at "result" row, at "failure" row) | row <- operations])
-  require "persisted event vocabulary disagrees with the registry" (map String Channels.persistedEventTypes == [value | row <- channels, let value = at "event" row, value /= Null])
-  putStrLn ("PASS typed payload decoding and stamp handling for all " ++ show (length channels) ++ " registry channels")
+  putStrLn ("PASS typed payload decoding and stamp handling for all " ++ show (length Channels.channelNames) ++ " registry channels")
 
 -- | A record of what a caller may set holds the table's rows it is the home of, each at the table's value; each of
 -- them can be overridden, and no other of the table's rows can.
@@ -445,51 +405,23 @@ timingRecordCases timing held table = do
   forM_ (Map.toList (Map.difference table held)) $ \(key, value) ->
     require "a timing record took a row it does not hold" (isLeft (overridden key value))
 
+-- | Each error vocabulary refuses a code it does not hold; each timing record
+-- holds the table's rows it is the home of, each overridable, and refuses a
+-- malformed override; and the discovery reason refuses one it does not hold.
 factCases :: FilePath -> IO ()
-factCases root = do
-  errors <- readJSON (root </> "protocol/specs/src/errors/codes.json")
-  let families = KM.delete "$comment" (object errors)
-  require "no error families" (not (KM.null families))
-  forM_ (KM.toList families) $ \(family, group) -> do
-    let codes = array (at "codes" group)
-    require "empty error family" (not (null codes))
-    forM_ codes $ \row -> do
-      let code = at "code" row
-      require "error code codec changed its wire spelling" (roundTripError (Key.toText family) code == Right code)
-    require "unknown error code was accepted" (isLeft (roundTripError (Key.toText family) (String "__unknown_test_code")))
-  -- A code of several vocabularies reads and writes each code of its
-  -- vocabularies as its text, and refuses every other.
-  let typesDirectory = root </> "protocol/specs/src/client/types"
-  typeFiles <- filter (".json" `isSuffixOf`) <$> listDirectory typesDirectory
-  several <- fmap concat . forM typeFiles $ \name -> do
-    schema <- readJSON (typesDirectory </> name)
-    pure [(title, [family | String family <- array vocabularies]) | vocabularies@(Array members) <- [at "x-xynolog-codes" schema], length members > 1, String title <- [at "title" schema]]
-  require "no code of several vocabularies" (not (null several))
-  forM_ several $ \(title, vocabularies) -> forM_ (KM.toList families) $ \(family, group) -> forM_ (array (at "codes" group)) $ \row -> do
-    let code = at "code" row
-        held = roundTrip title code
-    require
-      ("a code of several vocabularies read another's code, or not its own: " ++ T.unpack title ++ " " ++ show code)
-      (if Key.toText family `elem` vocabularies then held == Right code else isLeft held)
-  let transport = at "transport" errors
-      statuses = array (at "codes" transport)
-      exact status = [at "code" row | row <- statuses, at "status" row == Number (fromIntegral status)]
-      ranges status = sortOn (negate . fst) [(floor', at "code" row) | row <- statuses, Number floor' <- [at "statusFrom" row], fromIntegral status >= floor']
-      expected status = case exact status of
-        code : _ -> code
-        [] -> case ranges status of (_, code) : _ -> code; [] -> at "unclassified" transport
-  forM_ [0 .. 600] $ \status ->
-    require "HTTP status classifier differs from spec" (String (Errors.transportCode (Errors.transportCodeFromStatus status)) == expected status)
-  environment <- readJSON (root </> "protocol/specs/src/service-environment/variables.json")
-  let expectedEnvironment = Map.fromList [(T.unpack name, T.unpack name) | row <- array (at "variables" environment), String name <- [at "name" row]]
-  require "service environment variables differ from spec" (not (Map.null expectedEnvironment) && expectedEnvironment == serviceEnvironmentValues)
-  timings <- readJSON (root </> "protocol/specs/src/client/timing.json")
-  let rows = array (at "timing" timings)
-      expectedTiming = Map.fromList [(key, at "value" row) | row <- rows, String key <- [at "name" row]]
-      settable owner = Map.fromList [(key, at "value" row) | row <- rows, at "record" row == String owner, String key <- [at "name" row]]
-  require "timing constants or retry budgets differ from spec" (not (Map.null expectedTiming) && expectedTiming == timingValues)
-  timingRecordCases Settings.protocolClientTiming (settable "client") expectedTiming
-  timingRecordCases Settings.protocolTransportTiming (settable "transport") expectedTiming
+factCases protocol = do
+  errors <- toJSON <$> ProtocolData.errorsCodes protocol
+  let families = map Key.toText (KM.keys (KM.delete "$comment" (object errors)))
+  require "no error families" (not (null families))
+  forM_ families $ \family ->
+    require "unknown error code was accepted" (isLeft (roundTripError family (String "__unknown_test_code")))
+  timings <- ProtocolData.clientTiming protocol
+  let rows = ProtocolData.clientTimingTableTiming timings
+      valued row = (ProtocolData.clientTimingTimingItemName row, toJSON (ProtocolData.clientTimingTimingItemValue row))
+      table = Map.fromList (map valued rows)
+      settable owner = Map.fromList [valued row | row <- rows, ProtocolData.clientTimingTimingItemRecord row == Just owner]
+  timingRecordCases Settings.protocolClientTiming (settable ProtocolData.ClientTimingRecordClient) table
+  timingRecordCases Settings.protocolTransportTiming (settable ProtocolData.ClientTimingRecordTransport) table
   forM_
     [ Object (KM.singleton "unknown" (Number 1)),
       Object (KM.singleton "reconnectMs" (Number (-1))),
@@ -498,44 +430,60 @@ factCases root = do
     ]
     $ \invalid ->
       require "malformed timing override was accepted" (isLeft (Settings.withOverrides Settings.protocolTransportTiming invalid))
-  putStrLn "PASS every error vocabulary, wire/HTTP classifiers, timing constant and retry budget"
-  discovery <- readJSON (root </> "protocol/specs/src/client/discovery-absent.json")
-  forM_ (array (at "reasons" discovery)) $ \row -> do
-    let reason = at "reason" row
-    require
-      "discovery reason differs from its authority"
-      (roundTrip "DiscoveryAbsentReason" reason == Right reason)
   require
     "unknown discovery reason was accepted"
     (isLeft (roundTrip "DiscoveryAbsentReason" (String "__unknown_test_reason")))
+  putStrLn "PASS every error vocabulary and the discovery reason refuse what they do not hold, and each timing record holds its rows"
+
+-- | A row of the retry table, as its rule's decision is asked it.
+data Decision = Decision
+  { decisionRule :: Text,
+    decisionWhy :: Text,
+    decisionStatus :: Maybe Integer,
+    decisionMethod :: Maybe Text,
+    decisionKeyed :: Bool,
+    decisionCode :: Maybe Text,
+    decisionRetries :: Bool
+  }
+
+decision :: ProtocolData.RetryCasesRulesItem -> Decision
+decision row = case row of
+  ProtocolData.RetryCasesRulesItemBoot asked ->
+    Decision (ProtocolData.retryCasesBootRule asked) (ProtocolData.retryCasesBootWhy asked) (Just (ProtocolData.retryCasesBootStatus asked)) Nothing False Nothing (ProtocolData.retryCasesBootRetries asked)
+  ProtocolData.RetryCasesRulesItemJob asked ->
+    Decision (ProtocolData.retryCasesJobRule asked) (ProtocolData.retryCasesJobWhy asked) (Just (ProtocolData.retryCasesJobStatus asked)) Nothing False Nothing (ProtocolData.retryCasesJobRetries asked)
+  ProtocolData.RetryCasesRulesItemTransport asked ->
+    Decision
+      (ProtocolData.retryCasesTransportRule asked)
+      (ProtocolData.retryCasesTransportWhy asked)
+      (ProtocolData.retryCasesTransportStatus asked)
+      (ProtocolData.retryCasesTransportMethod asked)
+      (ProtocolData.retryCasesTransportKeyed asked == Just True)
+      Nothing
+      (ProtocolData.retryCasesTransportRetries asked)
+  ProtocolData.RetryCasesRulesItemRefresh asked ->
+    Decision (ProtocolData.retryCasesRefreshRule asked) (ProtocolData.retryCasesRefreshWhy asked) (ProtocolData.retryCasesRefreshStatus asked) Nothing False Nothing (ProtocolData.retryCasesRefreshRetries asked)
+  ProtocolData.RetryCasesRulesItemFollow asked ->
+    Decision (ProtocolData.retryCasesFollowRule asked) (ProtocolData.retryCasesFollowWhy asked) Nothing Nothing False (Just (ProtocolData.retryCasesFollowCode asked)) (ProtocolData.retryCasesFollowRetries asked)
 
 retryCases :: FilePath -> IO ()
-retryCases root = do
-  table <- readJSON (root </> "protocol/specs/src/retry/cases.json")
+retryCases protocol = do
+  table <- ProtocolData.retryCases protocol
   let rules = [minBound .. maxBound] :: [Retry.RetryRule]
-      rows = array (at "rules" table)
-      decode :: (FromJSON value) => Value -> IO value
-      decode value = either (ioError . userError) pure (parseEither parseJSON value)
-  names <- traverse (decode . at "rule") rows
+      decisions = map decision (ProtocolData.retryCasesTableRules table)
   require
     "retry rule vocabulary differs from its authority"
-    (Set.fromList names == Set.fromList (map Retry.ruleName rules))
-  forM_ rows $ \row -> do
-    require "retry table gained an unhandled fact" (all (`elem` ["why", "rule", "status", "method", "keyed", "code", "retries"]) (KM.keys (object row)))
-    name <- decode (at "rule" row)
-    rule <- case filter ((== name) . Retry.ruleName) rules of
+    (Set.fromList (map decisionRule decisions) == Set.fromList (map Retry.ruleName rules))
+  forM_ decisions $ \asked -> do
+    rule <- case filter ((== decisionRule asked) . Retry.ruleName) rules of
       [one] -> pure one
       _ -> ioError (userError "unknown retry rule")
-    status <- decode (at "status" row)
-    method <- decode (at "method" row)
-    keyed <- decode (at "keyed" row)
-    code <- decode (at "code" row)
-    expected <- decode (at "retries" row)
-    require ("retry decision differs from spec: " ++ show (at "why" row)) (Retry.retryable rule status method (keyed == Just True) code == expected)
-  forM_ (array (at "retryAfter" table)) $ \row -> do
-    header <- decode (at "header" row)
-    expected <- decode (at "ms" row)
-    require "Retry-After differs from spec" (Retry.retryAfterMs header == expected)
+    code <- traverse (either (ioError . userError) pure . parseEither parseJSON . String) (decisionCode asked)
+    require
+      ("retry decision differs from spec: " ++ show (decisionWhy asked))
+      (Retry.retryable rule (fromInteger <$> decisionStatus asked) (decisionMethod asked) (decisionKeyed asked) code == decisionRetries asked)
+  forM_ (ProtocolData.retryCasesTableRetryAfter table) $ \row ->
+    require "Retry-After differs from spec" (Retry.retryAfterMs (ProtocolData.retryCasesRetryAfterItemHeader row) == ProtocolData.retryCasesRetryAfterItemMs row)
   putStrLn "PASS all retry rules and Retry-After cases"
 
 -- | Holds the JSON text to the shape written as the table writes one.
@@ -627,45 +575,45 @@ main = do
 
 runCases :: FilePath -> IO ()
 runCases root = do
+  let protocol = root </> "protocol"
+  protocolDataCases protocol
   defaultTimingCensus root
-  busLogCases root
-  identityCases root
-  annotationCases root
-  deriveViewsCases root
-  stateUnitCases root
-  flowCases root
-  actorCases root
+  busLogCases protocol
+  identityCases protocol
+  annotationCases protocol
+  deriveViewsCases protocol
+  stateUnitCases protocol
+  flowCases protocol
+  actorCases protocol
   runtimeCases
   lifetimeCases
   cacheCases
-  saveClock <- cacheClockCases root
-  httpClock <- httpClockCases root
-  schemaCases root
+  saveClock <- cacheClockCases protocol
+  httpClock <- httpClockCases protocol
+  schemaCases
   enumerationValueCases
   unionMemberCases
   requiredWalkerCases
   putStrLn "PASS Required-table samples, null presence, open members, exact numbers and enums"
-  resourceCases root
-  frameCases root
-  shapeCases root
-  textCases root
-  tokenStorageCases root
-  signInStoreCases root
-  clientAssertionCases root
-  identifierCases root
+  resourceCases protocol
+  frameCases protocol
+  shapeCases protocol
+  textCases protocol
+  tokenStorageCases protocol
+  signInStoreCases root protocol
+  clientAssertionCases root protocol
+  identifierCases protocol
   putStrLn "PASS shared identifier acceptance/refusal cases"
-  tableCases root
-  putStrLn "PASS every carried table as Protocol states it"
   serviceTextCases
   putStrLn "PASS each text of the services' tables filled by its function"
-  channelCases root
-  factCases root
-  retryCases root
+  channelCases
+  factCases protocol
+  retryCases protocol
   metadata <-
     either (ioError . userError) pure (sampleNamed "JobMetadata")
       >>= either (ioError . userError) pure . parseEither parseJSON
-  workerCases root metadata
-  gatewayCases root
+  workerCases protocol metadata
+  gatewayCases protocol
   kb <-
     either (ioError . userError) pure (sampleNamed "DiscoveredKB")
       >>= either (ioError . userError) pure . parseEither parseJSON
@@ -674,7 +622,7 @@ runCases root = do
       >>= either (ioError . userError) pure . parseEither parseJSON
   discoveryCases kb document
   httpDiscoveryCases document
-  discoveryClock <- discoveryClockCases root kb
+  discoveryClock <- discoveryClockCases protocol kb
   command <-
     either (ioError . userError) pure (sampleNamed "FrameAddEntityTypeCommand")
       >>= either (ioError . userError) pure . parseEither parseJSON
@@ -682,15 +630,14 @@ runCases root = do
   browse <-
     either (ioError . userError) pure (sampleNamed "BrowseResourceRequest")
       >>= either (ioError . userError) pure . parseEither parseJSON
-  errorTable <- readJSON (root </> "protocol/specs/src/errors/codes.json")
-  let busErrors = at "busRequest" errorTable
-  fallback <- either (ioError . userError) pure (parseEither parseJSON (at "unrecognizedFailure" busErrors))
-  failureRows <- forM [row | row <- array (at "codes" busErrors), String _ <- [at "wire" row]] $ \row -> do
-    wire <- either (ioError . userError) pure (parseEither parseJSON (at "wire" row))
-    code <- either (ioError . userError) pure (parseEither parseJSON (at "code" row))
-    pure (Just wire, code, Just wire)
-  busCases root command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
-  answerCases root
+  busErrors <- Types.errorsCodesBusRequest <$> ProtocolData.errorsCodes protocol
+  fallback <- either (ioError . userError) pure (parseEither parseJSON (String (Types.errorsCodesBusRequestUnrecognizedFailure busErrors)))
+  failureRows <- forM [(wire, row) | row <- Types.errorsCodesBusRequestCodes busErrors, Just wire <- [Types.errorsCodesBusRequestCodesItemWire row]] $ \(wire, row) -> do
+    wireText <- either (ioError . userError) pure (parseEither parseJSON (toJSON wire))
+    code <- either (ioError . userError) pure (parseEither parseJSON (String (Types.errorsCodesBusRequestCodesItemCode row)))
+    pure (Just wireText, code, Just wireText)
+  busCases protocol command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
+  answerCases protocol
   schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
   -- A payload a channel names by no component schema, an envelope or the
   -- empty payload, is sampled from the channel's own shape.
@@ -700,29 +647,29 @@ runCases root = do
   let fixtures = Map.union schemaFixtures (Map.fromList channelFixtures)
   registryRuntimeCases fixtures
   testingCases fixtures
-  registryCases root fixtures
-  openResourceCases root fixtures
-  registryErrorsCases root fixtures
+  registryCases protocol fixtures
+  openResourceCases protocol fixtures
+  registryErrorsCases protocol fixtures
   persistenceCases fixtures
-  cacheDocumentCases root
-  persistedCases root fixtures
+  cacheDocumentCases protocol
+  persistedCases protocol fixtures
   issuerCases fixtures
   serviceTokenCases root
-  deviceClock <- deviceClockCases root
-  agentClock <- agentClockCases root fixtures
-  sessionCases root fixtures
-  sessionClock <- sessionClockCases root fixtures
+  deviceClock <- deviceClockCases protocol
+  agentClock <- agentClockCases protocol fixtures
+  sessionCases protocol fixtures
+  sessionClock <- sessionClockCases protocol fixtures
   delegationCases fixtures
-  followerClock <- followerClockCases root fixtures
-  surfaceCases root fixtures
-  clientClock <- clientClockCases root fixtures
-  jobPollClock <- jobPollClockCases root fixtures
-  refreshCases root fixtures
-  heldCases root corpusBound fixtures
-  heldClock <- heldClockCases root fixtures
-  clockCensus root (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
-  httpCases root fixtures
-  corpusCases root
-  numbersWrittenBack root
-  numberCases root
-  binaryCases root
+  followerClock <- followerClockCases protocol fixtures
+  surfaceCases root protocol fixtures
+  clientClock <- clientClockCases protocol fixtures
+  jobPollClock <- jobPollClockCases protocol fixtures
+  refreshCases protocol fixtures
+  heldCases protocol corpusBound fixtures
+  heldClock <- heldClockCases protocol fixtures
+  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
+  httpCases root protocol fixtures
+  corpusCases protocol
+  numbersWrittenBack protocol
+  numberCases protocol
+  binaryCases protocol

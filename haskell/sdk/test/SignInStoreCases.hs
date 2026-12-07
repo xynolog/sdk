@@ -15,7 +15,6 @@ import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64.URL qualified as Base64
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Either (isLeft, isRight)
-import Data.Foldable (toList)
 import Data.List (isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Scientific (Scientific)
@@ -35,6 +34,7 @@ import System.Process
 import TestProcess (python)
 import Xynolog.Errors (SignInError)
 import Xynolog.Issuer qualified as Issuer
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
 import Xynolog.SessionStorage qualified as Storage
@@ -46,22 +46,18 @@ require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
 member :: Text -> Value -> Value
-member name (Object fields) = maybe (error "missing sign-in store case member") Prelude.id (KM.lookup (Key.fromText name) fields)
-member _ _ = error "sign-in store case is not an object"
+member name (Object fields) = maybe (error ("the store's file holds no " ++ Text.unpack name)) Prelude.id (KM.lookup (Key.fromText name) fields)
+member _ _ = error "a member of the store's file is not an object"
 
 optional :: Text -> Value -> Value
 optional name (Object fields) = maybe Null Prelude.id (KM.lookup (Key.fromText name) fields)
-optional _ _ = error "sign-in store case is not an object"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "sign-in store cases are not an array"
+optional _ _ = error "a member of the store's file is not an object"
 
 decode :: (FromJSON value) => Value -> IO value
 decode value = case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
 
-readJSON :: FilePath -> IO Value
-readJSON filename = Bytes.readFile filename >>= either (ioError . userError) pure . eitherDecodeStrict'
+readStoreFile :: FilePath -> IO Value
+readStoreFile filename = Bytes.readFile filename >>= either (ioError . userError) pure . eitherDecodeStrict'
 
 withDirectory :: (FilePath -> IO result) -> IO result
 withDirectory = bracket make removePathForcibly
@@ -106,18 +102,21 @@ clockOptions time = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pu
 storeOptions :: Time.ControlledTime -> Store.SignInStoreOptions
 storeOptions time = Store.SignInStoreOptions (clockOptions time) 10 (pure (posixSecondsToUTCTime (fromInteger (floor now))))
 
-signInStoreCases :: FilePath -> IO ()
-signInStoreCases root = do
-  table <- readJSON (root </> "protocol/specs/src/sign-in-store/cases.json")
-  require "sign-in store authority has no path or renewal cases" (not (null (array (member "cases" table))) && not (null (array (member "renewals" table))))
-  forM_ (array (member "cases" table)) $ \row -> do
-    platform <- decode (member "os" row)
-    home <- decode (member "home" row)
-    xdg <- decode (optional "xdgStateHome" row)
-    local <- decode (optional "localAppData" row)
-    expected <- decode (member "dir" row)
-    require "state directory differs from its platform authority" (Store.stateDirectory platform home xdg local == expected)
-  forM_ ["memory", "registry", "file"] $ \kind -> forM_ (array (member "renewals" table)) $ \row -> withDirectory $ \directory -> do
+signInStoreCases :: FilePath -> FilePath -> IO ()
+signInStoreCases root protocol = do
+  table <- ProtocolData.signInStoreCases protocol
+  let cases = ProtocolData.signInStoreCasesTableCases table
+      renewals = ProtocolData.signInStoreCasesTableRenewals table
+  require "sign-in store authority has no path or renewal cases" (not (null cases) && not (null renewals))
+  forM_ cases $ \row -> do
+    platform <- decode (toJSON (ProtocolData.signInStoreCasesCasesItemOs row))
+    let path stated = Text.unpack <$> stated row
+    require
+      "state directory differs from its platform authority"
+      ( Store.stateDirectory platform (path ProtocolData.signInStoreCasesCasesItemHome) (path ProtocolData.signInStoreCasesCasesItemXdgStateHome) (path ProtocolData.signInStoreCasesCasesItemLocalAppData)
+          == path ProtocolData.signInStoreCasesCasesItemDir
+      )
+  forM_ ["memory", "registry", "file"] $ \kind -> forM_ renewals $ \row -> withDirectory $ \directory -> do
     time <- Time.newTime
     backend <- case kind :: Text of
       "memory" -> SignIn.newMemorySignIn
@@ -126,27 +125,18 @@ signInStoreCases root = do
         store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
         pure (Store.entry store "local:cases")
       _ -> ioError (userError "unhandled native store kind")
-    expired <- decode (member "expired" row) :: IO [Text]
-    let mint name = jwt now name (name `elem` expired)
-        pair value = do
-          tokenName <- decode (member "token" value)
-          refresh <- decode (member "refreshToken" value)
-          pure (held (mint tokenName) refresh)
-        meanwhile = case member "meanwhile" row of
-          Null -> pure ()
-          event -> case member "does" event of
-            String "signs-out" -> SignIn.forget backend
-            String "renews" -> do
-              theirs <- pair (member "theirs" event)
-              current <- SignIn.held backend >>= maybe (ioError (userError "another renewal found no sign-in")) pure
-              void (SignIn.renewed backend current (IssuedTokens (accessTokenValue (storedSessionAccess theirs)) (storedSessionRefresh theirs)))
-            _ -> ioError (userError "unhandled competing store change")
-        at phase = case member "meanwhile" row of
-          Null -> pure ()
-          event -> when (member "when" event == String phase) meanwhile
-    original <- pair (member "kept" row)
-    SignIn.keep backend original
-    at "before"
+    let mint name = jwt now name (name `elem` ProtocolData.signInStoreCasesRenewalsItemExpired row)
+        pair kept = held (mint (ProtocolData.signInStoreCasesKeptToken kept)) (ProtocolData.signInStoreCasesKeptRefreshToken kept)
+        meanwhile event = case ProtocolData.signInStoreCasesMeanwhileDoes event of
+          ProtocolData.SignInStoreCasesDoesSignsOut -> SignIn.forget backend
+          ProtocolData.SignInStoreCasesDoesRenews -> do
+            theirs <- maybe (ioError (userError "another renewal states no sign-in")) (pure . pair) (ProtocolData.signInStoreCasesMeanwhileTheirs event)
+            current <- SignIn.held backend >>= maybe (ioError (userError "another renewal found no sign-in")) pure
+            void (SignIn.renewed backend current (IssuedTokens (accessTokenValue (storedSessionAccess theirs)) (storedSessionRefresh theirs)))
+        at phase = forM_ (ProtocolData.signInStoreCasesRenewalsItemMeanwhile row) $ \event ->
+          when (ProtocolData.signInStoreCasesMeanwhileWhen event == phase) (meanwhile event)
+    SignIn.keep backend (pair (ProtocolData.signInStoreCasesRenewalsItemKept row))
+    at ProtocolData.SignInStoreCasesWhenBefore
     spends <- newTVarIO []
     options <- peer time $ \request -> do
       require "a kept renewal rediscovered its learned endpoint" (route request == "/token")
@@ -154,28 +144,23 @@ signInStoreCases root = do
         Just (Just bytes) -> pure (decodeUtf8 bytes)
         _ -> ioError (userError "renewal presented no refresh token")
       atomically (modifyTVar' spends (<> [spent]))
-      at "during"
-      issueName <- decode (member "token" (member "issues" row))
-      let rotation = case optional "refreshToken" (member "issues" row) of
-            Null -> []
-            String value -> [("refresh_token", String value)]
-            _ -> error "issued refresh token is not text"
-      pure (200, Object (KM.fromList (("access_token", String (mint issueName)) : rotation)))
-    holdingName <- decode (member "holding" row)
-    actual <- Issuer.refreshSession options backend (mint <$> holdingName) (pure now)
-    givenName <- decode (member "gives" row)
-    require ("kept renewal gave the wrong token: " ++ show (kind, row)) (actual == (mint <$> givenName))
-    expectedSpend <- decode (member "spends" row)
-    require "kept renewal spent the wrong token or made extra grants" . (== maybe [] (: []) expectedSpend) =<< readTVarIO spends
+      at ProtocolData.SignInStoreCasesWhenDuring
+      let issues = ProtocolData.signInStoreCasesRenewalsItemIssues row
+          rotation = [("refresh_token", String value) | Just value <- [ProtocolData.signInStoreCasesIssuesRefreshToken issues]]
+      pure (200, Object (KM.fromList (("access_token", String (mint (ProtocolData.signInStoreCasesIssuesToken issues))) : rotation)))
+    actual <- Issuer.refreshSession options backend (mint <$> ProtocolData.signInStoreCasesRenewalsItemHolding row) (pure now)
+    require ("kept renewal gave the wrong token: " ++ show (kind, row)) (actual == (mint <$> ProtocolData.signInStoreCasesRenewalsItemGives row))
+    require "kept renewal spent the wrong token or made extra grants" . (== maybe [] (: []) (ProtocolData.signInStoreCasesRenewalsItemSpends row)) =<< readTVarIO spends
     remains <- SignIn.held backend
-    expected <- case member "leaves" row of Null -> pure Nothing; value -> Just <$> pair value
-    require "kept renewal overwrote a competing renewal/sign-out" (remains == expected)
-  nativeFileCases root
-  storeLayout table
+    require "kept renewal overwrote a competing renewal/sign-out" (remains == (pair <$> ProtocolData.signInStoreCasesRenewalsItemLeaves row))
+  ownerOnly <- toJSON <$> ProtocolData.signInStoreOwnerOnly protocol
+  names <- toJSON <$> ProtocolData.signInStoreNames protocol
+  nativeFileCases root ownerOnly names
+  storeLayout (ProtocolData.signInStoreCasesTableLayout table)
   putStrLn "PASS every state-home and kept-renewal case over memory, registry and native file stores"
 
-nativeFileCases :: FilePath -> IO ()
-nativeFileCases root = withDirectory $ \directory -> do
+nativeFileCases :: FilePath -> Value -> Value -> IO ()
+nativeFileCases root ownerOnly names = withDirectory $ \directory -> do
   time <- Time.newTime
   store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
   let first = held (jwt now "initial" False) "first-refresh"
@@ -192,7 +177,7 @@ nativeFileCases root = withDirectory $ \directory -> do
   Bytes.writeFile (Store.path store) (Lazy.toStrict (encode (object ["local:main" .= extend original, "futureEntry" .= future])))
   current <- SignIn.held kept >>= maybe (ioError (userError "extended sign-in was unreadable")) pure
   void (SignIn.renewed kept current (IssuedTokens (jwt now "rotated" False) "rotated-refresh"))
-  written <- readJSON (Store.path store)
+  written <- readStoreFile (Store.path store)
   require "file renewal erased an unknown document member" (member "futureEntry" written == future)
   require "file renewal kept a member SignIn does not name" (optional "futureProperty" (member "local:main" written) == Null)
   renewed <- Store.signIn store "local:main" >>= maybe (ioError (userError "renewal was not kept")) pure
@@ -201,8 +186,8 @@ nativeFileCases root = withDirectory $ \directory -> do
   require "file store kept an issuerless token" (case noIssuer of Left _ -> True; _ -> False)
   wrongClient <- try (SignIn.keep kept first {storedSessionClientId = "another-client"}) :: IO (Either SignInError ())
   require "file store kept a grant of a different client" (case wrongClient of Left _ -> True; _ -> False)
-  nativeOwnerPolicy root store
-  nativeLockCases root store first time
+  nativeOwnerPolicy root ownerOnly store
+  nativeLockCases root ownerOnly names store first time
   crossProcessWriters store
   forM_ ["", ".", "..", directory <> "\0bad"] $ \invalid -> do
     refused <- try (Store.newSignInStore (storeOptions time) invalid) :: IO (Either IOException Store.SignInStore)
@@ -214,13 +199,13 @@ nativeFileCases root = withDirectory $ \directory -> do
   files <- listDirectory directory
   require "sign-in writer left a temporary credential file" (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) files))
 
-storeLayout :: Value -> IO ()
-storeLayout table = do
-  require "sign-in store authority has no layout rows" (not (null (array (member "layout" table))))
-  forM_ (array (member "layout" table)) $ \row -> withDirectory $ \directory -> do
-    why <- decode (member "why" row) :: IO String
-    original <- encodeUtf8 <$> (decode (member "read" row) :: IO Text)
-    written <- fmap encodeUtf8 <$> (decode (member "written" row) :: IO (Maybe Text))
+storeLayout :: [ProtocolData.SignInStoreCasesLayoutItem] -> IO ()
+storeLayout layout = do
+  require "sign-in store authority has no layout rows" (not (null layout))
+  forM_ layout $ \row -> withDirectory $ \directory -> do
+    let why = Text.unpack (ProtocolData.signInStoreCasesLayoutItemWhy row)
+        original = encodeUtf8 (ProtocolData.signInStoreCasesLayoutItemRead row)
+        written = encodeUtf8 <$> ProtocolData.signInStoreCasesLayoutItemWritten row
     time <- Time.newTime
     store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
     Bytes.writeFile (Store.path store) original
@@ -242,29 +227,40 @@ storeLayout table = do
         readBack <- try (SignIn.held (Store.entry store "local:gone")) :: IO (Either IOException (Maybe StoredSession))
         require ("layout row's read was not refused (" ++ why ++ "): " ++ show readBack) (isLeft readBack)
 
-nativeOwnerPolicy :: FilePath -> Store.SignInStore -> IO ()
-nativeOwnerPolicy root store = do
+-- | [act] given a file that holds [table]'s JSON: how a peer is given a table.
+withTableFile :: Value -> (FilePath -> IO result) -> IO result
+withTableFile table = bracket make removeFile
+  where
+    make = do
+      parent <- getTemporaryDirectory
+      (name, handle) <- openBinaryTempFile parent "xynolog-haskell-table.json"
+      Lazy.hPut handle (encode table)
+      hClose handle
+      pure name
+
+nativeOwnerPolicy :: FilePath -> Value -> Store.SignInStore -> IO ()
+nativeOwnerPolicy root ownerOnly store = withTableFile ownerOnly $ \ownerOnlyFile -> do
   (exit, _, failure) <-
     readProcessWithExitCode
       python
       [ root </> "haskell/sdk/test/store-owner-policy.py",
-        root </> "protocol/specs/src/sign-in-store/owner-only.json",
+        ownerOnlyFile,
         takeDirectory (Store.path store),
         Store.path store
       ]
       ""
   require ("native owner policy differs: " ++ failure) (exit == ExitSuccess)
 
-nativeLockCases :: FilePath -> Store.SignInStore -> StoredSession -> Time.ControlledTime -> IO ()
-nativeLockCases root store credential time = do
+nativeLockCases :: FilePath -> Value -> Value -> Store.SignInStore -> StoredSession -> Time.ControlledTime -> IO ()
+nativeLockCases root ownerOnly names store credential time = withTableFile ownerOnly $ \ownerOnlyFile -> withTableFile names $ \namesFile -> do
   let command =
         ( proc
             python
             [ "-u",
               root </> "haskell/sdk/test/store-lock-peer.py",
               takeDirectory (Store.path store),
-              root </> "protocol/specs/src/sign-in-store/owner-only.json",
-              root </> "protocol/specs/src/sign-in-store/names.json"
+              ownerOnlyFile,
+              namesFile
             ]
         )
           { std_in = CreatePipe,

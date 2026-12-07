@@ -3,14 +3,14 @@
 
 module IssuerCases (issuerCases, serviceTokenCases, deviceClockCases, agentClockCases, peer, httpPeer, streamingPeer, jsonReply, route, bodyOf, form) where
 
--- Runs protocol/specs/src/client/clock-cases.json through the shared clock runner.
+-- Runs the clock table's cases through the shared clock runner.
 import ClockCases (Scenario (..), clockCasesFor)
 import Control.Concurrent.Async (async, cancel, poll, replicateConcurrently, wait)
 import Control.Concurrent.STM
 import Control.Exception (bracket, try)
 import Control.Monad (unless, void, when)
 import ControlledTime qualified as Time
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, (.=))
+import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -18,7 +18,6 @@ import Data.ByteString.Base64.URL qualified as Base64
 import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Either (lefts)
-import Data.Foldable (toList)
 import Data.IORef
 import Data.List (find)
 import Data.Map.Strict qualified as Map
@@ -41,6 +40,8 @@ import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes (HttpRoute (GetCurrentUser, GetProtectedResourceMetadata, SubscribeToBus), routePath)
 import Xynolog.Internal.Auth qualified as Auth
 import Xynolog.Issuer qualified as Issuer
+import Xynolog.ProtocolData (ClientClockCasesSubject (..))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceToken qualified as Service
@@ -58,10 +59,6 @@ require label good = unless good (ioError (userError label))
 member :: Text -> Value -> Value
 member name (Object fields) = maybe (error "missing issuer clock member") Prelude.id (KM.lookup (Key.fromText name) fields)
 member _ _ = error "issuer clock value is not an object"
-
-values :: Value -> [Value]
-values (Array rows) = toList rows
-values _ = error "issuer answers are not a list"
 
 -- An issuer over a peer that answers each request with one JSON reply.
 peer :: Time.ControlledTime -> (Bytes.ByteString -> IO (Int, Value)) -> IO Issuer.IssuerOptions
@@ -386,87 +383,89 @@ issuerCases fixtures = do
   require ("agent refusal was not reported as a refused session: " ++ show reported) (reported == Just [SessionEndReasonRefused])
   putStrLn "PASS issuer discovery, RFC PKCE, one-shot redirect, atomic rotation, explicit credentials and agent startup over real HTTP parsing"
 
-deviceClockCases :: FilePath -> IO [Text]
-deviceClockCases root = clockCasesFor root ["deviceGrant"] $ \time row -> do
-  calls <- newTVarIO (0 :: Integer)
-  let given = member "given" row
-      script = values (member "answers" given)
-      interval = case given of Object fields -> KM.lookup "intervalSeconds" fields; _ -> error "missing device clock options"
-  require "device polling clock has no answers" (not (null script))
-  options <- peer time $ \request -> case route request of
-    path | path == gatewayPath GetProtectedResourceMetadata -> pure (200, metadata)
-    "/.well-known/openid-configuration" -> pure (200, discovery)
-    "/device" ->
-      pure
-        ( 200,
-          Object
-            ( KM.fromList
-                ( [("device_code", String "device"), ("user_code", String "USER"), ("verification_uri", String "http://issuer.test/approve"), ("expires_in", Number 900)]
-                    ++ maybe [] (\value -> [("interval", value)]) interval
-                )
-            )
-        )
-    "/token" -> do
-      count <- atomically $ do n <- readTVar calls; writeTVar calls (n + 1); pure n
-      pure (400, object ["error" .= (script !! min (fromInteger count) (length script - 1))])
-    _ -> ioError (userError "unhandled device clock request")
-  operation <- async (Issuer.signInWithDeviceGrant options endpoint (const (pure ())))
-  pure (Scenario (pure ()) (readTVarIO calls) (cancel operation))
+deviceClockCases :: FilePath -> IO [ClientClockCasesSubject]
+deviceClockCases protocol = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectDeviceGrant] $ \time row -> do
+    calls <- newTVarIO (0 :: Integer)
+    let given = ProtocolData.clientClockCasesCasesItemGiven row
+        script = concat (given >>= ProtocolData.clientClockCasesGivenAnswers)
+        interval = given >>= ProtocolData.clientClockCasesGivenIntervalSeconds
+    require "device polling clock has no answers" (not (null script))
+    options <- peer time $ \request -> case route request of
+      path | path == gatewayPath GetProtectedResourceMetadata -> pure (200, metadata)
+      "/.well-known/openid-configuration" -> pure (200, discovery)
+      "/device" ->
+        pure
+          ( 200,
+            Object
+              ( KM.fromList
+                  ( [("device_code", String "device"), ("user_code", String "USER"), ("verification_uri", String "http://issuer.test/approve"), ("expires_in", Number 900)]
+                      ++ maybe [] (\seconds -> [("interval", toJSON seconds)]) interval
+                  )
+              )
+          )
+      "/token" -> do
+        count <- atomically $ do n <- readTVar calls; writeTVar calls (n + 1); pure n
+        pure (400, object ["error" .= (script !! min (fromInteger count) (length script - 1))])
+      _ -> ioError (userError "unhandled device clock request")
+    operation <- async (Issuer.signInWithDeviceGrant options endpoint (const (pure ())))
+    pure (Scenario (pure ()) (readTVarIO calls) (cancel operation))
 
 -- | An agent's sign-in, whose issuer grants a token that lives an hour, or answers the grant with a
 -- refusedAgentGrant case's status, and whose gateway names the agent, or answers the naming request with a
 -- refusedAgentSignIn case's status, or cannot be reached in an unreachableAgentSignIn case. It counts the grants,
 -- the naming requests and each connection to the gateway tried.
-agentClockCases :: FilePath -> Map.Map Text Value -> IO [Text]
-agentClockCases root fixtures = clockCasesFor root ["refusedAgentSignIn", "unreachableAgentSignIn", "refusedAgentGrant"] $ \time row -> do
-  agent <- maybe (ioError (userError "agent clock cases have no UserResponse fixture")) pure (Map.lookup "UserResponse" fixtures)
-  asked <- newTVarIO (0 :: Integer)
-  let subject = member "subject" row
-      status = case row of
-        Object fields | Just (Object given) <- KM.lookup "given" fields, Just (Number code) <- KM.lookup "status" given -> Just (round code)
-        _ -> Nothing
-      refusedWith named = if subject == String named then status else Nothing
-      ask = atomically (modifyTVar' asked (+ 1))
-      answer request = case route request of
-        "/.well-known/openid-configuration" -> pure (jsonReply 200 discovery)
-        "/token" -> do
-          ask
-          pure $ case refusedWith "refusedAgentGrant" of
-            Just code -> jsonReply code (object ["error" .= String "temporarily_unavailable"])
-            Nothing -> jsonReply 200 (object ["access_token" .= String "agent", "token_type" .= String "Bearer", "expires_in" .= Number 3600])
-        path | path == gatewayPath GetCurrentUser -> do
-          ask
-          pure $ case refusedWith "refusedAgentSignIn" of
-            Just code -> jsonReply code (object ["error" .= String "naming refused"])
-            Nothing -> jsonReply 200 agent
-        _ -> ioError (userError "unhandled agent clock request")
-      connect _ host _
-        | subject == String "unreachableAgentSignIn" && host == "localhost" = ask >> ioError (userError "the gateway cannot be reached")
-        | otherwise = peerConnection (\request write _ -> answer request >>= atomically . write)
-  pool <- Http.newHttpClient noProxy defaultManagerSettings {managerRawConnection = pure connect}
-  kept <- SignIn.newMemorySignIn
-  let waits = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
-      http =
-        Http.HttpOptions
-          "http://unused.test:1"
-          pool
-          (ioError (userError "the agent's sign-in did not replace the original token reader"))
-          (const (ioError (userError "the agent's sign-in did not replace the original renewer")))
-          waits
-          Settings.protocolTransportTiming
-          (pure (UUID.fromWords 0 0 0 1))
-          Set.empty
-          (pure Map.empty)
-          (\_ _ -> pure ())
-      target = KbTarget {kbTargetEndpoint = (KbEndpointHttpEndpoint endpoint), kbTargetId = "agent-clock", kbTargetLabel = "Agent clock"}
-      options = Session.SessionOptions "agent-clock" target kept Nothing Nothing Nothing (const (pure ())) (pure 1800000000)
-  service <- Service.newServiceTokenSecret (Issuer.IssuerOptions pool waits Settings.protocolTransportTiming) "http://issuer.test" "account" "test-only-secret"
-  signing <- async (Session.signInAgent http Settings.protocolClientTiming options service)
-  let stop = do
-        cancel signing
-        poll signing >>= mapM_ (either (const (pure ())) Session.closeOpenedSession)
-        Service.dispose service
-  pure (Scenario (pure ()) (readTVarIO asked) stop)
+agentClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
+agentClockCases protocol fixtures = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectUnreachableAgentSignIn, ClientClockCasesSubjectRefusedAgentGrant] $ \time row -> do
+    agent <- maybe (ioError (userError "agent clock cases have no UserResponse fixture")) pure (Map.lookup "UserResponse" fixtures)
+    asked <- newTVarIO (0 :: Integer)
+    let subject = ProtocolData.clientClockCasesCasesItemSubject row
+        status = fromInteger <$> (ProtocolData.clientClockCasesCasesItemGiven row >>= ProtocolData.clientClockCasesGivenStatus)
+        refusedWith named = if subject == named then status else Nothing
+        ask = atomically (modifyTVar' asked (+ 1))
+        answer request = case route request of
+          "/.well-known/openid-configuration" -> pure (jsonReply 200 discovery)
+          "/token" -> do
+            ask
+            pure $ case refusedWith ClientClockCasesSubjectRefusedAgentGrant of
+              Just code -> jsonReply code (object ["error" .= String "temporarily_unavailable"])
+              Nothing -> jsonReply 200 (object ["access_token" .= String "agent", "token_type" .= String "Bearer", "expires_in" .= Number 3600])
+          path | path == gatewayPath GetCurrentUser -> do
+            ask
+            pure $ case refusedWith ClientClockCasesSubjectRefusedAgentSignIn of
+              Just code -> jsonReply code (object ["error" .= String "naming refused"])
+              Nothing -> jsonReply 200 agent
+          _ -> ioError (userError "unhandled agent clock request")
+        connect _ host _
+          | subject == ClientClockCasesSubjectUnreachableAgentSignIn && host == "localhost" = ask >> ioError (userError "the gateway cannot be reached")
+          | otherwise = peerConnection (\request write _ -> answer request >>= atomically . write)
+    pool <- Http.newHttpClient noProxy defaultManagerSettings {managerRawConnection = pure connect}
+    kept <- SignIn.newMemorySignIn
+    let waits = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
+        http =
+          Http.HttpOptions
+            "http://unused.test:1"
+            pool
+            (ioError (userError "the agent's sign-in did not replace the original token reader"))
+            (const (ioError (userError "the agent's sign-in did not replace the original renewer")))
+            waits
+            Settings.protocolTransportTiming
+            (pure (UUID.fromWords 0 0 0 1))
+            Set.empty
+            (pure Map.empty)
+            (\_ _ -> pure ())
+        target = KbTarget {kbTargetEndpoint = (KbEndpointHttpEndpoint endpoint), kbTargetId = "agent-clock", kbTargetLabel = "Agent clock"}
+        options = Session.SessionOptions "agent-clock" target kept Nothing Nothing Nothing (const (pure ())) (pure 1800000000)
+    service <- Service.newServiceTokenSecret (Issuer.IssuerOptions pool waits Settings.protocolTransportTiming) "http://issuer.test" "account" "test-only-secret"
+    signing <- async (Session.signInAgent http Settings.protocolClientTiming options service)
+    let stop = do
+          cancel signing
+          poll signing >>= mapM_ (either (const (pure ())) Session.closeOpenedSession)
+          Service.dispose service
+    pure (Scenario (pure ()) (readTVarIO asked) stop)
 
 serviceTokenCases :: FilePath -> IO ()
 serviceTokenCases root = do

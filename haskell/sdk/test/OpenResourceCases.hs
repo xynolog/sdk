@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | protocol/specs/src/session/open-resource-cases.json: a registry whose knowledge base's sessions are scripted
+-- | The session open-resource table: a registry whose knowledge base's sessions are scripted
 -- becomes active with the case's resources open, asks the knowledge base who it is and about each of them, and closes
 -- only those it says are gone. A request the knowledge base does not answer fails, as a fault, which is no verdict.
 module OpenResourceCases (openResourceCases) where
@@ -12,7 +12,6 @@ import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Object, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
@@ -22,7 +21,6 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.UUID.Types qualified as UUID
 import Network.HTTP.Client (defaultManagerSettings, noProxy)
 import SessionCases (jwt)
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels qualified as Channel
@@ -31,6 +29,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Http qualified as Http
 import Xynolog.Identity qualified as Identity
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry qualified as Browser
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.SessionStorage qualified as Storage
@@ -42,12 +41,6 @@ import Xynolog.Types
 
 failure :: Text -> String -> IO result
 failure why message = ioError (userError ("open-resource case " ++ show why ++ ": " ++ message))
-
-field :: (FromJSON value) => Text -> Text -> Value -> IO value
-field why name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Just value | Success parsed <- fromJSON value -> pure parsed
-  _ -> failure why ("states no " ++ Text.unpack name ++ " of its kind")
-field why _ _ = failure why "is no object"
 
 fixture :: (FromJSON result) => Map.Map Text Value -> Text -> IO result
 fixture fixtures name = case Map.lookup name fixtures of
@@ -81,16 +74,14 @@ storedOpen why store = do
       Just _ -> failure why "stored as open what are not open resources"
     _ -> failure why "stored no document of open resources"
 
-runCase :: Map.Map Text Value -> Value -> IO ()
+runCase :: Map.Map Text Value -> ProtocolData.SessionOpenResourceCasesCasesItem -> IO ()
 runCase fixtures row = do
-  why <- field "a case" "why" row
-  kbAnswer <- field why "kb" row :: IO Text
-  open <- field why "open" row :: IO [Text]
-  answers <- field why "resources" row :: IO (Map.Map Text Text)
-  asked <- field why "asked" row :: IO [Text]
-  stillOpen <- field why "stillOpen" row :: IO [Text]
-  unless (kbAnswer `elem` ["itself", "unanswered"]) (failure why ("has the knowledge base answer " ++ show kbAnswer ++ ", which the table does not name"))
-  unless (all (`elem` ["ready", "gone", "unanswered"]) (Map.elems answers)) (failure why "answers a resource as the table does not name")
+  let why = ProtocolData.sessionOpenResourceCasesCasesItemWhy row
+      kbAnswer = ProtocolData.sessionOpenResourceCasesCasesItemKb row
+      open = ProtocolData.sessionOpenResourceCasesCasesItemOpen row
+      answerOf resource = KM.lookup (Key.fromText resource) (ProtocolData.sessionOpenResourceCasesCasesItemResources row)
+      asked = ProtocolData.sessionOpenResourceCasesCasesItemAsked row
+      stillOpen = ProtocolData.sessionOpenResourceCasesCasesItemStillOpen row
   time <- Time.newTime
   ids <- newTVarIO (0 :: Integer)
   let fresh = atomically (modifyTVar' ids (+ 1) >> readTVar ids)
@@ -100,13 +91,13 @@ runCase fixtures row = do
       respond _ name payload = case name of
         _
           | name == Channel.channelName Channel.BrowseKbRequested,
-            kbAnswer == "itself" ->
+            kbAnswer == ProtocolData.SessionOpenResourceCasesKbItself ->
               pure (Just (object ["name" .= ("Open" :: Text), "domain" .= kbDomain]))
           | name == Channel.channelName Channel.BrowseKbRequested -> unanswered name
           | name == Channel.channelName Channel.BrowseResourceRequested -> do
               resource <- resourceOf why payload
-              case Map.lookup resource answers of
-                Just "ready" ->
+              case answerOf resource of
+                Just ProtocolData.SessionOpenResourceCasesResourcesValueReady ->
                   pure
                     ( Just
                         ( object
@@ -115,7 +106,7 @@ runCase fixtures row = do
                             ]
                         )
                     )
-                Just "unanswered" -> unanswered name
+                Just ProtocolData.SessionOpenResourceCasesResourcesValueUnanswered -> unanswered name
                 _ -> failure why ("was asked for " ++ Text.unpack resource ++ ", which it gives no answer about")
         _ -> Faulty.refuseUnscriptedOperation name payload
       gone _ name payload
@@ -123,7 +114,7 @@ runCase fixtures row = do
         | otherwise = do
             resource <- resourceOf why payload
             pure
-              ( if Map.lookup resource answers == Just "gone"
+              ( if answerOf resource == Just ProtocolData.SessionOpenResourceCasesResourcesValueGone
                   then Just (KM.fromList [("message", String (resource <> " is gone")), ("code", String "not-found")])
                   else Nothing
               )
@@ -187,11 +178,8 @@ runCase fixtures row = do
     storedOpen why store >>= \stored -> agree why "stored as open" stored stillOpen
 
 openResourceCases :: FilePath -> Map.Map Text Value -> IO ()
-openResourceCases root fixtures = do
-  table <-
-    Bytes.readFile (root </> "protocol/specs/src/session/open-resource-cases.json")
-      >>= either (ioError . userError) pure . eitherDecodeStrict'
-  cases <- field "the open-resource table" "cases" table :: IO [Value]
+openResourceCases protocol fixtures = do
+  cases <- ProtocolData.sessionOpenResourceCasesTableCases <$> ProtocolData.sessionOpenResourceCases protocol
   outcome <- timeout 20000000 (mapM_ (runCase fixtures) cases)
   maybe (ioError (userError "the open-resource cases did not finish in twenty seconds")) pure outcome
   putStrLn ("PASS " ++ show (length cases) ++ " shared open-resource cases")

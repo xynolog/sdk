@@ -8,6 +8,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.ProtocolData`: Protocol's printed tree, laid at the root a caller
+  names, read as types. A function for each table reads it as its type:
+  `Xynolog.Types`' type of it where the SDK has one, else a type the module
+  declares from the table's model. A row that states a member its model does
+  not, or a constant other than its model's, is refused. `schema` reads a
+  schema by its `$id`, of `schemaIds`; `openapi` and `archivistOpenapi` read
+  each OpenAPI document, bundled; and `sdkSuite` and `workerSuite` read each
+  case of the conformance corpus as a `CorpusCase`. `tables` lists every
+  table, with its loader's read of it written back as JSON and the file as
+  JSON. The SDK's own tests read the tree only through it.
 - `Xynolog.KnowledgeGraphViews.deriveViews`: the views of a knowledge graph's
   main resource, read off the graph: its connections, the resources that cite
   it (`knowledgeGraphViewsCitedBy`, `knowledgeGraphViewsCitedByCount`) and the
