@@ -11,60 +11,22 @@ from typing import Final
 
 import pytest
 from aio import run
-from pydantic import BaseModel, Field
-from spec import SPEC, JsonObject
+from checkout import PROTOCOL
+from json_values import JsonObject
 
-from xynolog import operations
+from xynolog import operations, protocol_data
 from xynolog.bus import Bus, heard
 from xynolog.channel import Operation
-from xynolog.model import WireModel
+from xynolog.model import WireModel, written
+from xynolog.protocol_data import BusAnswerCasesAnswers, BusAnswerCasesCasesItem, BusAnswerCasesFails, BusAnswerCasesRaises
 from xynolog.testing import FaultyTransport
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import CommandError, Delivered
 
-
-class Answers(BaseModel, frozen=True, extra="forbid"):
-    """The handler answers with this result."""
-
-    answers: JsonObject
-
-
-class Fails(BaseModel, frozen=True, extra="forbid"):
-    """The handler fails with this CommandError."""
-
-    fails: JsonObject
-
-
-class Raises(BaseModel, frozen=True, extra="forbid"):
-    """The handler raises an exception with this message."""
-
-    raises: str
-
-
-class Carried(BaseModel, frozen=True, extra="forbid"):
-    """A frame its transport carried on the operation's request channel."""
-
-    channel: str
-    payload: JsonObject
-    correlation_id: str | None = Field(default=None, alias="correlationId")
-
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    operation: str
-    frame: Carried
-    handled: Answers | Fails | Raises | None = None
-    """What the handler does when it is handed the request; left out, it is never handed one."""
-    sends: JsonObject | None
-    """What the answer sends; null when it sends nothing."""
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "bus/answer-cases.json").read_bytes())
+TABLE: Final = protocol_data.bus_answer_cases(PROTOCOL)
+"""A case's `handled` is what the handler does when it is handed the request; left out, it is never handed one. Its `sends`
+is what the answer sends; null when it sends nothing."""
 
 
 def stated(frame: Frame) -> JsonObject:
@@ -75,7 +37,9 @@ def stated(frame: Frame) -> JsonObject:
     return sent
 
 
-async def answered[Q: WireModel, R: WireModel, F: WireModel](operation: Operation[Q, R, F], case: Case) -> list[JsonObject]:
+async def answered[Q: WireModel, R: WireModel, F: WireModel](
+    operation: Operation[Q, R, F], case: BusAnswerCasesCasesItem
+) -> list[JsonObject]:
     """What `answer` sent for the case's frame, read on `operation`'s request channel."""
     transport = FaultyTransport(channels=())
     handed: list[Delivered[Q]] = []
@@ -83,22 +47,24 @@ async def answered[Q: WireModel, R: WireModel, F: WireModel](operation: Operatio
     async def handle(request: Delivered[Q]) -> R | CommandError:
         handed.append(request)
         match case.handled:
-            case Answers(answers=result):
+            case BusAnswerCasesAnswers(answers=result):
                 return operation.result.decode(result)
-            case Fails(fails=failure):
+            case BusAnswerCasesFails(fails=failure):
                 return CommandError.model_validate(failure)
-            case Raises(raises=message):
+            case BusAnswerCasesRaises(raises=message):
                 raise RuntimeError(message)
             case None:
                 return CommandError(message="a request the case never hands the handler was handed it")
 
-    carried = Frame(channel=case.frame.channel, payload=case.frame.payload, correlation_id=case.frame.correlation_id)
+    payload = case.frame.payload
+    assert isinstance(payload, dict), f"{case.why}: the frame's payload is no object"
+    carried = Frame(channel=case.frame.channel, payload=payload, correlation_id=case.frame.correlation_id)
     await Bus(transport, ClientTiming()).answer(operation, heard(operation.request, carried), handle)
     assert len(handed) == (0 if case.handled is None else 1), "the handler is handed what the case hands it, once"
     return [stated(frame) for frame in transport.emitted]
 
 
-def answered_by_name(case: Case) -> Coroutine[None, None, list[JsonObject]]:
+def answered_by_name(case: BusAnswerCasesCasesItem) -> Coroutine[None, None, list[JsonObject]]:
     """What `answer` sent for `case`, by the operation the case names."""
     match case.operation:
         case operations.GATHER_LIMITS_REQUESTED.request.name:
@@ -112,12 +78,12 @@ def answered_by_name(case: Case) -> Coroutine[None, None, list[JsonObject]]:
 
 
 def test_the_table_has_a_case_of_each_kind() -> None:
-    assert {type(case.handled) for case in TABLE.cases} == {Answers, Fails, Raises, type(None)}
+    assert {type(case.handled) for case in TABLE.cases} == {BusAnswerCasesAnswers, BusAnswerCasesFails, BusAnswerCasesRaises, type(None)}
     assert any(case.sends is None for case in TABLE.cases)
     assert any(case.frame.correlation_id is None for case in TABLE.cases)
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_request_is_answered_as_the_table_states(case: Case) -> None:
+def test_a_request_is_answered_as_the_table_states(case: BusAnswerCasesCasesItem) -> None:
     assert case.frame.channel == case.operation
-    assert run(answered_by_name(case)) == ([] if case.sends is None else [case.sends])
+    assert run(answered_by_name(case)) == ([] if case.sends is None else [written(case.sends)])

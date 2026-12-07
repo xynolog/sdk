@@ -9,13 +9,14 @@ import inspect
 import re
 from datetime import UTC, datetime, timedelta
 from operator import methodcaller
-from typing import Annotated, Final
+from typing import Final
 
 import pytest
-from pydantic import BaseModel, Field, JsonValue, ValidationError
-from spec import SPEC, JsonObject, objects, read, strings
+from checkout import PROTOCOL
+from json_values import JsonObject, objects
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
-from xynolog import annotations, error_codes, errors
+from xynolog import annotations, error_codes, errors, protocol_data
 from xynolog.annotations import (
     SpanRefusal,
     SpanRefusedError,
@@ -27,46 +28,21 @@ from xynolog.annotations import (
 )
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
-from xynolog.types import Agent, AnchoredText, Annotation, AnnotationBodies, MarkCommitCommand, Motivation, TextualBody
+from xynolog.protocol_data import (
+    AnnotationsBuilderCasesCasesItem,
+    AnnotationsBuilderCasesGenerator,
+    AnnotationsBuilderCasesPdfBuilt,
+    AnnotationsBuilderCasesPdfRefused,
+    AnnotationsBuilderCasesResourcesItem,
+    AnnotationsBuilderCasesTextBuilt,
+    AnnotationsBuilderCasesTextRefused,
+)
+from xynolog.types import AgentSoftware, AnchoredText, Annotation, AnnotationBodies, MarkCommitCommand, TextualBody
 
-
-class SpanCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    text: str | None = None
-    anchored: AnchoredText | None = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    generator: Agent
-    motivation: Motivation
-    span: JsonObject
-    body: AnnotationBodies | None = None
-    annotation: JsonObject | None = None
-    refused: str | None = None
-
-
-class ResourceCase(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    motivation: Motivation
-    generator: Agent | None = None
-    body: AnnotationBodies | None = None
-    annotation: JsonObject
-
-
-class Unstated(BaseModel, frozen=True, extra="forbid"):
-    cases: list[str]
-    resources: list[str]
-
-
-class Table(BaseModel, frozen=True):
-    unstated: Unstated
-    builders: list[str]
-    cases: list[SpanCase]
-    resources: list[ResourceCase]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "annotations/builder-cases.json").read_bytes())
-BUILT: Final = [case for case in TABLE.cases if case.annotation is not None]
-REFUSED: Final = [case for case in TABLE.cases if case.refused is not None]
+TABLE: Final = protocol_data.annotations_builder_cases(PROTOCOL)
+BUILT: Final = [case for case in TABLE.cases if isinstance(case, AnnotationsBuilderCasesTextBuilt | AnnotationsBuilderCasesPdfBuilt)]
+REFUSED: Final = [case for case in TABLE.cases if isinstance(case, AnnotationsBuilderCasesTextRefused | AnnotationsBuilderCasesPdfRefused)]
+BODIES: TypeAdapter[AnnotationBodies] = TypeAdapter(AnnotationBodies)
 
 BUILDERS: Final[dict[str, object]] = {
     "reconcile": reconcile,
@@ -97,18 +73,46 @@ def span_of(stated: JsonObject) -> TextSpan | None:
     return made
 
 
-def build(case: SpanCase) -> Annotation:
-    subject = case.text if case.text is not None else case.anchored
-    assert subject is not None, case.why
-    span = span_of(case.span)
+def stated_span(case: AnnotationsBuilderCasesCasesItem) -> JsonObject:
+    """The span `case` states, as JSON."""
+    match case:
+        case AnnotationsBuilderCasesTextBuilt() | AnnotationsBuilderCasesPdfBuilt():
+            span = case.span
+            assert isinstance(span, dict), f"{case.why}: the span is no object"
+            return span
+        case AnnotationsBuilderCasesTextRefused() | AnnotationsBuilderCasesPdfRefused():
+            return written(case.span)
+
+
+def subject_of(case: AnnotationsBuilderCasesCasesItem) -> str | AnchoredText:
+    """What `case` states a span of: a text, or a PDF's anchored text."""
+    match case:
+        case AnnotationsBuilderCasesTextBuilt() | AnnotationsBuilderCasesTextRefused():
+            return case.text
+        case AnnotationsBuilderCasesPdfBuilt() | AnnotationsBuilderCasesPdfRefused():
+            return AnchoredText.model_validate(case.anchored)
+
+
+def agent(generator: AnnotationsBuilderCasesGenerator) -> AgentSoftware:
+    """The agent a case states as its generator."""
+    return AgentSoftware.model_validate(written(generator))
+
+
+def bodies(body: JsonValue | None) -> AnnotationBodies | None:
+    """The body a case states, if it states one."""
+    return None if body is None else BODIES.validate_python(body)
+
+
+def build(case: AnnotationsBuilderCasesCasesItem) -> Annotation:
+    span = span_of(stated_span(case))
     assert span is not None, case.why
     return annotation_of_span(
-        subject,
+        subject_of(case),
         span,
-        resource_id=case.resource_id,
+        resource_id=ResourceId(case.resource_id),
         motivation=case.motivation,
-        generator=case.generator,
-        body=case.body,
+        generator=agent(case.generator),
+        body=bodies(case.body),
     )
 
 
@@ -131,10 +135,8 @@ def without_its_moment(sent: JsonObject) -> JsonObject:
 def test_the_table_has_its_cases_and_each_is_of_a_text_or_of_a_pdf_and_is_built_or_refused() -> None:
     assert len(TABLE.cases) >= 33
     assert len(TABLE.resources) >= 4
+    # Each case is read as one of a text or of a PDF, built or refused: no other is read.
     assert len(BUILT) + len(REFUSED) == len(TABLE.cases)
-    for case in TABLE.cases:
-        assert (case.text is None) != (case.anchored is None), case.why
-        assert (case.annotation is None) != (case.refused is None), case.why
 
 
 def test_what_no_case_can_state_is_the_moment_an_annotation_was_built() -> None:
@@ -149,7 +151,7 @@ def test_there_is_a_builder_here_for_each_the_table_names_and_no_other() -> None
 
 
 def test_the_module_offers_its_readers_its_builders_and_the_types_the_builders_take_and_give() -> None:
-    readers = strings(read(SPEC / "annotations/reader-cases.json")["readers"], "readers")
+    readers = protocol_data.annotations_reader_cases(PROTOCOL).readers
     functions = {name for name in annotations.__all__ if inspect.isfunction(getattr(annotations, name))}
     assert functions == {as_python_spells(name) for name in [*readers, *TABLE.builders]}
     assert set(annotations.__all__) - functions == {
@@ -164,14 +166,18 @@ def test_the_module_offers_its_readers_its_builders_and_the_types_the_builders_t
 
 
 @pytest.mark.parametrize("case", BUILT, ids=lambda case: case.why)
-def test_an_annotation_of_a_span_is_built_as_the_table_says(case: SpanCase) -> None:
+def test_an_annotation_of_a_span_is_built_as_the_table_says(
+    case: AnnotationsBuilderCasesTextBuilt | AnnotationsBuilderCasesPdfBuilt,
+) -> None:
     assert without_its_moment(as_committed(build(case))) == case.annotation, case.why
 
 
 @pytest.mark.parametrize("case", REFUSED, ids=lambda case: case.why)
-def test_a_span_that_is_not_the_text_s_is_refused_by_the_name_the_table_gives(case: SpanCase) -> None:
+def test_a_span_that_is_not_the_text_s_is_refused_by_the_name_the_table_gives(
+    case: AnnotationsBuilderCasesTextRefused | AnnotationsBuilderCasesPdfRefused,
+) -> None:
     refusal: SpanRefusal = "span-out-of-range"
-    if span_of(case.span) is not None:
+    if span_of(written(case.span)) is not None:
         with pytest.raises(SpanRefusedError) as refused:
             build(case)
         refusal = refused.value.code
@@ -180,15 +186,16 @@ def test_a_span_that_is_not_the_text_s_is_refused_by_the_name_the_table_gives(ca
 
 def test_the_refusals_the_table_states_are_the_vocabulary_of_the_error_codes_and_no_other() -> None:
     # `protocol/specs/src/errors/codes.json` names the refusals, and `xynolog.error_codes` is generated from it.
-    assert sorted({case.refused for case in REFUSED if case.refused is not None}) == sorted(error_codes.SPAN_REFUSALS)
+    assert sorted({case.refused for case in REFUSED}) == sorted(error_codes.SPAN_REFUSALS)
     # What the builders' module offers is that vocabulary and its failure, and no copy of either.
     assert annotations.SpanRefusal is error_codes.SpanRefusal
     assert annotations.SpanRefusedError is errors.SpanRefusedError
 
 
 @pytest.mark.parametrize("case", TABLE.resources, ids=lambda case: case.why)
-def test_an_annotation_of_a_resource_is_built_as_the_table_says(case: ResourceCase) -> None:
-    built = annotation_of_resource(case.resource_id, motivation=case.motivation, generator=case.generator, body=case.body)
+def test_an_annotation_of_a_resource_is_built_as_the_table_says(case: AnnotationsBuilderCasesResourcesItem) -> None:
+    generator = None if case.generator is None else agent(case.generator)
+    built = annotation_of_resource(ResourceId(case.resource_id), motivation=case.motivation, generator=generator, body=bodies(case.body))
     assert without_its_moment(as_committed(built)) == case.annotation, case.why
 
 
@@ -199,7 +206,7 @@ def test_an_option_given_as_none_is_an_option_not_given_in_what_is_written_and_i
             TextSpan(start=0, end=12, exact="Ada Lovelace", prefix=None, suffix=None),
             resource_id=ResourceId("res-1"),
             motivation="commenting",
-            generator=TABLE.cases[0].generator,
+            generator=agent(TABLE.cases[0].generator),
             body=body,
         )
         return without_its_moment(as_committed(built))

@@ -17,22 +17,32 @@ first reader who has not come, and drop as the registry closes.
 
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
-from typing import Final, Literal, final, override
+from typing import Final, final, override
 
 import pytest
 from aio import Heard, run, run_still, soon
+from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from issuer import ALICE, TOKEN, trusting
-from pydantic import BaseModel, Field
-from spec import SPEC, JsonObject, read, text
+from json_values import JsonObject, text
+from pydantic import TypeAdapter
 from storages import Refusing
 from tokens import token
 
+from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.error_codes import TransportErrorCode, XynologSessionErrorCode
 from xynolog.errors import SessionError, TransportError
 from xynolog.events import Broadcast, Events
 from xynolog.http.session import HttpSessionFactory
+from xynolog.model import written
+from xynolog.protocol_data import (
+    SessionRegistryErrorsCasesCasesItem,
+    SessionRegistryErrorsCasesClosingItem,
+    SessionRegistryErrorsCasesOwn,
+    SessionRegistryErrorsCasesSaidItem,
+    SessionRegistryErrorsCasesTransport,
+)
 from xynolog.registry import (
     SessionFactory,
     SessionFactoryOptions,
@@ -51,37 +61,9 @@ from xynolog.transport import Transport
 from xynolog.types import AccessToken, HttpEndpoint, KbTarget, KnowledgeBase, PermissionDenied, StoredSession
 from xynolog.watched import Variable, reached
 
-
-class Own(BaseModel, frozen=True, extra="forbid"):
-    own: XynologSessionErrorCode
-
-
-class Failure(BaseModel, frozen=True, extra="forbid"):
-    transport: TransportErrorCode
-    message: str
-
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    while_: Literal["opening", "active"] = Field(alias="while")
-    said: list[Own | Failure] = Field(min_length=1)
-    registry_errors: list[XynologSessionErrorCode] = Field(alias="registryErrors")
-    permission_denied: str | None = Field(default=None, alias="permissionDenied")
-
-
-class Closing(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    owed: bool
-    registry_errors: list[XynologSessionErrorCode] = Field(alias="registryErrors")
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case] = Field(min_length=1)
-    closing: list[Closing] = Field(min_length=1)
-
-
-STATED: Final = read(SPEC / "session/registry-errors-cases.json")
-TABLE: Final = Table.model_validate(STATED)
+TABLE: Final = protocol_data.session_registry_errors_cases(PROTOCOL)
+OWN: Final = TypeAdapter[XynologSessionErrorCode](XynologSessionErrorCode)
+FAILURE: Final = TypeAdapter[TransportErrorCode](TransportErrorCode)
 
 KB: Final = "kb-a"
 ALICE_KEY: Final = person_key(text(ALICE["did"], "Alice's did"))
@@ -89,7 +71,7 @@ ALICE_KEY: Final = person_key(text(ALICE["did"], "Alice's did"))
 
 
 def test_every_section_of_the_table_is_run_here() -> None:
-    assert {section for section, rows in STATED.items() if isinstance(rows, list)} == {"cases", "closing"}
+    assert {section for section, rows in written(TABLE).items() if isinstance(rows, list)} == {"cases", "closing"}
 
 
 def signed_in(token_endpoint: str) -> StoredSession:
@@ -120,11 +102,13 @@ def scripted_kb() -> KnowledgeBase:
     return KnowledgeBase(id=KB, label="KB A", did="did:web:example.org:kb-a", endpoint=endpoint)
 
 
-def utterance(said: Own | Failure) -> SessionError | TransportError:
+def utterance(said: SessionRegistryErrorsCasesSaidItem) -> SessionError | TransportError:
     """What a case's session says: one of its own errors, or a failure of its transport with the case's code and message."""
-    if isinstance(said, Own):
-        return SessionError(said.own, "the session's own error, as the case says", kb_id=KB)
-    return TransportError(said.transport, said.message)
+    match said:
+        case SessionRegistryErrorsCasesOwn():
+            return SessionError(OWN.validate_python(said.own), "the session's own error, as the case says", kb_id=KB)
+        case SessionRegistryErrorsCasesTransport():
+            return TransportError(FAILURE.validate_python(said.transport), said.message)
 
 
 @final
@@ -206,7 +190,7 @@ async def said_on(heard: Heard[SessionError], error: SessionError) -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_registry_reads_what_its_session_says_as_the_table_states(case: Case) -> None:
+def test_a_registry_reads_what_its_session_says_as_the_table_states(case: SessionRegistryErrorsCasesCasesItem) -> None:
     async def scenario() -> None:
         said = [utterance(each) for each in case.said]
         last = said[-1]
@@ -315,7 +299,7 @@ async def every_code(errors: Events[SessionError]) -> list[XynologSessionErrorCo
 
 
 @pytest.mark.parametrize("case", TABLE.closing, ids=lambda case: case.why)
-def test_a_registrys_close_reads_its_sessions_errors_to_their_end_as_the_table_states(case: Closing) -> None:
+def test_a_registrys_close_reads_its_sessions_errors_to_their_end_as_the_table_states(case: SessionRegistryErrorsCasesClosingItem) -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)

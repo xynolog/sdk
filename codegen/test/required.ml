@@ -995,6 +995,21 @@ let writers =
              ]));
     case "an envelope holds only its response" (fun () ->
         let docs : Tables.Bus_registry.docs = { lead = []; trailing = "" } in
+        let channel shape : Bus.Registry.channel =
+          {
+            name = "c";
+            shape;
+            validate = None;
+            kind = None;
+            audience = None;
+            effect_ = None;
+            in_process = false;
+            delivery = None;
+            stamps = [];
+            docs;
+            schema_docs = docs;
+          }
+        in
         Alcotest.(check (list (result string string)))
           "shapes"
           [
@@ -1006,41 +1021,17 @@ let writers =
               {|bus/registry.json: /channels: "c" carries Missing, which is no component|};
           ]
           (List.map
-             (fun channel ->
+             (fun shape ->
                Result.map_error Decode.error_to_string
                  (Result.map json
                     (Required.Event.channel
                        ~known:(fun name -> name <> "Missing")
-                       channel)))
+                       (channel shape))))
              [
-               Tables.Bus_registry.Envelope
-                 {
-                   channel = "c";
-                   schema = "A";
-                   validate = None;
-                   docs;
-                   schema_docs = docs;
-                 };
-               Void { channel = "c"; validate = None; docs; schema_docs = docs };
-               Stored_event
-                 {
-                   channel = "c";
-                   event = "e";
-                   payload = "P";
-                   enriched = None;
-                   system = None;
-                   validate = None;
-                   docs;
-                   schema_docs = docs;
-                 };
-               Schema
-                 {
-                   channel = "c";
-                   schema = "Missing";
-                   validate = None;
-                   docs;
-                   schema_docs = docs;
-                 };
+               Bus.Registry.Envelope { component = "A" };
+               Void;
+               Stored_event { payload = "P"; enriched = false; system = false };
+               Schema { component = "Missing" };
              ]));
   ]
 

@@ -18,30 +18,30 @@ import time
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import final, override
+from typing import Final, final, override
 from urllib.parse import parse_qs
 
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
 from gateway_server import GatewayServer
 from issuer import TOKEN, says
-from pydantic import JsonValue
-from spec import SPEC, JsonObject, objects, read, strings, text
+from json_values import JsonObject
 from tokens import jwt, token
 
+from xynolog import protocol_data
 from xynolog._sign_in_store_names import LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
 from xynolog.http.oauth import renew_kept
+from xynolog.model import json_value, written
+from xynolog.protocol_data import SignInStoreCasesKept, SignInStoreCasesLayoutItem, SignInStoreCasesRenewalsItem
 from xynolog.session import MemorySignIn, SignInKept
 from xynolog.sign_in import SignIn
 from xynolog.sign_in_store import FILE_NAME, SignInStore
 from xynolog.timing import TransportTiming
 from xynolog.types import AccessToken, StoredSession
 
-SCHEMA = read(SPEC / "sign-in-store/SignIn.json")
-CASES = read(SPEC / "sign-in-store/cases.json")
-RENEWALS = objects(CASES["renewals"], "renewals")
-LAYOUT = objects(CASES["layout"], "layout")
+TABLE: Final = protocol_data.sign_in_store_cases(PROTOCOL)
 ISSUER = "https://issuer.test/realms/xynolog"
 
 
@@ -60,7 +60,9 @@ def held(access: str, refresh: str = "refresh-1", *, revocation: str | None = f"
 
 
 def document(path: Path) -> JsonObject:
-    return read(path)
+    found = json_value(path.read_bytes())
+    assert isinstance(found, dict), f"{path} holds no object"
+    return found
 
 
 def access_list_of(path: Path) -> tuple[str, str]:
@@ -103,15 +105,6 @@ def entry(path: Path, key: str) -> JsonObject:
     found = document(path)[key]
     assert isinstance(found, dict)
     return found
-
-
-def test_the_entry_this_package_writes_is_the_schemas() -> None:
-    properties = SCHEMA["properties"]
-    assert isinstance(properties, dict)
-    written = {field.alias or name for name, field in SignIn.model_fields.items()}
-    assert written == set(properties)
-    required = {field.alias or name for name, field in SignIn.model_fields.items() if field.is_required()}
-    assert required == set(strings(SCHEMA["required"], "required"))
 
 
 def test_a_store_whose_file_is_not_there_holds_nothing_and_reading_it_makes_nothing(tmp_path: Path) -> None:
@@ -309,18 +302,17 @@ REFUSED = r"at line \d+ column \d+|holds no JSON object|is no number JSON writes
 """What the store refuses a file with: one that is no JSON, one that is no object, and one holding a number JSON has no text for."""
 
 
-@pytest.mark.parametrize("row", LAYOUT, ids=[text(row["why"], "why") for row in LAYOUT])
-def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
-    assert set(row) == LAYOUT_MEMBERS
-    why = text(row["why"], "why")
+@pytest.mark.parametrize("row", TABLE.layout, ids=[row.why for row in TABLE.layout])
+def test_every_layout_is_the_tables(row: SignInStoreCasesLayoutItem, tmp_path: Path) -> None:
+    assert set(written(row)) == LAYOUT_MEMBERS
+    why = row.why
     path = tmp_path / FILE_NAME
-    held_text = text(row["read"], "read").encode()
+    held_text = row.read.encode()
     path.write_bytes(held_text)
     path.chmod(0o600)
     gone = SignInStore(path).entry("local:gone")
 
-    written = row["written"]
-    if written is None:
+    if row.written is None:
         with pytest.raises(ValueError, match=REFUSED):
             run(gone.forget())
         assert path.read_bytes() == held_text, why
@@ -329,10 +321,10 @@ def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
             run(gone.held())
     else:
         run(gone.forget())
-        assert path.read_bytes() == text(written, "written").encode(), why
+        assert path.read_bytes() == row.written.encode(), why
 
 
-REFUSING = [row for row in LAYOUT if row["written"] is None]
+REFUSING = [row for row in TABLE.layout if row.written is None]
 
 
 @pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
@@ -347,11 +339,11 @@ def test_a_file_that_holds_a_bare_nan_or_infinity_is_no_json_and_is_never_writte
     assert path.read_bytes() == held_text
 
 
-@pytest.mark.parametrize("row", REFUSING, ids=[text(row["why"], "why") for row in REFUSING])
-def test_a_keep_never_writes_over_a_file_the_table_refuses(row: JsonObject, tmp_path: Path) -> None:
-    why = text(row["why"], "why")
+@pytest.mark.parametrize("row", REFUSING, ids=[row.why for row in REFUSING])
+def test_a_keep_never_writes_over_a_file_the_table_refuses(row: SignInStoreCasesLayoutItem, tmp_path: Path) -> None:
+    why = row.why
     path = tmp_path / FILE_NAME
-    held_text = text(row["read"], "read").encode()
+    held_text = row.read.encode()
     path.write_bytes(held_text)
     path.chmod(0o600)
 
@@ -432,22 +424,11 @@ class Meanwhile(SignInKept):
         await self._kept.forget()
 
 
-def tokens_of(stated: JsonObject, what: str) -> tuple[str, str | None]:
-    """A sign-in as the table states one: its access token's name and its refresh token, when it states one."""
-    refresh = stated.get("refreshToken")
-    assert refresh is None or isinstance(refresh, str), what
-    return text(stated["token"], what), refresh
-
-
-def optional_text(value: JsonValue, what: str) -> str | None:
-    return None if value is None else text(value, what)
-
-
-@pytest.mark.parametrize("row", RENEWALS, ids=[text(row["why"], "why") for row in RENEWALS])
+@pytest.mark.parametrize("row", TABLE.renewals, ids=[row.why for row in TABLE.renewals])
 @pytest.mark.parametrize("store", STORES)
-def test_every_renewal_is_the_tables(store: str, row: JsonObject, tmp_path: Path) -> None:
-    assert set(row) == RENEWAL_MEMBERS
-    expired = strings(row["expired"], "expired")
+def test_every_renewal_is_the_tables(store: str, row: SignInStoreCasesRenewalsItem, tmp_path: Path) -> None:
+    assert set(written(row)) == RENEWAL_MEMBERS
+    expired = row.expired
     renewer, another, holds = STORES[store](tmp_path)
     # Each access token the row names is a JWT of its own.
     minted: dict[str, str] = {}
@@ -465,56 +446,47 @@ def test_every_renewal_is_the_tables(store: str, row: JsonObject, tmp_path: Path
     async def scenario() -> None:
         async with GatewayServer() as gateway:
 
-            def sign_in(stated: JsonValue, what: str) -> StoredSession:
-                assert isinstance(stated, dict), what
-                access, refresh = tokens_of(stated, what)
-                assert refresh is not None, what
+            def sign_in(stated: SignInStoreCasesKept) -> StoredSession:
                 token_endpoint = f"{gateway.origin}{TOKEN}"
                 return StoredSession(
-                    access=AccessToken(named(access)), refresh=refresh, client_id="xynolog-cli", token_endpoint=token_endpoint
+                    access=AccessToken(named(stated.token)),
+                    refresh=stated.refresh_token,
+                    client_id="xynolog-cli",
+                    token_endpoint=token_endpoint,
                 )
 
-            await another.keep(sign_in(row["kept"], "kept"))
-            meanwhile = row["meanwhile"]
-            assert meanwhile is None or isinstance(meanwhile, dict)
+            await another.keep(sign_in(row.kept))
+            meanwhile = row.meanwhile
 
             async def act() -> None:
                 assert meanwhile is not None
-                does = meanwhile["does"]
-                if does == "renews":
-                    await another.keep(sign_in(meanwhile["theirs"], "theirs"))
-                else:
-                    assert does == "signs-out", does
-                    await another.forget()
+                match meanwhile.does:
+                    case "renews":
+                        assert meanwhile.theirs is not None, "a renewal meanwhile states what it keeps"
+                        await another.keep(sign_in(meanwhile.theirs))
+                    case "signs-out":
+                        await another.forget()
 
-            issues = row["issues"]
-            assert isinstance(issues, dict)
-            issued_access, issued_refresh = tokens_of(issues, "issues")
-            issued: JsonObject = {"access_token": named(issued_access), "token_type": "Bearer"}
-            if issued_refresh is not None:
-                issued["refresh_token"] = issued_refresh
+            issued: JsonObject = {"access_token": named(row.issues.token), "token_type": "Bearer"}
+            if row.issues.refresh_token is not None:
+                issued["refresh_token"] = row.issues.refresh_token
             gateway.scripted[("POST", TOKEN)] = [says(issued)]
             renewing = renewer
             if meanwhile is not None:
-                if meanwhile["when"] == "before":
-                    await act()
-                else:
-                    assert meanwhile["when"] == "during", meanwhile["when"]
-                    renewing = Meanwhile(renewer, act)
-            holding = optional_text(row["holding"], "holding")
+                match meanwhile.when:
+                    case "before":
+                        await act()
+                    case "during":
+                        renewing = Meanwhile(renewer, act)
 
-            given = await soon(renew_kept(renewing, None if holding is None else named(holding), timing=TransportTiming()))
+            given = await soon(renew_kept(renewing, None if row.holding is None else named(row.holding), timing=TransportTiming()))
 
             spent = [parse_qs(asked.body.decode())["refresh_token"][0] for asked in gateway.of("POST", TOKEN)]
-            spends = optional_text(row["spends"], "spends")
-            assert spent == ([] if spends is None else [spends]), "the grants made"
-            assert name_of(given) == optional_text(row["gives"], "gives"), "the access token given"
+            assert spent == ([] if row.spends is None else [row.spends]), "the grants made"
+            assert name_of(given) == row.gives, "the access token given"
             left = await holds()
-            leaves = row["leaves"]
-            assert leaves is None or isinstance(leaves, dict)
-            assert (None if left is None else (name_of(left[0]), left[1])) == (None if leaves is None else tokens_of(leaves, "leaves")), (
-                "what the store holds"
-            )
+            leaves = None if row.leaves is None else (row.leaves.token, row.leaves.refresh_token)
+            assert (None if left is None else (name_of(left[0]), left[1])) == leaves, "what the store holds"
 
     run(scenario())
 

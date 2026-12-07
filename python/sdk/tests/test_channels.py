@@ -1,17 +1,19 @@
 """The bus's vocabulary, as generated: every channel and every operation the registry states."""
 
 import re
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Final, Literal, get_args
 
 import pytest
+from checkout import PROTOCOL
+from json_values import objects, text
 from pydantic import Field, JsonValue, ValidationError
-from spec import SPEC, objects, read, strings, text
 
 import xynolog.types
-from xynolog import channels, operations
+from xynolog import channels, operations, protocol_data
 from xynolog.channel import Channel, Operation, RecordedChannel, ScopedChannel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
 from xynolog.model import Empty, WireModel
+from xynolog.protocol_data import BusRegistryEmpty, BusRegistryEnvelope, BusRegistrySchema, BusRegistryStoredEvent, BusRegistryVoid
 from xynolog.types import (
     AnnotationRemovedPayload,
     ChannelName,
@@ -36,9 +38,9 @@ from xynolog.types import (
     YieldJobQueuedEvent,
 )
 
-REGISTRY = read(SPEC / "bus/registry.json")
-STATED = objects(REGISTRY["channels"], "channels")
-BY_NAME = channels.CHANNELS
+REGISTRY: Final = protocol_data.bus_registry(PROTOCOL)
+STATED: Final = REGISTRY.channels
+BY_NAME: Final = channels.CHANNELS
 
 
 def constant(name: str) -> str:
@@ -47,7 +49,7 @@ def constant(name: str) -> str:
 
 
 def test_every_channel_of_the_registry_is_a_constant_under_its_own_name() -> None:
-    names = [text(stated["channel"], "a channel's name") for stated in STATED]
+    names = [stated.channel for stated in STATED]
     assert list(channels.CHANNEL_NAMES) == names
     assert list(get_args(get_args(ChannelName.__value__)[0])) == names
     assert list(BY_NAME) == names
@@ -58,46 +60,42 @@ def test_every_channel_of_the_registry_is_a_constant_under_its_own_name() -> Non
 
 def test_a_channel_s_payload_is_what_its_shape_says() -> None:
     for stated in STATED:
-        channel = BY_NAME[text(stated["channel"], "a channel's name")]
+        channel = BY_NAME[stated.channel]
         payload = channel.payload
         assert channel.members
         assert all(issubclass(member, WireModel) for member in channel.members)
-        match stated["shape"]:
-            case "schema":
+        match stated:
+            case BusRegistrySchema(schema_=schema):
                 # The type the spec's schema of that name generated: a class, or a union of them under its own name.
-                assert payload is getattr(xynolog.types, text(stated["schema"], "a schema"))
-            case "envelope":
-                assert payload.__name__ == f"Response[{text(stated['schema'], 'a schema')}]"
-            case "storedEvent":
-                assert payload is (EnrichedResourceEvent if stated.get("enriched") is True else StoredEventResponse)
-            case "void" | "empty":
+                assert payload is getattr(xynolog.types, schema)
+            case BusRegistryEnvelope(schema_=schema):
+                assert payload.__name__ == f"Response[{schema}]"
+            case BusRegistryStoredEvent(enriched=enriched):
+                assert payload is (EnrichedResourceEvent if enriched is True else StoredEventResponse)
+            case BusRegistryVoid() | BusRegistryEmpty():
                 assert payload is Empty
-            case other:
-                raise AssertionError(f"a shape this test does not know: {other!r}")
 
 
 def test_a_channel_of_the_record_names_its_event_s_own_payload_and_no_other_channel_names_one() -> None:
-    audience = REGISTRY["audience"]
-    assert isinstance(audience, dict)
-    scoped = strings(audience["scoped"], "audience.scoped")
+    scoped = REGISTRY.audience.scoped
     recorded: list[str] = []
     for stated in STATED:
-        name = text(stated["channel"], "a channel's name")
-        if stated["shape"] != "storedEvent":
+        name = stated.channel
+        if not isinstance(stated, BusRegistryStoredEvent):
             assert type(BY_NAME[name]) is Channel
             continue
         recorded.append(name)
         # A resource's scope carries its record's events, and the rest of the record is heard on no scope.
         assert type(BY_NAME[name]) is (ScopedChannel if name in scoped else RecordedChannel)
         # Read off the constant, as untyped code reads it: by its name, a channel is one that says nothing of an event.
-        payload = getattr(xynolog.types, text(stated["payload"], "a stored event's payload"))
+        payload = getattr(xynolog.types, stated.payload)
         assert getattr(channels, constant(name)).event_payload is payload
     assert recorded, "no channel carries a stored event: this reads nothing"
     assert set(scoped) <= set(recorded)
 
 
 def test_the_events_of_the_record_are_the_registry_s_in_its_order_each_a_channel_that_carries_a_stored_event() -> None:
-    of_the_record = [text(stated["channel"], "a channel's name") for stated in STATED if "event" in stated]
+    of_the_record = [stated.channel for stated in STATED if isinstance(stated, BusRegistryStoredEvent)]
     assert of_the_record, "the registry names no event of the record: this reads nothing"
     assert list(channels.PERSISTED_EVENT_TYPES) == of_the_record
     for name in channels.PERSISTED_EVENT_TYPES:
@@ -151,16 +149,23 @@ def test_a_channel_of_the_record_refuses_a_stored_event_of_another_type_and_a_pa
         channels.YIELD_CREATED.event(nulled)
 
 
+def component(name: str) -> JsonValue:
+    """The schema named `name`, read by its `$id`."""
+    (schema_id,) = [schema_id for schema_id in protocol_data.SCHEMA_IDS if schema_id.endswith(f"/{name}.json")]
+    return protocol_data.schema(PROTOCOL, schema_id)
+
+
 def test_a_channel_whose_schema_is_one_of_several_carries_each_of_them() -> None:
     several: dict[str, list[str]] = {}
     for stated in STATED:
-        if stated["shape"] != "schema":
+        if not isinstance(stated, BusRegistrySchema):
             continue
-        schema = read(SPEC / "components/schemas" / f"{text(stated['schema'], 'a schema')}.json")
+        schema = component(stated.schema_)
+        assert isinstance(schema, dict), f"{stated.schema_} is no object"
         members = schema.get("oneOf", schema.get("anyOf"))
         if members is not None:
             named = [text(member["$ref"], "a member").removesuffix(".json").rpartition("/")[2] for member in objects(members, "members")]
-            several[text(stated["channel"], "a channel's name")] = named
+            several[stated.channel] = named
     assert several, "no channel carries one of several shapes: this reads nothing"
     for name, named in several.items():
         assert [member.__name__ for member in BY_NAME[name].members] == named
@@ -171,15 +176,14 @@ def test_a_channel_whose_schema_is_one_of_several_carries_each_of_them() -> None
 
 
 def test_every_operation_of_the_registry_names_its_three_channels() -> None:
-    stated = objects(REGISTRY["operations"], "operations")
     by_request = operations.OPERATIONS
-    assert list(by_request) == [text(entry["request"], "a request") for entry in stated]
-    for entry in stated:
-        operation = by_request[text(entry["request"], "a request")]
-        assert getattr(operations, constant(text(entry["request"], "a request"))) is operation
-        assert operation.request is BY_NAME[text(entry["request"], "a request")]
-        assert operation.result is BY_NAME[text(entry["result"], "a result")]
-        assert operation.failure is BY_NAME[text(entry["failure"], "a failure")]
+    assert list(by_request) == [entry.request for entry in REGISTRY.operations]
+    for entry in REGISTRY.operations:
+        operation = by_request[entry.request]
+        assert getattr(operations, constant(entry.request)) is operation
+        assert operation.request is BY_NAME[entry.request]
+        assert operation.result is BY_NAME[entry.result]
+        assert operation.failure is BY_NAME[entry.failure]
 
 
 def test_a_reply_states_one_shape_s_names_and_one_of_several_shapes_is_refused() -> None:

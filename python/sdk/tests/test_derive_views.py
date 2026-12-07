@@ -7,27 +7,15 @@ states that `KnowledgeGraphViews` lacks fails the case.
 from typing import Final
 
 import pytest
-from pydantic import BaseModel
-from spec import SPEC, JsonObject
+from checkout import PROTOCOL
 
+from xynolog import protocol_data
 from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.knowledge_graph_views import derive_views
+from xynolog.protocol_data import LibrarianDeriveViewsCasesCasesItem
 from xynolog.types import KnowledgeGraph
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    graph: KnowledgeGraph
-    resource: ResourceId
-    annotation: AnnotationId | None = None
-    views: JsonObject
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "librarian/derive-views-cases.json").read_bytes())
+TABLE: Final = protocol_data.librarian_derive_views_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases_read_with_a_focal_annotation_and_without() -> None:
@@ -37,5 +25,8 @@ def test_the_runner_found_the_table_s_cases_read_with_a_focal_annotation_and_wit
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_the_views_are_read_off_the_graph_as_the_table_says(case: Case) -> None:
-    assert derive_views(case.graph, case.resource, case.annotation).model_dump(mode="json") == case.views, case.why
+def test_the_views_are_read_off_the_graph_as_the_table_says(case: LibrarianDeriveViewsCasesCasesItem) -> None:
+    graph = KnowledgeGraph.model_validate(case.graph)
+    annotation = None if case.annotation is None else AnnotationId(case.annotation)
+    views = derive_views(graph, ResourceId(case.resource), annotation)
+    assert views.model_dump(mode="json") == case.views.model_dump(mode="json"), case.why

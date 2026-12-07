@@ -14,7 +14,7 @@ from typing import Final, Literal, final, override
 
 import pytest
 from hypothesis import strategies as st
-from spec import JsonObject
+from json_values import JsonObject
 
 from xynolog.bus import request
 from xynolog.errors import XynologError

@@ -694,7 +694,8 @@ let timing_records (entries : Timing.Table.t) =
 let models (spec : Spec.t) =
   let* kinds = Identifiers.Table.derive spec in
   let* roots = roots spec in
-  let made = Bus.Csharp.made spec.tables.bus_registry in
+  let* bus = Bus.Registry.of_spec spec in
+  let made = Bus.Csharp.made bus.channels in
   let* models =
     Result.map_error refused
       (let bundle = Definitions.bundle spec in

@@ -14,7 +14,7 @@ from typing import final
 import pytest
 from aio import run, settle, soon
 from gateway_server import Answer, GatewayServer
-from spec import JsonObject
+from json_values import JsonObject
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.errors import SignInError, TransportError

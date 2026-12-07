@@ -4,28 +4,18 @@ import random
 from typing import Final, get_args
 
 import pytest
-from pydantic import BaseModel
-from spec import SPEC, JsonObject, text
+from checkout import PROTOCOL
+from json_values import JsonObject, objects, text
 
+from xynolog import protocol_data
 from xynolog._spans import nearest_stretch
 from xynolog.annotations import AnchorMethod, MatchQuality, QuotedText, ReconciledSpan, annotation_of_span, reconcile, text_quote_selector
 from xynolog.identifiers import ResourceId
+from xynolog.protocol_data import AnnotationsReconcileCasesCasesItem
 from xynolog.types import AgentSoftware, AnnotationTarget, ReconciledSpanFuzzyMatch
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    text: str
-    quoted: QuotedText
-    reconciled: JsonObject | None
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "annotations/reconcile-cases.json").read_bytes())
-FOUND: Final = [case.reconciled for case in TABLE.cases if case.reconciled is not None]
+TABLE: Final = protocol_data.annotations_reconcile_cases(PROTOCOL)
+FOUND: Final = objects([case.reconciled for case in TABLE.cases if case.reconciled is not None], "the spans the table reconciles")
 
 
 def as_the_table_writes(span: ReconciledSpan | None) -> JsonObject | None:
@@ -47,8 +37,8 @@ def test_the_runner_found_the_table_s_cases() -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_quote_is_reconciled_as_the_table_says(case: Case) -> None:
-    assert as_the_table_writes(reconcile(case.text, case.quoted)) == case.reconciled, case.why
+def test_a_quote_is_reconciled_as_the_table_says(case: AnnotationsReconcileCasesCasesItem) -> None:
+    assert as_the_table_writes(reconcile(case.text, QuotedText.model_validate(case.quoted))) == case.reconciled, case.why
 
 
 def test_how_a_span_was_found_is_one_of_the_ways_the_table_states_and_no_other() -> None:
@@ -58,8 +48,8 @@ def test_how_a_span_was_found_is_one_of_the_ways_the_table_states_and_no_other()
 
 
 @pytest.mark.parametrize("case", [case for case in TABLE.cases if case.reconciled is not None], ids=lambda case: case.why)
-def test_a_reconciled_span_is_one_the_builder_takes_as_it_is(case: Case) -> None:
-    span = reconcile(case.text, case.quoted)
+def test_a_reconciled_span_is_one_the_builder_takes_as_it_is(case: AnnotationsReconcileCasesCasesItem) -> None:
+    span = reconcile(case.text, QuotedText.model_validate(case.quoted))
     assert span is not None
     built = annotation_of_span(
         case.text,

@@ -1,75 +1,73 @@
-(* The bus registry as every language's bus files read it: held to the bus's
-   rules, which its decoder's types cannot state, and with what it derives.
-   Every refusal names the registry's entry; see protocol/contract/EVENT-BUS.md
-   for the rules. *)
+(* The bus registry as every language's bus files read it: one record of each
+   channel, every fact the registry states of it with the two the generator
+   derives of it, held to the bus's rules, which its decoder's types cannot
+   state. Every refusal names the registry's entry; see
+   protocol/contract/EVENT-BUS.md for the rules. *)
 
 module R = Tables.Bus_registry
 
 let file = "bus/registry.json"
 
-type direction = Outbound | Inbound | In_process
-
 (* What a subscriber is promised about a frame on a channel when its stream
    drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery). *)
 type delivery = Positioned | Correlated | Passing
 
-type attrs = {
-  channel : string;
-  recorded : bool;
-  direction : direction;
-  writes : bool option;
-      (* Absent off the emittable set: nobody emits the channel. *)
-  delivery : delivery option; (* Absent on a channel that never crosses. *)
-}
-
 (* What a channel carries, as each language names its type. *)
 type carried = Component of string | Response of string | Nothing
 
+(* A channel's place on the registry's axes, each absent where the registry
+   gives the channel none: an operation's channels have no kind and no
+   audience, an in-process channel neither, and only a request or a command is
+   emitted at the gateway, so only those have an effect. *)
+type kind = Command | Event
+type audience = Everyone | Scoped | Declared
+type effect_ = Writes | Reads
+
+(* What a channel's payload is: a component schema, a [{ response }] whose
+   response is one, a stored event of the record, or nothing a schema states,
+   void or empty. *)
+type shape =
+  | Schema of { component : string }
+  | Envelope of { component : string }
+  | Stored_event of { payload : string; enriched : bool; system : bool }
+  | Void
+  | Empty
+
+(* Every fact the registry states of one channel, with the two the generator
+   derives of it: how it is delivered, and the stamps its payload declares. *)
+type channel = {
+  name : string;
+  shape : shape;
+  validate : string option;
+      (* The component schema the gateway validates a payload emitted on it
+         against: none where it validates none. *)
+  kind : kind option;
+  audience : audience option;
+  effect_ : effect_ option;
+  in_process : bool;
+  delivery : delivery option; (* Absent on a channel that never crosses. *)
+  stamps : string list;
+      (* The stamps the schema of what it carries declares: its properties
+         whose names begin with "_". *)
+  docs : R.docs;
+  schema_docs : R.docs;
+}
+
 type t = {
   registry : R.t;
-  ids : Decode.ids;
-      (** Each schema's [$id]: what a payload's reference names. *)
-  channel : string -> R.channels_item;
+  channels : channel list;  (** In channelOrder.eventMap's order. *)
+  channel : string -> channel;
   reply_names : (string * string list) list;
       (* Each operation's request, with what its result states beside its
          response, in the order the result's schema requires them. *)
   failure_names : (string * string list) list;
       (* Each operation's request, with what its failure states again from it
          beside the error, in the order the failure's schema requires them. *)
-  stamps : (string * string list) list;
-      (* Each channel of channelOrder.eventMap, with the stamps its payload's
-         schema declares: its properties whose names begin with "_". *)
-  attrs : attrs list; (* Each channel of channelOrder.eventMap. *)
   limits : R.operations_item * R.operations_item list;
       (* The operations named <flow>:limits-requested, which all ask and
          answer the same. *)
   user_field : string;  (** {!User_stamp.field}. *)
 }
-
-(* What every shape of channel states alike. *)
-let name : R.channels_item -> string = function
-  | Schema { channel; _ }
-  | Envelope { channel; _ }
-  | Stored_event { channel; _ }
-  | Void { channel; _ }
-  | Empty { channel; _ } ->
-      channel
-
-let docs : R.channels_item -> R.docs = function
-  | Schema { docs; _ }
-  | Envelope { docs; _ }
-  | Stored_event { docs; _ }
-  | Void { docs; _ }
-  | Empty { docs; _ } ->
-      docs
-
-let schema_docs : R.channels_item -> R.docs = function
-  | Schema { schema_docs; _ }
-  | Envelope { schema_docs; _ }
-  | Stored_event { schema_docs; _ }
-  | Void { schema_docs; _ }
-  | Empty { schema_docs; _ } ->
-      schema_docs
 
 (* Prose as the registry states it, in no language's shape: paragraphs, each
    a text or a list of items, every text one line of words that a writer lays
@@ -80,42 +78,15 @@ let paragraph : R.event_name_item -> Text.paragraph = function
 
 let prose = List.map paragraph
 
+(* The stored form of an event of the record, which carries it. *)
 let stored_event_component ~enriched =
   if enriched then "EnrichedResourceEvent" else "StoredEventResponse"
 
-let carried : R.channels_item -> carried = function
-  | Schema { schema; _ } -> Component schema
-  | Envelope { schema; _ } -> Response schema
-  | Stored_event { enriched; _ } ->
-      Component (stored_event_component ~enriched:(Option.is_some enriched))
-  | Void _ | Empty _ -> Nothing
-
-let is_recorded : R.channels_item -> bool = function
-  | Stored_event _ -> true
-  | _ -> false
-
-(* Each event of the record, by its type, and the component schema of the
-   payload it carries, in the registry's order. *)
-let persisted_payloads (reg : R.t) =
-  List.filter_map
-    (fun (c : R.channels_item) ->
-      match c with
-      | Stored_event { event; payload; _ } -> Some (event, payload)
-      | _ -> None)
-    reg.channels
-
-let validate_of : R.channels_item -> string option = function
-  | Schema { validate; _ } -> validate
-  | _ -> None
-
-(* Each channel, by its name, and the component schema the gateway validates a
-   payload emitted on it against: none where it validates none. In the order
-   channelOrder.schemas gives them. *)
-let channel_schemas (reg : R.t) =
-  let validates = List.map (fun c -> (name c, validate_of c)) reg.channels in
-  List.map
-    (fun channel -> (channel, List.assoc channel validates))
-    reg.channel_order.schemas
+let carried : shape -> carried = function
+  | Schema { component } -> Component component
+  | Envelope { component } -> Response component
+  | Stored_event { enriched; _ } -> Component (stored_event_component ~enriched)
+  | Void | Empty -> Nothing
 
 let indexed list = List.mapi (fun i x -> (i, x)) list
 let components = "components/schemas/"
@@ -217,8 +188,8 @@ let composition (schema : Schema.t) =
    answers takes each from it. *)
 let reply_names component channel (o : R.operations_item) =
   let names =
-    match channel o.result with
-    | R.Schema { schema = name; _ } ->
+    match (channel o.result).shape with
+    | Schema { component = name } ->
         let schema = named component name in
         (match composition schema with
         | Some keyword ->
@@ -228,7 +199,7 @@ let reply_names component channel (o : R.operations_item) =
               o.result name keyword
         | None -> ());
         List.filter (fun name -> name <> "response") (required schema)
-    | Envelope _ | Empty _ | Void _ -> []
+    | Envelope _ | Empty | Void -> []
     | Stored_event _ ->
         problem
           "%s is the reply to %s and is a stored event, which states no \
@@ -237,9 +208,9 @@ let reply_names component channel (o : R.operations_item) =
   in
   (if names <> [] then
      let stated =
-       match channel o.request with
-       | R.Schema { schema; _ } -> properties (named component schema)
-       | _ -> []
+       match (channel o.request).shape with
+       | Schema { component = schema } -> properties (named component schema)
+       | Envelope _ | Stored_event _ | Void | Empty -> []
      in
      match List.find_opt (fun name -> not (List.mem name stated)) names with
      | Some unstated ->
@@ -257,9 +228,9 @@ let reply_names component channel (o : R.operations_item) =
 let failure_names ~ids component channel (o : R.operations_item) =
   let command_error = "CommandError" in
   let names =
-    match channel o.failure with
-    | R.Schema { schema; _ } when schema = command_error -> []
-    | R.Schema { schema = name; _ } -> (
+    match (channel o.failure).shape with
+    | Schema { component } when component = command_error -> []
+    | Schema { component = name } -> (
         match named component name with
         | Schema.Schema
             { all_of = Some [ Schema.Schema { ref_ = Some error; _ }; own ]; _ }
@@ -276,15 +247,15 @@ let failure_names ~ids component channel (o : R.operations_item) =
               "%s carries %s, which is neither %s nor all of %s and one object \
                of its own"
               o.failure name command_error command_error)
-    | Envelope _ | Empty _ | Void _ | Stored_event _ ->
+    | Envelope _ | Empty | Void | Stored_event _ ->
         problem "%s is the failure of %s and carries no %s" o.failure o.request
           command_error
   in
   (if names <> [] then
      let requires =
-       match channel o.request with
-       | R.Schema { schema; _ } -> required (named component schema)
-       | _ -> []
+       match (channel o.request).shape with
+       | Schema { component = schema } -> required (named component schema)
+       | Envelope _ | Stored_event _ | Void | Empty -> []
      in
      match List.find_opt (fun name -> not (List.mem name requires)) names with
      | Some unrequired ->
@@ -293,39 +264,112 @@ let failure_names ~ids component channel (o : R.operations_item) =
      | None -> ());
   names
 
-(* An operation's replies are correlated; a recorded event on a resource's
-   scope is positioned; every other channel that crosses is passing. Protocol's
-   reader gives each channel one place on the axes, so each has one class. *)
-let delivery_classes (reg : R.t) =
-  let classes = Hashtbl.create 256 in
-  let set ch delivery = Hashtbl.replace classes ch delivery in
-  List.iter
-    (fun (o : R.operations_item) ->
-      set o.request Passing;
-      set o.result Correlated;
-      set o.failure Correlated)
-    reg.operations;
-  let recorded =
-    List.filter_map
-      (fun (c : R.channels_item) ->
-        if is_recorded c then Some (name c) else None)
-      reg.channels
+(* What every shape of channel states alike. *)
+let name : R.channels_item -> string = function
+  | Schema { channel; _ }
+  | Envelope { channel; _ }
+  | Stored_event { channel; _ }
+  | Void { channel; _ }
+  | Empty { channel; _ } ->
+      channel
+
+let validate : R.channels_item -> string option = function
+  | Schema { validate; _ }
+  | Envelope { validate; _ }
+  | Stored_event { validate; _ }
+  | Void { validate; _ }
+  | Empty { validate; _ } ->
+      validate
+
+let docs : R.channels_item -> R.docs * R.docs = function
+  | Schema { docs; schema_docs; _ }
+  | Envelope { docs; schema_docs; _ }
+  | Stored_event { docs; schema_docs; _ }
+  | Void { docs; schema_docs; _ }
+  | Empty { docs; schema_docs; _ } ->
+      (docs, schema_docs)
+
+let shape : R.channels_item -> shape = function
+  | Schema { schema; _ } -> Schema { component = schema }
+  | Envelope { schema; _ } -> Envelope { component = schema }
+  | Stored_event { payload; enriched; system; _ } ->
+      Stored_event
+        {
+          payload;
+          enriched = Option.is_some enriched;
+          system = Option.is_some system;
+        }
+  | Void _ -> Void
+  | Empty _ -> Empty
+
+(* The place a channel holds on one axis of the registry, of [values], each a
+   place and the channels that hold it: none where it holds none. Protocol's
+   reader gives a channel one place on an axis at most. *)
+let place values ch =
+  List.find_map
+    (fun (value, list) -> if List.mem ch list then Some value else None)
+    values
+
+(* Each channel's record, in channelOrder.eventMap's order: [stamps name]
+   gives the stamps of the component schema [name]. Delivery is derived
+   here, not stated by the registry: an operation's replies are correlated,
+   its request passes; a recorded event on a resource's scope is positioned;
+   every other channel that crosses passes, and one that never crosses has
+   none. *)
+let records ~stamps (reg : R.t) =
+  let by_name = Hashtbl.create 256 in
+  List.iter (fun c -> Hashtbl.replace by_name (name c) c) reg.channels;
+  let requests =
+    List.map (fun (o : R.operations_item) -> o.request) reg.operations
+  and replies =
+    List.concat_map
+      (fun (o : R.operations_item) -> [ o.result; o.failure ])
+      reg.operations
   in
-  List.iter
-    (fun ch -> set ch (if List.mem ch recorded then Positioned else Passing))
-    reg.audience.scoped;
-  List.iter
-    (fun ch -> set ch Passing)
-    (reg.audience.everyone @ reg.audience.declared);
-  classes
+  List.map
+    (fun (i, name) ->
+      let c = Hashtbl.find by_name name in
+      let shape = shape c
+      and audience =
+        place
+          [
+            (Everyone, reg.audience.everyone);
+            (Scoped, reg.audience.scoped);
+            (Declared, reg.audience.declared);
+          ]
+          name
+      and docs, schema_docs = docs c in
+      {
+        name;
+        shape;
+        validate = validate c;
+        kind =
+          place [ (Command, reg.kind.command); (Event, reg.kind.event) ] name;
+        audience;
+        effect_ =
+          place
+            [ (Writes, reg.effect_.writes); (Reads, reg.effect_.reads) ]
+            name;
+        in_process = List.mem name reg.in_process.channels;
+        delivery =
+          (if List.mem name replies then Some Correlated
+           else if List.mem name requests then Some Passing
+           else
+             match (audience, shape) with
+             | Some Scoped, Stored_event _ -> Some Positioned
+             | Some (Everyone | Scoped | Declared), _ -> Some Passing
+             | None, _ -> None);
+        stamps =
+          (match carried shape with
+          | Component component -> stamps ~at:i component
+          | Response _ | Nothing -> []);
+        docs;
+        schema_docs;
+      })
+    (indexed reg.channel_order.event_map)
 
 (* [component name] is the component schema the registry names [name]. *)
 let derive ~ids ~component ~user_field (reg : R.t) =
-  let by_channel = Hashtbl.create 256 in
-  List.iter
-    (fun (c : R.channels_item) -> Hashtbl.replace by_channel (name c) c)
-    reg.channels;
-  let channel name = Hashtbl.find by_channel name in
   let problems = ref [] in
   let refuse pointer message =
     problems := { Decode.file; pointer; message } :: !problems
@@ -337,120 +381,109 @@ let derive ~ids ~component ~user_field (reg : R.t) =
         refuse pointer message;
         default
   in
-  let reply_names =
-    List.mapi
-      (fun i (o : R.operations_item) ->
-        ( o.request,
-          attempt
-            (Printf.sprintf "/operations/%d" i)
-            (fun () -> reply_names component channel o)
-            [] ))
-      reg.operations
-  in
-  let failure_names =
-    List.mapi
-      (fun i (o : R.operations_item) ->
-        ( o.request,
-          attempt
-            (Printf.sprintf "/operations/%d" i)
-            (fun () -> failure_names ~ids component channel o)
-            [] ))
-      reg.operations
-  in
-  let stamps =
-    List.mapi
-      (fun i ch ->
-        ( ch,
-          attempt
-            (Printf.sprintf "/channelOrder/eventMap/%d" i)
-            (fun () ->
-              match channel ch with
-              | R.Schema { schema; _ } ->
-                  List.sort_uniq String.compare
-                    (stamps ~ids component ~of_:schema (named component schema))
-              | _ -> [])
-            [] ))
-      reg.channel_order.event_map
-  in
-  let delivery = delivery_classes reg in
-  let requests =
-    List.map (fun (o : R.operations_item) -> o.request) reg.operations
-  in
-  let replies =
-    List.concat_map
-      (fun (o : R.operations_item) -> [ o.result; o.failure ])
-      reg.operations
-  in
-  let audiences =
-    reg.audience.everyone @ reg.audience.scoped @ reg.audience.declared
-  in
-  let emittable = requests @ reg.kind.command in
-  let attrs =
+  match
     List.filter_map
-      (fun (i, ch) ->
-        let direction =
-          if List.mem ch emittable then Some Outbound
-          else if List.mem ch replies || List.mem ch audiences then Some Inbound
-          else if List.mem ch reg.in_process.channels then Some In_process
-          else (
-            refuse
-              (Printf.sprintf "/channelOrder/eventMap/%d" i)
-              (Printf.sprintf
-                 "channel %S declares no direction: add it to operations, kind \
-                  and audience, or inProcess. There is no default."
-                 ch);
-            None)
-        in
-        Option.map
-          (fun direction ->
-            {
-              channel = ch;
-              recorded = is_recorded (channel ch);
-              direction;
-              writes =
-                (if List.mem ch emittable then
-                   Some (List.mem ch reg.effect_.writes)
-                 else None);
-              delivery = Hashtbl.find_opt delivery ch;
-            })
-          direction)
-      (indexed reg.channel_order.event_map)
-  in
-  let limits =
-    List.filter
-      (fun (o : R.operations_item) ->
-        String.ends_with ~suffix:":limits-requested" o.request)
-      reg.operations
-  in
-  let shape (o : R.operations_item) =
-    List.map (fun ch -> carried (channel ch)) [ o.request; o.result; o.failure ]
-  in
-  let limits_problem message =
-    [ { Decode.file; pointer = "/operations"; message } ]
-  in
-  let mismatched =
-    match limits with
-    | [] -> limits_problem "no operation is named <flow>:limits-requested"
-    | first :: rest ->
-        if List.for_all (fun o -> shape o = shape first) rest then []
+      (fun (i, c) ->
+        if List.mem (name c) reg.channel_order.event_map then None
         else
-          limits_problem
-            ("the limits operations do not all ask and answer the same: "
-            ^ String.concat ", "
-                (List.map (fun (o : R.operations_item) -> o.request) limits))
-  in
-  match (limits, List.rev !problems @ mismatched) with
-  | first :: rest, [] ->
-      Ok
-        {
-          registry = reg;
-          ids;
-          channel;
-          reply_names;
-          failure_names;
-          stamps;
-          attrs;
-          limits = (first, rest);
-          user_field;
-        }
-  | _, problems -> Error problems
+          Some
+            {
+              Decode.file;
+              pointer = Printf.sprintf "/channels/%d" i;
+              message =
+                Printf.sprintf
+                  "channel %S has no place in channelOrder.eventMap, whose \
+                   order every SDK lists the channels in"
+                  (name c);
+            })
+      (indexed reg.channels)
+  with
+  | _ :: _ as unplaced -> Error unplaced
+  | [] -> (
+      let channels =
+        records reg ~stamps:(fun ~at of_ ->
+            attempt
+              (Printf.sprintf "/channelOrder/eventMap/%d" at)
+              (fun () ->
+                List.sort_uniq String.compare
+                  (stamps ~ids component ~of_ (named component of_)))
+              [])
+      in
+      let channel =
+        let by_name = Hashtbl.create 256 in
+        List.iter (fun c -> Hashtbl.replace by_name c.name c) channels;
+        Hashtbl.find by_name
+      in
+      let reply_names =
+        List.mapi
+          (fun i (o : R.operations_item) ->
+            ( o.request,
+              attempt
+                (Printf.sprintf "/operations/%d" i)
+                (fun () -> reply_names component channel o)
+                [] ))
+          reg.operations
+      in
+      let failure_names =
+        List.mapi
+          (fun i (o : R.operations_item) ->
+            ( o.request,
+              attempt
+                (Printf.sprintf "/operations/%d" i)
+                (fun () -> failure_names ~ids component channel o)
+                [] ))
+          reg.operations
+      in
+      let limits =
+        List.filter
+          (fun (o : R.operations_item) ->
+            String.ends_with ~suffix:":limits-requested" o.request)
+          reg.operations
+      in
+      let shape (o : R.operations_item) =
+        List.map
+          (fun ch -> carried (channel ch).shape)
+          [ o.request; o.result; o.failure ]
+      in
+      let limits_problem message =
+        [ { Decode.file; pointer = "/operations"; message } ]
+      in
+      let mismatched =
+        match limits with
+        | [] -> limits_problem "no operation is named <flow>:limits-requested"
+        | first :: rest ->
+            if List.for_all (fun o -> shape o = shape first) rest then []
+            else
+              limits_problem
+                ("the limits operations do not all ask and answer the same: "
+                ^ String.concat ", "
+                    (List.map (fun (o : R.operations_item) -> o.request) limits)
+                )
+      in
+      match (limits, List.rev !problems @ mismatched) with
+      | first :: rest, [] ->
+          Ok
+            {
+              registry = reg;
+              channels;
+              channel;
+              reply_names;
+              failure_names;
+              limits = (first, rest);
+              user_field;
+            }
+      | _, problems -> Error problems)
+
+(* The records in the order channelOrder.schemas lists the channels: the
+   order each SDK lists what the gateway validates a channel's payload
+   against. *)
+let in_schemas_order (bus : t) =
+  List.map bus.channel bus.registry.channel_order.schemas
+
+(* The registry Protocol's [spec] states, and the stamp its UserId kind
+   names. *)
+let of_spec (spec : Spec.t) =
+  Result.bind (User_stamp.field spec.tables.identifiers_kinds)
+    (fun user_field ->
+      derive ~ids:spec.ids ~component:(component spec) ~user_field
+        spec.tables.bus_registry)

@@ -12,16 +12,25 @@ its content transport serves with the case's content type. What the client
 reads with is `xynolog.resources.decode_representation`.
 """
 
-from typing import Annotated, Final, Literal
+from typing import Final
 
 import pytest
 from aio import run
-from pydantic import BaseModel, Field
-from spec import SPEC
+from checkout import PROTOCOL
 
+from xynolog import protocol_data
 from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.media_types import text_source_of
+from xynolog.protocol_data import (
+    TextDecodeCasesCasesItem,
+    TextDecodeCasesRefused,
+    TextDecodeCasesText,
+    TextEncodingCasesBytes,
+    TextEncodingCasesCasesItem,
+    TextEncodingCasesEveryByte,
+    TextEncodingCasesRefused,
+)
 from xynolog.testing import create_test_client
 from xynolog.timing import ClientTiming
 from xynolog.types import ResourceRepresentation
@@ -29,60 +38,8 @@ from xynolog.types import ResourceRepresentation
 RESOURCE: Final = ResourceId("res-1")
 EVERY_BYTE: Final = bytes(range(256))
 
-
-class Read(BaseModel, frozen=True, extra="forbid", strict=True):
-    """A case whose bytes are a text."""
-
-    why: str
-    content_type: Annotated[str, Field(alias="contentType")]
-    hexadecimal: Annotated[str, Field(alias="bytes")]
-    text: str
-
-
-class Refused(BaseModel, frozen=True, extra="forbid", strict=True):
-    """A case that is refused: for its charset, by the label the refusal names, or for its media type, by the type."""
-
-    why: str
-    content_type: Annotated[str, Field(alias="contentType")]
-    hexadecimal: Annotated[str, Field(alias="bytes")]
-    refused: str
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Read | Refused]
-
-
-class SingleByte(BaseModel, frozen=True, extra="forbid", strict=True):
-    """A single-byte encoding: the text the 256 bytes, in order, are."""
-
-    encoding: str
-    labels: list[str]
-    every_byte: Annotated[str, Field(alias="everyByte")]
-
-
-class Probed(BaseModel, frozen=True, extra="forbid", strict=True):
-    """An encoding told from the others by what some bytes are in it."""
-
-    encoding: str
-    labels: list[str]
-    hexadecimal: Annotated[str, Field(alias="bytes")]
-    text: str
-
-
-class RefusedLabels(BaseModel, frozen=True, extra="forbid", strict=True):
-    """An encoding every label of which is refused."""
-
-    encoding: str
-    labels: list[str]
-    refused: Literal[True]
-
-
-class Encodings(BaseModel, frozen=True):
-    cases: list[SingleByte | Probed | RefusedLabels]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "text/decode-cases.json").read_bytes())
-ENCODINGS: Final = Encodings.model_validate_json((SPEC / "text/encoding-cases.json").read_bytes())
+TABLE: Final = protocol_data.text_decode_cases(PROTOCOL)
+ENCODINGS: Final = protocol_data.text_encoding_cases(PROTOCOL)
 LABELS: Final = [(stated, label) for stated in ENCODINGS.cases for label in stated.labels]
 
 
@@ -110,37 +67,37 @@ def refused(content_type: str, data: bytes, named: str) -> None:
 
 def test_the_runner_found_the_tables_cases() -> None:
     assert len(TABLE.cases) >= 90
-    assert any(isinstance(case, Read) for case in TABLE.cases)
-    assert any(isinstance(case, Refused) for case in TABLE.cases)
+    assert any(isinstance(case, TextDecodeCasesText) for case in TABLE.cases)
+    assert any(isinstance(case, TextDecodeCasesRefused) for case in TABLE.cases)
     # A refusal is of a charset, where the type is one that is decoded, or of the type itself: the table has one
     # whose text is derived from its bytes, and one with no text.
-    refused_of = {text_source_of(case.content_type) for case in TABLE.cases if isinstance(case, Refused)}
+    refused_of = {text_source_of(case.content_type) for case in TABLE.cases if isinstance(case, TextDecodeCasesRefused)}
     assert refused_of == {"decode", "pdf-text-layer", "none"}
-    assert sum(isinstance(case, SingleByte) for case in ENCODINGS.cases) >= 29
-    assert any(isinstance(case, Probed) for case in ENCODINGS.cases)
-    assert any(isinstance(case, RefusedLabels) for case in ENCODINGS.cases)
+    assert sum(isinstance(case, TextEncodingCasesEveryByte) for case in ENCODINGS.cases) >= 29
+    assert any(isinstance(case, TextEncodingCasesBytes) for case in ENCODINGS.cases)
+    assert any(isinstance(case, TextEncodingCasesRefused) for case in ENCODINGS.cases)
     assert len(LABELS) >= 180
 
 
 @pytest.mark.parametrize("stated", TABLE.cases, ids=lambda stated: stated.why)
-def test_a_resource_s_bytes_are_the_text_the_table_says(stated: Read | Refused) -> None:
-    data = bytes.fromhex(stated.hexadecimal)
+def test_a_resource_s_bytes_are_the_text_the_table_says(stated: TextDecodeCasesCasesItem) -> None:
+    data = bytes.fromhex(stated.bytes)
     match stated:
-        case Read():
+        case TextDecodeCasesText():
             assert read(stated.content_type, data) == stated.text
-        case Refused():
+        case TextDecodeCasesRefused():
             refused(stated.content_type, data, stated.refused)
 
 
 @pytest.mark.parametrize(("stated", "label"), LABELS, ids=[f"{stated.encoding}: {label}" for stated, label in LABELS])
 def test_every_label_of_the_standard_names_its_encoding_and_every_byte_is_its_character(
-    stated: SingleByte | Probed | RefusedLabels, label: str
+    stated: TextEncodingCasesCasesItem, label: str
 ) -> None:
     content_type = f"text/plain; charset={label}"
     match stated:
-        case SingleByte():
+        case TextEncodingCasesEveryByte():
             assert read(content_type, EVERY_BYTE) == stated.every_byte
-        case Probed():
-            assert read(content_type, bytes.fromhex(stated.hexadecimal)) == stated.text
-        case RefusedLabels():
+        case TextEncodingCasesBytes():
+            assert read(content_type, bytes.fromhex(stated.bytes)) == stated.text
+        case TextEncodingCasesRefused():
             refused(content_type, EVERY_BYTE, label)

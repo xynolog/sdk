@@ -17,14 +17,15 @@ from typing import Final
 
 import pytest
 from aio import Heard, hurried, pass_time, run, soon, turns
+from checkout import PROTOCOL
+from json_values import JsonObject, objects, text
 from opentelemetry import context as otel_context
 from opentelemetry import trace as otel_trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
-from pydantic import BaseModel, Field, JsonValue, TypeAdapter
-from spec import CONFORMANCE, SPEC, JsonObject, objects, read, text
+from pydantic import JsonValue, TypeAdapter
 from test_corpus_payloads import BOUND, resolved
 
-from xynolog import telemetry
+from xynolog import protocol_data, telemetry
 from xynolog.claims import (
     JOB_CLAIM_CHANNELS,
     JOB_COMMIT_CHANNELS,
@@ -58,7 +59,6 @@ from xynolog.types import (
     ClaimOptions,
     ClaimRefusal,
     DurabilityEvidence,
-    FailureClass,
     FrameRefusal,
     JobCheckpoint,
     JobFailure,
@@ -86,6 +86,16 @@ EVERYTHING: Final = _FILTERS.validate_python(
 TAGGING: Final = _FILTERS.validate_python([{"jobType": "mark", "params": {"motivation": "tagging"}}])
 
 RESOURCE: Final = ResourceId("res-1")
+WORKER_SUITE: Final = protocol_data.worker_suite(PROTOCOL)
+
+
+def steps(case: str) -> list[JsonObject]:
+    """The steps of the `worker` suite's case `case`."""
+    stated = WORKER_SUITE[case]
+    assert isinstance(stated, dict), f"{case} is no object"
+    return objects(stated["steps"], f"{case}'s steps")
+
+
 REQUESTS: Final = ("job:claim", "mark:commit", "browse:annotation-requested")
 """What a worker asks and waits to be answered: its claims, its commits, and the question an unacknowledged commit asks."""
 WORKER: Final = (*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
@@ -398,34 +408,16 @@ async def having_committed(*observed: DurabilityEvidence) -> AsyncGenerator[tupl
 # ── The two tables ──────────────────────────────────────────────
 
 
-class FilterCase(BaseModel):
-    """A row of protocol/specs/src/jobs/filter-cases.json."""
-
-    why: str
-    filter: JsonObject
-    job: JsonObject
-    matches: bool
-
-
-class RetryCase(BaseModel):
-    """A row of protocol/specs/src/jobs/retry-cases.json."""
-
-    why: str
-    retry_count: int = Field(alias="retryCount")
-    max_retries: int = Field(alias="maxRetries")
-    failure_class: FailureClass | None = Field(default=None, alias="failureClass")
-    retries: bool
-
-
 def test_whether_a_job_matches_a_filter_is_the_tables_answer() -> None:
-    cases = [FilterCase.model_validate(case) for case in objects(read(SPEC / "jobs/filter-cases.json")["cases"], "cases")]
+    cases = protocol_data.jobs_filter_cases(PROTOCOL).cases
     for case in cases:
-        assert job_matches_filter(case.filter, case.job) is case.matches, case.why
+        assert isinstance(case.filter, dict), f"{case.why}: its filter is no object"
+        assert job_matches_filter(case.filter, written(case.job)) is case.matches, case.why
     assert {case.matches for case in cases} == {True, False}, "the table asks both ways"
 
 
 def test_whether_a_failed_job_is_retried_is_the_tables_answer() -> None:
-    cases = [RetryCase.model_validate(case) for case in objects(read(SPEC / "jobs/retry-cases.json")["cases"], "cases")]
+    cases = protocol_data.jobs_retry_cases(PROTOCOL).cases
     assert cases
     for case in cases:
         assert will_retry_after(case.retry_count, case.max_retries, case.failure_class) is case.retries, case.why
@@ -822,10 +814,9 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
 
 def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_failure_as_the_conformance_case_says() -> None:
     # protocol/conformance/worker/cases/anchored-job.json, its job and what it is to send, as the case states them.
-    case = read(CONFORMANCE / "worker/cases/anchored-job.json")
     names: dict[str, JsonValue] = dict(BOUND)
     sends: dict[str, JsonValue] = {}
-    for step in objects(case["steps"], "steps"):
+    for step in steps("anchored-job"):
         if isinstance(bindings := step.get("let"), dict):
             names.update({name: resolved(bound, names) for name, bound in bindings.items()})
         if isinstance(body := step.get("body"), dict) and body.get("channel") in ("job:start", "job:report-progress", "job:fail"):
@@ -853,7 +844,7 @@ def test_a_held_job_describes_its_params_as_its_verbs_without_what_the_dispatche
     # protocol/conformance/worker/cases/<case>.json: the job it offers, and the params the job is claimed with.
     names: dict[str, JsonValue] = dict(BOUND)
     claimed: JsonObject = {}
-    for step in objects(read(CONFORMANCE / f"worker/cases/{case}.json")["steps"], "steps"):
+    for step in steps(case):
         if isinstance(bindings := step.get("let"), dict):
             names.update({name: resolved(bound, names) for name, bound in bindings.items()})
         if isinstance(stated := step.get("claimed"), dict):

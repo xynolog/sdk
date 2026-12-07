@@ -13,9 +13,9 @@ from typing import final, override
 
 import pytest
 from aio import run, soon, turns
+from json_values import JsonObject
 from kb import refusing, silent
 from pydantic import JsonValue
-from spec import JsonObject
 
 from xynolog.bus import Bus
 from xynolog.channels import BRIDGED_CHANNELS, JOB_QUEUED
