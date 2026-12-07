@@ -115,24 +115,54 @@ echo $(printf %q "gitdir: $CHECKOUT_GIT_DIRECTORY") > $COPY/.git
 $SUBMODULE_GIT_DIRECTORIES$script"
 }
 
+# What a run holds until it exits, each set as the run takes it, so runs
+# started together in one checkout share none of it: its coverage reports
+# (measure_coverage, coverage_reports), the build directory it claimed
+# (checkout-build-dir.sh), its driver image and the image's context, and
+# generate's work directory.
+COVERAGE='' REPORTS='' BUILD='' CONTEXT='' IMAGE='' WORK=''
+release() {
+  [[ -z "$COVERAGE" ]] || rm -rf "$COVERAGE"
+  [[ -z "$REPORTS" ]] || rm -rf "$REPORTS"
+  [[ -z "$BUILD" ]] || return_build_dir "$BUILD"
+  [[ -z "$CONTEXT" ]] || rm -rf "$CONTEXT"
+  # The image is named before it is built, and a build that fails tags none.
+  if [[ -n "$IMAGE" ]] && "$RUNTIME" image inspect "$IMAGE" > /dev/null 2>&1; then
+    "$RUNTIME" image rm "$IMAGE" > /dev/null
+  fi
+  # The containers write into it as their own users, root among them, so a
+  # container empties it.
+  if [[ -n "$WORK" ]]; then
+    "$RUNTIME" run --rm --volume "$WORK:/work" node:$NODE_MAJOR-bookworm find /work -mindepth 1 -delete
+    rmdir "$WORK"
+  fi
+}
+trap release EXIT
+
 # A language's tests measure their coverage, and its container writes each
 # report into /coverage, the directory COVERAGE mounts, as its tool names the
 # sources. coverage_reports writes them, in a container of its own, into
 # coverage/<language>/ by the checkout's paths (coverage-report.py), where CI
 # uploads them to Codecov (codecov.py). A container writes its reports there
 # flat: a directory it made would be root's, and the trap could not empty it.
+#
+# The reports are written beside coverage/<language>/, and moved into place
+# once the last run's are moved out of it. When another run's land between
+# the two moves, this run's go, and the other's stay.
 measure_coverage() {
   COVERAGE="$(mktemp -d "${TMPDIR:-/tmp}/xynolog-sdk-coverage.XXXXXX")"
-  trap 'rm -rf "$COVERAGE"' EXIT
 }
 coverage_reports() {
-  local language="$1"
+  local language="$1" reports="$ROOT/coverage/$1"
   shift
-  rm -rf "$ROOT/coverage/$language"
-  mkdir -p "$ROOT/coverage/$language"
+  mkdir -p "$ROOT/coverage"
+  REPORTS="$(mktemp -d "$ROOT/coverage/.$language.XXXXXX")"
+  mkdir "$REPORTS/$language" "$REPORTS/last"
   "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --volume "$COVERAGE:/reports:ro" \
-    --volume "$ROOT/coverage/$language:/out" "$PYTHON_IMAGE" \
+    --volume "$REPORTS/$language:/out" "$PYTHON_IMAGE" \
     python3 /source/scripts/coverage-report.py "$1" /reports /out "$COPY" "${@:2}"
+  mv "$reports" "$REPORTS/last/" 2> /dev/null || [[ ! -e "$reports" ]]
+  mv "$REPORTS/$language" "$ROOT/coverage/" 2> /dev/null || [[ -d "$reports" ]]
 }
 
 # The OCaml toolchain's image, which the SDK and the generator build on, each
@@ -285,13 +315,13 @@ case "${1:-}" in
   test-swift)
     # SwiftPM's build directory (the dependencies' checkouts and what every
     # build compiled of them, the refusals' canary build too) outlives the
-    # container, one for each checkout (checkout-build-dir.sh). CI's tests
-    # job caches it, once the checks pass, as the runner's user; the
-    # container's root writes some of it readable by root alone. Git refuses
-    # to fetch into checkouts the cache restored as the runner's user, so a
-    # bumped dependency could not be updated without trusting them.
-    swift_build="$(checkout_build_dir "$ROOT" swift-build)"
-    mkdir -p "$swift_build"
+    # container, one for each checkout, which each run claims for its own
+    # (claim_build_dir). CI's tests job caches it, once the checks pass, as
+    # the runner's user; the container's root writes some of it readable by
+    # root alone. Git refuses to fetch into checkouts the cache restored as
+    # the runner's user, so a bumped dependency could not be updated without
+    # trusting them.
+    BUILD="$(claim_build_dir "$ROOT" swift-build)"
     measure_coverage
     in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
       git config --global --add safe.directory "/swift-build/*"
@@ -305,7 +335,7 @@ case "${1:-}" in
       Scripts/census.sh
       Scripts/refusals.sh
       find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
-      --volume "$swift_build:/swift-build" --volume "$COVERAGE:/coverage"
+      --volume "$BUILD:/swift-build" --volume "$COVERAGE:/coverage"
     coverage_reports swift lcov swift
     ;;
   test-haskell|haskell-dependencies)
@@ -323,16 +353,15 @@ case "${1:-}" in
         bash run.sh --only-dependencies' --memory 4g --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal
     else
       # The package's build directory outlives the container too, one for
-      # each checkout (checkout-build-dir.sh), always mounted at one path:
-      # Cabal records where it was. GHC decides a module's recompilation by
-      # its source's hash, so a checkout's fresh mtimes recompile nothing
-      # unchanged. Cabal decides a C source's by its mtime against the
-      # object's, which an edit of a header it includes leaves alone, so the
-      # C sources are given fresh ones. CI's tests job caches it, once the
-      # checks pass, as the runner's user; GHC's coverage writes some of it
-      # readable by root alone.
-      haskell_build="$(checkout_build_dir "$ROOT" haskell-build)"
-      mkdir -p "$haskell_build"
+      # each checkout, which each run claims for its own (claim_build_dir),
+      # always mounted at one path: Cabal records where it was. GHC decides
+      # a module's recompilation by its source's hash, so a checkout's fresh
+      # mtimes recompile nothing unchanged. Cabal decides a C source's by its
+      # mtime against the object's, which an edit of a header it includes
+      # leaves alone, so the C sources are given fresh ones. CI's tests job
+      # caches it, once the checks pass, as the runner's user; GHC's coverage
+      # writes some of it readable by root alone.
+      BUILD="$(claim_build_dir "$ROOT" haskell-build)"
       measure_coverage
       in_container xynolog-haskell-toolchain '
         cd /tmp/sdk/haskell/sdk
@@ -343,7 +372,7 @@ case "${1:-}" in
         bash run.sh /tmp/sdk
         mv coverage.lcov /coverage/haskell.lcov
         find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
-        --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$haskell_build:/haskell-build" \
+        --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$BUILD:/haskell-build" \
         --volume "$COVERAGE:/coverage"
       coverage_reports haskell lcov haskell/sdk
     fi
@@ -438,15 +467,11 @@ case "${1:-}" in
       generator="$(cd "$2" && pwd -P)"
       [[ -x "$generator/xynolog-codegen" ]] || { echo "make-target.sh: $2 holds no executable xynolog-codegen" >&2; exit 1; }
     fi
-    work=$(mktemp -d)
-    # The containers write into it as their own users, root among them, so a
-    # container empties it.
-    trap '"$RUNTIME" run --rm --volume "$work:/work" node:$NODE_MAJOR-bookworm find /work -mindepth 1 -delete
-      rmdir "$work"' EXIT
+    WORK=$(mktemp -d)
     if [[ "$1" == generate ]]; then
       target=$ROOT
     else
-      target=$work/sdk
+      target=$WORK/sdk
       mkdir "$target"
       checkout_archive "$ROOT" . | tar -C "$target" -xf -
       in_container "$PYTHON_IMAGE" "git config --global --add safe.directory $COPY
@@ -454,13 +479,13 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     fi
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
-      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --volume "$generator:/generator:ro" \
+      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$WORK:/work" --volume "$generator:/generator:ro" \
         --workdir /tmp --memory 4g node:$NODE_MAJOR-bookworm bash -euc '
           set -o pipefail
           /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
     else
       checkout_archive "$target" codegen protocol |
-        "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
+        "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$WORK:/work" --workdir /tmp --memory 4g \
           "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
             set -o pipefail
             mkdir /tmp/sdk
@@ -472,14 +497,14 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     # Prettier is installed in the container's copy of typescript/, not into
     # the checkout it lays out.
     checkout_archive "$target" typescript |
-      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:$NODE_MAJOR-bookworm bash -euc '
+      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$WORK:/work" --workdir /sdk node:$NODE_MAJOR-bookworm bash -euc '
         mkdir /tmp/sdk
         tar -C /tmp/sdk -xf -
         (cd /tmp/sdk/typescript && npm install --no-package-lock --ignore-scripts)
         sed -n "s/^format //p" /work/written > /work/laid-out
         xargs -r -a /work/laid-out /tmp/sdk/typescript/node_modules/.bin/prettier --write --log-level warn'
     if [[ "$1" == check-generated ]]; then
-      [[ -s "$work/written" ]]
+      [[ -s "$WORK/written" ]]
       drifted=0
       while read -r _ path; do
         if [[ ! -f "$ROOT/$path" ]]; then
@@ -489,10 +514,10 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
           echo "DRIFT  $path"
           drifted=$((drifted + 1))
         fi
-      done < "$work/written"
+      done < "$WORK/written"
       census=0
       in_container "$PYTHON_IMAGE" "git config --global --add safe.directory $COPY
-python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/work" || census=$?
+python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/work" || census=$?
       if ((drifted)); then
         echo "$drifted generated files differ from what their generators write: run make generate" >&2
       fi
@@ -503,19 +528,19 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
     # Protocol's sdk and worker suites, run by its harness against one
     # language's drivers, in that language's driver image
     # (conformance/Containerfile): the harness, the services and broker it
-    # starts, and the drivers, with conformance/build as its context.
-    # The image's context is conformance/build/<language>, each language's
-    # own, so the languages' runs go on side by side.
+    # starts, and the drivers. The image's context, and the image's tag, are
+    # the run's own, so any runs go on side by side, of one language or
+    # many, in one checkout or many: none builds into another's context, or
+    # runs another's image.
     language="${1#conformance-}"
-    context="$ROOT/conformance/build/$language"
-    rm -rf "$context"
-    mkdir -p "$context/harness"
-    cp "$ROOT/conformance/implementations.json" "$context/"
+    CONTEXT="$(mktemp -d "${TMPDIR:-/tmp}/xynolog-conformance-$language.XXXXXX")"
+    mkdir "$CONTEXT/harness"
+    cp "$ROOT/conformance/implementations.json" "$CONTEXT/"
     in_container xynolog-ocaml-toolchain '
       cd /tmp/sdk/protocol/conformance/ocaml
       dune build --root . ./bin/main.exe
       cp _build/default/bin/main.exe /out/xynolog-conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
-      --volume "$context/harness:/out"
+      --volume "$CONTEXT/harness:/out"
     # Each language's drivers, as one archive, /out/drivers.tar, laid out as
     # implementations.json names them under build/<language>.
     case "$language" in
@@ -524,21 +549,21 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           cd /tmp/sdk/typescript
           npm install --no-package-lock
           npm run build:packages
-          tar -cf /out/drivers.tar .' --memory 4g --volume "$context:/out"
+          tar -cf /out/drivers.tar .' --memory 4g --volume "$CONTEXT:/out"
         ;;
       python)
         in_container "$PYTHON_IMAGE" '
           python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
           cd /tmp/sdk/python/sdk
           uv sync --locked --no-editable
-          tar -cf /out/drivers.tar .' --memory 4g --volume "$context:/out"
+          tar -cf /out/drivers.tar .' --memory 4g --volume "$CONTEXT:/out"
         ;;
       rust)
         in_container "rust:$(sh "$ROOT/rust/scripts/rust-toolchain.sh")-bookworm" '
           cd /tmp/sdk/rust
           cargo build --release --locked -p xynolog-conformance-drivers
           tar -C target/release -cf /out/drivers.tar xynolog-wire-driver xynolog-live-driver xynolog-worker-driver' \
-          --memory "$(sh "$ROOT/rust/scripts/container-memory.sh")" --volume "$context:/out"
+          --memory "$(sh "$ROOT/rust/scripts/container-memory.sh")" --volume "$CONTEXT:/out"
         ;;
       go)
         go_modules="$HOME/.cache/xynolog/go-modules"
@@ -547,7 +572,7 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           cd /tmp/sdk/go/conformance
           CGO_ENABLED=0 go build -buildvcs=false -o /tmp/drivers/ ./cmd/...
           tar -C /tmp/drivers -cf /out/drivers.tar .' --memory 4g \
-          --volume "$go_modules:/go/pkg/mod" --volume "$context:/out"
+          --volume "$go_modules:/go/pkg/mod" --volume "$CONTEXT:/out"
         ;;
       csharp)
         in_container "mcr.microsoft.com/dotnet/sdk:$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)" '
@@ -555,7 +580,7 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           case "$(uname -m)" in x86_64) rid=linux-x64 ;; aarch64) rid=linux-arm64 ;; esac
           dotnet publish conformance/WireDriver -c Release --self-contained -r "$rid" -o /tmp/drivers -p:RestoreLockedMode=true
           tar -C /tmp/drivers -cf /out/drivers.tar .' \
-          --memory 4g --volume "$context:/out"
+          --memory 4g --volume "$CONTEXT:/out"
         ;;
       kotlin)
         gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
@@ -565,11 +590,10 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           ./gradlew --no-daemon --console=plain installConformance
           tar -C build/conformance -cf /out/drivers.tar .
           find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
-          --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$context:/out"
+          --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$CONTEXT:/out"
         ;;
       swift)
-        swift_build="$(checkout_build_dir "$ROOT" swift-build)"
-        mkdir -p "$swift_build"
+        BUILD="$(claim_build_dir "$ROOT" swift-build)"
         in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
           git config --global --add safe.directory "/swift-build/*"
           cd /tmp/sdk/swift/sdk
@@ -578,13 +602,13 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           Scripts/install-driver.sh
           tar -C .build/conformance -cf /out/drivers.tar .
           find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
-          --volume "$swift_build:/swift-build" --volume "$context:/out"
+          --volume "$BUILD:/swift-build" --volume "$CONTEXT:/out"
         ;;
       haskell)
         bash "$ROOT/haskell/toolchain/toolchain-image.sh"
         cabal_home="$HOME/.cache/xynolog/haskell-cabal"
-        haskell_build="$(checkout_build_dir "$ROOT" haskell-build)"
-        mkdir -p "$cabal_home" "$haskell_build"
+        mkdir -p "$cabal_home"
+        BUILD="$(claim_build_dir "$ROOT" haskell-build)"
         # The plan run.sh builds, so the dependencies are those the tests job
         # caches.
         in_container xynolog-haskell-toolchain '
@@ -603,8 +627,8 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           done
           tar -C /tmp/drivers -cf /out/drivers.tar .
           find /haskell-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
-          --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$haskell_build:/haskell-build" \
-          --volume "$context:/out"
+          --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal --volume "$BUILD:/haskell-build" \
+          --volume "$CONTEXT:/out"
         ;;
       ocaml)
         ocaml_dune_options ocaml/sdk
@@ -612,19 +636,20 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/
           cd /tmp/sdk/ocaml/sdk
           dune build ./conformance/wire_driver.exe
           tar -C _build/default/conformance -cf /out/drivers.tar wire_driver.exe' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
-          --volume "$context:/out"
+          --volume "$CONTEXT:/out"
         ;;
       *) usage ;;
     esac
-    image="xynolog-conformance-$language"
-    "$RUNTIME" build --file "$ROOT/conformance/Containerfile" --tag "$image" \
+    # Live runs have distinct process IDs.
+    IMAGE="xynolog-conformance-$language:run-$$"
+    "$RUNTIME" build --file "$ROOT/conformance/Containerfile" --tag "$IMAGE" \
       --build-arg "LANGUAGE=$language" --build-arg "NODE_MAJOR=$NODE_MAJOR" \
       --build-arg "SWIFT_VERSION=$(sh "$ROOT/swift/scripts/swift-version.sh")" \
-      --build-arg "JDK_MAJOR=$(sh "$ROOT/kotlin/scripts/jdk-version.sh")" "$context"
+      --build-arg "JDK_MAJOR=$(sh "$ROOT/kotlin/scripts/jdk-version.sh")" "$CONTEXT"
     # The harness reads Protocol from its working directory, the pinned
     # checkout's root.
     checkout_archive "$ROOT" protocol |
-      "$RUNTIME" run --rm --interactive --memory 8g "$image" bash -euc '
+      "$RUNTIME" run --rm --interactive --memory 8g "$IMAGE" bash -euc '
         mkdir /tmp/checkout
         tar -C /tmp/checkout -xf -
         cd /tmp/checkout/protocol
