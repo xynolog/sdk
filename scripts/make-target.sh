@@ -533,7 +533,10 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     # many, in one checkout or many: none builds into another's context, or
     # runs another's image.
     language="${1#conformance-}"
-    CONTEXT="$(mktemp -d "${TMPDIR:-/tmp}/xynolog-conformance-$language.XXXXXX")"
+    # Apple's container's builder finds nothing of a context under /tmp or
+    # macOS's TMPDIR, so the context lies in the checkout's own directory
+    # (checkout-build-dir.sh), which a killed run's goes with.
+    CONTEXT="$(mktemp -d "$(checkout_build_dir "$ROOT" "conformance-$language").XXXXXX")"
     mkdir "$CONTEXT/harness"
     cp "$ROOT/conformance/implementations.json" "$CONTEXT/"
     in_container xynolog-ocaml-toolchain '

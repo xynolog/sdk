@@ -1,6 +1,7 @@
 # A checkout's own build directories: package builds that outlive the
 # containers building them, as SwiftPM's and Cabal's do
-# (scripts/make-target.sh), and the packages make build stages
+# (scripts/make-target.sh), each conformance run's image context
+# (make-target.sh), and the packages make build stages
 # (scripts/local-state.sh). Each checkout has its own, so two worktrees never
 # build into one directory, at once or one after the other. CI caches a
 # checkout's (.github/workflows/ci.yml). A checkout's are all under one
