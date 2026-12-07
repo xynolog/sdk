@@ -1,9 +1,8 @@
 # A language's driver image: Protocol's conformance harness, the services and
 # broker it starts, the runtimes the SDKs' drivers run on, and one language's
-# drivers. make conformance-<language> builds it with
-# conformance/build/<language> as its context, once the harness and the
-# language's drivers are built there beside implementations.json, and runs
-# the sdk and worker suites in it.
+# drivers. make conformance-<language> builds it with a context of the run's
+# own, once the harness and the language's drivers are built there beside
+# implementations.json, and runs the sdk and worker suites in it.
 #
 # The gateway, dispatcher and Archivist are images' published images, pinned by
 # digest (sdk-validation.md D2). Each binary is static, so it runs here as in
