@@ -14,6 +14,7 @@ module Generate = Generate
 module Control = Control
 module Environment = Environment
 module Archivist_http = Archivist_http
+module Models = Models
 module G = Go_syntax
 
 let path = "go/api/types_gen.go"

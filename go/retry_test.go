@@ -1,56 +1,60 @@
 package xynolog_test
 
-// Trying again, held to the cases every SDK runs (protocol/specs/src/retry/cases.json).
-// retry_gen.go writes every rule of retry/rules.json, and the cases name each.
+// Trying again, held to the cases every SDK runs (retry/cases.json, read
+// through protocoldata). retry_gen.go writes every rule of retry/rules.json,
+// and the cases name each.
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"sort"
 	"testing"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-// retryRow is one of the table's rules rows. A row that omits `keyed` states a
-// request with no key, so Keyed is false for it; a follow row states the code
-// the request failed with.
+// retryRow is what a rules row states, whichever rule's it is: the facts a
+// rule is asked about, and whether it retries. A row that omits `keyed`
+// states a request with no key; a follow row states the code the request
+// failed with.
 type retryRow struct {
-	Why     string                  `json:"why"`
-	Rule    string                  `json:"rule"`
-	Status  *int                    `json:"status"`
-	Method  *string                 `json:"method"`
-	Keyed   bool                    `json:"keyed"`
-	Code    *api.RequestFailureCode `json:"code"`
-	Retries bool                    `json:"retries"`
+	why, rule string
+	facts     xynolog.RetryFacts
+	retries   bool
 }
 
-type statedWait struct {
-	Why    string  `json:"why"`
-	Header *string `json:"header"`
-	Ms     *int64  `json:"ms"`
-}
-
-func readRetryTable(t *testing.T) (rules []retryRow, waits []statedWait) {
+func readRetryTable(t *testing.T) (rules []retryRow, waits []protocoldata.RetryCasesRetryAfterItem) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "retry", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Rules      []retryRow   `json:"rules"`
-		RetryAfter []statedWait `json:"retryAfter"`
-	}
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
+	table := protocoldata.LoadRetryCases(protocolroot.Root)
 	if len(table.Rules) == 0 || len(table.RetryAfter) == 0 {
 		t.Fatal("the table states no rules or no waits: every test below would pass for the wrong reason")
 	}
-	return table.Rules, table.RetryAfter
+	for _, item := range table.Rules {
+		switch {
+		case item.Boot != nil:
+			row := item.Boot
+			rules = append(rules, retryRow{row.Why, row.Rule, xynolog.RetryFacts{Status: &row.Status}, row.Retries})
+		case item.Job != nil:
+			row := item.Job
+			rules = append(rules, retryRow{row.Why, row.Rule, xynolog.RetryFacts{Status: &row.Status}, row.Retries})
+		case item.Transport != nil:
+			row := item.Transport
+			keyed := row.Keyed != nil && *row.Keyed
+			rules = append(rules, retryRow{row.Why, row.Rule, xynolog.RetryFacts{Status: row.Status, Method: row.Method, Keyed: keyed}, row.Retries})
+		case item.Refresh != nil:
+			row := item.Refresh
+			rules = append(rules, retryRow{row.Why, row.Rule, xynolog.RetryFacts{Status: row.Status}, row.Retries})
+		case item.Follow != nil:
+			row := item.Follow
+			code := api.RequestFailureCode(row.Code)
+			rules = append(rules, retryRow{row.Why, row.Rule, xynolog.RetryFacts{Code: &code}, row.Retries})
+		default:
+			t.Fatal("a rules row of no rule the table's model states")
+		}
+	}
+	return rules, table.RetryAfter
 }
 
 func keptRules() map[string]xynolog.RetryRule {
@@ -65,7 +69,7 @@ func TestTheCasesNameEveryRule(t *testing.T) {
 	rows, _ := readRetryTable(t)
 	stated := map[string]bool{}
 	for _, row := range rows {
-		stated[row.Rule] = true
+		stated[row.rule] = true
 	}
 	kept := keptRules()
 	var missing []string
@@ -89,10 +93,9 @@ func TestARuleAnswersAsTheTableDoes(t *testing.T) {
 	rows, _ := readRetryTable(t)
 	kept := keptRules()
 	for _, row := range rows {
-		rule := kept[row.Rule]
-		facts := xynolog.RetryFacts{Status: row.Status, Method: row.Method, Keyed: row.Keyed, Code: row.Code}
-		if got := rule.Retryable(facts); got != row.Retries {
-			t.Errorf("%s: %s retries %v; the table says %v", row.Rule, row.Why, got, row.Retries)
+		rule := kept[row.rule]
+		if got := rule.Retryable(row.facts); got != row.retries {
+			t.Errorf("%s: %s retries %v; the table says %v", row.rule, row.why, got, row.retries)
 		}
 	}
 }
