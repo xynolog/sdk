@@ -301,7 +301,7 @@ beyond its callback refuses further reads.
 ## Eight verbs
 
 The Haskell client implements the
-[client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json), with typed
+[client surface](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml), with typed
 channel and operation descriptors in `Xynolog.Channels`.
 All methods of Frame, Bind, Beckon, Browse, Gather, Match, Mark, Yield, Job,
 Auth and System are available. Each is declared at the type its namespace's

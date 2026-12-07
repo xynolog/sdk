@@ -149,7 +149,7 @@ a one-shot script that finishes inside one token's life.
 
 A person who has run `xynolog login` has a sign-in the launcher keeps for each stack, in
 `tokens.json` in the launcher's state home
-([the sign-in store](https://github.com/xynolog/protocol/tree/main/specs/src/sign-in-store)).
+([the sign-in store](https://github.com/xynolog/protocol/tree/main/definitions/schemas/sign_in_store)).
 A `SignInStore` is that file, and `entry(key)` is where the sign-in of the stack `key` is kept.
 `XynologSession.fromKept` builds a session over an entry; with nothing kept there, the session is
 signed out. The session renews the sign-in by the contract's rules and keeps each renewal in the
@@ -210,7 +210,7 @@ something makes a request: `XynologClient`, `HttpTransport`, `XynologSession.fro
 `getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`,
 `renewKept` and `httpDiscovery` take the transport's. `DEFAULT_CLIENT_TIMING` and
 `DEFAULT_TRANSPORT_TIMING`, from `@xynolog/core`, hold the values
-[`timing.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json)
+[`timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
 gives; a caller that changes one spreads the record and names it:
 `{ ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 5_000 }`. The SDK fills in none of it.
 

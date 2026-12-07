@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Stage current native SDK packages with source and Protocol provenance."""
+"""Stage current native SDK packages with source and Protocol provenance, and Protocol's printed tree."""
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -36,6 +37,26 @@ def digest(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             value.update(block)
     return value.hexdigest()
+
+
+def protocol_tree() -> Path:
+    """Protocol's tree as the printer writes it, the archive scripts/print-protocol.sh keeps in its store."""
+    store = Path(subprocess.check_output(["bash", str(ROOT / "scripts/print-protocol.sh"), "--store"], text=True).strip())
+    tree = store / "tree.tar"
+    if not tree.is_file():
+        raise SystemExit(f"Protocol's printed tree is missing: {tree} (scripts/print-protocol.sh prints it)")
+    return tree
+
+
+def tree_files(tree: Path) -> int:
+    """The files the tree holds, as the bundle's verifier counts them."""
+    spec = importlib.util.spec_from_file_location("verify_artifact_bundle", ROOT / "scripts/verify-artifact-bundle.py")
+    if spec is None or spec.loader is None:
+        raise SystemExit("scripts/verify-artifact-bundle.py cannot be loaded")
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    files: int = verifier.tree_files(tree)
+    return files
 
 
 def working_tree_digest() -> str:
@@ -202,6 +223,9 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
         }
     )
     copied.append((verifier_source, verifier_path))
+    tree_source = protocol_tree()
+    tree_path = Path("protocol/tree.tar")
+    copied.append((tree_source, tree_path))
     manifest: dict[str, object] = {
         "schema": "xynolog-sdk-artifacts/v2",
         "sdk": {
@@ -210,7 +234,10 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
             "development": not sdk_version.is_release(release),
             "workingTreeSha256": tree_digest,
         },
-        "protocol": {"commit": PROTOCOL_COMMIT},
+        "protocol": {
+            "commit": PROTOCOL_COMMIT,
+            "tree": {"path": tree_path.as_posix(), "files": tree_files(tree_source), "sha256": digest(tree_source)},
+        },
         "languages": languages,
         "toolchains": {language: toolchains[language] for language in languages},
         "artifacts": artifacts,

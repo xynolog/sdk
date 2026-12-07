@@ -1529,6 +1529,35 @@ extension InstalledTelemetry {
   }
 }
 
+// EVENT-BUS § Trace context on a relayed frame: an emit made in no span, with no tracer installed or
+// with one whose sampler drops its `bus.emit` span, is sent in no trace. It carries no
+// `traceparent` to the gateway, which would put the reply to it in that trace, one no tracer began.
+extension InstalledTelemetry {
+  @Test func anEmitMadeInNoTraceCarriesNoTraceToTheGatewayWhenNothingRecordsIt() async throws {
+    let dropping = TracerProviderBuilder().with(sampler: Samplers.alwaysOff).build()
+    defer {
+      dropping.shutdown()
+      installDefaultTelemetry()
+    }
+    let installed: [any TracerProvider] = [DefaultTracerProvider.instance, dropping]
+    for tracer in installed {
+      OpenTelemetry.registerTracerProvider(tracerProvider: tracer)
+      let log = EmitLog()
+      try await server(.emits(log)) { base, http in
+        let transport = HttpTransport(
+          baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonSparkle.name],
+          timing: TransportTiming())
+        defer { transport.dispose() }
+        _ = try await Bus(transport, timing: ClientTiming()).emit(
+          Channels.beckonSparkle, BeckonSparkleEvent(annotationId: try AnnotationId("a-1")))
+      }
+      let arrival = try #require(log.arrivals.value.first, "\(tracer)")
+      #expect(arrival.traceparent == nil, "\(tracer)")
+      #expect(arrival.tracestate == nil, "\(tracer)")
+    }
+  }
+}
+
 /// That `trace` is a valid trace, written unsampled (`-00`).
 private func expectFreshUnsampled(_ trace: TraceCarrier) throws {
   let fields = trace.traceparent.split(separator: "-")

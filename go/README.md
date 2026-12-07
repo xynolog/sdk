@@ -302,7 +302,7 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   keeps the sign-in, says why (`session.auth-failed` at its start,
   `session.refresh-exhausted` after), and renews it on the reconnect backoff
   or when a request is refused. What a session does at its start and when it is refused is
-  [`protocol/specs/src/session/cases.json`][session-cases], row for row.
+  [`protocol/definitions/tables/session/cases.ml`][session-cases], row for row.
 - **A renewal spends its refresh token once.** Renewals asked for together are
   one request of the issuer.
 - **The store is the launcher's** ([`protocol/specs/src/sign-in-store`][sign-in-store]):
@@ -324,7 +324,7 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   `*http.Transport` has a `TLSClientConfig` with its own `RootCAs` trusts those.
   The examples give `http.DefaultClient`, Go's own.
 - **A caller sets only the timing
-  [the timing table](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json)
+  [the timing table](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
   lets one set**: a client's in a `ClientTiming` (`ClientConfig.Timing`, and
   `NewWire`'s), and a transport's in a `TransportTiming`
   (`HTTPTransportConfig.Timing`, the `Timing` of `Issuer`, `AgentConfig`,
@@ -379,7 +379,7 @@ Beside the eight are `Job`, `Auth` and `System`. What each flow means is in
 A client is eleven namespaces over one transport: the
 [eight verbs](#eight-verbs), one per [flow of the protocol][protocol], and
 `Job`, `Auth` and `System` beside them. Each method is a row of
-[`protocol/specs/src/client/surface.json`][surface], the table every Xynolog SDK is
+[`protocol/definitions/tables/client/surface.ml`][surface], the table every Xynolog SDK is
 held to.
 
 ```go
@@ -491,7 +491,7 @@ Why the shapes are these, in every SDK, is
 ## Live queries
 
 A query is one of ten reads
-([`protocol/specs/src/client/refresh.json`][refresh] names them) that answer from the
+([`protocol/definitions/tables/client/refresh.ml`][refresh] names them) that answer from the
 client's cache. Read once, it asks the knowledge base now. Watched, it is its
 state now, and each state after it, until the context is done or the client
 closes.
@@ -544,7 +544,7 @@ func Watch(ctx context.Context, client *xynolog.Client, resource api.ResourceId)
   (`ClientConfig.Persistence`, a `CachePersistence` over a `SessionStorage`
   the application supplies, for one knowledge base and one person,
   `PersonKey(did)`): the queries `PersistedCacheQueries` names, those
-  [`refresh.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/refresh.json) marks
+  [`refresh.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml) marks
   `persisted`, each one document under its own key that a client of any SDK
   reads and writes alike. The next client of the same knowledge base and
   person shows them at once and asks for each anew the first time it is
@@ -613,7 +613,7 @@ func ShowHover(ctx context.Context, beckon *state.BeckonStateUnit) {
 ```
 
 What every SDK's units do is one table,
-[`protocol/specs/src/client/state-units.json`][state-units-cases], which this
+[`protocol/definitions/tables/client/state_units.ml`][state-units-cases], which this
 module's tests run. The ideas behind them are in [State Units][state-units].
 
 ## A worker
@@ -766,7 +766,7 @@ and [its conformance suite][worker-conformance] holds this module to it.
 
 Package `annotations` is what reads an annotation and what builds one, as
 every SDK reads and builds them, case for case
-([`protocol/specs/src/annotations`](https://github.com/xynolog/protocol/tree/main/specs/src/annotations)).
+([`protocol/definitions/tables/annotations`](https://github.com/xynolog/protocol/tree/main/definitions/tables/annotations)).
 
 - **The readers** take an `api.Annotation` apart: what kind it is
   (`IsHighlight`, `IsComment`, `IsTag`, `IsReference`, `IsAssessment`), the
@@ -1020,7 +1020,7 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
   it is now, and each thing it becomes. A dropped stream is a state, never an
   error, and opens again by itself.
 - **Failures** are `xynolog.Error`s. Each is a `xynolog.CodedError` under the
-  codes of [`protocol/specs/src/errors/codes.json`][codes]: `*TransportError`,
+  codes of [`protocol/definitions/tables/errors/codes.ml`][codes]: `*TransportError`,
   `*BusRequestError`, `*SessionError`, `*SignInError` and `*JobError`. A
   caller's mistake, such as `*registry.UnknownKbError`, has no code. What a
   server refused is also told to each listener of `transport.Failures(told)`,
@@ -1179,7 +1179,7 @@ func Ids() error {
 
 The SDK takes OpenTelemetry's API and installs nothing: it does nothing until
 the application it runs in installs a provider. With one, it exports what
-[`protocol/specs/src/sdk-telemetry/telemetry.json`][telemetry] lists, as every Xynolog
+[`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry] lists, as every Xynolog
 SDK does: a span for each frame sent and each received, a span for each upload
 and each read, and a count of the emits sent. A request carries the trace it
 is made in, and a frame continues the trace it was sent under (`Frame.Trace`).
@@ -1210,19 +1210,19 @@ log keeps) is written as `[withheld]`.
 
 | Package | Holds | Generated from |
 |---|---|---|
-| `xynolog` | The client (`Client`, `NewClient`) and its eleven namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Claims` and the held jobs; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/specs/src/retry/rules.json`](https://github.com/xynolog/protocol/blob/main/specs/src/retry/rules.json); [`protocol/specs/src/openapi.json`](https://github.com/xynolog/protocol/blob/main/specs/src/openapi.json)'s paths; [`protocol/specs/src/service-environment/variables.json`](https://github.com/xynolog/protocol/blob/main/specs/src/service-environment/variables.json); [`protocol/specs/src/archivist/openapi.json`](https://github.com/xynolog/protocol/blob/main/specs/src/archivist/openapi.json)'s paths; [`protocol/specs/src/errors/codes.json`][codes]; [`protocol/specs/src/client/timing.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json); [`protocol/specs/src/client/refresh.json`][refresh]; [`protocol/specs/src/sdk-telemetry/telemetry.json`][telemetry]; [`protocol/specs/src/sign-in-store/SignIn.json`](https://github.com/xynolog/protocol/blob/main/specs/src/sign-in-store/SignIn.json); [`protocol/specs/src/sign-in-store/owner-only.json`](https://github.com/xynolog/protocol/blob/main/specs/src/sign-in-store/owner-only.json); [`protocol/specs/src/session/oauth.json`](https://github.com/xynolog/protocol/blob/main/specs/src/session/oauth.json) |
-| `api` | `types_gen.go`: a Go type for every component schema of the spec, and for every record Protocol states in its tables: a registry's types (`SignedIn`, `SignInOutcome`, `KbReadVerdict`, `TabCheck`, `KbSessionStatus` and the rest), the state units' notices (`SessionEnded`, `PermissionDenied`, `KbIdentityConflict`), why a session ended (`SessionEndReason`) and the stored session (`StoredSession`); each type that holds a list its schema requires writes it as `[]` where Go holds it as nil, so a caller may leave an empty list nil. `errorcodes_gen.go`: the failure codes, from [`protocol/specs/src/errors/codes.json`][codes]. `ids_gen.go`: the kinds of id, each a type made only through its kind's rule (`ParseResourceId` and the others). `union.go` and `written.go`: how a union and an object that keeps the members its schema does not name are read and written | [`protocol/specs/src/openapi.json`](https://github.com/xynolog/protocol/blob/main/specs/src/openapi.json), bundled; [`protocol/specs/src/identifiers/kinds.json`](https://github.com/xynolog/protocol/blob/main/specs/src/identifiers/kinds.json); each component schema's `required`; the records of [`protocol/specs/src/client/registry.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/registry.json), [`protocol/specs/src/client/state-units.json`][state-units-cases], [`protocol/specs/src/session/cases.json`][session-cases] and [`protocol/specs/src/session/stored.json`](https://github.com/xynolog/protocol/blob/main/specs/src/session/stored.json) |
-| `control` | The launcher's control API: each method a `Method[P, R]` and each notification a `Notification[P]`, typed by `api`'s types of their schemas, with whether a method is exclusive, what it may send, who sends a notification and the `$id` of each schema a message is read against; every row (`Methods`, `Notifications`) and the error data's schema (`ErrorDataSchema`) | [`protocol/specs/src/control/methods.json`](https://github.com/xynolog/protocol/blob/main/specs/src/control/methods.json), through `api` |
-| `schematexts` | The texts a service or the launcher validates against, each JSON as Protocol states it: the gateway's and the Archivist's OpenAPI documents (`GatewayOpenAPI`, `ArchivistOpenAPI`), the component schemas as JSON Schema draft 7 (`ServiceSchemas`), and the schemas of the control API's messages and of the stack's documents by their `$id` (`ControlSchemas`, `StackSchemas`, `StackKindSchemas`) | [`protocol/specs/src/openapi.json`](https://github.com/xynolog/protocol/blob/main/specs/src/openapi.json), [`archivist/openapi.json`](https://github.com/xynolog/protocol/blob/main/specs/src/archivist/openapi.json), [`control/methods.json`](https://github.com/xynolog/protocol/blob/main/specs/src/control/methods.json) and [`stack/`](https://github.com/xynolog/protocol/tree/main/specs/src/stack), each with the schemas it reaches |
-| `mcptools` | The tools `xynolog mcp` serves, in the order `tools/list` gives them (`Tools`), each a `Tool`: its name, title and description, the client methods it calls, its read-only and destructive hints, and its input and output schema as JSON text | [`protocol/specs/src/mcp/tools.json`](https://github.com/xynolog/protocol/blob/main/specs/src/mcp/tools.json), with the components it names |
-| `servicetables` | Every table the services keep to, each a value of `api`'s type of its own schema (`ArchivistLayout`, `JobsBudgets`, `BusReplyBounds`, `WorkerAnswerFormats`, …) | the services' tables in [`protocol/specs/src`](https://github.com/xynolog/protocol/tree/main/specs/src), through `api` |
-| `bus` | The bus's channels, each typed by its payload, its request and reply operations, and the channels a transport delivers | [`protocol/specs/src/bus/registry.json`](https://github.com/xynolog/protocol/blob/main/specs/src/bus/registry.json) |
+| `xynolog` | The client (`Client`, `NewClient`) and its eleven namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Claims` and the held jobs; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/definitions/tables/retry/rules.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/retry/rules.ml); [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml)'s paths; [`protocol/definitions/tables/service_environment/variables.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_environment/variables.ml); [`protocol/definitions/archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml)'s paths; [`protocol/definitions/tables/errors/codes.ml`][codes]; [`protocol/definitions/tables/client/timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml); [`protocol/definitions/tables/client/refresh.ml`][refresh]; [`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry]; [`protocol/definitions/schemas/sign_in_store/sign_in.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/sign_in.ml); [`protocol/definitions/tables/sign_in_store/owner_only.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/sign_in_store/owner_only.ml); [`protocol/definitions/tables/session/oauth.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/oauth.ml) |
+| `api` | `types_gen.go`: a Go type for every component schema of the spec, and for every record Protocol states in its tables: a registry's types (`SignedIn`, `SignInOutcome`, `KbReadVerdict`, `TabCheck`, `KbSessionStatus` and the rest), the state units' notices (`SessionEnded`, `PermissionDenied`, `KbIdentityConflict`), why a session ended (`SessionEndReason`) and the stored session (`StoredSession`); each type that holds a list its schema requires writes it as `[]` where Go holds it as nil, so a caller may leave an empty list nil. `errorcodes_gen.go`: the failure codes, from [`protocol/definitions/tables/errors/codes.ml`][codes]. `ids_gen.go`: the kinds of id, each a type made only through its kind's rule (`ParseResourceId` and the others). `union.go` and `written.go`: how a union and an object that keeps the members its schema does not name are read and written | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), bundled; [`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml); each component schema's `required`; the records of [`protocol/definitions/tables/client/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/registry.ml), [`protocol/definitions/tables/client/state_units.ml`][state-units-cases], [`protocol/definitions/tables/session/cases.ml`][session-cases] and [`protocol/definitions/tables/session/stored.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/stored.ml) |
+| `control` | The launcher's control API: each method a `Method[P, R]` and each notification a `Notification[P]`, typed by `api`'s types of their schemas, with whether a method is exclusive, what it may send, who sends a notification and the `$id` of each schema a message is read against; every row (`Methods`, `Notifications`) and the error data's schema (`ErrorDataSchema`) | [`protocol/definitions/tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml), through `api` |
+| `schematexts` | The texts a service or the launcher validates against, each JSON as Protocol states it: the gateway's and the Archivist's OpenAPI documents (`GatewayOpenAPI`, `ArchivistOpenAPI`), the component schemas as JSON Schema draft 7 (`ServiceSchemas`), and the schemas of the control API's messages and of the stack's documents by their `$id` (`ControlSchemas`, `StackSchemas`, `StackKindSchemas`) | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), [`archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml), [`tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml) and [`schemas/stack`](https://github.com/xynolog/protocol/tree/main/definitions/schemas/stack), each with the schemas it reaches |
+| `mcptools` | The tools `xynolog mcp` serves, in the order `tools/list` gives them (`Tools`), each a `Tool`: its name, title and description, the client methods it calls, its read-only and destructive hints, and its input and output schema as JSON text | [`protocol/definitions/tables/mcp/tools.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/mcp/tools.ml), with the components it names |
+| `servicetables` | Every table the services keep to, each a value of `api`'s type of its own schema (`ArchivistLayout`, `JobsBudgets`, `BusReplyBounds`, `WorkerAnswerFormats`, …) | the services' tables in [`protocol/definitions/tables`](https://github.com/xynolog/protocol/tree/main/definitions/tables), through `api` |
+| `bus` | The bus's channels, each typed by its payload, its request and reply operations, and the channels a transport delivers | [`protocol/definitions/tables/bus/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/registry.ml) |
 | `state` | The state units a client's bus moves | hand-written |
 | `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.4/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.4/codegen/lib/unicode_case) |
 | `registry` | Several knowledge bases: `XynologBrowser`, its storage and its keys, `HttpSessionFactory`, and a person's sign-in landing on the knowledge base that answered | hand-written |
-| `discovery` | The document a launcher publishes of the knowledge bases it manages, read and followed | [`protocol/specs/src/discovery/DiscoveryDocument.json`](https://github.com/xynolog/protocol/blob/main/specs/src/discovery/DiscoveryDocument.json), through `api` |
+| `discovery` | The document a launcher publishes of the knowledge bases it manages, read and followed | [`protocol/definitions/schemas/discovery/discovery_document.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/discovery/discovery_document.ml), through `api` |
 | `xynologtest` | What a consumer's tests are built on: `NewTestClient`, a real client over `FaultyTransport`, `InMemoryContent` and `StubGateway`; `NewTestSession`; `ScriptedSessions` and `SharedStorage`, for a registry; `AssertStateUnitAxioms`; and the liveness axioms | hand-written |
-| `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/specs/src/media-types/registry.json`](https://github.com/xynolog/protocol/blob/main/specs/src/media-types/registry.json) |
+| `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/definitions/tables/media_types/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/registry.ml) |
 | `internal/readme` | The programs this page shows, each run by its tests. It is internal, so no program outside the module can import it | hand-written |
 
 Everything generated is committed, as this repository's other generated
@@ -1256,13 +1256,13 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.4/python/sdk/README.md
 [sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.4/kotlin/sdk/README.md
 [launcher]: https://github.com/xynolog/cli/blob/main/README.md
-[surface]: https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json
-[refresh]: https://github.com/xynolog/protocol/blob/main/specs/src/client/refresh.json
-[codes]: https://github.com/xynolog/protocol/blob/main/specs/src/errors/codes.json
-[session-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/session/cases.json
+[surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
+[refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml
+[codes]: https://github.com/xynolog/protocol/blob/main/definitions/tables/errors/codes.ml
+[session-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/session/cases.ml
 [resource-text]: https://github.com/xynolog/protocol/blob/main/contract/W3C-SELECTORS.md#the-text-of-a-resource
 [sign-in-store]: https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md
-[telemetry]: https://github.com/xynolog/protocol/blob/main/specs/src/sdk-telemetry/telemetry.json
+[telemetry]: https://github.com/xynolog/protocol/blob/main/definitions/tables/sdk_telemetry/telemetry.ml
 [bus-log]: https://github.com/xynolog/protocol/blob/main/contract/EVENT-BUS.md#wire-format-the-bus-log
 [state-units]: https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md
-[state-units-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/client/state-units.json
+[state-units-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/state_units.ml
