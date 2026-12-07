@@ -64,6 +64,10 @@ the coming release's, and gathers its changes as they land.
   the JSON its compiler prints, and the conformance harness holds a wire
   step until its answer has reached the client, so a step that cuts the
   connection next cannot end it unread. Nothing the SDK does changes.
+- Protocol 339b2db (protocol#193): the conformance harness runs each case
+  with SIGPIPE ignored, so a write to a peer that has closed fails in the
+  fiber that made it, and no longer ends the case unfinished. Nothing the
+  SDK does changes.
 
 ### Fixed
 
