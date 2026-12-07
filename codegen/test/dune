@@ -218,6 +218,16 @@
  (libraries xynolog_codegen alcotest))
 
 (test
+ (name printed_reads)
+ (modules printed_reads)
+ (libraries xynolog_codegen unix alcotest))
+
+(test
+ (name loaders_catalog)
+ (modules loaders_catalog)
+ (libraries xynolog_codegen pinned alcotest))
+
+(test
  (name protocol_paths)
  (modules protocol_paths)
  (libraries xynolog_codegen alcotest))
