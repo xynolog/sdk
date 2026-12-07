@@ -22,6 +22,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 
 ### Changed
 
@@ -62,6 +66,13 @@ the coming release's, and gathers its changes as they land.
   `crypton-x509-store` and `crypton-x509-system` to 1.10.2,
   `crypton-x509-validation` to 1.11.0, and `tls` to 2.6.5: 2.5.1 admits no
   `crypton-x509` past 1.10.
+- An emit, request or upload made in a dropped span's child, at any depth,
+  is sent in the dropped span's trace, unsampled, as one made in the dropped
+  span is (EVENT-BUS § Trace context on a relayed frame). hs-opentelemetry
+  begins a dropped span's child in its parent's trace with no span id, and
+  the SDK sent it in no trace; it now writes it with a span id drawn for it.
+  A held job's message sent in such a child of the job's trace is sent there
+  too, unsampled, and no longer gives way to the job's carrier.
 
 ## 0.8.3
 
