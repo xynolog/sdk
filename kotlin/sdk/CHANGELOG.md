@@ -9,10 +9,12 @@ the coming release's, and gathers its changes as they land.
 ### Added
 
 - `xynolog.librarian.deriveViews`: the flat views of a knowledge graph's main
-  resource, read off a `KnowledgeGraph` as a `GraphViews`: its `connections`,
-  its `citedBy` and `citedByCount`, and the `siblingEntityTypes` of the
-  annotations on it but the focal one. Protocol's
-  `librarian/derive-views-cases.json` holds it.
+  resource, read off a `KnowledgeGraph` as the generated
+  `KnowledgeGraphViews`: its `connections`, its `citedBy` and `citedByCount`,
+  and the `siblingEntityTypes` of the annotations on it but the focal one.
+  Each connection's and citer's `resourceId` is a `ResourceId`, so it throws
+  `InvalidIdentifier` on a citer or a connection's target that is no
+  resource's id. Protocol's `librarian/derive-views-cases.json` holds it.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of

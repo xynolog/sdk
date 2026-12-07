@@ -1,0 +1,20 @@
+name: Fetch Protocol's printed tree
+description: >-
+  Download Protocol's tree the protocol job printed or restored for this run
+  into the store scripts/print-protocol.sh lays it from, so this job prints
+  none. The artifact is named by the fingerprint of all the printer is built
+  and run from, as the store is: a job whose fingerprint is not the protocol
+  job's finds no artifact and fails, rather than printing the tree itself.
+runs:
+  using: composite
+  steps:
+    - id: store
+      shell: bash
+      run: |
+        store="$(bash scripts/print-protocol.sh --store)"
+        echo "path=$store" >> "$GITHUB_OUTPUT"
+        echo "fingerprint=${store##*/}" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@v8
+      with:
+        name: protocol-tree-${{ steps.store.outputs.fingerprint }}
+        path: ${{ steps.store.outputs.path }}

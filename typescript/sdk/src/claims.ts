@@ -315,9 +315,11 @@ interface Named<T extends JobType> {
 
 /** What a held job asks of the loop that claimed it. */
 interface Holder {
+  /** One of the job's messages, sent in `trace`, the job's, when no trace is active (WORKER-CONTRACT T1). */
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
+    trace: TraceCarrier,
   ): Promise<unknown>;
   /** One of a commit's requests, awaited for `markCommitTimeoutMs`. It fails as `Bus.request` fails. */
   request<Op extends JobCommitChannelsOperation>(
@@ -445,31 +447,39 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
         `job:start is a held job's first message, said once: job ${this.jobId} has already said more`,
       );
     this.state = 'begun';
-    await this.holder.emit('job:start', this.identity);
+    await this.holder.emit('job:start', this.identity, this.trace);
   }
 
   async progress(progress: JobProgress): Promise<void> {
     this.unsettled('job:report-progress');
     this.state = 'begun';
     this.holder.active();
-    await this.holder.emit('job:report-progress', {
-      ...this.identity,
-      percentage: progress.percentage,
-      progress: {
-        ...progress,
-        ...(this.annotationId ? { annotationId: this.annotationId } : {}),
+    await this.holder.emit(
+      'job:report-progress',
+      {
+        ...this.identity,
+        percentage: progress.percentage,
+        progress: {
+          ...progress,
+          ...(this.annotationId ? { annotationId: this.annotationId } : {}),
+        },
       },
-    });
+      this.trace,
+    );
   }
 
   async checkpoint(checkpoint: JobCheckpoint): Promise<void> {
     this.unsettled('job:checkpoint');
     this.state = 'begun';
     this.holder.active();
-    await this.holder.emit('job:checkpoint', {
-      jobId: this.jobId,
-      ...checkpoint,
-    });
+    await this.holder.emit(
+      'job:checkpoint',
+      {
+        jobId: this.jobId,
+        ...checkpoint,
+      },
+      this.trace,
+    );
   }
 
   /**
@@ -616,7 +626,7 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     this.unsettled(channel);
     this.state = 'settled';
     try {
-      await this.holder.emit(channel, payload());
+      await this.holder.emit(channel, payload(), this.trace);
     } finally {
       this.holder.released(this, completed);
     }
@@ -739,8 +749,9 @@ class ClaimLoop implements Holder {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
+    trace: TraceCarrier,
   ): Promise<unknown> {
-    return this.wire.emit(channel, payload);
+    return this.bus.emit(channel, payload, undefined, undefined, trace);
   }
 
   request<Op extends JobCommitChannelsOperation>(
@@ -962,17 +973,23 @@ class ClaimLoop implements Holder {
     if ('error' in read) {
       const failureClass = 'deterministic';
       try {
-        // In the trace its reply arrived in, as every message a job sends (T1).
+        // In the trace its reply arrived in, as every message a job sends
+        // (T1), whatever trace is active here: the trace is given as well, for
+        // where no context manager carries one.
         await withTraceparent(trace, () =>
-          this.wire.emit('job:fail', {
-            resourceId: params.resourceId,
-            jobId: metadata.id,
-            jobType: metadata.type,
-            attempt: attemptOf(metadata),
-            error: read.error,
-            failureClass,
-            willRetry: willRetryAfter(metadata, failureClass),
-          }),
+          this.emit(
+            'job:fail',
+            {
+              resourceId: params.resourceId,
+              jobId: metadata.id,
+              jobType: metadata.type,
+              attempt: attemptOf(metadata),
+              error: read.error,
+              failureClass,
+              willRetry: willRetryAfter(metadata, failureClass),
+            },
+            trace,
+          ),
         );
       } catch {
         // A failure the gateway did not take still settles the job here: the

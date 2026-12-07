@@ -11,8 +11,11 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.knowledge_graph_views.derive_views`: the views of a knowledge
   graph's main resource, read off the graph: its connections, the resources
   that cite it (`cited_by`, `cited_by_count`) and the entity types of the other
-  annotations on it (`sibling_entity_types`), as a `GraphViews`. Protocol's
-  `librarian/derive-views-cases.json` holds it.
+  annotations on it (`sibling_entity_types`), as the generated
+  `xynolog.types.KnowledgeGraphViews`, of `GraphConnection`s and
+  `GraphCiter`s. Each one's `resource_id` is a `ResourceId`, so it raises
+  `InvalidIdentifier` on a citer or a connection's target that is no
+  resource's id. Protocol's `librarian/derive-views-cases.json` holds it.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of

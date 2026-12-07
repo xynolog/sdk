@@ -41,7 +41,7 @@ use xynolog::types::{
     MediaTokenRequest, MediaTokenResponse, ProtectedResourceMetadata, StatusResponse, UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
-use xynolog::types::{LastEventIds, ResourceId, Schema};
+use xynolog::types::{ResourceId, Schema};
 
 pub use xynolog::timing::TransportTiming;
 
@@ -62,6 +62,7 @@ enum Resent {
     /// No answer at all, its connection failed or closed before any
     /// response, and never a status: a session's ask of who its token is,
     /// which a 503 answers (protocol/specs/src/session/cases.json `startup`).
+    #[cfg(feature = "sign-in")]
     OnlyUnanswered,
 }
 
@@ -237,6 +238,7 @@ impl Shared {
     /// Who the gateway says this token is, asked as a session asks it of the
     /// token it starts with: sent once more only when it got no answer at
     /// all, never on a status, so that the two are one ask.
+    #[cfg(feature = "sign-in")]
     pub(crate) async fn whose_token(&self) -> Result<UserResponse, TransportError> {
         self.answered(
             method_of(&GET_CURRENT_USER),
@@ -746,7 +748,8 @@ impl HttpTransport {
     /// Places kept elsewhere: each scope the stream holds no place for
     /// resumes from its place here the next time the stream opens with it.
     /// A place the stream holds already is its own, and newer.
-    pub(crate) fn restore_places(&self, places: LastEventIds) {
+    #[cfg(feature = "sign-in")]
+    pub(crate) fn restore_places(&self, places: xynolog::types::LastEventIds) {
         let _ = self.inner.commands.send(Command::Restore(places));
     }
 }

@@ -1,19 +1,3 @@
-type graph_connection = {
-  resource_id : string;
-  resource_name : string;
-  entity_types : string list;
-  bidirectional : bool;
-}
-
-type graph_citer = { resource_id : string; resource_name : string }
-
-type graph_views = {
-  connections : graph_connection list;
-  cited_by : graph_citer list;
-  cited_by_count : int;
-  sibling_entity_types : string list;
-}
-
 let node_fields = function
   | Records.Knowledge_graph_nodes_item.GraphResourceNode
       { Records.Graph_resource_node.id; label; entity_types; _ } ->
@@ -25,7 +9,9 @@ let node_fields = function
 let once stated item = if List.mem item stated then stated else item :: stated
 
 let is_citer citers id =
-  List.exists (fun (citer : graph_citer) -> citer.resource_id = id) citers
+  List.exists
+    (fun (citer : Records.Graph_citer.t) -> citer.resource_id = id)
+    citers
 
 let derive_views ~resource ?annotation (graph : Records.Knowledge_graph.t) =
   let main = Identifiers.Resource_id.to_string resource in
@@ -52,7 +38,7 @@ let derive_views ~resource ?annotation (graph : Records.Knowledge_graph.t) =
     else None
   in
   let connection (edge : Records.Knowledge_graph_edges_item.t) :
-      graph_connection =
+      Records.Graph_connection.t =
     let resource_name, entity_types = named edge.target in
     {
       resource_id = edge.target;
@@ -67,7 +53,8 @@ let derive_views ~resource ?annotation (graph : Records.Knowledge_graph.t) =
     | Some citing ->
         let resource_name, _ = named citing in
         ( connected,
-          ({ resource_id = citing; resource_name } : graph_citer) :: citers )
+          ({ resource_id = citing; resource_name } : Records.Graph_citer.t)
+          :: citers )
     | None when edge.source = main -> (connection edge :: connected, citers)
     | None -> (connected, citers)
   in
@@ -82,7 +69,7 @@ let derive_views ~resource ?annotation (graph : Records.Knowledge_graph.t) =
   in
   let connected, citers = List.fold_left read ([], []) graph.edges in
   {
-    connections = List.rev connected;
+    Records.Knowledge_graph_views.connections = List.rev connected;
     cited_by = List.rev citers;
     cited_by_count = List.length citers;
     sibling_entity_types = List.rev (List.fold_left sibling [] graph.nodes);

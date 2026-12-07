@@ -11,9 +11,13 @@ the coming release's, and gathers its changes as they land.
 - `xynolog::knowledge_graph_views::derive_views`: the views of a knowledge
   graph's main resource, read off the graph: its `connections`, the resources
   that cite it (`cited_by`, `cited_by_count`) and the entity types of the
-  other annotations on it (`sibling_entity_types`), as `GraphViews`, of
-  `GraphConnection`s and `GraphCiter`s. Protocol's `librarian/derive-views-cases.json`
-  holds it to the views every implementation reads.
+  other annotations on it (`sibling_entity_types`), as the generated
+  `types::KnowledgeGraphViews`, of `GraphConnection`s and `GraphCiter`s. Each
+  one's `resource_id` is a `ResourceId`, so it fails with an
+  `InvalidIdentifier` on a citer or a connection's target that is no
+  resource's id. Protocol's
+  `librarian/derive-views-cases.json` holds it to the views every
+  implementation reads.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
@@ -47,6 +51,15 @@ the coming release's, and gathers its changes as they land.
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
+
+### Fixed
+
+- `xynolog-http-transport` builds with no warnings without its `sign-in`
+  feature, as a service builds it. Two things only a person's session uses
+  were compiled without the feature, where nothing used them: its ask of
+  who its token is, which it sends again only when unanswered, and its
+  restoring of a stream's kept places. They are now compiled only with
+  `sign-in`, as the sessions are. Nothing the crate does changes.
 
 ## 0.8.3
 

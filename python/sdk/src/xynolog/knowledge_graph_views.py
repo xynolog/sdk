@@ -12,56 +12,17 @@ main resource by a `cites` edge. Every other edge out of the main resource is
 a connection.
 """
 
-from typing import Annotated, final
-
-from pydantic import Field
-
 from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.model import WireModel
-from xynolog.types import KnowledgeGraph, KnowledgeGraphNodesItem
+from xynolog.types import GraphCiter, GraphConnection, KnowledgeGraph, KnowledgeGraphNodesItem, KnowledgeGraphViews
 
-__all__ = ["GraphCiter", "GraphConnection", "GraphViews", "derive_views"]
+__all__ = ["derive_views"]
 
 
-@final
-class GraphConnection(WireModel, frozen=True):
-    """An edge out of the main resource that is no citation.
+def derive_views(graph: KnowledgeGraph, resource: ResourceId, annotation: AnnotationId | None = None) -> KnowledgeGraphViews:
+    """The views of `graph` for its main resource `resource`, read for the focal `annotation` where there is one.
 
-    Its target is named by its node's label, or by its id where the graph has
-    no node for it.
+    Raises `InvalidIdentifier` on a citer or a connection's target that is no `ResourceId`.
     """
-
-    resource_id: Annotated[str, Field(alias="resourceId")]
-    resource_name: Annotated[str, Field(alias="resourceName")]
-    entity_types: Annotated[list[str], Field(alias="entityTypes")]
-    bidirectional: bool
-
-
-@final
-class GraphCiter(WireModel, frozen=True):
-    """A resource that cites the main resource, named by its node's label, or by its id where the graph has no node for it."""
-
-    resource_id: Annotated[str, Field(alias="resourceId")]
-    resource_name: Annotated[str, Field(alias="resourceName")]
-
-
-@final
-class GraphViews(WireModel, frozen=True):
-    """The views read off a knowledge graph for its main resource.
-
-    `connections` are in the order of their edges, `cited_by` in the order of
-    each citing resource's first citation, and `sibling_entity_types` each
-    once, in the order the nodes first state it.
-    """
-
-    connections: list[GraphConnection]
-    cited_by: Annotated[list[GraphCiter], Field(alias="citedBy")]
-    cited_by_count: Annotated[int, Field(alias="citedByCount")]
-    sibling_entity_types: Annotated[list[str], Field(alias="siblingEntityTypes")]
-
-
-def derive_views(graph: KnowledgeGraph, resource: ResourceId, annotation: AnnotationId | None = None) -> GraphViews:
-    """The views of `graph` for its main resource `resource`, read for the focal `annotation` where there is one."""
     node_by_id: dict[str, KnowledgeGraphNodesItem] = {node.id: node for node in graph.nodes}
     # Read over every edge before either view: a `cites` edge may come before the
     # `annotation-of` edge that places its annotation.
@@ -75,12 +36,12 @@ def derive_views(graph: KnowledgeGraph, resource: ResourceId, annotation: Annota
             if citing in cited_by:
                 continue
             citer = node_by_id.get(citing)
-            cited_by[citing] = GraphCiter(resource_id=citing, resource_name=citing if citer is None else citer.label)
+            cited_by[citing] = GraphCiter(resource_id=ResourceId(citing), resource_name=citing if citer is None else citer.label)
         elif edge.source == resource:
             target = node_by_id.get(edge.target)
             connections.append(
                 GraphConnection(
-                    resource_id=edge.target,
+                    resource_id=ResourceId(edge.target),
                     resource_name=edge.target if target is None else target.label,
                     entity_types=[] if target is None or target.entity_types is None else target.entity_types,
                     bidirectional=edge.bidirectional is True,
@@ -93,7 +54,7 @@ def derive_views(graph: KnowledgeGraph, resource: ResourceId, annotation: Annota
             for entity_type in node.entity_types:
                 sibling_entity_types[entity_type] = None
 
-    return GraphViews(
+    return KnowledgeGraphViews(
         connections=connections,
         cited_by=list(cited_by.values()),
         cited_by_count=len(cited_by),

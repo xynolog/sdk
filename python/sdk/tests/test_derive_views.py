@@ -1,7 +1,7 @@
 """The views of a knowledge graph's main resource, held to the `cases` of `protocol/specs/src/librarian/derive-views-cases.json`.
 
 Each case's views are compared as the table writes them, so a member the table
-states that `GraphViews` lacks fails the case.
+states that `KnowledgeGraphViews` lacks fails the case.
 """
 
 from typing import Final

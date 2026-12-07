@@ -699,7 +699,7 @@
     "src/Xynolog/Issuer.hs": "648b807b27ca923fd21ae5340aa8a0ed6d488cc6558b5b21a0a79475d97354e8",
     "src/Xynolog/Job.hs": "a45a4fd9a981cf5b76e972c3d545dcb6c8a5461ee19983f06b532a3ca88cb974",
     "src/Xynolog/JobFilter.hs": "5af26e07532e306bbd1ef904aad12a861e8afa8f71b10e5ee005a6947a60a072",
-    "src/Xynolog/KnowledgeGraphViews.hs": "d641ec709ebe22bc53c245535f02aeef2fa7621a2bc498d7110460aac318386f",
+    "src/Xynolog/KnowledgeGraphViews.hs": "a23bfc858d4ab7c62eef63309706dd12ee139c8068e1d79c3a3e0d576855a5d2",
     "src/Xynolog/Mark.hs": "3039d9baa578700b451abe82f447d497c8310b768041f0802a3fe361a31182cb",
     "src/Xynolog/Match.hs": "ebb1bfd010be43f44e9e766c81dfc76d2afa1a37a295f3719769051c5422e3fb",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
@@ -2127,35 +2127,9 @@
       }
     },
     "Xynolog.KnowledgeGraphViews": {
-      "types": {
-        "GraphCiter": {
-          "definition": "data Xynolog.KnowledgeGraphViews.GraphCiter = ...",
-          "kind": "*"
-        },
-        "GraphConnection": {
-          "definition": "data Xynolog.KnowledgeGraphViews.GraphConnection = ...",
-          "kind": "*"
-        },
-        "GraphViews": {
-          "definition": "data Xynolog.KnowledgeGraphViews.GraphViews = ...",
-          "kind": "*"
-        }
-      },
+      "types": {},
       "values": {
-        "GraphCiter": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.KnowledgeGraphViews.GraphCiter",
-        "GraphConnection": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Bool -> Xynolog.KnowledgeGraphViews.GraphConnection",
-        "GraphViews": "[Xynolog.KnowledgeGraphViews.GraphConnection] -> [Xynolog.KnowledgeGraphViews.GraphCiter] -> Int -> [Data.Text.Internal.Text] -> Xynolog.KnowledgeGraphViews.GraphViews",
-        "deriveViews": "Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraph -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Xynolog.KnowledgeGraphViews.GraphViews",
-        "graphCiterResourceId": "Xynolog.KnowledgeGraphViews.GraphCiter -> Data.Text.Internal.Text",
-        "graphCiterResourceName": "Xynolog.KnowledgeGraphViews.GraphCiter -> Data.Text.Internal.Text",
-        "graphConnectionBidirectional": "Xynolog.KnowledgeGraphViews.GraphConnection -> Bool",
-        "graphConnectionEntityTypes": "Xynolog.KnowledgeGraphViews.GraphConnection -> [Data.Text.Internal.Text]",
-        "graphConnectionResourceId": "Xynolog.KnowledgeGraphViews.GraphConnection -> Data.Text.Internal.Text",
-        "graphConnectionResourceName": "Xynolog.KnowledgeGraphViews.GraphConnection -> Data.Text.Internal.Text",
-        "graphViewsCitedBy": "Xynolog.KnowledgeGraphViews.GraphViews -> [Xynolog.KnowledgeGraphViews.GraphCiter]",
-        "graphViewsCitedByCount": "Xynolog.KnowledgeGraphViews.GraphViews -> Int",
-        "graphViewsConnections": "Xynolog.KnowledgeGraphViews.GraphViews -> [Xynolog.KnowledgeGraphViews.GraphConnection]",
-        "graphViewsSiblingEntityTypes": "Xynolog.KnowledgeGraphViews.GraphViews -> [Data.Text.Internal.Text]"
+        "deriveViews": "Xynolog.Internal.Generated.Models.KnowledgeGraph.KnowledgeGraph -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Either String Xynolog.Internal.Generated.Models.KnowledgeGraphViews.KnowledgeGraphViews"
       }
     },
     "Xynolog.Mark": {

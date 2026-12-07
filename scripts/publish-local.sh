@@ -45,6 +45,11 @@ has_language() {
 ALL_LANGUAGES=false
 [[ "$LANGUAGE" == all ]] && ALL_LANGUAGES=true
 
+# Every language's build reads Protocol's tree, as the printer writes it of the
+# pinned model, laid over the protocol checkout, and every bundle carries it
+# (print-protocol.sh, create-artifact-bundle.py).
+bash "$ROOT/scripts/print-protocol.sh"
+
 # Each container is handed what it reads of the checkout on its standard input
 # (checkout-archive.sh). The Python and Rust ones unpack it where their
 # helpers, which publish.yml runs on mounts, read the checkout and Protocol.

@@ -13,6 +13,7 @@ import xynolog.Spec
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 import xynolog.types.KnowledgeGraph
+import xynolog.types.KnowledgeGraphViews
 import xynolog.types.wireJson
 
 /** The flat views of a knowledge graph's main resource, held to the `cases` of protocol/specs/src/librarian/derive-views-cases.json. */
@@ -35,7 +36,7 @@ class DeriveViewsTest {
             val resource = ResourceId(case.getValue("resource").jsonPrimitive.content)
             val annotation = case["annotation"]?.let { AnnotationId(it.jsonPrimitive.content) }
             val views = deriveViews(graph, resource, annotation)
-            assertEquals(case.getValue("views"), wireJson.encodeToJsonElement(GraphViews.serializer(), views), why)
+            assertEquals(case.getValue("views"), wireJson.encodeToJsonElement(KnowledgeGraphViews.serializer(), views), why)
         }
     }
 }

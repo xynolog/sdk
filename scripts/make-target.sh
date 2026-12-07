@@ -65,6 +65,15 @@ RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
 PYTHON_IMAGE=python:3.12-bookworm
 
+# A language's tests read Protocol's tree, as the printer writes it of the
+# pinned model, laid over the protocol checkout (print-protocol.sh). CI's
+# tests job fetches the tree its protocol job printed, so its targets print
+# none, and build no OCaml toolchain container for it.
+case "$1" in
+  test-codegen|test-tooling) ;;
+  test-*) bash "$ROOT/scripts/print-protocol.sh" ;;
+esac
+
 # Run a language's checks in its toolchain's container, on a copy of the
 # checkout laid out as the checkout is, handed it on its standard input (checkout-archive.sh), which holds no .git.
 # The repository's git directory is mounted where the host has it, and the
