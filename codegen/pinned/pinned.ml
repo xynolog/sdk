@@ -3,3 +3,11 @@
 let protocol =
   Result.bind Definitions.spec (fun spec ->
       Xynolog_codegen.Protocol.of_model spec Definitions.cases)
+
+(* Writes Protocol's tree at [root] as Protocol's printer writes it of the
+   model (Print): each JSON file of specs/src, each OpenAPI document's bundle
+   and each case of the corpus, by its path from Protocol's root; and gives
+   each file's path. *)
+let print ~root =
+  Result.bind Definitions.spec (fun spec ->
+      Print.write ~root spec Definitions.cases)

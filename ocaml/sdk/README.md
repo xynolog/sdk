@@ -90,7 +90,7 @@ Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Cli
 
 ## Eight verbs
 
-The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json). Each namespace is the module type of `Namespace_types`, generated from that surface: a method takes the client and then its parameters, an id as its `Identifiers` type and a record as its `Records` type, and gives what the surface says it returns in `(_, Request_failure.t) result`.
+The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml). Each namespace is the module type of `Namespace_types`, generated from that surface: a method takes the client and then its parameters, an id as its `Identifiers` type and a record as its `Records` type, and gives what the surface says it returns in `(_, Request_failure.t) result`.
 
 ## Live queries
 

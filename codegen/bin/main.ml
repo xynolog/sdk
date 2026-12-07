@@ -2,11 +2,15 @@ open Xynolog_codegen
 
 let usage =
   "usage: xynolog-codegen read\n\
+  \       xynolog-codegen print ROOT\n\
   \       xynolog-codegen generate TARGET ROOT [GROUP ...]\n\n\
    The generator writes from the pinned Protocol's model, built into it. read \
-   reads the model as every group does and writes nothing; generate writes \
-   each of TARGET's groups' files under ROOT, every group of TARGET when none \
-   is named, and names each file it writes. The targets and their groups: "
+   reads the model as every group does and writes nothing; print writes \
+   Protocol's tree under ROOT as Protocol's printer writes it of the model, \
+   each JSON file of specs/src, each OpenAPI document's bundle and each case \
+   of the corpus, and names each file it writes; generate writes each of \
+   TARGET's groups' files under ROOT, every group of TARGET when none is \
+   named, and names each file it writes. The targets and their groups: "
   ^ String.concat "; "
       (List.map
          (fun (name, target) ->
@@ -75,6 +79,10 @@ let () =
         (List.length spec.path_items)
         (List.length spec.responses)
         (List.length spec.schemas) (List.length cases)
+  | [ _; "print"; root ] -> (
+      match Pinned.print ~root with
+      | Ok written -> List.iter print_endline written
+      | Error errors -> refused errors)
   | _ :: "generate" :: target :: root :: names ->
       Output.write ~root (files target root names)
   | _ -> bad_usage ()

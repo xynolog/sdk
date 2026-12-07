@@ -44,6 +44,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A request made in no trace is sent in none when nothing records its span:
+  with no tracer installed, or with one whose sampler drops the span, an
+  emit, a content read and an upload carry no `traceparent` to the gateway,
+  and the bus log writes them with no `trace=`. OpenTelemetry's noop tracer
+  gives a span begun with no parent fresh random ids, which the SDK sent as
+  the request's trace, so the gateway put the reply to an emit in a trace no
+  tracer began and the reply was delivered in it, where Protocol's
+  `Delivered.trace` says it is delivered in none. A request made in a trace,
+  carried or recorded, is sent in it as before.
 - The clock cases' unreachable gateway fails each connection as its request
   arrives, not as it is accepted. A close that reached AsyncHTTPClient before
   its pool had set the connection up was taken for a connection never made,

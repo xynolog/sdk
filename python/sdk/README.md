@@ -193,7 +193,7 @@ async def as_me(kb: KbTarget, home: str) -> None:
   (`session.auth-failed` at its start, `session.refresh-exhausted` after),
   and renews it on the reconnect backoff or when a request is refused, handed
   the token that renewal was for. What a session does at its start and when it is refused is
-  [`protocol/specs/src/session/cases.json`][session-cases], row for row.
+  [`protocol/definitions/tables/session/cases.ml`][session-cases], row for row.
 - **What went wrong is said once, on `session.errors()`**: the session's own
   errors, each a `SessionError`, and its transport's failures, on one stream
   in the order they were met. It takes no callback for them. Its first reader
@@ -269,7 +269,7 @@ are `job`, `auth` and `system`. What each flow means is in
 A client is eleven namespaces over one transport: the
 [eight verbs](#eight-verbs), one per [flow of the protocol][protocol], and
 `job`, `auth` and `system` beside them. Each method is a
-row of [`protocol/specs/src/client/surface.json`][surface], the table every Xynolog SDK
+row of [`protocol/definitions/tables/client/surface.ml`][surface], the table every Xynolog SDK
 is held to. `HttpTransport` is the transport this package ships: it reaches a
 knowledge base's gateway, and sends the token it is given.
 
@@ -367,7 +367,7 @@ Why the shapes are these eight, in every SDK, is
 ## Live queries
 
 A query is one of ten reads
-([`protocol/specs/src/client/refresh.json`][refresh] names them) that answer from the
+([`protocol/definitions/tables/client/refresh.ml`][refresh] names them) that answer from the
 client's cache. Read once, it asks the knowledge base now. Held with
 `async with`, it is watched: its state now, and each state after it, until
 the client closes.
@@ -482,7 +482,7 @@ async def show_hover(beckon: BeckonStateUnit) -> None:
 ```
 
 What every SDK's units do is one table,
-[`protocol/specs/src/client/state-units.json`][state-units-cases], which this
+[`protocol/definitions/tables/client/state_units.ml`][state-units-cases], which this
 package's tests run. The ideas behind them are in [State Units][state-units].
 
 ## A worker
@@ -783,8 +783,8 @@ def describe(annotation: Annotation) -> str:
   the rest.
 
 The rules are case tables that every SDK runs:
-[`reconcile-cases.json`][reconcile-cases], [`builder-cases.json`][builder-cases]
-and [`id-cases.json`][id-cases].
+[`reconcile_cases.ml`][reconcile-cases], [`builder_cases.ml`][builder-cases]
+and [`id_cases.ml`][id-cases].
 
 ## Several knowledge bases
 
@@ -792,7 +792,7 @@ and [`id-cases.json`][id-cases].
 knowledge bases: the list it has registered, which one is active and that
 one's session, and what the person has open in each. It keeps all of it in a
 `SessionStorage`, under the keys every SDK's registry uses
-([`stored.json`][stored-keys]), so a registry made again over the same storage
+([`stored.ml`][stored-keys]), so a registry made again over the same storage
 picks up where the last one was.
 
 ```python
@@ -1036,7 +1036,7 @@ async def read(origin: str, token: str, resource: ResourceId) -> None:
   and each thing it becomes. A dropped stream is a state, never an error, and
   opens again by itself.
 - **Failures** are `XynologError`s, each class of a vocabulary of
-  [`protocol/specs/src/errors/codes.json`][codes] carrying its code; a caller's
+  [`protocol/definitions/tables/errors/codes.ml`][codes] carrying its code; a caller's
   mistake, such as `UnknownKbError`, carries none. What a server refused is also on
   `transport.failures()`, whose first reader is given the latest
   `ERRORS_KEPT_FOR_FIRST_READER_COUNT` met before it came, in the order met;
@@ -1169,7 +1169,7 @@ print(command.model_dump(mode="json", exclude_unset=True))
 
 The SDK takes OpenTelemetry's API and installs nothing: it does nothing until
 the application it runs in installs a provider. With one, it exports what
-[`protocol/specs/src/sdk-telemetry/telemetry.json`][telemetry] lists, as every Xynolog
+[`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry] lists, as every Xynolog
 SDK does: a span for each frame sent and each received, a span for each upload
 and each read, and a count of the emits sent. A request carries the trace it
 is made in, and a frame continues the trace it was sent under (`frame.trace`).
@@ -1269,18 +1269,18 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.4/kotlin/sdk/README.md
 [launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [specs]: https://github.com/xynolog/protocol/blob/main/specs/README.md
-[surface]: https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json
-[refresh]: https://github.com/xynolog/protocol/blob/main/specs/src/client/refresh.json
-[codes]: https://github.com/xynolog/protocol/blob/main/specs/src/errors/codes.json
-[session-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/session/cases.json
-[reconcile-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/annotations/reconcile-cases.json
-[builder-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/annotations/builder-cases.json
-[id-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/annotations/id-cases.json
+[surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
+[refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml
+[codes]: https://github.com/xynolog/protocol/blob/main/definitions/tables/errors/codes.ml
+[session-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/session/cases.ml
+[reconcile-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reconcile_cases.ml
+[builder-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/builder_cases.ml
+[id-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/id_cases.ml
 [resource-text]: https://github.com/xynolog/protocol/blob/main/contract/W3C-SELECTORS.md#the-text-of-a-resource
 [sign-in-store]: https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md
-[stored-keys]: https://github.com/xynolog/protocol/blob/main/specs/src/session/stored.json
-[telemetry]: https://github.com/xynolog/protocol/blob/main/specs/src/sdk-telemetry/telemetry.json
+[stored-keys]: https://github.com/xynolog/protocol/blob/main/definitions/tables/session/stored.ml
+[telemetry]: https://github.com/xynolog/protocol/blob/main/definitions/tables/sdk_telemetry/telemetry.ml
 [bus-log]: https://github.com/xynolog/protocol/blob/main/contract/EVENT-BUS.md#wire-format-the-bus-log
 [state-units]: https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md
-[state-units-cases]: https://github.com/xynolog/protocol/blob/main/specs/src/client/state-units.json
+[state-units-cases]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/state_units.ml
 [license]: https://github.com/xynolog/sdk/blob/v0.8.4/LICENSE

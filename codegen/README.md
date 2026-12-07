@@ -543,3 +543,10 @@ does the same in a copy of the checkout and fails when a file the generator
 names differs from the committed one. Each builds the generator, unless
 `scripts/make-target.sh` is handed a directory that holds one, as
 `make codegen` writes it: CI's generated job runs the codegen job's.
+
+`xynolog-codegen print ROOT` writes Protocol's tree under `ROOT` as
+Protocol's printer writes it of the model (`Pinned.print`): each JSON file of
+`specs/src`, each OpenAPI document's bundle and each case of the corpus.
+`scripts/print-protocol.sh` prints it once into a store and lays it over the
+`protocol` checkout, which `make test-<language>` and every build do first,
+and every artifact bundle carries it as `protocol/tree.tar`.
