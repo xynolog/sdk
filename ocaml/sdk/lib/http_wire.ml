@@ -234,12 +234,18 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
 let read_text _ stream = body_text stream
 
 (* A request's client span, begun through the installed tracer under the
-   ambient span, and handed to the telemetry sink in the trace it is in. [f] is
-   handed that trace: the request carries it, and its bus log line shows it. *)
-let traced t row attributes f =
-  Traced.within ~root:false row attributes (fun trace ->
+   ambient span, and handed to the telemetry sink in the trace it is in, or in
+   [unrecorded] when the tracer records no span. [f] is handed that trace: the
+   request carries it, and its bus log line shows it. *)
+let traced ?unrecorded t row attributes f =
+  Traced.within ~root:false row attributes (fun begun ->
+      let trace = match begun with None -> unrecorded | Some _ -> begun in
       Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
         (fun () -> f trace))
+
+type trace =
+  | Continuing of Records.Trace_carrier.t
+  | Held of Records.Trace_carrier.t
 
 let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
 
@@ -266,14 +272,19 @@ let posted t ?scope ?correlation_id ?trace channel source encoded =
   in
   let prefix, kind = bus_emit in
   let row = (prefix ^ name, kind) in
-  (* An emit given a trace, a held job's, is sent in it; one given none in its
-     own span's, begun through the installed tracer. *)
+  (* An emit given no trace is sent in its own span's, begun through the
+     installed tracer. A held job's is sent in its own span under the ambient
+     span when that is of the job's trace and the span is recorded, and
+     otherwise, as one given a trace to continue is, in that trace as given
+     (WORKER-CONTRACT T1). *)
   let within f =
     match trace with
-    | Some _ ->
-        Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
-          (fun () -> f trace)
     | None -> traced t row attributes f
+    | Some (Held held) when Traced.ambient_in held ->
+        traced ~unrecorded:held t row attributes f
+    | Some (Continuing given | Held given) ->
+        Telemetry.around ~trace:given t.telemetry ~clock:t.clock row attributes
+          (fun () -> f (Some given))
   in
   within (fun trace ->
       if Bus_log.active () then
@@ -311,7 +322,9 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
     (Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source)
 
 let reply t ~client_id ?correlation_id ?trace channel source =
-  posted t ?correlation_id ?trace channel source
+  posted t ?correlation_id
+    ?trace:(Option.map (fun given -> Continuing given) trace)
+    channel source
     (Wire_stream.encode_envelope ~client_id ?correlation_id channel source)
 
 let json_get t ?(auth = true) ?headers path =

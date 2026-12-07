@@ -12,7 +12,9 @@ public protocol HeldJob: Sendable {
   /// sent under, or, for one sent under none, its transport's `bus.recv:job:claimed` span's when
   /// the installed tracer records it. A reply its transport delivered in none gives the job a fresh
   /// trace of its own, begun through no tracer, unsampled (`-00`). Every message the job sends is
-  /// sent in it.
+  /// sent in it, whatever trace the code sending it is in: as a child of the active span when that
+  /// span is of this trace, so a worker's own spans for the job hold what it sends, and else as a
+  /// child of this carrier.
   var trace: TraceCarrier { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }
@@ -44,14 +46,15 @@ public protocol HeldYieldJob: HeldJob {
   func complete(_ result: YieldJobResult) async throws
 }
 
-/// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`.
+/// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`
+/// (``jobSendingTrace(_:)``).
 func sayAsJob<Payload>(
   _ channel: Channel<Payload>, _ payload: Payload, over transport: any Transport,
   in trace: TraceCarrier
 ) async throws {
   _ = try await transport.emit(
     channel: channel.name, payload: wirePayload(payload), scope: nil, correlationId: nil,
-    trace: trace)
+    trace: jobSendingTrace(trace))
 }
 
 protocol WorkerLease: HeldJob, AnyObject {
@@ -176,12 +179,13 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
     defer { leave() }
     try requireUnsettled()
     guard let last = annotations.last else { return }
+    let sendingTrace = jobSendingTrace(trace)
     do {
       _ = try await resultOf(
         Operations.markCommit.request.name,
         wirePayload(
           MarkCommitCommand(jobId: record.jobId, resourceId: resourceId, annotations: annotations)),
-        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: trace,
+        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
         enqueued: nil)
       observed(.acknowledged)
     } catch let timeout as BusRequestError where timeout.reason == .busTimeout {
@@ -189,7 +193,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
         _ = try await resultOf(
           Operations.browseAnnotationRequested.request.name,
           wirePayload(BrowseAnnotationRequest(resourceId: resourceId, annotationId: last.id)),
-          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: trace,
+          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
           enqueued: nil)
         observed(.probeConfirmed)
       } catch {

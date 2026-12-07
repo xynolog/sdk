@@ -57,6 +57,17 @@ the coming release's, and gathers its changes as they land.
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
 
+### Fixed
+
+- A held job sends every message in its own trace as C# does
+  (WORKER-CONTRACT T1): its lifecycle messages, `mark:commit` and the
+  `browse:annotation-requested` question an unacknowledged commit asks. A
+  span active where one is sent is kept when it is of the job's trace, so a
+  worker's own span for the job is the parent of the `bus.emit` span. Before,
+  each was sent as a child of the job's carrier, and a worker's spans for the
+  job held none of them. Code in another trace, or in none, still sends in
+  the job's trace.
+
 ## 0.8.3
 
 ### Added

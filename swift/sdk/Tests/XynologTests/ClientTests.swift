@@ -25,7 +25,9 @@ struct Call: Equatable, Sendable {
   let payload: [String: JSONValue]
 }
 
-struct EmittedTrace: Equatable, Sendable {
+/// What was sent on `channel`, an emit's channel or a request's operation, and the trace it was
+/// sent in.
+struct SentTrace: Equatable, Sendable {
   let channel: String
   let trace: TraceCarrier?
 }
@@ -41,7 +43,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   private let failureEvents = Broadcast<TransportError>(keepingForFirst: true)
   private struct State: Sendable {
     var calls: [Call] = []
-    var traces: [EmittedTrace] = []
+    var traces: [SentTrace] = []
+    var requestTraces: [SentTrace] = []
     var replyTrace: TraceCarrier?
     var count: Int? = 7
     var onFrames: (@Sendable () -> Void)?
@@ -55,7 +58,9 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   private let storage = Mutex(State())
   var calls: [Call] { storage.withLock { $0.calls } }
   /// Each emit's channel, and the trace it was sent in.
-  var traces: [EmittedTrace] { storage.withLock { $0.traces } }
+  var traces: [SentTrace] { storage.withLock { $0.traces } }
+  /// Each request's operation, and the trace it was sent in.
+  var requestTraces: [SentTrace] { storage.withLock { $0.requestTraces } }
   /// How many reads, emits and requests came from a task that does not prefer the bound executor.
   var strays: Int { storage.withLock { $0.strays } }
   private func noteStray() {
@@ -98,7 +103,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     noteStray()
     let count = storage.withLock {
       $0.calls.append(Call(via: "emit", name: channel, payload: payload))
-      $0.traces.append(EmittedTrace(channel: channel, trace: trace))
+      $0.traces.append(SentTrace(channel: channel, trace: trace))
       return $0.count
     }
     emitted.set(true)
@@ -115,6 +120,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     }
     let (handler, replyTrace) = try storage.withLock { state in
       state.calls.append(Call(via: "request", name: operation, payload: payload))
+      state.requestTraces.append(SentTrace(channel: operation, trace: trace))
       if let failure = state.failure { throw failure }
       return (state.handler, state.replyTrace)
     }

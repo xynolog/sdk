@@ -211,6 +211,18 @@ func activeTrace() -> TraceCarrier? {
   OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
 }
 
+/// The trace a held job whose trace is `job` sends a message in (WORKER-CONTRACT T1): always the
+/// job's. The active span's, when it is of the job's trace, the same trace id, so a span the
+/// worker began for the job is the parent of what is sent in it; else, with a span of another
+/// trace active or none, the job's carrier itself.
+func jobSendingTrace(_ job: TraceCarrier) -> TraceCarrier {
+  guard let active = activeTrace(),
+    let activeTraceId = sentContext(propagated(active))?.traceId,
+    activeTraceId == sentContext(propagated(job))?.traceId
+  else { return job }
+  return active
+}
+
 /// The trace `context` names, written as the wire carries a trace, W3C's `traceparent` and
 /// `tracestate`, whatever propagator the process installed. A started span is in a valid trace, the
 /// noop tracer's root among them, and a fresh trace's ids are never all zero: a context of none is

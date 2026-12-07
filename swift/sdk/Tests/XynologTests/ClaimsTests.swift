@@ -92,6 +92,97 @@ private final class Answers: Sendable {
   await claims.stop()
 }
 
+/// The trace a held job's claim's reply arrived in, so the job's.
+private let jobsTrace = TraceCarrier(
+  traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+/// A span the worker began for the job: of the job's trace, and not its carrier's span.
+private let workersSpanForTheJob = TraceCarrier(
+  traceparent: "00-0af7651916cd43dd8448eb211c80319c-00f067aa0ba902b7-01")
+/// A span of the worker's code serving something else, in another trace.
+private let workersSpanElsewhere = TraceCarrier(
+  traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-53995c3f42cd8ad8-01")
+
+/// What the one job a worker holds, claimed in `jobsTrace`, sends with its code in `sentFrom`'s
+/// span, or in none: its start, a progress, a checkpoint, a commit `mark:commit` leaves
+/// unacknowledged and the question it asks then, and its completion, each by its channel and the
+/// trace it was sent in.
+private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentTrace] {
+  let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
+  probe.answerIn(jobsTrace)
+  let claimed = Answers()
+  probe.handle { name, payload in
+    switch name {
+    case Operations.jobClaim.request.name:
+      if claimed.next() > 1 { throw nonePending() }
+      return try jobClaimedFixture()
+    case Operations.markCommit.request.name:
+      throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
+    case Operations.browseAnnotationRequested.request.name:
+      let request = try decoded(BrowseAnnotationRequest.self, .object(payload))
+      return try annotationReply(
+        Annotation(
+          id: request.annotationId, motivation: .highlighting,
+          target: .resourceId(request.resourceId), created: "2026-11-04T00:00:00Z"))
+    default:
+      throw SpecFailure.shape("Unscripted request: \(name)")
+    }
+  }
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
+  let reading = Task {
+    var jobs = claims.makeAsyncIterator()
+    return await jobs.next()
+  }
+  let held = try #require(try await withinTestDeadline { await reading.value } as? any HeldMarkJob)
+  #expect(held.trace == jobsTrace)
+  let annotation = Annotation(
+    id: try AnnotationId("ann-1"), motivation: .highlighting, target: .resourceId(held.resourceId),
+    created: "2026-11-04T00:00:00Z")
+  try await continuing(sentFrom) {
+    try await held.start()
+    try await held.progress(JobProgress(percentage: 50))
+    try await held.checkpoint(JobCheckpoint(completedUnits: ["unit-1"]))
+    try await held.commit(resourceId: held.resourceId, annotations: [annotation])
+    try await held.complete(.markJobDone(MarkJobDone(found: 1, persisted: 1)))
+  }
+  await claims.stop()
+  return probe.traces
+    + probe.requestTraces.filter { $0.channel != Operations.jobClaim.request.name }
+}
+
+/// Each message a held job sends, `sentByAHeldJob`'s.
+private let heldJobsMessages = [
+  Channels.jobStart.name, Channels.jobReportProgress.name, Channels.jobCheckpoint.name,
+  Channels.jobComplete.name, Operations.markCommit.request.name,
+  Operations.browseAnnotationRequested.request.name,
+]
+
+// WORKER-CONTRACT T1: every message a held job sends is in its trace. Code in a span of the job's
+// own trace keeps that span: each lifecycle message, a commit and the question an unacknowledged
+// commit asks is sent as its child, so the transport's `bus.emit` span for it is that span's.
+@Test func aHeldJobSendsEachMessageAsAChildOfASpanOfItsOwnTraceItsCodeIsIn() async throws {
+  #expect(workersSpanForTheJob.traceparent != jobsTrace.traceparent)
+  let sent = try await sentByAHeldJob(from: workersSpanForTheJob)
+  #expect(Set(sent.map(\.channel)) == Set(heldJobsMessages), "\(sent)")
+  for message in sent {
+    #expect(message.trace == workersSpanForTheJob, "\(message.channel)")
+  }
+}
+
+// WORKER-CONTRACT T1: code in a span of another trace, or in none, sends each of a held job's
+// messages in the job's trace, as a child of the trace its claim's reply arrived in.
+@Test(arguments: [workersSpanElsewhere, nil])
+func aHeldJobSendsEachMessageInItsOwnTraceFromCodeInAnotherOrNone(_ sentFrom: TraceCarrier?)
+  async throws
+{
+  let sent = try await sentByAHeldJob(from: sentFrom)
+  #expect(Set(sent.map(\.channel)) == Set(heldJobsMessages), "\(sent)")
+  for message in sent {
+    #expect(message.trace == jobsTrace, "\(message.channel)")
+  }
+}
+
 @Test func aRefusedAnnouncementIsHeardAndClaimsAsAMatchingOneDoes() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
   let answers = Answers()

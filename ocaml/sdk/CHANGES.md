@@ -19,10 +19,16 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
-- The worker conformance driver runs an operation given `continuing`, a W3C
-  `traceparent`, as a worker's code serving something else runs it: in a
-  span of its own, `elsewhere`, in that trace, with no `job.id`, and not in
-  its `worker.run` span, for Protocol's `worker/job-trace-elsewhere`.
+- The worker conformance driver runs each job it is handed as a worker's code
+  does, in a span of its own, `job:{jobType}`, carrying the job's id as
+  `job.id`: begun in the trace the job states, where the job is handed to it,
+  and ended once it has settled the job. Everything it does for the job it
+  does in that span, but an operation given `continuing`, a W3C
+  `traceparent`, which it runs as a worker's code serving something else
+  runs it: in a span of its own, `elsewhere`, in that trace, with no
+  `job.id`, for Protocol's `worker/job-trace-elsewhere`. It ran `start`,
+  `progress`, `checkpoint` and `commit` in no span, and a settle in a
+  `worker.run` span it handed only to its telemetry sink.
 
 ### Changed
 
@@ -35,6 +41,24 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `Http_wire.emit`'s `trace` is an `Http_wire.trace`: `Held`, a held job's,
+  sent in as WORKER-CONTRACT T1 has a job's messages sent, or `Continuing`,
+  one the emit is sent in as given. `Http_wire.reply`'s is unchanged.
+
+### Fixed
+
+- A held job sends every message in its own trace, the one `Worker.trace`
+  states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
+  `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,
+  `job:fail`, `job:cancel`, `mark:commit`, and the
+  `browse:annotation-requested` question an unacknowledged commit asks. Sent
+  from inside a span of the job's trace, the worker's own span for the job,
+  each is sent in a span of its own whose parent is that span, so the
+  worker's spans for the job hold its messages; sent from inside a span of
+  another trace, or of none, or where the installed tracer records no span
+  of its own, it is sent in the job's trace as the job states it. It was
+  always sent in the job's trace as the job states it, outside any span the
+  worker had open for the job.
 
 ## 0.8.3
 

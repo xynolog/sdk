@@ -45,6 +45,21 @@ let within ~root (name, kind) attributes f =
     else begun ()
   else f None
 
+(* Whether the ambient span is a valid span of the trace [trace] states: one
+   of its trace id. *)
+let ambient_in (trace : Records.Trace_carrier.t) =
+  let module Otel = Opentelemetry in
+  match
+    ( Otel.Ambient_span.get (),
+      Otel.Span_ctx.of_w3c_trace_context (Bytes.of_string trace.traceparent) )
+  with
+  | Some span, Ok stated ->
+      Otel.Span_ctx.is_valid (Otel.Span.to_span_ctx span)
+      && Otel.Trace_id.compare (Otel.Span.trace_id span)
+           (Otel.Span_ctx.trace_id stated)
+         = 0
+  | _ -> false
+
 (* The headers a request sent in [trace] carries. *)
 let headers (trace : Records.Trace_carrier.t) =
   match Records.Trace_carrier.to_json trace with

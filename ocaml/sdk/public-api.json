@@ -179,8 +179,8 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
-    "lib/http_wire.ml": "9be032bcfd961288c6f9465909eb2f412e12dc44139cb791e3bb0599ff6057f1",
-    "lib/http_wire.mli": "b510babb7a3e778f9e939771a0adc4da9d6e12dda3524be48dc0bf1b805cd53c",
+    "lib/http_wire.ml": "ee5036cc1bc3481be7755e1e6ca3d8bee8139b23b80c981c36d5af8bf727b913",
+    "lib/http_wire.mli": "8abfe924933913556633e05967d6ef5cb1638a13c4660e5a32c41fb800ec2aae",
     "lib/identifiers.ml": "bad8b360d9a500c4c025cd048a0df7781d4455a5aff5a8ea14445c1c775f66e8",
     "lib/identifiers.mli": "f58f36cd4a309a293ceef6054a0d63d7a006f1ecb8008d505580729e40bdba59",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
@@ -305,7 +305,7 @@
     "lib/text_encoding.mli": "60ca2f5b3a32d1c92e3ee786afb1ae8a38b893b3764052fb1b62897eb115da6e",
     "lib/tokens.ml": "a18316d4f94a7deffdaed3a99670163a86ca3ccf66f179628117c4e3a5e0410a",
     "lib/tokens.mli": "97dc7110f327c05cad137497a82178180d6b227ae4cffa177c7b8210cb5ddf4f",
-    "lib/traced.ml": "a865103c872a825bf1111213dee99bf9e762dc6e9a46f53a124812b8ea6bb38f",
+    "lib/traced.ml": "0bfd734bdbff76adc6c7c5edb6320e13a3f9df2547f82bc973b1e5daae2cce15",
     "lib/types.ml": "5921efffb7596beb176e09960cdfa080ec954349ec2ce9d7e54bc7f638c808fe",
     "lib/types.mli": "3ec616457afe2af244044e7f01a04bc7fbc3489e0a78517526d34bcdf393fc81",
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
@@ -313,8 +313,8 @@
     "lib/weaver_folded.ml": "dcfe7ba9d92d3f63b3399a623c5896365b8fe226218306d1da3e5f2e84ab811f",
     "lib/wire_stream.ml": "36f1e43d18ba2028007007702ba3b27e7de249cbdcf795467eae9ddee8346a19",
     "lib/wire_stream.mli": "428ad9b70b8b68e81fcf05aa2ce6eb7c5cff3d6e1d4c2bb3f89e4f0effcd4105",
-    "lib/worker.ml": "662139ca3f3147b1fd43fb0c54293102ba5ea6b437b9d7f6332e5e3d23906177",
-    "lib/worker.mli": "7411c582bffb1a98df2cc472c6f00656e252c1f4dd2f15d56058f21f09f9ca08",
+    "lib/worker.ml": "9632681a4ce2e43147f1f3fdc3a89f7c4c4d8c17be985ec7a7761f9f6ac6e0c7",
+    "lib/worker.mli": "b1d56c53c9fc1945538953d955bcb54f96769547d8a8ff0a6eaa64825a794248",
     "lib/worker_answer_formats.ml": "fdc214f0591d74fc05a4bb481ed1bed77fb0f3e1a7ee8ab227123bd71ffe101e",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
     "lib/worker_messages.ml": "608e1a2f28126dc7bb284643f52ee49e2f77fb7dfa9d3d68be22cef6978abfbe",
@@ -37173,9 +37173,31 @@
       "declaration": "val subscribe :\n  t ->\n  sw:Eio.Switch.t ->\n  Xynolog__.Subscription.snapshot ->\n  bearer:string ->\n  (Eio.Buf_read.t, Xynolog__.Subscription.credential_error) result"
     },
     {
+      "kind": "type",
+      "path": "Xynolog.Http_wire.trace",
+      "declaration": "type trace =\n    Continuing of Xynolog__.Records.Trace_carrier.t\n  | Held of Xynolog__.Records.Trace_carrier.t",
+      "representation": "variant",
+      "constructors": [
+        "Continuing",
+        "Held"
+      ],
+      "variants": [
+        {
+          "name": "Continuing",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Held",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
       "kind": "value",
       "path": "Xynolog.Http_wire.emit",
-      "declaration": "val emit :\n  t ->\n  client_id:string ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  ?trace:Xynolog__.Records.Trace_carrier.t ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
+      "declaration": "val emit :\n  t ->\n  client_id:string ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  ?trace:trace -> 'a Xynolog__.Bus_registry.channel -> string -> string"
     },
     {
       "kind": "value",

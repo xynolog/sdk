@@ -120,7 +120,8 @@ let cursors =
 
 let say job channel record =
   ignore
-    (Http_wire.emit job.http ~client_id:job.client_id ~trace:job.trace channel
+    (Http_wire.emit job.http ~client_id:job.client_id
+       ~trace:(Http_wire.Held job.trace) channel
        (Yojson.Raw.to_string record));
   job.on_activity ()
 
@@ -186,7 +187,7 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
     let send () =
       ignore
         (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
-           ~trace:job.trace (B.request operation)
+           ~trace:(Http_wire.Held job.trace) (B.request operation)
            (Strict_json.write (`Assoc fields)))
     in
     Subscription.request subscription ~timeout_ms ~correlation_id operation
@@ -338,7 +339,8 @@ let claim subscription http ~client_id ~correlation_id ?trace
   let operation = B.Operations.job_claim in
   let send () =
     ignore
-      (Http_wire.emit http ~client_id ~correlation_id ?trace
+      (Http_wire.emit http ~client_id ~correlation_id
+         ?trace:(Option.map (fun claim -> Http_wire.Continuing claim) trace)
          (B.request operation)
          (Strict_json.write (`Assoc [ ("accepts", accepts) ])))
   in
