@@ -8,7 +8,8 @@ struct TraceMap: Getter, Setter {
 /// `role`'s span, begun by the installed tracer. With `parent`, a trace as the wire carries one,
 /// it is a child of the trace `parent` holds, read as W3C's `traceparent` whatever propagator the
 /// process installed, or the root of a fresh trace when it holds none; without, a child of the
-/// active span.
+/// active span. A span the tracer does not record is in the trace it was asked to join, and in
+/// none when it was asked to join none: it carries no trace to the gateway, as nothing recorded it.
 func transportSpan(
   _ role: TransportSpan, channel: String? = nil, scope: ResourceId? = nil,
   attributes: [String: AttributeValue] = [:], parent: [String: String]? = nil
@@ -21,13 +22,24 @@ func transportSpan(
     under: under)
   if span.isRecording { return span }
   // OpenTelemetry's SDK gives a span its sampler drops the active span's context, or a fresh one
-  // when none is active, whatever parent it was given (SpanBuilderSdk.prepareSpan). The span it
-  // does not record is begun again, unrecorded, where it was asked to be.
-  return started(
-    spanBuilder(
-      role, channel: channel, scope: scope, attributes: attributes, from: DefaultTracer.instance),
-    under: under)
+  // when none is active, whatever parent it was given (SpanBuilderSdk.prepareSpan), and its noop
+  // tracer gives a span with no parent fresh random ids (PropagatedSpanBuilder.startSpan). The span
+  // it does not record is begun again, unrecorded, in the context it was asked to join, or in the
+  // invalid context when that is none.
+  let joined: SpanContext? =
+    switch under {
+    case .some(let parent): parent
+    case .none: OpenTelemetry.instance.contextProvider.activeSpan?.context
+    }
+  return spanBuilder(
+    role, channel: channel, scope: scope, attributes: attributes, from: DefaultTracer.instance
+  ).setParent(joined ?? noTrace).startSpan()
 }
+
+/// The context of a span in no trace: W3C trace context writes nothing of it.
+private let noTrace = SpanContext.create(
+  traceId: TraceId.invalid, spanId: SpanId.invalid, traceFlags: TraceFlags(),
+  traceState: TraceState())
 
 /// The span `builder` begins: when `under` is nil, a child of the active span; else a child of the
 /// context it holds, or the root of a fresh trace when it holds none.
@@ -131,7 +143,7 @@ public func continuing<T>(
 }
 
 /// Marks the arrival of a frame received on `channel`, sent under `sentUnder`, and delivers it:
-/// `deliver` runs with the trace the frame is delivered in (``deliveredTrace(_:sentUnder:)``),
+/// `deliver` runs with the trace the frame is delivered in (``deliveredTrace(_:)``),
 /// inside its `bus.recv:{channel}` span (``receivedSpan(channel:scope:sentUnder:)``), which ends
 /// when `deliver` returns. The HTTP transport receives every frame through it, and the testing
 /// kit's transport every frame it carries, so a frame arrives through either as it does over the
@@ -142,7 +154,7 @@ package func arriving<T>(
 ) rethrows -> T {
   let received = receivedSpan(channel: channel, scope: scope, sentUnder: sentUnder)
   defer { received.end() }
-  return try deliver(deliveredTrace(received, sentUnder: sentUnder))
+  return try deliver(deliveredTrace(received))
 }
 
 /// The span of a frame received on `channel`, Protocol's `bus.recv:{channel}`: a child of the trace
@@ -153,16 +165,12 @@ func receivedSpan(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?)
     .busRecvChannel, channel: channel, scope: scope, parent: sentUnder.map(propagated) ?? [:])
 }
 
-/// The trace a frame received in `received`, sent under `sentUnder`, is delivered in, which the
-/// work done for it continues (Protocol's `Delivered.trace`): the span's when the installed tracer
-/// records it; else the trace it was sent under, when that names one; else none, as a trace nothing
-/// recorded has nothing to join. A span the tracer does not record is begun in the context it was
-/// asked to be (``transportSpan(_:channel:scope:attributes:parent:)``), so it is in the trace the
-/// frame was sent under, or in one no tracer began.
-func deliveredTrace(_ received: any Span, sentUnder: TraceCarrier?) -> TraceCarrier? {
-  if received.isRecording { return wireTrace(received.context) }
-  guard let sentUnder, sentContext(propagated(sentUnder)) != nil else { return nil }
-  return wireTrace(received.context)
+/// The trace a frame received in `received` is delivered in, which the work done for it continues
+/// (Protocol's `Delivered.trace`): the span's. It is the span's own when the installed tracer
+/// records it; else the trace the frame was sent under, when that names one; else none, as a trace
+/// nothing recorded has nothing to join (``transportSpan(_:channel:scope:attributes:parent:)``).
+func deliveredTrace(_ received: any Span) -> TraceCarrier? {
+  carried(traceCarrier(received))
 }
 
 /// The builder of `role`'s span from `tracer`, its name, kind and attributes as Protocol's
@@ -212,9 +220,8 @@ func activeTrace() -> TraceCarrier? {
 }
 
 /// The trace `context` names, written as the wire carries a trace, W3C's `traceparent` and
-/// `tracestate`, whatever propagator the process installed. A started span is in a valid trace, the
-/// noop tracer's root among them, and a fresh trace's ids are never all zero: a context of none is
-/// a tracer that breaks OpenTelemetry's contract.
+/// `tracestate`, whatever propagator the process installed. A fresh trace's ids are never all zero:
+/// a context of none is a caller that breaks that.
 func wireTrace(_ context: SpanContext) -> TraceCarrier {
   var fields: [String: String] = [:]
   W3CTraceContextPropagator().inject(spanContext: context, carrier: &fields, setter: TraceMap())

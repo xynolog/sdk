@@ -42,6 +42,15 @@ the coming release's, and gathers its changes as they land.
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
 
+### Fixed
+
+- `xynolog-http-transport` builds with no warnings without its `sign-in`
+  feature, as a service builds it. Two things only a person's session uses
+  were compiled without the feature, where nothing used them: its ask of
+  who its token is, which it sends again only when unanswered, and its
+  restoring of a stream's kept places. They are now compiled only with
+  `sign-in`, as the sessions are. Nothing the crate does changes.
+
 ## 0.8.3
 
 ### Added

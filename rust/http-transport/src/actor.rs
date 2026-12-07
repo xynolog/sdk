@@ -41,13 +41,13 @@ use xynolog::telemetry::bus_recv;
 use xynolog::timing::{DEGRADED_THRESHOLD, MAX_RECONNECT, RECONNECT_DEBOUNCE};
 use xynolog::transport::{CONNECTION_STATE_MOVES, Frame, StreamId};
 use xynolog::types::ConnectionState;
+use xynolog::types::ResourceId;
 use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEventMessageEvent, BusFrame, BusSubscribeRequest, BusSubscribeRequestScopedItem,
 };
 use xynolog::types::{FrameRefusal, FrameRefusalReason};
-use xynolog::types::{LastEventIds, ResourceId};
 
 pub(crate) enum Command {
     /// A resource's scope got its first hold.
@@ -55,7 +55,8 @@ pub(crate) enum Command {
     /// A resource's scope lost its last hold.
     RemoveScope(ResourceId),
     /// Places kept elsewhere, for the scopes the stream holds none for.
-    Restore(LastEventIds),
+    #[cfg(feature = "sign-in")]
+    Restore(xynolog::types::LastEventIds),
     Close(oneshot::Sender<()>),
 }
 
@@ -597,6 +598,7 @@ impl Actor {
                     self.lazy_at = Some(Instant::now() + self.shared.timing.lazy_remove);
                 }
             }
+            #[cfg(feature = "sign-in")]
             Command::Restore(places) => {
                 for (scope, place) in places.0 {
                     self.watermarks.entry(scope).or_insert(place.0);
