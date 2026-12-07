@@ -14,10 +14,12 @@ from urllib.parse import parse_qs
 
 import pytest
 from aio import hurried, run, settle, soon
+from checkout import PACKAGE, PROTOCOL, ROOT
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from gateway_server import GatewayServer
 from issuer import ALICE, ME, PENDING, SECRET, TOKEN, agent_named, issuer_of, minted, says, trusting
+from json_values import JsonObject, objects
 from kb import answer, asked_for, knowing_content, recorded, silent
 from pydantic import JsonValue
 from readme import (
@@ -34,9 +36,9 @@ from readme import (
     the_bus,
     the_client,
 )
-from spec import PACKAGE, ROOT, SPEC, JsonObject, objects, read, strings
 from tokens import token
 
+from xynolog import protocol_data
 from xynolog.annotations import QuotedText, target_selector
 from xynolog.bus import reply_channels_for
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
@@ -393,9 +395,9 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # The resource's first line is the span of the first case of the id table: the id it states is the highlight's.
-    stated = objects(read(SPEC / "annotations/id-cases.json")["cases"], "the id table's cases")[0]
-    assert (stated["resourceId"], stated["motivation"], stated["anchor"]) == ("res-1", "highlighting", "0:12:Ada Lovelace")
-    assert "body" not in stated
+    stated = protocol_data.annotations_id_cases(PROTOCOL).cases[0]
+    assert (stated.resource_id, stated.motivation, stated.anchor) == ("res-1", "highlighting", "0:12:Ada Lovelace")
+    assert "body" not in stated.model_fields_set
     page = "Ada Lovelace\nwrote the first algorithm.\n"
     did = agent_did("example.org", "my-worker")
     job: JsonObject = {
@@ -472,7 +474,7 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             assert isinstance(batch, dict)
             assert (batch["resourceId"], batch["jobId"]) == ("res-1", "job-1")
             (highlight,) = objects(batch["annotations"], "the batch's annotations")
-            assert (highlight["id"], highlight["motivation"]) == (stated["id"], "highlighting")
+            assert (highlight["id"], highlight["motivation"]) == (stated.id, "highlighting")
             assert highlight["generator"] == {
                 "@type": "Software",
                 "@id": did,
@@ -490,7 +492,7 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             assert complete["payload"] == {**identity, "result": {"found": 1, "persisted": 1}, "durability": "acknowledged"}
             # It signs in by its key: the grant carries the client assertion's fields, and no secret.
             (granted,) = gateway.of("POST", TOKEN)
-            form = strings(read(SPEC / "session/client-assertion-cases.json")["form"], "the client assertion's form")
+            form = protocol_data.session_client_assertion_cases(PROTOCOL).form
             assert sorted(parse_qs(granted.body.decode(), strict_parsing=True)) == sorted(form)
             # It works as its account, on a stream that names what claiming and committing read and nothing else.
             (named,) = gateway.of("GET", ME)

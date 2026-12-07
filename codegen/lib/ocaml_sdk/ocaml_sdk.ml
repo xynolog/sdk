@@ -47,12 +47,7 @@ let files ~root (protocol : Protocol.t) =
   in
   let* http = Http_facts.file codes in
   let* facts = Facts.files spec in
-  let* user_field = User_stamp.field spec.tables.identifiers_kinds in
-  let* bus =
-    Bus.Registry.derive ~ids:spec.ids
-      ~component:(Bus.Registry.component spec)
-      ~user_field spec.tables.bus_registry
-  in
+  let* bus = Bus.Registry.of_spec spec in
   let* shapes = Required.derive spec in
   let* bus_modules = Bus_modules.files spec bus ~shapes:shapes.shapes in
   let* service_tables = Service_tables.files protocol in

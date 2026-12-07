@@ -1,41 +1,27 @@
 """The id of an annotation a builder makes, held to `protocol/specs/src/annotations/id-cases.json`: the table every SDK's id runs."""
 
-from typing import Annotated, Final
+from typing import Final
 
 import pytest
-from pydantic import BaseModel, Field, JsonValue
-from spec import SPEC
+from checkout import PROTOCOL
 
+from xynolog import protocol_data
 from xynolog._annotation_id import annotation_id_for
-from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.types import Motivation
+from xynolog.identifiers import ResourceId
+from xynolog.protocol_data import AnnotationsIdCasesCasesItem
 
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    motivation: Motivation
-    anchor: str
-    body: JsonValue = None
-    """What the annotation's body is, as JSON. No case states a body that is `null`: one that states none has none."""
-    id: AnnotationId
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "annotations/id-cases.json").read_bytes())
+TABLE: Final = protocol_data.annotations_id_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases_and_none_states_a_body_that_is_null() -> None:
+    # What a case's body is, as JSON. No case states a body that is `null`: one that states none has none.
     assert len(TABLE.cases) >= 20
     assert [case.why for case in TABLE.cases if "body" in case.model_fields_set and case.body is None] == []
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_an_annotation_s_id_is_what_the_table_says(case: Case) -> None:
-    assert annotation_id_for(case.resource_id, case.motivation, case.anchor, case.body) == case.id, case.why
+def test_an_annotation_s_id_is_what_the_table_says(case: AnnotationsIdCasesCasesItem) -> None:
+    assert annotation_id_for(ResourceId(case.resource_id), case.motivation, case.anchor, case.body) == case.id, case.why
 
 
 def test_a_whole_number_is_its_digits_however_python_holds_it() -> None:

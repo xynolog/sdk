@@ -16,12 +16,13 @@ from typing import Final, TypeAliasType, get_args
 
 import pytest
 from aio import run, settle, soon
+from checkout import PACKAGE, PROTOCOL
 from gateway_server import Answer, GatewayServer
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
 from shown import CARRIED, parts_of
-from spec import PACKAGE, SPEC, JsonObject, objects, read, strings, text
 
-from xynolog import model, telemetry
+from xynolog import model, protocol_data, telemetry
 from xynolog._bus_log import bus_lingered, bus_log, enabled
 from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.channels import CHANNELS
@@ -29,6 +30,7 @@ from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel
+from xynolog.protocol_data import BusLogCasesCasesItem
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
@@ -193,17 +195,10 @@ def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.Capt
 
 # ── a credential ────────────────────────────────────────────────────────
 
-TABLE: Final = read(SPEC / "bus/log-cases.json")
-NAMES: Final = strings(TABLE["names"], "the names")
-CASES: Final = objects(TABLE["cases"], "the cases")
+TABLE: Final = protocol_data.bus_log_cases(PROTOCOL)
+NAMES: Final = TABLE.names
+CASES: Final = TABLE.cases
 JSON: Final = TypeAdapter[JsonValue](JsonValue)
-
-
-def payload_of(case: JsonObject) -> JsonObject:
-    """A case's payload, which is an object: what a frame carries, and what this log is given."""
-    payload = case["payload"]
-    assert isinstance(payload, dict), f"{case['why']}: its payload is no object"
-    return payload
 
 
 def shown_of(payload: JsonObject, capsys: pytest.CaptureFixture[str]) -> JsonValue:
@@ -218,9 +213,9 @@ def shown_of(payload: JsonObject, capsys: pytest.CaptureFixture[str]) -> JsonVal
 
 
 @pytest.mark.usefixtures("logging_the_bus")
-@pytest.mark.parametrize("case", CASES, ids=lambda case: str(case["why"]))
-def test_a_line_shows_of_a_payload_what_the_table_says(case: JsonObject, capsys: pytest.CaptureFixture[str]) -> None:
-    assert shown_of(payload_of(case), capsys) == case["shown"]
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.why)
+def test_a_line_shows_of_a_payload_what_the_table_says(case: BusLogCasesCasesItem, capsys: pytest.CaptureFixture[str]) -> None:
+    assert shown_of(case.payload, capsys) == case.shown
 
 
 @pytest.mark.usefixtures("logging_the_bus")
@@ -230,7 +225,7 @@ def test_the_value_of_a_member_under_each_name_of_the_table_is_withheld(name: st
 
 
 def test_the_table_has_cases_that_carry_a_credential_and_cases_that_carry_none() -> None:
-    carrying = [case for case in CASES if case["payload"] != case["shown"]]
+    carrying = [case for case in CASES if case.payload != case.shown]
     assert 0 < len(carrying) < len(CASES)
 
 
@@ -249,19 +244,19 @@ def withheld_under(payload: JsonValue, shown: JsonValue) -> Iterator[str]:
 
 def test_the_tables_cases_withhold_under_each_of_its_names_and_under_no_other() -> None:
     assert len(set(NAMES)) == len(NAMES)
-    assert {name for case in CASES for name in withheld_under(case["payload"], case["shown"])} == set(NAMES)
+    assert {name for case in CASES for name in withheld_under(case.payload, case.shown)} == set(NAMES)
     # And what the table says of its names, in words, names each of them.
-    said = text(TABLE["$comment"], "what the table says of itself")
+    said = TABLE.comment
     assert [name for name in NAMES if f"`{name}`" not in said] == []
 
 
-@pytest.mark.parametrize("case", [case for case in CASES if "channel" in case], ids=lambda case: str(case["channel"]))
-def test_a_case_that_names_a_channel_is_a_payload_that_channel_carries(case: JsonObject) -> None:
+@pytest.mark.parametrize("case", [case for case in CASES if case.channel is not None], ids=lambda case: str(case.channel))
+def test_a_case_that_names_a_channel_is_a_payload_that_channel_carries(case: BusLogCasesCasesItem) -> None:
     # What the spec states of the three payloads that carry the token is the spec's: a case that restates one is
     # held to it here, so a payload that comes to name its token otherwise fails until the table and the rule follow.
-    channel = CHANNELS[text(case["channel"], "a channel")]
-    payload = payload_of(case)
-    assert model.written(channel.decode(payload)) == payload
+    assert case.channel is not None, "only a case that names a channel is run"
+    channel = CHANNELS[case.channel]
+    assert model.written(channel.decode(case.payload)) == case.payload
 
 
 def shapes_within(named: object) -> Iterator[type[WireModel]]:
@@ -313,7 +308,7 @@ def test_every_member_a_bus_payload_declares_whose_name_reads_as_a_credential_s_
         ("CloneResourceWithTokenResponse", "token"): {"yield:clone-token-generated"},
     }
     # And each channel that carries one is a case of the table, as the channel carries it.
-    assert {text(case["channel"], "a channel") for case in CASES if "channel" in case} == set[str]().union(*credentials.values())
+    assert {case.channel for case in CASES if case.channel is not None} == set[str]().union(*credentials.values())
     # The rest count a model's tokens, and are no credential.
     assert {member for _, member in declared.keys() - credentials.keys()} == {"maxTokens", "contextTokens", "maxOutputTokens"}
 

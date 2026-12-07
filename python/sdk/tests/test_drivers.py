@@ -4,8 +4,9 @@ import subprocess
 import sys
 from typing import get_args
 
+from checkout import PACKAGE
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
-from spec import PACKAGE, JsonObject
 
 from xynolog.transport import ConnectionState
 

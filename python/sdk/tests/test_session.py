@@ -17,13 +17,15 @@ from typing import Final, final, override
 import httpx
 import pytest
 from aio import Heard, pass_time, run, soon, turns
-from spec import SPEC, JsonObject, objects, read, strings, text
+from checkout import PROTOCOL
 from tokens import expired, jwt, token
 
+from xynolog import protocol_data
 from xynolog.errors import BusRequestError, SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Broadcast, Events
 from xynolog.http.gateway_http import GET_CURRENT_USER
 from xynolog.http.transport import HttpTransport
+from xynolog.protocol_data import SessionCasesItemThen, SessionCasesRefusalItem, SessionCasesStartupItem, SessionCasesThen
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
@@ -31,17 +33,17 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS,
 from xynolog.types import AccessToken, ErrorResponse, HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
-TABLE = read(SPEC / "session/cases.json")
+TABLE: Final = protocol_data.session_cases(PROTOCOL)
 
 FIRST_RETRY_HELD: Final = 1.2 * TransportTiming().reconnect_ms / 1000
 """Seconds past the latest the first renewal on the backoff falls due, its whole step, and short of the earliest a second can."""
-STARTUP = objects(TABLE["startup"], "startup")
-REFUSAL = objects(TABLE["refusal"], "refusal")
 KB = "kb-alpha"
 TARGET = KbTarget(id=KB, label="Alpha", endpoint=HttpEndpoint(kind="http", host="localhost", port=4000, protocol="http"))
 
 type Renewal = str | SignInError | None
 type Validation = UserResponse | XynologError
+type Row = SessionCasesStartupItem | SessionCasesRefusalItem
+type Then = SessionCasesThen | SessionCasesItemThen
 
 
 def alice() -> UserResponse:
@@ -171,35 +173,23 @@ class World:
         return [code for code, _ in await self.said()]
 
 
-def why(row: JsonObject) -> str:
-    return text(row["why"], "why")
-
-
-def count(row: JsonObject, name: str) -> int:
-    value = row[name]
-    assert isinstance(value, int), f"{name} is not a count"
-    return value
-
-
-def then(row: JsonObject) -> JsonObject | None:
+def then(row: Row) -> Then | None:
     """What a row that ended signed out and kept what is stored comes to once the reconnect wait has passed."""
-    later = row.get("then")
-    kept_with_no_token = row["ends"] == "signed-out" and row["kept"] is True
-    assert (later is not None) == kept_with_no_token, "`then` is stated of every row that kept what is stored with no token, and no other"
-    assert later is None or isinstance(later, dict)
-    return later
+    kept_with_no_token = row.ends == "signed-out" and row.kept
+    assert (row.then is not None) == kept_with_no_token, (
+        "`then` is stated of every row that kept what is stored with no token, and no other"
+    )
+    return row.then
 
 
-def answers(row: JsonObject) -> tuple[int, int]:
+def answers(row: Row) -> tuple[int, int]:
     """How many asks and renewals a row's answers are scripted for: through its `then`, when it has one."""
     later = then(row)
-    stated = row if later is None else later
-    return count(stated, "asks"), count(stated, "renewals")
+    return (row.asks, row.renewals) if later is None else (later.asks, later.renewals)
 
 
-def answer(row: JsonObject, who: str, n: int) -> str:
+def answer[T](script: Sequence[T], n: int) -> T:
     """The `n`th answer of a script whose last answer repeats."""
-    script = strings(row[who], who)
     return script[min(n, len(script) - 1)]
 
 
@@ -208,16 +198,14 @@ def answering(n: int) -> UserResponse:
     return alice().model_copy(update={"name": f"Alice {n}"})
 
 
-def gateway_says(row: JsonObject, n: int) -> Validation:
-    match answer(row, "gateway", n):
+def gateway_says(row: Row, n: int) -> Validation:
+    match answer(row.gateway, n):
         case "accepts":
             return answering(n)
         case "refuses":
             return unauthorized()
         case "unreachable":
             return TransportError.of_status("HTTP 503", 503, None)
-        case other:
-            raise AssertionError(f"the gateway {other}")
 
 
 def refused_by_the_issuer() -> SignInError:
@@ -228,16 +216,14 @@ def unanswered_by_the_issuer() -> SignInError:
     return SignInError("exchange", "The issuer did not answer: the network is down")
 
 
-def issuer_says(row: JsonObject, n: int, renewed: str) -> Renewal:
-    match answer(row, "issuer", n):
+def issuer_says(row: Row, n: int, renewed: str) -> Renewal:
+    match answer(row.issuer, n):
         case "renews":
             return renewed
         case "refuses":
             return refused_by_the_issuer()
         case "unreachable":
             return unanswered_by_the_issuer()
-        case other:
-            raise AssertionError(f"the issuer {other}")
 
 
 # The script's last answer repeats, so a session that asks without end is
@@ -253,29 +239,26 @@ def ends(session: XynologSession[FaultyTransport]) -> str:
     return "unconfirmed" if session.user.value is None else "signed-in"
 
 
-async def is_as_stated(
-    row: JsonObject, world: World, session: XynologSession[FaultyTransport], asked_before: int, renews: str | None
-) -> None:
+async def is_as_stated(row: Row, world: World, session: XynologSession[FaultyTransport], asked_before: int, renews: str | None) -> None:
     """The session ended as the row states, and one that ended signed out asks nobody anything afterwards, however long it is held.
 
     Every renewal, at any point, was handed `renews`: the token the row is about.
     """
-    asks, renewals = count(row, "asks"), count(row, "renewals")
+    asks, renewals = row.asks, row.renewals
     assert (len(world.validated) - asked_before, world.renewed) == (asks, renewals), "how often the gateway and the issuer were asked"
-    assert ends(session) == row["ends"]
-    if row["ends"] == "signed-in":
+    assert ends(session) == row.ends
+    if row.ends == "signed-in":
         assert session.user.value == world.answered, "who the gateway last said the token is"
-    assert world.told == ([] if row["told"] is None else [row["told"]]), "why the session ended"
-    assert await world.codes_said() == ([] if row["error"] is None else [row["error"]]), "what the session said on its errors stream"
-    assert await world.is_kept() == row["kept"], "whether a sign-in is still kept"
+    assert world.told == ([] if row.told is None else [row.told]), "why the session ended"
+    assert await world.codes_said() == ([] if row.error is None else [row.error]), "what the session said on its errors stream"
+    assert await world.is_kept() == row.kept, "whether a sign-in is still kept"
     later = then(row)
     if later is not None:
         await pass_time(FIRST_RETRY_HELD, step=0.1)
         asked_and_renewed = (len(world.validated) - asked_before, world.renewed)
-        stated = (count(later, "asks"), count(later, "renewals"))
-        assert asked_and_renewed == stated, "what was asked and renewed once the reconnect wait passed"
-        assert ends(session) == later["ends"], "how the session stood once the reconnect wait passed"
-        if later["ends"] == "signed-in":
+        assert asked_and_renewed == (later.asks, later.renewals), "what was asked and renewed once the reconnect wait passed"
+        assert ends(session) == later.ends, "how the session stood once the reconnect wait passed"
+        if later.ends == "signed-in":
             assert session.user.value == world.answered, "who the gateway last said the token is"
     elif ends(session) == "signed-out":
         await pass_time(2 * 60 * 60, step=60)
@@ -283,10 +266,10 @@ async def is_as_stated(
     assert world.handed == [renews] * world.renewed, "the token each renewal was handed: the one it renews"
 
 
-@pytest.mark.parametrize("row", STARTUP, ids=why)
-def test_a_session_starts_as_the_table_states(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.startup, ids=lambda row: row.why)
+def test_a_session_starts_as_the_table_states(row: SessionCasesStartupItem) -> None:
     asks, renewals = answers(row)
-    kept = {"none": None, "unexpired": token(3600, 0), "expired": expired()}[text(row["stored"], "stored")]
+    kept = {"none": None, "unexpired": token(3600, 0), "expired": expired()}[row.stored]
     world = World(
         kept=kept,
         renewals=[issuer_says(row, n, token(3600, n + 1)) for n in range(renewals)],
@@ -302,8 +285,8 @@ def test_a_session_starts_as_the_table_states(row: JsonObject) -> None:
     run(scenario())
 
 
-@pytest.mark.parametrize("row", REFUSAL, ids=why)
-def test_a_refused_session_renews_and_asks_as_the_table_states(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.refusal, ids=lambda row: row.why)
+def test_a_refused_session_renews_and_asks_as_the_table_states(row: SessionCasesRefusalItem) -> None:
     asks, renewals = answers(row)
     started_on = token(3600, 0)
     # The session starts signed in: the gateway accepts the kept token. Then the row's answers.
@@ -318,9 +301,9 @@ def test_a_refused_session_renews_and_asks_as_the_table_states(row: JsonObject) 
             await soon(session.ready())
             assert ends(session) == "signed-in"
             # The gateway refused a token: its transport asks the session to refresh, and tells it which.
-            refused = {"held": session.token.value, "replaced": token(3600, -1)}[text(row["refused"], "refused")]
+            refused = {"held": session.token.value, "replaced": token(3600, -1)}[row.refused]
             given = await soon(session.refresh(refused))
-            assert (given is not None) == row["given"], "whether `refresh` gives a token"
+            assert (given is not None) == row.given, "whether `refresh` gives a token"
             if given is not None:
                 assert given == session.token.value
             # The token its session started on, whether the gateway refused it or one it held before.
@@ -330,8 +313,8 @@ def test_a_refused_session_renews_and_asks_as_the_table_states(row: JsonObject) 
 
 
 def test_the_table_was_read() -> None:
-    assert len(STARTUP) >= 10
-    assert len(REFUSAL) >= 4
+    assert len(TABLE.startup) >= 10
+    assert len(TABLE.refusal) >= 4
 
 
 # ── What it says ────────────────────────────────────────────────────────

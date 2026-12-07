@@ -7,32 +7,14 @@ is the first-party worker's, and no SDK's.
 from typing import Final
 
 import pytest
-from pydantic import BaseModel
-from spec import SPEC
+from checkout import PROTOCOL
 
+from xynolog import protocol_data
 from xynolog._pdf_locate import fragment_of, locate
+from xynolog.protocol_data import AnnotationsPdfLocateCasesCasesItem
 from xynolog.types import AnchoredText, PdfCoordinate, PdfTextItem
 
-
-class StatedSpan(BaseModel, frozen=True, extra="forbid"):
-    start: int
-    end: int
-
-
-class Case(BaseModel, frozen=True, extra="forbid"):
-    why: str
-    anchored: AnchoredText
-    span: StatedSpan
-    overlapping: list[PdfTextItem]
-    rects: list[PdfCoordinate]
-    fragments: list[str]
-
-
-class Table(BaseModel, frozen=True):
-    cases: list[Case]
-
-
-TABLE: Final = Table.model_validate_json((SPEC / "annotations/pdf-locate-cases.json").read_bytes())
+TABLE: Final = protocol_data.annotations_pdf_locate_cases(PROTOCOL)
 
 
 def test_the_runner_found_the_table_s_cases() -> None:
@@ -40,10 +22,10 @@ def test_the_runner_found_the_table_s_cases() -> None:
 
 
 @pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
-def test_a_span_is_located_as_the_table_says(case: Case) -> None:
-    overlapping, rectangles = locate(case.anchored, case.span.start, case.span.end)
-    assert overlapping == case.overlapping, f"{case.why}: the items the span overlaps"
-    assert rectangles == case.rects, f"{case.why}: a rectangle for each line"
+def test_a_span_is_located_as_the_table_says(case: AnnotationsPdfLocateCasesCasesItem) -> None:
+    overlapping, rectangles = locate(AnchoredText.model_validate(case.anchored), case.span.start, case.span.end)
+    assert overlapping == [PdfTextItem.model_validate(item) for item in case.overlapping], f"{case.why}: the items the span overlaps"
+    assert rectangles == [PdfCoordinate.model_validate(rect.model_dump()) for rect in case.rects], f"{case.why}: a rectangle for each line"
     assert [fragment_of(rectangle) for rectangle in rectangles] == case.fragments, f"{case.why}: each rectangle as a fragment"
 
 

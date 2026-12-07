@@ -93,11 +93,7 @@ let files ~root (protocol : Protocol.t) =
   let within file result = Result.map_error (refused file) result in
   let* user_field = User_stamp.field spec.tables.identifiers_kinds in
   let transport = Transport.derive ~user_field spec in
-  let* replies =
-    Bus.Registry.derive ~ids:spec.ids
-      ~component:(Bus.Registry.component spec)
-      ~user_field spec.tables.bus_registry
-  in
+  let* registry = Bus.Registry.of_spec spec in
   let* http =
     within "openapi.json"
       (Http.routes ~prefix:Http.gateway_prefix ~no_content:false spec
@@ -108,9 +104,7 @@ let files ~root (protocol : Protocol.t) =
       (Http.routes ~prefix:Http.archivist_prefix ~no_content:true spec
          spec.archivist)
   in
-  let* bus =
-    within "bus/registry.json" (Channels.derive spec.tables.bus_registry)
-  in
+  let* bus = within "bus/registry.json" (Channels.derive registry) in
   let* client_types = client_types spec in
   let* definitions =
     within "openapi.json"
@@ -260,8 +254,8 @@ let files ~root (protocol : Protocol.t) =
         H.file ~under:"src"
           (Channels.channels_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")
-             bus ~limits ~reply_names:replies.reply_names
-             ~failure_names:replies.failure_names);
+             bus ~limits ~reply_names:registry.reply_names
+             ~failure_names:registry.failure_names);
         H.file ~under:"test"
           (Channels.round_trip_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")

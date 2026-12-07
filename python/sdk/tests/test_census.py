@@ -36,7 +36,7 @@ import tomllib
 from collections import Counter
 from typing import Final
 
-from spec import PACKAGE
+from checkout import PACKAGE
 
 GENERATED = "# Generated from "
 SOURCES = sorted(path for top in ("src", "tests", "conformance", "scripts") for path in (PACKAGE / top).rglob("*.py"))
@@ -496,43 +496,27 @@ def test_the_json_gate_reads_what_it_is_shown() -> None:
 
 
 # Why a test reads JSON text itself: it is no text the package receives, and the package's reading of it is not what the test holds.
-_CASES = "Protocol's case tables, the test's fixtures"
 _STORED = "what the package stored, which the test holds to what it wrote"
 _SENT = "what the package sent the test's peer, which the test holds to what it wrote"
 _LITERAL = "the test's own JSON text, read by the model it tests"
 
 # Each source that reads JSON text other than through `json_value`, how many times, and why. Nothing else may.
 JSON_READERS: Final[dict[str, tuple[int, str]]] = {
+    "src/xynolog/_printed.py": (1, "Protocol's printed tree, which only a test reads, each file as the type protocol_data names"),
     "src/xynolog/model.py": (1, "json_value, the reader"),
     "src/xynolog/required.py": (1, "the required-shape table the generator wrote into the package"),
     "tests/gateway_server.py": (1, _SENT),
-    "tests/spec.py": (1, _CASES),
-    "tests/test_annotation_builders.py": (1, _CASES),
-    "tests/test_annotation_ids.py": (1, _CASES),
-    "tests/test_annotations.py": (1, _CASES),
-    "tests/test_answer_cases.py": (1, _CASES),
-    "tests/test_binary_cases.py": (1, _CASES),
     "tests/test_bus_log.py": (1, "a bus-log line the package wrote"),
-    "tests/test_cache_cases.py": (2, f"{_CASES}; {_STORED}"),
-    "tests/test_decode_cases.py": (2, _CASES),
-    "tests/test_derive_views.py": (1, _CASES),
+    "tests/test_cache_cases.py": (1, _STORED),
     "tests/test_drivers.py": (1, "the lines a conformance driver wrote"),
-    "tests/test_frame_cases.py": (2, f"{_CASES}, and the lines its rows hold, for the channels they name"),
-    "tests/test_gateway_url.py": (1, _CASES),
+    "tests/test_frame_cases.py": (1, "the lines a case table's rows hold, read by the channels they name"),
     "tests/test_http_content.py": (1, _SENT),
     "tests/test_key_credential.py": (2, "the header and claims of an assertion the package signed"),
     "tests/test_live_queries.py": (3, _STORED),
-    "tests/test_number_cases.py": (1, _CASES),
-    "tests/test_offsets.py": (1, _CASES),
-    "tests/test_pdf_locate.py": (1, _CASES),
     "tests/test_persisted_cases.py": (2, _STORED),
-    "tests/test_reconcile.py": (1, _CASES),
     "tests/test_registry.py": (2, _STORED),
-    "tests/test_registry_cases.py": (1, _CASES),
     "tests/test_registry_http.py": (3, _STORED),
     "tests/test_required.py": (1, "a test's own text, which the table passes and the generated decoder refuses"),
-    "tests/test_resource_readers.py": (1, _CASES),
-    "tests/test_shape_cases.py": (1, _CASES),
     "tests/test_sign_in.py": (2, _STORED),
     "tests/test_storage.py": (4, _STORED),
     "tests/test_types.py": (3, _LITERAL),

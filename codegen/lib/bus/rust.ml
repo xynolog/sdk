@@ -106,11 +106,11 @@ let reference name =
 
 let object_kind = R.call "Some" [ R.Ref_of (R.Array [ R.p "Kind::Object" ]) ]
 
-let carried (c : Reg.channels_item) =
+let carried (c : Registry.channel) =
   let component name = R.Named ([ "crate"; "types"; name ], []) in
-  match c with
-  | Schema { schema; _ } -> (component schema, reference schema)
-  | Envelope { schema; _ } ->
+  match Registry.carried c.shape with
+  | Component name -> (component name, reference name)
+  | Response schema ->
       ( R.Named ([ "Response" ], [ component schema ]),
         R.Struct
           ( [ "Shape" ],
@@ -123,38 +123,19 @@ let carried (c : Reg.channels_item) =
               );
             ],
             Some (R.p "NONE") ) )
-  | Stored_event { enriched; _ } ->
-      let name =
-        Registry.stored_event_component ~enriched:(Option.is_some enriched)
-      in
-      (component name, reference name)
-  | Void _ | Empty _ ->
+  | Nothing ->
       ( R.named "Empty",
         R.Struct ([ "Shape" ], [ ("kinds", object_kind) ], Some (R.p "NONE")) )
 
-let channel_items (bus : Registry.t) component (c : Reg.channels_item) =
-  let marker = marker (Registry.name c) in
+let channel_items (c : Registry.channel) =
+  let marker = marker c.name in
   let payload, _ = carried c in
-  let stamps =
-    match c with
-    | Schema { schema; _ } ->
-        List.sort_uniq String.compare
-          (Registry.stamps ~ids:bus.ids component ~of_:schema
-             (Registry.named component schema))
-    | _ -> []
-  in
   let delivered =
-    if List.mem (Registry.name c) bus.registry.audience.scoped then "Scoped"
-    else "Unscoped"
+    if c.audience = Some Registry.Scoped then "Scoped" else "Unscoped"
   in
   [
     R.Unit_struct
-      {
-        attrs = [];
-        doc = [ "`" ^ Registry.name c ^ "`" ];
-        vis = Pub;
-        name = marker;
-      };
+      { attrs = []; doc = [ "`" ^ c.name ^ "`" ]; vis = Pub; name = marker };
     R.Impl
       {
         generics = [];
@@ -168,7 +149,7 @@ let channel_items (bus : Registry.t) component (c : Reg.channels_item) =
                 vis = Private;
                 name = "NAME";
                 ty = R.static_str;
-                value = Some (R.Str (Registry.name c));
+                value = Some (R.Str c.name);
               };
             R.I_const
               {
@@ -176,7 +157,7 @@ let channel_items (bus : Registry.t) component (c : Reg.channels_item) =
                 vis = Private;
                 name = "STAMPS";
                 ty = static_strs;
-                value = Some (strings stamps);
+                value = Some (strings c.stamps);
               };
             R.I_type ("Payload", payload);
           ];
@@ -190,7 +171,7 @@ let channel_items (bus : Registry.t) component (c : Reg.channels_item) =
       };
   ]
   @
-  match c with
+  match c.shape with
   | Stored_event { payload; _ } ->
       [
         R.Impl
@@ -229,14 +210,16 @@ let channel_items (bus : Registry.t) component (c : Reg.channels_item) =
               ];
           };
       ]
-  | _ -> []
+  | Schema _ | Envelope _ | Void | Empty -> []
 
 let no_channel =
   R.Macro ("panic", [ R.Str "{other} is no channel of the registry" ])
 
-(* Each channel's attributes, as Registry derives them: where it sits
-   relative to the hub, whether the record keeps it, whether emitting it
-   changes the knowledge base, and how it is delivered. *)
+(* Each channel's attributes, each of its record: where it sits relative to
+   the hub, emitted toward it (the channels with an effect: the requests and
+   the commands), never on the wire, or delivered from it (every other);
+   whether the record keeps it, its shape; whether emitting it changes the
+   knowledge base, its effect; and how it is delivered. *)
 let attributes (bus : Registry.t) =
   let copy =
     R.List
@@ -256,10 +239,11 @@ let attributes (bus : Registry.t) =
         variants = List.map (fun (v, d) -> R.variant ~doc:[ d ] v) variants;
       }
   in
-  let direction : Registry.direction -> string = function
-    | Outbound -> "Outbound"
-    | Inbound -> "Inbound"
-    | In_process -> "InProcess"
+  let direction (c : Registry.channel) =
+    match (c.effect_, c.in_process) with
+    | Some _, _ -> "Outbound"
+    | None, true -> "InProcess"
+    | None, false -> "Inbound"
   in
   let delivery : Registry.delivery -> string = function
     | Positioned -> "Positioned"
@@ -329,26 +313,34 @@ let attributes (bus : Registry.t) =
       (R.Ref_of
          (R.Array
             (List.map
-               (fun (a : Registry.attrs) ->
+               (fun (c : Registry.channel) ->
                  R.Tuple
                    [
-                     R.Str a.channel;
+                     R.Str c.name;
                      R.Struct
                        ( [ "ChannelAttributes" ],
                          [
-                           ("recorded", R.Bool a.recorded);
-                           ( "direction",
-                             R.p ("ChannelDirection::" ^ direction a.direction)
+                           ( "recorded",
+                             R.Bool
+                               (match c.shape with
+                               | Stored_event _ -> true
+                               | Schema _ | Envelope _ | Void | Empty -> false)
                            );
-                           ("writes", option (fun w -> R.Bool w) a.writes);
+                           ( "direction",
+                             R.p ("ChannelDirection::" ^ direction c) );
+                           ( "writes",
+                             option
+                               (fun effect_ ->
+                                 R.Bool (effect_ = Registry.Writes))
+                               c.effect_ );
                            ( "delivery",
                              option
                                (fun d -> R.p ("ChannelDelivery::" ^ delivery d))
-                               a.delivery );
+                               c.delivery );
                          ],
                          None );
                    ])
-               bus.attrs)));
+               bus.channels)));
     R.Blank;
     constant
       ~doc:
@@ -365,12 +357,12 @@ let attributes (bus : Registry.t) =
       (R.Ref_of
          (R.Array
             (List.map
-               (fun (channel, schema) ->
-                 R.Tuple [ R.Str channel; option (fun s -> R.Str s) schema ])
-               (Registry.channel_schemas bus.registry))));
+               (fun (c : Registry.channel) ->
+                 R.Tuple [ R.Str c.name; option (fun s -> R.Str s) c.validate ])
+               (Registry.in_schemas_order bus))));
   ]
 
-let channels (bus : Registry.t) component =
+let channels (bus : Registry.t) =
   let reg = bus.registry in
   let bridged =
     List.concat_map
@@ -380,9 +372,8 @@ let channels (bus : Registry.t) component =
   in
   let markers =
     List.map
-      (fun (c : Reg.channels_item) ->
-        (marker (Registry.name c), Registry.name c))
-      reg.channels
+      (fun (c : Registry.channel) -> (marker c.name, c.name))
+      bus.channels
   in
   let refusals =
     List.filter_map
@@ -419,9 +410,7 @@ let channels (bus : Registry.t) component =
   if refusals <> [] then Error refusals
   else
     let by_name f =
-      List.map
-        (fun (c : Reg.channels_item) -> (R.Str (Registry.name c), f c))
-        reg.channels
+      List.map (fun (c : Registry.channel) -> (R.Str c.name, f c)) bus.channels
       @ [ (R.p "other", no_channel) ]
     in
     Ok
@@ -452,7 +441,7 @@ let channels (bus : Registry.t) component =
                  (R.Str bus.user_field);
              ]
             @ attributes bus
-            @ List.concat_map (channel_items bus component) reg.channels
+            @ List.concat_map channel_items bus.channels
             @ List.map
                 (fun (o : Reg.operations_item) ->
                   R.Impl
@@ -506,7 +495,7 @@ let channels (bus : Registry.t) component =
                             ( R.p "channel",
                               by_name (fun c ->
                                   R.Qualified
-                                    ( R.named (marker (Registry.name c)),
+                                    ( R.named (marker c.name),
                                       R.named "Channel",
                                       [ "STAMPS" ] )) ));
                      ]);
@@ -541,14 +530,15 @@ let readers (bus : Registry.t) =
                 R.Ref_of
                   (R.Array
                      (List.map
-                        (fun (c : Reg.channels_item) ->
+                        (fun (c : Registry.channel) ->
                           R.Tuple
                             [
-                              R.Str (Registry.name c);
+                              R.Str c.name;
                               (let variant, reader =
-                                 if Registry.is_recorded c then
-                                   ("Event", "event")
-                                 else ("Frame", "frame")
+                                 match c.shape with
+                                 | Stored_event _ -> ("Event", "event")
+                                 | Schema _ | Envelope _ | Void | Empty ->
+                                     ("Frame", "frame")
                                in
                                R.Call
                                  ( R.p ("Reader::" ^ variant),
@@ -558,16 +548,16 @@ let readers (bus : Registry.t) =
                                          [
                                            R.named
                                              ("crate::channels::"
-                                             ^ marker (Registry.name c));
+                                            ^ marker c.name);
                                          ] );
                                    ] ));
                             ])
-                        bus.registry.channels));
+                        bus.channels));
             };
         ];
   }
 
-let files bus component =
+let files bus =
   Result.map
     (fun channels -> [ operations bus; channels; readers bus ])
-    (channels bus component)
+    (channels bus)

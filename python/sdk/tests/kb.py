@@ -4,8 +4,8 @@ import asyncio
 from collections.abc import Coroutine, Mapping, Sequence
 from typing import Final, NoReturn, assert_never, final, override
 
+from json_values import JsonObject
 from pydantic import JsonValue
-from spec import JsonObject
 
 from xynolog.cache import Runs
 from xynolog.channels import BRIDGED_CHANNELS

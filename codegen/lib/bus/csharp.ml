@@ -14,8 +14,8 @@ let empty = "EmptyBusPayload"
 let envelope schema = schema ^ "BusEnvelope"
 
 (* The type a frame on [c] carries. *)
-let payload (c : R.channels_item) =
-  match Registry.carried c with
+let payload (c : Registry.channel) =
+  match Registry.carried c.shape with
   | Component name -> name
   | Response schema -> envelope schema
   | Nothing -> empty
@@ -23,15 +23,15 @@ let payload (c : R.channels_item) =
 (* The payload types the registry makes, each as a JSON Schema, in the
    registry's order: the empty payload, then each envelope once. An
    envelope's reference is written as one beside the components. *)
-let made (reg : R.t) =
+let made (channels : Registry.channel list) =
   let enveloped =
     List.fold_left
-      (fun found (c : R.channels_item) ->
-        match c with
-        | Envelope { schema; _ } when not (List.mem schema found) ->
-            found @ [ schema ]
-        | _ -> found)
-      [] reg.channels
+      (fun found (c : Registry.channel) ->
+        match c.shape with
+        | Envelope { component } when not (List.mem component found) ->
+            found @ [ component ]
+        | Envelope _ | Schema _ | Stored_event _ | Void | Empty -> found)
+      [] channels
   in
   (empty, Author.schema ~type_:[ Object ] ~max_properties:0 ())
   :: List.map
@@ -82,7 +82,7 @@ let readings_type =
         C.Generic ("global::System.Func", [ C.T "Carried"; C.T "bool" ]);
       ] )
 
-let readings (reg : R.t) =
+let readings (bus : Registry.t) =
   property ~modifiers:[ Internal; Static ] readings_type "Readings"
     (C.New
        {
@@ -100,9 +100,9 @@ let readings (reg : R.t) =
            Some
              (Keyed
                 (List.map
-                   (fun (c : R.channels_item) ->
+                   (fun (c : Registry.channel) ->
                      let t = C.T (payload c) in
-                     ( C.Str (Registry.name c),
+                     ( C.Str c.name,
                        C.Lambda
                          ( "carried",
                            C.Is
@@ -110,18 +110,18 @@ let readings (reg : R.t) =
                                  ( Name "Bus.Heard",
                                    [ t ],
                                    [
-                                     Arg (Name (member (Registry.name c)));
+                                     Arg (Name (member c.name));
                                      Arg (Name "carried");
                                    ] ),
                                C.Member_type
                                  (C.Generic ("Heard", [ t ]), "Delivered") ) )
                      ))
-                   reg.channels));
+                   bus.channels));
        })
 
 (* Each event of the record, by its type, and the component schema of the
    payload it carries. *)
-let persisted_payloads (reg : R.t) =
+let persisted_payloads (bus : Registry.t) =
   let text = C.T "string" in
   property ~modifiers:[ Public; Static ]
     (C.Generic
@@ -137,14 +137,18 @@ let persisted_payloads (reg : R.t) =
          init =
            Some
              (Keyed
-                (List.map
-                   (fun (event, payload) -> (C.Str event, C.Str payload))
-                   (Registry.persisted_payloads reg)));
+                (List.filter_map
+                   (fun (c : Registry.channel) ->
+                     match c.shape with
+                     | Stored_event { payload; _ } ->
+                         Some (C.Str c.name, C.Str payload)
+                     | Schema _ | Envelope _ | Void | Empty -> None)
+                   bus.channels));
        })
 
 (* Each channel, by its name, and the component schema the gateway validates a
    payload emitted on it against: null where it validates none. *)
-let channel_schemas (reg : R.t) =
+let channel_schemas (bus : Registry.t) =
   let text = C.T "string" in
   let schema = C.Nullable text in
   property ~modifiers:[ Public; Static ]
@@ -164,33 +168,33 @@ let channel_schemas (reg : R.t) =
            Some
              (Keyed
                 (List.map
-                   (fun (channel, schema) ->
-                     ( C.Str channel,
-                       match schema with
+                   (fun (c : Registry.channel) ->
+                     ( C.Str c.name,
+                       match c.validate with
                        | Some schema -> C.Str schema
                        | None -> C.Null ))
-                   (Registry.channel_schemas reg)));
+                   (Registry.in_schemas_order bus)));
        })
 
-let channels (reg : R.t) =
+let channels (bus : Registry.t) =
   List.map
-    (fun (c : R.channels_item) ->
+    (fun (c : Registry.channel) ->
       property ~modifiers:[ Public; Static ]
         (C.Generic ("BusChannel", [ C.T (payload c) ]))
-        (member (Registry.name c))
+        (member c.name)
         (C.New
            {
              type_ = None;
              args =
                Some
                  [
-                   Arg (Str (Registry.name c));
-                   Arg (Bool (List.mem (Registry.name c) reg.audience.scoped));
+                   Arg (Str c.name);
+                   Arg (Bool (c.audience = Some Registry.Scoped));
                  ];
              init = None;
            }))
-    reg.channels
-  @ [ readings reg ]
+    bus.channels
+  @ [ readings bus ]
 
 let operation_type (bus : Registry.t) (o : R.operations_item) =
   C.Generic
@@ -343,14 +347,13 @@ let file (bus : Registry.t) =
                 :: named "Everyone" bus.registry.audience.everyone
                 :: named "Recorded"
                      (List.filter_map
-                        (fun (c : R.channels_item) ->
-                          match c with
-                          | Stored_event { channel; _ } -> Some channel
-                          | _ -> None)
-                        bus.registry.channels)
-                :: persisted_payloads bus.registry
-                :: channel_schemas bus.registry
-                :: channels bus.registry);
+                        (fun (c : Registry.channel) ->
+                          match c.shape with
+                          | Stored_event _ -> Some c.name
+                          | Schema _ | Envelope _ | Void | Empty -> None)
+                        bus.channels)
+                :: persisted_payloads bus :: channel_schemas bus :: channels bus
+                );
               static_class "BusOperations" (operations bus);
             ];
         };

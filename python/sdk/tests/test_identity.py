@@ -6,43 +6,42 @@ SDK runs every case that states a domain: reading a knowledge base's own
 configuration is the launcher's and the gateway's.
 """
 
-import pytest
-from spec import SPEC, JsonObject, objects, read, text
+from typing import Final
 
+import pytest
+from checkout import PROTOCOL
+
+from xynolog import protocol_data
 from xynolog.identifiers import UserId
 from xynolog.identity import agent_did, kb_did, kb_resource, person_did
+from xynolog.protocol_data import KbIdentityCasesCasesItem, PrincipalsCasesPeopleItem
 
-PRINCIPALS = read(SPEC / "principals/cases.json")
-PEOPLE = objects(PRINCIPALS["people"], "people")
-AGENTS = objects(PRINCIPALS["agents"], "agents")
-KNOWLEDGE_BASES = [case for case in objects(read(SPEC / "kb-identity/cases.json")["cases"], "cases") if case["domain"] is not None]
-
-
-def why(case: JsonObject) -> str:
-    return text(case["why"], "why")
+PRINCIPALS: Final = protocol_data.principals_cases(PROTOCOL)
+KNOWLEDGE_BASES: Final = [case for case in protocol_data.kb_identity_cases(PROTOCOL).cases if case.domain is not None]
 
 
-@pytest.mark.parametrize("case", PEOPLE, ids=why)
-def test_a_person_is_named_as_the_table_names_one(case: JsonObject) -> None:
-    did = person_did(text(case["domain"], "domain"), text(case["subject"], "subject"))
+@pytest.mark.parametrize("case", PRINCIPALS.people, ids=lambda case: case.why)
+def test_a_person_is_named_as_the_table_names_one(case: PrincipalsCasesPeopleItem) -> None:
+    did = person_did(case.domain, case.subject)
     assert type(did) is UserId
-    assert did == case["did"]
+    assert did == case.did
 
 
-@pytest.mark.parametrize("case", AGENTS, ids=why)
-def test_an_agent_is_named_as_the_table_names_one(case: JsonObject) -> None:
-    did = agent_did(text(case["domain"], "domain"), text(case["subject"], "subject"))
+@pytest.mark.parametrize("case", PRINCIPALS.agents, ids=lambda case: case.why)
+def test_an_agent_is_named_as_the_table_names_one(case: PrincipalsCasesPeopleItem) -> None:
+    did = agent_did(case.domain, case.subject)
     assert type(did) is UserId
-    assert did == case["did"]
+    assert did == case.did
 
 
-@pytest.mark.parametrize("case", KNOWLEDGE_BASES, ids=why)
-def test_a_knowledge_base_is_named_by_its_domain(case: JsonObject) -> None:
-    domain = text(case["domain"], "domain")
-    assert (kb_did(domain), kb_resource(domain)) == (case["did"], case["resource"])
+@pytest.mark.parametrize("case", KNOWLEDGE_BASES, ids=lambda case: case.why)
+def test_a_knowledge_base_is_named_by_its_domain(case: KbIdentityCasesCasesItem) -> None:
+    domain = case.domain
+    assert domain is not None, "only a case that states a domain is run"
+    assert (kb_did(domain), kb_resource(domain)) == (case.did, case.resource)
 
 
 def test_the_tables_were_read() -> None:
-    assert len(PEOPLE) >= 8
-    assert len(AGENTS) >= 5
+    assert len(PRINCIPALS.people) >= 8
+    assert len(PRINCIPALS.agents) >= 5
     assert len(KNOWLEDGE_BASES) >= 5

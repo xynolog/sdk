@@ -8,8 +8,8 @@ import httpx
 import pytest
 from aio import pass_time, run, run_still, soon
 from gateway_server import Answer, GatewayServer
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
-from spec import JsonObject
 
 from xynolog.discovery import (
     DISCOVERY_INTERVAL_MS,

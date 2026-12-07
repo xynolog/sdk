@@ -28,15 +28,26 @@ from typing import Final, final, override
 import kb
 import pytest
 from aio import run, soon
+from checkout import PROTOCOL
 from gateway_server import Answer, GatewayServer
 from issuer import ME, REFUSED, TOKEN, says, trusting
+from json_values import JsonObject, text
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, strings, text
 from tokens import expired, token
 
+from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.http.session import HttpSessionFactory, session_from_kept
 from xynolog.identifiers import ResourceId
+from xynolog.protocol_data import (
+    SessionPersistedCasesCrossTabItem,
+    SessionPersistedCasesForgetItem,
+    SessionPersistedCasesInProcessItem,
+    SessionPersistedCasesKeysItem,
+    SessionPersistedCasesResumeFromItem,
+    SessionPersistedCasesStartupItem,
+    SessionPersistedCasesStored,
+)
 from xynolog.registry import (
     SessionFactory,
     SessionFactoryOptions,
@@ -69,8 +80,8 @@ from xynolog.watched import reached
 
 _JSON: Final = TypeAdapter[JsonValue](JsonValue)
 
-TABLE = read(SPEC / "session/persisted-cases.json")
-STORED = read(SPEC / "session/stored.json")
+TABLE: Final = protocol_data.session_persisted_cases(PROTOCOL)
+STORED: Final = protocol_data.session_stored(PROTOCOL)
 KB: Final = "kb-a"
 
 
@@ -80,27 +91,9 @@ def object_of(value: JsonValue, what: str) -> JsonObject:
     return value
 
 
-def texts(value: JsonValue, what: str) -> dict[str, str]:
-    """`value`, which is an object whose every member is text, in the order it states them."""
-    return {name: text(member, f"{what}'s {name}") for name, member in object_of(value, what).items()}
-
-
-def why(row: JsonObject) -> str:
-    return text(row["why"], "why")
-
-
-PEOPLE = object_of(TABLE["people"], "people")
-JO: Final = text(object_of(PEOPLE["jo"], "jo")["personKey"], "jo's key")
-KEYS = objects(TABLE["keys"], "keys")
-FORGET = objects(TABLE["forget"], "forget")
-FORGET_STORAGE = texts(TABLE["forgetStorage"], "forgetStorage")
-STARTUP = objects(TABLE["startup"], "startup")
-STARTUP_STORAGE = texts(TABLE["startupStorage"], "startupStorage")
-WHO_AM_I = object_of(TABLE["whoAmI"], "whoAmI")
-CROSS_TAB = objects(TABLE["crossTab"], "crossTab")
-IN_PROCESS = objects(TABLE["inProcess"], "inProcess")
-RESUME_FROM = objects(TABLE["resumeFrom"], "resumeFrom")
-PREFIXES: Final = tuple(text(object_of(STORED[member], member)["prefix"], member) for member in ("lastEventIdKeyPrefix", "cacheKeyPrefix"))
+JO: Final = TABLE.people["jo"].person_key
+WHO_AM_I: Final = object_of(TABLE.who_am_i, "whoAmI")
+PREFIXES: Final = (STORED.last_event_id_key_prefix.prefix, STORED.cache_key_prefix.prefix)
 """What every key a client keeps of a person begins with."""
 
 
@@ -124,18 +117,17 @@ def signed_in(person: str | None, n: int = 1) -> StoredSession:
 
 
 def test_each_person_s_key_is_the_one_the_table_gives_their_did() -> None:
-    assert len(PEOPLE) >= 2
-    for name, entry in PEOPLE.items():
-        person = object_of(entry, name)
-        assert person_key(text(person["did"], f"{name}'s did")) == text(person["personKey"], f"{name}'s key"), name
+    assert len(TABLE.people) >= 2
+    for name, person in TABLE.people.items():
+        assert person_key(person.did) == person.person_key, name
 
 
-@pytest.mark.parametrize("row", KEYS, ids=why)
-def test_the_keys_of_a_knowledge_base_and_a_person_are_the_tables(row: JsonObject) -> None:
-    kb_id, person = text(row["kbId"], "kbId"), text(row["personKey"], "personKey")
-    assert person_key(text(row["did"], "did")) == person
-    assert last_event_id_key(kb_id, person) == text(row["lastEventIdKey"], "lastEventIdKey")
-    cache_keys = texts(row["cacheKeys"], "cacheKeys")
+@pytest.mark.parametrize("row", TABLE.keys, ids=lambda row: row.why)
+def test_the_keys_of_a_knowledge_base_and_a_person_are_the_tables(row: SessionPersistedCasesKeysItem) -> None:
+    kb_id, person = row.kb_id, row.person_key
+    assert person_key(row.did) == person
+    assert last_event_id_key(kb_id, person) == row.last_event_id_key
+    cache_keys = row.cache_keys
     # The queries kept are exactly those, in the order the refresh table lists them.
     assert list(KEPT_QUERIES) == list(cache_keys)
     assert {query: cache_key(kb_id, person, query) for query in KEPT_QUERIES} == cache_keys
@@ -193,25 +185,23 @@ def registered_at(kb_id: str, port: int) -> KnowledgeBase:
 def holding_forget_storage() -> MemoryStorage:
     """A storage that holds every key of `forgetStorage`."""
     storage = MemoryStorage()
-    for key, value in FORGET_STORAGE.items():
+    for key, value in TABLE.forget_storage.items():
         storage.set(key, value)
     return storage
 
 
-def sign_in_of(row: JsonObject, sign_in: Callable[[str | None], StoredSession]) -> StoredSession | None:
+def sign_in_of(row: SessionPersistedCasesForgetItem, sign_in: Callable[[str | None], StoredSession]) -> StoredSession | None:
     """kb-a's stored sign-in as the row states it, made by `sign_in` for the person it names: none for `none`."""
-    match row["signedIn"]:
+    match row.signed_in:
         case "named":
             return sign_in(JO)
         case "unnamed":
             return sign_in(None)
         case "none":
             return None
-        case other:
-            raise AssertionError(f"a stored sign-in the table does not state: {other}")
 
 
-async def forgotten_by_the_registry(row: JsonObject, new: StoredSession) -> SessionStorage:
+async def forgotten_by_the_registry(row: SessionPersistedCasesForgetItem, new: StoredSession) -> SessionStorage:
     """What storage holds once the registry has signed out of kb-a, removed it, or signed in to it again with `new`, and has closed.
 
     kb-a is registered in every row, and active when the row says it is open.
@@ -221,38 +211,43 @@ async def forgotten_by_the_registry(row: JsonObject, new: StoredSession) -> Sess
     stored = sign_in_of(row, signed_in)
     if stored is not None:
         store_session(storage, KB, stored)
-    active = KB if row["open"] is True else "kb-b"
+    active = KB if row.open else "kb-b"
     storage.set(ACTIVE_KEY, active)
 
     async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=ClosingWrites())) as browser:
         session = await soon(reached(browser.active_session, lambda session: session is not None))
         assert session is not None
         assert session.kb.id == active
-        match row["by"]:
+        match row.by:
             case "signOut":
                 await soon(browser.sign_out(KB))
             case "removal":
                 await soon(browser.remove_kb(KB))
             case "signIn":
                 await soon(browser.sign_in(KB, new))
-            case other:
-                raise AssertionError(f"a way the registry forgets the table does not state: {other}")
+            case "expiry" | "refusal":
+                raise AssertionError(f"the registry does not forget by {row.by}: its session does")
     return storage
 
 
-async def forgotten_by_the_session(row: JsonObject) -> SessionStorage:
+def access_of(stored: SessionPersistedCasesStored | None) -> str:
+    """The token of kb-a's stored sign-in, as a row that ends kb-a's own session states it."""
+    match stored:
+        case "expired":
+            return expired()
+        case "unexpired":
+            return token(3600, 1)
+        case None:
+            raise AssertionError("a row that ends kb-a's own session states its stored token")
+
+
+async def forgotten_by_the_session(row: SessionPersistedCasesForgetItem) -> SessionStorage:
     """What storage holds once kb-a's own session, the registry's, has ended as the row says, and the registry has closed."""
     async with GatewayServer() as gateway:
         trusting(gateway)
         gateway.answers[ME] = WHO_AM_I
-        match row["stored"]:
-            case "expired":
-                access = expired()
-            case "unexpired":
-                access = token(3600, 1)
-            case other:
-                raise AssertionError(f"a stored token the table does not state: {other}")
-        match row["by"], row["stored"]:
+        access = access_of(row.stored)
+        match row.by, row.stored:
             case "expiry", "expired":
                 # Renewed before the gateway is asked, and refused.
                 gateway.scripted[("POST", TOKEN)] = [says({"error": "invalid_grant"}, 400)]
@@ -301,25 +296,27 @@ async def forgotten_by_the_session(row: JsonObject) -> SessionStorage:
     return storage
 
 
-@pytest.mark.parametrize("row", FORGET, ids=why)
-def test_forgetting_a_saved_sign_in_deletes_what_the_table_says(row: JsonObject) -> None:
-    assert row["removes"] in ("person", "nothing")
-    removed = kept_of(KB, JO) if row["removes"] == "person" else set[str]()
-    assert removed <= set(FORGET_STORAGE)
+def forgotten(row: SessionPersistedCasesForgetItem, new: StoredSession) -> SessionStorage:
+    """What storage holds once kb-a's sign-in is forgotten as the row says, and the registry has closed."""
+    match row.by:
+        case "signOut" | "removal" | "signIn":
+            return run(forgotten_by_the_registry(row, new))
+        case "expiry" | "refusal":
+            return run(forgotten_by_the_session(row))
+
+
+@pytest.mark.parametrize("row", TABLE.forget, ids=lambda row: row.why)
+def test_forgetting_a_saved_sign_in_deletes_what_the_table_says(row: SessionPersistedCasesForgetItem) -> None:
+    removed = kept_of(KB, JO) if row.removes == "person" else set[str]()
+    assert removed <= set(TABLE.forget_storage)
     # A new sign-in, with other tokens, naming nobody until its gateway names them.
     new = signed_in(None, 2)
-    match row["by"]:
-        case "signOut" | "removal" | "signIn":
-            storage = run(forgotten_by_the_registry(row, new))
-        case "expiry" | "refusal":
-            storage = run(forgotten_by_the_session(row))
-        case other:
-            raise AssertionError(f"a way of forgetting the table does not state: {other}")
+    storage = forgotten(row, new)
 
     # Looked at once kb-a's client has closed. After a new sign-in, it is the one stored.
-    assert stored_session(storage, KB) == (new if row["by"] == "signIn" else None)
-    assert {key: storage.get(key) for key in FORGET_STORAGE} == {
-        key: None if key in removed else value for key, value in FORGET_STORAGE.items()
+    assert stored_session(storage, KB) == (new if row.by == "signIn" else None)
+    assert {key: storage.get(key) for key in TABLE.forget_storage} == {
+        key: None if key in removed else value for key, value in TABLE.forget_storage.items()
     }
 
 
@@ -410,14 +407,14 @@ def recorded(storage: SessionStorage) -> JsonValue:
     return object_of(_JSON.validate_json(stored), "a stored sign-in").get("personKey")
 
 
-@pytest.mark.parametrize("row", STARTUP, ids=why)
-def test_a_registrys_session_reads_and_records_what_the_table_says(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.startup, ids=lambda row: row.why)
+def test_a_registrys_session_reads_and_records_what_the_table_says(row: SessionPersistedCasesStartupItem) -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
             answers_fresh(gateway)
             answering = asyncio.Event()
-            match row["gateway"]:
+            match row.gateway:
                 case "names":
                     # The first ask is answered when the test says; any after it names the same person.
                     gateway.answers[ME] = WHO_AM_I
@@ -426,16 +423,14 @@ def test_a_registrys_session_reads_and_records_what_the_table_says(row: JsonObje
                     # The ask and its one retry get no answer, and an ask after them finds nobody.
                     del gateway.answers[ME]
                     gateway.scripted[("GET", ME)] = [Answer(hang_up=True, after=answering)] * 2
-                case other:
-                    raise AssertionError(f"a gateway the table does not state: {other}")
-            storage = Held(STARTUP_STORAGE)
-            match row["signedIn"]:
+            storage = Held(TABLE.startup_storage)
+            match row.signed_in:
                 case "named":
                     store_session(storage, KB, signed_in(JO))
                 case "unnamed":
                     store_session(storage, KB, signed_in(None))
-                case other:
-                    raise AssertionError(f"a stored sign-in the table does not state at startup: {other}")
+                case "none":
+                    raise AssertionError("a session starts up over a stored sign-in")
             options = SessionFactoryOptions(kb=registered(gateway), storage=storage, signals=SessionSignals())
 
             async with HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming()).session(options) as session:
@@ -444,19 +439,19 @@ def test_a_registrys_session_reads_and_records_what_the_table_says(row: JsonObje
                 await soon(gateway.arrived("GET", ME))
                 # Asked while the gateway has not said who the token is.
                 async with client.browse.resource(ResourceId("res-2")) as live:
-                    assert await soon(shown(live)) == row["first"]
+                    assert await soon(shown(live)) == row.first
 
                 answering.set()
                 await soon(session.ready())
-                assert recorded(storage) == row["recorded"]
+                assert recorded(storage) == row.recorded
                 # Asked after, of a scope the stream has not held before.
                 async with client.browse.resource(ResourceId("res-1")) as live:
-                    assert await soon(shown(live)) == row["then"]
-                    assert await soon(resumed_from(gateway, "res-1", 0)) == row["place"]
+                    assert await soon(shown(live)) == row.then
+                    assert await soon(resumed_from(gateway, "res-1", 0)) == row.place
 
-            if "untouched" in row:
+            if row.untouched is not None:
                 kept = {key: value for key, value in storage.held.items() if key.startswith(PREFIXES)}
-                assert (kept == STARTUP_STORAGE) is row["untouched"]
+                assert (kept == TABLE.startup_storage) is row.untouched
 
     run(scenario())
 
@@ -466,7 +461,7 @@ def test_a_session_that_does_not_ask_who_its_token_is_keeps_for_the_person_its_s
         async with GatewayServer() as gateway:
             trusting(gateway)
             answers_fresh(gateway)
-            storage = Held(STARTUP_STORAGE)
+            storage = Held(TABLE.startup_storage)
             store_session(storage, KB, signed_in(JO))
 
             async with session_from_kept(
@@ -501,8 +496,8 @@ def saved(storage: SessionStorage) -> bool:
     return any(isinstance(entry, list) and entry[:2] == ["res-1", described("res-1", "fresh")] for entry in entries)
 
 
-@pytest.mark.parametrize("row", CROSS_TAB, ids=why)
-def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_table_says(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.cross_tab, ids=lambda row: row.why)
+def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_table_says(row: SessionPersistedCasesCrossTabItem) -> None:
     async def scenario() -> bool:
         async with GatewayServer() as gateway:
             trusting(gateway)
@@ -525,12 +520,10 @@ def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_
                 # Held, and not yet written.
                 assert not client.persistence_settled
 
-                stored = row["stored"]
-                if stored is None:
+                if row.stored is None:
                     elsewhere.delete(session_key(KB))
                 else:
-                    person = object_of(stored, "stored")["personKey"]
-                    assert person is None or isinstance(person, str)
+                    person = row.stored.person_key
                     if person == JO:
                         # Renewed in the other context: other tokens, the same person.
                         there = kept_in(elsewhere, KB)
@@ -542,7 +535,7 @@ def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_
                         store_session(elsewhere, KB, signed_in(person, 2))
             return saved(storage)
 
-    assert run(scenario()) is row["saved"]
+    assert run(scenario()) is row.saved
 
 
 # ── inProcess ───────────────────────────────────────────────────────────
@@ -559,8 +552,8 @@ def held_by(gateway: GatewayServer, person: str | None, n: int) -> StoredSession
     )
 
 
-@pytest.mark.parametrize("row", IN_PROCESS, ids=why)
-def test_a_session_whose_sign_in_what_holds_it_changes_writes_what_the_table_says(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.in_process, ids=lambda row: row.why)
+def test_a_session_whose_sign_in_what_holds_it_changes_writes_what_the_table_says(row: SessionPersistedCasesInProcessItem) -> None:
     async def scenario() -> bool:
         async with GatewayServer() as gateway:
             trusting(gateway)
@@ -584,12 +577,10 @@ def test_a_session_whose_sign_in_what_holds_it_changes_writes_what_the_table_say
                 # Held, and not yet written.
                 assert not client.persistence_settled
 
-                stored = row["stored"]
-                if stored is None:
+                if row.stored is None:
                     await kept.forget()
                 else:
-                    person = object_of(stored, "stored")["personKey"]
-                    assert person is None or isinstance(person, str)
+                    person = row.stored.person_key
                     if person == JO:
                         renewed = held_by(gateway, JO, 2)
                         assert await kept.renewed(read, renewed.access, renewed.refresh) == renewed.access
@@ -597,14 +588,14 @@ def test_a_session_whose_sign_in_what_holds_it_changes_writes_what_the_table_say
                         await kept.keep(held_by(gateway, person, 2))
             return saved(storage)
 
-    assert run(scenario()) is row["saved"]
+    assert run(scenario()) is row.saved
 
 
 # ── resumeFrom ──────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("row", RESUME_FROM, ids=why)
-def test_a_scope_resumes_from_the_place_the_table_says(row: JsonObject) -> None:
+@pytest.mark.parametrize("row", TABLE.resume_from, ids=lambda row: row.why)
+def test_a_scope_resumes_from_the_place_the_table_says(row: SessionPersistedCasesResumeFromItem) -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
@@ -628,22 +619,22 @@ def test_a_scope_resumes_from_the_place_the_table_says(row: JsonObject) -> None:
                     # The stream holds res-1's scope from the present: nothing was kept of it.
                     assert await soon(resumed_from(gateway, "res-1", 0)) is None
                     heard = client.transport.frames("mark:added")
-                    for event_id in strings(row["frames"], "frames"):
+                    for event_id in row.frames:
                         gateway.send(event_id, {"channel": "mark:added", "payload": kb.recorded("mark:added", "res-1"), "scope": "res-1"})
                         await soon(anext(heard))
                     seen = len(gateway.subscriptions)
                     # Holding another resource's scope too, the stream subscribes again, and says where each scope begins.
                     async with client.browse.resource(ResourceId("res-2")) as other:
                         assert await soon(shown(other)) == "fresh"
-                        assert await soon(resumed_from(gateway, "res-1", seen)) == row["resumes"]
+                        assert await soon(resumed_from(gateway, "res-1", seen)) == row.resumes
 
     run(scenario())
 
 
 def test_the_table_was_read() -> None:
-    assert len(KEYS) >= 2
-    assert len(FORGET) >= 14
-    assert len(STARTUP) >= 3
-    assert len(CROSS_TAB) >= 4
-    assert len(IN_PROCESS) >= 4
-    assert len(RESUME_FROM) >= 4
+    assert len(TABLE.keys) >= 2
+    assert len(TABLE.forget) >= 14
+    assert len(TABLE.startup) >= 3
+    assert len(TABLE.cross_tab) >= 4
+    assert len(TABLE.in_process) >= 4
+    assert len(TABLE.resume_from) >= 4

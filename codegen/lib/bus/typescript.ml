@@ -72,34 +72,30 @@ let channel_list ?(about = []) name channels ~of_ =
     ~satisfies:(T_readonly (T_array (T_name of_)))
     (T.array (List.map word channels))
 
-let payload_type (c : R.channels_item) : T.type_ =
-  match c with
-  | Schema { schema; _ } -> T.schema schema
-  | Envelope { schema; _ } ->
-      T_object (Inline, [ T.member (Ident "response") (T.schema schema) ])
-  | Stored_event { event; enriched; _ } ->
+let payload_type (c : Registry.channel) : T.type_ =
+  match c.shape with
+  | Schema { component } -> T.schema component
+  | Envelope { component } ->
+      T_object (Inline, [ T.member (Ident "response") (T.schema component) ])
+  | Stored_event { enriched; _ } ->
       T_generic
-        ( (if Option.is_some enriched then "EnrichedEvent" else "StoredEvent"),
-          [ T_generic ("EventOfType", [ str event ]) ] )
-  | Void _ -> T_name "void"
-  | Empty _ -> T_generic ("Record", [ T_name "string"; T_name "never" ])
+        ( (if enriched then "EnrichedEvent" else "StoredEvent"),
+          [ T_generic ("EventOfType", [ str c.name ]) ] )
+  | Void -> T_name "void"
+  | Empty -> T_generic ("Record", [ T_name "string"; T_name "never" ])
 
-let payload_schema (c : R.channels_item) =
+let payload_schema (c : Registry.channel) =
   let one name schema =
     T.Object
       { layout = Inline; entries = [ T.entry (Ident name) (word schema) ] }
   in
-  match c with
-  | Schema { schema; _ } -> one "payload" schema
-  | Envelope { schema; _ } -> one "response" schema
-  | Stored_event { enriched; _ } ->
-      one "payload"
-        (Registry.stored_event_component ~enriched:(Option.is_some enriched))
-  | Void _ | Empty _ -> T.Object { layout = Inline; entries = [] }
+  match Registry.carried c.shape with
+  | Component component -> one "payload" component
+  | Response component -> one "response" component
+  | Nothing -> T.Object { layout = Inline; entries = [] }
 
 let protocol (bus : Registry.t) =
   let reg = bus.registry in
-  let channels = List.map bus.channel in
   let mapped ?(layout = T.Rows) key in_ value =
     T.T_mapped { layout; readonly = false; key; in_; value }
   in
@@ -141,12 +137,12 @@ let protocol (bus : Registry.t) =
             ~about:[ Doc "Each channel's payload as the registry states it." ]
             (T_object
                ( Rows,
-                 with_docs Banner Registry.docs
-                   (fun ~about ~trailing (c : R.channels_item) ->
-                     T.member ~about ~trailing
-                       (channel_key (Registry.name c))
+                 with_docs Banner
+                   (fun (c : Registry.channel) -> c.docs)
+                   (fun ~about ~trailing (c : Registry.channel) ->
+                     T.member ~about ~trailing (channel_key c.name)
                        (payload_type c))
-                   (channels reg.channel_order.event_map) ));
+                   bus.channels ));
           T.type_alias "EventMap"
             ~about:
               [
@@ -185,12 +181,13 @@ let protocol (bus : Registry.t) =
             ~about:[ Doc_prose (Registry.prose reg.docs.enriched_events) ]
             ~of_:"PersistedEventType"
             (List.filter_map
-               (fun (c : R.channels_item) ->
-                 match c with
-                 | Stored_event { enriched = Some (); _ } ->
-                     Some (Registry.name c)
-                 | _ -> None)
-               reg.channels);
+               (fun (c : Registry.channel) ->
+                 match c.shape with
+                 | Stored_event { enriched = true; _ } -> Some c.name
+                 | Stored_event { enriched = false; _ }
+                 | Schema _ | Envelope _ | Void | Empty ->
+                     None)
+               bus.channels);
           T.type_alias "EnrichedEventType"
             (T_index (T_typeof "ENRICHED_EVENT_TYPES", T_name "number"));
           T.const "CHANNEL_SCHEMAS" ~as_const:true
@@ -198,14 +195,14 @@ let protocol (bus : Registry.t) =
             ~satisfies:
               (satisfies_channels (T_union [ component_name; T_name "null" ]))
             (T.rows
-               (with_docs Rule Registry.schema_docs
-                  (fun ~about ~trailing (c : R.channels_item) ->
-                    T.entry ~about ~trailing
-                      (channel_key (Registry.name c))
-                      (match Registry.validate_of c with
+               (with_docs Rule
+                  (fun (c : Registry.channel) -> c.schema_docs)
+                  (fun ~about ~trailing (c : Registry.channel) ->
+                    T.entry ~about ~trailing (channel_key c.name)
+                      (match c.validate with
                       | None -> Null
                       | Some validate -> word validate))
-                  (channels reg.channel_order.schemas)));
+                  (Registry.in_schemas_order bus)));
           T.type_alias "EmittableChannel"
             ~about:[ Doc_prose (Registry.prose reg.docs.emittable_channel) ]
             (T_index
@@ -239,9 +236,9 @@ let protocol (bus : Registry.t) =
               (satisfies_channels (T_readonly (T_array (T_name "string"))))
             (T.rows
                (List.map
-                  (fun (channel, stamps) ->
-                    T.entry (channel_key channel) (T.strings stamps))
-                  bus.stamps));
+                  (fun (c : Registry.channel) ->
+                    T.entry (channel_key c.name) (T.strings c.stamps))
+                  bus.channels));
           T.const "CHANNEL_PAYLOADS" ~as_const:true
             ~about:
               [
@@ -280,9 +277,9 @@ let protocol (bus : Registry.t) =
                     ]))
             (T.rows
                (List.map
-                  (fun (c : R.channels_item) ->
-                    T.entry (channel_key (Registry.name c)) (payload_schema c))
-                  (channels reg.channel_order.event_map)));
+                  (fun (c : Registry.channel) ->
+                    T.entry (channel_key c.name) (payload_schema c))
+                  bus.channels));
         ];
     }
 
@@ -291,17 +288,17 @@ let protocol (bus : Registry.t) =
    resource. *)
 type stored = { event : string; payload : string; system : bool }
 
-let stored (reg : R.t) =
+let stored (bus : Registry.t) =
   List.filter_map
-    (fun (c : R.channels_item) ->
-      match c with
-      | Stored_event { event; payload; system; _ } ->
-          Some { event; payload; system = Option.is_some system }
-      | _ -> None)
-    reg.channels
+    (fun (c : Registry.channel) ->
+      match c.shape with
+      | Stored_event { payload; system; _ } ->
+          Some { event = c.name; payload; system }
+      | Schema _ | Envelope _ | Void | Empty -> None)
+    bus.channels
 
 let persisted (bus : Registry.t) =
-  let stored = stored bus.registry in
+  let stored = stored bus in
   let catalog_k = T.T_index (T_name "PersistedEventCatalog", T_name "K") in
   let event members =
     T.T_intersection [ T_name "EventBase"; T_object (Inline, members) ]
@@ -696,10 +693,14 @@ let bridged (bus : Registry.t) =
         ];
     }
 
-let direction : Registry.direction -> string = function
-  | Outbound -> "outbound"
-  | Inbound -> "inbound"
-  | In_process -> "in-process"
+(* Where a channel sits relative to the hub: emitted toward it, the channels
+   with an effect, the requests and the commands; never on the wire; or
+   delivered from it, every other channel. *)
+let direction (c : Registry.channel) =
+  match (c.effect_, c.in_process) with
+  | Some _, _ -> "outbound"
+  | None, true -> "in-process"
+  | None, false -> "inbound"
 
 let delivery : Registry.delivery -> string = function
   | Positioned -> "positioned"
@@ -708,22 +709,29 @@ let delivery : Registry.delivery -> string = function
 
 let classification (bus : Registry.t) =
   let reg = bus.registry in
-  let attrs (a : Registry.attrs) =
+  let attrs (c : Registry.channel) =
     let field name value = T.entry (Ident name) value in
     T.Object
       {
         layout = Inline;
         entries =
           [
-            field "recorded" (Bool a.recorded);
-            field "direction" (word (direction a.direction));
+            field "recorded"
+              (Bool
+                 (match c.shape with
+                 | Stored_event _ -> true
+                 | Schema _ | Envelope _ | Void | Empty -> false));
+            field "direction" (word (direction c));
           ]
           @ Option.to_list
-              (Option.map (fun w -> field "writes" (Bool w)) a.writes)
+              (Option.map
+                 (fun effect_ ->
+                   field "writes" (Bool (effect_ = Registry.Writes)))
+                 c.effect_)
           @ Option.to_list
               (Option.map
                  (fun d -> field "delivery" (word (delivery d)))
-                 a.delivery);
+                 c.delivery);
       }
   in
   T.text
@@ -815,9 +823,9 @@ let classification (bus : Registry.t) =
             ~satisfies:(satisfies_channels (T_name "ChannelAttrs"))
             (T.rows
                (List.map
-                  (fun (a : Registry.attrs) ->
-                    T.entry (channel_key a.channel) (attrs a))
-                  bus.attrs));
+                  (fun (c : Registry.channel) ->
+                    T.entry (channel_key c.name) (attrs c))
+                  bus.channels));
         ];
     }
 

@@ -12,7 +12,7 @@ from typing import Final
 
 from pydantic import TypeAdapter
 
-from spec import JsonObject
+from json_values import JsonObject
 from surface_arguments import PUT_BINARY_REQUEST, Args, Client, first_payload, fresh, given, maybe, member
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.types import (

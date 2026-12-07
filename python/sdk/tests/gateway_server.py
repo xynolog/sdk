@@ -11,8 +11,8 @@ from types import TracebackType
 from typing import Final, Self, final, override
 
 import httpx
+from json_values import JsonObject
 from pydantic import JsonValue, TypeAdapter
-from spec import JsonObject
 
 from xynolog.types import HttpEndpoint, KbTarget
 from xynolog.watched import Variable, reached

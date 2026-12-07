@@ -2,9 +2,9 @@
 written in the digits its table states. Every function, each placeholder given its own name, answers the text of its
 table as the SDK reads it."""
 
+from json_values import text
 from pydantic import JsonValue, TypeAdapter
 from service_text_rows import NUMBERED, ROWS
-from spec import text
 
 from xynolog.service_tables import SERVICE_TABLES
 from xynolog.service_texts import (
