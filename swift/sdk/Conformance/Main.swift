@@ -276,17 +276,17 @@ private actor Driver {
       let payload = try args.object("payload")
       let scope = try args.optionalText("scope").map(ResourceId.init)
       let correlationId = try args.optionalText("correlationId")
-      let emitted = {
+      let emitted = { (trace: TraceCarrier?) in
         try await transport.emit(
           channel: channel, payload: payload, scope: scope, correlationId: correlationId,
-          trace: nil)
+          trace: trace)
       }
       // Given `continuing`, the emit is made in a span `caller` of that trace, and given `child`
       // as well, in caller's child `callee`.
       let child = try args.optionalBool("child") ?? false
       let count: Int?
       switch (try args.optionalText("continuing"), child) {
-      case (nil, false): count = try await emitted()
+      case (nil, false): count = try await emitted(nil)
       case (nil, true):
         throw Misuse(description: "child is a child of the span continuing opens")
       case (let traceparent?, _):
@@ -296,9 +296,9 @@ private actor Driver {
         if child {
           let callee = begun("callee", kind: .internal, parent: caller.context)
           defer { callee.end() }
-          count = try await within(callee.context, emitted)
+          count = try await within(callee.context) { try await emitted(trace(of: callee.context)) }
         } else {
-          count = try await within(caller.context, emitted)
+          count = try await within(caller.context) { try await emitted(trace(of: caller.context)) }
         }
       }
       return count.map { .object(["subscribers": .number(Double($0))]) } ?? .object([:])
