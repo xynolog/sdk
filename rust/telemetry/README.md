@@ -64,7 +64,7 @@ global::set_meter_provider(meter_provider.clone());
 ## What is reported
 
 The spans and the count are the rows of the SDK telemetry table
-([telemetry.json](https://github.com/xynolog/protocol/blob/main/specs/src/sdk-telemetry/telemetry.json)), which
+([telemetry.ml](https://github.com/xynolog/protocol/blob/main/definitions/tables/sdk_telemetry/telemetry.ml)), which
 every Xynolog SDK reports the same way.
 
 | Name | Kind | When |
@@ -119,7 +119,7 @@ and carries a trace with the SDK's `xynolog::trace`.
 
 Xynolog's own services state spans of their own, the rows of the service
 telemetry table
-([telemetry.json](https://github.com/xynolog/protocol/blob/main/specs/src/service-telemetry/telemetry.json)), over
+([telemetry.ml](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_telemetry/telemetry.ml)), over
 two more functions:
 
 | Function | |
