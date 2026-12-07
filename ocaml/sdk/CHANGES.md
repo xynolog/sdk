@@ -67,6 +67,10 @@ the coming release's, and gathers its changes as they land.
 - Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
   dropped carries that span's trace, unsampled, which
   `sdk/wire/emit-trace-dropped` holds an SDK to.
+- Protocol 736a630 (protocol#191, protocol#192): Protocol commits none of
+  the JSON its compiler prints, and the conformance harness holds a wire
+  step until its answer has reached the client, so a step that cuts the
+  connection next cannot end it unread. Nothing the SDK does changes.
 
 ### Fixed
 
