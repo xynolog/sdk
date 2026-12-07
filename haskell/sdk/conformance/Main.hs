@@ -355,7 +355,7 @@ workerPerform driver identifier operation args = case operation of
     previous <- readTVarIO (claims driver)
     when (maybe False (const True) previous) (throwIO (Misuse "Worker is already claiming"))
     waits <- readTVarIO (claimWaits driver)
-    options <- decode (Object (KM.union args waits))
+    options <- decode (Object (KM.union (foldr KM.delete args ["id", "op"]) waits))
     http <- opened driver
     let clock = Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)
     worker <- Worker.newClaims (Http.transport http) clock Timing.protocolClientTiming options

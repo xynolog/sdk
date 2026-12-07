@@ -43,6 +43,9 @@ the coming release's, and gathers its changes as they land.
   spans inside it had no trace for the request to carry. A worker that runs
   a job in a span of its own, under a sampler that drops every span, sent the
   job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+- The conformance worker driver decodes a claim's options without the
+  request's `id` and `op`, which the checked reader refuses. It had refused
+  every claim, so it failed each of Protocol's worker cases.
 - `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
   re-encoded a signed object to find the bytes its signature covers, so
   differently encoded copies of a certificate kept a valid signature, each
