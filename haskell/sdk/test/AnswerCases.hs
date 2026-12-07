@@ -5,21 +5,19 @@ module AnswerCases (answerCases) where
 import Control.Concurrent.STM
 import Control.Exception (AsyncException (UserInterrupt), Exception (..), bracket, throwIO, try)
 import Control.Monad (forM_, unless)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
-import Data.Aeson.Key qualified as Key
+import Data.Aeson (FromJSON, Result (..), ToJSON, fromJSON, toJSON)
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.Foldable (find)
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Maybe (fromMaybe, isJust)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import System.FilePath ((</>))
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), CommandError (..))
@@ -38,39 +36,32 @@ instance Exception Raised where
 -- the case says, sends what the case says, and nothing else. Beside them, what no case can state: an
 -- asynchronous exception is thrown on and never answered, and a failed send fails the answer.
 answerCases :: FilePath -> IO ()
-answerCases root = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/bus/answer-cases.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  cases <- field "cases" table :: IO [Value]
+answerCases protocol = do
+  cases <- ProtocolData.busAnswerCasesTableCases <$> ProtocolData.busAnswerCases protocol
   require "answer-cases.json states no case" (not (null cases))
   forM_ cases answerCase
   asynchronousThrownOn
   failedSendFails
   putStrLn "PASS every shared answer case, an asynchronous exception thrown on and a failed send failing the answer"
 
-field :: (FromJSON value) => Key.Key -> Value -> IO value
-field key row = case row of
-  Object fields
-    | Just value <- KM.lookup key fields,
-      Success found <- fromJSON value ->
-        pure found
-  _ -> ioError (userError ("an answer case has no readable " <> Key.toString key))
+-- | A value of a table's own type, read as the SDK's type of the same JSON.
+asSdk :: (ToJSON stated, FromJSON value) => String -> stated -> IO value
+asSdk why stated = case fromJSON (toJSON stated) of
+  Success value -> pure value
+  Error problem -> ioError (userError (why <> ": " <> problem))
 
-member :: Key.Key -> Value -> Maybe Value
-member key (Object fields) = KM.lookup key fields
-member _ _ = Nothing
-
-answerCase :: Value -> IO ()
+answerCase :: ProtocolData.BusAnswerCasesCasesItem -> IO ()
 answerCase row = do
-  why <- Text.unpack <$> field "why" row
-  name <- field "operation" row :: IO Text
-  frame <- field "frame" row :: IO BusFrame
-  sends <- field "sends" row :: IO Value
-  let requestOf (SomeOperation operation) = let (asked, _, _) = operationChannels operation in channelName asked == name
+  let why = Text.unpack (ProtocolData.busAnswerCasesCasesItemWhy row)
+      name = ProtocolData.busAnswerCasesOperationNameText (ProtocolData.busAnswerCasesCasesItemOperation row)
+  frame <- asSdk why (ProtocolData.busAnswerCasesCasesItemFrame row) :: IO BusFrame
+  let sends = maybe [] (pure . toJSON) (ProtocolData.busAnswerCasesCasesItemSends row)
+      requestOf (SomeOperation operation) = let (asked, _, _) = operationChannels operation in channelName asked == name
   case find requestOf allOperations of
     Nothing -> ioError (userError (why <> ": no operation is " <> Text.unpack name))
     Just (SomeOperation operation) -> do
       let (asked, result, _) = operationChannels operation
-      handling <- traverse (handlingOf why result) (member "handled" row)
+      handling <- traverse (handlingOf why result) (ProtocolData.busAnswerCasesCasesItemHandled row)
       called <- newIORef False
       sent <- sending $ \bus ->
         Bus.answer bus operation (Bus.heard asked (Transport.Arrived (Transport.Frame frame Nothing))) $ \_ -> do
@@ -78,17 +69,16 @@ answerCase row = do
           fromMaybe (pure (Left (CommandError Nothing "no handler was to be called" Nothing))) handling
       handed <- readIORef called
       require (why <> ": the handler was handed " <> (if handed then "a refusal" else "no request")) (handed == isJust handling)
-      require (why <> ": sent " <> show (map toJSON sent)) (map toJSON sent == [sends | sends /= Null])
+      require (why <> ": sent " <> show (map toJSON sent)) (map toJSON sent == sends)
 
 -- | What the handler does when it is handed the request, as the case's @handled@ says.
-handlingOf :: String -> Channel scope output -> Value -> IO (IO (Either CommandError output))
-handlingOf why result handled
-  | Just answered <- member "answers" handled = either (ioError . userError . ((why <> ": ") <>)) (pure . pure . Right) (decodePayload result answered)
-  | Just failed <- member "fails" handled = case fromJSON failed of
-      Success commandError -> pure (pure (Left commandError))
-      Error problem -> ioError (userError (why <> ": " <> problem))
-  | Just (String message) <- member "raises" handled = pure (throwIO (Raised message))
-  | otherwise = ioError (userError (why <> ": the handler does what no case states"))
+handlingOf :: String -> Channel scope output -> ProtocolData.BusAnswerCasesHandled -> IO (IO (Either CommandError output))
+handlingOf why result handled = case handled of
+  ProtocolData.BusAnswerCasesHandledAnswers answered -> either (ioError . userError . ((why <> ": ") <>)) (pure . pure . Right) (decodePayload result (ProtocolData.busAnswerCasesAnswersAnswers answered))
+  ProtocolData.BusAnswerCasesHandledFails failed -> case fromJSON (ProtocolData.busAnswerCasesFailsFails failed) of
+    Success commandError -> pure (pure (Left commandError))
+    Error problem -> ioError (userError (why <> ": " <> problem))
+  ProtocolData.BusAnswerCasesHandledRaises raised -> pure (throwIO (Raised (ProtocolData.busAnswerCasesRaisesRaises raised)))
 
 -- | A transport over no wire that receives every channel and sends with @send@, and a bus over it.
 rig :: (BusFrame -> IO (Maybe Integer)) -> (Bus.Bus -> IO result) -> IO result

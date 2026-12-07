@@ -25,6 +25,8 @@ import Xynolog.Delegation qualified as Report
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Mark qualified as Mark
+import Xynolog.ProtocolData (ClientClockCasesSubject (..))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Running qualified as Running
 import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
@@ -384,10 +386,12 @@ delegationCases samples = do
   require "delegation lifecycle did not settle" (outcome == Just ())
   putStrLn "PASS lazy delegation, ordered early reports, retry recovery, status fallback, the follow rule, typed endings, stall cancellation and joined disposal"
 
--- Runs client/clock-cases.json through the shared controlled-clock step runner.
-followerClockCases :: FilePath -> Map.Map Text Value -> IO [Text]
-followerClockCases root samples = clockCasesFor root ["jobFollower"] $ \clock _ -> do
-  rig <- newRig samples clock
-  operation <- markRun rig
-  worker <- async (Running.await operation)
-  pure (Scenario (progress rig) (readTVarIO (statusCount rig)) (Client.dispose (client rig) >> void (waitCatch worker)))
+-- Runs the clock table's jobFollower cases through the shared controlled-clock step runner.
+followerClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
+followerClockCases protocol samples = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectJobFollower] $ \clock _ -> do
+    rig <- newRig samples clock
+    operation <- markRun rig
+    worker <- async (Running.await operation)
+    pure (Scenario (progress rig) (readTVarIO (statusCount rig)) (Client.dispose (client rig) >> void (waitCatch worker)))

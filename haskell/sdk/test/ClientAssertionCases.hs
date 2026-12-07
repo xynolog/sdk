@@ -7,75 +7,59 @@ import Crypto.Hash (Digest, SHA256, hash)
 import Crypto.Number.Serialize (os2ip)
 import Crypto.PubKey.RSA.PKCS15 qualified as RSA
 import Crypto.PubKey.RSA.Types (PublicKey (..), private_pub)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON)
-import Data.Aeson.Key qualified as Key
-import Data.Aeson.KeyMap qualified as KM
+import Data.Aeson (eitherDecodeStrict', toJSON)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64.URL qualified as Base64
-import Data.Foldable (toList)
 import Data.List (sort)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import System.FilePath ((</>))
 import Xynolog.ClientAssertion qualified as Assertion
+import Xynolog.ProtocolData qualified as ProtocolData
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member name (Object fields) = maybe (error "missing client assertion case member") Prelude.id (KM.lookup (Key.fromText name) fields)
-member _ _ = error "client assertion case is not an object"
-
-array :: Value -> [Value]
-array (Array rows) = toList rows
-array _ = error "client assertion cases are not an array"
-
-decode :: (FromJSON value) => Value -> IO value
-decode value = case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
-
 unbase64 :: Text -> IO Bytes.ByteString
 unbase64 = either (ioError . userError) pure . Base64.decodeUnpadded . encodeUtf8
 
-public :: Value -> IO PublicKey
+public :: ProtocolData.SessionClientAssertionCasesJwk -> IO PublicKey
 public jwk = do
-  modulus <- decode (member "n" jwk) >>= unbase64
-  publicExponent <- decode (member "e" jwk) >>= unbase64
-  require "shared key is not RSA" (member "kty" jwk == String "RSA")
+  modulus <- unbase64 (ProtocolData.sessionClientAssertionCasesJwkN jwk)
+  publicExponent <- unbase64 (ProtocolData.sessionClientAssertionCasesJwkE jwk)
+  require "shared key is not RSA" (ProtocolData.sessionClientAssertionCasesJwkKty jwk == "RSA")
   pure (PublicKey (Bytes.length modulus) (os2ip modulus) (os2ip publicExponent))
 
-clientAssertionCases :: FilePath -> IO ()
-clientAssertionCases root = do
-  table <-
-    Bytes.readFile (root </> "protocol/specs/src/session/client-assertion-cases.json")
-      >>= either (ioError . userError) pure . eitherDecodeStrict'
-  let thumbprints = array (member "thumbprints" table)
-      cases = array (member "cases" table)
+clientAssertionCases :: FilePath -> FilePath -> IO ()
+clientAssertionCases root protocol = do
+  table <- ProtocolData.sessionClientAssertionCases protocol
+  let thumbprints = ProtocolData.sessionClientAssertionCasesTableThumbprints table
+      cases = ProtocolData.sessionClientAssertionCasesTableCases table
   require "client assertion authority has no cases" (not (null thumbprints) && not (null cases))
   forM_ thumbprints $ \row -> do
-    key <- public (member "jwk" row)
-    expected <- decode (member "thumbprint" row)
-    require "RSA thumbprint differs from RFC 7638" (Assertion.thumbprint key == expected)
+    key <- public (ProtocolData.sessionClientAssertionCasesThumbprintsItemJwk row)
+    require "RSA thumbprint differs from RFC 7638" (Assertion.thumbprint key == ProtocolData.sessionClientAssertionCasesThumbprintsItemThumbprint row)
   pem <- Bytes.readFile (root </> "haskell/sdk/test/fixtures/client-assertion-test-only.pem")
   private <- either (ioError . userError . Text.unpack) pure (Assertion.privateKeyFromPem pem)
   nonRsa <- Bytes.readFile (root </> "haskell/sdk/test/fixtures/non-rsa-test-only.pem")
   forM_ [Bytes.empty, "not a key", nonRsa, pem <> pem, "unexpected prefix" <> pem, pem <> "unexpected suffix"] $ \bad ->
     require "PKCS#8 reader accepted an invalid or non-RSA document" (case Assertion.privateKeyFromPem bad of Left message -> not (Text.null message); Right _ -> False)
   forM_ cases $ \row -> do
-    key <- public (member "jwk" row)
-    require "client assertion header differs from authority" (Assertion.assertionHeader key == member "header" row)
-    identity <- decode (member "clientId" row)
-    endpoint <- decode (member "tokenEndpoint" row)
-    issued <- decode (member "issuedAt" row)
-    nonce <- decode (member "jti" row)
+    key <- public (ProtocolData.sessionClientAssertionCasesCasesItemJwk row)
+    require "client assertion header differs from authority" (Assertion.assertionHeader key == toJSON (ProtocolData.sessionClientAssertionCasesCasesItemHeader row))
+    let identity = ProtocolData.sessionClientAssertionCasesCasesItemClientId row
+        endpoint = ProtocolData.sessionClientAssertionCasesCasesItemTokenEndpoint row
+        issued = ProtocolData.sessionClientAssertionCasesCasesItemIssuedAt row
+        nonce = ProtocolData.sessionClientAssertionCasesCasesItemJti row
+        statedClaims = toJSON (ProtocolData.sessionClientAssertionCasesCasesItemClaims row)
     require
       "client assertion claims differ from authority"
-      (Assertion.assertionClaims identity endpoint issued nonce == member "claims" row)
+      (Assertion.assertionClaims identity endpoint issued nonce == statedClaims)
     form <- Assertion.assertionForm private identity endpoint issued nonce
-    expectedFields <- mapM decode (array (member "form" table))
-    require "assertion grant sends undeclared or missing fields" (sort (map fst form) == sort expectedFields)
-    expectedGrant <- decode (member "grantType" table)
-    expectedType <- decode (member "assertionType" table)
+    require "assertion grant sends undeclared or missing fields" (sort (map fst form) == sort (ProtocolData.sessionClientAssertionCasesTableForm table))
+    let expectedGrant = ProtocolData.sessionClientAssertionCasesTableGrantType table
+        expectedType = ProtocolData.sessionClientAssertionCasesTableAssertionType table
     require "assertion grant changed its OAuth type" (lookup "grant_type" form == Just expectedGrant && lookup "client_assertion_type" form == Just expectedType)
     compact <- maybe (ioError (userError "assertion form lacks the signed proof")) pure (lookup "client_assertion" form)
     case Text.splitOn "." compact of
@@ -85,7 +69,7 @@ clientAssertionCases root = do
         bytes <- unbase64 signature
         let input = encodeUtf8 (header <> "." <> claims)
         require "signed JWT header does not name its actual key" (headerValue == Assertion.assertionHeader (private_pub private))
-        require "signed JWT changed the account's claims" (claimValue == member "claims" row)
+        require "signed JWT changed the account's claims" (claimValue == statedClaims)
         require "actual RS256 signature did not verify" (RSA.verifyDigest (private_pub private) (hash input :: Digest SHA256) bytes)
         require "modified assertion verified" (not (RSA.verifyDigest (private_pub private) (hash (input <> "x") :: Digest SHA256) bytes))
       _ -> ioError (userError "client assertion is not one compact JWT")

@@ -6,19 +6,18 @@ import Control.Concurrent.Async (async, cancel, wait)
 import Control.Concurrent.STM
 import Control.Exception (AsyncException (UserInterrupt), bracket, evaluate, finally, throwIO, try)
 import Control.Monad (forM_, unless)
-import Data.Aeson (Value (..), eitherDecodeStrict', parseJSON, toJSON)
+import Data.Aeson (Value (..), parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
-import Data.ByteString qualified as Bytes
 import Data.Foldable (toList)
+import Data.List (find)
 import Data.Set qualified as Set
 import Data.Text qualified as Text
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
@@ -26,6 +25,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.EventBus qualified as Local
 import Xynolog.Internal.Running qualified as Running
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
@@ -77,16 +77,17 @@ requestOptions clock waits = do
 -- | Each failure row: the code a peer's failure states, the code its request fails with, and the code the failure is
 -- read with.
 busCases :: FilePath -> FrameAddEntityTypeCommand -> BrowseResourceRequest -> Value -> [(Maybe Text.Text, Code.BusRequestCode, Maybe Text.Text)] -> IO ()
-busCases root command browse event failureRows = do
-  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> jobCancelOutcomes root >> scopesAndFrames event >> heardCases >> lifecycle >> keptForFirstReader >> contextCases command)
+busCases protocol command browse event failureRows = do
+  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> jobCancelOutcomes protocol >> scopesAndFrames event >> heardCases >> lifecycle >> keptForFirstReader >> contextCases command)
   require "typed bus liveness deadline expired" (result == Just ())
   putStrLn "PASS typed bus attachment, correlation, deadlines, scopes, identity, traces and disposal"
 
--- | conformance/sdk/wire/job-cancel-outcomes run against the typed request: each request the case
+-- | The sdk suite's job-cancel-outcomes case run against the typed request: each request the case
 -- asks is answered with the frame its backend emits next, and settles as the case says.
 jobCancelOutcomes :: FilePath -> IO ()
-jobCancelOutcomes root = do
-  stated <- Bytes.readFile (root </> "protocol/conformance/sdk/wire/job-cancel-outcomes.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+jobCancelOutcomes protocol = do
+  suite <- ProtocolData.sdkSuite protocol
+  stated <- maybe (ioError (userError "the sdk suite has no job-cancel-outcomes case")) (pure . ProtocolData.corpusCaseJson) (find ((== "job-cancel-outcomes") . ProtocolData.corpusCaseName) suite)
   steps <- case stated of
     Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
     _ -> ioError (userError "job-cancel-outcomes states no steps")
