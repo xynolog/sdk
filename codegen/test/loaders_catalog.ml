@@ -1,6 +1,6 @@
 (* The typed loaders' catalog (Loaders.Catalog) of the pinned Protocol: each
-   item once, each by its path in the printed tree, and the files of the tree
-   every path among them. *)
+   item once, each by its path in the printed tree, each table with the type
+   Roots gives it, and the files of the tree every path among them. *)
 
 open Xynolog_codegen
 module Catalog = Loaders.Catalog
@@ -81,6 +81,38 @@ let each_case_in_one_suite () =
           (fun (suite, (c : Catalog.case)) -> suite ^ " " ^ c.name)
           cases))
 
+let each_table_typed_as_roots_say () =
+  let roots = Roots.all protocol.spec in
+  Alcotest.check strings "the carried tables, as Roots names them"
+    (sorted (Roots.carried_tables protocol.spec))
+    (sorted
+       (List.filter_map
+          (fun (t : Catalog.table) ->
+            match t.typed with
+            | Carried _ -> Some t.model.path
+            | Rooted _ | From_model -> None)
+          catalog.tables));
+  Alcotest.check strings "each rooted table by the root of its schema" []
+    (List.filter_map
+       (fun (t : Catalog.table) ->
+         match t.typed with
+         | Rooted name -> (
+             match List.assoc_opt name roots with
+             | Some (reference : Decode.reference)
+               when reference.file = t.model.schema ->
+                 None
+             | Some _ | None -> Some (t.path ^ " is no root's " ^ name))
+         | Carried _ | From_model -> None)
+       catalog.tables);
+  Alcotest.check strings "no case table has a type Roots gives" []
+    (List.filter_map
+       (fun (t : Catalog.table) ->
+         match t.typed with
+         | From_model -> None
+         | Carried _ | Rooted _ ->
+             if Catalog.is_case_table t then Some t.path else None)
+       catalog.tables)
+
 let every_path_a_file () =
   let paths =
     List.map (fun (t : Catalog.table) -> t.path) catalog.tables
@@ -105,6 +137,7 @@ let () =
           case "each table once" each_table_once;
           case "each schema by its $id" each_schema_by_its_id;
           case "each case in one suite" each_case_in_one_suite;
+          case "each table typed as Roots says" each_table_typed_as_roots_say;
           case "every path a file of the tree" every_path_a_file;
         ] );
     ]

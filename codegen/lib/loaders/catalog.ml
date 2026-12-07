@@ -7,6 +7,17 @@
 
 module M = Xynolog_protocol_model.Model
 
+(* The type Roots gives a table, by its schema's name, which each SDK's type
+   of it has: a writer decodes a [Carried] or [Rooted] table into that type,
+   and types a [From_model] one from its model, unless its SDK types it
+   another way. *)
+type typed =
+  | Carried of string
+      (** A table every SDK carries as a value of its schema's type
+          ([Roots.carried_tables]). *)
+  | Rooted of string  (** A table whose schema [Roots.all] roots. *)
+  | From_model  (** A table Roots gives no type. *)
+
 type table = {
   path : string;
   model : M.model;
@@ -14,6 +25,7 @@ type table = {
           file under specs/src, its schema's, its name, and its declarations
           (records, enums and variants), each after what it names, its own [t]
           last. *)
+  typed : typed;
 }
 
 type schema = { id : string; path : string }
@@ -84,12 +96,30 @@ let suites (cases : Corpus.case list) =
             (List.filter (fun layer -> suite_of layer = name) Places.corpus);
       })
 
+(* The type [roots] and [carried] give [model]'s table. *)
+let typed ~roots ~carried (model : M.model) =
+  if List.mem model.path carried then Carried (Definitions.stem model.schema)
+  else
+    match
+      List.find_opt
+        (fun (_, (reference : Decode.reference)) ->
+          reference.file = model.schema)
+        roots
+    with
+    | Some (name, _) -> Rooted name
+    | None -> From_model
+
 let of_protocol (protocol : Protocol.t) =
   let suites = suites protocol.cases in
+  let typed =
+    typed ~roots:(Roots.all protocol.spec)
+      ~carried:(Roots.carried_tables protocol.spec)
+  in
   {
     tables =
       List.map
-        (fun (model : M.model) -> { path = in_specs model.path; model })
+        (fun (model : M.model) ->
+          { path = in_specs model.path; model; typed = typed model })
         protocol.models.tables;
     schemas =
       List.map
