@@ -8,6 +8,11 @@ let ( let* ) = Result.bind
 
 type carried = { module_name : string; listing : string; tables : string list }
 
+(* The clients' tables Xynolog.Tables carries: the locales' registry, which
+   Roots roots no schema of, and those every SDK carries
+   ([Roots.client_tables]). *)
+let client_tables = "locales/registry.json" :: Roots.client_tables
+
 let modules (spec : Spec.t) =
   [
     {
@@ -18,7 +23,7 @@ let modules (spec : Spec.t) =
     {
       module_name = "Xynolog.Tables";
       listing = "tables";
-      tables = "locales/registry.json" :: Roots.client_tables;
+      tables = client_tables;
     };
   ]
 

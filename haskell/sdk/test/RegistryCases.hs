@@ -6,14 +6,11 @@ import Control.Concurrent.STM (atomically, modifyTVar', newTVarIO, readTVar, rea
 import Control.Exception (bracket, throwIO, try)
 import Control.Monad (filterM, forM_, unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
-import Data.Aeson.Key qualified as Key
+import Data.Aeson (FromJSON, Result (..), Value (..), encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, maybeToList)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -21,13 +18,13 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import IssuerCases (form, jsonReply, route, streamingPeer)
 import Network.HTTP.Client (defaultManagerSettings, noProxy)
 import SessionCases (jwt)
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (SessionError (..), UnknownKbError (..))
 import Xynolog.Http qualified as Http
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry qualified as Browser
 import Xynolog.Registry.Factory qualified as Factory
 import Xynolog.Registry.Identity qualified as Identity
@@ -46,10 +43,6 @@ import Xynolog.WireJson (wireJson)
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member key (Object fields) = maybe (error "missing registry case member") id (KM.lookup (Key.fromText key) fields)
-member _ _ = error "registry case is no object"
-
 decode :: (FromJSON result) => Value -> IO result
 decode value = case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
 
@@ -57,37 +50,22 @@ fixture :: (FromJSON result) => Map.Map Text Value -> Text -> IO result
 fixture fixtures name = maybe (ioError (userError "No registry fixture")) decode (Map.lookup name fixtures)
 
 registryCases :: FilePath -> Map.Map Text Value -> IO ()
-registryCases root fixtures = do
-  table <- Bytes.readFile (root </> "protocol/specs/src/session/registry-cases.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  case member "cases" table of
-    Array rows -> forM_ (toList rows) $ \row -> do
-      one <- decode (member "one" row)
-      other <- decode (member "other" row)
-      expected <- decode (member "samePlace" row)
-      require "registry did not match knowledge bases by their whole origin" (Identity.samePlace one other == expected)
-    _ -> ioError (userError "Registry authority has no cases")
-  case member "openResourceOrder" table of
-    Array rows -> forM_ (toList rows) $ \row -> do
-      open <- decode (member "open" row)
-      shown <- decode (member "shown" row)
-      require "registry did not show open resources by place, then by when each was opened" (map openResourceId (Resources.sortOpenResources open) == shown)
-    _ -> ioError (userError "Registry authority has no open-resource order")
-  case member "activations" table of
-    Array rows -> forM_ (toList rows) (activationCase fixtures)
-    _ -> ioError (userError "Registry authority has no activations")
-  case member "forgets" table of
-    Array rows -> forM_ (toList rows) (forgetCase fixtures)
-    _ -> ioError (userError "Registry authority has no forgets")
+registryCases protocol fixtures = do
+  table <- ProtocolData.sessionRegistryCases protocol
+  forM_ (ProtocolData.sessionRegistryCasesTableCases table) $ \row -> do
+    one <- decode (ProtocolData.sessionRegistryCasesCasesItemOne row)
+    other <- decode (ProtocolData.sessionRegistryCasesCasesItemOther row)
+    require "registry did not match knowledge bases by their whole origin" (Identity.samePlace one other == ProtocolData.sessionRegistryCasesCasesItemSamePlace row)
+  forM_ (ProtocolData.sessionRegistryCasesTableOpenResourceOrder table) $ \row -> do
+    open <- traverse decode (ProtocolData.sessionRegistryCasesOpenResourceOrderItemOpen row)
+    shown <- traverse (either (ioError . userError) pure . mkResourceId) (ProtocolData.sessionRegistryCasesOpenResourceOrderItemShown row)
+    require "registry did not show open resources by place, then by when each was opened" (map openResourceId (Resources.sortOpenResources open) == shown)
+  forM_ (ProtocolData.sessionRegistryCasesTableActivations table) (activationCase fixtures)
+  forM_ (ProtocolData.sessionRegistryCasesTableForgets table) (forgetCase fixtures)
   revocationCases fixtures
-  case member "writtenElsewhere" table of
-    Array rows -> forM_ (toList rows) (writtenElsewhereCase fixtures)
-    _ -> ioError (userError "Registry authority has no writes elsewhere")
-  case member "openWrittenElsewhere" table of
-    Array rows -> forM_ (toList rows) (openWrittenElsewhereCase fixtures)
-    _ -> ioError (userError "Registry authority has no open resources written elsewhere")
-  case member "viewedWrittenElsewhere" table of
-    Array rows -> forM_ (toList rows) (viewedWrittenElsewhereCase fixtures)
-    _ -> ioError (userError "Registry authority has no last viewed written elsewhere")
+  forM_ (ProtocolData.sessionRegistryCasesTableWrittenElsewhere table) (writtenElsewhereCase fixtures)
+  forM_ (ProtocolData.sessionRegistryCasesTableOpenWrittenElsewhere table) (openWrittenElsewhereCase fixtures)
+  forM_ (ProtocolData.sessionRegistryCasesTableViewedWrittenElsewhere table) (viewedWrittenElsewhereCase fixtures)
   storage <- Storage.newMemoryStorage
   kb <- fixture fixtures "KnowledgeBase"
   let value = case toJSON kb of
@@ -121,15 +99,15 @@ registryCases root fixtures = do
 -- not, and what it holds active and keeps after. Signing in to an id it
 -- holds no entry of is refused as well, and keeps no session of it. Its
 -- sessions are never built, which no row asks about.
-activationCase :: Map.Map Text Value -> Value -> IO ()
+activationCase :: Map.Map Text Value -> ProtocolData.SessionRegistryCasesActivationsItem -> IO ()
 activationCase fixtures row = do
-  why <- decode (member "why" row) :: IO Text
-  let says label = label ++ ": " ++ show why
-  registered <- decode (member "registered" row) :: IO [Text]
-  active <- decode (member "active" row) :: IO (Maybe Text)
-  activates <- decode (member "activates" row)
-  refused <- decode (member "refused" row)
-  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
+  let why = ProtocolData.sessionRegistryCasesActivationsItemWhy row
+      says label = label ++ ": " ++ show why
+      registered = ProtocolData.sessionRegistryCasesActivationsItemRegistered row
+      active = ProtocolData.sessionRegistryCasesActivationsItemActive row
+      activates = ProtocolData.sessionRegistryCasesActivationsItemActivates row
+      refused = ProtocolData.sessionRegistryCasesActivationsItemRefused row
+      activeAfter = ProtocolData.sessionRegistryCasesActivationsItemActiveAfter row
   kb <- fixture fixtures "KnowledgeBase"
   grant <- fixture fixtures "StoredSession"
   time <- Time.newTime
@@ -165,19 +143,18 @@ activationCase fixtures row = do
 -- what it holds and keeps after. Its sessions are never built, and each
 -- sign-in it forgets, an id of the row's stored that is not of its storedAfter,
 -- is handed to its factory to revoke.
-forgetCase :: Map.Map Text Value -> Value -> IO ()
+forgetCase :: Map.Map Text Value -> ProtocolData.SessionRegistryCasesForgetsItem -> IO ()
 forgetCase fixtures row = do
-  why <- decode (member "why" row) :: IO Text
-  let says label = label ++ ": " ++ show why
-  by <- decode (member "by" row) :: IO Text
-  registered <- decode (member "registered" row) :: IO [Text]
-  stored <- decode (member "stored" row) :: IO [Text]
-  active <- decode (member "active" row) :: IO (Maybe Text)
-  forgets <- decode (member "forgets" row)
-  refused <- decode (member "refused" row)
-  registeredAfter <- decode (member "registeredAfter" row) :: IO [Text]
-  storedAfter <- decode (member "storedAfter" row) :: IO [Text]
-  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
+  let why = ProtocolData.sessionRegistryCasesForgetsItemWhy row
+      says label = label ++ ": " ++ show why
+      registered = ProtocolData.sessionRegistryCasesForgetsItemRegistered row
+      stored = ProtocolData.sessionRegistryCasesForgetsItemStored row
+      active = ProtocolData.sessionRegistryCasesForgetsItemActive row
+      forgets = ProtocolData.sessionRegistryCasesForgetsItemForgets row
+      refused = ProtocolData.sessionRegistryCasesForgetsItemRefused row
+      registeredAfter = ProtocolData.sessionRegistryCasesForgetsItemRegisteredAfter row
+      storedAfter = ProtocolData.sessionRegistryCasesForgetsItemStoredAfter row
+      activeAfter = ProtocolData.sessionRegistryCasesForgetsItemActiveAfter row
   kb <- fixture fixtures "KnowledgeBase"
   grant <- fixture fixtures "StoredSession"
   time <- Time.newTime
@@ -195,10 +172,9 @@ forgetCase fixtures row = do
   forM_ active (Storage.set storage Stored.activeKey)
   bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
     Time.settle
-    forgetting <- case by of
-      "signOut" -> try (Browser.signOut browser forgets)
-      "removal" -> try (Browser.removeKb browser forgets)
-      _ -> ioError (userError (says ("a knowledge base is forgotten by " ++ show by ++ ", which the registry does not do")))
+    forgetting <- case ProtocolData.sessionRegistryCasesForgetsItemBy row of
+      ProtocolData.SessionRegistryCasesBySignOut -> try (Browser.signOut browser forgets)
+      ProtocolData.SessionRegistryCasesByRemoval -> try (Browser.removeKb browser forgets)
     Time.settle
     require
       (says "a forgetting was not refused as the table says, naming the id")
@@ -247,7 +223,7 @@ revocationCases fixtures = do
         require (says "the forgetting holds an entry") . null =<< atomically (State.current (Browser.kbs browser))
         require (says "the forgetting made a knowledge base active") . (== Nothing) =<< atomically (State.current (Browser.activeKbId browser))
         require (says "the forgetting did not revoke the sign-in's refresh token where, and only where, it names an endpoint")
-          . (== [(encodeUtf8 path, "refresh-to-revoke") | path <- toList endpoint])
+          . (== [(encodeUtf8 path, "refresh-to-revoke") | path <- maybeToList endpoint])
           . map (\(path, fields) -> (path, maybe "" id (lookup "token" fields)))
           =<< readTVarIO asked
 
@@ -302,20 +278,20 @@ signInOf grant serial identity =
 -- registry holds and keeps after. The shared storage tells the registry each
 -- write as it is made, so once the work it started in answer has settled, it
 -- has done what it does.
-writtenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+writtenElsewhereCase :: Map.Map Text Value -> ProtocolData.SessionRegistryCasesWrittenElsewhereItem -> IO ()
 writtenElsewhereCase fixtures row = do
-  why <- decode (member "why" row) :: IO Text
-  let says label = label ++ ": " ++ show why
-  registered <- decode (member "registered" row) :: IO [Text]
-  stored <- decode (member "stored" row) :: IO [Text]
-  active <- decode (member "active" row) :: IO (Maybe Text)
-  registeredThen <- decode (member "registeredThen" row) :: IO [Text]
-  storedThen <- decode (member "storedThen" row) :: IO [Text]
-  activeThen <- decode (member "activeThen" row) :: IO (Maybe Text)
-  rewritten <- decode (member "rewritten" row) :: IO [Text]
-  registeredAfter <- decode (member "registeredAfter" row) :: IO [Text]
-  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
-  sessionAfter <- decode (member "sessionAfter" row)
+  let why = ProtocolData.sessionRegistryCasesWrittenElsewhereItemWhy row
+      says label = label ++ ": " ++ show why
+      registered = ProtocolData.sessionRegistryCasesWrittenElsewhereItemRegistered row
+      stored = ProtocolData.sessionRegistryCasesWrittenElsewhereItemStored row
+      active = ProtocolData.sessionRegistryCasesWrittenElsewhereItemActive row
+      registeredThen = ProtocolData.sessionRegistryCasesWrittenElsewhereItemRegisteredThen row
+      storedThen = ProtocolData.sessionRegistryCasesWrittenElsewhereItemStoredThen row
+      activeThen = ProtocolData.sessionRegistryCasesWrittenElsewhereItemActiveThen row
+      rewritten = ProtocolData.sessionRegistryCasesWrittenElsewhereItemRewritten row
+      registeredAfter = ProtocolData.sessionRegistryCasesWrittenElsewhereItemRegisteredAfter row
+      activeAfter = ProtocolData.sessionRegistryCasesWrittenElsewhereItemActiveAfter row
+      sessionAfter = ProtocolData.sessionRegistryCasesWrittenElsewhereItemSessionAfter row
   kb <- fixture fixtures "KnowledgeBase"
   grant <- fixture fixtures "StoredSession"
   shared <- Shared.newSharedStorage
@@ -378,15 +354,16 @@ writeElsewhere there key = maybe (Storage.delete there key) (Storage.set there k
 
 -- | What the registry shows open in kb-a once another context writes what
 -- the row says under @openResourcesByKbKey@.
-openWrittenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+openWrittenElsewhereCase :: Map.Map Text Value -> ProtocolData.SessionRegistryCasesOpenWrittenElsewhereItem -> IO ()
 openWrittenElsewhereCase fixtures row = do
-  why <- decode (member "why" row) :: IO Text
-  let says label = label ++ ": " ++ show why
-  open <- decode (member "open" row) :: IO [OpenResource]
-  written <- decode (member "written" row) :: IO (Maybe Text)
-  shown <- decode (member "shown" row) :: IO [Text]
+  let why = ProtocolData.sessionRegistryCasesOpenWrittenElsewhereItemWhy row
+      says label = label ++ ": " ++ show why
+      stated = ProtocolData.sessionRegistryCasesOpenWrittenElsewhereItemOpen row
+      written = ProtocolData.sessionRegistryCasesOpenWrittenElsewhereItemWritten row
+      shown = ProtocolData.sessionRegistryCasesOpenWrittenElsewhereItemShown row
+  open <- traverse decode stated :: IO [OpenResource]
   let showing browser = map (resourceIdValue . openResourceId) <$> atomically (State.current (Browser.openResources browser))
-  signedInTo fixtures Stored.openResourcesByKbKey (member "open" row) $ \browser there -> do
+  signedInTo fixtures Stored.openResourcesByKbKey (toJSON stated) $ \browser there -> do
     require (says "the registry does not show what is open in kb-a") . (== map (resourceIdValue . openResourceId) open) =<< showing browser
     writeElsewhere there Stored.openResourcesByKbKey written
     Time.settle
@@ -394,16 +371,16 @@ openWrittenElsewhereCase fixtures row = do
 
 -- | What the registry holds as last viewed in kb-a once another context
 -- writes what the row says under @lastViewedResourceByKbKey@.
-viewedWrittenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+viewedWrittenElsewhereCase :: Map.Map Text Value -> ProtocolData.SessionRegistryCasesViewedWrittenElsewhereItem -> IO ()
 viewedWrittenElsewhereCase fixtures row = do
-  why <- decode (member "why" row) :: IO Text
-  let says label = label ++ ": " ++ show why
-  viewed <- decode (member "viewed" row) :: IO Text
-  written <- decode (member "written" row) :: IO (Maybe Text)
-  viewedAfter <- decode (member "viewedAfter" row) :: IO (Maybe Text)
+  let why = ProtocolData.sessionRegistryCasesViewedWrittenElsewhereItemWhy row
+      says label = label ++ ": " ++ show why
+      viewed = ProtocolData.sessionRegistryCasesViewedWrittenElsewhereItemViewed row
+      written = ProtocolData.sessionRegistryCasesViewedWrittenElsewhereItemWritten row
+      viewedAfter = ProtocolData.sessionRegistryCasesViewedWrittenElsewhereItemViewedAfter row
   let holding browser = fmap resourceIdValue <$> atomically (State.current (Browser.lastViewedResource browser))
-  signedInTo fixtures Stored.lastViewedResourceByKbKey (member "viewed" row) $ \browser there -> do
-    require (says "the registry does not hold what was last viewed in kb-a") . (== Just viewed) =<< holding browser
+  signedInTo fixtures Stored.lastViewedResourceByKbKey (toJSON viewed) $ \browser there -> do
+    require (says "the registry does not hold what was last viewed in kb-a") . (== viewed) =<< holding browser
     writeElsewhere there Stored.lastViewedResourceByKbKey written
     Time.settle
     require (says "the registry holds another resource as last viewed") . (== viewedAfter) =<< holding browser

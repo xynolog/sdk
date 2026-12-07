@@ -41,6 +41,7 @@ import Xynolog.Gather qualified as Gather
 import Xynolog.Job qualified as Job
 import Xynolog.Mark qualified as Mark
 import Xynolog.Match qualified as Match
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Running qualified as Running
 import Xynolog.System qualified as System
 import Xynolog.Timing.Settings qualified as Settings
@@ -154,12 +155,12 @@ withAnswers fixtures answerOverride action = do
       bracket (Client.newClient carrier contents (Just gateway) clock Settings.protocolClientTiming Settings.protocolTransportTiming Nothing) Client.dispose $ \client ->
         action (Rig client input clock calls)
 
-surfaceCases :: FilePath -> Map.Map Text Value -> IO ()
-surfaceCases root fixtures = do
+surfaceCases :: FilePath -> FilePath -> Map.Map Text Value -> IO ()
+surfaceCases root protocol fixtures = do
   searchFailureCase fixtures
   result <- timeout 15000000 $ do
-    rawTable <- readJSON (root </> "protocol/specs/src/client/surface.json")
-    examples <- field "fixtures" rawTable :: IO (Map.Map Text Value)
+    surface <- ProtocolData.clientSurface protocol
+    examples <- decode (toJSON (ProtocolData.clientSurfaceTableFixtures surface)) :: IO (Map.Map Text Value)
     let expand value = case value of
           Object fields
             | KM.size fields == 1,
@@ -168,22 +169,18 @@ surfaceCases root fixtures = do
           Object fields -> Object (fmap expand fields)
           Array values -> Array (fmap expand values)
           _ -> value
-        table = expand rawTable
     inventory <- readJSON (root </> "haskell/sdk/public-api.json")
     modules <- field "modules" inventory
     client <- field "Xynolog.Client" modules
     values <- field "values" client :: IO (Map.Map Text Text)
     let reached = Set.fromList [name | (name, signature) <- Map.toList values, T.isPrefixOf "Xynolog.Client.Client -> " signature, T.isSuffixOf "Namespace" signature]
-    namespaces <- field "namespaces" table :: IO [Value]
-    forM_ namespaces $ \namespace -> do
-      name <- field "namespace" namespace
+    forM_ (ProtocolData.clientSurfaceTableNamespaces surface) $ \namespace -> do
+      let name = ProtocolData.clientSurfaceNamespacesItemNamespace namespace
       requireReached reached name
-      methods <- field "methods" namespace :: IO [Value]
-      forM_ methods $ \method -> do
-        member <- field "method" method
-        via <- field "via" method
-        cases <- field "cases" method :: IO [Value]
-        forM_ cases $ \row ->
+      forM_ (ProtocolData.clientSurfaceNamespacesItemMethods namespace) $ \method -> do
+        let member = ProtocolData.clientSurfaceMethodsItemMethod method
+            via = expand (toJSON (ProtocolData.clientSurfaceMethodsItemVia method))
+        forM_ (map (expand . toJSON) (ProtocolData.clientSurfaceMethodsItemCases method)) $ \row ->
           runCase fixtures name member via row
             `catch` ( \(problem :: IOException) ->
                         ioError (userError (T.unpack name ++ "." ++ T.unpack member ++ ": " ++ displayException problem ++ "; " ++ show row))
