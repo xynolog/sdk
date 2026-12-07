@@ -46,7 +46,8 @@ deriveViewsCases root = do
     resource <- stated "resource" row >>= decode why
     focal <- traverse (decode why) (statedWhere "annotation" row)
     expected <- stated "views" row
-    let actual = toJSON (deriveViews graph resource focal)
+    views <- either (\problem -> ioError (userError (why ++ ": " ++ problem))) pure (deriveViews graph resource focal)
+    let actual = toJSON views
     unless (actual == expected) (ioError (userError (why ++ ": the views read are " ++ show actual ++ ", not " ++ show expected)))
     pure focal
   unless (any isJust focals) (ioError (userError "no derive-views case states a focal annotation"))

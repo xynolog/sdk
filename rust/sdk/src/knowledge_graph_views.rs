@@ -12,44 +12,11 @@
 //! `cases`, for this and for every other implementation, and this crate's
 //! tests run it.
 
-use crate::types::{AnnotationId, KnowledgeGraph, KnowledgeGraphNodesItem, ResourceId};
+use crate::types::{
+    AnnotationId, GraphCiter, GraphConnection, InvalidIdentifier, KnowledgeGraph,
+    KnowledgeGraphNodesItem, KnowledgeGraphViews, ResourceId,
+};
 use std::collections::{HashMap, HashSet};
-
-/// The views of a graph's main resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GraphViews {
-    /// One for each edge out of the main resource that is no citation, in
-    /// the order of the edges.
-    pub connections: Vec<GraphConnection>,
-    /// One for each resource that cites the main resource, in the order of
-    /// its first citation.
-    pub cited_by: Vec<GraphCiter>,
-    pub cited_by_count: usize,
-    /// The entity types of the annotations on the main resource but the
-    /// focal one, each once, in the order they are first stated.
-    pub sibling_entity_types: Vec<String>,
-}
-
-/// An edge out of the main resource, to its target.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GraphConnection {
-    pub resource_id: String,
-    /// The target node's label, or its id where the graph has no node for it.
-    pub resource_name: String,
-    pub entity_types: Vec<String>,
-    pub bidirectional: bool,
-}
-
-/// A resource that cites the main resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GraphCiter {
-    pub resource_id: String,
-    /// Its node's label, or its id where the graph has no node for it.
-    pub resource_name: String,
-}
 
 fn id_of(node: &KnowledgeGraphNodesItem) -> &str {
     match node {
@@ -74,12 +41,13 @@ fn entity_types_of(node: &KnowledgeGraphNodesItem) -> &[String] {
 }
 
 /// The views of `resource`, the main resource of `graph`, read for
-/// `annotation`, the focal annotation, where there is one.
+/// `annotation`, the focal annotation, where there is one. It fails on a
+/// citer or a connection's target that is no `ResourceId`.
 pub fn derive_views(
     graph: &KnowledgeGraph,
     resource: &ResourceId,
     annotation: Option<&AnnotationId>,
-) -> GraphViews {
+) -> Result<KnowledgeGraphViews, InvalidIdentifier> {
     let main = resource.as_str();
     // An edge names its ends as text, of either kind of node: the nodes are
     // looked up by that text.
@@ -108,7 +76,7 @@ pub fn derive_views(
                 continue;
             }
             cited_by.push(GraphCiter {
-                resource_id: citing.to_owned(),
+                resource_id: ResourceId::new(citing)?,
                 resource_name: node_by_id
                     .get(citing)
                     .copied()
@@ -118,7 +86,7 @@ pub fn derive_views(
         } else if edge.source == main {
             let target = node_by_id.get(edge.target.as_str()).copied();
             connections.push(GraphConnection {
-                resource_id: edge.target.clone(),
+                resource_id: ResourceId::new(edge.target.as_str())?,
                 resource_name: target.map_or(edge.target.as_str(), label_of).to_owned(),
                 entity_types: target.map(entity_types_of).unwrap_or_default().to_vec(),
                 bidirectional: edge.bidirectional.unwrap_or(false),
@@ -142,10 +110,10 @@ pub fn derive_views(
         }
     }
 
-    GraphViews {
-        cited_by_count: cited_by.len(),
+    Ok(KnowledgeGraphViews {
+        cited_by_count: cited_by.len() as u64,
         connections,
         cited_by,
         sibling_entity_types,
-    }
+    })
 }

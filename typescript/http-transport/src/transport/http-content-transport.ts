@@ -537,15 +537,17 @@ const progressOf = (
  * handed over, counted in the source's bytes alone. Once its caller has
  * cancelled, it hands over and reports nothing more.
  *
- * The source is opened when the connection first asks for its bytes, and
- * released once read to its end, or by `release`, which the sending calls
- * however it ends: answered, failed or cancelled. Once released, the body
- * gives no more. A source that fails, or
- * gives other than the length it states, ends the body, and `failure` says
- * why.
+ * The source is opened, and its first bytes read, by `opened`, which the
+ * sending awaits before its request is made: a source that fails there, as
+ * a held file found another size does, fails the sending with nothing sent.
+ * It is released once read to its end, or by `release`, which the sending
+ * calls however it ends: answered, failed or cancelled. Once released, the
+ * body gives no more. A source that fails, or gives other than the length
+ * it states, ends the body, and `failure` says why.
  */
 function streamedBody(sending: Sending): {
   body: ReadableStream<Uint8Array>;
+  opened: () => Promise<TransportError | undefined>;
   failure: () => TransportError | undefined;
   release: () => Promise<void>;
 } {
@@ -554,6 +556,7 @@ function streamedBody(sending: Sending): {
   let stage: 'before' | 'source' | 'after' = 'before';
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let rest: Uint8Array | undefined;
+  let ended = false;
   let sent = 0;
   let failed: TransportError | undefined;
   let released = false;
@@ -564,6 +567,37 @@ function streamedBody(sending: Sending): {
     await open
       ?.cancel()
       .catch((error: unknown) => onReleaseFailure(releaseFailure(error)));
+  };
+  // The source's next bytes, into `rest`, or its end, which is held to the
+  // length it states: every byte before it has been sent by then.
+  const fill = async (): Promise<void> => {
+    while (rest === undefined && !ended) {
+      reader ??= openSource(source).getReader();
+      let read: ReadableStreamReadResult<Uint8Array>;
+      try {
+        read = await reader.read();
+      } catch (error) {
+        // Its stream failed: nothing of it is left to release.
+        reader = undefined;
+        throw error;
+      }
+      if (read.done) {
+        reader = undefined;
+        if (length !== undefined && sent !== length)
+          throw new Error(`it gave ${sent} bytes, and states ${length}`);
+        ended = true;
+      } else if (read.value.byteLength > 0) rest = read.value;
+    }
+  };
+  const filled = async (): Promise<TransportError | undefined> => {
+    try {
+      await fill();
+      return undefined;
+    } catch (error) {
+      failed = sourceFailure(error);
+      await release();
+      return failed;
+    }
   };
   const body = new ReadableStream<Uint8Array>(
     {
@@ -581,37 +615,16 @@ function streamedBody(sending: Sending): {
           return;
         }
         if (stage === 'source') {
-          try {
-            while (rest === undefined) {
-              reader ??= openSource(source).getReader();
-              let read: ReadableStreamReadResult<Uint8Array>;
-              try {
-                read = await reader.read();
-              } catch (error) {
-                // Its stream failed: nothing of it is left to release.
-                reader = undefined;
-                throw error;
-              }
-              if (read.done) {
-                reader = undefined;
-                if (length !== undefined && sent !== length)
-                  throw new Error(
-                    `it gave ${sent} bytes, and states ${length}`,
-                  );
-                // An empty source is reported too: none of it, all of it.
-                if (sent === 0) onProgress?.(progressOf(0, length));
-                stage = 'after';
-                break;
-              }
-              if (read.value.byteLength > 0) rest = read.value;
-            }
-          } catch (error) {
-            failed = sourceFailure(error);
-            await release();
-            controller.error(failed);
+          const unread = await filled();
+          if (unread !== undefined) {
+            controller.error(unread);
             return;
           }
-          if (rest !== undefined) {
+          if (rest === undefined) {
+            // An empty source is reported too: none of it, all of it.
+            if (sent === 0) onProgress?.(progressOf(0, length));
+            stage = 'after';
+          } else {
             const piece = rest.subarray(0, UPLOAD_PIECE_BYTES);
             rest =
               piece.byteLength < rest.byteLength
@@ -638,7 +651,7 @@ function streamedBody(sending: Sending): {
     },
     { highWaterMark: 0 },
   );
-  return { body, failure: () => failed, release };
+  return { body, opened: filled, failure: () => failed, release };
 }
 
 /**
@@ -665,8 +678,13 @@ async function uploadViaFetch(
 ): Promise<{ resourceId: ResourceId }> {
   const { url, form, length, headers, signal, onFailure } = sending;
   if (signal?.aborted) throw signal.reason;
-  const { body, failure, release } = streamedBody(sending);
+  const { body, opened, failure, release } = streamedBody(sending);
   try {
+    const unread = await opened();
+    if (unread !== undefined) {
+      onFailure(unread, false);
+      throw unread;
+    }
     // A streamed body is sent as it is read, before any answer: `duplex`,
     // which the DOM's `RequestInit` does not name yet.
     const init: RequestInit & { duplex: 'half' } = {

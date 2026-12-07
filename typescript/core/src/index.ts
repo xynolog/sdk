@@ -396,7 +396,6 @@ export {
 // Knowledge-graph view derivation — pure fn over the KnowledgeGraph type,
 // run by @xynolog/react-ui.
 export { deriveViews } from './knowledge-graph-views';
-export type { GraphViews } from './knowledge-graph-views';
 
 // Bounded retry with backoff, inside a budget client timing states.
 export {

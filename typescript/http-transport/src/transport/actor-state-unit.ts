@@ -1074,6 +1074,7 @@ export function createActorStateUnit(
       payload: EventMap[K],
       envelope?: Envelope,
       signal?: AbortSignal,
+      held?: TraceCarrier,
     ): Promise<number | undefined> => {
       // The bus.emit span lives at the transport contract layer
       // (`HttpTransport.emit`). This propagates the active span's W3C
@@ -1094,7 +1095,8 @@ export function createActorStateUnit(
         'Content-Type': EMIT.sends,
         [gatewayRequestHeaders.idempotencyKey]: uuidV4(),
       };
-      const trace = getActiveTraceparent();
+      // The active trace, or else the one it was given to be sent in.
+      const trace = getActiveTraceparent() ?? held;
       if (trace) {
         headers['traceparent'] = trace.traceparent;
         if (trace.tracestate) headers['tracestate'] = trace.tracestate;

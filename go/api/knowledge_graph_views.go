@@ -2,17 +2,6 @@ package api
 
 import "fmt"
 
-// GraphViews is what a knowledge graph says of its main resource, read off
-// it flat: what the main resource is connected to, what cites it, and the
-// entity types of the other annotations on it. Protocol's
-// librarian/derive-views-cases.json holds the derivation.
-type GraphViews struct {
-	Connections        []GraphConnection `json:"connections"`
-	CitedBy            []GraphCiter      `json:"citedBy"`
-	CitedByCount       int               `json:"citedByCount"`
-	SiblingEntityTypes []string          `json:"siblingEntityTypes"`
-}
-
 // graphNode is what DeriveViews reads of a node.
 type graphNode struct {
 	id          string
@@ -27,7 +16,7 @@ type graphNode struct {
 // cannot read as a resource's or an annotation's, and on a citer or a
 // connection's target that is no ResourceId. Protocol's
 // librarian/derive-views-cases.json holds it.
-func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *AnnotationId) (GraphViews, error) {
+func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *AnnotationId) (KnowledgeGraphViews, error) {
 	mainResource := resource.String()
 	nodes := make([]graphNode, len(graph.Nodes))
 	// An edge names its ends as text, of either kind of node: the nodes are
@@ -36,7 +25,7 @@ func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *Annotati
 	for i, item := range graph.Nodes {
 		member, err := item.Member()
 		if err != nil {
-			return GraphViews{}, err
+			return KnowledgeGraphViews{}, err
 		}
 		switch node := member.(type) {
 		case GraphResourceNode:
@@ -44,7 +33,7 @@ func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *Annotati
 		case GraphAnnotationNode:
 			nodes[i] = graphNode{id: node.Id.String(), label: node.Label, entityTypes: node.EntityTypes, annotation: true}
 		default:
-			return GraphViews{}, fmt.Errorf("api: a knowledge graph node that is a %T", member)
+			return KnowledgeGraphViews{}, fmt.Errorf("api: a knowledge graph node that is a %T", member)
 		}
 		nodeByID[nodes[i].id] = nodes[i]
 	}
@@ -60,7 +49,7 @@ func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *Annotati
 		}
 	}
 
-	views := GraphViews{Connections: []GraphConnection{}, CitedBy: []GraphCiter{}, SiblingEntityTypes: []string{}}
+	views := KnowledgeGraphViews{Connections: []GraphConnection{}, CitedBy: []GraphCiter{}, SiblingEntityTypes: []string{}}
 	citing := make(map[string]bool)
 	for _, edge := range graph.Edges {
 		citer, cites := "", false
@@ -78,13 +67,13 @@ func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *Annotati
 			}
 			id, err := ParseResourceId(citer)
 			if err != nil {
-				return GraphViews{}, err
+				return KnowledgeGraphViews{}, err
 			}
 			views.CitedBy = append(views.CitedBy, GraphCiter{ResourceId: id, ResourceName: name})
 		} else if edge.Source == mainResource {
 			id, err := ParseResourceId(edge.Target)
 			if err != nil {
-				return GraphViews{}, err
+				return KnowledgeGraphViews{}, err
 			}
 			connection := GraphConnection{ResourceId: id, ResourceName: edge.Target, EntityTypes: []string{}}
 			if node, ok := nodeByID[edge.Target]; ok {

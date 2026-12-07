@@ -11,7 +11,9 @@ the coming release's, and gathers its changes as they land.
 - `Knowledge_graph_views.derive_views`: the flat views of a knowledge graph's
   main resource, its `connections`, `cited_by`, `cited_by_count` and
   `sibling_entity_types`, read for a focal annotation where one is given, as
-  Protocol's `librarian/derive-views-cases.json` states them.
+  Protocol's `librarian/derive-views-cases.json` states them. They are the
+  generated `Records.Knowledge_graph_views.t`, of `Records.Graph_connection.t`s
+  and `Records.Graph_citer.t`s.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of

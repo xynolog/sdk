@@ -1,0 +1,34 @@
+name: Restore Protocol's printed tree
+description: >-
+  Restore the store scripts/print-protocol.sh keeps Protocol's printed tree
+  in, named by the fingerprint of all the printer is built and run from, so a
+  job whose fingerprint main saved lays the tree rather than printing it on
+  the OCaml toolchain's image. The protocol job restores it, and saves it,
+  with this action's path and key, when it had to print it.
+outputs:
+  path:
+    description: The store's directory, as print-protocol.sh --store prints it
+    value: ${{ steps.store.outputs.path }}
+  fingerprint:
+    description: The fingerprint the store is named by
+    value: ${{ steps.store.outputs.fingerprint }}
+  cache-hit:
+    description: Whether the store was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: The key a save of the store takes
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - id: store
+      shell: bash
+      run: |
+        store="$(bash scripts/print-protocol.sh --store)"
+        echo "path=$store" >> "$GITHUB_OUTPUT"
+        echo "fingerprint=${store##*/}" >> "$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ runner.os }}-${{ runner.arch }}-protocol-tree-${{ steps.store.outputs.fingerprint }}

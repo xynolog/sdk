@@ -590,7 +590,7 @@ describe('an upload outside a browser', () => {
     });
   });
 
-  test('a held file that grows after a sending the gateway left unanswered fails the upload as error when it is to be sent again: one upload has one length, the size it had when it began', async () => {
+  test('a held file that grows after a sending the gateway left unanswered fails the upload as error before it is sent again: one upload has one length, the size it had when it began', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'xynolog-held-'));
     try {
       const path = join(directory, 'held.bin');
@@ -619,8 +619,8 @@ describe('an upload outside a browser', () => {
       expect(errors).toEqual([failure]);
       await pause(REQUEST_RETRY_PAUSE_MS + 100);
       expect(
-        received.filter((record) => record.body !== undefined),
-        'the first sending alone arrives whole',
+        received,
+        'the first sending alone is made: the second fails as it opens the file, before its request',
       ).toHaveLength(1);
       expect(reports.length).toBeGreaterThan(0);
       for (const report of reports)

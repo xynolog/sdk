@@ -38,6 +38,7 @@ import type {
   ResourceId,
   ResourceRepresentation,
   Envelope,
+  TraceCarrier,
 } from './types';
 import type { BaseUrl } from './branded-types';
 import type { AccessToken } from './held-kinds';
@@ -81,12 +82,18 @@ export interface ITransport {
    * aborts it when its deadline falls due or its caller abandons it. Once it
    * aborts, an attempt in flight is cancelled, no attempt is made after it,
    * and the emit rejects.
+   *
+   * `trace`, when given, is the trace the emit is sent in when no trace is
+   * active: a held job's own, which every message the job sends is in
+   * (WORKER-CONTRACT T1) whether or not a tracer is installed. A trace that
+   * is active is sent in instead.
    */
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
     envelope?: Envelope,
     signal?: AbortSignal,
+    trace?: TraceCarrier,
   ): Promise<number | undefined>;
   on<K extends keyof EventMap>(
     channel: K,

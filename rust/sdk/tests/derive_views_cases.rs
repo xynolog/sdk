@@ -29,7 +29,8 @@ fn every_case_reads_its_graph_into_its_views() {
         if annotation.is_some() {
             with_annotation += 1;
         }
-        let views = derive_views(&graph, &resource, annotation.as_ref());
+        let views = derive_views(&graph, &resource, annotation.as_ref())
+            .unwrap_or_else(|refused| panic!("{why}: its views are not read: {refused}"));
         assert_eq!(
             serde_json::to_value(&views).expect("the views are JSON"),
             case["views"],
