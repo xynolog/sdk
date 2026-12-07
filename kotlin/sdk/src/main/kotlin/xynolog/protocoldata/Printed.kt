@@ -9,7 +9,6 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.nio.file.Path
@@ -44,8 +43,6 @@ public class Table<T> internal constructor(
 
     /** `value`, written as its type writes it. */
     public fun written(value: T): JsonElement = wireJson.encodeToJsonElement(serializer, value)
-
-    override fun toString(): String = name
 }
 
 /** A case of a suite of the conformance corpus: its name, and its JSON. */
@@ -60,7 +57,9 @@ public data class CorpusCase(
  * as it was read.
  */
 internal object StatedJsonSerializer : KSerializer<JsonElement?> {
-    override val descriptor: SerialDescriptor = JsonElement.serializer().nullable.descriptor
+    private val written = JsonElement.serializer().nullable
+
+    override val descriptor: SerialDescriptor = written.descriptor
 
     override fun deserialize(decoder: Decoder): JsonElement? {
         val json = decoder as? JsonDecoder ?: throw SerializationException("JSON is read from JSON alone")
@@ -68,6 +67,6 @@ internal object StatedJsonSerializer : KSerializer<JsonElement?> {
     }
 
     override fun serialize(encoder: Encoder, value: JsonElement?) {
-        encoder.encodeSerializableValue(JsonElement.serializer(), value ?: JsonNull)
+        encoder.encodeSerializableValue(written, value)
     }
 }

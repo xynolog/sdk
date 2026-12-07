@@ -1161,7 +1161,6 @@ public final class xynolog/protocoldata/Table {
 	public final fun getName ()Ljava/lang/String;
 	public final fun json (Ljava/nio/file/Path;)Lkotlinx/serialization/json/JsonElement;
 	public final fun load (Ljava/nio/file/Path;)Ljava/lang/Object;
-	public fun toString ()Ljava/lang/String;
 	public final fun written (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
