@@ -169,16 +169,16 @@ let table : t =
         fake timers), and public parameters of the standard types where the \
         ecosystem's waits take them (Kotlin a CoroutineContext, a TimeSource \
         and a Random; Swift a Clock and a RandomNumberGenerator; C# a \
-        TimeProvider and a Random); specs/src/client/surface.json's `clock` \
-        section names each SDK's. What is outside it: a reading of the wall \
-        clock, which compares now with an instant a server stated (a token's \
-        `exp`) or stamps a record, reads the platform's wall clock, which \
-        moving the caller's clock need not move; and the randomness of a \
+        TimeProvider and a Random); definitions/tables/client/surface.ml's \
+        `clock` section names each SDK's. What is outside it: a reading of the \
+        wall clock, which compares now with an instant a server stated (a \
+        token's `exp`) or stamps a record, reads the platform's wall clock, \
+        which moving the caller's clock need not move; and the randomness of a \
         secret (a PKCE verifier, a nonce, a client assertion's `jti`), which \
         stays the platform's cryptographic source. Every SDK runs these cases \
         in its own process, on its own controlled clock, at the timings \
-        specs/src/client/timing.json states, never overridden: moving a clock \
-        an hour costs nothing. The conformance drivers, which are other \
+        definitions/tables/client/timing.ml states, never overridden: moving a \
+        clock an hour costs nothing. The conformance drivers, which are other \
         processes on real time, do not run them. Every jitter a case draws is \
         the lowest its source can give, so the equal jitter of a step is half \
         the step. A case names its `subject`, which says what the runner \
@@ -216,28 +216,28 @@ let table : t =
         knowledge base and every read after it as unchanged, whose changes are \
         read as they come; it counts reads. `invalidationWindow`: a client \
         observing the `events` query of one resource \
-        (specs/src/client/refresh.json), whose every `browse:events-requested` \
-        is answered; `act` delivers from the wire a `mark:added` frame of that \
-        resource, which refetches the key; it counts `browse:events-requested` \
-        requests sent. `saveDebounce`: a cache that keeps its values, through \
-        a storage that records each save; `act` sets a value; it counts saves. \
-        `jobFollower`: a client's `mark.delegate`, whose follower keeps no \
-        stall deadline, over a transport that answers `job:create` with a job \
-        and every `job:status-requested` with that job `running`; the job says \
-        nothing but what `act` delivers from the wire, a progress report of \
-        that job; it counts `job:status-requested` requests sent. \
-        `unansweredRequest`: the gateway's health check (`healthCheck`), over \
-        a network that never answers it; it counts the times it has failed as \
-        unanswered. `unansweredEmit`: one emit, over a network that never \
-        answers `POST /bus/emit`; it counts the emit's attempts. \
-        `refusedBusRequest`: one bus request of a resource's events \
-        (`browse:events-requested`), made with the deadline a request has \
-        unasked (`busRequestTimeoutMs`), over a transport whose gateway \
-        answers every subscribe with a stream it holds open and refuses every \
-        `POST /bus/emit` with 503, with a `Retry-After` of \
-        `given.retryAfterSeconds`; it counts the emit's attempts. \
-        `timedOutBusRequest`: as `refusedBusRequest`; it counts the times the \
-        request has failed as timed out. `jobPoll`: a client's \
+        (definitions/tables/client/refresh.ml), whose every \
+        `browse:events-requested` is answered; `act` delivers from the wire a \
+        `mark:added` frame of that resource, which refetches the key; it \
+        counts `browse:events-requested` requests sent. `saveDebounce`: a \
+        cache that keeps its values, through a storage that records each save; \
+        `act` sets a value; it counts saves. `jobFollower`: a client's \
+        `mark.delegate`, whose follower keeps no stall deadline, over a \
+        transport that answers `job:create` with a job and every \
+        `job:status-requested` with that job `running`; the job says nothing \
+        but what `act` delivers from the wire, a progress report of that job; \
+        it counts `job:status-requested` requests sent. `unansweredRequest`: \
+        the gateway's health check (`healthCheck`), over a network that never \
+        answers it; it counts the times it has failed as unanswered. \
+        `unansweredEmit`: one emit, over a network that never answers `POST \
+        /bus/emit`; it counts the emit's attempts. `refusedBusRequest`: one \
+        bus request of a resource's events (`browse:events-requested`), made \
+        with the deadline a request has unasked (`busRequestTimeoutMs`), over \
+        a transport whose gateway answers every subscribe with a stream it \
+        holds open and refuses every `POST /bus/emit` with 503, with a \
+        `Retry-After` of `given.retryAfterSeconds`; it counts the emit's \
+        attempts. `timedOutBusRequest`: as `refusedBusRequest`; it counts the \
+        times the request has failed as timed out. `jobPoll`: a client's \
         `job.pollUntilComplete` of one job, naming no interval and no limit of \
         its own, over a transport that answers every `job:status-requested` \
         with that job `running`; it counts `job:status-requested` requests \
@@ -261,11 +261,11 @@ let table : t =
         `counted` states how many times what the subject counts has happened \
         since the case began, once what is ready has run. A duration is \
         milliseconds, or `{\"timing\": <a name of \
-        specs/src/client/timing.json>}` with `times` and `plusMs` to scale and \
-        move it, the name of a retry budget followed by `.` and one of its \
-        members (`emitRetry.initialDelayMs`). A case states each wait's end as \
-        a pair: nothing at a millisecond before it, and the thing counted at \
-        it.";
+        definitions/tables/client/timing.ml>}` with `times` and `plusMs` to \
+        scale and move it, the name of a retry budget followed by `.` and one \
+        of its members (`emitRetry.initialDelayMs`). A case states each wait's \
+        end as a pair: nothing at a millisecond before it, and the thing \
+        counted at it.";
      cases =
        [
          ({

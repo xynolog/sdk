@@ -11,7 +11,7 @@ public data class ClientTestingRecordsItem(
     public val name: String,
     /** What it is, in prose. */
     public val docs: String,
-    /** The record's members, named as surface.json names members. */
+    /** The record's members, named as definitions/tables/client/surface.ml names members. */
     public val members: kotlin.collections.List<String>,
 ) {
     /** How Java makes a `ClientTestingRecordsItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

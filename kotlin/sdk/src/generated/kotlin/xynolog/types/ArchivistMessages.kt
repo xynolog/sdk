@@ -6,13 +6,13 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** archivist/messages.json: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on. */
+/** definitions/tables/archivist/messages.ml: the words of the Archivist's own refusals, and of the messages it logs that a reader relies on. */
 @Serializable
 public data class ArchivistMessages(
     /** The rule the table states, in prose. */
     @SerialName("\$comment")
     public val comment: String,
-    /** Each refusal to start of the Archivist's own, written in service-environment/boot-refusals.json's `line`. */
+    /** Each refusal to start of the Archivist's own, written in definitions/tables/service_environment/boot_refusals.ml's `line`. */
     public val boot: kotlin.collections.List<ArchivistMessagesBootItem>,
     /** The failure a reply that cannot be sent is answered with instead, on the operation's failure channel. */
     public val unsent: kotlin.collections.List<ArchivistMessagesUnsentItem>,

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** gateway/response-headers.json: the headers on every response the gateway sends. */
+/** definitions/tables/gateway/response_headers.ml: the headers on every response the gateway sends. */
 @Serializable
 public data class GatewayResponseHeaders(
     /** The rule the table states, in prose. */

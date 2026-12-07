@@ -16,7 +16,7 @@ keptQueryName Annotation = "annotation"
 keptQueryName EntityTypes = "entityTypes"
 keptQueryName TagSchemas = "tagSchemas"
 
--- | The key a kept query that is per nothing (a \`queries\` row of specs\/src\/client\/refresh.json with no \`per\`) keeps its one entry under.
+-- | The key a kept query that is per nothing (a \`queries\` row of definitions\/tables\/client\/refresh.ml with no \`per\`) keeps its one entry under.
 wholeKey :: Text
 wholeKey = "_"
 

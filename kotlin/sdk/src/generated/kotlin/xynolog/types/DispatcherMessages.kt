@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** dispatcher/messages.json: the words of the dispatcher's own refusals, and of the errors it writes into a job. */
+/** definitions/tables/dispatcher/messages.ml: the words of the dispatcher's own refusals, and of the errors it writes into a job. */
 @Serializable
 public data class DispatcherMessages(
     /** The rule the table states, in prose. */

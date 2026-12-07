@@ -14,7 +14,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
                contract/TRANSPORT-HTTP.md \194\167 Connection lifecycle; \
-               specs/src/client/timing.json busRequestTimeoutMs" );
+               definitions/tables/client/timing.ml busRequestTimeoutMs" );
           ( "steps",
             `List
               [
@@ -367,9 +367,10 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
                gateway's own operations; \
-               specs/src/paths/get-resource-representation.json, \
-               get-resource-json-ld.json, get-resource-annotations.json, \
-               get-resource-anchored-text.json" );
+               definitions/gateway/paths/get_resource_representation.ml, \
+               definitions/gateway/paths/get_resource_json_ld.ml, \
+               definitions/gateway/paths/get_resource_annotations.ml, \
+               definitions/gateway/paths/get_resource_anchored_text.ml" );
           ( "steps",
             `List
               [
@@ -804,8 +805,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
-               gateway's own operations; specs/src/paths/upload-resource.json"
-          );
+               gateway's own operations; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -945,7 +946,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 The three classes; \
                contract/TRANSPORT-HTTP.md \194\167 Delivering a frame once; \
-               specs/src/client/timing.json seenEventIdsCount" );
+               definitions/tables/client/timing.ml seenEventIdsCount" );
           ( "steps",
             `List
               [
@@ -1209,8 +1210,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-HTTP.md \194\167 Emitting; \
-               specs/src/paths/emit-on-bus.json; specs/src/client/timing.json \
-               emitRetry" );
+               definitions/gateway/paths/emit_on_bus.ml; \
+               definitions/tables/client/timing.ml emitRetry" );
           ( "steps",
             `List
               [
@@ -1406,7 +1407,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-HTTP.md \194\167 Emitting; \
                contract/TRANSPORT-CONTRACT.md \194\167 Emits; \
-               specs/src/client/timing.json emitRetry" );
+               definitions/tables/client/timing.ml emitRetry" );
           ( "steps",
             `List
               [
@@ -1659,7 +1660,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Emits; \
                contract/TRANSPORT-HTTP.md \194\167 Emitting; \
-               specs/src/client/timing.json emitRetry" );
+               definitions/tables/client/timing.ml emitRetry" );
           ("planes", `List [ `String "in-process" ]);
           ( "steps",
             `List
@@ -1966,7 +1967,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -2080,7 +2081,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -2205,7 +2206,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -2329,7 +2330,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-HTTP.md \194\167 Emitting; \
-               specs/src/paths/emit-on-bus.json" );
+               definitions/gateway/paths/emit_on_bus.ml" );
           ( "steps",
             `List
               [
@@ -2472,7 +2473,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Emits; \
                contract/TRANSPORT-HTTP.md \194\167 Limits; \
-               specs/src/client/timing.json emitRetry" );
+               definitions/tables/client/timing.ml emitRetry" );
           ( "steps",
             `List
               [
@@ -2592,7 +2593,8 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Emits; \
                contract/TRANSPORT-HTTP.md \194\167 Emitting; \
-               specs/src/retry/rules.json; specs/src/errors/codes.json" );
+               definitions/tables/retry/rules.ml; \
+               definitions/tables/errors/codes.ml" );
           ( "steps",
             `List
               [
@@ -2847,7 +2849,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/errors/codes.json busRequest; CommandError" );
+               definitions/tables/errors/codes.ml busRequest; CommandError" );
           ( "steps",
             `List
               [
@@ -3286,7 +3288,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/EVENT-BUS.md \194\167 Trace context on a relayed \
-               frame; specs/src/client/types/Delivered.json" );
+               frame; definitions/schemas/client/types/delivered.ml" );
           ("planes", `List [ `String "in-process" ]);
           ("telemetry", `String "dropped");
           ( "steps",
@@ -3451,7 +3453,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/EVENT-BUS.md \194\167 Trace context on a relayed \
-               frame; specs/src/client/types/Delivered.json" );
+               frame; definitions/schemas/client/types/delivered.ml" );
           ( "steps",
             `List
               [
@@ -3599,9 +3601,9 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
-               gateway's own operations; specs/src/paths: get-health, \
-               get-status, get-current-user, create-media-token, \
-               get-protected-resource-metadata" );
+               gateway's own operations; definitions/gateway/paths: \
+               get_health.ml, get_status.ml, get_current_user.ml, \
+               create_media_token.ml, get_protected_resource_metadata.ml" );
           ( "steps",
             `List
               [
@@ -3726,7 +3728,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 job:cancel-requested; \
-               specs/src/errors/codes.json busRequest" );
+               definitions/tables/errors/codes.ml busRequest" );
           ( "steps",
             `List
               [
@@ -3887,7 +3889,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
                contract/JOBS.md \194\167 job:create; \
-               specs/src/bus/registry.json operations" );
+               definitions/tables/bus/registry.ml operations" );
           ( "steps",
             `List
               [
@@ -4148,13 +4150,15 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "every number a client emits is written as RFC 8785 writes it, \
                whatever text it was read as: each case of \
-               specs/src/json/number-cases.json, as a number its payload's \
-               type names and as one the payload carries without naming it, is \
-               written as the case's written text, byte for byte" );
+               definitions/tables/json/number_cases.ml, as a number its \
+               payload's type names and as one the payload carries without \
+               naming it, is written as the case's written text, byte for byte"
+          );
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md; \
-               specs/src/json/number-cases.json; JobReportProgressCommand" );
+               definitions/tables/json/number_cases.ml; \
+               JobReportProgressCommand" );
           ("planes", `List [ `String "in-process" ]);
           ( "steps",
             `List
@@ -9044,7 +9048,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 State; \
                contract/TRANSPORT-HTTP.md \194\167 Connection lifecycle; \
-               specs/src/client/timing.json degradedThresholdMs" );
+               definitions/tables/client/timing.ml degradedThresholdMs" );
           ("planes", `List [ `String "in-process" ]);
           ( "steps",
             `List
@@ -9109,8 +9113,8 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 The three classes; \
                contract/TRANSPORT-HTTP.md \194\167 Abort discipline, \194\167 \
-               Delivering a frame once; specs/src/client/timing.json lingerMs"
-          );
+               Delivering a frame once; definitions/tables/client/timing.ml \
+               lingerMs" );
           ( "steps",
             `List
               [
@@ -9563,7 +9567,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 The three classes; \
                contract/TRANSPORT-HTTP.md \194\167 Delivering a frame once; \
-               specs/src/client/timing.json lingerMs" );
+               definitions/tables/client/timing.ml lingerMs" );
           ( "steps",
             `List
               [
@@ -9932,7 +9936,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
-               specs/src/client/timing.json requestRetryPauseMs" );
+               definitions/tables/client/timing.ml requestRetryPauseMs" );
           ( "steps",
             `List
               [
@@ -10115,7 +10119,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/client/timing.json busRequestTimeoutMs" );
+               definitions/tables/client/timing.ml busRequestTimeoutMs" );
           ( "steps",
             `List
               [
@@ -10285,7 +10289,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/errors/codes.json bus.closed" );
+               definitions/tables/errors/codes.ml bus.closed" );
           ( "steps",
             `List
               [
@@ -10360,7 +10364,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -10465,7 +10469,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -10553,7 +10557,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/bus/registry.json operations" );
+               definitions/tables/bus/registry.ml operations" );
           ( "steps",
             `List
               [
@@ -10696,7 +10700,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/errors/codes.json" );
+               definitions/tables/errors/codes.ml" );
           ( "steps",
             `List
               [
@@ -10815,7 +10819,7 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
                contract/TRANSPORT-HTTP.md \194\167 POST /bus/emit; \
-               specs/src/errors/codes.json" );
+               definitions/tables/errors/codes.ml" );
           ( "steps",
             `List
               [
@@ -10905,7 +10909,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Requests; \
-               specs/src/errors/codes.json bus.unsubscribed" );
+               definitions/tables/errors/codes.ml bus.unsubscribed" );
           ( "steps",
             `List
               [
@@ -11291,7 +11295,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -11387,7 +11391,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 A refused credential; \
-               specs/src/components/schemas/LimitRefusal.json" );
+               definitions/schemas/components/schemas/limit_refusal.ml" );
           ( "steps",
             `List
               [
@@ -11850,8 +11854,9 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Telemetry; \
-               specs/src/sdk-telemetry/telemetry.json; contract/EVENT-BUS.md \
-               \194\167 Trace context on a relayed frame" );
+               definitions/tables/sdk_telemetry/telemetry.ml; \
+               contract/EVENT-BUS.md \194\167 Trace context on a relayed frame"
+          );
           ("planes", `List [ `String "in-process" ]);
           ("telemetry", `String "recorded");
           ( "steps",
@@ -12244,8 +12249,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
-               specs/src/errors/codes.json transport; \
-               specs/src/client/timing.json emitRetry" );
+               definitions/tables/errors/codes.ml transport; \
+               definitions/tables/client/timing.ml emitRetry" );
           ("planes", `List [ `String "in-process" ]);
           ( "steps",
             `List
@@ -12328,9 +12333,9 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
-               specs/src/retry/rules.json transport; \
-               specs/src/paths/upload-resource.json; \
-               specs/src/archivist/paths/store-resource.json" );
+               definitions/tables/retry/rules.ml transport; \
+               definitions/gateway/paths/upload_resource.ml; \
+               definitions/archivist/paths/store_resource.ml" );
           ( "steps",
             `List
               [
@@ -12684,9 +12689,9 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
                gateway's own operations; \
-               specs/src/client/types/ByteSource.json; \
-               specs/src/client/types/UploadProgress.json; \
-               specs/src/paths/upload-resource.json" );
+               definitions/schemas/client/types/byte_source.ml; \
+               definitions/schemas/client/types/upload_progress.ml; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -12799,8 +12804,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
-               gateway's own operations; specs/src/paths/upload-resource.json"
-          );
+               gateway's own operations; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -12911,8 +12916,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
-               gateway's own operations; specs/src/paths/upload-resource.json"
-          );
+               gateway's own operations; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -12994,9 +12999,9 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
-               specs/src/retry/rules.json transport; \
-               specs/src/client/timing.json requestRetryPauseMs; \
-               specs/src/paths/upload-resource.json" );
+               definitions/tables/retry/rules.ml transport; \
+               definitions/tables/client/timing.ml requestRetryPauseMs; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -13124,8 +13129,8 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
                gateway's own operations; \
-               specs/src/client/types/ByteSource.json; \
-               specs/src/client/types/UploadProgress.json" );
+               definitions/schemas/client/types/byte_source.ml; \
+               definitions/schemas/client/types/upload_progress.ml" );
           ( "steps",
             `List
               [
@@ -13229,10 +13234,10 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
-               specs/src/client/types/ByteSource.json; \
-               specs/src/retry/rules.json transport; \
-               specs/src/client/timing.json requestRetryPauseMs; \
-               specs/src/paths/upload-resource.json" );
+               definitions/schemas/client/types/byte_source.ml; \
+               definitions/tables/retry/rules.ml transport; \
+               definitions/tables/client/timing.ml requestRetryPauseMs; \
+               definitions/gateway/paths/upload_resource.ml" );
           ( "steps",
             `List
               [
@@ -13361,8 +13366,8 @@ let cases : (string * Yojson.Safe.t) list =
                keeps its length" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-               mark:body-updated" );
+              "contract/CACHE-SEMANTICS.md B13b; \
+               definitions/tables/client/refresh.ml mark:body-updated" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -13613,8 +13618,8 @@ let cases : (string * Yojson.Safe.t) list =
                closed bus does, with no request made (B16)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B16; specs/src/errors/codes.json \
-               bus.closed" );
+              "contract/CACHE-SEMANTICS.md B16; \
+               definitions/tables/errors/codes.ml bus.closed" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -13784,8 +13789,8 @@ let cases : (string * Yojson.Safe.t) list =
                came inside it (B19)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B19; specs/src/client/timing.json \
-               invalidationWindowMs" );
+              "contract/CACHE-SEMANTICS.md B19; \
+               definitions/tables/client/timing.ml invalidationWindowMs" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -14664,8 +14669,8 @@ let cases : (string * Yojson.Safe.t) list =
                is not a reopening, and nothing is asked for twice (B13)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13; specs/src/client/refresh.json \
-               reopened" );
+              "contract/CACHE-SEMANTICS.md B13; \
+               definitions/tables/client/refresh.ml reopened" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -15088,7 +15093,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/client/timing.json jobSilenceMs" );
+               definitions/tables/client/timing.ml jobSilenceMs" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -15653,7 +15658,8 @@ let cases : (string * Yojson.Safe.t) list =
                (B7)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B7; specs/src/client/refresh.json" );
+              "contract/CACHE-SEMANTICS.md B7; \
+               definitions/tables/client/refresh.ml" );
           ("tier", `String "fleet");
           ( "steps",
             `List
@@ -15895,8 +15901,9 @@ let cases : (string * Yojson.Safe.t) list =
                the end it was not sent" );
           ( "source",
             `String
-              "specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; \
-               contract/JOBS.md \194\167 job:status-requested" );
+              "definitions/tables/client/timing.ml jobSilenceMs, \
+               jobStatusPollMs; contract/JOBS.md \194\167 job:status-requested"
+          );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -16099,8 +16106,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; \
-               specs/src/errors/codes.json job" );
+               definitions/tables/client/timing.ml jobSilenceMs, \
+               jobStatusPollMs; definitions/tables/errors/codes.ml job" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -16411,8 +16418,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; \
-               specs/src/errors/codes.json job" );
+               definitions/tables/client/timing.ml jobSilenceMs, \
+               jobStatusPollMs; definitions/tables/errors/codes.ml job" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -16557,8 +16564,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/client/timing.json jobSilenceMs; \
-               specs/src/errors/codes.json job" );
+               definitions/tables/client/timing.ml jobSilenceMs; \
+               definitions/tables/errors/codes.ml job" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -16737,8 +16744,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; \
-               specs/src/bus/frame-cases.json" );
+               definitions/tables/client/timing.ml jobSilenceMs, \
+               jobStatusPollMs; definitions/tables/bus/frame_cases.ml" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -16944,7 +16951,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/bus/frame-cases.json" );
+               definitions/tables/bus/frame_cases.ml" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -17133,7 +17140,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/JOBS.md \194\167 Following a job; \
-               specs/src/errors/codes.json job" );
+               definitions/tables/errors/codes.ml job" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -17525,8 +17532,8 @@ let cases : (string * Yojson.Safe.t) list =
                at all (B13)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13; specs/src/client/refresh.json \
-               reopened" );
+              "contract/CACHE-SEMANTICS.md B13; \
+               definitions/tables/client/refresh.ml reopened" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -18066,8 +18073,8 @@ let cases : (string * Yojson.Safe.t) list =
                nothing more is asked (B13b)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-               mark:body-updated" );
+              "contract/CACHE-SEMANTICS.md B13b; \
+               definitions/tables/client/refresh.ml mark:body-updated" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -18850,8 +18857,8 @@ let cases : (string * Yojson.Safe.t) list =
                same (B13a)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13a; specs/src/client/refresh.json \
-               mark:removed" );
+              "contract/CACHE-SEMANTICS.md B13a; \
+               definitions/tables/client/refresh.ml mark:removed" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -19618,8 +19625,8 @@ let cases : (string * Yojson.Safe.t) list =
                nothing more is asked (B13b, B9)" );
           ( "source",
             `String
-              "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-               mark:body-updated" );
+              "contract/CACHE-SEMANTICS.md B13b; \
+               definitions/tables/client/refresh.ml mark:body-updated" );
           ("tier", `String "parity");
           ( "steps",
             `List
@@ -21119,7 +21126,7 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/WORKER-CONTRACT.md \194\167 Claiming, \194\167 \
-               Liveness; specs/src/bus/frame-cases.json" );
+               Liveness; definitions/tables/bus/frame_cases.ml" );
           ( "steps",
             `List
               [
@@ -25442,6 +25449,459 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("channel", `String "job:claim-failed");
                           ("correlationId", `Assoc [ ("$var", `String "c3") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("message", `String "No pending job matches");
+                                ("code", `String "none-pending");
+                              ] );
+                        ] );
+                  ];
+                `Assoc [ ("quiet", `Int 200) ];
+              ] );
+        ] );
+    ( "conformance/worker/cases/job-trace-elsewhere.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a held job sends every message in its own trace, whatever trace \
+               the code sending it is in: its progress, a commit and its \
+               completion, each sent from code running in another trace, are \
+               sent in the job's" );
+          ("source", `String "contract/WORKER-CONTRACT.md \194\167 Traces");
+          ("telemetry", `String "recorded");
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "accepts",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("jobType", `String "mark");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "elsewhere",
+                            `String
+                              "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 3);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "first",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-1");
+                                ("motivation", `String "highlighting");
+                                ( "target",
+                                  `Assoc
+                                    [
+                                      ( "source",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ( "selector",
+                                        `Assoc
+                                          [
+                                            ("type", `String "TextQuoteSelector");
+                                            ( "exact",
+                                              `String
+                                                "the words of annotation 1" );
+                                          ] );
+                                    ] );
+                                ("created", `String "2026-01-01T00:00:00.000Z");
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "last",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-2");
+                                ("motivation", `String "highlighting");
+                                ( "target",
+                                  `Assoc
+                                    [
+                                      ( "source",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ( "selector",
+                                        `Assoc
+                                          [
+                                            ("type", `String "TextQuoteSelector");
+                                            ( "exact",
+                                              `String
+                                                "the words of annotation 2" );
+                                          ] );
+                                    ] );
+                                ("created", `String "2026-01-01T00:00:00.000Z");
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "listen");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "channels",
+                            `List [ `String "job:claim"; `String "mark:commit" ]
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("commits", `Bool true);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ( "global",
+                            `List
+                              [
+                                `String "browse:annotation-failed";
+                                `String "browse:annotation-result";
+                                `String "job:cancel-requested";
+                                `String "job:claim-failed";
+                                `String "job:claimed";
+                                `String "job:queued";
+                                `String "mark:commit-failed";
+                                `String "mark:commit-ok";
+                              ] );
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "claim");
+                    ( "with",
+                      `Assoc
+                        [ ("accepts", `Assoc [ ("$var", `String "accepts") ]) ]
+                    );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "job:claimed");
+                                ( "correlationId",
+                                  `Assoc [ ("$var", `String "c1") ] );
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ( "response",
+                                        `Assoc [ ("$var", `String "job") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "claimed",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedUnits", `List []);
+                          ("unitCursors", `Assoc []);
+                          ("retryCount", `Int 0);
+                          ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
+                        ] );
+                  ];
+                `Assoc [ ("driver", `String "start") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:start");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "progress");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("percentage", `Int 40);
+                          ( "continuing",
+                            `Assoc [ ("$var", `String "elsewhere") ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ("percentage", `Int 40);
+                                ("progress", `Assoc [ ("percentage", `Int 40) ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "commit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ( "annotations",
+                            `List
+                              [
+                                `Assoc [ ("$var", `String "first") ];
+                                `Assoc [ ("$var", `String "last") ];
+                              ] );
+                          ( "continuing",
+                            `Assoc [ ("$var", `String "elsewhere") ] );
+                        ] );
+                    ("as", `String "commit");
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "mark:commit");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ( "annotations",
+                                  `List
+                                    [
+                                      `Assoc [ ("$var", `String "first") ];
+                                      `Assoc [ ("$var", `String "last") ];
+                                    ] );
+                                ("jobId", `String "job-1");
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "m1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc [ ("quiet", `Int 150) ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "mark:commit-ok");
+                          ("correlationId", `Assoc [ ("$var", `String "m1") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "response",
+                                  `Assoc
+                                    [
+                                      ("persisted", `Int 2);
+                                      ( "annotationIds",
+                                        `List
+                                          [ `String "ann-1"; `String "ann-2" ]
+                                      );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc [ ("settles", `String "commit"); ("returns", `Null) ];
+                `Assoc
+                  [
+                    ("driver", `String "complete");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "result",
+                            `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
+                          );
+                          ( "continuing",
+                            `Assoc [ ("$var", `String "elsewhere") ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:complete");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ( "result",
+                                  `Assoc
+                                    [ ("found", `Int 2); ("persisted", `Int 2) ]
+                                );
+                                ("durability", `String "acknowledged");
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c2") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim-failed");
+                          ("correlationId", `Assoc [ ("$var", `String "c2") ]);
                           ( "payload",
                             `Assoc
                               [

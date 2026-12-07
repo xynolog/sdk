@@ -327,7 +327,7 @@ impl IdentityUnverifiableReason {
     }
 }
 
-/// Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. specs/src/annotations/builder-cases.json holds when each is given.
+/// Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. definitions/tables/annotations/builder_cases.ml holds when each is given.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum SpanRefusal {
     /// The span's offsets are not two whole numbers from 0, the second no less than the first, within the text.

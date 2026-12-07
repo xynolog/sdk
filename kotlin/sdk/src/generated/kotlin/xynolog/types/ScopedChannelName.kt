@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource. */
+/** A channel a resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource. */
 @Serializable
 public enum class ScopedChannelName(
     /** The value as the wire spells it. */

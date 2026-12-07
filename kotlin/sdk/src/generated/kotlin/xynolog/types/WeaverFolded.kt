@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** weaver/folded.json: the events of the record a Weaver's fold applies. */
+/** definitions/tables/weaver/folded.ml: the events of the record a Weaver's fold applies. */
 @Serializable
 public data class WeaverFolded(
     /** The rule the table states, in prose. */

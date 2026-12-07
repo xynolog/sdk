@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** archivist/default-entity-types.json: the entity types an Archivist seeds, in the order it seeds them. */
+/** definitions/tables/archivist/default_entity_types.ml: the entity types an Archivist seeds, in the order it seeds them. */
 @Serializable
 public data class ArchivistDefaultEntityTypes(
     /** The rule the table states, in prose. */

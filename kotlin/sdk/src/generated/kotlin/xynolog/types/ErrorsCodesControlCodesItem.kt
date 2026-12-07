@@ -11,9 +11,9 @@ public data class ErrorsCodesControlCodesItem(
     public val code: String,
     /** Its documentation, in prose: what a generated type or member says of it. */
     public val docs: String,
-    /** The JSON-RPC error's code an answer carries it under: a number of control/rpc-codes.json. */
+    /** The JSON-RPC error's code an answer carries it under: a number of definitions/tables/control/rpc_codes.ml. */
     public val rpc: Long,
-    /** Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's. */
+    /** Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of definitions/tables/control/rpc_codes.ml that states its data, the data is that row's. */
     public val retryable: Boolean,
 ) {
     /** How Java makes a `ErrorsCodesControlCodesItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

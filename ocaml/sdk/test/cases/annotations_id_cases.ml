@@ -53,15 +53,17 @@ let table : t =
         retried, a unit resumed, another worker taking the job over) gives it \
         the same id, and writing it a second time changes nothing. Two workers \
         that derive it differently write every annotation twice. The rule is \
-        the annotation builders' own (builder-cases.json): `annotationOfSpan` \
+        the annotation builders' own \
+        (definitions/tables/annotations/builder_cases.ml): `annotationOfSpan` \
         and `annotationOfResource` derive the id of what they build, and no \
         SDK exports a function for it. Each SDK runs every case against the \
         derivation its builders use, and fails on a difference. READING A \
         CASE. `resourceId`, `motivation`, `anchor` and, when the annotation \
         has one, `body` are what the annotation is, and `id` is its id. The \
         `anchor` is a string saying where on the resource the annotation is; \
-        how a builder makes one is stated in builder-cases.json (the offsets \
-        in it count Unicode code points), and here it is taken as given. An \
+        how a builder makes one is stated in \
+        definitions/tables/annotations/builder_cases.ml (the offsets in it \
+        count Unicode code points), and here it is taken as given. An \
         annotation of a resource as a whole is nowhere on it, and its anchor \
         is the empty string. Nothing else goes into an id: not when the \
         annotation was made, not what made it, not the job it was made for. \

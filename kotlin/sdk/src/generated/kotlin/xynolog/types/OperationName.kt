@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry. */
+/** A request/reply operation of the bus, by its request channel: each of definitions/tables/bus/registry.ml's operations, in its order. Which an operation is decides what its request, its result and its failure carry. */
 @Serializable
 public enum class OperationName(
     /** The value as the wire spells it. */

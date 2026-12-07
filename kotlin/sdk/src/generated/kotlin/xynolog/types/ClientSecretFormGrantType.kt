@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The grant, client-assertion-cases.json's grantType. */
+/** The grant, definitions/tables/session/client_assertion_cases.ml's grantType. */
 @Serializable
 public enum class ClientSecretFormGrantType(
     /** The value as the wire spells it. */

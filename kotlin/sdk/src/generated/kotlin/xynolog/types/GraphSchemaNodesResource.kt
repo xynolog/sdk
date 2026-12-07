@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 public data class GraphSchemaNodesResource(
     /** Its label. */
     public val label: String,
-    /** The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone. */
+    /** The part of definitions/tables/graph/codec_cases.ml whose `properties` and `json` are the node's properties. A node without one holds its key alone. */
     public val row: String? = null,
     /** The property no two nodes of its kind share. */
     public val key: String,

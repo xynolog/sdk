@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** locales/registry.json: the languages Xynolog supports. */
+/** definitions/tables/locales/registry.ml: the languages Xynolog supports. */
 @Serializable
 public data class LocalesRegistry(
     /** The rule the table states, in prose. */

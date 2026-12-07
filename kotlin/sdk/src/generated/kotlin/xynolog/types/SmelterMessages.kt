@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** smelter/messages.json: the words of the Smelter's refusals, and of the messages it logs that a reader relies on. */
+/** definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on. */
 @Serializable
 public data class SmelterMessages(
     /** The rule the table states, in prose. */

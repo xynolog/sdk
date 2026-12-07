@@ -46,8 +46,9 @@ let table : t =
         outside ASCII is not. The origin is the protocol, `://`, the host in \
         lowercase and nothing else done to it, `:` and the port, written even \
         when it is the protocol's own. READING A CASE. `endpoint` is an \
-        HttpEndpoint (components/schemas/HttpEndpoint.json), and `origin` the \
-        gateway's origin, or null when the host is refused.";
+        HttpEndpoint \
+        (definitions/schemas/components/schemas/http_endpoint.ml), and \
+        `origin` the gateway's origin, or null when the host is refused.";
      cases =
        [
          ({

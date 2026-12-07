@@ -10,8 +10,8 @@ let schema : Yojson.Safe.t =
       ( "description",
         `String
           "The data of a control error: the launcher's code for the failure, \
-           one of specs/src/errors/codes.json's control group, and what a \
-           client can act on. A request's failure is never only a message." );
+           one of definitions/tables/errors/codes.ml's control group, and what \
+           a client can act on. A request's failure is never only a message." );
       ("type", `String "object");
       ( "properties",
         `Assoc
@@ -22,7 +22,7 @@ let schema : Yojson.Safe.t =
                   ( "description",
                     `String
                       "Why the request failed: a code of the control group of \
-                       specs/src/errors/codes.json." );
+                       definitions/tables/errors/codes.ml." );
                   ("type", `String "string");
                   ("x-xynolog-codes", `List [ `String "control" ]);
                 ] );

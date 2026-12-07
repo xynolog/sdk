@@ -73,13 +73,14 @@ let table : t =
         caller may override, and it says where: `record` names the record a \
         caller sets it in, `client` the client's timing record and `transport` \
         the transport's; `member` is `Owner.member`, a member of the client \
-        type Owner (specs/src/client/types) or a parameter of a state unit or \
-        function client/surface.json lists. A row with neither is fixed, and \
-        no conformance case overrides it. A worker conformance case \
-        (conformance/worker) overrides only the rows a worker reads: those \
-        whose `record` is `transport`, and those whose `member` is a member of \
-        ClaimOptions. Each of these is what a client does unasked. Which \
-        failures are worth an attempt is specs/src/retry/rules.json.";
+        type Owner (definitions/schemas/client/types) or a parameter of a \
+        state unit or function definitions/tables/client/surface.ml lists. A \
+        row with neither is fixed, and no conformance case overrides it. A \
+        worker conformance case (conformance/worker) overrides only the rows a \
+        worker reads: those whose `record` is `transport`, and those whose \
+        `member` is a member of ClaimOptions. Each of these is what a client \
+        does unasked. Which failures are worth an attempt is \
+        definitions/tables/retry/rules.ml.";
      timing =
        [
          ({
@@ -154,7 +155,7 @@ let table : t =
                how large the resource is. A read of anchored text may be held \
                by the Archivist while the Smelter reads the content, and the \
                gateway waits for the Archivist as the Archivist's document \
-               states (specs/src/archivist/openapi.json): this deadline is \
+               states (definitions/archivist/openapi.ml): this deadline is \
                longer than its `connectSeconds` and `readSeconds` together, \
                and the hold is shorter than `readSeconds`, which the \
                compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
@@ -172,14 +173,14 @@ let table : t =
                gateway answered it with a status that promises recovery, or \
                did not answer at all, and a repeat cannot cause a second \
                effect: its method cannot, or it carries an `Idempotency-Key`, \
-               as an upload does (`transport` in specs/src/retry/rules.json); \
-               once, after this wait, or after a refusal's `Retry-After` when \
-               that is longer. A request whose credential was refused is \
-               renewed and sent again at once, without this wait, and one \
-               unanswered at its deadline (`httpRequestTimeoutMs`) is not made \
-               again. The naming request of an agent's sign-in is made once, \
-               and is not made again (contract/TRANSPORT-HTTP.md \194\167 An \
-               agent's sign-in).";
+               as an upload does (`transport` in \
+               definitions/tables/retry/rules.ml); once, after this wait, or \
+               after a refusal's `Retry-After` when that is longer. A request \
+               whose credential was refused is renewed and sent again at once, \
+               without this wait, and one unanswered at its deadline \
+               (`httpRequestTimeoutMs`) is not made again. The naming request \
+               of an agent's sign-in is made once, and is not made again \
+               (contract/TRANSPORT-HTTP.md \194\167 An agent's sign-in).";
           }
            : timing_item);
          ({
@@ -218,7 +219,7 @@ let table : t =
                no request. It also paces a session's renewal after a renewal \
                that got no answer: each wait is the equal jitter of its step, \
                the step `reconnectMs` doubling to `maxReconnectMs` \
-               (specs/src/session/cases.json).";
+               (definitions/tables/session/cases.ml).";
           }
            : timing_item);
          ({

@@ -12,7 +12,7 @@ public data class GatewayMessagesMessagesItem(
     public val name: String,
     @get:JvmExposeBoxed
     public val status: HttpStatus,
-    /** Its `code`, where it carries one: a LimitRefusal's, or the transport code errors/codes.json names for its status. */
+    /** Its `code`, where it carries one: a LimitRefusal's, or the transport code definitions/tables/errors/codes.ml names for its status. */
     public val code: String? = null,
     /** When the gateway answers it, and what fills each `{name}` of its texts. */
     public val situation: String,

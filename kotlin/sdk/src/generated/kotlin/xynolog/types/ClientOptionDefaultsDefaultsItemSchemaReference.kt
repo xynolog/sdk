@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaReference(
-    /** The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named. */
+    /** The $id of a component, a member within one, or a client type of definitions/schemas/client/types: an object is always one of these, so that it is named. */
     @SerialName("\$ref")
     public val ref: String,
     /** What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any. */

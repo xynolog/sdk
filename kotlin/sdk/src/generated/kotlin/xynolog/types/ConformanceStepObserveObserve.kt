@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonElement
 /** The live query. */
 @Serializable
 public data class ConformanceStepObserveObserve(
-    /** The live query, by its name in specs/src/client/refresh.json. */
+    /** The live query, by its name in definitions/tables/client/refresh.ml. */
     public val query: String,
     public val resource: JsonElement? = null,
     public val annotation: JsonElement? = null,

@@ -17,7 +17,7 @@ export const AccessToken = heldKind<AccessToken, string>();
 /**
  * Bytes held whole: all of them at once, read as often as wanted. In JSON, the
  * standard base64 of the bytes, padded (RFC 4648 section 4), as
- * json/binary-cases.json states it.
+ * definitions/tables/json/binary_cases.ml states it.
  */
 export type Binary = components['schemas']['Binary'];
 

@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (specs/src/annotations/reconcile-cases.json). */
+/** How a quoted selection was found in a text. Which word a span is found by is reconcile's rule (definitions/tables/annotations/reconcile_cases.ml). */
 @Serializable
 public enum class AnchorMethod(
     /** The value as the wire spells it. */

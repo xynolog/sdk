@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonElement
 /** A request on the bus a live case expects the client to make, on this channel; `as` names its correlation id, for the backend to answer. */
 @Serializable
 public data class ConformanceBusFetch(
-    /** The request's channel, a request of specs/src/bus/registry.json. */
+    /** The request's channel, a request of definitions/tables/bus/registry.ml. */
     public val fetch: String,
     public val payload: JsonElement? = null,
     /** The request's correlation id, for the backend's answer. */

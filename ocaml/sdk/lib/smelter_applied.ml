@@ -21,9 +21,10 @@ let table : t =
         to the index, and to the anchored-text store, what SMELTER.md \194\167 \
         What each event does says that event does, as the Smelter takes its \
         resource's log in order. `events` is each event it applies, a recorded \
-        event of bus/registry.json (a `storedEvent` channel). Every other \
-        event of the record is taken as nothing: it changes nothing, is not \
-        counted among the events processed, and its cursor passes it.";
+        event of definitions/tables/bus/registry.ml (a `storedEvent` channel). \
+        Every other event of the record is taken as nothing: it changes \
+        nothing, is not counted among the events processed, and its cursor \
+        passes it.";
      events =
        [
          "yield:created";

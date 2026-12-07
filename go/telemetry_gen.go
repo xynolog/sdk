@@ -20,7 +20,7 @@ var spanBusEmit = telemetrySpan{name: "bus.emit:{channel}", kind: trace.SpanKind
 // frame was sent under. A frame sent under no trace is received in a span
 // with no parent, the root of a trace of its own, and its work continues that
 // trace when the installed tracer records the span
-// (client/types/Delivered.json `trace`).
+// (definitions/schemas/client/types/delivered.ml `trace`).
 var spanBusRecv = telemetrySpan{name: "bus.recv:{channel}", kind: trace.SpanKindConsumer}
 
 // An upload.

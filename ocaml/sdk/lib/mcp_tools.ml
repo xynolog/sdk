@@ -2523,7 +2523,7 @@ let tools : tool list =
          code\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
          held whole: all of them at once, read as often as wanted. In JSON, \
          the standard base64 of the bytes, padded (RFC 4648 section 4), as \
-         json/binary-cases.json states \
+         definitions/tables/json/binary_cases.ml states \
          it.\",\"type\":\"string\",\"format\":\"binary\"}}}";
       output =
         Some
