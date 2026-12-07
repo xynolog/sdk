@@ -4,7 +4,9 @@
 //! `Bus::answer` with a handler that does what the case says, and what is
 //! sent is what the case says.
 
-use serde_json::{Map, Value, json};
+mod protocol;
+
+use serde_json::{Map, Value};
 use std::sync::Arc;
 use tokio::sync::watch;
 use xynolog::bus::{Bus, HandlerError, heard};
@@ -14,6 +16,10 @@ use xynolog::channels::{
 use xynolog::client::ClientTiming;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
+use xynolog::protocol_data::{
+    self, BusAnswerCasesBusFrame, BusAnswerCasesCasesItem, BusAnswerCasesHandled,
+    BusAnswerCasesOperationName,
+};
 use xynolog::testing::FaultyTransport;
 use xynolog::trace::active_trace;
 use xynolog::transport::{
@@ -21,46 +27,42 @@ use xynolog::transport::{
 };
 use xynolog::types::{BusFrame, CommandError, ConnectionState, Envelope, ResourceId, TraceCarrier};
 
-fn table() -> Value {
-    serde_json::from_str(include_str!("../specs/bus/answer-cases.json")).expect("the table is JSON")
+/// A frame as the table writes it, as the bus carries it.
+fn bus_frame(frame: &BusAnswerCasesBusFrame) -> BusFrame {
+    BusFrame {
+        channel: frame.channel.clone(),
+        payload: frame
+            .payload
+            .as_object()
+            .cloned()
+            .expect("a payload that is an object"),
+        correlation_id: frame.correlation_id.clone(),
+        scope: frame.scope.as_deref().map(|scope| {
+            scope
+                .parse()
+                .unwrap_or_else(|refused| panic!("{scope} is no scope: {refused}"))
+        }),
+    }
 }
 
 /// The frame a case's transport carried, under `trace`.
-fn carried(frame: &Value, trace: Option<TraceCarrier>) -> Frame {
+fn carried(bus_frame: BusFrame, trace: Option<TraceCarrier>) -> Frame {
     Frame {
-        bus_frame: BusFrame {
-            channel: frame["channel"].as_str().expect("a channel").to_owned(),
-            payload: frame["payload"]
-                .as_object()
-                .cloned()
-                .expect("a payload that is an object"),
-            correlation_id: frame["correlationId"].as_str().map(str::to_owned),
-            scope: None,
-        },
+        bus_frame,
         trace,
         stream_id: None,
     }
 }
 
-/// What was sent, as the table writes it: the channel, the correlation id
-/// when there is one, and the payload.
-fn written(frame: &Frame) -> Value {
-    let mut sent = Map::new();
-    sent.insert(
-        "channel".to_owned(),
-        Value::String(frame.bus_frame.channel.clone()),
-    );
-    if let Some(correlation_id) = &frame.bus_frame.correlation_id {
-        sent.insert(
-            "correlationId".to_owned(),
-            Value::String(correlation_id.clone()),
-        );
+/// A request's frame on `channel`, of the correlation id `c-1` and an empty
+/// payload.
+fn asking(channel: &str) -> BusFrame {
+    BusFrame {
+        channel: channel.to_owned(),
+        payload: Map::new(),
+        correlation_id: Some("c-1".to_owned()),
+        scope: None,
     }
-    sent.insert(
-        "payload".to_owned(),
-        Value::Object(frame.bus_frame.payload.clone()),
-    );
-    Value::Object(sent)
 }
 
 /// An error of Rust's own, which is no `CommandError`, saying `message`.
@@ -79,58 +81,64 @@ impl std::error::Error for Raised {}
 /// says; a case that says nothing is never handed one.
 fn handling<R: Request>(
     why: &str,
-    handled: Option<&Value>,
+    handled: Option<&BusAnswerCasesHandled>,
 ) -> Result<<R::Result as Channel>::Payload, HandlerError> {
-    let handled = handled.unwrap_or_else(|| panic!("{why}: the handler was handed the request"));
-    if let Some(answers) = handled.get("answers") {
-        return Ok(serde_json::from_value(answers.clone())
-            .unwrap_or_else(|error| panic!("{why}: the answer is the result's: {error}")));
+    match handled.unwrap_or_else(|| panic!("{why}: the handler was handed the request")) {
+        BusAnswerCasesHandled::Answers(handled) => {
+            Ok(serde_json::from_value(handled.answers.clone())
+                .unwrap_or_else(|error| panic!("{why}: the answer is the result's: {error}")))
+        }
+        BusAnswerCasesHandled::Fails(handled) => {
+            let error: CommandError = serde_json::from_value(handled.fails.clone())
+                .unwrap_or_else(|error| panic!("{why}: the failure is a CommandError: {error}"));
+            Err(error.into())
+        }
+        BusAnswerCasesHandled::Raises(handled) => Err(Raised(handled.raises.clone()).into()),
     }
-    if let Some(fails) = handled.get("fails") {
-        let error: CommandError = serde_json::from_value(fails.clone())
-            .unwrap_or_else(|error| panic!("{why}: the failure is a CommandError: {error}"));
-        return Err(error.into());
-    }
-    let raised = handled["raises"]
-        .as_str()
-        .unwrap_or_else(|| panic!("{why}: a handler answers, fails or raises"));
-    Err(Raised(raised.to_owned()).into())
 }
 
-async fn answered<R: Request>(case: &Value) {
-    let why = case["why"].as_str().expect("why");
+async fn answered<R: Request>(case: &BusAnswerCasesCasesItem) {
+    let why = case.why.as_str();
     let world = FaultyTransport::new(&[], vec![]);
     let bus = Bus::new(Arc::new(world.clone()), ClientTiming::default());
-    let asked = match heard::<R>(Ok(carried(&case["frame"], None))) {
+    let asked = match heard::<R>(Ok(carried(bus_frame(&case.frame), None))) {
         Ok(asked) => asked,
         Err(error) => panic!("{why}: the frame is on the request channel: {error}"),
     };
-    let handled = case.get("handled");
+    let handled = case.handled.as_ref();
     bus.answer::<R, _>(asked, |_| async move { handling::<R>(why, handled) })
         .await
         .unwrap_or_else(|error| panic!("{why}: the answer is sent: {error}"));
 
-    let sent: Vec<Value> = world.emitted().iter().map(written).collect();
-    let sends = &case["sends"];
-    let expected: Vec<Value> = if sends.is_null() {
-        vec![]
-    } else {
-        vec![sends.clone()]
-    };
+    let sent: Vec<BusFrame> = world
+        .emitted()
+        .into_iter()
+        .map(|frame| frame.bus_frame)
+        .collect();
+    let expected: Vec<BusFrame> = case.sends.iter().map(bus_frame).collect();
     assert_eq!(sent, expected, "{why}");
 }
 
 #[tokio::test]
 async fn every_case_of_the_table_sends_what_it_says() {
-    let table = table();
-    let cases = table["cases"].as_array().expect("cases");
-    assert!(!cases.is_empty());
-    for case in cases {
-        match case["operation"].as_str().expect("an operation") {
-            "gather:limits-requested" => answered::<GatherLimitsRequested>(case).await,
-            "browse:directory-requested" => answered::<BrowseDirectoryRequested>(case).await,
-            "browse:resource-requested" => answered::<BrowseResourceRequested>(case).await,
-            other => panic!("{other}: a case of an operation this test does not read"),
+    let table =
+        protocol_data::bus_answer_cases(&protocol::root()).expect("the table reads as its type");
+    assert!(!table.cases.is_empty());
+    for case in &table.cases {
+        match case.operation {
+            BusAnswerCasesOperationName::GatherLimitsRequested => {
+                answered::<GatherLimitsRequested>(case).await
+            }
+            BusAnswerCasesOperationName::BrowseDirectoryRequested => {
+                answered::<BrowseDirectoryRequested>(case).await
+            }
+            BusAnswerCasesOperationName::BrowseResourceRequested => {
+                answered::<BrowseResourceRequested>(case).await
+            }
+            other => panic!(
+                "{}: a case of an operation this test does not read",
+                other.as_str()
+            ),
         }
     }
 }
@@ -143,13 +151,11 @@ async fn the_handler_runs_and_its_answer_is_sent_in_the_trace_the_request_was_de
     };
     let world = FaultyTransport::new(&[], vec![]);
     let bus = Bus::new(Arc::new(world.clone()), ClientTiming::default());
-    let frame = json!({
-        "channel": GatherLimitsRequested::NAME,
-        "correlationId": "c-1",
-        "payload": {},
-    });
-    let asked = heard::<GatherLimitsRequested>(Ok(carried(&frame, Some(trace.clone()))))
-        .expect("the frame is on the request channel");
+    let asked = heard::<GatherLimitsRequested>(Ok(carried(
+        asking(GatherLimitsRequested::NAME),
+        Some(trace.clone()),
+    )))
+    .expect("the frame is on the request channel");
 
     let answering = async move {
         bus.answer::<GatherLimitsRequested, _>(asked, |_| async {
@@ -246,12 +252,9 @@ async fn an_answer_that_is_not_sent_fails_with_the_sends_error_a_refusals_includ
         Arc::new(Unsent(FaultyTransport::new(&[], vec![]))),
         ClientTiming::default(),
     );
-    let request = json!({
-        "channel": GatherLimitsRequested::NAME,
-        "correlationId": "c-1",
-        "payload": {},
-    });
-    let asked = heard::<GatherLimitsRequested>(Ok(carried(&request, None))).expect("a request");
+    let asked =
+        heard::<GatherLimitsRequested>(Ok(carried(asking(GatherLimitsRequested::NAME), None)))
+            .expect("a request");
     let unsent = bus
         .answer::<GatherLimitsRequested, _>(asked, |_| async {
             Err(CommandError::new("handled").into())
@@ -263,12 +266,9 @@ async fn an_answer_that_is_not_sent_fails_with_the_sends_error_a_refusals_includ
         Unsent::refusal("gather:limits-failed").message
     );
 
-    let refused = json!({
-        "channel": BrowseResourceRequested::NAME,
-        "correlationId": "c-1",
-        "payload": {},
-    });
-    let asked = heard::<BrowseResourceRequested>(Ok(carried(&refused, None))).expect("a refusal");
+    let asked =
+        heard::<BrowseResourceRequested>(Ok(carried(asking(BrowseResourceRequested::NAME), None)))
+            .expect("a refusal");
     let unsent = bus
         .answer::<BrowseResourceRequested, _>(asked, |_| async {
             handling::<BrowseResourceRequested>("a refusal", None)

@@ -11,6 +11,8 @@
 //! writing one is refused (RFC 8785 § 3.2.2.3), whoever holds it, and a
 //! signal that holds one returns the refusal and publishes nothing.
 
+mod protocol;
+
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -20,6 +22,7 @@ use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::json_number::to_string;
 use xynolog::prelude::*;
+use xynolog::protocol_data;
 use xynolog::testing::{TestClientOptions, as_id, create_test_client};
 use xynolog::types::{AgentSoftware, AnchorRect, BrowseClickEvent, JobProgress};
 use xynolog::{Held, read_as};
@@ -41,18 +44,14 @@ fn every_case_written_back_as<T: Held + DeserializeOwned + serde::Serialize>(
     opening: &str,
 ) -> Vec<String> {
     let holding = |number: &str| format!("{opening}{number}}}");
-    let table: Value = serde_json::from_str(include_str!("../specs/json/number-cases.json"))
-        .expect("the table is JSON");
-    let cases = table["cases"].as_array().expect("the table has cases");
-    assert!(!cases.is_empty(), "number-cases.json states no case");
+    let cases = protocol_data::json_number_cases(&protocol::root())
+        .expect("the table reads as its type")
+        .cases;
+    assert!(!cases.is_empty(), "the table states no case");
     let mut failed = Vec::new();
-    for case in cases {
-        let why = case["why"].as_str().expect("a case says why");
-        let read = case["read"].as_str().expect("a case states what is read");
-        let written = case["written"]
-            .as_str()
-            .expect("a case states what is written");
-        let expected = holding(written);
+    for case in &cases {
+        let (why, read) = (&case.why, &case.read);
+        let expected = holding(&case.written);
         match written_back::<T>(&holding(read)) {
             Ok(back) if back == expected => {}
             Ok(back) => failed.push(format!("{why}: {read} was written {back}, not {expected}")),

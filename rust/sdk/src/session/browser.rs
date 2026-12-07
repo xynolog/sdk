@@ -1696,6 +1696,7 @@ mod registry_cases {
     use super::*;
     use crate::client::ClientTiming;
     use crate::identity::kb_did;
+    use crate::protocol_data::{SessionRegistryCases, SessionRegistryCasesBy};
     use crate::testing::{ScriptedSessions, SharedStorage};
     use crate::timing::TransportTiming;
     use crate::types::{AccessToken, HttpEndpoint, HttpEndpointProtocol};
@@ -1710,16 +1711,14 @@ mod registry_cases {
     /// resources open in a knowledge base in, what activating one does, what
     /// signing out of one and removing one do, and what it does when another
     /// context writes what it keeps.
-    const REGISTRY_CASES: &str = include_str!("../../specs/session/registry-cases.json");
+    fn registry_cases() -> SessionRegistryCases {
+        crate::protocol_data::session_registry_cases(&crate::protocol::root())
+            .expect("the table reads as its type")
+    }
 
-    /// The ids a case lists under `name`.
-    fn ids<'a>(case: &'a Value, name: &str) -> Vec<&'a str> {
-        case[name]
-            .as_array()
-            .unwrap_or_else(|| panic!("a case lists its {name}"))
-            .iter()
-            .map(|id| id.as_str().expect("an id"))
-            .collect()
+    /// The ids a case lists.
+    fn ids(listed: &[String]) -> Vec<&str> {
+        listed.iter().map(String::as_str).collect()
     }
 
     /// The entry of a knowledge base, at an address of its own.
@@ -1737,9 +1736,9 @@ mod registry_cases {
         }
     }
 
-    /// An entry of each id a case lists under `name`.
-    fn entries(case: &Value, name: &str) -> Vec<KnowledgeBase> {
-        ids(case, name).into_iter().map(entry).collect()
+    /// An entry of each id a case lists.
+    fn entries(listed: &[String]) -> Vec<KnowledgeBase> {
+        ids(listed).into_iter().map(entry).collect()
     }
 
     /// A sign-in stored for `id`, told apart from the others by its refresh
@@ -1811,22 +1810,15 @@ mod registry_cases {
 
     #[tokio::test]
     async fn an_activation_is_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["activations"]
-            .as_array()
-            .expect("the table has activations");
+        let cases = registry_cases().activations;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let registered = entries(case, "registered");
-            let active = case["active"].as_str();
-            let activates = case["activates"]
-                .as_str()
-                .expect("a case says what it activates");
-            let refused = case["refused"]
-                .as_bool()
-                .expect("a case says whether it is refused");
-            let active_after = case["activeAfter"].as_str();
+        for case in &cases {
+            let why = &case.why;
+            let registered = entries(&case.registered);
+            let active = case.active.as_deref();
+            let activates = case.activates.as_str();
+            let refused = case.refused;
+            let active_after = case.active_after.as_deref();
 
             let storage = Arc::new(SharedStorage::new());
             let browser = opened(storage.clone(), scripted(), &registered, active).await;
@@ -1856,23 +1848,18 @@ mod registry_cases {
 
     #[tokio::test]
     async fn forgetting_a_knowledge_base_is_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["forgets"].as_array().expect("the table has forgets");
+        let cases = registry_cases().forgets;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let registered = entries(case, "registered");
-            let stored = ids(case, "stored");
-            let active = case["active"].as_str();
-            let forgets = case["forgets"]
-                .as_str()
-                .expect("a case says what it forgets");
-            let refused = case["refused"]
-                .as_bool()
-                .expect("a case says whether it is refused");
-            let registered_after = ids(case, "registeredAfter");
-            let stored_after = ids(case, "storedAfter");
-            let active_after = case["activeAfter"].as_str();
+        for case in &cases {
+            let why = &case.why;
+            let registered = entries(&case.registered);
+            let stored = ids(&case.stored);
+            let active = case.active.as_deref();
+            let forgets = case.forgets.as_str();
+            let refused = case.refused;
+            let registered_after = ids(&case.registered_after);
+            let stored_after = ids(&case.stored_after);
+            let active_after = case.active_after.as_deref();
 
             let storage = Arc::new(SharedStorage::new());
             for id in &stored {
@@ -1881,10 +1868,9 @@ mod registry_cases {
             let sessions = scripted();
             let browser = opened(storage.clone(), sessions.clone(), &registered, active).await;
 
-            let forgotten = match case["by"].as_str().expect("a case says how it forgets") {
-                "signOut" => browser.sign_out(forgets).await,
-                "removal" => browser.remove_kb(forgets).await,
-                other => panic!("{why}: a registry forgets by {other}"),
+            let forgotten = match case.by {
+                SessionRegistryCasesBy::SignOut => browser.sign_out(forgets).await,
+                SessionRegistryCasesBy::Removal => browser.remove_kb(forgets).await,
             };
             match forgotten {
                 Ok(()) => assert!(!refused, "{why}: it was not refused"),
@@ -1978,24 +1964,19 @@ mod registry_cases {
 
     #[tokio::test(start_paused = true)]
     async fn what_another_context_writes_is_followed_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["writtenElsewhere"]
-            .as_array()
-            .expect("the table has writtenElsewhere");
+        let cases = registry_cases().written_elsewhere;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let registered = ids(case, "registered");
-            let stored = ids(case, "stored");
-            let active = case["active"].as_str();
-            let registered_then = ids(case, "registeredThen");
-            let stored_then = ids(case, "storedThen");
-            let active_then = case["activeThen"].as_str();
-            let registered_after = ids(case, "registeredAfter");
-            let active_after = case["activeAfter"].as_str();
-            let session_after = case["sessionAfter"]
-                .as_bool()
-                .expect("a case says whether a session is held after");
+        for case in &cases {
+            let why = &case.why;
+            let registered = ids(&case.registered);
+            let stored = ids(&case.stored);
+            let active = case.active.as_deref();
+            let registered_then = ids(&case.registered_then);
+            let stored_then = ids(&case.stored_then);
+            let active_then = case.active_then.as_deref();
+            let registered_after = ids(&case.registered_after);
+            let active_after = case.active_after.as_deref();
+            let session_after = case.session_after;
 
             let storage = Arc::new(SharedStorage::new());
             let there = storage.context();
@@ -2005,7 +1986,7 @@ mod registry_cases {
             let browser = opened(
                 storage.clone(),
                 scripted(),
-                &entries(case, "registered"),
+                &entries(&case.registered),
                 active,
             )
             .await;
@@ -2038,7 +2019,7 @@ mod registry_cases {
                     .expect("stored");
             }
             if registered_then != registered {
-                save_knowledge_bases(&there, &entries(case, "registeredThen")).expect("stored");
+                save_knowledge_bases(&there, &entries(&case.registered_then)).expect("stored");
             }
             if active_then != active {
                 match active_then {
@@ -2047,7 +2028,7 @@ mod registry_cases {
                 }
                 .expect("written");
             }
-            for id in ids(case, "rewritten") {
+            for id in ids(&case.rewritten) {
                 let anew = StoredSession {
                     access: AccessToken(format!("access-{id}-anew")),
                     ..signed_in(id)
@@ -2107,12 +2088,11 @@ mod registry_cases {
     }
 
     /// Another context writing `written` under `key`, or deleting it for
-    /// null.
-    fn write_elsewhere(there: &SharedStorage, key: &str, written: &Value) {
+    /// none.
+    fn write_elsewhere(there: &SharedStorage, key: &str, written: Option<&str>) {
         match written {
-            Value::String(written) => there.set(key, written),
-            Value::Null => there.delete(key),
-            other => panic!("what is written is text or null, not {other}"),
+            Some(written) => there.set(key, written),
+            None => there.delete(key),
         }
         .expect("written");
     }
@@ -2128,54 +2108,52 @@ mod registry_cases {
 
     #[tokio::test(start_paused = true)]
     async fn what_another_context_opens_is_shown_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["openWrittenElsewhere"]
-            .as_array()
-            .expect("the table has openWrittenElsewhere");
+        let cases = registry_cases().open_written_elsewhere;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let open: Vec<&str> = case["open"]
-                .as_array()
-                .expect("a case says what is open")
+        for case in &cases {
+            let why = &case.why;
+            let open: Vec<&str> = case
+                .open
                 .iter()
                 .map(|resource| resource["id"].as_str().expect("an id"))
                 .collect();
-            let (browser, there) = signed_in_to(OPEN_RESOURCES_BY_KB_KEY, &case["open"]).await;
+            let kept = Value::Array(case.open.clone());
+            let (browser, there) = signed_in_to(OPEN_RESOURCES_BY_KB_KEY, &kept).await;
             assert_eq!(shown(&browser), open, "{why}: what it shows at first");
 
-            write_elsewhere(&there, OPEN_RESOURCES_BY_KB_KEY, &case["written"]);
+            write_elsewhere(&there, OPEN_RESOURCES_BY_KB_KEY, case.written.as_deref());
             settled(&browser).await;
 
-            assert_eq!(shown(&browser), ids(case, "shown"), "{why}");
+            assert_eq!(shown(&browser), case.shown, "{why}");
             browser.close().await.expect("the browser closes");
         }
     }
 
     #[tokio::test(start_paused = true)]
     async fn what_another_context_views_is_held_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["viewedWrittenElsewhere"]
-            .as_array()
-            .expect("the table has viewedWrittenElsewhere");
+        let cases = registry_cases().viewed_written_elsewhere;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let viewed = case["viewed"].as_str();
-            let (browser, there) =
-                signed_in_to(LAST_VIEWED_RESOURCE_BY_KB_KEY, &case["viewed"]).await;
+        for case in &cases {
+            let why = &case.why;
+            let viewed = case.viewed.as_deref();
+            let kept = Value::from(case.viewed.clone());
+            let (browser, there) = signed_in_to(LAST_VIEWED_RESOURCE_BY_KB_KEY, &kept).await;
             assert_eq!(
                 browser.last_viewed_resource().borrow().as_deref(),
                 viewed,
                 "{why}: what it holds at first"
             );
 
-            write_elsewhere(&there, LAST_VIEWED_RESOURCE_BY_KB_KEY, &case["written"]);
+            write_elsewhere(
+                &there,
+                LAST_VIEWED_RESOURCE_BY_KB_KEY,
+                case.written.as_deref(),
+            );
             settled(&browser).await;
 
             assert_eq!(
                 browser.last_viewed_resource().borrow().as_deref(),
-                case["viewedAfter"].as_str(),
+                case.viewed_after.as_deref(),
                 "{why}"
             );
             browser.close().await.expect("the browser closes");
@@ -2184,15 +2162,14 @@ mod registry_cases {
 
     #[test]
     fn one_place_is_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("the table has cases");
+        let cases = registry_cases().cases;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let one: KbEndpoint = serde_json::from_value(case["one"].clone()).expect("an endpoint");
+        for case in &cases {
+            let why = &case.why;
+            let one: KbEndpoint = serde_json::from_value(case.one.clone()).expect("an endpoint");
             let other: KbEndpoint =
-                serde_json::from_value(case["other"].clone()).expect("an endpoint");
-            let same = case["samePlace"].as_bool().expect("a case says samePlace");
+                serde_json::from_value(case.other.clone()).expect("an endpoint");
+            let same = case.same_place;
             assert_eq!(same_place(&one, &other), same, "{why}");
             assert_eq!(same_place(&other, &one), same, "{why}, the other way round");
         }
@@ -2200,14 +2177,16 @@ mod registry_cases {
 
     #[test]
     fn open_resources_are_shown_in_the_order_the_shared_table_states() {
-        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
-        let cases = table["openResourceOrder"]
-            .as_array()
-            .expect("the table has an order of open resources");
+        let cases = registry_cases().open_resource_order;
         assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
-            let open: Vec<OpenResource> = match serde_json::from_value(case["open"].clone()) {
+        for case in &cases {
+            let why = &case.why;
+            let open: Vec<OpenResource> = match case
+                .open
+                .iter()
+                .map(|resource| serde_json::from_value(resource.clone()))
+                .collect()
+            {
                 Ok(open) => open,
                 Err(error) => {
                     panic!(
@@ -2215,12 +2194,7 @@ mod registry_cases {
                     )
                 }
             };
-            let shown: Vec<&str> = case["shown"]
-                .as_array()
-                .expect("a case says what is shown")
-                .iter()
-                .map(|id| id.as_str().expect("an id"))
-                .collect();
+            let shown = ids(&case.shown);
             let sorted = sort_open_resources(open);
             let ids: Vec<&str> = sorted.iter().map(|resource| resource.id.as_str()).collect();
             assert_eq!(ids, shown, "{why}");

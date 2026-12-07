@@ -7,6 +7,8 @@
 //! its `layout`; its `renewals` are run where the renewal is, in
 //! xynolog-http-transport's tests/sign_in.rs.
 
+mod protocol;
+
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Value, json};
@@ -14,30 +16,42 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::sync::Arc;
 use xynolog::errors::{SignInError, SignInErrorCode};
+use xynolog::protocol_data::{self, SignInStoreCases, SignInStoreCasesSystem};
 use xynolog::session::{SignInKept, person_key};
 use xynolog::sign_in_store::{FILE_NAME, LOCK_NAME, SignInStore, state_dir};
 use xynolog::types::{AccessToken, StoredSession, System};
 
+fn table() -> SignInStoreCases {
+    protocol_data::sign_in_store_cases(&protocol::root()).expect("the table reads as its type")
+}
+
 // ── Where it is ─────────────────────────────────────────────────────────
+
+/// A system as the table names it.
+fn system(named: SignInStoreCasesSystem) -> System {
+    match named {
+        SignInStoreCasesSystem::Macos => System::Macos,
+        SignInStoreCasesSystem::Windows => System::Windows,
+        SignInStoreCasesSystem::Other => System::Other,
+    }
+}
 
 #[test]
 fn the_state_home_is_where_the_shared_cases_say() {
-    let table: Value = serde_json::from_str(include_str!("../specs/sign-in-store/cases.json"))
-        .expect("the table is JSON");
-    let cases = table["cases"].as_array().expect("the table has cases");
+    let cases = table().cases;
     assert!(!cases.is_empty());
-    for case in cases {
+    for case in &cases {
         let found = state_dir(
-            serde_json::from_value::<System>(case["os"].clone()).expect("a case names its system"),
-            case["home"].as_str(),
-            case["xdgStateHome"].as_str(),
-            case["localAppData"].as_str(),
+            system(case.os),
+            case.home.as_deref(),
+            case.xdg_state_home.as_deref(),
+            case.local_app_data.as_deref(),
         );
         assert_eq!(
             found.map(|dir| dir.to_string_lossy().into_owned()),
-            case["dir"].as_str().map(str::to_owned),
+            case.dir,
             "{}",
-            case["why"]
+            case.why
         );
     }
 }
@@ -592,31 +606,27 @@ async fn forgetting_what_is_not_kept_writes_nothing() {
 
 #[tokio::test]
 async fn the_store_is_written_as_the_shared_layout_says() {
-    let table: Value = serde_json::from_str(include_str!("../specs/sign-in-store/cases.json"))
-        .expect("the table is JSON");
-    let rows = table["layout"].as_array().expect("the table has a layout");
+    let rows = table().layout;
     assert!(!rows.is_empty());
-    for row in rows {
-        let why = &row["why"];
-        let read = row["read"].as_str().expect("a row's read is text");
+    for row in &rows {
+        let (why, read) = (&row.why, row.read.as_str());
         let home = Home::new();
         std::fs::create_dir_all(&home.dir).expect("a directory");
         std::fs::write(home.path(), read).expect("a file");
 
         let forgotten = home.entry("local:gone").forget().await;
 
-        match &row["written"] {
-            Value::String(written) => {
+        match &row.written {
+            Some(written) => {
                 forgotten.unwrap_or_else(|error| panic!("{why}: {error}"));
                 assert_eq!(&home.text(), written, "{why}");
             }
-            Value::Null => {
+            None => {
                 assert!(forgotten.is_err(), "{why}");
                 assert_eq!(home.text(), read, "{why}");
                 assert!(!home.dir.join(format!("{FILE_NAME}.tmp")).exists(), "{why}");
                 assert!(home.entry("local:gone").held().await.is_err(), "{why}");
             }
-            other => panic!("{why}: a row's written is text or null, not {other}"),
         }
     }
 }
@@ -712,18 +722,11 @@ async fn a_file_that_cannot_be_read_is_the_error_and_is_never_written_over() {
     assert!(read.to_string().starts_with("Could not read"), "{read}");
     assert_eq!(home.text(), "{ not json");
 
-    let table: Value = serde_json::from_str(include_str!("../specs/sign-in-store/cases.json"))
-        .expect("the table is JSON");
-    let refused: Vec<&Value> = table["layout"]
-        .as_array()
-        .expect("the table has a layout")
-        .iter()
-        .filter(|row| row["written"].is_null())
-        .collect();
+    let layout = table().layout;
+    let refused: Vec<_> = layout.iter().filter(|row| row.written.is_none()).collect();
     assert!(!refused.is_empty());
     for row in refused {
-        let why = &row["why"];
-        let read = row["read"].as_str().expect("a row's read is text");
+        let (why, read) = (&row.why, row.read.as_str());
         let home = Home::new();
         std::fs::create_dir_all(&home.dir).expect("a directory");
         std::fs::write(home.path(), read).expect("a file");

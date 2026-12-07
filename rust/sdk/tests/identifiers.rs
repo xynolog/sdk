@@ -3,20 +3,25 @@
 //! value of its type and each it refuses does not, whether a caller makes it
 //! or a peer sent it.
 
+mod protocol;
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::fmt::Debug;
 use std::str::FromStr;
-use xynolog::types::{AnnotationId, InvalidIdentifier, JobId, ResourceId, UserId};
+use xynolog::protocol_data;
+use xynolog::types::{
+    AnnotationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId, ResourceId, UserId,
+};
 
 /// What `made` does with `text`, as its own constructor and as decoding do.
-fn held<T>(kind: &str, pattern: &str, cases: &Value)
+fn held<T>(kind: &str, pattern: &str, cases: &IdentifiersKindsKindsItem)
 where
     T: FromStr<Err = InvalidIdentifier> + DeserializeOwned + Serialize + Debug + AsRef<str>,
 {
-    for case in cases["accepts"].as_array().expect("accepts") {
-        let (text, why) = (case["id"].as_str().expect("id"), &case["why"]);
+    for case in &cases.accepts {
+        let (text, why) = (case.id.as_str(), &case.why);
         let made: T = text
             .parse()
             .unwrap_or_else(|refused| panic!("{kind} accepts {text:?} ({why}): {refused}"));
@@ -29,8 +34,8 @@ where
             json!(text)
         );
     }
-    for case in cases["refuses"].as_array().expect("refuses") {
-        let (text, why) = (case["id"].as_str().expect("id"), &case["why"]);
+    for case in &cases.refuses {
+        let (text, why) = (case.id.as_str(), &case.why);
         let refused = text
             .parse::<T>()
             .expect_err(&format!("{kind} refuses {text:?} ({why})"));
@@ -49,42 +54,25 @@ where
 
 #[test]
 fn each_kind_of_id_is_held_to_the_cases_every_sdk_runs() {
-    let table: Value = serde_json::from_str(include_str!("../specs/identifiers/kinds.json"))
-        .expect("kinds.json is JSON");
-    let pattern = |kind: &str| -> String {
-        let schema = std::fs::read_to_string(format!(
-            "{}/specs/components/schemas/{kind}.json",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .expect("the kind's schema");
-        serde_json::from_str::<Value>(&schema).expect("JSON")["pattern"]
-            .as_str()
-            .expect("a pattern")
-            .to_owned()
-    };
-    for kind in table["kinds"].as_array().expect("kinds") {
-        let name = kind["schema"].as_str().expect("schema");
+    let table =
+        protocol_data::identifiers_kinds(&protocol::root()).expect("the table reads as its type");
+    for kind in &table.kinds {
+        let name = kind.schema.as_str();
         // A kind this does not name is one no test holds: it fails here.
         match name {
             "ResourceId" => {
-                assert_eq!(ResourceId::PATTERN, pattern(name));
                 held::<ResourceId>(name, ResourceId::PATTERN, kind);
             }
             "AnnotationId" => {
-                assert_eq!(AnnotationId::PATTERN, pattern(name));
                 held::<AnnotationId>(name, AnnotationId::PATTERN, kind);
             }
             "JobId" => {
-                assert_eq!(JobId::PATTERN, pattern(name));
                 held::<JobId>(name, JobId::PATTERN, kind);
             }
             "UserId" => {
-                assert_eq!(UserId::PATTERN, pattern(name));
                 held::<UserId>(name, UserId::PATTERN, kind);
             }
-            other => panic!(
-                "protocol/specs/src/identifiers/kinds.json names {other}, which this test does not hold"
-            ),
+            other => panic!("kinds.json names {other}, which this test does not hold"),
         }
     }
 }

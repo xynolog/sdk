@@ -8,6 +8,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog::protocol_data`: Protocol's printed tree, laid over a Protocol
+  checkout, read into this crate's types, given the checkout's directory: a
+  loader for each table, as the type `types` declares of it where it declares
+  one and else as one declared beside the loader (`retry_cases` reads a
+  `RetryCases`); `schema`, each schema by its `$id`; `openapi` and
+  `archivist_openapi`, the OpenAPI documents; and `sdk_suite` and
+  `worker_suite`, every case of the conformance corpus's suites, each by name.
+  `TABLES` and `table` list the tables, and `schema_ids` the schemas. The
+  crates' tests read Protocol through it.
 - `xynolog::knowledge_graph_views::derive_views`: the views of a knowledge
   graph's main resource, read off the graph: its `connections`, the resources
   that cite it (`cited_by`, `cited_by_count`) and the entity types of the
@@ -36,8 +45,8 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - The published crates no longer carry their tests, which run from the
-  repository's checkout, nor `specs/`, the link there to Protocol's printed
-  tree that only those tests read. No library code reads either.
+  repository's checkout and read Protocol's printed tree there through
+  `protocol_data`; the `specs/` links they read it through before are gone.
 - A `SignInStore` locks `LOCK_NAME` beside its file, as every other SDK's
   store does, rather than its file's name with `.lock` for its extension. A
   store at a path not named `FILE_NAME` now takes the same lock as another

@@ -78,7 +78,7 @@ macro_rules! member {
 /// from it alone. Exported as `schema!` is.
 #[macro_export]
 macro_rules! constant {
-    ($name:ident, $kind:ty, $value:expr) => {
+    ($name:ident, $kind:ty, $value:expr $(,)?) => {
         impl $name {
             /// The one value it is.
             pub const VALUE: $kind = $value;

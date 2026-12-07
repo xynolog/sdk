@@ -10,9 +10,9 @@ documentation = "https://docs.rs/xynolog-telemetry"
 keywords = ["xynolog", "opentelemetry", "tracing", "telemetry"]
 categories = ["development-tools::debugging", "development-tools::profiling"]
 # The crate's tests run from the repository's checkout, reading Protocol's
-# printed tree through the specs link there; the published crate carries
-# neither.
-exclude = ["/specs", "/tests"]
+# printed tree there through `xynolog::protocol_data`; the published crate
+# carries none of them.
+exclude = ["/tests"]
 
 [dependencies]
 opentelemetry = { workspace = true, features = ["trace", "metrics"] }

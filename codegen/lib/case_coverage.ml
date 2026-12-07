@@ -495,8 +495,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript ->
           Run_by [ "typescript/core/src/__tests__/retry-agreement.test.ts" ]
       | Python -> Run_by [ "python/sdk/tests/test_retry.py" ]
-      | Rust ->
-          Run_by [ "rust/sdk/src/retry.rs"; "rust/sdk/tests/retry_cases.rs" ]
+      | Rust -> Run_by [ "rust/sdk/tests/retry_cases.rs" ]
       | Go -> Run_by [ "go/retry_test.go" ]
       | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/RetryTests.cs" ]
       | Haskell -> Run_by [ "haskell/sdk/test/Main.hs" ]

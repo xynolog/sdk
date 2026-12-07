@@ -137,24 +137,21 @@ impl KnowledgeBase {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
     use std::time::{Duration, UNIX_EPOCH};
 
     /// protocol/specs/src/session/gateway-url-cases.json: the origin every SDK makes
     /// of a gateway's endpoint.
-    const GATEWAY_URL_CASES: &str = include_str!("../../specs/session/gateway-url-cases.json");
-
     #[test]
     fn a_gateways_origin_is_as_the_shared_table_states() {
-        let table: Value = serde_json::from_str(GATEWAY_URL_CASES).expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("the table has cases");
-        assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("a case says why");
+        let table = crate::protocol_data::session_gateway_url_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
+        assert!(!table.cases.is_empty());
+        for case in &table.cases {
+            let why = &case.why;
             let endpoint: HttpEndpoint =
-                serde_json::from_value(case["endpoint"].clone()).expect("an HTTP endpoint");
-            let expected = match case["origin"].as_str() {
-                Some(origin) => Ok(origin.to_owned()),
+                serde_json::from_value(case.endpoint.clone()).expect("an HTTP endpoint");
+            let expected = match &case.origin {
+                Some(origin) => Ok(origin.clone()),
                 None => Err(format!("Invalid KB hostname: \"{}\"", endpoint.host)),
             };
             assert_eq!(endpoint.gateway_url(), expected, "{why}");
