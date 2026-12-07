@@ -20,9 +20,10 @@ dotnet_diagnostic.CS1584.severity = error
 dotnet_diagnostic.CS1587.severity = error
 dotnet_diagnostic.CS1591.severity = error
 
-# A switch over an enumeration that names each of its members is whole: a value no member names is none the SDK makes.
+# A switch over an enumeration that names each of its members is whole: a value no member names is none the SDK makes,
+# nor any a test reads from Protocol's tree, whose reader refuses a word no member names.
 # CS8509, a member the switch does not name, stays an error, so a generated enumeration that grows breaks the build.
-[src/Xynolog/**.cs]
+[{src/Xynolog,tests/Xynolog.Tests}/**.cs]
 dotnet_diagnostic.CS8524.severity = none
 
 # The C# generator (codegen/lib/csharp_sdk) writes no summaries yet.

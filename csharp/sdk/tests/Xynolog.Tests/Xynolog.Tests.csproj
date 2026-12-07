@@ -4,8 +4,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="../../../../protocol/specs/src/**/*.json" Link="specs/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../../../protocol/conformance/**/*.json" Link="corpus/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The root of Protocol's printed tree, which the tests read through ProtocolData (ProtocolTree.cs): sdk's protocol checkout, which make test-csharp lays the tree over. -->
+    <AssemblyMetadata Include="ProtocolRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../../protocol'))" />
     <Content Include="../../README.md" Link="SDK-README.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Examples/*.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../refusals/*.cs" Link="refusals/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

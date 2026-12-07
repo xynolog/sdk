@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 
@@ -20,13 +21,13 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod(space, method);
+        var row = SurfaceStated(space, method);
         var context = SurfaceFixture("context");
-        var requestChannel = row.GetProperty("via").GetProperty("request").GetString();
+        var requestChannel = SurfaceRequest(row);
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = JsonNode.Parse(example.GetProperty("args").GetRawText())?.AsObject()
+            var args = JsonNode.Parse(example.Args.GetRawText())?.AsObject()
                 ?? throw new InvalidOperationException("Missing arguments");
             var resource = ResourceId.Parse(args["resourceId"]?.GetValue<string>() ?? throw new InvalidOperationException("Missing resource"));
             var options = args["options"];
@@ -57,7 +58,7 @@ public sealed partial class TransportTests
                     break;
                 case "search":
                     var reference = AnnotationId.Parse(args["referenceId"]?.GetValue<string>() ?? throw new InvalidOperationException("Missing reference"));
-                    var input = ExpandSurfaceFixtures(example.GetProperty("args"));
+                    var input = ExpandSurfaceFixtures(example.Args);
                     server.Answer = sent => Reply(server, sent, BusOperations.MatchSearchRequested.Result.Name,
                         new MatchSearchResult { ReferenceId = reference, Response = [] });
                     var search = client.Match.Search(resource, reference, Required<GatheredContext>(input.GetProperty("context")),
@@ -72,7 +73,7 @@ public sealed partial class TransportTests
             }
             var (body, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
             Assert.Equal(requestChannel, body.GetProperty("channel").GetString());
-            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), body.GetProperty("payload")));
+            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.Sends), body.GetProperty("payload")));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
     }
@@ -84,18 +85,18 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod("match", "requestSearch");
+        var row = SurfaceStated("match", "requestSearch");
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = ExpandSurfaceFixtures(example.GetProperty("args"));
+            var args = ExpandSurfaceFixtures(example.Args);
             using var listening = client.Bus.Listen([BusChannels.MatchSearchRequested.Name]);
             client.Match.RequestSearch(Required<MatchSearchRequest>(args.GetProperty("input")),
                 args.GetProperty("correlationId").GetString() ?? throw new InvalidOperationException("Missing correlation"));
             var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
-            Assert.Equal(row.GetProperty("via").GetProperty("local").GetString(), frame.Channel);
-            Assert.Equal(example.GetProperty("correlationId").GetString(), frame.CorrelationId);
-            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), frame.Payload));
+            Assert.Equal(SurfaceLocal(row), frame.Channel);
+            Assert.Equal(example.CorrelationId, frame.CorrelationId);
+            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.Sends), frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
     }
@@ -133,8 +134,13 @@ public sealed partial class TransportTests
 
     private static JsonElement SurfaceFixture(string name)
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs/client/surface.json")));
-        return table.RootElement.GetProperty("fixtures").GetProperty(name).Clone();
+        var fixtures = ProtocolData.ClientSurface(ProtocolTree.Root).Fixtures;
+        return name switch
+        {
+            "context" => fixtures.Context,
+            "selector" => fixtures.Selector,
+            _ => throw new InvalidOperationException("client/surface.json states no fixture " + name),
+        };
     }
 
     private static JsonElement ExpandSurfaceFixtures(JsonElement value)

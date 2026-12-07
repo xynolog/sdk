@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 
@@ -23,12 +24,12 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod("mark", method);
+        var row = SurfaceStated("mark", method);
         var annotationId = AnnotationId.Parse("ann-1");
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             var resource = args.TryGetProperty("resourceId", out var resourceId) ? resourceId.Deserialize<ResourceId>() : default;
             switch (method)
             {
@@ -73,21 +74,21 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod("mark", method);
+        var row = SurfaceStated("mark", method);
 
-        async Task VerifyAsync<T>(BusChannel<T> channel, Action emit, JsonElement example) where T : class
+        async Task VerifyAsync<T>(BusChannel<T> channel, Action emit, ClientSurfaceCasesItem example) where T : class
         {
             using var listening = client.Bus.Listen([channel.Name]);
             emit();
             var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
-            Assert.Equal(row.GetProperty("via").GetProperty("local").GetString(), frame.Channel);
-            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), frame.Payload));
+            Assert.Equal(SurfaceLocal(row), frame.Channel);
+            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.Sends), frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = ExpandSurfaceFixtures(example.GetProperty("args"));
+            var args = ExpandSurfaceFixtures(example.Args);
             switch (method)
             {
                 case "request":
@@ -115,17 +116,17 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod("job", method);
-        var channel = row.GetProperty("via").GetProperty("observes").GetString() ?? throw new InvalidOperationException("Missing job channel");
+        var row = SurfaceStated("job", method);
+        var channel = SurfaceObserves(row);
         using var client = new XynologClient(new HttpTransport("http://unit.test", "token", [channel], new TransportTiming(), httpClient: http), new ClientTiming());
         await OpenAsync(client.Transport);
 
         async Task VerifyAsync<T>(IAsyncEnumerable<Heard<T>> events) where T : class
         {
             await using var frames = events.GetAsyncEnumerator(deadline.Token);
-            foreach (var example in row.GetProperty("cases").EnumerateArray())
+            foreach (var example in row.Cases)
             {
-                var payload = example.GetProperty("sends");
+                var payload = example.Sends;
                 var next = frames.MoveNextAsync().AsTask();
                 server.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(new { channel, payload }) + "\n\n");
                 Assert.True(await next);
@@ -155,11 +156,11 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod("job", method);
+        var row = SurfaceStated("job", method);
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var job = example.GetProperty("args").GetProperty("jobId").Deserialize<JobId>();
+            var job = example.Args.GetProperty("jobId").Deserialize<JobId>();
             var finished = JobStatus(job, JobStatusResponseStatus.Complete);
             switch (method)
             {
@@ -209,11 +210,11 @@ public sealed partial class TransportTests
         Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
-    private static async Task ExpectRequestAsync(Handler server, JsonElement row, JsonElement example, CancellationToken cancellation)
+    private static async Task ExpectRequestAsync(Handler server, ClientSurfaceMethodsItem row, ClientSurfaceCasesItem example, CancellationToken cancellation)
     {
         var (body, _) = await server.Emits.Reader.ReadAsync(cancellation);
-        Assert.Equal(row.GetProperty("via").GetProperty("request").GetString(), body.GetProperty("channel").GetString());
-        Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), body.GetProperty("payload")));
+        Assert.Equal(SurfaceRequest(row), body.GetProperty("channel").GetString());
+        Assert.True(JsonElement.DeepEquals(example.Sends, body.GetProperty("payload")));
     }
 
     private static JobStatusResult JobStatus(JobId jobId, JobStatusResponseStatus status) => new()

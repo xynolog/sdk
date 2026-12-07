@@ -6,7 +6,6 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using Microsoft.Extensions.Time.Testing;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Types;
@@ -26,23 +25,23 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
-        var row = SurfaceMethod(space, method);
-        var expected = row.GetProperty("via").GetProperty("local").GetString();
+        var row = SurfaceStated(space, method);
+        var expected = SurfaceLocal(row);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        async Task VerifyAsync<T>(BusChannel<T> channel, Action signal, JsonElement example) where T : class
+        async Task VerifyAsync<T>(BusChannel<T> channel, Action signal, ClientSurfaceCasesItem example) where T : class
         {
             using var listening = client.Bus.Listen([channel.Name]);
             signal();
             var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
             Assert.Equal(expected, frame.Channel);
-            Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), frame.Payload));
+            Assert.True(JsonElement.DeepEquals(example.Sends, frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             switch (method)
             {
                 case "initiate":
@@ -74,12 +73,12 @@ public sealed partial class TransportTests
         using var server = new Handler { EmitReply = JsonSerializer.Serialize(new BusEmitAccepted { Subscribers = count }) };
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
-        var row = SurfaceMethod("beckon", method);
-        var expected = row.GetProperty("via").GetProperty("emit").GetString();
+        var row = SurfaceStated("beckon", method);
+        var expected = SurfaceEmit(row);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             var result = method switch
             {
                 "attention" => await client.Beckon.AttentionAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(),
@@ -91,7 +90,7 @@ public sealed partial class TransportTests
             };
             var sent = await server.Emits.Reader.ReadAsync(deadline.Token);
             Assert.Equal(expected, sent.Body.GetProperty("channel").GetString());
-            Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), sent.Body.GetProperty("payload")));
+            Assert.True(JsonElement.DeepEquals(example.Sends, sent.Body.GetProperty("payload")));
             Assert.Equal(count, result);
         }
     }
@@ -99,10 +98,10 @@ public sealed partial class TransportTests
     [Fact]
     public async Task BindingBodyAwaitsTheSharedOperationReply()
     {
-        var row = SurfaceMethod("bind", "body");
-        var example = Assert.Single(row.GetProperty("cases").EnumerateArray());
-        var args = example.GetProperty("args");
-        var expected = row.GetProperty("via").GetProperty("request").GetString();
+        var row = SurfaceStated("bind", "body");
+        var example = Assert.Single(row.Cases);
+        var args = example.Args;
+        var expected = SurfaceRequest(row);
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
@@ -114,7 +113,7 @@ public sealed partial class TransportTests
         var sent = await server.Emits.Reader.ReadAsync(deadline.Token);
         Assert.False(pending.IsCompleted);
         Assert.Equal(expected, sent.Body.GetProperty("channel").GetString());
-        Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), sent.Body.GetProperty("payload")));
+        Assert.True(JsonElement.DeepEquals(example.Sends, sent.Body.GetProperty("payload")));
         var frame = JsonSerializer.Serialize(new
         {
             channel = BusOperations.BindUpdateBody.Result.Name,
@@ -295,11 +294,15 @@ public sealed partial class TransportTests
     [InlineData(ActivitySamplingResult.None)]
     public async Task AFrameThatCarriedNoTraceIsDeliveredInItsRecvSpansTraceOnlyWhenTheTracerRecordsIt(ActivitySamplingResult? decision)
     {
-        using var table = ReadSpec("bus/frame-cases.json");
-        var frame = table.RootElement.GetProperty("cases").EnumerateArray()
-            .First(row => !row.TryGetProperty("refused", out _) && Text(row.GetProperty("frame"), "channel") == BusChannels.BeckonFocus.Name)
-            .GetProperty("frame");
-        Assert.False(frame.GetProperty("payload").TryGetProperty(ProtocolFacts.TraceField, out _), "the case's frame carries a trace");
+        var frame = ProtocolData.BusFrameCases(ProtocolTree.Root).Cases
+            .Select(row => row switch
+            {
+                BusFrameCasesCasesItem.Delivered delivered => delivered.Value.Frame,
+                BusFrameCasesCasesItem.FrameRefused or BusFrameCasesCasesItem.LineRefused => null,
+            })
+            .OfType<BusFrameCasesBusFrame>()
+            .First(stated => stated.Channel == BusChannels.BeckonFocus.Name);
+        Assert.False(frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out _), "the case's frame carries a trace");
         var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusChannels.BeckonFocus.Name, StringComparison.Ordinal);
         var begun = new List<Activity>();
         using var listener = decision is { } sampled
@@ -419,10 +422,10 @@ public sealed partial class TransportTests
     [InlineData("addTagSchema")]
     public async Task ClientFrameMethodsFollowTheirSurfaceCases(string method)
     {
-        var row = SurfaceMethod("frame", method);
-        var example = Assert.Single(row.GetProperty("cases").EnumerateArray());
-        var args = example.GetProperty("args");
-        var channel = row.GetProperty("via").GetProperty("request").GetString() ?? throw new InvalidOperationException("Missing request channel");
+        var row = SurfaceStated("frame", method);
+        var example = Assert.Single(row.Cases);
+        var args = example.Args;
+        var channel = SurfaceRequest(row);
 
         using var server = new Handler();
         using var http = new HttpClient(server);
@@ -456,10 +459,16 @@ public sealed partial class TransportTests
             server.Stream.Push("event: bus-event\ndata: " + frame + "\n\n");
         }
 
-        await ObserveAndAnswerAsync(channel, example.GetProperty("sends"));
-        if (example.TryGetProperty("then", out var then))
-            foreach (var next in then.EnumerateArray())
-                await ObserveAndAnswerAsync(next.GetProperty("request").GetString() ?? throw new InvalidOperationException("Missing follow-up channel"), next.GetProperty("sends"));
+        await ObserveAndAnswerAsync(channel, example.Sends);
+        foreach (var next in example.Then ?? [])
+        {
+            var followUp = next switch
+            {
+                ClientSurfaceThenItem.Request request => request.Value,
+                ClientSurfaceThenItem.Content content => throw new InvalidOperationException("frame." + method + " follows up on the content route " + content.Value.Content),
+            };
+            await ObserveAndAnswerAsync(followUp.Request, followUp.Sends);
+        }
 
         await call.WaitAsync(deadline.Token);
         Assert.False(server.Emits.Reader.TryPeek(out _));
@@ -477,10 +486,9 @@ public sealed partial class TransportTests
     [InlineData("system", "status", "status", """{"status":"ready","version":"1","features":{"semanticContent":"up","collaboration":"up"},"message":"ready"}""")]
     public async Task ClientGatewayMethodsFollowTheirSurfaceCases(string space, string method, string driver, string reply)
     {
-        var row = SurfaceMethod(space, method);
-        var example = Assert.Single(row.GetProperty("cases").EnumerateArray());
-        using var corpus = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "corpus/sdk/wire/gateway-operations.json")));
-        var steps = corpus.RootElement.GetProperty("steps").EnumerateArray().ToArray();
+        var row = SurfaceStated(space, method);
+        var example = Assert.Single(row.Cases);
+        var steps = ProtocolData.SdkSuite(ProtocolTree.Root).Single(found => found.Name == "gateway-operations").Json.GetProperty("steps").EnumerateArray().ToArray();
         var at = Array.FindIndex(steps, step => step.TryGetProperty("driver", out var name) && name.GetString() == driver);
         Assert.True(at >= 0);
         var wire = steps[at + 1];
@@ -496,7 +504,7 @@ public sealed partial class TransportTests
                 // A request with no body is sent with empty content (HttpTransport.SendAsync); its case sends {}.
                 var sent = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellation);
                 using var body = JsonDocument.Parse(sent.Length == 0 ? "{}" : sent);
-                Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), body.RootElement));
+                Assert.True(JsonElement.DeepEquals(example.Sends, body.RootElement));
                 return new HttpResponseMessage((HttpStatusCode)wire.GetProperty("status").GetInt32()) { Content = new StringContent(reply) };
             },
         };
@@ -506,7 +514,7 @@ public sealed partial class TransportTests
         {
             "me" => JsonSerializer.SerializeToElement(await client.Auth.MeAsync()),
             "mediaToken" => JsonSerializer.SerializeToElement(await client.Auth.MediaTokenAsync(
-                example.GetProperty("args").GetProperty("resourceId").Deserialize<ResourceId>())),
+                example.Args.GetProperty("resourceId").Deserialize<ResourceId>())),
             "protectedResourceMetadata" => JsonSerializer.SerializeToElement(await client.Auth.ProtectedResourceMetadataAsync()),
             "healthCheck" => JsonSerializer.SerializeToElement(await client.System.HealthCheckAsync()),
             "status" => JsonSerializer.SerializeToElement(await client.System.StatusAsync()),
@@ -517,13 +525,38 @@ public sealed partial class TransportTests
         Assert.Equal(1, requests);
     }
 
-    private static JsonElement SurfaceMethod(string space, string method)
+    /// <summary>The method <paramref name="method"/> of the namespace <paramref name="space"/>, as client/surface.json
+    /// states it.</summary>
+    private static ClientSurfaceMethodsItem SurfaceStated(string space, string method) =>
+        ProtocolData.ClientSurface(ProtocolTree.Root).Namespaces.Single(row => row.Namespace == space).Methods.Single(row => row.Method == method);
+
+    /// <summary>The channel a method of the surface requests on.</summary>
+    private static string SurfaceRequest(ClientSurfaceMethodsItem row) => row.Via switch
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs/client/surface.json")));
-        return table.RootElement.GetProperty("namespaces").EnumerateArray()
-            .Single(row => row.GetProperty("namespace").GetString() == space).GetProperty("methods").EnumerateArray()
-            .Single(row => row.GetProperty("method").GetString() == method).Clone();
-    }
+        ClientSurfaceItemVia.Request request => request.Value.Request,
+        ClientSurfaceItemVia.Emit or ClientSurfaceItemVia.Local or ClientSurfaceItemVia.Content or ClientSurfaceItemVia.Gateway or ClientSurfaceItemVia.Observes => throw new InvalidOperationException(row.Method + " is no request"),
+    };
+
+    /// <summary>The channel a method of the surface emits on.</summary>
+    private static string SurfaceEmit(ClientSurfaceMethodsItem row) => row.Via switch
+    {
+        ClientSurfaceItemVia.Emit emit => emit.Value.Emit,
+        ClientSurfaceItemVia.Request or ClientSurfaceItemVia.Local or ClientSurfaceItemVia.Content or ClientSurfaceItemVia.Gateway or ClientSurfaceItemVia.Observes => throw new InvalidOperationException(row.Method + " is no emit"),
+    };
+
+    /// <summary>The channel a method of the surface signals on locally.</summary>
+    private static string SurfaceLocal(ClientSurfaceMethodsItem row) => row.Via switch
+    {
+        ClientSurfaceItemVia.Local local => local.Value.Local,
+        ClientSurfaceItemVia.Request or ClientSurfaceItemVia.Emit or ClientSurfaceItemVia.Content or ClientSurfaceItemVia.Gateway or ClientSurfaceItemVia.Observes => throw new InvalidOperationException(row.Method + " is no local signal"),
+    };
+
+    /// <summary>The channel a method of the surface observes.</summary>
+    private static string SurfaceObserves(ClientSurfaceMethodsItem row) => row.Via switch
+    {
+        ClientSurfaceItemVia.Observes observes => observes.Value.Observes,
+        ClientSurfaceItemVia.Request or ClientSurfaceItemVia.Emit or ClientSurfaceItemVia.Local or ClientSurfaceItemVia.Content or ClientSurfaceItemVia.Gateway => throw new InvalidOperationException(row.Method + " is no observation"),
+    };
 
     [Fact]
     public async Task AReplyCanArriveBeforeTheEmitReturns()
@@ -568,8 +601,7 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ACancellationsOutcomesAreItsReplies()
     {
-        using var corpus = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "corpus/sdk/wire/job-cancel-outcomes.json")));
-        var steps = corpus.RootElement.GetProperty("steps").EnumerateArray().ToArray();
+        var steps = ProtocolData.SdkSuite(ProtocolTree.Root).Single(found => found.Name == "job-cancel-outcomes").Json.GetProperty("steps").EnumerateArray().ToArray();
         var replies = new Queue<JsonElement>(steps.Where(step => step.TryGetProperty("backend", out var directive) && directive.GetString() == "emit")
             .Select(step => step.GetProperty("with")));
         var settles = steps.Where(step => step.TryGetProperty("settles", out _)).ToArray();
@@ -770,11 +802,15 @@ public sealed partial class TransportTests
 
     public static IEnumerable<object[]> Refusals()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/errors/codes.json")));
-        foreach (var row in table.RootElement.GetProperty("transport").GetProperty("codes").EnumerateArray())
+        foreach (var row in ProtocolData.ErrorsCodes(ProtocolTree.Root).Transport.Codes)
         {
-            if (row.TryGetProperty("status", out var exact) || row.TryGetProperty("statusFrom", out exact))
-                yield return [exact.GetInt32(), row.GetProperty("code").GetString() ?? throw new InvalidOperationException("Null code")];
+            (HttpStatus? exact, string code) = row switch
+            {
+                ErrorsCodesTransportCodesItem.Status stated => (stated.Value.Status, stated.Value.Code),
+                ErrorsCodesTransportCodesItem.StatusFrom stated => (stated.Value.StatusFrom, stated.Value.Code),
+                ErrorsCodesTransportCodesItem.NoStatus stated => (null, stated.Value.Code),
+            };
+            if (exact is not null) yield return [checked((int)exact.Value), code];
         }
     }
 

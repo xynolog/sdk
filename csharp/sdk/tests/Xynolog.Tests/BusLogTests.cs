@@ -25,16 +25,19 @@ public sealed class BusLogTests
     [Fact]
     public void EverySharedPayloadWithholdsExactlyTheDeclaredMembers()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/bus/log-cases.json")));
-        foreach (var test in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var test in ProtocolData.BusLogCases(ProtocolTree.Root).Cases)
         {
-            var payload = JsonNode.Parse(test.GetProperty("payload").GetRawText());
-            var before = payload?.DeepClone();
+            var payload = Node(test.Payload);
+            var before = payload.DeepClone();
             var shown = BusLog.Shown(payload);
-            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(test.GetProperty("shown").GetRawText()), shown), test.GetProperty("why").GetString());
+            Assert.True(JsonNode.DeepEquals(Node(test.Shown), shown), test.Why);
             Assert.True(JsonNode.DeepEquals(before, payload));
         }
     }
+
+    // An object of the table, each member's value the JSON it was read as.
+    private static JsonObject Node(IReadOnlyDictionary<string, JsonElement> members) =>
+        new(members.Select(member => KeyValuePair.Create(member.Key, JsonNode.Parse(member.Value.GetRawText()))));
 
     [Theory]
     [InlineData("null", "null")]

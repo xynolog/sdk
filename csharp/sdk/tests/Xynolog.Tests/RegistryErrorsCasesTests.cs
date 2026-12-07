@@ -22,16 +22,13 @@ namespace Xynolog.Tests;
 // storage that refuses every write.
 public sealed partial class TransportTests
 {
-    private const string RegistryErrorsCases = "session/registry-errors-cases.json";
-
     /// <summary>What a runner waits for once a case's last error is said.</summary>
     private enum SaidEffect { RegistryError, PermissionRefusal }
 
     [Fact]
     public async Task ARegistryReadsEachSessionsErrorsAsTheirCasesSay()
     {
-        using var table = ReadSpec(RegistryErrorsCases);
-        var rows = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryErrorsCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(rows);
         foreach (var row in rows) await RegistryErrorsCaseAsync(row);
     }
@@ -39,8 +36,7 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ARegistrysCloseReadsItsActiveSessionsErrorsToTheirEndAsTheirCasesSay()
     {
-        using var table = ReadSpec(RegistryErrorsCases);
-        var rows = table.RootElement.GetProperty("closing").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryErrorsCases(ProtocolTree.Root).Closing;
         Assert.NotEmpty(rows);
         foreach (var row in rows) await RegistryClosingCaseAsync(row);
     }
@@ -87,19 +83,18 @@ public sealed partial class TransportTests
     /// renewed the session: the scripted session keeps nothing, so a correct registry says nothing more once that effect
     /// is seen.
     /// </summary>
-    private static async Task RegistryErrorsCaseAsync(JsonElement row)
+    private static async Task RegistryErrorsCaseAsync(SessionRegistryErrorsCasesCasesItem row)
     {
-        var why = Text(row, "why");
-        var said = row.GetProperty("said").EnumerateArray().ToArray();
+        var why = row.Why;
+        var said = row.Said;
         var saying = said.Select(SaidError).ToArray();
         var effect = EffectOf(said[^1], why);
-        var opening = Text(row, "while") switch
+        var opening = row.While switch
         {
-            "opening" => true,
-            "active" => false,
-            var other => throw new InvalidOperationException(why + ": no session says its errors while " + other),
+            SessionRegistryErrorsCasesWhile.Opening => true,
+            SessionRegistryErrorsCasesWhile.Active => false,
         };
-        string?[] refused = row.TryGetProperty("permissionDenied", out _) ? [Text(row, "permissionDenied")] : [];
+        string?[] refused = row.PermissionDenied is { } denied ? [denied] : [];
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
@@ -176,7 +171,7 @@ public sealed partial class TransportTests
         }
         await notices.DisposeAsync();
 
-        Assert.True(RegistryErrors(row).SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "]");
+        Assert.True(row.RegistryErrors.SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "]");
         Assert.True(refused.SequenceEqual(refusals),
             why + ": the session's signals said [" + string.Join(", ", refusals) + "] as refusals for lack of permission");
         var renewals = new List<string?>();
@@ -189,9 +184,9 @@ public sealed partial class TransportTests
     /// session's sign-in names its person, so its client keeps for them from the start, and a read's save waits for a
     /// debounce that never passes on this clock: the closing's flush is that save.
     /// </summary>
-    private static async Task RegistryClosingCaseAsync(JsonElement row)
+    private static async Task RegistryClosingCaseAsync(SessionRegistryErrorsCasesClosingItem row)
     {
-        var why = Text(row, "why");
+        var why = row.Why;
         var clock = new TestClock();
         var store = new MemoryStorage();
         var kb = RegistryKb("one", "one.test");
@@ -222,35 +217,35 @@ public sealed partial class TransportTests
         await browser.SetActiveKbAsync(kb.Id, deadline.Token);
         var session = Assert.IsType<XynologSession>(Assert.IsType<OpenedSession>(browser.State.ActiveSession).Session);
         await session.ReadyAsync(deadline.Token);
-        if (row.GetProperty("owed").GetBoolean())
+        if (row.Owed)
             Assert.Equal("fresh", (await session.Client.Browse.Resource(ResourceId.Parse("res-1")).FreshAsync(deadline.Token)).Name);
 
         await using IAsyncEnumerator<SessionError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         await browser.DisposeAsync();
         var codes = (await SaidUntilEndAsync(errors, told, deadline.Token)).Select(error => error.Code).ToArray();
-        Assert.True(RegistryErrors(row).SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "] as it closed");
+        Assert.True(row.RegistryErrors.SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "] as it closed");
     }
 
     /// <summary>What a case's `said` entry is: one of the session's own errors, by its code, or a failure of its transport,
     /// by its code, with its message.</summary>
-    private static ISessionSaid SaidError(JsonElement said)
+    private static ISessionSaid SaidError(SessionRegistryErrorsCasesSaidItem said) => said switch
     {
-        if (said.TryGetProperty("own", out _)) return new SessionError(Text(said, "own"), "said as its case says");
-        return new TransportError(Text(said, "transport"), Text(said, "message"));
-    }
+        SessionRegistryErrorsCasesSaidItem.Own own => new SessionError(own.Value.Own, "said as its case says"),
+        SessionRegistryErrorsCasesSaidItem.Transport transport => new TransportError(transport.Value.Transport, transport.Value.Message),
+    };
 
     /// <summary>The effect of a case's last `said`: its own error said on the registry's errors, or a refusal for lack of
     /// permission said through its signals.</summary>
-    private static SaidEffect EffectOf(JsonElement said, string why) =>
-        said.TryGetProperty("own", out _) ? SaidEffect.RegistryError : Text(said, "transport") switch
+    private static SaidEffect EffectOf(SessionRegistryErrorsCasesSaidItem said, string why) => said switch
+    {
+        SessionRegistryErrorsCasesSaidItem.Own => SaidEffect.RegistryError,
+        SessionRegistryErrorsCasesSaidItem.Transport transport => transport.Value.Transport switch
         {
             "forbidden" => SaidEffect.PermissionRefusal,
             var other => throw new InvalidOperationException(why + ": a registry does nothing a runner can wait for with " + other),
-        };
-
-    private static string[] RegistryErrors(JsonElement row) =>
-        row.GetProperty("registryErrors").EnumerateArray().Select(code => Assert.IsType<string>(code.GetString())).ToArray();
+        },
+    };
 
     /// <summary>
     /// A factory that builds a scripted session and reads none of its errors. Its sign-in holds <paramref name="access"/>,

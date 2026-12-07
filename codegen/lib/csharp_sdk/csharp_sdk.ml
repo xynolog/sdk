@@ -13,6 +13,7 @@ module C = Csharp_syntax
 module Models = Models
 module Control = Control
 module Services = Services
+module Table_models = Table_models
 
 let generated = "csharp/sdk/src/Xynolog/Generated/"
 let types = generated ^ "Types"

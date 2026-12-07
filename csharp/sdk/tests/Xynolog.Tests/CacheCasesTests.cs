@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.Storage;
 using Xynolog.Types;
@@ -15,7 +16,6 @@ namespace Xynolog.Tests;
 /// </summary>
 public sealed class CacheCasesTests
 {
-    private const string Table = "session/cache-cases.json";
     private const string Kb = "kb-1";
     private static readonly string Person = RegistryStorage.PersonKey(UserId.Parse("did:web:kb.example.org:users:jo%40example.org"));
 
@@ -28,17 +28,21 @@ public sealed class CacheCasesTests
         ["tagSchemas"] = store => new KeptCase<bool, IReadOnlyList<TagSchema>>("tagSchemas", store, KeptKeys.Whole<IReadOnlyList<TagSchema>>()),
     };
 
-    public static IEnumerable<object[]> Loads() => Names("cases");
-    public static IEnumerable<object[]> Writes() => Names("writes");
-    public static IEnumerable<object[]> RefusedWrites() => Names("refusedWrites");
-    public static IEnumerable<object[]> Places() => Names("places");
+    public static IEnumerable<object[]> Loads() => Table.Cases.Select(row => new object[] { Load(row).Name });
+    public static IEnumerable<object[]> Writes() => Table.Writes.Select(row => new object[] { Write(row).Name });
+    public static IEnumerable<object[]> RefusedWrites() => Table.RefusedWrites.Select(row => new object[] { Write(row).Name });
+    public static IEnumerable<object[]> Places() => Table.Places.Select(row => new object[] { row.Name });
 
     [Fact]
     public void ThisRunnerKeepsEveryQueryRefreshJsonMarksPersisted()
     {
-        using var refresh = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs", "client/refresh.json")));
-        var persisted = refresh.RootElement.GetProperty("queries").EnumerateArray()
-            .Where(row => row.TryGetProperty("persisted", out var marked) && marked.GetBoolean()).Select(row => Text(row, "name"));
+        var persisted = ProtocolData.ClientRefresh(ProtocolTree.Root).Queries
+            .Select(row => row switch
+            {
+                ClientRefreshQueriesItem.Asks asks => (asks.Value.Name, Persisted: asks.Value.Persisted is not null),
+                ClientRefreshQueriesItem.Reads reads => (reads.Value.Name, Persisted: reads.Value.Persisted is not null),
+            })
+            .Where(query => query.Persisted).Select(query => query.Name);
         Assert.Equal(persisted.Order(StringComparer.Ordinal), Kept.Keys.Order(StringComparer.Ordinal));
     }
 
@@ -46,111 +50,138 @@ public sealed class CacheCasesTests
     [MemberData(nameof(Loads))]
     public void ALoadKeepsWhatItsCaseSays(string name)
     {
-        var row = Row("cases", name);
-        var query = Text(row, "query");
+        var row = Table.Cases.Select(Load).Single(load => load.Name == name);
         var store = new MemoryStorage();
-        store.Set(RegistryStorage.CacheKey(Kb, Person, query), Stored(row));
-        using var kept = Kept[query](store);
-        SameEntries(row.GetProperty("kept").EnumerateArray().ToArray(), kept.Held());
+        store.Set(RegistryStorage.CacheKey(Kb, Person, row.Query), row.Stored);
+        using var kept = Kept[row.Query](store);
+        SameEntries(row.Kept, kept.Held());
     }
 
     [Theory]
     [MemberData(nameof(Writes))]
     public void ASaveWritesWhatItsCaseSays(string name)
     {
-        var row = Row("writes", name);
-        var query = Text(row, "query");
+        var row = Table.Writes.Select(Write).Single(write => write.Name == name);
         var store = new MemoryStorage();
-        using (var kept = Kept[query](store)) kept.Hold(row.GetProperty("held"));
+        using (var kept = Kept[row.Query](store)) kept.Hold(row.Held);
 
-        SameDocument(name, row.GetProperty("written"), store.Get(RegistryStorage.CacheKey(Kb, Person, query)));
+        SameDocument(name, row, store.Get(RegistryStorage.CacheKey(Kb, Person, row.Query)));
     }
 
     [Theory]
     [MemberData(nameof(RefusedWrites))]
     public void ARefusedWriteStaysOwedAndDisposalsFlushWritesWhatItsCaseSays(string name)
     {
-        var row = Row("refusedWrites", name);
-        var query = Text(row, "query");
+        var row = Table.RefusedWrites.Select(Write).Single(write => write.Name == name);
         var store = new MemoryStorage();
-        var refusing = new RefusesTheFirstWrite(store, RegistryStorage.CacheKey(Kb, Person, query));
-        using (var kept = Kept[query](refusing))
+        var refusing = new RefusesTheFirstWrite(store, RegistryStorage.CacheKey(Kb, Person, row.Query));
+        using (var kept = Kept[row.Query](refusing))
         {
-            kept.Hold(row.GetProperty("held"));
+            kept.Hold(row.Held);
             kept.Save();
             Assert.True(refusing.Refused, name + ": the storage refused the save's write");
             Assert.True(kept.Owes, name + ": the cache still owes its save after the storage refused it");
         }
 
-        SameDocument(name, row.GetProperty("written"), store.Get(RegistryStorage.CacheKey(Kb, Person, query)));
+        SameDocument(name, row, store.Get(RegistryStorage.CacheKey(Kb, Person, row.Query)));
     }
 
-    /// <summary>The document <paramref name="text"/> is <paramref name="written"/>: its entries compared as a map, each
-    /// stamp an integer of at least 0.</summary>
-    private static void SameDocument(string name, JsonElement written, string? text)
+    /// <summary>The document <paramref name="text"/> is what <paramref name="written"/> says is written: its version and
+    /// its entries, compared as a map, each stamp an integer of at least 0.</summary>
+    private static void SameDocument(string name, CacheWrite written, string? text)
     {
         using var document = JsonDocument.Parse(Assert.IsType<string>(text));
         var saved = document.RootElement;
-        Assert.Equal(Members(written), Members(saved));
-        Assert.True(JsonElement.DeepEquals(written.GetProperty("version"), saved.GetProperty("version")), name + ": version");
+        Assert.Equal(["entries", "version"], Members(saved));
+        Assert.True(saved.GetProperty("version").TryGetInt64(out var version) && version == written.Version, name + ": version");
         var entries = saved.GetProperty("entries").EnumerateArray().ToArray();
         foreach (var entry in entries)
         {
             Assert.Equal(3, entry.GetArrayLength());
             Assert.True(entry[2].TryGetInt64(out var stamp) && stamp >= 0, name + ": stamp " + entry[2].GetRawText());
         }
-        SameEntries(written.GetProperty("entries").EnumerateArray().ToArray(), entries.Select(entry => (entry[0], entry[1])).ToArray());
+        SameEntries(written.Written, entries.Select(entry => (entry[0], entry[1])).ToArray());
     }
 
     [Theory]
     [MemberData(nameof(Places))]
     public void APlacesLoadKeepsWhatItsCaseSays(string name)
     {
-        var row = Row("places", name);
+        var row = Table.Places.Single(place => place.Name == name);
         var store = new MemoryStorage();
-        store.Set(RegistryStorage.LastEventIdKey(Kb, Person), Stored(row));
+        store.Set(RegistryStorage.LastEventIdKey(Kb, Person), Stored(row.Stored, row.StoredText));
         using var storage = new LiveCacheStorage(new CachePersistence(store, Kb, Person), new FakeTimeProvider(), () => false);
         IReadOnlyDictionary<ResourceId, string>? restored = null;
         storage.Start([], given => restored = given);
         var places = restored ?? throw new InvalidOperationException(name + ": the persistence gave no places");
-        var kept = row.GetProperty("kept").EnumerateObject().ToDictionary(place => place.Name, place => Text(row.GetProperty("kept"), place.Name));
-        Assert.Equal(kept.OrderBy(place => place.Key, StringComparer.Ordinal),
+        Assert.Equal(row.Kept.OrderBy(place => place.Key, StringComparer.Ordinal),
             places.Select(place => KeyValuePair.Create(place.Key.Value, place.Value)).OrderBy(place => place.Key, StringComparer.Ordinal));
     }
 
-    private static void SameEntries(JsonElement[] expected, (JsonElement Key, JsonElement Value)[] actual)
+    private static void SameEntries((string Key, JsonElement Value)[] expected, (JsonElement Key, JsonElement Value)[] actual)
     {
         Assert.Equal(expected.Length, actual.Length);
-        foreach (var entry in expected)
+        foreach (var (key, value) in expected)
         {
-            var key = entry.GetProperty("key");
-            var found = Assert.Single(actual, held => JsonElement.DeepEquals(held.Key, key));
-            Assert.True(JsonElement.DeepEquals(found.Value, entry.GetProperty("value")), key.GetRawText() + ": " + found.Value.GetRawText());
+            var found = Assert.Single(actual, held => held.Key.ValueKind == JsonValueKind.String && held.Key.GetString() == key);
+            Assert.True(JsonElement.DeepEquals(found.Value, value), key + ": " + found.Value.GetRawText());
         }
     }
 
     private static string[] Members(JsonElement value) => value.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal).ToArray();
 
-    private static string Stored(JsonElement row) =>
-        row.TryGetProperty("storedText", out var text) ? Text(row, "storedText") : row.GetProperty("stored").GetRawText();
+    private static SessionCacheCasesTable Table => ProtocolData.SessionCacheCases(ProtocolTree.Root);
 
-    private static IEnumerable<object[]> Names(string section)
+    /// <summary>What a case stores: the text it states, or the JSON it states, as it is written.</summary>
+    private static string Stored(JsonElement? stored, string? storedText) =>
+        storedText ?? stored?.GetRawText() ?? throw new InvalidOperationException("A case states neither stored nor storedText");
+
+    /// <summary>A load's case: its query, what is stored under the query's key, and what its cache then keeps.</summary>
+    private sealed record CacheLoad(string Name, string Query, string Stored, (string Key, JsonElement Value)[] Kept);
+
+    /// <summary>A save's case: its query, what its cache is given, and the document then written.</summary>
+    private sealed record CacheWrite(string Name, string Query, (string Key, JsonElement Value)[] Held, long Version, (string Key, JsonElement Value)[] Written);
+
+    // A value the table states of a query that keeps a list, as the JSON it states: of texts, or of JSON values as read.
+    private static JsonElement Listed(IReadOnlyList<string> values) => JsonSerializer.SerializeToElement(values);
+    private static JsonElement Listed(IReadOnlyList<JsonElement> values) => JsonSerializer.SerializeToElement(values);
+
+    private static CacheLoad Load(SessionCacheCasesCasesItem row) => row switch
     {
-        using var table = ReadTable();
-        foreach (var row in table.RootElement.GetProperty(section).EnumerateArray()) yield return [Text(row, "name")];
-    }
+        SessionCacheCasesCasesItem.Resource(var load) => new(load.Name, load.Query, Stored(load.Stored, load.StoredText), [.. load.Kept.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesCasesItem.Annotations(var load) => new(load.Name, load.Query, Stored(load.Stored, load.StoredText), [.. load.Kept.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesCasesItem.Annotation(var load) => new(load.Name, load.Query, Stored(load.Stored, load.StoredText), [.. load.Kept.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesCasesItem.EntityTypes(var load) => new(load.Name, load.Query, Stored(load.Stored, load.StoredText), [.. load.Kept.Select(entry => (entry.Key, Listed(entry.Value)))]),
+        SessionCacheCasesCasesItem.TagSchemas(var load) => new(load.Name, load.Query, Stored(load.Stored, load.StoredText), [.. load.Kept.Select(entry => (entry.Key, Listed(entry.Value)))]),
+    };
 
-    private static JsonElement Row(string section, string name)
+    private static CacheWrite Write(SessionCacheCasesWritesItem row) => row switch
     {
-        using var table = ReadTable();
-        return table.RootElement.GetProperty(section).EnumerateArray().Single(row => Text(row, "name") == name).Clone();
-    }
+        SessionCacheCasesWritesItem.Resource(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesWritesItem.Annotations(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesWritesItem.Annotation(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesWritesItem.EntityTypes(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, Listed(entry.Value)))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, Listed(entry.Value)))]),
+        SessionCacheCasesWritesItem.TagSchemas(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, Listed(entry.Value)))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, Listed(entry.Value)))]),
+    };
 
-    private static JsonDocument ReadTable() =>
-        JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs", Table)));
-
-    private static string Text(JsonElement row, string name) =>
-        row.GetProperty(name).GetString() ?? throw new InvalidOperationException("Missing " + name);
+    private static CacheWrite Write(SessionCacheCasesRefusedWritesItem row) => row switch
+    {
+        SessionCacheCasesRefusedWritesItem.Resource(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesRefusedWritesItem.Annotations(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesRefusedWritesItem.Annotation(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, entry.Value))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, entry.Value))]),
+        SessionCacheCasesRefusedWritesItem.EntityTypes(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, Listed(entry.Value)))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, Listed(entry.Value)))]),
+        SessionCacheCasesRefusedWritesItem.TagSchemas(var write) => new(write.Name, write.Query, [.. write.Held.Select(entry => (entry.Key, Listed(entry.Value)))],
+            write.Written.Version, [.. write.Written.Entries.Select(entry => (entry.Key, Listed(entry.Value)))]),
+    };
 
     private interface IKeptCase : IDisposable
     {
@@ -158,7 +189,7 @@ public sealed class CacheCasesTests
         public (JsonElement Key, JsonElement Value)[] Held();
 
         /// <summary>Gives the query's cache each entry's value under its key, as answers do.</summary>
-        public void Hold(JsonElement entries);
+        public void Hold((string Key, JsonElement Value)[] entries);
 
         /// <summary>Lets the wait before a save pass, so the cache saves what it owes.</summary>
         public void Save();
@@ -194,12 +225,12 @@ public sealed class CacheCasesTests
             return held.ToArray();
         }
 
-        public void Hold(JsonElement entries)
+        public void Hold((string Key, JsonElement Value)[] entries)
         {
-            foreach (var entry in entries.EnumerateArray())
+            foreach (var (stated, held) in entries)
             {
-                var value = entry.GetProperty("value").Deserialize<T>() is T read ? read : throw new InvalidOperationException("A held value is null.");
-                cache.Set(key.Read(entry.GetProperty("key"), value), value);
+                var value = held.Deserialize<T>() is T read ? read : throw new InvalidOperationException("A held value is null.");
+                cache.Set(key.Read(JsonSerializer.SerializeToElement(stated), value), value);
             }
         }
 

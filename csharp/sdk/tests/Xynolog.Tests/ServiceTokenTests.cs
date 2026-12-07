@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Xynolog.Errors;
+using Xynolog.Protocol;
 using Xynolog.SignIn;
 using Xynolog.Types;
 using Xunit;
@@ -12,40 +13,41 @@ namespace Xynolog.Tests;
 
 public sealed class ServiceTokenTests
 {
-    private static JsonDocument Cases() => JsonDocument.Parse(File.ReadAllText(
-        Path.Join(AppContext.BaseDirectory, "specs/session/client-assertion-cases.json")));
-
     [Fact]
     public void EverySharedAssertionCaseRuns()
     {
-        using var table = Cases();
-        foreach (var row in table.RootElement.GetProperty("thumbprints").EnumerateArray())
-            Assert.Equal(Text(row, "thumbprint"), ClientAssertion.Thumbprint(Text(row.GetProperty("jwk"), "n"), Text(row.GetProperty("jwk"), "e")));
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        var table = ProtocolData.SessionClientAssertionCases(ProtocolTree.Root);
+        foreach (var row in table.Thumbprints)
+            Assert.Equal(row.Thumbprint, ClientAssertion.Thumbprint(row.Jwk.N, row.Jwk.E));
+        foreach (var row in table.Cases)
         {
-            var jwk = row.GetProperty("jwk");
-            using var header = JsonDocument.Parse(ClientAssertion.Header(Text(jwk, "n"), Text(jwk, "e")));
-            using var claims = JsonDocument.Parse(ClientAssertion.Claims(Text(row, "clientId"), Text(row, "tokenEndpoint"),
-                row.GetProperty("issuedAt").GetInt64(), Text(row, "jti")));
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("header"), header.RootElement));
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("claims"), claims.RootElement));
+            Assert.Equal(row.Header, Whole<SessionClientAssertionCasesHeader>(ClientAssertion.Header(row.Jwk.N, row.Jwk.E)));
+            Assert.Equal(row.Claims, Whole<SessionClientAssertionCasesClaims>(ClientAssertion.Claims(row.ClientId, row.TokenEndpoint, row.IssuedAt, row.Jti)));
         }
+    }
+
+    // What the SDK writes, read as the table's type of it: every member the type holds, and none it does not.
+    private static T Whole<T>(byte[] written) where T : class
+    {
+        var read = JsonSerializer.Deserialize<T>(written) ?? throw new InvalidOperationException(typeof(T).Name + " is null");
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(written), JsonSerializer.SerializeToElement(read)),
+            Encoding.UTF8.GetString(written) + " states a member " + typeof(T).Name + " does not");
+        return read;
     }
 
     [Fact]
     public async Task KeyGrantsSignFreshAssertionsAndDiscoverOnce()
     {
         using var key = RSA.Create(2048);
-        using var table = Cases();
+        var policy = ProtocolData.SessionClientAssertionCases(ProtocolTree.Root);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var clock = new TestClock();
         using var handler = new Handler(async (request, cancellation) =>
         {
             var form = await ReadFormAsync(request, cancellation);
-            var policy = table.RootElement;
-            Assert.Equal(policy.GetProperty("form").EnumerateArray().Select(item => item.GetString()).Order(), form.Keys.Order());
-            Assert.Equal(Text(policy, "grantType"), form["grant_type"]);
-            Assert.Equal(Text(policy, "assertionType"), form["client_assertion_type"]);
+            Assert.Equal(policy.Form.Order(), form.Keys.Order());
+            Assert.Equal(policy.GrantType, form["grant_type"]);
+            Assert.Equal(policy.AssertionType, form["client_assertion_type"]);
             var pieces = form["client_assertion"].Split('.');
             Assert.Equal(3, pieces.Length);
             Assert.True(key.VerifyData(Encoding.ASCII.GetBytes(pieces[0] + "." + pieces[1]), Base64Url.DecodeFromChars(pieces[2]),

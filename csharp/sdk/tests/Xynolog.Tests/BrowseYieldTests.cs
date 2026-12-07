@@ -1,9 +1,8 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Xynolog.Http;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 
@@ -23,13 +22,13 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod("browse", method);
+        var row = SurfaceStated("browse", method);
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
-            var expected = Text(example.GetProperty("sends"), "resourceId");
+            var expected = Text(example.Sends, "resourceId");
             var calls = 0;
             server.Other = (request, _) =>
             {
@@ -86,13 +85,13 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod(space, method);
+        var row = SurfaceStated(space, method);
         var resource = ResourceId.Parse("res-1");
         var copied = ResourceId.Parse("copy");
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             switch (method)
             {
                 case "resourceEvents":
@@ -119,7 +118,7 @@ public sealed partial class TransportTests
                     Assert.Equal(annotation, history.AnnotationId);
                     break;
                 case "files":
-                    var listing = new BrowseDirectoryResultResponse { Path = Text(example.GetProperty("sends"), "path"), Entries = [] };
+                    var listing = new BrowseDirectoryResultResponse { Path = Text(example.Sends, "path"), Entries = [] };
                     server.Answer = sent => Reply(server, sent, BusOperations.BrowseDirectoryRequested.Result.Name, new BrowseDirectoryResult { Response = listing });
                     var files = args.TryGetProperty("dirPath", out var path)
                         ? await client.Browse.FilesAsync(path.GetString() ?? throw new InvalidOperationException("Missing directory"),
@@ -159,13 +158,17 @@ public sealed partial class TransportTests
                     break;
                 case "createFromToken":
                     server.Answer = sent => Reply(server, sent, BusOperations.YieldCloneResourceRequested.Result.Name,
-                        new { response = example.GetProperty("answers") });
+                        new { response = example.Answers ?? throw new InvalidOperationException("createFromToken states no answer") });
                     var uploads = 0;
                     server.Other = async (request, cancellation) =>
                     {
                         Assert.True(server.Emits.Reader.TryPeek(out _));
-                        var next = Assert.Single(example.GetProperty("then").EnumerateArray());
-                        await VerifyUploadAsync(request, next.GetProperty("sends"), cancellation);
+                        var next = Assert.Single(example.Then ?? throw new InvalidOperationException("createFromToken states no follow-up")) switch
+                        {
+                            ClientSurfaceThenItem.Content content => content.Value.Sends,
+                            ClientSurfaceThenItem.Request requested => throw new InvalidOperationException("createFromToken follows up on the request " + requested.Value.Request),
+                        };
+                        await VerifyUploadAsync(request, next, cancellation);
                         uploads++;
                         return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = JsonContent.Create(new CreateResourceResponse { ResourceId = copied }) };
                     };
@@ -193,21 +196,21 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod(space, method);
+        var row = SurfaceStated(space, method);
 
-        async Task VerifyLocalAsync<T>(BusChannel<T> channel, Action signal, JsonElement example) where T : class
+        async Task VerifyLocalAsync<T>(BusChannel<T> channel, Action signal, ClientSurfaceCasesItem example) where T : class
         {
             using var listening = client.Bus.Listen([channel.Name]);
             signal();
             var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
-            Assert.Equal(Text(row.GetProperty("via"), "local"), frame.Channel);
-            Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), frame.Payload));
+            Assert.Equal(SurfaceLocal(row), frame.Channel);
+            Assert.True(JsonElement.DeepEquals(example.Sends, frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             switch (method)
             {
                 case "click":
@@ -220,8 +223,8 @@ public sealed partial class TransportTests
                 case "resourceViewed":
                     client.Browse.ResourceViewed(args.GetProperty("resourceId").Deserialize<ResourceId>());
                     var (request, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-                    Assert.Equal(Text(row.GetProperty("via"), "emit"), Text(request, "channel"));
-                    Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), request.GetProperty("payload")));
+                    Assert.Equal(SurfaceEmit(row), Text(request, "channel"));
+                    Assert.True(JsonElement.DeepEquals(example.Sends, request.GetProperty("payload")));
                     break;
                 case "clone":
                     await VerifyLocalAsync(BusChannels.YieldClone, client.Yield.Clone, example);
@@ -238,17 +241,17 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceMethod("yield", "resource");
+        var row = SurfaceStated("yield", "resource");
         var created = ResourceId.Parse("uploaded");
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var data = example.GetProperty("args").GetProperty("data");
+            var data = example.Args.GetProperty("data");
             var bytes = Encoding.UTF8.GetBytes(Text(data, "file"));
             var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             server.Other = async (request, cancellation) =>
             {
-                await VerifyUploadAsync(request, example.GetProperty("sends"), cancellation);
+                await VerifyUploadAsync(request, example.Sends, cancellation);
                 sent.SetResult();
                 return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = JsonContent.Create(new CreateResourceResponse { ResourceId = created }) };
             };

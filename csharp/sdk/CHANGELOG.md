@@ -32,6 +32,13 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Types.ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `HeldJobRecord` and the held job's `description`.
+- `Xynolog.Protocol.ProtocolData`: a loader for each thing Protocol prints
+  that a test reads, each given the root the printed tree is laid at. Each
+  table is read as the type the SDK already has of it. A table the SDK has no
+  type of is read as a type written from the table's model, in
+  `Xynolog.Protocol`. Each schema is read by its `$id`, and each OpenAPI
+  document and each case of the sdk and worker suites as the JSON it is.
+  `Tables` and `SchemaIds` list them.
 
 ### Changed
 
@@ -67,6 +74,10 @@ the coming release's, and gathers its changes as they land.
   with SIGPIPE ignored, so a write to a peer that has closed fails in the
   fiber that made it, and no longer ends the case unfinished. Nothing the
   SDK does changes.
+- The SDK's tests read Protocol's tables, schemas and conformance cases
+  through `ProtocolData`, from the printed tree the test project names once,
+  and no longer copy `specs/src` and `conformance` into their output. A
+  conformance case is named by its name in its suite, not its file.
 
 ### Fixed
 

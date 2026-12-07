@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;
@@ -19,90 +20,92 @@ public sealed class RoundTripTests
     [Fact]
     public void EveryResolvedCorpusPayloadRoundTrips()
     {
-        var root = AppContext.BaseDirectory;
-        using var registry = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "specs/bus/registry.json")));
-        var channels = registry.RootElement.GetProperty("channels").EnumerateArray()
-            .Where(channel => channel.GetProperty("shape").GetString() is "schema" or "storedEvent" or "envelope")
-            .ToDictionary(channel => channel.GetProperty("channel").GetString() ?? throw new InvalidOperationException("Unnamed channel"), channel => channel.Clone());
+        var channels = ProtocolData.BusRegistry(ProtocolTree.Root).Channels.ToDictionary(BusRegistryTests.Channel);
         var failures = new List<string>();
         var held = 0;
         var marked = 0;
         var markedRead = 0;
-        foreach (var corpus in new[] { "sdk/wire", "sdk/live", "worker" })
+        foreach (var found in ProtocolData.SdkSuite(ProtocolTree.Root).Concat(ProtocolData.WorkerSuite(ProtocolTree.Root)))
         {
-            foreach (var file in Directory.GetFiles(Path.Combine(root, "corpus", corpus), "*.json", SearchOption.AllDirectories))
+            var names = new Dictionary<string, JsonNode?>();
+            foreach (var name in new[] { "r1", "r2", "r3", "a1", "a2" })
             {
-                var names = new Dictionary<string, JsonNode?>();
-                foreach (var name in new[] { "r1", "r2", "r3", "a1", "a2" })
+                names.Add(name, JsonValue.Create(name));
+            }
+            foreach (var name in new[] { "client", "participant" })
+            {
+                names.Add(name, JsonValue.Create("did:web:example.org:users:" + name));
+            }
+            var text = found.Json.GetRawText();
+            marked += (JsonSerializer.Deserialize<ConformanceCase>(text) ?? throw new InvalidOperationException(found.Name + " is null")).Steps
+                .Count(step => step is ConformanceStep.Backend { Value.TurnedAway: not null });
+            foreach (var frame in Frames(JsonNode.Parse(text), names, null))
+            {
+                if (!channels.TryGetValue(frame.Channel, out var channel) || frame.Payload is null)
                 {
-                    names.Add(name, JsonValue.Create(name));
+                    continue;
                 }
-                foreach (var name in new[] { "client", "participant" })
+                // A channel's payload is of its schema, an envelope's within its response, and a stored event's of its
+                // payload's schema; a void or empty channel carries none to read.
+                (string Within, string Schema)? carried = channel switch
                 {
-                    names.Add(name, JsonValue.Create("did:web:example.org:users:" + name));
+                    BusRegistryChannelsItem.Schema named => ("", named.Value.Schema),
+                    BusRegistryChannelsItem.Envelope envelope => ("response", envelope.Value.Schema),
+                    BusRegistryChannelsItem.StoredEvent stored => ("", stored.Value.Payload),
+                    BusRegistryChannelsItem.Void or BusRegistryChannelsItem.Empty => null,
+                };
+                if (carried is not (var within, var schema))
+                {
+                    continue;
                 }
-                var text = File.ReadAllText(file);
-                marked += (JsonSerializer.Deserialize<ConformanceCase>(text) ?? throw new InvalidOperationException(file + " is null")).Steps
-                    .Count(step => step is ConformanceStep.Backend { Value.TurnedAway: not null });
-                foreach (var frame in Frames(JsonNode.Parse(text), names, null))
+                var payload = within.Length == 0 ? frame.Payload : frame.Payload[within];
+                if (payload is null)
                 {
-                    if (!channels.TryGetValue(frame.Channel, out var channel) || frame.Payload is null)
+                    continue;
+                }
+                var type = Assembly.Load("Xynolog").GetType("Xynolog.Types." + schema);
+                Assert.NotNull(type);
+                var stated = found.Name + " " + frame.Channel;
+                var refused = frame.TurnedAway is ConformanceStepBackendTurnedAway.Refused;
+                string[] readWithout = frame.TurnedAway is ConformanceStepBackendTurnedAway.Object { Value: var without }
+                    ? [.. without.ReadWithout.Order(StringComparer.Ordinal)]
+                    : [];
+                if (frame.TurnedAway is not null)
+                {
+                    markedRead++;
+                }
+                var sent = Unstamped(schema, payload);
+                if (Required.FaultOf(schema, JsonSerializer.SerializeToElement(sent), out var element) is { } fault)
+                {
+                    if (!refused)
                     {
-                        continue;
+                        failures.Add(stated + ": " + sent.ToJsonString() + " was refused as a " + schema + ": " + fault.Said());
                     }
-                    var shape = channel.GetProperty("shape").GetString();
-                    var within = shape == "envelope" ? "response" : "";
-                    var payload = shape == "envelope" ? frame.Payload["response"] : frame.Payload;
-                    if (payload is null)
+                    continue;
+                }
+                if (refused)
+                {
+                    failures.Add(stated + ": " + sent.ToJsonString() + " is said to be refused, and was read as a " + schema);
+                    continue;
+                }
+                var read = JsonNode.Parse(element.GetRawText()) ?? throw new InvalidOperationException(stated + " read as null");
+                var dropped = LeftOut(sent, read, within).Order(StringComparer.Ordinal).ToArray();
+                if (!dropped.SequenceEqual(readWithout))
+                {
+                    failures.Add(stated + ": " + sent.ToJsonString() + " was read without [" + string.Join(", ", dropped) + "]");
+                }
+                held++;
+                try
+                {
+                    var back = JsonSerializer.SerializeToNode(JsonSerializer.Deserialize(element, type), type);
+                    if (!WrittenAsRead(read, back))
                     {
-                        continue;
+                        failures.Add(stated + " " + schema + ": " + read.ToJsonString() + " became " + back);
                     }
-                    var schema = channel.GetProperty(shape == "storedEvent" ? "payload" : "schema").GetString()
-                        ?? throw new InvalidOperationException(frame.Channel + " names no schema");
-                    var type = Assembly.Load("Xynolog").GetType("Xynolog.Types." + schema);
-                    Assert.NotNull(type);
-                    var stated = Path.GetFileName(file) + " " + frame.Channel;
-                    var refused = frame.TurnedAway is ConformanceStepBackendTurnedAway.Refused;
-                    string[] readWithout = frame.TurnedAway is ConformanceStepBackendTurnedAway.Object { Value: var without }
-                        ? [.. without.ReadWithout.Order(StringComparer.Ordinal)]
-                        : [];
-                    if (frame.TurnedAway is not null)
-                    {
-                        markedRead++;
-                    }
-                    var sent = Unstamped(schema, payload);
-                    if (Required.FaultOf(schema, JsonSerializer.SerializeToElement(sent), out var element) is { } fault)
-                    {
-                        if (!refused)
-                        {
-                            failures.Add(stated + ": " + sent.ToJsonString() + " was refused as a " + schema + ": " + fault.Said());
-                        }
-                        continue;
-                    }
-                    if (refused)
-                    {
-                        failures.Add(stated + ": " + sent.ToJsonString() + " is said to be refused, and was read as a " + schema);
-                        continue;
-                    }
-                    var read = JsonNode.Parse(element.GetRawText()) ?? throw new InvalidOperationException(stated + " read as null");
-                    var dropped = LeftOut(sent, read, within).Order(StringComparer.Ordinal).ToArray();
-                    if (!dropped.SequenceEqual(readWithout))
-                    {
-                        failures.Add(stated + ": " + sent.ToJsonString() + " was read without [" + string.Join(", ", dropped) + "]");
-                    }
-                    held++;
-                    try
-                    {
-                        var back = JsonSerializer.SerializeToNode(JsonSerializer.Deserialize(element, type), type);
-                        if (!WrittenAsRead(read, back))
-                        {
-                            failures.Add(stated + " " + schema + ": " + read.ToJsonString() + " became " + back);
-                        }
-                    }
-                    catch (JsonException error)
-                    {
-                        failures.Add(stated + " " + schema + ": " + error.Message);
-                    }
+                }
+                catch (JsonException error)
+                {
+                    failures.Add(stated + " " + schema + ": " + error.Message);
                 }
             }
         }
@@ -115,16 +118,13 @@ public sealed class RoundTripTests
     [Fact]
     public void EveryConformanceCaseRoundTrips()
     {
-        var corpus = Path.Combine(AppContext.BaseDirectory, "corpus");
-        var cases = new[] { "sdk", "worker" }
-            .SelectMany(plane => Directory.GetFiles(Path.Combine(corpus, plane), "*.json", SearchOption.AllDirectories))
-            .ToArray();
+        var cases = ProtocolData.SdkSuite(ProtocolTree.Root).Concat(ProtocolData.WorkerSuite(ProtocolTree.Root)).ToArray();
         Assert.True(cases.Length >= 100, cases.Length + " conformance cases");
-        Assert.All(cases, file =>
+        Assert.All(cases, found =>
         {
-            var source = JsonNode.Parse(File.ReadAllText(file));
+            var source = JsonNode.Parse(found.Json.GetRawText());
             var back = JsonSerializer.SerializeToNode(source.Deserialize<ConformanceCase>());
-            Assert.True(WrittenAsRead(source, back), Path.GetFileName(file) + " became " + back);
+            Assert.True(WrittenAsRead(source, back), found.Name + " became " + back);
         });
     }
 

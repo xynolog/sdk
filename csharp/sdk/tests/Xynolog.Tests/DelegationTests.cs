@@ -26,9 +26,9 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod(space, "delegate");
+        var row = SurfaceStated(space, "delegate");
 
-        async Task VerifyAsync<T>(Delegation<T> delegation, JobCompleteCommand complete, JobType type, JsonElement example)
+        async Task VerifyAsync<T>(Delegation<T> delegation, JobCompleteCommand complete, JobType type, ClientSurfaceCasesItem example)
         {
             server.Answer = sent =>
             {
@@ -59,14 +59,14 @@ public sealed partial class TransportTests
             Assert.False(await reader.MoveNextAsync());
 
             var (body, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(row.GetProperty("via").GetProperty("request").GetString(), body.GetProperty("channel").GetString());
-            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), body.GetProperty("payload")));
+            Assert.Equal(SurfaceRequest(row), body.GetProperty("channel").GetString());
+            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.Sends), body.GetProperty("payload")));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = ExpandSurfaceFixtures(example.GetProperty("args"));
+            var args = ExpandSurfaceFixtures(example.Args);
             if (space == "mark")
             {
                 var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();

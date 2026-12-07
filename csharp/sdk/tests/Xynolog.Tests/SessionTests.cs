@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Net;
-using System.Threading.Channels;
 using Microsoft.Extensions.Time.Testing;
 using Xynolog.Errors;
 using Xynolog.Http;
@@ -471,32 +470,27 @@ public sealed class SessionTests
     [InlineData("refusal")]
     public async Task EveryLifecycleCaseRuns(string part)
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/session/cases.json")));
-        foreach (var row in table.RootElement.GetProperty(part).EnumerateArray())
+        foreach (var row in Lifecycles(part))
         {
             var clock = new TestClock();
             var asks = 0;
             var renewals = 0;
             var handed = new ConcurrentQueue<string?>();
             var running = false;
-            var gateway = row.GetProperty("gateway").EnumerateArray().Select(value => value.GetString()).ToArray();
-            var issuer = row.GetProperty("issuer").EnumerateArray().Select(value => value.GetString()).ToArray();
             string Token(bool expired = false) => TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + (expired ? -3600 : 3600), sub = "alice" });
-            var stored = part == "startup" ? row.GetProperty("stored").GetString() : "unexpired";
-            var original = new StoredSession { Access = new AccessToken(Token(stored == "expired")), Refresh = "refresh", ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = "https://issuer.example/token" };
-            var kept = new MemorySignIn(stored == "none" ? null : original);
+            var original = new StoredSession { Access = new AccessToken(Token(row.Stored == SessionCasesStored.Expired)), Refresh = "refresh", ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = "https://issuer.example/token" };
+            var kept = new MemorySignIn(row.Stored == SessionCasesStored.None ? null : original);
             // The asks are counted as the requests the gateway is sent, and an unreachable gateway answers 503: an answer,
             // so the ask is not sent again.
             using var gatewayHttp = new HttpClient(new Answering(request =>
             {
                 Assert.Equal("/api/users/me", request.RequestUri?.AbsolutePath);
                 if (part == "refusal" && !running) return Answered(HttpStatusCode.OK, User());
-                return gateway[Math.Min(Interlocked.Increment(ref asks) - 1, gateway.Length - 1)] switch
+                return row.Gateway[Math.Min(Interlocked.Increment(ref asks) - 1, row.Gateway.Count - 1)] switch
                 {
-                    "accepts" => Answered(HttpStatusCode.OK, User()),
-                    "refuses" => Answered(HttpStatusCode.Unauthorized, new { }),
-                    "unreachable" => Answered(HttpStatusCode.ServiceUnavailable, new { }),
-                    var said => throw new InvalidOperationException("Unknown gateway answer " + said),
+                    SessionCasesGatewayItem.Accepts => Answered(HttpStatusCode.OK, User()),
+                    SessionCasesGatewayItem.Refuses => Answered(HttpStatusCode.Unauthorized, new { }),
+                    SessionCasesGatewayItem.Unreachable => Answered(HttpStatusCode.ServiceUnavailable, new { }),
                 };
             }));
             Task<UserResponse> Validate(string token, CancellationToken cancellation) =>
@@ -504,10 +498,12 @@ public sealed class SessionTests
             async Task<string?> Renew(string? holding, CancellationToken cancellation)
             {
                 handed.Enqueue(holding);
-                var answer = issuer[Math.Min(renewals++, issuer.Length - 1)];
-                if (answer == "refuses") throw new SignInError("exchange", "refused", 400);
-                if (answer == "unreachable") throw new SignInError("exchange", "unreachable");
-                Assert.Equal("renews", answer);
+                switch (row.Issuer[Math.Min(renewals++, row.Issuer.Count - 1)])
+                {
+                    case SessionCasesIssuerItem.Refuses: throw new SignInError("exchange", "refused", 400);
+                    case SessionCasesIssuerItem.Unreachable: throw new SignInError("exchange", "unreachable");
+                    case SessionCasesIssuerItem.Renews: break;
+                }
                 var renewed = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600, sub = "alice", renewal = renewals });
                 var found = await kept.HeldAsync(cancellation);
                 if (found is null) return null;
@@ -518,40 +514,55 @@ public sealed class SessionTests
             var errorRead = FirstSaidAsync(session.Errors());
             await session.ReadyAsync();
             running = true;
-            if (part == "refusal")
+            if (row.Refused is (var refusedToken, var refusedGiven))
             {
-                var refused = row.GetProperty("refused").GetString() switch
+                var refused = refusedToken switch
                 {
-                    "held" => session.State.Token,
-                    "replaced" => TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600, sub = "alice", replaced = true }),
-                    var said => throw new InvalidOperationException("Unknown refused token " + said),
+                    SessionCasesRefused.Held => session.State.Token,
+                    SessionCasesRefused.Replaced => TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600, sub = "alice", replaced = true }),
                 };
                 var given = await session.RefreshAsync(refused);
-                Assert.Equal(row.GetProperty("given").GetBoolean(), given is not null);
+                Assert.Equal(refusedGiven, given is not null);
                 if (given is not null) Assert.Equal(session.State.Token, given);
             }
-            Assert.Equal(row.GetProperty("asks").GetInt32(), asks);
-            Assert.Equal(row.GetProperty("renewals").GetInt32(), renewals);
-            static string End(KeptSession session) => session.State.Token is null ? "signed-out" : session.State.User is null ? "unconfirmed" : "signed-in";
-            Assert.Equal(row.GetProperty("ends").GetString(), End(session));
-            Assert.Equal(row.GetProperty("kept").GetBoolean(), await kept.HeldAsync() is not null);
-            var told = row.GetProperty("told");
-            SessionEndReason[] reasons = told.ValueKind == JsonValueKind.Null ? [] : [told.Deserialize<SessionEndReason>()];
+            Assert.Equal(row.Asks, (long)asks);
+            Assert.Equal(row.Renewals, (long)renewals);
+            static SessionCasesEnds End(KeptSession session) => session.State.Token is null ? SessionCasesEnds.SignedOut : session.State.User is null ? SessionCasesEnds.Unconfirmed : SessionCasesEnds.SignedIn;
+            Assert.Equal(row.Ends, End(session));
+            Assert.Equal(row.Kept, await kept.HeldAsync() is not null);
+            SessionEndReason[] reasons = row.Told is { } told ? [JsonSerializer.SerializeToElement(told).Deserialize<SessionEndReason>()] : [];
             Assert.Equal(reasons, ended.ToArray());
-            if (row.GetProperty("error").ValueKind != JsonValueKind.Null)
-                Assert.Equal(row.GetProperty("error").GetString(), (await errorRead.WaitAsync(TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("the session said no error")).Code);
+            if (row.Error is { } error)
+                Assert.Equal(error, (await errorRead.WaitAsync(TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("the session said no error")).Code);
             else Assert.False(errorRead.IsCompleted);
-            if (row.TryGetProperty("then", out var next))
+            if (row.Then is (var thenAsks, var thenRenewals, var thenEnds))
             {
                 var pause = TimeSpan.FromMilliseconds(new TransportTiming().ReconnectMs / 2.0);
                 await clock.WaitForAsync(pause);
                 clock.Advance(pause);
-                await EventuallyAsync(() => renewals == next.GetProperty("renewals").GetInt32() && asks == next.GetProperty("asks").GetInt32() && End(session) == next.GetProperty("ends").GetString());
+                await EventuallyAsync(() => renewals == thenRenewals && asks == thenAsks && End(session) == thenEnds);
             }
             // Each renewal is handed the token the row stored (startup), or the one its session started on (refusal).
             foreach (var token in handed)
-                Assert.True(token == original.Access.Value, part + ", " + row.GetProperty("why").GetString() + ": a renewal was handed " + (token ?? "no token"));
+                Assert.True(token == original.Access.Value, part + ", " + row.Why + ": a renewal was handed " + (token ?? "no token"));
         }
+    }
+
+    // A lifecycle case of session/cases.json, of its startup part or its refusal part: what both state, the session
+    // stored (a refusal's session starts on an unexpired one), and a refusal's token refused and whether one is given.
+    private sealed record Lifecycle(
+        string Why, SessionCasesStored Stored, IReadOnlyList<SessionCasesGatewayItem> Gateway, IReadOnlyList<SessionCasesIssuerItem> Issuer,
+        long Asks, long Renewals, SessionCasesEnds Ends, SessionCasesSessionEndReason? Told, string? Error, bool Kept,
+        (long Asks, long Renewals, SessionCasesEnds Ends)? Then, (SessionCasesRefused Token, bool Given)? Refused);
+
+    private static IEnumerable<Lifecycle> Lifecycles(string part)
+    {
+        var table = ProtocolData.SessionCases(ProtocolTree.Root);
+        return part == "startup"
+            ? table.Startup.Select(row => new Lifecycle(row.Why, row.Stored, row.Gateway, row.Issuer, row.Asks, row.Renewals, row.Ends, row.Told, row.Error, row.Kept,
+                row.Then is { } then ? (then.Asks, then.Renewals, then.Ends) : null, null))
+            : table.Refusal.Select(row => new Lifecycle(row.Why, SessionCasesStored.Unexpired, row.Gateway, row.Issuer, row.Asks, row.Renewals, row.Ends, row.Told, row.Error, row.Kept,
+                row.Then is { } then ? (then.Asks, then.Renewals, then.Ends) : null, (row.Refused, row.Given)));
     }
 
     /// <summary>The first error <paramref name="errors"/> says, or null if it ends having said none. The read is taken at
