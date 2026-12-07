@@ -22,6 +22,9 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- `ConformanceHeldJob`, with its `description` of either verb:
+  the job a worker driver's claimed line reports (protocol#184), every member of
+  `HeldJobRecord` and the held job's `description`.
 
 ### Changed
 
@@ -34,6 +37,13 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `ConformanceDriverLineClaimed`'s `claimed` is now
+  `ConformanceHeldJob`, not `HeldJobRecord`: a worker driver's claimed
+  line carries the held job's `description` (protocol#184).
+- Protocol 92dff01 (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
 
 ### Fixed
 
@@ -43,6 +53,9 @@ the coming release's, and gathers its changes as they land.
   spans inside it had no trace for the request to carry. A worker that runs
   a job in a span of its own, under a sampler that drops every span, sent the
   job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+- The conformance worker driver decodes a claim's options without the
+  request's `id` and `op`, which the checked reader refuses. It had refused
+  every claim, so it failed each of Protocol's worker cases.
 - `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
   re-encoded a signed object to find the bytes its signature covers, so
   differently encoded copies of a certificate kept a valid signature, each

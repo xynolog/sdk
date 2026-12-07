@@ -44,8 +44,11 @@ import xynolog.types.ConformanceDriverLineSignalled;
 import xynolog.types.ConformanceDriverLineStalled;
 import xynolog.types.ConformanceDriverLineState;
 import xynolog.types.ConformanceFailure;
+import xynolog.types.ConformanceHeldJob;
+import xynolog.types.ConformanceHeldJobDescription;
 import xynolog.types.ConnectionState;
 import xynolog.types.FailureClass;
+import xynolog.types.HeldJobRecord;
 import xynolog.types.HeldJobStall;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
@@ -152,6 +155,18 @@ public final class WorkerDriver {
     private synchronized HeldJob held() {
         if (job == null || span == null) throw new Misuse("the worker has held no job");
         return job;
+    }
+
+    /** `handed` as a claimed line reports it: its record, and its description as its verb's. */
+    private static ConformanceHeldJob heldJobOf(HeldJob handed) {
+        ConformanceHeldJobDescription description;
+        if (handed instanceof HeldMarkJob mark) description = mark.getDescription();
+        else if (handed instanceof HeldYieldJob yielding) description = yielding.getDescription();
+        else throw new IllegalStateException("a held job of no verb: " + handed.getClass());
+        HeldJobRecord record = handed.getRecord();
+        return ConformanceHeldJob.builder(record.getJobId(), record.getJobType(), record.getResourceId(),
+                record.getParams(), record.getCompletedUnits(), record.getUnitCursors(), record.getRetryCount(),
+                record.getMaxRetries(), description).build();
     }
 
     /** Hold `handed`, and open the span it is run in: in the trace the job states. */
@@ -302,7 +317,7 @@ public final class WorkerDriver {
             reading(handed.getCancelled().asPublisher(), (Optional<Boolean> cancelled) -> {
                 if (cancelled.orElse(false)) Say.line(ConformanceDriverLineSignalled.builder(handed.getJobId().getValue()).build());
             });
-            Say.line(ConformanceDriverLineClaimed.builder(handed.getRecord()).build());
+            Say.line(ConformanceDriverLineClaimed.builder(heldJobOf(handed)).build());
         }
     }
 

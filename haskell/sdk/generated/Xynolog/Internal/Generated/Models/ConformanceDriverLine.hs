@@ -9,7 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceFailure
-import Xynolog.Internal.Generated.Models.HeldJobRecord
+import Xynolog.Internal.Generated.Models.ConformanceHeldJob
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.TraceCarrier
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
@@ -55,7 +55,7 @@ instance FromJSON ConformanceDriverLineAbandonedAbandoned where parseJSON = \val
 instance ToJSON ConformanceDriverLineAbandonedAbandoned where toJSON ConformanceDriverLineAbandonedAbandonedTrue = Bool True
 
 data ConformanceDriverLineClaimed = MkConformanceDriverLineClaimed
-  { conformanceDriverLineClaimedClaimed :: HeldJobRecord
+  { conformanceDriverLineClaimedClaimed :: ConformanceHeldJob
   }
   deriving (Eq, Show)
 

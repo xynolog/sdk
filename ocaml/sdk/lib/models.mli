@@ -146,6 +146,7 @@ val conformance_bus_fetch : [ `ConformanceBusFetch ] descriptor
 val conformance_case : [ `ConformanceCase ] descriptor
 val conformance_driver_line : [ `ConformanceDriverLine ] descriptor
 val conformance_failure : [ `ConformanceFailure ] descriptor
+val conformance_held_job : [ `ConformanceHeldJob ] descriptor
 val conformance_http_fetch : [ `ConformanceHttpFetch ] descriptor
 val conformance_implementations : [ `ConformanceImplementations ] descriptor
 val conformance_step : [ `ConformanceStep ] descriptor

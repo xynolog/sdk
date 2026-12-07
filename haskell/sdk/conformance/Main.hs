@@ -77,6 +77,26 @@ data Driver = Driver
     heldFiles :: FilePath
   }
 
+-- | The job as a claimed line reports it: its record, and its description
+-- as its verb's.
+heldJobOf :: Worker.HeldJob result -> ConformanceHeldJob
+heldJobOf job =
+  ConformanceHeldJob
+    { conformanceHeldJobJobId = heldJobRecordJobId record,
+      conformanceHeldJobJobType = heldJobRecordJobType record,
+      conformanceHeldJobResourceId = heldJobRecordResourceId record,
+      conformanceHeldJobParams = heldJobRecordParams record,
+      conformanceHeldJobCompletedUnits = heldJobRecordCompletedUnits record,
+      conformanceHeldJobUnitCursors = heldJobRecordUnitCursors record,
+      conformanceHeldJobRetryCount = heldJobRecordRetryCount record,
+      conformanceHeldJobMaxRetries = heldJobRecordMaxRetries record,
+      conformanceHeldJobDescription = case Worker.description job of
+        Worker.MarkDescription params -> ConformanceHeldJobDescriptionMarkJobParams params
+        Worker.YieldDescription params -> ConformanceHeldJobDescriptionGenerationJobParams params
+    }
+  where
+    record = Worker.heldJobRecord job
+
 say :: Driver -> ConformanceDriverLine -> IO ()
 say driver line = withMVar (output driver) $ \() -> writeLine line
 
@@ -335,7 +355,7 @@ reportJobs driver worker = do
               $ \_ -> do
                 context <- getContext
                 atomically (writeTVar (currentJob driver) (Just (ActiveJob some context)))
-                say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (Worker.heldJobRecord job)))
+                say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (heldJobOf job)))
                 let waitSettled = atomically (Worker.settled job >>= check)
                     cancellation = do
                       signalled <- atomically ((Worker.cancelled job >>= check >> pure True) `orElse` (Worker.settled job >>= check >> pure False))
@@ -355,7 +375,7 @@ workerPerform driver identifier operation args = case operation of
     previous <- readTVarIO (claims driver)
     when (maybe False (const True) previous) (throwIO (Misuse "Worker is already claiming"))
     waits <- readTVarIO (claimWaits driver)
-    options <- decode (Object (KM.union args waits))
+    options <- decode (Object (KM.union (foldr KM.delete args ["id", "op"]) waits))
     http <- opened driver
     let clock = Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)
     worker <- Worker.newClaims (Http.transport http) clock Timing.protocolClientTiming options

@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record ConformanceDriverLineClaimed
 {
-    [global::Xynolog.Serialization.Wire("claimed")] public required global::Xynolog.Types.HeldJobRecord Claimed { get; init; }
+    [global::Xynolog.Serialization.Wire("claimed")] public required global::Xynolog.Types.ConformanceHeldJob Claimed { get; init; }
 }

@@ -4705,12 +4705,6 @@ module Conformance_driver_line_completed : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Conformance_driver_line_claimed : sig
-  type t = { claimed : Held_job_record.t }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
 module Conformance_driver_line_signalled : sig
   type t = { signalled : string }
 
@@ -8793,32 +8787,6 @@ module Mcp_tools_tools_item_result : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Conformance_driver_line : sig
-  type t =
-    | Ready of Conformance_driver_line_ready.t
-    | Ok of Conformance_driver_line_ok.t
-    | Failed of Conformance_driver_line_failed.t
-    | Abandoned of Conformance_driver_line_abandoned.t
-    | Unsupported of Conformance_driver_line_unsupported.t
-    | Misuse of Conformance_driver_line_misuse.t
-    | State of Conformance_driver_line_state.t
-    | Frame of Conformance_driver_line_frame.t
-    | ErrorStream of Conformance_driver_line_error_stream.t
-    | Progress of Conformance_driver_line_progress.t
-    | Emission of Conformance_driver_line_emission.t
-    | Completed of Conformance_driver_line_completed.t
-    | Claimed of Conformance_driver_line_claimed.t
-    | Refused of Conformance_driver_line_refused.t
-    | Signalled of Conformance_driver_line_signalled.t
-    | Stalled of Conformance_driver_line_stalled.t
-
-  val of_model : [ `ConformanceDriverLine ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ConformanceDriverLine ] Models.t, Models.decode_error) result
-end
-
 module Annotation_added_payload : sig
   type t = { annotation : Annotation.t; content_checksum : string option }
 
@@ -9185,6 +9153,34 @@ module Yield_job_create_command : sig
     t -> ([ `YieldJobCreateCommand ] Models.t, Models.decode_error) result
 end
 
+module Conformance_held_job_description : sig
+  type t =
+    | MarkJobParams of Mark_job_params.t
+    | GenerationJobParams of Generation_job_params.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Conformance_held_job : sig
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    params : Job_params.t;
+    completed_units : string list;
+    unit_cursors : (string * Unit_cursor.t) list;
+    retry_count : int;
+    max_retries : int;
+    description : Conformance_held_job_description.t;
+  }
+
+  val of_model : [ `ConformanceHeldJob ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConformanceHeldJob ] Models.t, Models.decode_error) result
+end
+
 module Job_create_command : sig
   type t =
     | MarkJobCreateCommand of Mark_job_create_command.t
@@ -9195,4 +9191,36 @@ module Job_create_command : sig
 
   val to_model :
     t -> ([ `JobCreateCommand ] Models.t, Models.decode_error) result
+end
+
+module Conformance_driver_line_claimed : sig
+  type t = { claimed : Conformance_held_job.t }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Conformance_driver_line : sig
+  type t =
+    | Ready of Conformance_driver_line_ready.t
+    | Ok of Conformance_driver_line_ok.t
+    | Failed of Conformance_driver_line_failed.t
+    | Abandoned of Conformance_driver_line_abandoned.t
+    | Unsupported of Conformance_driver_line_unsupported.t
+    | Misuse of Conformance_driver_line_misuse.t
+    | State of Conformance_driver_line_state.t
+    | Frame of Conformance_driver_line_frame.t
+    | ErrorStream of Conformance_driver_line_error_stream.t
+    | Progress of Conformance_driver_line_progress.t
+    | Emission of Conformance_driver_line_emission.t
+    | Completed of Conformance_driver_line_completed.t
+    | Claimed of Conformance_driver_line_claimed.t
+    | Refused of Conformance_driver_line_refused.t
+    | Signalled of Conformance_driver_line_signalled.t
+    | Stalled of Conformance_driver_line_stalled.t
+
+  val of_model : [ `ConformanceDriverLine ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ConformanceDriverLine ] Models.t, Models.decode_error) result
 end

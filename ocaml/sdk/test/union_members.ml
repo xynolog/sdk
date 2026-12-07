@@ -2308,6 +2308,294 @@ let unions =
           };
         ];
       ] );
+    ( "Client_option_defaults_defaults_item_schema",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "$ref" ];
+            allowed = Some [ "$ref"; "typeArguments" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "type"; "description" ];
+            allowed =
+              Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
+            fixed =
+              [
+                ( "type",
+                  [
+                    Text_value "integer";
+                    Text_value "string";
+                    Text_value "boolean";
+                  ] );
+                ("format", [ Text_value "date-time" ]);
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "typeParameter" ];
+            allowed = Some [ "typeParameter" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "decided" ];
+            allowed = Some [ "decided" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Gathered_context_focus",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "kind"; "annotation"; "sourceResource" ];
+            allowed = None;
+            fixed = [ ("kind", [ Text_value "annotation" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "kind"; "resource" ];
+            allowed = None;
+            fixed = [ ("kind", [ Text_value "resource" ]) ];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Knowledge_graph_nodes_item",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "id"; "type"; "label" ];
+            allowed = None;
+            fixed = [ ("type", [ Text_value "resource" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "id"; "type"; "label"; "annotation" ];
+            allowed = None;
+            fixed = [ ("type", [ Text_value "annotation" ]) ];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Conformance_held_job_description",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "motivation" ];
+            allowed =
+              Some [ "motivation"; "instructions"; "density"; "sourceLanguage" ];
+            fixed = [ ("motivation", [ Text_value "highlighting" ]) ];
+            values = None;
+          };
+          {
+            kind = Object_kind;
+            required = [ "motivation" ];
+            allowed =
+              Some
+                [
+                  "motivation";
+                  "instructions";
+                  "tone";
+                  "density";
+                  "language";
+                  "sourceLanguage";
+                ];
+            fixed =
+              [
+                ("motivation", [ Text_value "commenting" ]);
+                ( "tone",
+                  [
+                    Text_value "scholarly";
+                    Text_value "explanatory";
+                    Text_value "conversational";
+                    Text_value "technical";
+                  ] );
+              ];
+            values = None;
+          };
+          {
+            kind = Object_kind;
+            required = [ "motivation" ];
+            allowed =
+              Some
+                [
+                  "motivation";
+                  "instructions";
+                  "tone";
+                  "density";
+                  "language";
+                  "sourceLanguage";
+                ];
+            fixed =
+              [
+                ("motivation", [ Text_value "assessing" ]);
+                ( "tone",
+                  [
+                    Text_value "analytical";
+                    Text_value "critical";
+                    Text_value "balanced";
+                    Text_value "constructive";
+                  ] );
+              ];
+            values = None;
+          };
+          {
+            kind = Object_kind;
+            required = [ "motivation"; "entityTypes" ];
+            allowed =
+              Some
+                [
+                  "motivation";
+                  "entityTypes";
+                  "includeDescriptiveReferences";
+                  "language";
+                  "sourceLanguage";
+                ];
+            fixed = [ ("motivation", [ Text_value "linking" ]) ];
+            values = None;
+          };
+          {
+            kind = Object_kind;
+            required = [ "motivation"; "schemaId"; "categories" ];
+            allowed =
+              Some
+                [
+                  "motivation";
+                  "schemaId";
+                  "categories";
+                  "language";
+                  "sourceLanguage";
+                ];
+            fixed = [ ("motivation", [ Text_value "tagging" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "title"; "storageUri"; "context" ];
+            allowed = None;
+            fixed =
+              [
+                ( "outputMediaType",
+                  [
+                    Text_value "text/plain";
+                    Text_value "text/markdown";
+                    Text_value "text/html";
+                    Text_value "text/css";
+                    Text_value "text/csv";
+                    Text_value "text/xml";
+                    Text_value "application/json";
+                    Text_value "application/xml";
+                    Text_value "application/yaml";
+                    Text_value "application/x-yaml";
+                    Text_value "application/pdf";
+                    Text_value "application/msword";
+                    Text_value
+                      "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                    Text_value "application/vnd.ms-excel";
+                    Text_value
+                      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                    Text_value "application/vnd.ms-powerpoint";
+                    Text_value
+                      "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                    Text_value "application/zip";
+                    Text_value "application/gzip";
+                    Text_value "application/x-tar";
+                    Text_value "application/x-7z-compressed";
+                    Text_value "application/octet-stream";
+                    Text_value "application/wasm";
+                    Text_value "image/png";
+                    Text_value "image/jpeg";
+                    Text_value "image/gif";
+                    Text_value "image/webp";
+                    Text_value "image/svg+xml";
+                    Text_value "image/bmp";
+                    Text_value "image/tiff";
+                    Text_value "image/x-icon";
+                    Text_value "video/mp4";
+                    Text_value "video/mpeg";
+                    Text_value "video/webm";
+                    Text_value "video/ogg";
+                    Text_value "video/quicktime";
+                    Text_value "video/x-msvideo";
+                    Text_value "audio/mpeg";
+                    Text_value "audio/wav";
+                    Text_value "audio/ogg";
+                    Text_value "audio/webm";
+                    Text_value "audio/aac";
+                    Text_value "audio/flac";
+                    Text_value "text/javascript";
+                    Text_value "application/javascript";
+                    Text_value "text/x-typescript";
+                    Text_value "application/typescript";
+                    Text_value "text/x-python";
+                    Text_value "text/x-java";
+                    Text_value "text/x-c";
+                    Text_value "text/x-c++";
+                    Text_value "text/x-csharp";
+                    Text_value "text/x-go";
+                    Text_value "text/x-rust";
+                    Text_value "text/x-ruby";
+                    Text_value "text/x-php";
+                    Text_value "text/x-swift";
+                    Text_value "text/x-kotlin";
+                    Text_value "text/x-shell";
+                    Text_value "font/woff";
+                    Text_value "font/woff2";
+                    Text_value "font/ttf";
+                    Text_value "font/otf";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Job_create_command",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "jobType"; "resourceId"; "params" ];
+            allowed =
+              Some [ "_userId"; "_roles"; "jobType"; "resourceId"; "params" ];
+            fixed = [ ("jobType", [ Text_value "mark" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "jobType"; "params" ];
+            allowed = Some [ "_userId"; "_roles"; "jobType"; "params" ];
+            fixed = [ ("jobType", [ Text_value "yield" ]) ];
+            values = None;
+          };
+        ];
+      ] );
     ( "Conformance_driver_line",
       [
         [
@@ -2451,119 +2739,6 @@ let unions =
             required = [ "stalled" ];
             allowed = Some [ "stalled" ];
             fixed = [];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Client_option_defaults_defaults_item_schema",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "$ref" ];
-            allowed = Some [ "$ref"; "typeArguments" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "type"; "description" ];
-            allowed =
-              Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
-            fixed =
-              [
-                ( "type",
-                  [
-                    Text_value "integer";
-                    Text_value "string";
-                    Text_value "boolean";
-                  ] );
-                ("format", [ Text_value "date-time" ]);
-              ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "typeParameter" ];
-            allowed = Some [ "typeParameter" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "decided" ];
-            allowed = Some [ "decided" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Gathered_context_focus",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "kind"; "annotation"; "sourceResource" ];
-            allowed = None;
-            fixed = [ ("kind", [ Text_value "annotation" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "kind"; "resource" ];
-            allowed = None;
-            fixed = [ ("kind", [ Text_value "resource" ]) ];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Knowledge_graph_nodes_item",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "id"; "type"; "label" ];
-            allowed = None;
-            fixed = [ ("type", [ Text_value "resource" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "id"; "type"; "label"; "annotation" ];
-            allowed = None;
-            fixed = [ ("type", [ Text_value "annotation" ]) ];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Job_create_command",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "jobType"; "resourceId"; "params" ];
-            allowed =
-              Some [ "_userId"; "_roles"; "jobType"; "resourceId"; "params" ];
-            fixed = [ ("jobType", [ Text_value "mark" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "jobType"; "params" ];
-            allowed = Some [ "_userId"; "_roles"; "jobType"; "params" ];
-            fixed = [ ("jobType", [ Text_value "yield" ]) ];
             values = None;
           };
         ];
