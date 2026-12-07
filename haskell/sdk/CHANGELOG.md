@@ -43,6 +43,17 @@ the coming release's, and gathers its changes as they land.
   spans inside it had no trace for the request to carry. A worker that runs
   a job in a span of its own, under a sampler that drops every span, sent the
   job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+- A held job sends every message in its own trace, the one `Worker.trace`
+  states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
+  `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,
+  `job:fail`, `job:cancel`, `mark:commit`, and the
+  `browse:annotation-requested` question an unacknowledged commit asks. A span
+  of the job's trace that is active where the message is sent is kept, so a
+  worker's own spans for the job still nest; otherwise the message goes in
+  the job's trace, continuing its carrier. Code serving something else, in a
+  span of another trace, sent the job's messages in that trace, and code in
+  a dropped span's child, which has no span id, sent them in none
+  (`job-trace-elsewhere`).
 - `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
   re-encoded a signed object to find the bytes its signature covers, so
   differently encoded copies of a certificate kept a valid signature, each

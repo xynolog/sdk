@@ -12,7 +12,9 @@
  * As a worker's code does, it runs each job it is handed in a span of its
  * own, `job:{jobType}` carrying the job's id as `job.id`: opened where the
  * job is handed to it, and ended once it has settled the job. Everything it
- * does for the job it does in that span.
+ * does for the job it does in that span, but for an operation given
+ * `continuing`, which it runs in another trace, as a worker's code serving
+ * something else runs it.
  */
 import { createInterface } from 'node:readline';
 import { BehaviorSubject } from 'rxjs';
@@ -116,19 +118,40 @@ function holding(): HeldJob {
   return held;
 }
 
-/** Do `work` for the held job: in the job's span. */
-function working<T>(work: (job: HeldJob) => T): T {
+/** The trace an operation states it is run in, `continuing`, when it states one. */
+function continuing(args: Arguments): TraceCarrier | undefined {
+  if (args['continuing'] === undefined) return undefined;
+  const carrier = { traceparent: text(args, 'continuing') };
+  if (faultOf('TraceCarrier', carrier) !== undefined)
+    throw new Misuse(
+      `continuing is no W3C traceparent: ${JSON.stringify(carrier.traceparent)}`,
+    );
+  return carrier;
+}
+
+/**
+ * Do `work` for the held job: in the job's span, or for an operation given
+ * `continuing`, in a span of its own, `elsewhere`, whose parent is that
+ * trace, and which carries no `job.id`.
+ */
+function working<T>(
+  elsewhere: TraceCarrier | undefined,
+  work: (job: HeldJob) => Promise<T>,
+): Promise<T> {
   const job = holding();
-  return withTraceparent(span?.trace, () => work(job));
+  return elsewhere === undefined
+    ? withTraceparent(span?.trace, () => work(job))
+    : withTraceparent(elsewhere, () => withSpan('elsewhere', () => work(job)));
 }
 
 /** Settle the held job, and end its span once that is done, however it went. */
 async function settling(
+  elsewhere: TraceCarrier | undefined,
   settle: (job: HeldJob) => Promise<void>,
 ): Promise<void> {
   const ending = span;
   try {
-    await working(settle);
+    await working(elsewhere, settle);
   } finally {
     ending?.end();
   }
@@ -245,8 +268,8 @@ const operations: Record<
     });
   },
 
-  async start() {
-    await working((job) => job.start());
+  async start(args) {
+    await working(continuing(args), (job) => job.start());
   },
 
   async progress(args) {
@@ -258,7 +281,7 @@ const operations: Record<
         : (object(args, 'message') as Parameters<
             HeldJob['progress']
           >[0]['message']);
-    await working((job) =>
+    await working(continuing(args), (job) =>
       job.progress({
         percentage,
         ...(message === undefined ? {} : { message }),
@@ -270,7 +293,7 @@ const operations: Record<
     const { completedUnits, unitCursors } = checkpoint(args);
     if (completedUnits === undefined)
       throw new Misuse('a checkpoint states the units finished');
-    await working((job) =>
+    await working(continuing(args), (job) =>
       job.checkpoint({
         completedUnits,
         ...(unitCursors === undefined ? {} : { unitCursors }),
@@ -286,7 +309,7 @@ const operations: Record<
       throw new Misuse('annotations must be a list of annotations');
     // A case states an annotation as the wire carries one; the gateway holds the commit to the schema.
     const resource = resourceId(text(args, 'resourceId'));
-    await working((job) =>
+    await working(continuing(args), (job) =>
       job.commit(resource, annotations as Parameters<HeldJob['commit']>[1]),
     );
   },
@@ -296,7 +319,7 @@ const operations: Record<
   // refuses one that is the other verb's.
   async complete(args) {
     const result = object(args, 'result');
-    await settling((job) =>
+    await settling(continuing(args), (job) =>
       job.jobType === 'mark'
         ? job.complete(result as Parameters<HeldMarkJob['complete']>[0])
         : job.complete(result as Parameters<HeldYieldJob['complete']>[0]),
@@ -315,12 +338,12 @@ const operations: Record<
       ...(failureClass === undefined ? {} : { failureClass }),
     };
     const error = text(args, 'error');
-    await settling((job) => job.fail(error, said));
+    await settling(continuing(args), (job) => job.fail(error, said));
   },
 
   async cancel(args) {
     const reached = checkpoint(args);
-    await settling((job) => job.cancel(reached));
+    await settling(continuing(args), (job) => job.cancel(reached));
   },
 
   vitals() {

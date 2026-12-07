@@ -13,13 +13,14 @@ was sent under, and the span that marks its arrival continues that trace. One
 sent under none is delivered in the trace its arrival began when the
 installed tracer records that span, and in none otherwise. Work done
 for a frame, or for a job a worker holds, is done `continuing` the trace it
-brought. What is nobody's to continue is done `untraced`, and begins a trace
+brought. What a held job sends is sent `in_trace` of the job, wherever it is
+sent from. What is nobody's to continue is done `untraced`, and begins a trace
 of its own.
 """
 
 import secrets
 from collections.abc import Generator, Mapping
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import Final, assert_never
 
 from opentelemetry import metrics, trace
@@ -56,6 +57,7 @@ __all__ = [
     "getting_anchored_text",
     "getting_annotations",
     "getting_graph",
+    "in_trace",
     "putting",
     "received",
     "trace_headers",
@@ -174,6 +176,21 @@ def continuing(trace: TraceCarrier | None) -> Generator[None]:
         yield
     finally:
         detach(held)
+
+
+def in_trace(stated: TraceCarrier) -> AbstractContextManager[None]:
+    """Be in the trace `stated` names: in the span current here when that span is of it, and `continuing` it otherwise.
+
+    For each message a job a worker holds sends, wherever it is sent from
+    (WORKER-CONTRACT T1). A span the worker's code opened for the job is kept,
+    so the worker's spans for the job nest; a span of another trace, or none,
+    gives way to the job's own.
+    """
+    current = trace.get_current_span().get_span_context()
+    named = trace.get_current_span(_W3C.extract(_carrier(stated))).get_span_context()
+    if current.is_valid and current.trace_id == named.trace_id:
+        return nullcontext()
+    return continuing(stated)
 
 
 @contextmanager

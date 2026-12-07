@@ -11,7 +11,9 @@ With `--worker`, it implements the shared
 over `Xynolog.Worker`. The transport subscribes to the generated worker channel
 profiles. Claims, lifecycle messages, commit probes, cancellations, stalls and
 vitals all use the public SDK. Each job is run in a span parented by the carrier
-its claim reply brought. Explicit `close` stops the worker before its transport;
+its claim reply brought. An operation given `continuing` runs instead in a span
+of its own, `elsewhere`, parented by that traceparent, as code serving something
+else runs it. Explicit `close` stops the worker before its transport;
 EOF exits without settling a held job, as the worker protocol requires.
 
 `LiveMain.hs` implements the live-query protocol over the public client. It

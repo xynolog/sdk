@@ -214,6 +214,18 @@ public fun continuing(carried: TraceCarrier?): CoroutineContext = extracted(Cont
  */
 public fun <T> continuing(carried: TraceCarrier?, work: () -> T): T = extracted(Context.current(), carried).makeCurrent().use { work() }
 
+/**
+ * Where a held job sends, as a coroutine's context: always in the job's
+ * trace, `jobs` (WORKER-CONTRACT T1). A span current of that trace is kept,
+ * so the worker's own spans for the job still nest what is sent; otherwise,
+ * with a span of another trace current or none, what is sent continues the
+ * job's carrier.
+ */
+internal fun inTheJobsTrace(jobs: TraceCarrier): CoroutineContext {
+    val stated = Span.fromContext(extracted(Context.root(), jobs)).spanContext
+    return if (Span.current().spanContext.traceId == stated.traceId) callersTrace() else continuing(jobs)
+}
+
 /** `work` as a future, for Java, run in the trace its caller is in. */
 internal fun <T> CoroutineScope.futureOf(work: suspend () -> T): CompletableFuture<T> = future(callersTrace()) { work() }
 

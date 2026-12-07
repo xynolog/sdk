@@ -8,9 +8,12 @@
 // As a worker's code does, it runs each job it is handed in a span of its own,
 // job:{jobType} carrying the job's id as job.id: opened in the trace the job
 // states, where the job is handed to it, and ended once it has settled the
-// job. Everything it does for the job it does in that span. Started with
-// OTEL_EXPORTER_OTLP_ENDPOINT in its environment, it exports its telemetry
-// there over OTLP/HTTP, and has exported all of it by the time it exits.
+// job. Everything it does for the job it does in that span, but what a case
+// gives continuing, a traceparent: that it does as a worker's code serving
+// something else does, in a span of its own, elsewhere, in that trace, which
+// carries no job.id. Started with OTEL_EXPORTER_OTLP_ENDPOINT in its
+// environment, it exports its telemetry there over OTLP/HTTP, and has
+// exported all of it by the time it exits.
 package main
 
 import (
@@ -112,25 +115,45 @@ func (w *worker) claiming() (*xynolog.Claims, error) {
 	return w.claims, nil
 }
 
-// working is the held job, for something done for it, and the context it is
-// done in: the job's span.
-func (w *worker) working(ctx context.Context) (*running, context.Context, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.held == nil {
-		return nil, nil, protocol.Misused("the worker has held no job")
-	}
-	return w.held, trace.ContextWithSpan(ctx, w.held.span), nil
-}
+// tracerName is the tracer the driver's own spans are begun by.
+const tracerName = "xynolog-conformance-driver"
 
-// settling is working, for the job's settle: done says it is done, however
-// it went, and ends the job's span.
-func (w *worker) settling(ctx context.Context) (*running, context.Context, func(), error) {
-	held, inSpan, err := w.working(ctx)
+// working is the held job, for something done for it, and the context it is
+// done in: the job's span, or, when the case gives continuing, a span
+// elsewhere, whose parent is that traceparent. done says it is done, however
+// it went, and ends the span elsewhere.
+func (w *worker) working(ctx context.Context, args protocol.Arguments) (held *running, inSpan context.Context, done func(), err error) {
+	w.mu.Lock()
+	held = w.held
+	w.mu.Unlock()
+	if held == nil {
+		return nil, nil, nil, protocol.Misused("the worker has held no job")
+	}
+	traceparent, given, err := protocol.OptionalText(args, "continuing")
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	return held, inSpan, func() { held.span.End() }, nil
+	if !given {
+		return held, trace.ContextWithSpan(ctx, held.span), func() {}, nil
+	}
+	parent := trace.SpanContextFromContext(xynolog.Continuing(context.Background(), &api.TraceCarrier{Traceparent: traceparent}))
+	if !parent.IsValid() {
+		return nil, nil, nil, protocol.Misused("continuing is no W3C traceparent: %s", traceparent)
+	}
+	elsewhere, span := otel.Tracer(tracerName).Start(trace.ContextWithRemoteSpanContext(ctx, parent), "elsewhere")
+	return held, elsewhere, func() { span.End() }, nil
+}
+
+// settling is working, for the job's settle: done also ends the job's span.
+func (w *worker) settling(ctx context.Context, args protocol.Arguments) (*running, context.Context, func(), error) {
+	held, inSpan, done, err := w.working(ctx, args)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return held, inSpan, func() {
+		done()
+		held.span.End()
+	}, nil
 }
 
 // report says the state the transport is in, unless it is the one last
@@ -155,11 +178,7 @@ func (w *worker) Run(ctx context.Context, _ uint64, op string, args protocol.Arg
 	case "claim":
 		return nil, w.claim(args)
 	case "start":
-		held, inSpan, err := w.working(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return nil, held.job.Start(inSpan)
+		return nil, w.start(ctx, args)
 	case "progress":
 		return nil, w.progress(ctx, args)
 	case "checkpoint":
@@ -343,13 +362,22 @@ func (w *worker) reading(claims *xynolog.Claims) {
 // states.
 func (w *worker) hold(job xynolog.HeldJob) {
 	stated := job.Trace()
-	_, span := otel.Tracer("xynolog-conformance-driver").Start(
+	_, span := otel.Tracer(tracerName).Start(
 		xynolog.Continuing(context.Background(), &stated), "job:"+string(job.JobType()),
 		trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(attribute.String("job.id", job.JobId().String())),
 	)
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.held = &running{job: job, span: span}
+}
+
+func (w *worker) start(ctx context.Context, args protocol.Arguments) error {
+	held, inSpan, done, err := w.working(ctx, args)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return held.job.Start(inSpan)
 }
 
 func (w *worker) progress(ctx context.Context, args protocol.Arguments) error {
@@ -367,10 +395,11 @@ func (w *worker) progress(ctx context.Context, args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	held, inSpan, err := w.working(ctx)
+	held, inSpan, done, err := w.working(ctx, args)
 	if err != nil {
 		return err
 	}
+	defer done()
 	return held.job.Progress(inSpan, progress)
 }
 
@@ -387,10 +416,11 @@ func (w *worker) checkpoint(ctx context.Context, args protocol.Arguments) error 
 	if unitCursors != nil {
 		checkpoint.UnitCursors = &unitCursors
 	}
-	held, inSpan, err := w.working(ctx)
+	held, inSpan, done, err := w.working(ctx, args)
 	if err != nil {
 		return err
 	}
+	defer done()
 	return held.job.Checkpoint(inSpan, checkpoint)
 }
 
@@ -410,10 +440,11 @@ func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	held, inSpan, err := w.working(ctx)
+	held, inSpan, done, err := w.working(ctx, args)
 	if err != nil {
 		return err
 	}
+	defer done()
 	return held.job.Commit(inSpan, resource, annotations)
 }
 
@@ -424,7 +455,7 @@ func (w *worker) complete(ctx context.Context, args protocol.Arguments) error {
 	if _, err := protocol.Object(args, "result"); err != nil {
 		return err
 	}
-	held, inSpan, done, err := w.settling(ctx)
+	held, inSpan, done, err := w.settling(ctx, args)
 	if err != nil {
 		return err
 	}
@@ -473,7 +504,7 @@ func (w *worker) fail(ctx context.Context, args protocol.Arguments) error {
 	if unitCursors != nil {
 		failure.UnitCursors = &unitCursors
 	}
-	held, inSpan, done, err := w.settling(ctx)
+	held, inSpan, done, err := w.settling(ctx, args)
 	if err != nil {
 		return err
 	}
@@ -497,7 +528,7 @@ func (w *worker) cancel(ctx context.Context, args protocol.Arguments) error {
 	if unitCursors != nil {
 		reached.UnitCursors = &unitCursors
 	}
-	held, inSpan, done, err := w.settling(ctx)
+	held, inSpan, done, err := w.settling(ctx, args)
 	if err != nil {
 		return err
 	}

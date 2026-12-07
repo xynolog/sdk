@@ -36,6 +36,20 @@ the coming release's, and gathers its changes as they land.
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
 
+### Fixed
+
+- A held job sends every message in its own trace (WORKER-CONTRACT T1): its
+  start, progress, checkpoints and settle, its commits, and the question an
+  unacknowledged commit asks. Sent under a span of the job's trace, a
+  message is sent in that span, so a worker's spans for the job nest. Sent
+  under a span of another trace, it continues the job's, where it was sent
+  in that other trace; under none, it continues the job's, as it did. The
+  worker conformance driver takes `continuing`, a traceparent, on `start`,
+  `progress`, `checkpoint`, `commit`, `complete`, `fail` and `cancel`, and
+  runs the operation in a span of its own, `elsewhere`, in that trace and
+  not in its span for the job, as Protocol's `worker/job-trace-elsewhere`
+  asks.
+
 ## 0.8.3
 
 ### Added

@@ -305,10 +305,15 @@ class World:
 @contextmanager
 def in_span(digit: int) -> Generator[None]:
     """Be inside a span of the trace `digit` names, as a worker's code is inside the span it opened for a job."""
+    with in_span_of(str(digit) * 32, str(digit) * 16):
+        yield
+
+
+@contextmanager
+def in_span_of(trace_id: str, span_id: str) -> Generator[None]:
+    """Be inside the sampled span `span_id` of the trace `trace_id`, each as W3C Trace Context writes it."""
     span = NonRecordingSpan(
-        SpanContext(
-            trace_id=int(str(digit) * 32, 16), span_id=int(str(digit) * 16, 16), is_remote=False, trace_flags=TraceFlags(TraceFlags.SAMPLED)
-        )
+        SpanContext(trace_id=int(trace_id, 16), span_id=int(span_id, 16), is_remote=False, trace_flags=TraceFlags(TraceFlags.SAMPLED))
     )
     token = otel_context.attach(otel_trace.set_span_in_context(span))
     try:
@@ -1567,6 +1572,81 @@ def test_a_held_job_states_the_trace_its_reply_arrived_in_and_one_of_its_own_whe
 def trace_of(trace: TraceCarrier) -> str:
     """The id of the trace `trace` names."""
     return trace.traceparent.split("-")[1]
+
+
+def sent_by_the_jobs(w: World) -> list[tuple[str, str | None]]:
+    """Everything sent but the claims, in order: its channel, and the traceparent it was sent under, or nothing for none."""
+    return [
+        (frame.channel, None if frame.trace is None else frame.trace.traceparent)
+        for frame in w.transport.emitted
+        if frame.channel != "job:claim"
+    ]
+
+
+def test_a_held_job_sends_in_its_own_trace_from_code_running_in_a_span_of_another() -> None:
+    async def scenario() -> None:
+        # job-1's claim, its acknowledged commit, its unacknowledged one and the question that commit asks; the claims after each settle.
+        w = World(channels=WORKER, wire=[Deliver(), Deliver(), DropReply(), Deliver(), Deliver(), Deliver(), Deliver()])
+        w.offered.extend(running(job_id, params=highlighting()) for job_id in ("job-1", "job-2", "job-3"))
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+            first = await held(claims)
+            # A worker's code serving something else, in a span of that other trace.
+            with in_span(9):
+                await first.start()
+                await first.progress(JobProgress(percentage=40))
+                await first.checkpoint(JobCheckpoint(completed_units=["Person"]))
+                assert await commit_observing(w, first, "acknowledged", "ann-1") is None
+                assert await commit_observing(w, first, "probe-confirmed", "ann-2") is None
+                await finish(first)
+            second = await held(claims)
+            with in_span(9):
+                await second.fail("kaboom")
+            third = await held(claims)
+            with in_span(9):
+                await third.cancel()
+
+        sent_in = [(channel, None if traceparent is None else traceparent.split("-")[1]) for channel, traceparent in sent_by_the_jobs(w)]
+        first_trace, second_trace, third_trace = (trace_of(job.trace) for job in (first, second, third))
+        assert sent_in == [
+            ("job:start", first_trace),
+            ("job:report-progress", first_trace),
+            ("job:checkpoint", first_trace),
+            ("mark:commit", first_trace),
+            ("mark:commit", first_trace),
+            ("browse:annotation-requested", first_trace),
+            ("job:complete", first_trace),
+            ("job:fail", second_trace),
+            ("job:cancel", third_trace),
+        ]
+        await w.over()
+
+    run(scenario())
+
+
+def test_a_held_job_sends_in_the_span_current_where_it_sends_when_that_span_is_of_its_own_trace() -> None:
+    async def scenario() -> None:
+        # The claim, a commit nobody acknowledges and the question it asks, and the claim the settle makes.
+        w = World(channels=WORKER, wire=[Deliver(), DropReply(), Deliver(), Deliver()])
+        w.offered.append(running("job-1", params=highlighting()))
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+            job = await held(claims)
+            # A span the worker's code opened for the job, in the job's trace: it is kept, so the worker's spans for the job nest.
+            worked_in = f"00-{trace_of(job.trace)}-{'5' * 16}-01"
+            assert worked_in != job.trace.traceparent
+            with in_span_of(trace_of(job.trace), "5" * 16):
+                await job.start()
+                assert await commit_observing(w, job, "probe-confirmed") is None
+                await finish(job)
+
+        assert sent_by_the_jobs(w) == [
+            ("job:start", worked_in),
+            ("mark:commit", worked_in),
+            ("browse:annotation-requested", worked_in),
+            ("job:complete", worked_in),
+        ]
+        await w.over()
+
+    run(scenario())
 
 
 def started() -> str | None:

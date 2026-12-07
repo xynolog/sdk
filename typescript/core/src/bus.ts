@@ -78,7 +78,7 @@ export interface BusPrimitive {
    * the primitive must stay assignable from every ITransport. A request gives
    * its emit a `signal` that aborts when its deadline falls due or its caller
    * abandons it, and the emit is given up then. A held job gives its emit
-   * its `trace`, which it is sent in when no trace is active
+   * its `trace`, which it is sent in unless the active span is of that trace
    * (`ITransport.emit`).
    */
   emit<K extends keyof EventMap>(
@@ -446,10 +446,10 @@ export class Bus {
    * carries no `BusRequestErrorCode`: it states the caller's own act, not a
    * failure.
    *
-   * `trace`, when given, is the trace the request is sent in when no trace is
-   * active: a held job's own, which its commits are in (WORKER-CONTRACT T1)
-   * whether or not a tracer is installed (`ITransport.emit`). A trace that is
-   * active is sent in instead.
+   * `trace`, when given, is a held job's own, which its commits are in
+   * (WORKER-CONTRACT T1) whether or not a tracer is installed. The request is
+   * sent in it unless the active span is of that trace, which it is sent in
+   * then (`ITransport.emit`).
    */
   async request<Op extends BusOperationKey>(
     operation: Op,

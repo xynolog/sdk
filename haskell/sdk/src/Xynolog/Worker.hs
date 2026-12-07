@@ -61,7 +61,7 @@ import Xynolog.Internal.Bus qualified as Bus
 import Xynolog.Internal.Generated.HeldJob
 import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
 import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
-import Xynolog.Internal.Telemetry (freshTrace, inTrace)
+import Xynolog.Internal.Telemetry (freshTrace, inTrace, withinTrace)
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
@@ -428,7 +428,7 @@ hold claims restore carrier running some described = do
         writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
         writeTQueue (jobs claims) job
         pure True
-  unless kept (void (restore (trySync (withSome job (\value -> inTrace (Just (trace value)) (fail value stoppedMessage Nothing))))))
+  unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing)))))
 
 checkStalls :: Claims -> IO () -> IO ()
 checkStalls claims ready = do
@@ -492,19 +492,20 @@ stopNow claims = mask $ \restore -> do
   ( do
       mapM_ Async.cancel active
       mapM_ waitCatch active
-      -- A job held when the worker stops is failed in its own trace (T1), not
-      -- in that of whoever stopped it.
       forM_ previous $ \job -> withSome job $ \value -> do
         over <- atomically (settled value)
-        unless over (void (restore (trySync (inTrace (Just (trace value)) (fail value stoppedMessage Nothing)))))
+        unless over (void (restore (trySync (fail value stoppedMessage Nothing))))
     )
     `finally` finish
 
 unsettled :: HeldJob result -> STM ()
 unsettled job = settled job >>= \over -> when over (throwSTM JobAlreadySettled)
 
+-- | Every message of a held job is sent in the job's trace, whatever trace
+-- the code sending it runs in (WORKER-CONTRACT T1): in the active span when
+-- it is one of the job's trace, else in the job's.
 emit :: HeldJob result -> Channel 'Global payload -> payload -> IO ()
-emit job channel payload = void (Bus.emit (wire (heldClaims job)) channel payload NoScope Nothing)
+emit job channel payload = withinTrace (trace job) (void (Bus.emit (wire (heldClaims job)) channel payload NoScope Nothing))
 
 markActivity :: HeldJob result -> IO ()
 markActivity job = do
@@ -557,18 +558,19 @@ commit job resource annotations = withMVar (heldGate job) $ \() -> do
     lastAnnotation : _ -> do
       let claims = heldClaims job
           timeoutMs = commitWaitMs claims
-          send = Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
+          send = withinTrace (trace job) $ Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
       result <- try send
       case result of
         Right _ -> observeDurability job DurabilityEvidenceAcknowledged
         Left (problem :: BusRequestError) | busRequestErrorCode problem == BusRequestTimeout -> do
           probe <-
             trySync
-              ( Bus.request
-                  (wire claims)
-                  BrowseAnnotationRequestedOperation
-                  (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = (Types.annotationId lastAnnotation), browseAnnotationRequestResourceId = resource})
-                  (Just timeoutMs)
+              ( withinTrace (trace job) $
+                  Bus.request
+                    (wire claims)
+                    BrowseAnnotationRequestedOperation
+                    (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = (Types.annotationId lastAnnotation), browseAnnotationRequestResourceId = resource})
+                    (Just timeoutMs)
               )
           let evidence = case probe of
                 Right _ -> DurabilityEvidenceProbeConfirmed

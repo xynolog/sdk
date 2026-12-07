@@ -663,13 +663,36 @@ let run mode env =
   let job () =
     match !held with Some job -> job | None -> raise (Misuse "no held job")
   in
-  let settle action =
+  (* An operation given [continuing] is run as the worker's code serving
+     something else runs it: in a span of its own, [elsewhere], in that trace,
+     and not in the job's. *)
+  let elsewhere input =
+    Option.map
+      (fun traceparent action ->
+        Xynolog.Telemetry.around
+          ~trace:
+            { Xynolog.Records.Trace_carrier.traceparent; tracestate = None }
+          telemetry ~clock:(get_client ()).clock
+          ("elsewhere", Xynolog.Telemetry.Consumer)
+          [] action)
+      (optional J.to_string "continuing" input)
+  in
+  let working input action =
+    match elsewhere input with
+    | Some within -> within action
+    | None -> action ()
+  in
+  let settle input action =
     let job = job () in
-    Xynolog.Telemetry.around ~trace:(W.trace job) telemetry
-      ~clock:(get_client ()).clock
-      ("worker.run", Xynolog.Telemetry.Consumer)
-      [ ("job.id", Xynolog.Telemetry.String (W.id job)) ]
-      (fun () -> action job);
+    let run () = action job in
+    (match elsewhere input with
+    | Some within -> within run
+    | None ->
+        Xynolog.Telemetry.around ~trace:(W.trace job) telemetry
+          ~clock:(get_client ()).clock
+          ("worker.run", Xynolog.Telemetry.Consumer)
+          [ ("job.id", Xynolog.Telemetry.String (W.id job)) ]
+          run);
     held := None
   in
   let close ?(settle_worker = false) () =
@@ -729,36 +752,38 @@ let run mode env =
                  (Xynolog.Claims.vitals claims))
         | None -> raise (Misuse "no claims"))
     | "start" when mode = Worker ->
-        W.start (job ());
+        working input (fun () -> W.start (job ()));
         done_
     | "progress" when mode = Worker ->
-        W.progress (job ())
-          (Xynolog.Records.Job_progress.of_model
-             (model Xynolog.Models.job_progress
-                (`Assoc
-                   (List.filter
-                      (fun (name, _) -> name = "percentage" || name = "message")
-                      (J.to_assoc input)))));
+        let progress =
+          Xynolog.Records.Job_progress.of_model
+            (model Xynolog.Models.job_progress
+               (`Assoc
+                  (List.filter
+                     (fun (name, _) -> name = "percentage" || name = "message")
+                     (J.to_assoc input))))
+        in
+        working input (fun () -> W.progress (job ()) progress);
         done_
     | "checkpoint" when mode = Worker ->
-        W.checkpoint (job ())
-          (record Xynolog.Records.Job_checkpoint.of_json input);
+        let checkpoint = record Xynolog.Records.Job_checkpoint.of_json input in
+        working input (fun () -> W.checkpoint (job ()) checkpoint);
         done_
     | "commit" when mode = Worker -> (
         let client = get_client () in
+        let resource = resource_of_name (string "resourceId" input) in
+        let annotations = J.to_list (field "annotations" input) in
         match
-          W.commit (job ()) client.subscription
-            ~correlation_id:(fun () -> uuid env)
-            ?timeout_ms:!commit_timeout
-            ~resource:(resource_of_name (string "resourceId" input))
-            ~annotations:(J.to_list (field "annotations" input))
-            ()
+          working input (fun () ->
+              W.commit (job ()) client.subscription
+                ~correlation_id:(fun () -> uuid env)
+                ?timeout_ms:!commit_timeout ~resource ~annotations ())
         with
         | Ok () -> done_
         | Error failure -> failed (request_failed failure))
     | "complete" when mode = Worker ->
         let result = field "result" input in
-        settle (fun job ->
+        settle input (fun job ->
             match W.job_type job with
             | Mark ->
                 W.Mark.complete job
@@ -769,11 +794,12 @@ let run mode env =
         done_
     | "cancel" when mode = Worker ->
         let reached = record Xynolog.Records.Job_reached.of_json input in
-        settle (fun job -> W.cancel job ~reached);
+        settle input (fun job -> W.cancel job ~reached);
         done_
     | "fail" when mode = Worker ->
         let failure = record Xynolog.Records.Job_failure.of_json input in
-        settle (fun job -> W.fail job ~failure ~error:(string "error" input));
+        settle input (fun job ->
+            W.fail job ~failure ~error:(string "error" input));
         done_
     | "delete" when mode = Live -> (
         let annotation =

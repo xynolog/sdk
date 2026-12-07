@@ -116,7 +116,13 @@ internal sealed class WorkerDriver : IDisposable
         lock (gate) current = held ?? throw new InvalidOperationException("No job is held.");
         var job = current.Job;
         var previous = Activity.Current;
-        Activity.Current = current.Span;
+        // An operation given `continuing` is run as the worker's code serving something else runs it: in a span of
+        // that trace, not in the job's.
+        var continuing = args.TryGetProperty("continuing", out _);
+        var elsewhere = continuing
+            ? Activities.StartActivity("elsewhere", ActivityKind.Internal, ActivityContext.Parse(Text(args, "continuing"), null))
+            : null;
+        Activity.Current = continuing ? elsewhere : current.Span;
         try
         {
             switch (Text(args, "op"))
@@ -160,6 +166,7 @@ internal sealed class WorkerDriver : IDisposable
         }
         finally
         {
+            elsewhere?.Dispose();
             Activity.Current = previous;
             if (job.Settled)
             {

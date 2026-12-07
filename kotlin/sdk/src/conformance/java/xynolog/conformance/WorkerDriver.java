@@ -50,6 +50,7 @@ import xynolog.types.HeldJobStall;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
 import xynolog.types.JobReached;
+import xynolog.types.TraceCarrier;
 import xynolog.types.UnitCursor;
 
 /**
@@ -63,7 +64,10 @@ import xynolog.types.UnitCursor;
  * `job:{jobType}` carrying the job's id as `job.id`: opened in the trace the job
  * states, where the job is handed to it, and ended once it has settled the job.
  * Everything it does for the job it does with that span current, so each
- * message the job sends continues the job's trace.
+ * message the job sends continues the job's trace. An operation given
+ * `continuing`, a W3C `traceparent`, is run instead as a worker's code serving
+ * something else runs it: in a span of its own, `elsewhere`, whose parent is
+ * that trace context, carrying no `job.id`, and ended once the operation is.
  *
  * The end of its input is not a stop: the driver then ends as a worker that is
  * killed does, closing its client and transport and saying nothing more. Only
@@ -164,13 +168,32 @@ public final class WorkerDriver {
         job = handed;
     }
 
-    /** Something done for the held job, called with its span current: the job's future, settling the operation. */
-    private CompletableFuture<JsonElement> working(Function<HeldJob, CompletableFuture<Unit>> call) {
+    /**
+     * Something done for the held job, called with its span current, or, given
+     * `continuing`, with a span `elsewhere` current: the job's future, settling
+     * the operation.
+     */
+    private CompletableFuture<JsonElement> working(JsonObject args, Function<HeldJob, CompletableFuture<Unit>> call) {
         HeldJob held = held();
+        if (args.containsKey("continuing")) {
+            Span elsewhere = elsewhere(text(args, "continuing"));
+            CompletableFuture<JsonElement> done;
+            try {
+                done = calledIn(elsewhere, held, call);
+            } catch (RuntimeException failed) {
+                elsewhere.end();
+                throw failed;
+            }
+            return done.whenComplete((_, _) -> elsewhere.end());
+        }
         Span current;
         synchronized (this) {
             current = span;
         }
+        return calledIn(current, held, call);
+    }
+
+    private static CompletableFuture<JsonElement> calledIn(Span current, HeldJob held, Function<HeldJob, CompletableFuture<Unit>> call) {
         Scope inSpan = current.makeCurrent();
         try {
             return call.apply(held).thenApply(_ -> JsonNull.INSTANCE);
@@ -179,13 +202,20 @@ public final class WorkerDriver {
         }
     }
 
+    /** A span of its own, as a worker's code serving something else is in: a child of `traceparent`, and not of the job's span. */
+    private static Span elsewhere(String traceparent) {
+        return TelemetryKt.continuing(TraceCarrier.builder(traceparent).build(), () -> GlobalOpenTelemetry.getTracer("xynolog-conformance-driver")
+                .spanBuilder("elsewhere")
+                .startSpan());
+    }
+
     /** The held job, settled: its span ends once that is done, however it went. */
-    private CompletableFuture<JsonElement> settling(Function<HeldJob, CompletableFuture<Unit>> call) {
+    private CompletableFuture<JsonElement> settling(JsonObject args, Function<HeldJob, CompletableFuture<Unit>> call) {
         Span ending;
         synchronized (this) {
             ending = span;
         }
-        return working(call).whenComplete((_, _) -> ending.end());
+        return working(args, call).whenComplete((_, _) -> ending.end());
     }
 
     // ── The operations ──────────────────────────────────────────────
@@ -306,8 +336,8 @@ public final class WorkerDriver {
         }
     }
 
-    private CompletableFuture<JsonElement> start() {
-        return working(HeldJob::startFuture);
+    private CompletableFuture<JsonElement> start(JsonObject args) {
+        return working(args, HeldJob::startFuture);
     }
 
     private CompletableFuture<JsonElement> progress(JsonObject args) {
@@ -316,12 +346,12 @@ public final class WorkerDriver {
             if (args.containsKey(name)) stated.put(name, args.get(name));
         }
         var progress = Stated.progress(new JsonObject(stated));
-        return working(job -> job.progressFuture(progress));
+        return working(args, job -> job.progressFuture(progress));
     }
 
     private CompletableFuture<JsonElement> checkpoint(JsonObject args) {
         JobCheckpoint checkpoint = JobCheckpoint.builder(texts(args, "completedUnits")).unitCursors(cursors(args)).build();
-        return working(job -> job.checkpointFuture(checkpoint));
+        return working(args, job -> job.checkpointFuture(checkpoint));
     }
 
     /** The held job commits for itself: it cites its own id, and remembers what the commit observed for its settle. */
@@ -333,13 +363,13 @@ public final class WorkerDriver {
             throw new Misuse("resourceId is not a resource's id: " + notAnId.getMessage());
         }
         var annotations = Stated.annotations(args.get("annotations"));
-        return working(job -> job.commitFuture(resource, annotations));
+        return working(args, job -> job.commitFuture(resource, annotations));
     }
 
     /** A completion is its verb's, so the verb is read before the result is given. */
     private CompletableFuture<JsonElement> complete(JsonObject args) {
         JsonObject result = object(args, "result");
-        return settling(job -> job instanceof HeldMarkJob mark
+        return settling(args, job -> job instanceof HeldMarkJob mark
                 ? mark.completeFuture(Stated.markResult(result))
                 : ((HeldYieldJob) job).completeFuture(Stated.yieldResult(result)));
     }
@@ -348,12 +378,12 @@ public final class WorkerDriver {
         String error = text(args, "error");
         FailureClass failureClass = args.containsKey("failureClass") ? Stated.failureClass(args.get("failureClass")) : null;
         JobFailure failure = JobFailure.builder().completedUnits(units(args)).unitCursors(cursors(args)).failureClass(failureClass).build();
-        return settling(job -> job.failFuture(error, failure));
+        return settling(args, job -> job.failFuture(error, failure));
     }
 
     private CompletableFuture<JsonElement> cancel(JsonObject args) {
         JobReached reached = JobReached.builder().completedUnits(units(args)).unitCursors(cursors(args)).build();
-        return settling(job -> job.cancelFuture(reached));
+        return settling(args, job -> job.cancelFuture(reached));
     }
 
     private JsonElement vitals() {
@@ -402,7 +432,7 @@ public final class WorkerDriver {
         operations.put("close", now(args -> close()));
         operations.put("subscribe-resource", now(this::subscribeResource));
         operations.put("claim", now(this::claim));
-        operations.put("start", later(args -> start()));
+        operations.put("start", later(this::start));
         operations.put("progress", later(this::progress));
         operations.put("checkpoint", later(this::checkpoint));
         // Not in turn: a commit settles when the record answers it, and the suite asks other things of the worker until then.

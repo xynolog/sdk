@@ -56,17 +56,31 @@ struct Queue {
     question_failed: Mutex<Option<Value>>,
 }
 
-/// The context of code inside a span of the trace `digit` names, as a
-/// worker's code is inside the span it opened for a job.
-fn in_span(digit: char) -> Context {
-    let hex = |length: usize| digit.to_string().repeat(length);
+/// The context of code inside the span `span_id` of the trace `trace_id`.
+fn inside(trace_id: &str, span_id: &str) -> Context {
     Context::new().with_remote_span_context(SpanContext::new(
-        TraceId::from_hex(&hex(32)).expect("a trace id"),
-        SpanId::from_hex(&hex(16)).expect("a span id"),
+        TraceId::from_hex(trace_id).expect("a trace id"),
+        SpanId::from_hex(span_id).expect("a span id"),
         TraceFlags::SAMPLED,
         false,
         TraceState::default(),
     ))
+}
+
+/// The context of code inside a span of the trace `digit` names, which is
+/// no job's: as a worker's code serving something else is.
+fn in_span(digit: char) -> Context {
+    let hex = |length: usize| digit.to_string().repeat(length);
+    inside(&hex(32), &hex(16))
+}
+
+/// The span a worker's code opened for a job, in the job's trace.
+const WORKERS_SPAN: &str = "5555555555555555";
+
+/// The context of code inside the span a worker's code opened for `job`, as
+/// it is when it does something for the job.
+fn in_the_jobs_span(job: &HeldJob) -> Context {
+    inside(&trace_id(job.trace()), WORKERS_SPAN)
 }
 
 /// The trace a reply arrives in, and its id.
@@ -323,12 +337,18 @@ impl World {
     /// The trace id each frame sent on `channel` was sent in, in order: none
     /// for one sent in none.
     fn made_in(&self, channel: &str) -> Vec<Option<String>> {
+        self.sent_under(channel)
+            .into_iter()
+            .map(|traceparent| traceparent?.split('-').nth(1).map(str::to_owned))
+            .collect()
+    }
+
+    /// The `traceparent` each frame sent on `channel` was sent under, in
+    /// order: the span it was sent in, or none.
+    fn sent_under(&self, channel: &str) -> Vec<Option<String>> {
         self.requested(channel)
             .into_iter()
-            .map(|frame| {
-                let traceparent = frame.trace?.traceparent;
-                traceparent.split('-').nth(1).map(str::to_owned)
-            })
+            .map(|frame| frame.trace.map(|trace| trace.traceparent))
             .collect()
     }
 
@@ -2063,12 +2083,13 @@ async fn a_claim_is_made_in_no_trace_whatever_span_the_job_before_it_was_settled
     // A worker's code does what it does for a job inside the span it opened
     // for it: a commit, which is the job's own request, and the settle.
     let first = held(&claims).await;
+    let (span, own) = (in_the_jobs_span(&first), trace_id(first.trace()));
     first
         .commit(&resource("res-1"), vec![annotation("ann-1")])
-        .with_context(in_span('7'))
+        .with_context(span.clone())
         .await
         .expect("established");
-    finish(first).with_context(in_span('7')).await;
+    finish(first).with_context(span).await;
     let second = held(&claims).await;
     second
         .fail("kaboom", JobFailure::default())
@@ -2085,8 +2106,8 @@ async fn a_claim_is_made_in_no_trace_whatever_span_the_job_before_it_was_settled
 
     assert_eq!(
         w.made_in("mark:commit"),
-        [Some("7".repeat(32))],
-        "a request made inside a span is seen in that span's trace"
+        [Some(own)],
+        "a request made inside the job's span is seen in the job's trace"
     );
     assert_eq!(w.made_in("job:claim"), [None, None, None, None]);
 }
@@ -2260,6 +2281,104 @@ async fn what_a_job_sends_from_code_in_no_trace_is_sent_in_the_jobs_own() {
 
     for channel in ["job:start", "job:report-progress", "job:fail"] {
         assert_eq!(w.made_in(channel), [Some(own.clone())], "{channel}");
+    }
+}
+
+/// Everything a held job sends: its lifecycle up to its completion, a
+/// commit, and the question a commit nobody acknowledged asks.
+const A_JOBS_SENDING: [&str; 6] = [
+    "job:start",
+    "job:report-progress",
+    "job:checkpoint",
+    "mark:commit",
+    "browse:annotation-requested",
+    "job:complete",
+];
+
+/// Hold a job, and send each of `A_JOBS_SENDING` for it from code in the
+/// context `code_in` gives for the job. Its commit is not acknowledged, and
+/// asks. The world, and the id of the job's trace.
+async fn send_everything_from(code_in: impl FnOnce(&HeldJob) -> Context) -> (World, String) {
+    let w = world_observing(&[ProbeConfirmed]);
+    let (_claims, job) = holding(&w).await;
+    let own = trace_id(job.trace());
+    let context = code_in(&job);
+
+    job.start()
+        .with_context(context.clone())
+        .await
+        .expect("sent");
+    job.progress(JobProgress::new(50.0))
+        .with_context(context.clone())
+        .await
+        .expect("sent");
+    job.checkpoint(JobCheckpoint::new(vec!["Person".to_owned()]))
+        .with_context(context.clone())
+        .await
+        .expect("sent");
+    w.commit_observing(&job, ProbeConfirmed, "ann-1")
+        .with_context(context.clone())
+        .await
+        .expect("established by asking");
+    finish(job).with_context(context).await;
+    turn().await;
+    (w, own)
+}
+
+/// What a job sends from code inside a span of another trace, a worker's
+/// code serving something else, is sent in the job's trace all the same
+/// (WORKER-CONTRACT T1).
+#[tokio::test(start_paused = true)]
+async fn what_a_job_sends_from_code_in_another_trace_is_sent_in_the_jobs_own() {
+    let (w, own) = send_everything_from(|_| in_span('9')).await;
+
+    for channel in A_JOBS_SENDING {
+        assert_eq!(w.made_in(channel), [Some(own.clone())], "{channel}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_failed_or_cancelled_from_code_in_another_trace_is_settled_in_its_own() {
+    let w = world();
+    for id in ["job-1", "job-2"] {
+        w.offer(running(id, "mark", json!({}), highlighting()));
+    }
+    let claims = w.claims(everything());
+
+    let failed = held(&claims).await;
+    let failed_in = trace_id(failed.trace());
+    failed
+        .fail("kaboom", JobFailure::default())
+        .with_context(in_span('8'))
+        .await
+        .expect("sent");
+    let cancelled = held(&claims).await;
+    let cancelled_in = trace_id(cancelled.trace());
+    cancelled
+        .cancel(None)
+        .with_context(in_span('9'))
+        .await
+        .expect("sent");
+    turn().await;
+
+    assert_eq!(w.made_in("job:fail"), [Some(failed_in)]);
+    assert_eq!(w.made_in("job:cancel"), [Some(cancelled_in)]);
+}
+
+/// What a job sends from inside the span its worker's code opened for it,
+/// in the job's trace, is sent in that span, which stays the parent of what
+/// the job sends: the worker's own spans for the job still nest.
+#[tokio::test(start_paused = true)]
+async fn what_a_job_sends_from_a_span_of_its_own_trace_is_sent_in_that_span() {
+    let (w, own) = send_everything_from(in_the_jobs_span).await;
+
+    let workers_span = format!("00-{own}-{WORKERS_SPAN}-01");
+    for channel in A_JOBS_SENDING {
+        assert_eq!(
+            w.sent_under(channel),
+            [Some(workers_span.clone())],
+            "{channel}"
+        );
     }
 }
 

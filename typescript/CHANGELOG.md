@@ -13,10 +13,14 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
-- `Bus.request` takes an optional `trace` after `signal`: the trace the
-  request is sent in when no trace is active. A held job's `mark:commit`, and
-  the question an unacknowledged commit asks, are sent in the job's own trace
-  (WORKER-CONTRACT T1), as its other messages are.
+- `Bus.request` takes an optional `trace` after `signal`: a held job's trace,
+  which the request is sent in unless the active span is of that trace. A
+  held job's `mark:commit`, and the question an unacknowledged commit asks,
+  are sent in the job's own trace (WORKER-CONTRACT T1), as its other messages
+  are.
+- `sendingTrace`: the trace a message given a held job's trace is sent in,
+  which every transport sends it in. It is the active span when that span is
+  of the job's trace, and the job's trace otherwise.
 
 ### Changed
 
@@ -41,9 +45,11 @@ the coming release's, and gathers its changes as they land.
   installed (WORKER-CONTRACT T1). A job handed over in no trace has an
   unsampled trace begun for it. Its `job:start`, progress, checkpoints and
   settling were sent in no trace where no context manager carried that trace.
-  They are now sent in it whenever no other trace is active. An emit given a
-  trace begins its `bus.emit` span in that trace, so a tracer that records
-  the span does not put it in a trace of its own. To carry this,
+  They are now sent in it unless the active span is of that trace, which is
+  kept, so the worker's own spans for the job still nest. Code that sends
+  them from a span of another trace, or from none, sends them in the job's
+  trace. An emit given a trace begins its `bus.emit` span in that trace, so a
+  tracer that records the span does not put it in a trace of its own. To carry this,
   `ITransport.emit` and `BusPrimitive.emit` take the trace as an optional last
   argument; `Bus.emit` is unchanged. A held job's commits are sent in its
   trace the same way, through `Bus.request`'s new `trace`.

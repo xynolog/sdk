@@ -38,12 +38,9 @@ import {
   gatewayRequestHeaders,
   gatewayResponseHeaders,
   gatewayRoutes,
+  sendingTrace,
 } from '@xynolog/core';
-import {
-  extractTraceparent,
-  getActiveTraceparent,
-  receivedFrame,
-} from '@xynolog/observability';
+import { extractTraceparent, receivedFrame } from '@xynolog/observability';
 import {
   APIError,
   gatewayWords,
@@ -1095,8 +1092,8 @@ export function createActorStateUnit(
         'Content-Type': EMIT.sends,
         [gatewayRequestHeaders.idempotencyKey]: uuidV4(),
       };
-      // The active trace, or else the one it was given to be sent in.
-      const trace = getActiveTraceparent() ?? held;
+      // The trace it is sent in: the active one, or the held job's it was given.
+      const trace = sendingTrace(held);
       if (trace) {
         headers['traceparent'] = trace.traceparent;
         if (trace.tracestate) headers['tracestate'] = trace.tracestate;

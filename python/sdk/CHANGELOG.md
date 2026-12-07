@@ -21,6 +21,9 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- `telemetry.in_trace(trace)`: be in `trace`, in the span current where it
+  is entered when that span is of `trace`, and continuing `trace` otherwise.
+  It is what a held job sends each of its messages in.
 
 ### Changed
 
@@ -44,6 +47,13 @@ the coming release's, and gathers its changes as they land.
   is made. A resend of a file found another size was sent as a second
   `POST /resources` before it failed, and now fails with nothing sent.
   Protocol's `upload-held-resized` case found it.
+- Every message a held job sends is in the job's own trace, wherever it is
+  sent from (WORKER-CONTRACT T1). Its lifecycle, its commits and the question
+  an unacknowledged commit asks were sent in whatever span was current, so
+  code serving something else sent them in that other trace, and code in no
+  span in none. A span of the job's own trace that is current where it sends
+  is kept, so a worker's spans for the job still nest. Protocol's
+  `worker/job-trace-elsewhere` case holds it.
 
 ## 0.8.3
 

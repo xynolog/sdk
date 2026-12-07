@@ -21,6 +21,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The worker conformance driver runs an operation given `continuing`, a W3C
+  `traceparent`, as a worker's code serving something else runs it: in a
+  span of its own, `elsewhere`, in that trace, with no `job.id`, and not in
+  its span for the job, for Protocol's `worker/job-trace-elsewhere`.
 
 ### Changed
 

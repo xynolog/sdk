@@ -199,6 +199,22 @@ private fun <T> inSpan(digit: Char, work: () -> T): T {
     return Span.wrap(context).makeCurrent().use { work() }
 }
 
+/** The id of the span a worker's code opened for a job. */
+private val WORKERS_SPAN = "d".repeat(16)
+
+/** The span a worker's code opened for a job, made current: one of the job's trace, and not the span its carrier states. */
+private fun <T> inTheJobsSpan(trace: TraceCarrier, work: () -> T): T {
+    val context = SpanContext.create(traceIdOf(trace), WORKERS_SPAN, TraceFlags.getSampled(), TraceState.getDefault())
+    return Span.wrap(context).makeCurrent().use { work() }
+}
+
+/** The trace id `trace` states. */
+private fun traceIdOf(trace: TraceCarrier): String = trace.traceparent.split('-')[1]
+
+/** What was sent citing `job`, each with the trace id it was sent in. */
+private fun sentFor(w: World, job: HeldJob): List<Pair<String, String?>> =
+    w.desk.transport.emitted.filter { it.payload["jobId"] == JsonPrimitive(job.jobId.value) }.map { it.channel to it.trace?.let(::traceIdOf) }
+
 /**
  * A worker's side of the queue (protocol/contract/WORKER-CONTRACT.md) beyond what
  * the worker conformance suite holds on the wire: what a host is handed and
@@ -971,6 +987,59 @@ class ClaimsTest {
         } finally {
             GlobalOpenTelemetry.resetForTest()
         }
+    }
+
+    @Test
+    fun whatAHeldJobSaysFromASpanOfAnotherTraceIsSaidInTheJobsTrace() = runTest(timeout = LIMIT) {
+        // The commit's acknowledgement is lost, so it asks whether its batch is recorded; every other reply comes.
+        val w = World(this, WORKER, wire = listOf(Deliver, DropReply) + List(5) { Deliver })
+        w.desk.offered += listOf(running("job-1"), running("job-2"), running("job-3"))
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
+        // Each is said by code serving something else, in a span of another trace.
+        val completed = held(claims)
+        inSpan('c') {
+            async(callersTrace()) {
+                completed.start()
+                completed.progress(JobProgress(percentage = 40.0))
+                completed.checkpoint(JobCheckpoint(completedUnits = listOf("Person")))
+                completed.commit(RESOURCE, listOf(made("ann-0")))
+                finish(completed)
+            }
+        }.await()
+        val failed = held(claims)
+        inSpan('c') { async(callersTrace()) { failed.fail("the model timed out") } }.await()
+        val cancelled = held(claims)
+        inSpan('c') { async(callersTrace()) { cancelled.cancel() } }.await()
+        val completedIn = traceIdOf(completed.trace)
+        assertEquals(
+            listOf("job:start", "job:report-progress", "job:checkpoint", "mark:commit", "job:complete").map { it to completedIn },
+            sentFor(w, completed),
+        )
+        val asked = w.desk.transport.emitted.filter { it.channel == "browse:annotation-requested" }
+        assertEquals(listOf(completedIn), asked.map { it.trace?.let(::traceIdOf) }, "the question of an unacknowledged commit is the job's")
+        assertEquals(listOf("job:fail" to traceIdOf(failed.trace)), sentFor(w, failed))
+        assertEquals(listOf("job:cancel" to traceIdOf(cancelled.trace)), sentFor(w, cancelled))
+        claims.stop()
+        w.over()
+    }
+
+    @Test
+    fun whatAHeldJobSaysFromASpanOfItsOwnTraceIsSaidInThatSpan() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        w.desk.offered += running("job-1")
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        val job = held(claims)
+        // The worker's own span for the job: its start, and the failure a stop says, are sent in it.
+        inTheJobsSpan(job.trace) {
+            async(callersTrace()) {
+                job.start()
+                claims.stop()
+            }
+        }.await()
+        val sent = w.desk.transport.emitted.filter { it.payload["jobId"] == JsonPrimitive("job-1") }
+        assertEquals(listOf("job:start", "job:fail"), sent.map { it.channel })
+        for (each in sent) assertEquals("00-${traceIdOf(job.trace)}-$WORKERS_SPAN-01", each.trace?.traceparent, "${each.channel} is sent in the worker's span")
+        w.over()
     }
 
     @Test

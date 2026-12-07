@@ -529,12 +529,61 @@ describe('the trace an emit given one is sent in', () => {
     );
   });
 
-  it('is the active trace where one is', async () => {
+  it('is that trace where a span of another trace is active', async () => {
     const headers = await sentHeaders((transport) =>
       withTraceparent({ traceparent: traceparent('3') }, () =>
         transport.emit('beckon:hover', hover, undefined, undefined, HELD),
       ),
     );
-    expect(headers['traceparent']).toBe(traceparent('3'));
+    expect(headers['traceparent']).toBe(HELD.traceparent);
+  });
+
+  it('is that trace where the installed tracer records a span of another trace that is active: the emit is a span of the given one', async () => {
+    installTracer(new AlwaysOnSampler());
+    const headers = await sentHeaders((transport) =>
+      withSpan('elsewhere', () =>
+        transport.emit('beckon:hover', hover, undefined, undefined, HELD),
+      ),
+    );
+    await expect.poll(() => spansNamed(EMITTED)).toHaveLength(1);
+    const emit = spansNamed(EMITTED)[0]!;
+    const { traceId, spanId, traceFlags } = emit.spanContext();
+    expect(traceId).toBe('2'.repeat(32));
+    expect(emit.parentSpanContext?.spanId).toBe('2'.repeat(16));
+    expect(headers['traceparent']).toBe(
+      `00-${traceId}-${spanId}-0${traceFlags.toString(16)}`,
+    );
+  });
+
+  it('is the active span where it is of that trace', async () => {
+    const ofTheJob = `00-${'2'.repeat(32)}-${'5'.repeat(16)}-01`;
+    const headers = await sentHeaders((transport) =>
+      withTraceparent({ traceparent: ofTheJob }, () =>
+        transport.emit('beckon:hover', hover, undefined, undefined, HELD),
+      ),
+    );
+    expect(headers['traceparent']).toBe(ofTheJob);
+  });
+
+  it("is that trace where a span of another trace is active, as the transport's actor sends it", async () => {
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    const stateUnit = createActorStateUnit({
+      baseUrl: 'http://localhost:4000',
+      token: 'tok',
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
+
+    await withTraceparent({ traceparent: traceparent('3') }, () =>
+      stateUnit.emit('beckon:hover', hover, undefined, undefined, HELD),
+    );
+
+    const [, sent] = mockFetch.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(sent.headers['traceparent']).toBe(HELD.traceparent);
+    stateUnit.dispose();
   });
 });

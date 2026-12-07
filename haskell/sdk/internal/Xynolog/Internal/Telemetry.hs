@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, withinTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
 
 import Control.Exception (bracket)
 import Control.Monad (guard, mfilter)
@@ -166,6 +166,19 @@ inTrace :: Maybe TraceCarrier -> IO result -> IO result
 inTrace carrier action = do
   caller <- getContext
   bracket (attachContext (carriedOnto caller carrier)) detachContext (const action)
+
+-- | Run an action in the trace a carrier states: in the active span when it
+-- is a valid span of that trace, so spans begun in the action still nest in
+-- it, and otherwise as 'inTrace' runs it, in the carrier's span. A span of
+-- another trace, or none, gives way to the carrier's. So does a dropped
+-- span's child, which hs-opentelemetry begins with no span id: no request
+-- sent in it carries its trace.
+withinTrace :: TraceCarrier -> IO result -> IO result
+withinTrace carrier action = do
+  active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
+  if or (inIt <$> remoteContext carrier <*> active) then action else inTrace (Just carrier) action
+  where
+    inIt stated current = Trace.isValid current && Trace.traceId current == Trace.traceId stated
 
 -- | A trace begun afresh for a job whose reply arrived in no recorded trace:
 -- a trace id and parent id drawn from a cryptographic source, written as W3C
