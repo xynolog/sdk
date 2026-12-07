@@ -23,6 +23,7 @@ import {
   expectTypeOf,
   beforeEach,
   vi,
+  inject,
 } from 'vitest';
 import { BehaviorSubject, map } from 'rxjs';
 import {
@@ -73,13 +74,15 @@ import {
 } from '../claims';
 import { JOB_PARAMS_SCHEMAS } from '../job-params';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
-import { table as surface } from './cases/client_surface';
-import { table as retryCases } from './cases/jobs_retry_cases';
 import {
   annotationContextFor,
   resourceContextFor,
 } from './fixtures/gathered-context';
 import { heldInCases } from './fixtures/worker-cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const surface = protocolData.clientSurface(inject('protocol'));
+const retryCases = protocolData.jobsRetryCases(inject('protocol'));
 
 /** The job a `job:claimed` reply carries: running, under the claimant. */
 type ClaimedJob = EventMap['job:claimed']['response'];
@@ -1071,7 +1074,7 @@ describe('job.claim — the held job', () => {
   });
 
   it.each(heldInCases)(
-    '$file: $jobId is described by the params its reply carries, without what the dispatcher adds, read as its verb reads them (R3)',
+    '$name: $jobId is described by the params its reply carries, without what the dispatcher adds, read as its verb reads them (R3)',
     async ({ jobId, reply: stated }) => {
       const reply: unknown = stated;
       if (!isClaimedReply(reply))
@@ -2676,7 +2679,7 @@ describe('job.claim — each job has a trace of its own', () => {
 // Two consumers must never disagree about whether a failure is the end: the
 // queue ACTS on the answer, and the worker REPORTS it on `job:fail` as
 // `willRetry`. Every implementation runs protocol/specs/src/jobs/retry-cases.json.
-describe('willRetryAfter (protocol/specs/src/jobs/retry-cases.json)', () => {
+describe('willRetryAfter', () => {
   const { cases } = retryCases;
 
   it('has cases to run', () => {

@@ -11,7 +11,7 @@
  * protocol/specs/src/media-types/cases.json states once for all of them.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import {
   cloneFormat,
   derivesTextOf,
@@ -21,8 +21,10 @@ import {
   yieldsGeometryOf,
 } from '../media-types';
 import { deriveStorageUri, storageFileName } from '../storage-uri';
-import { table as cases } from './cases/media_types_cases';
-import { table as registry } from './cases/media_types_registry';
+import * as protocolData from '../protocol-data';
+
+const cases = protocolData.mediaTypesCases(inject('protocol'));
+const registry = protocolData.mediaTypesRegistry(inject('protocol'));
 
 describe('the rules read from the registry, as every SDK runs them', () => {
   it.each(cases.cloneFormat)(

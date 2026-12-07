@@ -14,7 +14,7 @@
  * cache-cases.test.ts what a load keeps of a document and of `lastEventIds`.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { filter, firstValueFrom } from 'rxjs';
 import {
   AccessToken,
@@ -51,9 +51,10 @@ import {
   setStoredSession,
 } from '../storage';
 import type { StoredSession } from '@xynolog/core';
-import { table } from '../../__tests__/cases/session_stored';
-import { schema as openResourceSchema } from '../../__tests__/cases/session_open_resource_schema';
-import { schema as storedSessionSchema } from '../../__tests__/cases/session_stored_session_schema';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const root = inject('protocol');
+const table = protocolData.sessionStored(root);
 
 /** The person what the tests keep is kept for. */
 const PERSON = personKey('did:web:example.org:users:jo');
@@ -78,23 +79,32 @@ function refAt(member: string, value: unknown, ...path: string[]): string {
   return ref;
 }
 
-/** The schema the table names by its `$id` at `member`: `schema`, which states that `$id`. */
-function referred<S extends { $id: string; title: string }>(
-  member: 'storedSession' | 'openResource',
-  schema: S,
-): S {
+/** The schema the table's `member` names by its `$id`: the members it states, and those it requires. */
+function referred(member: 'storedSession' | 'openResource'): {
+  readonly members: readonly string[];
+  readonly required: readonly string[];
+} {
   const ref = refAt(member, table[member]);
-  if (ref !== schema.$id)
+  if (!protocolData.isSchemaId(ref))
     throw new Error(
-      `the table's ${member} names ${ref}; ${schema.title} states ${schema.$id}`,
+      `the table's ${member} names ${ref}, which is no schema's $id`,
     );
-  return schema;
+  const schema = protocolData.schema(root, ref);
+  const properties = isObject(schema) ? schema['properties'] : undefined;
+  const required = isObject(schema) ? schema['required'] : undefined;
+  if (
+    !isObject(properties) ||
+    !Array.isArray(required) ||
+    !required.every(isString)
+  )
+    throw new Error(`${ref} states no members, or no members it requires`);
+  return { members: Object.keys(properties), required };
 }
 
-const storedSession = referred('storedSession', storedSessionSchema);
-const openResource = referred('openResource', openResourceSchema);
-const members = Object.keys(storedSession.properties);
-const requiredMembers: readonly string[] = storedSession.required;
+const storedSession = referred('storedSession');
+const openResource = referred('openResource');
+const members = storedSession.members;
+const requiredMembers = storedSession.required;
 
 /** A key of each kind a kept query's entries are keyed by: a resource's id, an annotation's id, or the whole key. */
 const KEY_OF_KIND: { [P in CachePer[PersistedQuery]]: string } = {
@@ -185,7 +195,7 @@ const storedWithout = (left: string): string =>
     ),
   );
 
-describe('what a registry keeps, as protocol/specs/src/session/stored.json states it', () => {
+describe('what a registry keeps, as Protocol states it', () => {
   it("a knowledge base's session is kept under the table's prefix and its id", () => {
     expect(sessionKey('kb-a')).toBe(`${table.sessionKeyPrefix.prefix}kb-a`);
   });
@@ -251,9 +261,7 @@ describe('what a registry keeps, as protocol/specs/src/session/stored.json state
 
   it("an open resource is written with the table's members, and no others", async () => {
     const { whole } = await writtenOpenResources();
-    expect(Object.keys(whole).sort()).toEqual(
-      Object.keys(openResource.properties).sort(),
-    );
+    expect(Object.keys(whole).sort()).toEqual([...openResource.members].sort());
   });
 
   it('an open resource with no media type and no place in the tree is written with the members the table requires, and no others', async () => {

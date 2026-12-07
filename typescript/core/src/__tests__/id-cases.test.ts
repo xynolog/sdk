@@ -4,11 +4,13 @@
  * whoever makes it, and making it again writes nothing new.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { annotationIdFor } from '../annotation-id';
-import { table } from './cases/annotations_id_cases';
+import * as protocolData from '../protocol-data';
 
-describe('the id of an annotation (protocol/specs/src/annotations/id-cases.json)', () => {
+const table = protocolData.annotationsIdCases(inject('protocol'));
+
+describe('the id of an annotation', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

@@ -8,10 +8,20 @@
  * payload is the second thing it hands the console.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  inject,
+} from 'vitest';
 import { busLog } from '../bus-log';
 import { isObject } from '../type-guards';
-import { table, type CasesItem } from './cases/bus_log_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.busLogCases(inject('protocol'));
 
 // The rule reads a name and no channel: every line here is written on this one.
 const CHANNEL = 'yield:clone-create';
@@ -48,7 +58,7 @@ function members(value: unknown): Record<string, unknown> {
   return value;
 }
 
-describe('what a bus log shows of a payload (protocol/specs/src/bus/log-cases.json)', () => {
+describe('what a bus log shows of a payload', () => {
   it('has names, and cases that carry a credential and cases that carry none, each stating a payload and what is shown of it', () => {
     expect(table.names.length).toBeGreaterThan(0);
     expect(new Set(table.names).size).toBe(table.names.length);
@@ -59,7 +69,7 @@ describe('what a bus log shows of a payload (protocol/specs/src/bus/log-cases.js
         expect.arrayContaining(['payload', 'shown']),
       );
     }
-    const carries = (stated: CasesItem): boolean =>
+    const carries = (stated: protocolData.BusLogCasesCasesItem): boolean =>
       JSON.stringify(stated.payload) !== JSON.stringify(stated.shown);
     expect(table.cases.some(carries)).toBe(true);
     expect(table.cases.some((stated) => !carries(stated))).toBe(true);

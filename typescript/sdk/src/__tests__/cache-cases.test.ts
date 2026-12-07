@@ -7,7 +7,7 @@
  * protocol/specs/src/session/stored.json.
  */
 
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi, inject } from 'vitest';
 import {
   SAVE_DEBOUNCE_MS,
   isObject,
@@ -26,13 +26,9 @@ import {
   type SessionStorage,
 } from '../session/session-storage';
 import { cacheKey, lastEventIdKey, personKey } from '../session/storage';
-import {
-  table,
-  type CasesItem,
-  type PlacesItem,
-  type RefusedWritesItem,
-  type WritesItem,
-} from './cases/session_cache_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.sessionCacheCases(inject('protocol'));
 
 /** An entry as the table states it: its key and its value. */
 interface Entry {
@@ -56,7 +52,11 @@ function keptQuery(name: string): PersistedQuery {
 }
 
 /** The text a case keeps under its key. */
-function text(stated: CasesItem | PlacesItem): string {
+function text(
+  stated:
+    | protocolData.SessionCacheCasesCasesItem
+    | protocolData.SessionCacheCasesPlacesItem,
+): string {
   if ((stated.stored === undefined) === (stated.storedText === undefined))
     throw new Error(
       `${stated.name}: states not exactly one of stored and storedText`,
@@ -158,7 +158,9 @@ const isStamped = (entry: unknown): entry is [unknown, unknown, number] =>
 
 /** The document a save wrote, held to the one the table writes: its members, its version, and its entries as a map, each stamped. */
 function expectWritten(
-  stated: WritesItem | RefusedWritesItem,
+  stated:
+    | protocolData.SessionCacheCasesWritesItem
+    | protocolData.SessionCacheCasesRefusedWritesItem,
   document: unknown,
 ): void {
   if (!isObject(document))
@@ -186,7 +188,7 @@ function expectWritten(
   ).toEqual(asMap(stated.written.entries));
 }
 
-describe("the cache case table (protocol/specs/src/session/cache-cases.json), through this SDK's persisters", () => {
+describe("the cache case table, through this SDK's persisters", () => {
   afterEach(() => {
     vi.useRealTimers();
   });

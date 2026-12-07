@@ -233,6 +233,11 @@
  (libraries xynolog_codegen pinned alcotest))
 
 (test
+ (name typescript_loaders)
+ (modules typescript_loaders)
+ (libraries xynolog_codegen pinned alcotest))
+
+(test
  (name protocol_paths)
  (modules protocol_paths)
  (libraries xynolog_codegen alcotest))

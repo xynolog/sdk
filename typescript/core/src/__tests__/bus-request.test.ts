@@ -16,7 +16,7 @@
  * one.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, inject, vi } from 'vitest';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { XynologError } from '../errors';
 import type { EventMap } from '../bus-protocol';
@@ -24,7 +24,8 @@ import type { EventMap } from '../bus-protocol';
 import { BusRequestError, requestFailureCode } from '../bus-request';
 import { Bus, type BusPrimitive } from '../bus';
 import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
-import { cases, type Json } from './cases/conformance_corpus';
+import * as protocolData from '../protocol-data';
+import type { Json } from '../protocol-data';
 import { jobId, resourceId } from '../identifiers';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 import type { ConnectionState } from '../types';
@@ -1219,71 +1220,73 @@ describe('Bus.request settles on each reply as the corpus cases of replies state
     );
   };
 
-  it.each([
-    'conformance/sdk/wire/job-cancel-outcomes.json',
-    'conformance/sdk/wire/failure-codes.json',
-  ])('%s', async (file) => {
-    const stated = cases.find((c) => c.file === file);
-    if (stated === undefined) throw new Error(`the corpus has no ${file}`);
-    let asked:
-      | {
-          readonly as: string;
-          readonly bus: MockBus;
-          readonly result: string;
-          readonly settled: Promise<unknown>;
+  const suite = protocolData.sdkSuite(inject('protocol'));
+
+  it.each<protocolData.SdkSuiteCase>(['job-cancel-outcomes', 'failure-codes'])(
+    '%s',
+    async (name) => {
+      const stated = suite.find((c) => c.name === name);
+      if (stated === undefined) throw new Error(`the sdk suite has no ${name}`);
+      let asked:
+        | {
+            readonly as: string;
+            readonly bus: MockBus;
+            readonly result: string;
+            readonly settled: Promise<unknown>;
+          }
+        | undefined;
+      const steps = members(stated.json)['steps'];
+      if (!Array.isArray(steps)) throw new Error(`${name} states no steps`);
+      let settled = 0;
+      for (const raw of steps) {
+        const step = members(resolved(raw));
+        if (step['driver'] === 'request') {
+          const args = members(step['with']);
+          const operation = args['operation'];
+          if (!isOperation(operation))
+            throw new Error(`no operation: ${String(operation)}`);
+          const { result, failure } = BUS_OPERATIONS[operation];
+          const bus = makeBus(result, failure);
+          asked = {
+            as: String(step['as']),
+            bus,
+            result,
+            settled: new Bus(bus, DEFAULT_CLIENT_TIMING)
+              .request(
+                operation,
+                // The case states the request as the wire carries it.
+                members(args['payload']) as EventMap[BusOperationKey],
+                Number(args['timeoutMs']),
+              )
+              .then(
+                (value: unknown) => ({ returns: value }),
+                (error: unknown) => ({
+                  fails: { code: requestFailureCode(error) },
+                }),
+              ),
+          };
+          await Promise.resolve();
+        } else if (step['backend'] === 'emit' && asked !== undefined) {
+          const reply = members(step['with']);
+          const subject =
+            reply['channel'] === asked.result
+              ? asked.bus.resultSubject
+              : asked.bus.failureSubject;
+          subject.next({
+            correlationId: asked.bus.emitEnvelope!.correlationId,
+            payload: reply['payload'],
+          });
+        } else if (step['settles'] !== undefined) {
+          if (asked === undefined || asked.as !== step['settles'])
+            throw new Error(`${String(step['settles'])} was never asked`);
+          const outcome = Object.fromEntries(
+            Object.entries(step).filter(([name]) => name !== 'settles'),
+          );
+          expect(await asked.settled, asked.as).toEqual(outcome);
+          settled += 1;
         }
-      | undefined;
-    const steps = members(stated.json)['steps'];
-    if (!Array.isArray(steps)) throw new Error(`${file} states no steps`);
-    let settled = 0;
-    for (const raw of steps) {
-      const step = members(resolved(raw));
-      if (step['driver'] === 'request') {
-        const args = members(step['with']);
-        const operation = args['operation'];
-        if (!isOperation(operation))
-          throw new Error(`no operation: ${String(operation)}`);
-        const { result, failure } = BUS_OPERATIONS[operation];
-        const bus = makeBus(result, failure);
-        asked = {
-          as: String(step['as']),
-          bus,
-          result,
-          settled: new Bus(bus, DEFAULT_CLIENT_TIMING)
-            .request(
-              operation,
-              // The case states the request as the wire carries it.
-              members(args['payload']) as EventMap[BusOperationKey],
-              Number(args['timeoutMs']),
-            )
-            .then(
-              (value: unknown) => ({ returns: value }),
-              (error: unknown) => ({
-                fails: { code: requestFailureCode(error) },
-              }),
-            ),
-        };
-        await Promise.resolve();
-      } else if (step['backend'] === 'emit' && asked !== undefined) {
-        const reply = members(step['with']);
-        const subject =
-          reply['channel'] === asked.result
-            ? asked.bus.resultSubject
-            : asked.bus.failureSubject;
-        subject.next({
-          correlationId: asked.bus.emitEnvelope!.correlationId,
-          payload: reply['payload'],
-        });
-      } else if (step['settles'] !== undefined) {
-        if (asked === undefined || asked.as !== step['settles'])
-          throw new Error(`${String(step['settles'])} was never asked`);
-        const outcome = Object.fromEntries(
-          Object.entries(step).filter(([name]) => name !== 'settles'),
-        );
-        expect(await asked.settled, asked.as).toEqual(outcome);
-        settled += 1;
       }
-    }
-    expect(settled, 'the case settles no request').toBeGreaterThan(0);
-  });
+      expect(settled, 'the case settles no request').toBeGreaterThan(0);
+    },
+  );
 });

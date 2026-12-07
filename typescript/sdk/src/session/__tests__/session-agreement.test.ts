@@ -4,7 +4,7 @@
  * session runs the same table: a mirror across implementations, gated by one
  * table rather than generated.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi, inject } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 
 import {
@@ -27,13 +27,9 @@ import {
   setStoredSession,
 } from '../storage';
 import { refreshDelayMs, userId } from '@xynolog/core';
-import {
-  table,
-  type GatewayItem,
-  type RefusalItem,
-  type StartupItem,
-  type Then,
-} from '../../__tests__/cases/session_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.sessionCases(inject('protocol'));
 
 const { refreshSchedule, tokenExpiry, startup, refusal } = table;
 
@@ -85,7 +81,11 @@ describe('session — the SDK agrees with the shared table', () => {
     script[Math.min(n, script.length - 1)]!;
 
   /** A case's `then`, stated of every case that kept what is stored with no token, and of no other. */
-  const thenOf = (c: StartupItem | RefusalItem): Then | undefined => {
+  const thenOf = (
+    c:
+      | protocolData.SessionCasesStartupItem
+      | protocolData.SessionCasesRefusalItem,
+  ): protocolData.SessionCasesThen | undefined => {
     expect(
       c.then !== undefined,
       '`then` is stated of every case that kept what is stored with no token',
@@ -110,7 +110,7 @@ describe('session — the SDK agrees with the shared table', () => {
    * runner's count fails the case.
    */
   const gatewayOf = (
-    script: GatewayItem[],
+    script: protocolData.SessionCasesGatewayItem[],
     most: number,
     signedIn: UserResponse | null,
   ) => {

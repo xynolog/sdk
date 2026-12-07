@@ -309,8 +309,7 @@ writes:
   (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
   conformance corpus, for tests that walk it with no gateway, as each case's
   file and JSON (the module `conformance_corpus`), in the SDK's test tree: the OCaml
-  SDK's `test/cases`, the `Protocol_cases` library, and, for each TypeScript package whose tests read it,
-  `src/__tests__/cases` of that package, whose `rootDir` its `src/` is. A
+  SDK's `test/cases`, the `Protocol_cases` library. A
   row the model does not describe is refused by its JSON
   Pointer. It writes data alone: a test keeps its own loop, which says how a
   row becomes a call on the SDK, so an SDK's tests read no file of Protocol,

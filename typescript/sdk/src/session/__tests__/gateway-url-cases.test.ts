@@ -3,10 +3,12 @@
  * protocol/specs/src/session/gateway-url-cases.json, run by every SDK.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import type { HttpEndpoint } from '@xynolog/core';
 import { kbGatewayUrl } from '../storage';
-import { table } from '../../__tests__/cases/session_gateway_url_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.sessionGatewayUrlCases(inject('protocol'));
 
 describe("a gateway's origin, as the shared table states it", () => {
   it.each(table.cases)('$why', ({ endpoint, origin }) => {
