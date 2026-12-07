@@ -5,7 +5,8 @@ import Testing
 
 // ProtocolData, held to the printed tree it reads: every item it lists loads, and each table, read
 // as its type and written back, is the JSON it was read from, so its type neither drops nor makes
-// up a member.
+// up a member. A file the tree lacks throws a fault naming it, and a member a schema fixes is
+// refused stated as another value.
 
 @Test func everyTableReadsAsItsTypeAndWritesBackAsItWasRead() throws {
   #expect(ProtocolData.tables.count == Set(ProtocolData.tables.map(\.file)).count)
@@ -42,4 +43,26 @@ import Testing
     #expect(suite.count == Set(suite.map(\.name)).count)
     for corpusCase in suite { #expect(try !corpusCase.json.object.isEmpty, "\(corpusCase.name)") }
   }
+}
+
+@Test func aTreeWithoutATablesFileThrowsAFaultNamingTheFile() {
+  let absent = FileManager.default.temporaryDirectory.appendingPathComponent("no-protocol-tree")
+  for table in ProtocolData.tables {
+    let fault = #expect(throws: ProtocolDataFault.self) { try table.load(absent) }
+    #expect(fault?.file == table.file)
+  }
+}
+
+@Test func aMemberItsSchemaFixesIsRefusedStatedAsAnotherValue() throws {
+  var refused = 0
+  for case .refused(let row) in try ProtocolData.resourcesReaderCases(Checkout.tree).cases {
+    var stated = try encoded(row).object
+    #expect(stated["refused"] == .bool(true), "\(row.why)")
+    stated["refused"] = .bool(false)
+    #expect(throws: DecodingError.self, "\(row.why)") {
+      try decoded(ProtocolData.ResourcesReaderCasesRefused.self, .object(stated))
+    }
+    refused += 1
+  }
+  #expect(refused > 0)
 }
