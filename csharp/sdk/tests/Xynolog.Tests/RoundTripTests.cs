@@ -13,7 +13,9 @@ public sealed class RoundTripTests
     /// (its name begins <c>_</c>) that the schema does not declare left out, held to the table (a member that holds a
     /// text none of those its shape recognizes left out), and decoded; and what it decodes is written back as it was
     /// read, each integer as the same JSON integer. A payload a backend step marks <c>turnedAway</c> is read as the mark says: refused, or read without the
-    /// members it names, and every marked payload is read.</summary>
+    /// members it names, and every marked payload is read. A payload that holds a <c>$number</c>, a number by the text it
+    /// is written as, is passed over: that text is a read or a written text of json/number-cases.json, which
+    /// NumberCasesTests holds.</summary>
     [Fact]
     public void EveryResolvedCorpusPayloadRoundTrips()
     {
@@ -266,6 +268,10 @@ public sealed class RoundTripTests
         result = null;
         if (node is JsonObject obj)
         {
+            if (obj.ContainsKey("$number"))
+            {
+                return false;
+            }
             if (obj["$var"] is JsonNode variable)
             {
                 if (!names.TryGetValue(variable.ToString(), out var bound))

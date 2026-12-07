@@ -10,10 +10,12 @@ payload states is resolved as the suite resolves it
 (`protocol/conformance/sdk/README.md`, Values): `$var` is a value the suite
 binds before a case begins or a `let` step binds, and `$join` the text its
 parts make. A payload that captures what only a run tells (an unbound `$var`,
-or `_`) states nothing to compare, and is passed over. So is a frame a `carry`
-step writes onto the stream as it is: one the gateway never sends, such as one
-a client refuses or one whose payload's `_trace` carries the trace it was sent
-in, which a gateway sends only when it exports. A member that a gateway stamps
+or `_`) states nothing to compare, and is passed over. So is one that holds a
+`$number`, a number by the text it is written as: that text is a read or a
+written text of `json/number-cases.json`, which `test_number_cases` holds. So
+is a frame a `carry` step writes onto the stream as it is: one the gateway
+never sends, such as one a client refuses or one whose payload's `_trace`
+carries the trace it was sent in, which a gateway sends only when it exports. A member that a gateway stamps
 (its name begins with `_`) and the payload's type does not declare is left out
 as it is read.
 
@@ -60,6 +62,10 @@ class OnlyARunTells(Exception):
     """A payload captures what only a run tells: an unbound `$var`, or `_`."""
 
 
+class WrittenByText(Exception):
+    """A payload holds a `$number`: a number by the text it is written as, which its value does not say."""
+
+
 def shown(value: JsonValue) -> str:
     """`value` as JSON, its objects' members in order of their names."""
     return json.dumps(value, sort_keys=True)
@@ -82,8 +88,13 @@ def same(value: JsonValue, other: JsonValue) -> bool:
 
 
 def resolved(value: JsonValue, names: Mapping[str, JsonValue]) -> JsonValue:
-    """`value` with what it states resolved by `names`. Raises `OnlyARunTells` where part of it is known only to a run."""
+    """`value` with what it states resolved by `names`.
+
+    Raises `OnlyARunTells` where part of it is known only to a run, and `WrittenByText` where it holds a `$number`.
+    """
     match value:
+        case {"$number": _}:
+            raise WrittenByText(shown(value))
         case {"$var": str(name)}:
             if name not in names:
                 raise OnlyARunTells(name)
@@ -136,11 +147,11 @@ def frames(case: JsonValue) -> Iterator[tuple[str, JsonValue, TurnedAway]]:
             case dict():
                 if isinstance(bindings := value.get("let"), dict):
                     for name, bound in bindings.items():
-                        with contextlib.suppress(OnlyARunTells):
+                        with contextlib.suppress(OnlyARunTells, WrittenByText):
                             names[name] = resolved(bound, names)
                 match value:
                     case {"channel": str(channel), "payload": payload}:
-                        with contextlib.suppress(OnlyARunTells):
+                        with contextlib.suppress(OnlyARunTells, WrittenByText):
                             yield channel, resolved(payload, names), turned_away
                     case _:
                         pass

@@ -239,7 +239,7 @@ const operations: Record<
           () => say({ signalled: job.jobId }),
           { once: true },
         );
-        say({ claimed: job.record });
+        say({ claimed: { ...job.record, description: job.description } });
       },
       error: (error) => say({ error: failure(error) }),
     });

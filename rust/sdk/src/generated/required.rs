@@ -4692,7 +4692,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Shape {
                     kinds: Some(&[Kind::Object]),
                     required: &["claimed"],
-                    members: &[("claimed", reference("HeldJobRecord"))],
+                    members: &[("claimed", reference("ConformanceHeldJob"))],
                     closed: Some(&["claimed"]),
                     ..NONE
                 },
@@ -4733,6 +4733,83 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("status", reference("HttpStatus")),
             ],
             closed: Some(&["code", "detail", "failureClass", "status"]),
+            ..NONE
+        },
+    ),
+    (
+        "ConformanceHeldJob",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "jobId",
+                "jobType",
+                "resourceId",
+                "params",
+                "completedUnits",
+                "unitCursors",
+                "retryCount",
+                "maxRetries",
+                "description",
+            ],
+            members: &[
+                (
+                    "completedUnits",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+                (
+                    "description",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        one_of: &[reference("MarkJobParams"), reference("GenerationJobParams")],
+                        ..NONE
+                    },
+                ),
+                ("jobId", reference("JobId")),
+                ("jobType", reference("JobType")),
+                (
+                    "maxRetries",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                ("params", reference("JobParams")),
+                ("resourceId", reference("ResourceId")),
+                (
+                    "retryCount",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "unitCursors",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        values: Some(&reference("UnitCursor")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "completedUnits",
+                "description",
+                "jobId",
+                "jobType",
+                "maxRetries",
+                "params",
+                "resourceId",
+                "retryCount",
+                "unitCursors",
+            ]),
             ..NONE
         },
     ),

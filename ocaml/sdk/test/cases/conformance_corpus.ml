@@ -4141,6 +4141,4897 @@ let cases : (string * Yojson.Safe.t) list =
                   ];
               ] );
         ] );
+    ( "conformance/sdk/wire/number-written.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "every number a client emits is written as RFC 8785 writes it, \
+               whatever text it was read as: each case of \
+               specs/src/json/number-cases.json, as a number its payload's \
+               type names and as one the payload carries without naming it, is \
+               written as the case's written text, byte for byte" );
+          ( "source",
+            `String
+              "contract/TRANSPORT-CONTRACT.md; \
+               specs/src/json/number-cases.json; JobReportProgressCommand" );
+          ("planes", `List [ `String "in-process" ]);
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channels", `List [ `String "beckon:sparkle" ]);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:sparkle" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "3") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "3") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "3") ]);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "3") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "3.0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "3") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "3.0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "3") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1E2") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "100") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1E2") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "100") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "-0") ]);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-0.0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "-0.0") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-4") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-4") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "-4") ]);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "-4") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.50") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.50") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "91.50") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "91.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "91.50") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "91.5") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.1") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.1") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.1") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.1") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "0.30000000000000004");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "0.30000000000000004");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "0.30000000000000004");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "0.30000000000000004");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "4.35") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "4.35") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "4.35") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "4.35") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.0005") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.0005") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.0005") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.0005") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.0001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.0001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.0001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.0001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.00001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.00001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.00001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.00001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "2.5e-5") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.000025") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "2.5e-5") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.000025") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e-6") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e-6") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "0.000001") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "9.999999999999997e-7");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "9.999999999999997e-7");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "9.999999999999997e-7");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "9.999999999999997e-7");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e-7") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e-7") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e-7") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e-7") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "123e-20") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1.23e-18") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "123e-20") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1.23e-18") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-0.0000033333333333333333" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-0.0000033333333333333333" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-0.0000033333333333333333" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-0.0000033333333333333333" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "12345678.5") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "12345678.5") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "12345678.5") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "12345678.5") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e7") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "10000000") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e7") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "10000000") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e15") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "1000000000000000") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e15") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "1000000000000000") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "1424953923781206.2");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "1424953923781206.2");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "1424953923781206.2");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "1424953923781206.2");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e16") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "10000000000000000") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e16") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "10000000000000000") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740991") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740991") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740991") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740991") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740993") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740993") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "-9007199254740992") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "-9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "-9007199254740992") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "-9007199254740992") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "295147905179352830000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "295147905179352830000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "295147905179352830000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "295147905179352830000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.2345678901234568e20" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "123456789012345680000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.2345678901234568e20" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "123456789012345680000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999700000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999700000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999700000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999700000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999900000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999900000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999900000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "999999999999999900000" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e21") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e21") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1000000000000000000000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1000000000000000000000" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e+21") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "9.999999999999997e+22" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "9.999999999999997e+22" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "9.999999999999997e+22" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "9.999999999999997e+22" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e23") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e+23") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e23") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e+23") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.0000000000000001e+23" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.0000000000000001e+23" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.0000000000000001e+23" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.0000000000000001e+23" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1.5e300") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1.5e+300") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1.5e300") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1.5e+300") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333332") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333332") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333332") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333332") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333325");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333325");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333325");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333325");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333333") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333333") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333333") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333333") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333334") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333334") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333334") ]
+                                );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [ ("$number", `String "333333333.3333334") ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333343");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333343");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333343");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ("$number", `String "333333333.33333343");
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "5e-324") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "5e-324") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "5e-324") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "5e-324") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "1e-400") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "1e-400") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "-1e-400") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc [ ("$number", `String "-1e-400") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1e-9223372036854775809" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1e-9223372036854775809" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "0e9223372036854775808" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "0e9223372036854775808" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ("carried", `Assoc [ ("$number", `String "0") ]);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:report-progress");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ( "percentage",
+                                  `Assoc [ ("$number", `String "0") ] );
+                                ( "carried",
+                                  `Assoc
+                                    [
+                                      ( "$number",
+                                        `String "-1.7976931348623157e+308" );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+              ] );
+        ] );
     ( "conformance/sdk/wire/outage.json",
       `Assoc
         [
@@ -14994,6 +19885,40 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "let",
                       `Assoc
                         [
+                          ( "context",
+                            `Assoc
+                              [
+                                ( "focus",
+                                  `Assoc
+                                    [
+                                      ("kind", `String "annotation");
+                                      ( "annotation",
+                                        `Assoc [ ("$var", `String "anchor") ] );
+                                      ( "sourceResource",
+                                        `Assoc
+                                          [
+                                            ( "@context",
+                                              `String "https://schema.org/" );
+                                            ( "@id",
+                                              `Assoc [ ("$var", `String "r1") ]
+                                            );
+                                            ("name", `String "one");
+                                            ("representations", `List []);
+                                          ] );
+                                    ] );
+                                ( "graph",
+                                  `Assoc
+                                    [ ("nodes", `List []); ("edges", `List []) ]
+                                );
+                                ("metadata", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
                           ( "params",
                             `Assoc
                               [
@@ -15002,38 +19927,7 @@ let cases : (string * Yojson.Safe.t) list =
                                 ( "storageUri",
                                   `String "file://generated/anchored.md" );
                                 ( "context",
-                                  `Assoc
-                                    [
-                                      ( "focus",
-                                        `Assoc
-                                          [
-                                            ("kind", `String "annotation");
-                                            ( "annotation",
-                                              `Assoc
-                                                [ ("$var", `String "anchor") ]
-                                            );
-                                            ( "sourceResource",
-                                              `Assoc
-                                                [
-                                                  ( "@context",
-                                                    `String
-                                                      "https://schema.org/" );
-                                                  ( "@id",
-                                                    `Assoc
-                                                      [ ("$var", `String "r1") ]
-                                                  );
-                                                  ("name", `String "one");
-                                                  ("representations", `List []);
-                                                ] );
-                                          ] );
-                                      ( "graph",
-                                        `Assoc
-                                          [
-                                            ("nodes", `List []);
-                                            ("edges", `List []);
-                                          ] );
-                                      ("metadata", `Assoc []);
-                                    ] );
+                                  `Assoc [ ("$var", `String "context") ] );
                               ] );
                         ] );
                   ];
@@ -15159,6 +20053,15 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc
+                              [
+                                ("title", `String "The reference, written out");
+                                ( "storageUri",
+                                  `String "file://generated/anchored.md" );
+                                ( "context",
+                                  `Assoc [ ("$var", `String "context") ] );
+                              ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -15448,6 +20351,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -15708,6 +20613,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -15995,6 +20902,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc [ ("$var", `String "cursors") ]);
                           ("retryCount", `Int 2);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("quiet", `Int 200) ];
@@ -16774,6 +21683,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 1);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc
+                              [
+                                ("motivation", `String "highlighting");
+                                ("density", `Int 3);
+                              ] );
                         ] );
                   ];
                 `Assoc [ ("quiet", `Int 200) ];
@@ -17185,6 +22100,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -17599,6 +22516,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -17935,6 +22854,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -18284,6 +23205,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -18694,6 +23617,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -19086,6 +24011,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -19467,6 +24394,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -19548,6 +24477,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 3);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -19623,6 +24554,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 1);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -19865,6 +24798,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc
@@ -20308,6 +25243,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -20421,6 +25358,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -20821,6 +25760,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -21122,6 +26063,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -21235,6 +26178,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -21528,6 +26473,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -21635,6 +26582,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -21895,6 +26844,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -23327,6 +28278,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("quiet", `Int 350) ];
@@ -23526,6 +28479,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 1);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc [ ("driver", `String "start") ];
@@ -23831,6 +28786,8 @@ let cases : (string * Yojson.Safe.t) list =
                           ("unitCursors", `Assoc []);
                           ("retryCount", `Int 0);
                           ("maxRetries", `Int 3);
+                          ( "description",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
                         ] );
                   ];
                 `Assoc

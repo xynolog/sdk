@@ -215,8 +215,8 @@
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "f3227051cd691ab229e7de1b1e440f6862aeb30d4218bac4954f71f9e3f41bed",
-    "lib/models.mli": "a6ad1f851da5b311be0e4939bda184891d66cbaf87e0d98dc7f4d89bec7e2403",
+    "lib/models.ml": "fcabccaa341e2543a234e75d7260b1f561745a0dfb4d09d33335763700ace9e6",
+    "lib/models.mli": "afd3c73f5bc60ab958f1bf64afe30049d26e2c377a43c16fdb4e27bd4da09539",
     "lib/namespace_types.ml": "824e2607bae59b38195e83d01c6bfb2d20f531630fa5fa8899f9811e88c58105",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -226,8 +226,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "dd41246aadce4ac30fa161fade3379d04ed0e1a88c2c9ea52eb6991776ba3f7e",
-    "lib/records.mli": "0496dfd1509985f849bf147e4e479693ef2e2394c5a88d17d030bea7e1fc8a7b",
+    "lib/records.ml": "88c699af95a6beea0e417f42779131f0aa2d4163baa10c213a1781c21703895d",
+    "lib/records.mli": "b9e6abf22f7519e6177ae1908f25f963324ca06d86f2def3cd51d191889f3693",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "3b64af295d130f24741dc2dce01f40a1ddf8e46f421c90f8f1dad5cae4c8ccbf",
@@ -246,8 +246,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "9bda2f0375cfc1d80ac47bf4f7853f5e224a5e30c674d543ac75f559f98d7a2e",
-    "lib/schema_texts.ml": "c4fbfd21c9c523a9f6af38fa61b456471e2ea1958dceff71032ea943e47c9176",
+    "lib/schema_shapes.ml": "1946dc3a8d4cd5535c70bab4cf411c4e4629479dd155388f7a736c6b6ddbcb67",
+    "lib/schema_texts.ml": "1f40599bb8a0ca22dc1a267489b5c50e7421f8b9022b00f3d7c8939f92bfe943",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -7387,6 +7387,11 @@
       "kind": "value",
       "path": "Xynolog.Models.conformance_failure",
       "declaration": "val conformance_failure : [ `ConformanceFailure ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.conformance_held_job",
+      "declaration": "val conformance_held_job : [ `ConformanceHeldJob ] descriptor"
     },
     {
       "kind": "value",
@@ -24007,25 +24012,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Conformance_driver_line_claimed",
-      "declaration": "module Conformance_driver_line_claimed :\n  sig\n    type t = { claimed : Held_job_record.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Conformance_driver_line_claimed.t",
-      "declaration": "type t = { claimed : Held_job_record.t; }",
-      "representation": "record",
-      "fields": [
-        "claimed"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Conformance_driver_line_claimed.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Conformance_driver_line_signalled",
       "declaration": "module Conformance_driver_line_signalled :\n  sig type t = { signalled : string; } val to_json : t -> Yojson.Raw.t end"
     },
@@ -35581,132 +35567,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Conformance_driver_line",
-      "declaration": "module Conformance_driver_line :\n  sig\n    type t =\n        Ready of Conformance_driver_line_ready.t\n      | Ok of Conformance_driver_line_ok.t\n      | Failed of Conformance_driver_line_failed.t\n      | Abandoned of Conformance_driver_line_abandoned.t\n      | Unsupported of Conformance_driver_line_unsupported.t\n      | Misuse of Conformance_driver_line_misuse.t\n      | State of Conformance_driver_line_state.t\n      | Frame of Conformance_driver_line_frame.t\n      | ErrorStream of Conformance_driver_line_error_stream.t\n      | Progress of Conformance_driver_line_progress.t\n      | Emission of Conformance_driver_line_emission.t\n      | Completed of Conformance_driver_line_completed.t\n      | Claimed of Conformance_driver_line_claimed.t\n      | Refused of Conformance_driver_line_refused.t\n      | Signalled of Conformance_driver_line_signalled.t\n      | Stalled of Conformance_driver_line_stalled.t\n    val of_model : [ `ConformanceDriverLine ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceDriverLine ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Conformance_driver_line.t",
-      "declaration": "type t =\n    Ready of Conformance_driver_line_ready.t\n  | Ok of Conformance_driver_line_ok.t\n  | Failed of Conformance_driver_line_failed.t\n  | Abandoned of Conformance_driver_line_abandoned.t\n  | Unsupported of Conformance_driver_line_unsupported.t\n  | Misuse of Conformance_driver_line_misuse.t\n  | State of Conformance_driver_line_state.t\n  | Frame of Conformance_driver_line_frame.t\n  | ErrorStream of Conformance_driver_line_error_stream.t\n  | Progress of Conformance_driver_line_progress.t\n  | Emission of Conformance_driver_line_emission.t\n  | Completed of Conformance_driver_line_completed.t\n  | Claimed of Conformance_driver_line_claimed.t\n  | Refused of Conformance_driver_line_refused.t\n  | Signalled of Conformance_driver_line_signalled.t\n  | Stalled of Conformance_driver_line_stalled.t",
-      "representation": "variant",
-      "constructors": [
-        "Ready",
-        "Ok",
-        "Failed",
-        "Abandoned",
-        "Unsupported",
-        "Misuse",
-        "State",
-        "Frame",
-        "ErrorStream",
-        "Progress",
-        "Emission",
-        "Completed",
-        "Claimed",
-        "Refused",
-        "Signalled",
-        "Stalled"
-      ],
-      "variants": [
-        {
-          "name": "Ready",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Ok",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Failed",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Abandoned",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Unsupported",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Misuse",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "State",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Frame",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "ErrorStream",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Progress",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Emission",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Completed",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Claimed",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Refused",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Signalled",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Stalled",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Conformance_driver_line.of_model",
-      "declaration": "val of_model : [ `ConformanceDriverLine ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Conformance_driver_line.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Conformance_driver_line.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `ConformanceDriverLine ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Annotation_added_payload",
       "declaration": "module Annotation_added_payload :\n  sig\n    type t = { annotation : Annotation.t; content_checksum : string option; }\n    val of_model : [ `AnnotationAddedPayload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `AnnotationAddedPayload ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -36624,6 +36484,75 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Conformance_held_job_description",
+      "declaration": "module Conformance_held_job_description :\n  sig\n    type t =\n        MarkJobParams of Mark_job_params.t\n      | GenerationJobParams of Generation_job_params.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_held_job_description.t",
+      "declaration": "type t =\n    MarkJobParams of Mark_job_params.t\n  | GenerationJobParams of Generation_job_params.t",
+      "representation": "variant",
+      "constructors": [
+        "MarkJobParams",
+        "GenerationJobParams"
+      ],
+      "variants": [
+        {
+          "name": "MarkJobParams",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "GenerationJobParams",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_held_job_description.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_held_job",
+      "declaration": "module Conformance_held_job :\n  sig\n    type t = {\n      job_id : string;\n      job_type : Xynolog__.Enums.Job_type.t;\n      resource_id : string;\n      params : Job_params.t;\n      completed_units : string list;\n      unit_cursors : (string * Unit_cursor.t) list;\n      retry_count : int;\n      max_retries : int;\n      description : Conformance_held_job_description.t;\n    }\n    val of_model : [ `ConformanceHeldJob ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceHeldJob ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_held_job.t",
+      "declaration": "type t = {\n  job_id : string;\n  job_type : Xynolog__.Enums.Job_type.t;\n  resource_id : string;\n  params : Job_params.t;\n  completed_units : string list;\n  unit_cursors : (string * Unit_cursor.t) list;\n  retry_count : int;\n  max_retries : int;\n  description : Conformance_held_job_description.t;\n}",
+      "representation": "record",
+      "fields": [
+        "job_id",
+        "job_type",
+        "resource_id",
+        "params",
+        "completed_units",
+        "unit_cursors",
+        "retry_count",
+        "max_retries",
+        "description"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_held_job.of_model",
+      "declaration": "val of_model : [ `ConformanceHeldJob ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_held_job.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_held_job.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `ConformanceHeldJob ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Job_create_command",
       "declaration": "module Job_create_command :\n  sig\n    type t =\n        MarkJobCreateCommand of Mark_job_create_command.t\n      | YieldJobCreateCommand of Yield_job_create_command.t\n    val of_model : [ `JobCreateCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `JobCreateCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -36663,6 +36592,151 @@
       "kind": "value",
       "path": "Xynolog.Records.Job_create_command.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `JobCreateCommand ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_driver_line_claimed",
+      "declaration": "module Conformance_driver_line_claimed :\n  sig\n    type t = { claimed : Conformance_held_job.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_driver_line_claimed.t",
+      "declaration": "type t = { claimed : Conformance_held_job.t; }",
+      "representation": "record",
+      "fields": [
+        "claimed"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_driver_line_claimed.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_driver_line",
+      "declaration": "module Conformance_driver_line :\n  sig\n    type t =\n        Ready of Conformance_driver_line_ready.t\n      | Ok of Conformance_driver_line_ok.t\n      | Failed of Conformance_driver_line_failed.t\n      | Abandoned of Conformance_driver_line_abandoned.t\n      | Unsupported of Conformance_driver_line_unsupported.t\n      | Misuse of Conformance_driver_line_misuse.t\n      | State of Conformance_driver_line_state.t\n      | Frame of Conformance_driver_line_frame.t\n      | ErrorStream of Conformance_driver_line_error_stream.t\n      | Progress of Conformance_driver_line_progress.t\n      | Emission of Conformance_driver_line_emission.t\n      | Completed of Conformance_driver_line_completed.t\n      | Claimed of Conformance_driver_line_claimed.t\n      | Refused of Conformance_driver_line_refused.t\n      | Signalled of Conformance_driver_line_signalled.t\n      | Stalled of Conformance_driver_line_stalled.t\n    val of_model : [ `ConformanceDriverLine ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceDriverLine ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_driver_line.t",
+      "declaration": "type t =\n    Ready of Conformance_driver_line_ready.t\n  | Ok of Conformance_driver_line_ok.t\n  | Failed of Conformance_driver_line_failed.t\n  | Abandoned of Conformance_driver_line_abandoned.t\n  | Unsupported of Conformance_driver_line_unsupported.t\n  | Misuse of Conformance_driver_line_misuse.t\n  | State of Conformance_driver_line_state.t\n  | Frame of Conformance_driver_line_frame.t\n  | ErrorStream of Conformance_driver_line_error_stream.t\n  | Progress of Conformance_driver_line_progress.t\n  | Emission of Conformance_driver_line_emission.t\n  | Completed of Conformance_driver_line_completed.t\n  | Claimed of Conformance_driver_line_claimed.t\n  | Refused of Conformance_driver_line_refused.t\n  | Signalled of Conformance_driver_line_signalled.t\n  | Stalled of Conformance_driver_line_stalled.t",
+      "representation": "variant",
+      "constructors": [
+        "Ready",
+        "Ok",
+        "Failed",
+        "Abandoned",
+        "Unsupported",
+        "Misuse",
+        "State",
+        "Frame",
+        "ErrorStream",
+        "Progress",
+        "Emission",
+        "Completed",
+        "Claimed",
+        "Refused",
+        "Signalled",
+        "Stalled"
+      ],
+      "variants": [
+        {
+          "name": "Ready",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Ok",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Failed",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Abandoned",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Unsupported",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Misuse",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "State",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Frame",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ErrorStream",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Progress",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Emission",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Completed",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Claimed",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Signalled",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Stalled",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_driver_line.of_model",
+      "declaration": "val of_model : [ `ConformanceDriverLine ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_driver_line.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_driver_line.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `ConformanceDriverLine ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",

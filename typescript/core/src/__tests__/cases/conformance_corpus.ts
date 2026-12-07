@@ -3606,6 +3606,4033 @@ export const cases: Case[] = [
     },
   },
   {
+    file: 'conformance/sdk/wire/number-written.json',
+    json: {
+      about:
+        "every number a client emits is written as RFC 8785 writes it, whatever text it was read as: each case of specs/src/json/number-cases.json, as a number its payload's type names and as one the payload carries without naming it, is written as the case's written text, byte for byte",
+      source:
+        'contract/TRANSPORT-CONTRACT.md; specs/src/json/number-cases.json; JobReportProgressCommand',
+      planes: ['in-process'],
+      steps: [
+        {
+          driver: 'open',
+          with: {
+            channels: ['beckon:sparkle'],
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: ['beckon:sparkle'],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '3',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '3',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '3',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '3',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '3.0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '3',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '3.0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '3',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1E2',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '100',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1E2',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '100',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-0.0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-0.0',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-4',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-4',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-4',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-4',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.50',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.50',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '91.50',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '91.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '91.50',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '91.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.1',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.1',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.1',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.1',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.30000000000000004',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.30000000000000004',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.30000000000000004',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.30000000000000004',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '4.35',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '4.35',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '4.35',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '4.35',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.0005',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.0005',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.0005',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.0005',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.0001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.0001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.0001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.0001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.00001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.00001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.00001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.00001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '2.5e-5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.000025',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '2.5e-5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.000025',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.000001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.000001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.000001',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.000001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e-6',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0.000001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e-6',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0.000001',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9.999999999999997e-7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9.999999999999997e-7',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9.999999999999997e-7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9.999999999999997e-7',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e-7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e-7',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e-7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e-7',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '123e-20',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.23e-18',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '123e-20',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.23e-18',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-0.0000033333333333333333',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-0.0000033333333333333333',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-0.0000033333333333333333',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-0.0000033333333333333333',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '12345678.5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '12345678.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '12345678.5',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '12345678.5',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '10000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e7',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '10000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e15',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1000000000000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e15',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1000000000000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1424953923781206.2',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1424953923781206.2',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1424953923781206.2',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1424953923781206.2',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e16',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '10000000000000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e16',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '10000000000000000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740991',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740991',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740991',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740991',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740992',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740992',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740993',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740993',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-9007199254740992',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-9007199254740992',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-9007199254740992',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '295147905179352830000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '295147905179352830000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '295147905179352830000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '295147905179352830000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.2345678901234568e20',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '123456789012345680000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.2345678901234568e20',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '123456789012345680000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '999999999999999700000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '999999999999999700000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '999999999999999700000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '999999999999999700000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '999999999999999900000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '999999999999999900000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '999999999999999900000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '999999999999999900000',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e21',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e21',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e+21',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e+21',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1000000000000000000000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1000000000000000000000',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e+21',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9.999999999999997e+22',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '9.999999999999997e+22',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9.999999999999997e+22',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '9.999999999999997e+22',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e23',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e+23',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e23',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e+23',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.0000000000000001e+23',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.0000000000000001e+23',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.0000000000000001e+23',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.0000000000000001e+23',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.5e300',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.5e+300',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.5e300',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.5e+300',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333332',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333332',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333332',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333332',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.33333325',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.33333325',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.33333325',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.33333325',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333333',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333333',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333333',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333333',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333334',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.3333334',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333334',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.3333334',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.33333343',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '333333333.33333343',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.33333343',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '333333333.33333343',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '5e-324',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '5e-324',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '5e-324',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '5e-324',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-5e-324',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-5e-324',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-5e-324',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-5e-324',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e-400',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e-400',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-1e-400',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-1e-400',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1e-9223372036854775809',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1e-9223372036854775809',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0e9223372036854775808',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0e9223372036854775808',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '0',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.7976931348623157e+308',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '1.7976931348623157e+308',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.7976931348623157e+308',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '1.7976931348623157e+308',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-1.7976931348623157e+308',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '-1.7976931348623157e+308',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-1.7976931348623157e+308',
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: 'res-1',
+              jobId: 'job-1',
+              jobType: 'mark',
+              percentage: {
+                $number: '0',
+              },
+              carried: {
+                $number: '-1.7976931348623157e+308',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+      ],
+    },
+  },
+  {
     file: 'conformance/sdk/wire/outage.json',
     json: {
       about:
@@ -12878,6 +16905,31 @@ export const cases: Case[] = [
         },
         {
           let: {
+            context: {
+              focus: {
+                kind: 'annotation',
+                annotation: {
+                  $var: 'anchor',
+                },
+                sourceResource: {
+                  '@context': 'https://schema.org/',
+                  '@id': {
+                    $var: 'r1',
+                  },
+                  name: 'one',
+                  representations: [],
+                },
+              },
+              graph: {
+                nodes: [],
+                edges: [],
+              },
+              metadata: {},
+            },
+          },
+        },
+        {
+          let: {
             params: {
               resourceId: {
                 $var: 'r1',
@@ -12885,25 +16937,7 @@ export const cases: Case[] = [
               title: 'The reference, written out',
               storageUri: 'file://generated/anchored.md',
               context: {
-                focus: {
-                  kind: 'annotation',
-                  annotation: {
-                    $var: 'anchor',
-                  },
-                  sourceResource: {
-                    '@context': 'https://schema.org/',
-                    '@id': {
-                      $var: 'r1',
-                    },
-                    name: 'one',
-                    representations: [],
-                  },
-                },
-                graph: {
-                  nodes: [],
-                  edges: [],
-                },
-                metadata: {},
+                $var: 'context',
               },
             },
           },
@@ -13019,6 +17053,13 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              title: 'The reference, written out',
+              storageUri: 'file://generated/anchored.md',
+              context: {
+                $var: 'context',
+              },
+            },
           },
         },
         {
@@ -13275,6 +17316,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -13503,6 +17547,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -13752,6 +17799,9 @@ export const cases: Case[] = [
             },
             retryCount: 2,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -14421,6 +18471,10 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 1,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+              density: 3,
+            },
           },
         },
         {
@@ -14760,6 +18814,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -15118,6 +19175,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -15417,6 +19477,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -15706,6 +19769,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -16060,6 +20126,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -16397,6 +20466,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -16734,6 +20806,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -16810,6 +20885,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 3,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -16884,6 +20962,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 1,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -17087,6 +21168,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -17459,6 +21543,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -17564,6 +21651,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -17896,6 +21986,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -18151,6 +22244,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -18256,6 +22352,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -18509,6 +22608,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -18612,6 +22714,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -18838,6 +22943,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -20072,6 +24180,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -20250,6 +24361,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 1,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {
@@ -20522,6 +24636,9 @@ export const cases: Case[] = [
             unitCursors: {},
             retryCount: 0,
             maxRetries: 3,
+            description: {
+              motivation: 'highlighting',
+            },
           },
         },
         {

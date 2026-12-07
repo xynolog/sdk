@@ -85,6 +85,22 @@ actor WorkerDriver {
       })
   }
 
+  /// `job` as a claimed line reports it: its record, and its description as its verb's.
+  private func heldJob(of job: any HeldJob) -> ConformanceHeldJob {
+    let description: ConformanceHeldJobDescription
+    switch job {
+    case let mark as any HeldMarkJob: description = .markJobParams(mark.description)
+    case let yielding as any HeldYieldJob: description = .generationJobParams(yielding.description)
+    default: preconditionFailure("a held job of no verb: \(type(of: job))")
+    }
+    let record = job.record
+    return ConformanceHeldJob(
+      jobId: record.jobId, jobType: record.jobType, resourceId: record.resourceId,
+      params: record.params, completedUnits: record.completedUnits,
+      unitCursors: record.unitCursors, retryCount: record.retryCount,
+      maxRetries: record.maxRetries, description: description)
+  }
+
   /// Hold `job`, and open the span it is run in, `job:{jobType}`, in the trace the job states.
   private func claimed(_ job: any HeldJob) async {
     let stated = await continuing(job.trace) {
@@ -103,7 +119,7 @@ actor WorkerDriver {
     if !span.isRecording { span = opened(DefaultTracer.instance) }
     held?.span.end()
     held = (job, span)
-    await output.say(.claimed(ConformanceDriverLineClaimed(claimed: job.record)))
+    await output.say(.claimed(ConformanceDriverLineClaimed(claimed: heldJob(of: job))))
     let output = output
     reporters.append(
       Task {

@@ -12,8 +12,10 @@
  * (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
  * binds before a case begins or a `let` step binds, and `$join` the text its
  * parts make. A payload that captures what only a run tells (an unbound
- * `$var`, or `_`) states nothing to compare, and is passed over. So is a
- * frame a `carry` step writes: the proxy writes it past the gateway, one the
+ * `$var`, or `_`) states nothing to compare, and is passed over. So is one
+ * that holds a `$number`, a number by the text it is written as: that text is
+ * a read or a written text of json/number-cases.json, which number-cases.test
+ * holds. So is a frame a `carry` step writes: the proxy writes it past the gateway, one the
  * gateway never sends for a client to refuse or one carrying its trace as a
  * gateway that exports writes it, and its case holds what the client does
  * with it. A member that a gateway stamps (its name begins with `_`) and the

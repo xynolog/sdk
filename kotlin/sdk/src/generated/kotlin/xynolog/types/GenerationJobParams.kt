@@ -37,7 +37,7 @@ public data class GenerationJobParams(
     public val cite: Boolean? = null,
     /** The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets. */
     public val context: GatheredContext,
-) {
+) : ConformanceHeldJobDescription {
     /** How Java makes a `GenerationJobParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val title: String,

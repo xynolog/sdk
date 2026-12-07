@@ -3973,8 +3973,8 @@ func (e ConformanceDriverLineAbandonedAbandoned) Valid() bool {
 
 // ConformanceDriverLineClaimed A worker driver: its worker claimed a job.
 type ConformanceDriverLineClaimed struct {
-	// Claimed The job, as the worker read the record.
-	Claimed HeldJobRecord `json:"claimed"`
+	// Claimed The job the worker holds.
+	Claimed ConformanceHeldJob `json:"claimed"`
 }
 
 func (ConformanceDriverLineClaimed) memberOfConformanceDriverLine() {}
@@ -4298,6 +4298,66 @@ type ConformanceFailure struct {
 	FailureClass *FailureClass `json:"failureClass,omitempty"`
 	// Detail The SDK's words, for a person; nothing compares it.
 	Detail string `json:"detail"`
+}
+
+// ConformanceHeldJob A job a worker driver's worker holds, as its claimed
+// line reports it (conformance/worker/README.md, "The worker driver"): every
+// member of its HeldJobRecord, as the worker read the record, and the held
+// job's `description`.
+type ConformanceHeldJob struct {
+	JobId      JobId      `json:"jobId"`
+	JobType    JobType    `json:"jobType"`
+	ResourceId ResourceId `json:"resourceId"`
+	Params     JobParams  `json:"params"`
+	// CompletedUnits The units a worker has finished, merged across checkpoints
+	// and failures as a set.
+	CompletedUnits []string `json:"completedUnits"`
+	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
+	// had counted there. A finished unit keeps its cursor: where it ended, and
+	// its final counts.
+	UnitCursors map[string]UnitCursor `json:"unitCursors"`
+	RetryCount  int                   `json:"retryCount"`
+	// MaxRetries How many transient failures the queue retries: 0 for
+	// generation, whose re-run produces different content; 1 for every other
+	// type.
+	MaxRetries int `json:"maxRetries"`
+	// Description The params the worker hands out, as its verb's: a `mark` job's
+	// MarkJobParams, a `yield` job's GenerationJobParams, without what the
+	// dispatcher adds (contract/WORKER-CONTRACT.md R3).
+	Description ConformanceHeldJobDescription `json:"description"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConformanceHeldJob) MarshalJSON() ([]byte, error) {
+	type written ConformanceHeldJob
+	v.CompletedUnits = listOf(v.CompletedUnits)
+	return json.Marshal(written(v))
+}
+
+// ConformanceHeldJobDescription The params the worker hands out, as its
+// verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams,
+// without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+type ConformanceHeldJobDescription struct {
+	union[ConformanceHeldJobDescriptionMember]
+}
+
+// ConformanceHeldJobDescriptionMember is a member of
+// ConformanceHeldJobDescription: MarkJobParams, GenerationJobParams.
+type ConformanceHeldJobDescriptionMember interface {
+	memberOfConformanceHeldJobDescription()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ConformanceHeldJobDescription) Member() (any, error) {
+	return u.member("ConformanceHeldJobDescription", conformanceHeldJobDescriptionMembers)
+}
+
+// conformanceHeldJobDescriptionMembers is what each member of
+// ConformanceHeldJobDescription admits, and how a value of it is read.
+var conformanceHeldJobDescriptionMembers = []unionMember{
+	{"MarkJobParams", readAs[MarkJobParams], []signature{{kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "density", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"highlighting"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"commenting"}}, {"tone", []any{"scholarly", "explanatory", "conversational", "technical"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"assessing"}}, {"tone", []any{"analytical", "critical", "balanced", "constructive"}}}}, {kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}, {kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
+	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
 }
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
@@ -5495,13 +5555,13 @@ func (v DiscoveryDiff) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// DiscoveryDocument The launcher's KB discovery document — the schema
-// authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI
-// (xynolog/cli) regenerates on every stack mutation and the Browser container
-// mounts read-only at /discovery. NOT an API endpoint: a static document
-// fetched same-origin by browsers (via the Browser's static server). An empty
-// kbs list is meaningful ("the launcher manages nothing right now") and
-// distinct from an absent file.
+// DiscoveryDocument The launcher's KB discovery document — the schema of
+// <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
+// regenerates on every stack mutation and the Browser container mounts
+// read-only at /discovery. NOT an API endpoint: a static document fetched
+// same-origin by browsers (via the Browser's static server). An empty kbs
+// list is meaningful ("the launcher manages nothing right now") and distinct
+// from an absent file.
 type DiscoveryDocument struct {
 	// Version Document schema version. Consumers MUST check it and ignore
 	// documents they do not understand.
@@ -7550,6 +7610,8 @@ type GenerationJobParams struct {
 	// its embedding carries are the only valid citation targets.
 	Context GatheredContext `json:"context"`
 }
+
+func (GenerationJobParams) memberOfConformanceHeldJobDescription() {}
 
 // GenerationJobRequest What a `yield` job is asked to make: every parameter
 // of GenerationJobParams but its `context`, the input the resource is made
@@ -11573,6 +11635,8 @@ var markJobParamsMembers = []unionMember{
 	{"LinkingJobParams", readAs[LinkingJobParams], []signature{{kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}}},
 	{"TaggingJobParams", readAs[TaggingJobParams], []signature{{kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
 }
+
+func (MarkJobParams) memberOfConformanceHeldJobDescription() {}
 
 // MarkJobQueuedEvent A pending `mark` job, announced with its parameters as
 // it was created.
