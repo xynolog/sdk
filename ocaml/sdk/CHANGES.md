@@ -29,6 +29,10 @@ the coming release's, and gathers its changes as they land.
   `job.id`, for Protocol's `worker/job-trace-elsewhere`. It ran `start`,
   `progress`, `checkpoint` and `commit` in no span, and a settle in a
   `worker.run` span it handed only to its telemetry sink.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 
 ### Changed
 
@@ -59,6 +63,12 @@ the coming release's, and gathers its changes as they land.
   of its own, it is sent in the job's trace as the job states it. It was
   always sent in the job's trace as the job states it, outside any span the
   worker had open for the job.
+- An emit, request, upload or read of content made in a span the tracer's
+  sampler dropped is sent in that span's trace, unsampled (EVENT-BUS § Trace
+  context on a relayed frame). The SDK sent it in no trace. A held job's
+  message sent in a dropped span of the job's trace is sent there too,
+  unsampled. A frame that carried no trace is still delivered in none when
+  its `bus.recv` span is dropped.
 
 ## 0.8.3
 
