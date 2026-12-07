@@ -2,6 +2,8 @@
 //! fenced Rust block of README.md is one of the regions marked here, word
 //! for word (`xynolog::testing::examples`).
 
+mod protocol;
+
 use bytes::Bytes;
 use serde_json::{Map, Value, json};
 use std::sync::{Arc, Mutex};
@@ -14,6 +16,9 @@ use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANN
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, AnnotationsBuilderCasesCasesItem, AnnotationsBuilderCasesGenerator,
+};
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, XynologBrowser, XynologBrowserConfig, XynologSession,
     save_knowledge_bases,
@@ -39,6 +44,12 @@ use xynolog::types::{BusFrame, Envelope};
 use xynolog::types::{ByteSource, PutBinaryRequest, byte_source_of};
 
 // ── The examples ────────────────────────────────────────────────────────
+
+/// A generator of the builders' table, as the agent a worker builds with.
+fn agent(generator: &AnnotationsBuilderCasesGenerator) -> Agent {
+    serde_json::from_value(serde_json::to_value(generator).expect("the table's generator is JSON"))
+        .expect("the table's generator is an agent")
+}
 
 fn ids() -> Result<ResourceId, InvalidIdentifier> {
     // <readme:ids>
@@ -507,12 +518,13 @@ async fn the_daemon_is_given_each_completion_until_the_client_closes() {
 async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_commits_them() {
     // The first case of the table the builders are held by: its text, and
     // the highlight built of the words it marks.
-    let table: Value =
-        serde_json::from_str(include_str!("../specs/annotations/builder-cases.json"))
-            .expect("the table is JSON");
-    let case = &table["cases"][0];
-    let text = case["text"].as_str().expect("text");
-    let generator: Agent = serde_json::from_value(case["generator"].clone()).expect("an agent");
+    let table = protocol_data::annotations_builder_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let AnnotationsBuilderCasesCasesItem::TextBuilt(case) = &table.cases[0] else {
+        panic!("the table's first case is a text's annotation, built");
+    };
+    let text = case.text.as_str();
+    let generator = agent(&case.generator);
 
     // A queue that holds one job on the case's resource, and a record that
     // acknowledges what is committed.
@@ -522,7 +534,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
             "id": "job-1", "type": "mark", "userId": "did:web:kb.example:users:u",
             "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1,
         },
-        "params": { "resourceId": case["resourceId"], "motivation": "highlighting" },
+        "params": { "resourceId": case.resource_id, "motivation": "highlighting" },
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
     }))));
@@ -568,7 +580,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
     // The model quoted the case's words as the text has them, two more
     // without their capitals, and words that are not in the text.
     let quoted = [
-        QuotedText::new(case["span"]["exact"].as_str().expect("what the case marks")),
+        QuotedText::new(case.span["exact"].as_str().expect("what the case marks")),
         QuotedText::new("FIRST ALGORITHM"),
         QuotedText::new("Charles Babbage"),
     ];
@@ -590,19 +602,19 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
     let commit = &said[1].bus_frame.payload;
     assert_eq!(
         (&commit["resourceId"], &commit["jobId"]),
-        (&case["resourceId"], &json!("job-1"))
+        (&json!(case.resource_id), &json!("job-1"))
     );
     let committed = commit["annotations"].as_array().expect("annotations");
     assert_eq!(committed.len(), 2, "one for each quote the text has");
     // The first is the table's annotation of that span: its id and its
     // position. Its quote has the text's own words, and what the text has
     // after them, which is the rest of it.
-    let exact = case["span"]["exact"].as_str().expect("exact");
-    assert_eq!(committed[0]["id"], case["annotation"]["id"]);
+    let exact = case.span["exact"].as_str().expect("exact");
+    assert_eq!(committed[0]["id"], case.annotation["id"]);
     assert_eq!(
         committed[0]["target"]["selector"],
         json!([
-            case["annotation"]["target"]["selector"][0],
+            case.annotation["target"]["selector"][0],
             {
                 "type": "TextQuoteSelector", "exact": exact,
                 "suffix": text.strip_prefix(exact).expect("the text begins with them"),

@@ -2,8 +2,9 @@
  * A client hands on what it was sent: every payload Protocol's conformance
  * corpora state, read and written back, is the JSON it was.
  *
- * The corpora are protocol/conformance/sdk/wire, sdk/live and worker/cases
- * (`cases/conformance_corpus`), and every case of them is a ConformanceCase.
+ * The corpora are the sdk suite (wire and live) and the worker suite
+ * (`protocolData.sdkSuite`, `protocolData.workerSuite`), and every case of
+ * them is a ConformanceCase.
  * A frame's payload is read as a client reads what its transport delivers
  * (`asDeclared`); a recorded event's payload, which a `record` step hands the
  * backend to record, as the schema the registry names for the event's own
@@ -28,7 +29,7 @@
  * other member as it was. Every payload no step marks is read whole.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, inject, it } from 'vitest';
 import { asDeclared, Refused } from '../bus';
 import {
   CHANNEL_PAYLOADS,
@@ -39,7 +40,14 @@ import { PERSISTED_EVENT_PAYLOADS } from '../persisted-events';
 import { faultOf, readOfShape, said } from '../required';
 import type { ConformanceStepBackendTurnedAway, components } from '../types';
 import { BOUND, bindLet, isObject, known, shown } from './case-values';
-import { cases, type Json } from './cases/conformance_corpus';
+import * as protocolData from '../protocol-data';
+import type { Json } from '../protocol-data';
+
+const root = inject('protocol');
+const cases = [
+  ...protocolData.sdkSuite(root),
+  ...protocolData.workerSuite(root),
+];
 
 /** A step of a case, as the corpus's schema reads it. */
 const isStep = (
@@ -188,13 +196,13 @@ function againstMark(
     : `is marked read without ${named.join(', ')}, and was written back as ${shown(back)}`;
 }
 
-describe('the conformance corpora (protocol/conformance/sdk/wire, sdk/live, worker/cases)', () => {
+describe('the conformance corpora', () => {
   it('has cases, each a ConformanceCase', () => {
     expect(cases.length).toBeGreaterThan(0);
     expect(
-      cases.flatMap(({ file, json }) => {
+      cases.flatMap(({ name, json }) => {
         const fault = faultOf('ConformanceCase', json);
-        return fault === undefined ? [] : [`${file}: ${said(fault)}`];
+        return fault === undefined ? [] : [`${name}: ${said(fault)}`];
       }),
     ).toEqual([]);
   });
@@ -205,10 +213,10 @@ describe('the conformance corpora (protocol/conformance/sdk/wire, sdk/live, work
     let recorded = 0;
     let turned = 0;
     let marks = 0;
-    for (const { file, json } of cases) {
+    for (const { name, json } of cases) {
       marks += marked(json);
       for (const { channel, payload, turnedAway } of frames(json)) {
-        const where = `${file} ${channel}`;
+        const where = `${name} ${channel}`;
         if (!isChannel(channel)) {
           failed.push(`${where}: no channel of the registry`);
           continue;

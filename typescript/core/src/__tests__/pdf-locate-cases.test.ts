@@ -6,13 +6,15 @@
  * Xynolog's worker alone, and are run there.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { locate } from '../pdf-anchoring';
 import { createFragmentSelector } from '../pdf-coordinates';
-import { table } from './cases/annotations_pdf_locate_cases';
 import type { AnchoredText } from '../types';
+import * as protocolData from '../protocol-data';
 
-describe('locating a span of a PDF (protocol/specs/src/annotations/pdf-locate-cases.json)', () => {
+const table = protocolData.annotationsPdfLocateCases(inject('protocol'));
+
+describe('locating a span of a PDF', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

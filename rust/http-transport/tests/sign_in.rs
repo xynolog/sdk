@@ -9,6 +9,9 @@
 
 mod quick_clock;
 
+#[path = "../../sdk/tests/protocol/mod.rs"]
+mod protocol;
+
 use axum::Json;
 use axum::Router;
 use axum::body::Body;
@@ -48,6 +51,10 @@ use xynolog::gateway_http::{
 };
 use xynolog::identity::agent_did;
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesStored,
+    SessionClientAssertionCases, SessionClientAssertionCasesGrantType,
+};
 use xynolog::refresh::CacheQuery;
 use xynolog::roles::{AGENT_KIND, KIND_CLAIM, is_agent};
 use xynolog::session::{
@@ -3388,11 +3395,9 @@ async fn an_agent_whose_token_the_gateway_refuses_is_not_signed_in() {
 // checked with the key's public half, and its claims read. The shape the
 // table states is tests/client_assertion_cases.rs's.
 
-fn assertion_table() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/session/client-assertion-cases.json"
-    ))
-    .expect("the table is JSON")
+fn assertion_table() -> SessionClientAssertionCases {
+    protocol_data::session_client_assertion_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
 /// RFC 7517's example RSA key (Appendix A.2), by its JWK members in the
@@ -3514,13 +3519,8 @@ fn fields(form: &HashMap<String, String>) -> Vec<&str> {
 }
 
 /// The fields the table says a grant by assertion posts, in order.
-fn assertion_form(table: &Value) -> Vec<&str> {
-    let mut names: Vec<&str> = table["form"]
-        .as_array()
-        .expect("the table states a form")
-        .iter()
-        .map(|name| name.as_str().expect("a field's name"))
-        .collect();
+fn assertion_form(table: &SessionClientAssertionCases) -> Vec<&str> {
+    let mut names: Vec<&str> = table.form.iter().map(String::as_str).collect();
     names.sort_unstable();
     names
 }
@@ -3563,10 +3563,10 @@ async fn each_grant_carries_an_assertion_signed_for_it_alone_and_no_secret() {
     let mut jtis = Vec::new();
     for sent in world.token_forms() {
         assert_eq!(fields(&sent), assertion_form(&table));
-        assert_eq!(
-            sent["grant_type"],
-            table["grantType"].as_str().expect("a grant type")
-        );
+        let grant_type: SessionClientAssertionCasesGrantType =
+            serde_json::from_value(Value::from(sent["grant_type"].as_str()))
+                .expect("the grant type the table states");
+        assert_eq!(grant_type, table.grant_type);
         assert_eq!(sent["client_assertion_type"], JWT_BEARER);
         let (head, claims) =
             checked(&sent["client_assertion"], &n, &e).expect("signed with the account's key");
@@ -4130,66 +4130,59 @@ async fn a_read_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_
 #[tokio::test(start_paused = true)]
 async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_and_issuer_are_asked()
  {
-    let table: Value = serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/session/cases.json"
-    ))
-    .expect("the table is JSON");
-    let rows = table["startup"].as_array().expect("startup rows");
+    let table =
+        protocol_data::session_cases(&protocol::root()).expect("the table reads as its type");
+    let rows = &table.startup;
     assert!(!rows.is_empty(), "the table has no startup row");
     // The `n`th answer of a script whose last answer repeats.
-    let answer = |script: &Value, n: usize| -> String {
-        let script = script.as_array().expect("a script");
-        script[n.min(script.len() - 1)]
-            .as_str()
-            .expect("an answer")
-            .to_owned()
-    };
-    let count = |of: &Value, key: &str| of[key].as_u64().expect("a count") as usize;
+    let answer = |script: &[SessionCasesIssuerItem], n: usize| script[n.min(script.len() - 1)];
+    let count = |stated: i64| usize::try_from(stated).expect("a count");
 
     for row in rows {
-        let why = row["why"].as_str().expect("why");
-        let (asks, renewals) = (count(row, "asks"), count(row, "renewals"));
-        let later = row.get("then");
-        let answered_renewals = later.map_or(renewals, |later| count(later, "renewals"));
+        let why = &row.why;
+        let (asks, renewals) = (count(row.asks), count(row.renewals));
+        let later = row.then.as_ref();
+        let answered_renewals = later.map_or(renewals, |later| count(later.renewals));
         // The requests the issuer is sent for the first `renewals` renewals.
         let issuer_requests = |renewals: usize| -> usize {
             (0..renewals)
-                .map(|n| match answer(&row["issuer"], n).as_str() {
-                    "unreachable" => REFRESH_RETRY.attempts as usize,
+                .map(|n| match answer(&row.issuer, n) {
+                    SessionCasesIssuerItem::Unreachable => REFRESH_RETRY.attempts as usize,
                     _ => 1,
                 })
                 .sum()
         };
 
         let world = World::on_a_quick_clock().await;
-        *world.staged.who_statuses.lock().unwrap() = row["gateway"]
-            .as_array()
-            .expect("the gateway's script")
+        *world.staged.who_statuses.lock().unwrap() = row
+            .gateway
             .iter()
-            .map(|said| match said.as_str().expect("an answer") {
-                "accepts" => 200,
-                "refuses" => 401,
-                "unreachable" => 503,
-                other => panic!("{why}: the gateway {other}"),
+            .map(|said| match said {
+                SessionCasesGatewayItem::Accepts => 200,
+                SessionCasesGatewayItem::Refuses => 401,
+                SessionCasesGatewayItem::Unreachable => 503,
             })
             .collect();
         // One renewal more than the row allows is answered too, so that a
         // session that renews too often is counted; past it the issuer
         // refuses.
         for n in 0..=answered_renewals {
-            match answer(&row["issuer"], n).as_str() {
-                "renews" => world.answers([granted(&jwt(3600, n as u64 + 1), Some("r"))]),
-                "refuses" => world.answers([(400, json!({ "error": "invalid_grant" }))]),
-                "unreachable" => {
+            match answer(&row.issuer, n) {
+                SessionCasesIssuerItem::Renews => {
+                    world.answers([granted(&jwt(3600, n as u64 + 1), Some("r"))])
+                }
+                SessionCasesIssuerItem::Refuses => {
+                    world.answers([(400, json!({ "error": "invalid_grant" }))])
+                }
+                SessionCasesIssuerItem::Unreachable => {
                     world.answers((0..REFRESH_RETRY.attempts).map(|_| (503, Value::Null)))
                 }
-                other => panic!("{why}: the issuer {other}"),
             }
         }
-        let kept = match row["stored"].as_str().expect("stored") {
-            "none" => Arc::new(MemorySignIn::new()),
-            "unexpired" => kept_holding(&world, &jwt(3600, 0)).await,
-            "expired" => {
+        let kept = match row.stored {
+            SessionCasesStored::None => Arc::new(MemorySignIn::new()),
+            SessionCasesStored::Unexpired => kept_holding(&world, &jwt(3600, 0)).await,
+            SessionCasesStored::Expired => {
                 let now = SystemTime::now()
                     .duration_since(UNIX_EPOCH)
                     .expect("after the epoch")
@@ -4202,7 +4195,6 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
                 );
                 kept_holding(&world, &expired).await
             }
-            other => panic!("{why}: a stored token that is {other}"),
         };
         let told: Arc<Mutex<Vec<SessionEndReason>>> = Arc::default();
         let telling = told.clone();
@@ -4221,11 +4213,11 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
             session.token().borrow().is_some(),
             session.user().borrow().clone(),
         ) {
-            (false, _) => "signed-out",
-            (true, None) => "unconfirmed",
+            (false, _) => SessionCasesEnds::SignedOut,
+            (true, None) => SessionCasesEnds::Unconfirmed,
             (true, Some(who)) => {
                 assert_eq!(who.did.as_str(), ALICE, "{why}: who the gateway said");
-                "signed-in"
+                SessionCasesEnds::SignedIn
             }
         };
         let asked = || {
@@ -4241,25 +4233,25 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
             "{why}: the requests the gateway and the issuer were sent, each renewal handed \
              the token the row stored"
         );
-        assert_eq!(stood(), row["ends"].as_str().expect("ends"), "{why}");
+        assert_eq!(stood(), row.ends, "{why}");
         let told: Vec<&str> = told
             .lock()
             .unwrap()
             .iter()
             .map(|reason| reason.as_str())
             .collect();
-        let stated: Vec<&str> = row["told"].as_str().into_iter().collect();
+        let stated: Vec<&str> = row.told.iter().map(|reason| reason.as_str()).collect();
         assert_eq!(told, stated, "{why}: why the session ended");
         let reported: Vec<&str> = said
             .so_far()
             .iter()
             .map(|error| error.code.as_str())
             .collect();
-        let error: Vec<&str> = row["error"].as_str().into_iter().collect();
+        let error: Vec<&str> = row.error.as_deref().into_iter().collect();
         assert_eq!(reported, error, "{why}: the error reported");
         assert_eq!(
             held_by(kept.as_ref()).await.is_some(),
-            row["kept"].as_bool().expect("kept"),
+            row.kept,
             "{why}: whether the sign-in is still kept"
         );
 
@@ -4274,7 +4266,7 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
             let (asked_who, renewing) = asked();
             assert_eq!(
                 asked_who,
-                count(later, "asks"),
+                count(later.asks),
                 "{why}: the asks sent once the reconnect wait passed"
             );
             assert!(
@@ -4282,8 +4274,8 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
                     .contains(&renewing),
                 "{why}: {renewing} requests to the issuer once the reconnect wait passed, for {answered_renewals} renewals"
             );
-            assert_eq!(stood(), later["ends"].as_str().expect("ends"), "{why}");
-        } else if row["ends"] == "signed-out" {
+            assert_eq!(stood(), later.ends, "{why}");
+        } else if row.ends == SessionCasesEnds::SignedOut {
             tokio::time::sleep(Duration::from_secs(2 * 60 * 60)).await;
             assert_eq!(
                 asked(),

@@ -8,15 +8,17 @@
  * is checked with the key's public half as an issuer checks it.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import {
   assertionClaims,
   assertionHeader,
   thumbprint,
 } from '../client-assertion';
-import { table } from './cases/session_client_assertion_cases';
+import * as protocolData from '../protocol-data';
 
-describe("a service account's assertion (protocol/specs/src/session/client-assertion-cases.json)", () => {
+const table = protocolData.sessionClientAssertionCases(inject('protocol'));
+
+describe("a service account's assertion", () => {
   it('has thumbprints and cases, each of an RSA key', () => {
     expect(table.thumbprints.length).toBeGreaterThan(0);
     expect(table.cases.length).toBeGreaterThan(0);

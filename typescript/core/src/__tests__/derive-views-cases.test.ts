@@ -5,13 +5,15 @@
  * connections, citations and sibling entity types in any language.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { deriveViews } from '../knowledge-graph-views';
 import { faultOf, said } from '../required';
 import type { KnowledgeGraph } from '../types';
-import { table } from './cases/librarian_derive_views_cases';
+import * as protocolData from '../protocol-data';
 
-describe('the views read off a knowledge graph (protocol/specs/src/librarian/derive-views-cases.json)', () => {
+const table = protocolData.librarianDeriveViewsCases(inject('protocol'));
+
+describe('the views read off a knowledge graph', () => {
   it('has cases, with a focal annotation and with none', () => {
     expect(table.cases.length).toBeGreaterThan(0);
     for (const stated of table.cases) {

@@ -27,6 +27,7 @@ import {
   it,
   type MockInstance,
   vi,
+  inject,
 } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import {
@@ -72,13 +73,15 @@ import { createActorStateUnit } from '../actor-state-unit';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
-import { table, type Delivered } from '../../__tests__/cases/bus_frame_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.busFrameCases(inject('protocol'));
 
 const traceparent = (digit: string) =>
   `00-${digit.repeat(32)}-${digit.repeat(16)}-01`;
 
 const tracelessCase = table.cases.find(
-  (stated): stated is Delivered =>
+  (stated): stated is protocolData.BusFrameCasesDelivered =>
     !('refused' in stated) && !stated.frame.channel.startsWith('job:'),
 );
 if (tracelessCase === undefined)

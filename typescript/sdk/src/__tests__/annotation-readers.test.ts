@@ -5,7 +5,7 @@
  * each is core's own function, whose behaviour that table's test holds.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import * as core from '@xynolog/core';
 import {
   getAnnotationExactText,
@@ -27,7 +27,9 @@ import {
   isStubReference,
   isTag,
 } from '../index';
-import { table } from './cases/annotations_reader_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.annotationsReaderCases(inject('protocol'));
 
 /** Each reader the SDK exports, under the name the table gives it, beside core's. */
 const READERS = {

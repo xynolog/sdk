@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { jobMatchesFilter } from '../job-filter';
 import type { components } from '../types';
-import { table } from './cases/jobs_filter_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.jobsFilterCases(inject('protocol'));
 
 // The Dispatcher answers the same question in Rust, and each SDK's taking side
 // in its own language. The shared table holds them all to one answer.

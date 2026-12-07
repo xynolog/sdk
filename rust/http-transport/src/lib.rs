@@ -31,6 +31,10 @@ pub mod discovery;
 pub mod loopback;
 #[cfg(feature = "sign-in")]
 pub mod oauth;
+// Where this crate's own tests find Protocol's printed tree.
+#[cfg(test)]
+#[path = "../../sdk/tests/protocol/mod.rs"]
+mod protocol;
 pub mod service_account;
 #[cfg(feature = "sign-in")]
 pub mod session;

@@ -26,11 +26,15 @@ import { createServer, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ts from 'typescript';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, inject } from 'vitest';
 import { isObject, isString } from '@xynolog/core';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
-import { table as builderCases } from './cases/annotations_builder_cases';
-import { table as clientAssertion } from './cases/session_client_assertion_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const builderCases = protocolData.annotationsBuilderCases(inject('protocol'));
+const clientAssertion = protocolData.sessionClientAssertionCases(
+  inject('protocol'),
+);
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const PACKAGE = join(REPO, 'typescript/sdk');

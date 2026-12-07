@@ -1235,7 +1235,6 @@ mod written_into_cases {
 
     use super::*;
     use serde_json::Value;
-    use std::path::Path;
 
     /// `value` with each `$var` resolved by `names`.
     fn resolved(names: &Map<String, Value>, value: &Value) -> Value {
@@ -1261,11 +1260,12 @@ mod written_into_cases {
 
     #[test]
     fn an_annotation_a_list_lacks_is_appended_and_counted_and_one_it_holds_is_replaced() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../protocol/conformance/sdk/live/body-updated-appends.json");
-        let text = std::fs::read_to_string(&path);
-        let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+        let case = crate::protocol_data::sdk_suite(&crate::protocol::root())
+            .expect("the sdk suite reads")
+            .into_iter()
+            .find(|case| case.name == "body-updated-appends")
+            .expect("the sdk suite holds body-updated-appends")
+            .json;
         // What the suite binds before a case begins.
         let mut names = Map::new();
         for name in ["r1", "a1", "a2"] {

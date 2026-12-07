@@ -9,6 +9,8 @@
 //! the content transport, a call of the gateway, or reading a channel of the
 //! client's own bus.
 
+mod protocol;
+
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
@@ -17,6 +19,11 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, ClientSurfaceContent, ClientSurfaceEmit, ClientSurfaceFixtures, ClientSurfaceGateway,
+    ClientSurfaceItemVia, ClientSurfaceLocal, ClientSurfaceObserves, ClientSurfaceRequest,
+    ClientSurfaceThenItem, ClientSurfaceThenItemContent, ClientSurfaceThenItemRequest,
+};
 use xynolog::testing::as_id;
 use xynolog::testing::{
     ContentCall, FaultyTransport, InMemoryContent, StubGateway, TestClientOptions,
@@ -25,19 +32,24 @@ use xynolog::testing::{
 use xynolog::transport::Frame;
 use xynolog::types::{Envelope, GatherAnnotationOptions, PutBinaryRequest, byte_source_of};
 
-fn table() -> Value {
-    serde_json::from_str(include_str!("../specs/client/surface.json"))
-        .expect("the surface table is JSON")
+/// The table's fixtures, by name. Each is named here: a fixture the table
+/// gains does not compile until it is listed.
+type Fixtures<'a> = [(&'static str, &'a Value); 2];
+
+fn fixtures(fixtures: &ClientSurfaceFixtures) -> Fixtures<'_> {
+    let ClientSurfaceFixtures { context, selector } = fixtures;
+    [("context", context), ("selector", selector)]
 }
 
 /// `value` with each `{"$fixture": name}` replaced by the table's fixture.
-fn resolved(value: &Value, fixtures: &Value) -> Value {
+fn resolved(value: &Value, fixtures: &Fixtures) -> Value {
     match value {
         Value::Object(object) => match object.get("$fixture").and_then(Value::as_str) {
             Some(name) if object.len() == 1 => fixtures
-                .get(name)
-                .unwrap_or_else(|| panic!("the table has no fixture {name}"))
-                .clone(),
+                .iter()
+                .find(|(named, _)| *named == name)
+                .map(|(_, fixture)| (*fixture).clone())
+                .unwrap_or_else(|| panic!("the table has no fixture {name}")),
             _ => Value::Object(
                 object
                     .iter()
@@ -560,15 +572,42 @@ fn gateway_call(call: &str) -> (&'static str, Value) {
     (named, of)
 }
 
+/// What a row goes through names: a channel, or a call.
+fn named_by(via: &ClientSurfaceItemVia) -> &str {
+    match via {
+        ClientSurfaceItemVia::Request(ClientSurfaceRequest { request: named })
+        | ClientSurfaceItemVia::Emit(ClientSurfaceEmit { emit: named })
+        | ClientSurfaceItemVia::Local(ClientSurfaceLocal { local: named })
+        | ClientSurfaceItemVia::Content(ClientSurfaceContent { content: named })
+        | ClientSurfaceItemVia::Gateway(ClientSurfaceGateway { gateway: named })
+        | ClientSurfaceItemVia::Observes(ClientSurfaceObserves { observes: named }) => named,
+    }
+}
+
+/// A later step of a case: what it goes through, as a row states it, and
+/// what it sends.
+fn through(step: &ClientSurfaceThenItem) -> (ClientSurfaceItemVia, &Value) {
+    match step {
+        ClientSurfaceThenItem::Request(ClientSurfaceThenItemRequest { request, sends }) => (
+            ClientSurfaceItemVia::Request(ClientSurfaceRequest {
+                request: request.clone(),
+            }),
+            sends,
+        ),
+        ClientSurfaceThenItem::Content(ClientSurfaceThenItemContent { content, sends }) => (
+            ClientSurfaceItemVia::Content(ClientSurfaceContent {
+                content: content.clone(),
+            }),
+            sends,
+        ),
+    }
+}
+
 /// One step of a case: what was done, and what it was given.
-async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Value, why: &str) {
-    let (kind, named) = via
-        .iter()
-        .find(|(kind, _)| kind.as_str() != "sends")
-        .map(|(kind, named)| (kind.as_str(), named.as_str().expect("a name")))
-        .expect("a step says what it goes through");
-    match kind {
-        "request" | "emit" => {
+async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &Value, why: &str) {
+    let named = named_by(via);
+    match via {
+        ClientSurfaceItemVia::Request(_) | ClientSurfaceItemVia::Emit(_) => {
             let frame: Frame = eventually(&format!("{why}: a frame on {named}"), || {
                 world.transport.emitted().get(at).cloned()
             })
@@ -582,11 +621,11 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
             assert_eq!(frame.bus_frame.scope, None, "{why}: it is sent globally");
             assert_eq!(
                 frame.bus_frame.correlation_id.is_some(),
-                kind == "request",
+                matches!(via, ClientSurfaceItemVia::Request(_)),
                 "{why}: a request carries a key of the client's making, and a frame nobody answers carries none"
             );
         }
-        "content" => {
+        ClientSurfaceItemVia::Content(_) => {
             let call = eventually(&format!("{why}: a call of the content transport"), || {
                 world.content.calls().first().cloned()
             })
@@ -595,7 +634,7 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
             assert_eq!(operation, named, "{why}");
             same(&given, sends, &format!("{why}: what it was given"));
         }
-        "gateway" => {
+        ClientSurfaceItemVia::Gateway(_) => {
             let call = eventually(&format!("{why}: a call of the gateway"), || {
                 world.gateway.calls().first().cloned()
             })
@@ -604,7 +643,9 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
             assert_eq!(operation, named, "{why}");
             same(&given, sends, &format!("{why}: what it was given"));
         }
-        other => panic!("{why}: a step through {other} is not one this runner holds"),
+        ClientSurfaceItemVia::Local(_) | ClientSurfaceItemVia::Observes(_) => {
+            panic!("{why}: a step through {via:?} is not one this runner holds")
+        }
     }
 }
 
@@ -613,39 +654,34 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
 // host.
 #[tokio::test(start_paused = true)]
 async fn every_method_does_what_its_row_says() {
-    let table = table();
-    let fixtures = &table["fixtures"];
+    let table =
+        protocol_data::client_surface(&protocol::root()).expect("the table reads as its type");
+    let fixtures = &fixtures(&table.fixtures);
 
-    for namespace in table["namespaces"].as_array().expect("namespaces") {
-        let name = namespace["namespace"].as_str().expect("a namespace's name");
-        for row in namespace["methods"].as_array().expect("methods") {
-            let method = row["method"].as_str().expect("a method's name");
-            let via = object(&row["via"]);
-            let (kind, channel) = via
-                .iter()
-                .next()
-                .map(|(kind, named)| (kind.as_str(), named.as_str().expect("a name")))
-                .expect("a row says what it goes through");
-            let cases = row["cases"].as_array().expect("cases");
-            assert!(!cases.is_empty(), "{name}.{method} has no case");
+    for namespace in &table.namespaces {
+        let name = namespace.namespace.as_str();
+        for row in &namespace.methods {
+            let method = row.method.as_str();
+            let channel = named_by(&row.via);
+            assert!(!row.cases.is_empty(), "{name}.{method} has no case");
 
-            for case in cases {
+            for case in &row.cases {
                 let why = format!(
                     "{name}.{method} ({})",
-                    case["why"].as_str().unwrap_or("as stated")
+                    case.why.as_deref().unwrap_or("as stated")
                 );
                 let world = world();
-                let args = Args(object(&resolved(&case["args"], fixtures)));
-                let sends = resolved(&case["sends"], fixtures);
-                if let Some(answer) = case.get("answers") {
+                let args = Args(object(&resolved(&case.args, fixtures)));
+                let sends = resolved(&case.sends, fixtures);
+                if let Some(answer) = &case.answers {
                     world.transport.queue_reply(
                         channel,
                         [(!answer.is_null()).then(|| resolved(answer, fixtures))],
                     );
                 }
 
-                match kind {
-                    "local" => {
+                match &row.via {
+                    ClientSurfaceItemVia::Local(_) => {
                         let mut published = world.client.bus().frames(channel);
                         call(&world, name, method, args);
                         let frame = within_a_second(&why, published.next())
@@ -660,7 +696,7 @@ async fn every_method_does_what_its_row_says() {
                         );
                         assert_eq!(
                             frame.bus_frame.correlation_id.as_deref(),
-                            case["correlationId"].as_str(),
+                            case.correlation_id.as_deref(),
                             "{why}: the key on its envelope"
                         );
                         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -669,7 +705,7 @@ async fn every_method_does_what_its_row_says() {
                             "{why}: a signal never reaches the wire"
                         );
                     }
-                    "observes" => {
+                    ClientSurfaceItemVia::Observes(_) => {
                         let payload = object(&sends);
                         macro_rules! heard {
                             ($events:expr) => {{
@@ -694,15 +730,16 @@ async fn every_method_does_what_its_row_says() {
                         };
                         same(&heard, &sends, &format!("{why}: what was heard"));
                     }
-                    _ => {
+                    ClientSurfaceItemVia::Request(_)
+                    | ClientSurfaceItemVia::Emit(_)
+                    | ClientSurfaceItemVia::Content(_)
+                    | ClientSurfaceItemVia::Gateway(_) => {
                         call(&world, name, method, args);
-                        held_to(&world, 0, &via, &sends, &why).await;
-                        for (index, step) in
-                            case["then"].as_array().into_iter().flatten().enumerate()
-                        {
-                            let step = object(step);
-                            let sends = resolved(&step["sends"], fixtures);
-                            held_to(&world, index + 1, &step, &sends, &why).await;
+                        held_to(&world, 0, &row.via, &sends, &why).await;
+                        for (index, step) in case.then.iter().flatten().enumerate() {
+                            let (via, sends) = through(step);
+                            let sends = resolved(sends, fixtures);
+                            held_to(&world, index + 1, &via, &sends, &why).await;
                         }
                     }
                 }

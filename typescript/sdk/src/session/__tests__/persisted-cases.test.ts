@@ -21,7 +21,7 @@
  * one kept in its place, or renewed with other tokens.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, inject } from 'vitest';
 import { BehaviorSubject, filter, firstValueFrom, map, take } from 'rxjs';
 import {
   ACTIVE_KEY,
@@ -63,19 +63,14 @@ import {
   type FakeGateway,
 } from './fake-gateway';
 import { SharedStorage, freshJwt, testSession } from './test-storage-helpers';
-import {
-  table,
-  type CrossTabItem,
-  type ForgetItem,
-  type InProcessItem,
-  type PeopleValue,
-  type SignedIn,
-  type StartupItem,
-  type Table,
-} from '../../__tests__/cases/session_persisted_cases';
-import { table as stored } from '../../__tests__/cases/session_stored';
+import * as protocolData from '@xynolog/core/protocol-data';
 
-const personOf = (name: string): PeopleValue => {
+const table = protocolData.sessionPersistedCases(inject('protocol'));
+const stored = protocolData.sessionStored(inject('protocol'));
+
+const personOf = (
+  name: string,
+): protocolData.SessionPersistedCasesPeopleValue => {
   const person = table.people[name];
   if (person === undefined) throw new Error(`the table names no ${name}`);
   return person;
@@ -97,7 +92,10 @@ const keysOf = (kbId: string, person: string): string[] => [
   ...PERSISTED_QUERIES.map((query) => cacheKey(kbId, person, query)),
 ];
 
-const seed = (storage: SessionStorage, kept: Table['startupStorage']): void => {
+const seed = (
+  storage: SessionStorage,
+  kept: protocolData.SessionPersistedCasesTable['startupStorage'],
+): void => {
   for (const [key, value] of Object.entries(kept)) storage.set(key, value);
 };
 
@@ -109,7 +107,7 @@ const seed = (storage: SessionStorage, kept: Table['startupStorage']): void => {
 const storeSignIn = (
   storage: SessionStorage,
   kbId: string,
-  signedIn: SignedIn,
+  signedIn: protocolData.SessionPersistedCasesSignedIn,
   person: string,
   access: string,
 ): void => {
@@ -125,7 +123,7 @@ const storeSignIn = (
 
 /** A gateway that names whom the table's `whoAmI` names once `release` is called, or cannot be asked. */
 const heldGateway = (
-  says: StartupItem['gateway'],
+  says: protocolData.SessionPersistedCasesStartupItem['gateway'],
 ): { gateway: FakeGateway; release: () => void } => {
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
@@ -197,7 +195,7 @@ class ReadStorage extends SharedStorage {
   }
 }
 
-describe('protocol/specs/src/session/persisted-cases.json', () => {
+describe('what a registry persists of its sessions', () => {
   describe('keys', () => {
     it.each(table.keys)('$why', (row) => {
       expect(personKey(row.did)).toBe(row.personKey);
@@ -287,7 +285,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
     /** The registry forgets kb-a's sign-in as it is asked to, with the stand-in for an open client. */
     const forgetByRegistry = async (
       storage: SessionStorage,
-      row: ForgetItem,
+      row: protocolData.SessionPersistedCasesForgetItem,
     ): Promise<void> => {
       const browser = new XynologBrowser({
         storage,
@@ -313,7 +311,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
      */
     const forgetBySession = async (
       storage: SessionStorage,
-      row: ForgetItem,
+      row: protocolData.SessionPersistedCasesForgetItem,
     ): Promise<void> => {
       const gateway = fakeGateway({
         whoIs: async () => new Response(null, { status: 401 }),
@@ -479,7 +477,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
     /** What another context writes as kb-a's stored sign-in: nothing, or one with other tokens naming whom the row says. */
     const writeElsewhere = (
       elsewhere: SessionStorage,
-      written: CrossTabItem['stored'],
+      written: protocolData.SessionPersistedCasesCrossTabItem['stored'],
     ): void => {
       if (written === null) {
         elsewhere.delete(sessionKey(KB_A.id));
@@ -525,7 +523,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
      */
     const changeHeld = (
       kept: SignInKept,
-      held: InProcessItem['stored'],
+      held: protocolData.SessionPersistedCasesInProcessItem['stored'],
     ): void => {
       if (held === null) {
         kept.forget();

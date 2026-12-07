@@ -35,14 +35,12 @@
  * `BUS_OPERATIONS`, which the bridged set derives from.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { CHANNEL_ATTRS } from '../bus-classification';
 import { BRIDGED_CHANNELS } from '../bridging';
 import { BUS_OPERATIONS } from '../bus-operations';
 import { PERSISTED_EVENT_TYPES } from '../persisted-events';
-import { schema as browseResourcesRequest } from './cases/components_schemas_browse_resources_request_schema';
-import { schema as listResourcesResponse } from './cases/components_schemas_list_resources_response_schema';
-import { schema as matchResourcesResponse } from './cases/components_schemas_match_resources_response_schema';
+import * as protocolData from '../protocol-data';
 
 /**
  * `BRIDGED_CHANNELS` is DERIVED from `BUS_OPERATIONS` (every op's
@@ -271,17 +269,27 @@ describe('browse is retrieval, never discovery', () => {
   });
 
   it('a listing request carries no search', () => {
-    expect(Object.keys(browseResourcesRequest.properties)).not.toContain(
-      'search',
+    const request = protocolData.schema(
+      inject('protocol'),
+      'https://xynolog.org/protocol/BrowseResourcesRequest.json',
     );
+    expect(request).toHaveProperty('properties');
+    expect(request).not.toHaveProperty(['properties', 'search']);
   });
 
   it('a listing reply says nothing of how it matched: only a search does', () => {
-    expect(Object.keys(listResourcesResponse.properties)).not.toContain(
-      'matchKind',
+    const root = inject('protocol');
+    const listing = protocolData.schema(
+      root,
+      'https://xynolog.org/protocol/ListResourcesResponse.json',
     );
-    expect(Object.keys(matchResourcesResponse.properties)).toContain(
-      'matchKind',
-    );
+    expect(listing).toHaveProperty('properties');
+    expect(listing).not.toHaveProperty(['properties', 'matchKind']);
+    expect(
+      protocolData.schema(
+        root,
+        'https://xynolog.org/protocol/MatchResourcesResponse.json',
+      ),
+    ).toHaveProperty(['properties', 'matchKind']);
   });
 });

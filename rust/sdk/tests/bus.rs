@@ -2,12 +2,14 @@
 //! sends, when, and how it settles (protocol/contract/TRANSPORT-CONTRACT.md
 //! § Requests).
 
+mod protocol;
+
 use serde_json::{Map, Value, json};
-use std::path::Path;
 use std::time::Duration;
 use xynolog::bus::{self, Operation, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::errors::{RequestFailure, TransportErrorCode};
+use xynolog::protocol_data;
 use xynolog::testing::{FaultAction, FaultyTransport};
 use xynolog::transport::{Frame, STREAM_BACKLOG, Transport};
 use xynolog::types::BusFrame;
@@ -71,23 +73,16 @@ async fn a_failure_reply_fails_under_the_code_its_own_code_becomes() {
     // The code the failure is read with, as errors/codes.json's `busRequest`
     // states it: a code CommandError lists is the member whose `wire` it is,
     // and a code none of CommandError's is read as absent.
-    let codes: Value = serde_json::from_str(include_str!("../specs/errors/codes.json"))
-        .expect("the codes are JSON");
-    let vocabulary = &codes["busRequest"];
-    let unrecognized = vocabulary["unrecognizedFailure"]
-        .as_str()
-        .expect("the code an unrecognized failure is read as");
-    let mut cases: Vec<(Option<&str>, &str, Option<&str>)> = vocabulary["codes"]
-        .as_array()
-        .expect("the vocabulary's codes")
+    let codes =
+        protocol_data::errors_codes(&protocol::root()).expect("the table reads as its type");
+    let vocabulary = &codes.bus_request;
+    let unrecognized = vocabulary.unrecognized_failure.as_str();
+    let mut cases: Vec<(Option<&str>, &str, Option<&str>)> = vocabulary
+        .codes
         .iter()
         .filter_map(|entry| {
-            let wire = entry["wire"].as_str()?;
-            Some((
-                Some(wire),
-                entry["code"].as_str().expect("a code"),
-                Some(wire),
-            ))
+            let wire = entry.wire?.as_str();
+            Some((Some(wire), entry.code.as_str(), Some(wire)))
         })
         .collect();
     cases.push((Some("not-invented-yet"), unrecognized, None));
@@ -306,11 +301,12 @@ async fn a_reply_buried_under_its_channels_traffic_is_still_delivered() {
 /// `busRequest`).
 #[tokio::test(start_paused = true)]
 async fn a_cancellation_resolves_as_it_was_answered_and_a_failure_with_no_code_is_rejected() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../protocol/conformance/sdk/wire/job-cancel-outcomes.json");
-    let text = std::fs::read_to_string(&path);
-    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+    let suite = protocol_data::sdk_suite(&protocol::root()).expect("the suite reads");
+    let case = &suite
+        .iter()
+        .find(|case| case.name == "job-cancel-outcomes")
+        .expect("the suite has the case")
+        .json;
     let transport = faulty(vec![FaultAction::DropReply]);
     let mut asked = None;
     let mut settled = 0;

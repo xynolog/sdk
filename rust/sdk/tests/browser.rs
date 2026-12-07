@@ -9,6 +9,8 @@
 //! registry reads of its session's errors build theirs as `Tabled` does.
 //! Every wait is bounded.
 
+mod protocol;
+
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_core::Stream;
@@ -25,6 +27,10 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, TransportErrorCode};
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, SessionOpenResourceCasesKb, SessionOpenResourceCasesResourcesValue,
+    SessionRegistryErrorsCasesSaidItem, SessionRegistryErrorsCasesWhile,
+};
 use xynolog::session::{
     ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, MemorySignIn,
     OPEN_RESOURCES_BY_KB_KEY, SessionFactory, SessionFactoryOptions, SignInKept, XynologBrowser,
@@ -1529,18 +1535,9 @@ async fn no_answer_and_a_refusal_to_say_are_no_verdict_and_void_nothing() {
     }
 }
 
-/// The ids a case lists under `member`, as a set.
-fn ids(case: &Value, member: &str) -> BTreeSet<String> {
-    case[member]
-        .as_array()
-        .unwrap_or_else(|| panic!("a case lists no {member}: {case}"))
-        .iter()
-        .map(|id| {
-            id.as_str()
-                .unwrap_or_else(|| panic!("{member} lists {id}, which is no id"))
-                .to_owned()
-        })
-        .collect()
+/// The ids a case lists, as a set.
+fn ids(listed: &[String]) -> BTreeSet<String> {
+    listed.iter().cloned().collect()
 }
 
 /// protocol/specs/src/session/open-resource-cases.json: with resources open
@@ -1549,52 +1546,44 @@ fn ids(case: &Value, member: &str) -> BTreeSet<String> {
 /// itself, and closes only those it says are gone.
 #[tokio::test(start_paused = true)]
 async fn open_resource_cases() {
-    let table: Value =
-        serde_json::from_str(include_str!("../specs/session/open-resource-cases.json"))
-            .expect("the table is JSON");
-    let cases = table["cases"]
-        .as_array()
-        .expect("open-resource-cases.json has cases");
+    let table = protocol_data::session_open_resource_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let cases = table.cases;
     assert!(!cases.is_empty(), "open-resource-cases.json has no case");
     for case in cases {
-        let why = case["why"].as_str().expect("a case says why");
+        let why = &case.why;
         let world = World::with(&[kb_a()]);
-        let open_before: Vec<String> = ids(case, "open").into_iter().collect();
+        let open_before: Vec<String> = ids(&case.open).into_iter().collect();
         let open_before: Vec<&str> = open_before.iter().map(String::as_str).collect();
         opened(&world, A, &open_before);
-        match case["kb"].as_str() {
+        match case.kb {
             // The did of the entry it was asked as, DID_A.
-            Some("itself") => world
+            SessionOpenResourceCasesKb::Itself => world
                 .factory
                 .describes(A, description("KB A", "example.org:kb-a", None)),
-            Some("unanswered") => {}
-            other => panic!("{why}: the knowledge base answers {other:?}"),
+            SessionOpenResourceCasesKb::Unanswered => {}
         }
-        let resources = case["resources"]
-            .as_object()
-            .unwrap_or_else(|| panic!("{why}: no resources"));
-        for (id, answers) in resources {
+        for (id, answers) in &case.resources {
             let mut behind = world.factory.behind();
-            match answers.as_str() {
-                Some("ready") => {}
-                Some("gone") => {
+            match answers {
+                SessionOpenResourceCasesResourcesValue::Ready => {}
+                SessionOpenResourceCasesResourcesValue::Gone => {
                     behind.gone.insert(id.clone());
                 }
-                Some("unanswered") => {
+                SessionOpenResourceCasesResourcesValue::Unanswered => {
                     behind.failing.insert(id.clone());
                 }
-                other => panic!("{why}: {id} is answered {other:?}"),
             }
         }
         let browser = world.browser();
         live(&browser).await;
 
         let asked: BTreeSet<String> = world.factory.asked_about(A).into_iter().collect();
-        assert_eq!(asked, ids(case, "asked"), "{why}: the resources asked for");
+        assert_eq!(asked, ids(&case.asked), "{why}: the resources asked for");
         let still_open: BTreeSet<String> = open(&browser).into_iter().collect();
         assert_eq!(
             still_open,
-            ids(case, "stillOpen"),
+            ids(&case.still_open),
             "{why}: the resources still open"
         );
         browser.close().await.expect("closed");
@@ -2106,10 +2095,15 @@ fn transport_code(named: &str) -> TransportErrorCode {
 /// Have `session` say each of `said` in turn, each once the one before it
 /// is said: one of its own errors by what makes a session say it, and a
 /// failure of its transport as `transport`'s, with its code and message.
-async fn say(session: &XynologSession, transport: &FaultyTransport, said: &[Value], why: &str) {
+async fn say(
+    session: &XynologSession,
+    transport: &FaultyTransport,
+    said: &[SessionRegistryErrorsCasesSaidItem],
+    why: &str,
+) {
     for item in said {
-        match (item["own"].as_str(), item["transport"].as_str()) {
-            (Some("session.keep-failed"), None) => {
+        match item {
+            SessionRegistryErrorsCasesSaidItem::Own(said) if said.own == "session.keep-failed" => {
                 // Its sign-in will not record who the gateway named.
                 let token = session
                     .token()
@@ -2121,7 +2115,7 @@ async fn say(session: &XynologSession, transport: &FaultyTransport, said: &[Valu
                     .record_person_key(&token, &alices_key())
                     .await;
             }
-            (Some("session.save-refused"), None) => {
+            SessionRegistryErrorsCasesSaidItem::Own(said) if said.own == "session.save-refused" => {
                 // A change its client owes a save of, which its storage
                 // refuses once the save is made.
                 session
@@ -2133,15 +2127,14 @@ async fn say(session: &XynologSession, transport: &FaultyTransport, said: &[Valu
                     .expect("the entity types");
                 tokio::time::sleep(SAVE_DEBOUNCE * 4).await;
             }
-            (None, Some(code)) => {
-                let code = transport_code(code);
-                let message = item["message"]
-                    .as_str()
-                    .unwrap_or_else(|| panic!("{why}: {item} has no message"));
-                transport.fail(TransportError::without_response(message, code));
+            SessionRegistryErrorsCasesSaidItem::Transport(said) => {
+                let code = transport_code(&said.transport);
+                transport.fail(TransportError::without_response(&said.message, code));
                 settle().await;
             }
-            _ => panic!("{why}: no session here is made to say {item}"),
+            SessionRegistryErrorsCasesSaidItem::Own(said) => {
+                panic!("{why}: no session here is made to say {}", said.own)
+            }
         }
     }
 }
@@ -2183,45 +2176,23 @@ async fn until(why: &str, waited_for: &str, done: impl Fn() -> bool) {
     .unwrap_or_else(|_| panic!("{why}: {waited_for} never came"));
 }
 
-fn registry_errors_table() -> Value {
-    serde_json::from_str(include_str!("../specs/session/registry-errors-cases.json"))
-        .expect("the table is JSON")
-}
-
-/// The codes a case says the registry says on its errors, in order.
-fn registry_errors<'a>(case: &'a Value, why: &str) -> Vec<&'a str> {
-    case["registryErrors"]
-        .as_array()
-        .unwrap_or_else(|| panic!("{why}: no registryErrors"))
-        .iter()
-        .map(|code| {
-            code.as_str()
-                .unwrap_or_else(|| panic!("{why}: {code} is no code"))
-        })
-        .collect()
-}
-
 /// protocol/specs/src/session/registry-errors-cases.json, `cases`: the
 /// registry is the one reader of its active session's errors, from the
 /// first thing the session said. Each case's session is a `Tabled` one,
 /// handed to the registry by a factory that reads none of its errors.
 #[tokio::test(start_paused = true)]
 async fn registry_errors_cases() {
-    let table = registry_errors_table();
-    let cases = table["cases"]
-        .as_array()
-        .expect("registry-errors-cases.json has cases");
+    let table = protocol_data::session_registry_errors_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let cases = table.cases;
     assert!(!cases.is_empty(), "registry-errors-cases.json has no case");
     for case in cases {
-        let why = case["why"].as_str().expect("a case says why");
-        let said = case["said"]
-            .as_array()
-            .filter(|said| !said.is_empty())
-            .unwrap_or_else(|| panic!("{why}: nothing is said"));
-        let opening = match case["while"].as_str() {
-            Some("opening") => true,
-            Some("active") => false,
-            other => panic!("{why}: said while {other:?}"),
+        let why = case.why.as_str();
+        let said = &case.said;
+        assert!(!said.is_empty(), "{why}: nothing is said");
+        let opening = match case.r#while {
+            SessionRegistryErrorsCasesWhile::Opening => true,
+            SessionRegistryErrorsCasesWhile::Active => false,
         };
         let world = World::with(&[kb_a()]);
         let Tabled {
@@ -2242,11 +2213,14 @@ async fn registry_errors_cases() {
         // What is said last has an effect to wait for. The registry reads
         // what the session says in order, so by then it has read the rest.
         let last = &said[said.len() - 1];
-        let codes = match (last["own"].as_str(), last["transport"].as_str()) {
-            (Some(own), None) => {
+        let codes = match last {
+            SessionRegistryErrorsCasesSaidItem::Own(last) => {
+                let own = last.own.as_str();
                 let times = said
                     .iter()
-                    .filter(|item| item["own"].as_str() == Some(own))
+                    .filter(|item| {
+                        matches!(item, SessionRegistryErrorsCasesSaidItem::Own(item) if item.own == own)
+                    })
                     .count();
                 let mut codes = Vec::new();
                 while codes.iter().filter(|code| **code == own).count() < times {
@@ -2257,8 +2231,10 @@ async fn registry_errors_cases() {
                 }
                 codes
             }
-            (None, Some("forbidden")) => {
-                let detail = last["message"].as_str();
+            SessionRegistryErrorsCasesSaidItem::Transport(last)
+                if last.transport == "forbidden" =>
+            {
+                let detail = Some(last.message.as_str());
                 until(why, "the refusal for lack of permission", || {
                     denied(&browser)
                         .and_then(|refusal| refusal.detail)
@@ -2268,22 +2244,19 @@ async fn registry_errors_cases() {
                 .await;
                 said_so_far(&mut errors, why)
             }
-            _ => panic!("{why}: {last}, said last, has no effect to wait for"),
-        };
-        assert_eq!(
-            codes,
-            registry_errors(case, why),
-            "{why}: what the registry said"
-        );
-
-        let permission_denied = case.get("permissionDenied").map(|detail| PermissionDenied {
-            detail: Some(
-                detail
-                    .as_str()
-                    .unwrap_or_else(|| panic!("{why}: {detail} is no detail"))
-                    .to_owned(),
+            SessionRegistryErrorsCasesSaidItem::Transport(last) => panic!(
+                "{why}: {} failing, said last, has no effect to wait for",
+                last.transport
             ),
-        });
+        };
+        assert_eq!(codes, case.registry_errors, "{why}: what the registry said");
+
+        let permission_denied = case
+            .permission_denied
+            .as_ref()
+            .map(|detail| PermissionDenied {
+                detail: Some(detail.clone()),
+            });
         assert_eq!(
             denied(&browser),
             permission_denied,
@@ -2305,33 +2278,28 @@ async fn registry_errors_cases() {
 /// failure of its client's closing save included.
 #[tokio::test(start_paused = true)]
 async fn registry_errors_closing_cases() {
-    let table = registry_errors_table();
-    let closing = table["closing"]
-        .as_array()
-        .expect("registry-errors-cases.json has closing cases");
+    let table = protocol_data::session_registry_errors_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let closing = table.closing;
     assert!(
         !closing.is_empty(),
         "registry-errors-cases.json has no closing case"
     );
     for case in closing {
-        let why = case["why"].as_str().expect("a case says why");
+        let why = case.why.as_str();
         let world = World::with(&[kb_a()]);
         let browser = over_prebuilt(&world, Tabled::new().await.session);
         let session = live(&browser).await;
-        match case["owed"].as_bool() {
-            // A change its client owes a save of, made a while after it or
-            // as the client closes, whichever is first: here, the close.
-            Some(true) => {
-                session
-                    .client()
-                    .browse
-                    .entity_types()
-                    .fresh()
-                    .await
-                    .expect("the entity types");
-            }
-            Some(false) => {}
-            other => panic!("{why}: owed {other:?}"),
+        // A change its client owes a save of, made a while after it or as
+        // the client closes, whichever is first: here, the close.
+        if case.owed {
+            session
+                .client()
+                .browse
+                .entity_types()
+                .fresh()
+                .await
+                .expect("the entity types");
         }
         let mut errors = browser.errors();
         browser.close().await.expect("the registry closes");
@@ -2341,8 +2309,7 @@ async fn registry_errors_closing_cases() {
             codes.push(code);
         }
         assert_eq!(
-            codes,
-            registry_errors(case, why),
+            codes, case.registry_errors,
             "{why}: what the registry said as it closed"
         );
     }

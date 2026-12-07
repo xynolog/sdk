@@ -4,7 +4,7 @@
  * one annotation.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import {
   getAnnotationExactText,
   getBodySource,
@@ -25,8 +25,10 @@ import {
   isStubReference,
   isTag,
 } from '../web-annotation-utils';
-import { table } from './cases/annotations_reader_cases';
 import type { Annotation } from '../types';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.annotationsReaderCases(inject('protocol'));
 
 const cases = table.cases.map((c) => ({
   ...c,
@@ -58,7 +60,7 @@ const READERS: Record<string, (annotation: Annotation) => unknown> = {
   tagSchemaId: (a) => getTagSchemaId(a) ?? null,
 };
 
-describe('the annotation readers (protocol/specs/src/annotations/reader-cases.json)', () => {
+describe('the annotation readers', () => {
   it('has a reader here for each the table names, and no other', () => {
     expect(Object.keys(READERS).sort()).toEqual([...table.readers].sort());
   });

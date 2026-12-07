@@ -23,8 +23,8 @@ mod tests {
     /// openapi.json names. A path that names another fails here.
     #[test]
     fn every_parameter_of_the_gateways_paths_is_a_resources_id() {
-        let document: serde_json::Value =
-            serde_json::from_str(include_str!("../specs/openapi.json")).expect("openapi.json");
+        let document = crate::protocol_data::openapi(&crate::protocol::root())
+            .expect("the gateway's OpenAPI document reads");
         let paths = document["paths"].as_object().expect("paths");
         for path in paths.keys() {
             let mut rest = path.as_str();

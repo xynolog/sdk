@@ -7,7 +7,7 @@
  * a case's values reads them here.
  */
 
-import type { Json } from './cases/conformance_corpus';
+import type { Json } from '../protocol-data';
 
 /** The values the suite binds before every case begins. */
 export const BOUND: ReadonlyMap<string, Json> = new Map<string, Json>([

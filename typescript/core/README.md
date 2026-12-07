@@ -60,6 +60,7 @@ The main import runs in a browser. What cannot is on a subpath:
 | Import | |
 |---|---|
 | `@xynolog/core/openapi` | The spec's limits |
+| `@xynolog/core/protocol-data` | Protocol's printed tree, read by a test: each table into its type, each schema, OpenAPI document and conformance case as its JSON. It reads files |
 | `@xynolog/core/testing` | The test doubles every layer shares |
 | `@xynolog/core/testing/axioms` | Property-based harnesses for state units and transports. They need `fast-check` |
 | `@xynolog/core/testing/issuer` | An OIDC issuer in one process, for tests that verify tokens |

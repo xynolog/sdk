@@ -9,7 +9,7 @@
  * error of its language's own by rejecting with an `Error`.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, inject } from 'vitest';
 import { EMPTY, of } from 'rxjs';
 import { Bus, heard, type BusPrimitive } from '../bus';
 import type { BusResult } from '../bus-request';
@@ -17,12 +17,14 @@ import type { EventMap } from '../bus-protocol';
 import type { ConnectionState, Envelope } from '../types';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 import { TransportError } from '../errors';
-import { table, type CasesItem, type Json } from './cases/bus_answer_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.busAnswerCases(inject('protocol'));
 
 /** One frame a bus sent: its channel, its payload as the wire carries it, and its correlation id. */
 type Sent = {
   channel: string;
-  payload: Json;
+  payload: protocolData.Json;
   correlationId?: string;
 };
 
@@ -59,7 +61,7 @@ function sending(refusing?: TransportError): { wire: Bus; sent: Sent[] } {
 }
 
 /** What a typed read of the operation's request channel gives for the case's frame. */
-function askedIn({ operation, frame }: CasesItem) {
+function askedIn({ operation, frame }: protocolData.BusAnswerCasesCasesItem) {
   return heard(operation, {
     // As a transport hands on what it parsed off the wire: its channel's payload, until the channel's reader holds it to its shape.
     payload: frame.payload as EventMap[typeof operation],
@@ -70,19 +72,25 @@ function askedIn({ operation, frame }: CasesItem) {
 }
 
 /** A handler that does what the case's `handled` says it does. */
-function handlerOf({ handled }: CasesItem) {
-  return vi.fn(async (): Promise<BusResult<CasesItem['operation']>> => {
-    if (handled === undefined)
-      throw new Error('a request no handler is handed was handed one');
-    if ('answers' in handled)
-      // As a service builds its result: the operation's, as the case states it.
-      return handled.answers as BusResult<CasesItem['operation']>;
-    if ('fails' in handled) throw handled.fails;
-    throw new Error(handled.raises);
-  });
+function handlerOf({ handled }: protocolData.BusAnswerCasesCasesItem) {
+  return vi.fn(
+    async (): Promise<
+      BusResult<protocolData.BusAnswerCasesCasesItem['operation']>
+    > => {
+      if (handled === undefined)
+        throw new Error('a request no handler is handed was handed one');
+      if ('answers' in handled)
+        // As a service builds its result: the operation's, as the case states it.
+        return handled.answers as BusResult<
+          protocolData.BusAnswerCasesCasesItem['operation']
+        >;
+      if ('fails' in handled) throw handled.fails;
+      throw new Error(handled.raises);
+    },
+  );
 }
 
-describe("what a bus's answer to a request sends (protocol/specs/src/bus/answer-cases.json)", () => {
+describe("what a bus's answer to a request sends", () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

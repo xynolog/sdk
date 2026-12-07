@@ -17,20 +17,22 @@
  * as a `TypeError`, wherever it is in what is written.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { asDeclared, Refused } from '../bus';
 import type { EventMap } from '../bus-protocol';
 import { ContentFormat } from '../held-kinds';
 import { jobId, resourceId } from '../identifiers';
 import { refuseNonFinite } from '../refuse-non-finite';
 import { said } from '../required';
-import { table } from './cases/json_number_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.jsonNumberCases(inject('protocol'));
 
 /** A `job:report-progress` payload's text, with `number` its percentage and its progress's. */
 const payloadText = (number: string): string =>
   `{"resourceId":"r1","jobId":"j1","jobType":"mark","percentage":${number},"progress":{"percentage":${number}}}`;
 
-describe('a number member is written as Number::toString writes it (protocol/specs/src/json/number-cases.json)', () => {
+describe('a number member is written as Number::toString writes it', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

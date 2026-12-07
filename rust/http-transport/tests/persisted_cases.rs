@@ -14,6 +14,9 @@
 //! events on a scope the client holds. Then a save being written as the
 //! session forgets its sign-in: no save lands after the delete.
 
+#[path = "../../sdk/tests/protocol/mod.rs"]
+mod protocol;
+
 use axum::Json;
 use axum::Router;
 use axum::body::Body;
@@ -39,6 +42,14 @@ use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{EMIT_ON_BUS, GET_CURRENT_USER, SUBSCRIBE_TO_BUS};
 use xynolog::identity::kb_did;
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, SessionPersistedCases, SessionPersistedCasesBy, SessionPersistedCasesCrossTabItem,
+    SessionPersistedCasesFirst, SessionPersistedCasesForgetItem, SessionPersistedCasesGateway,
+    SessionPersistedCasesInProcessItem, SessionPersistedCasesKeysItem,
+    SessionPersistedCasesRemoves, SessionPersistedCasesResumeFromItem,
+    SessionPersistedCasesSignedIn, SessionPersistedCasesStartupItem, SessionPersistedCasesStored,
+    SessionStored,
+};
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, SessionSignals, XynologBrowser, XynologBrowserConfig,
@@ -53,7 +64,7 @@ use xynolog::transport::{
     BoxFuture, FailureListener, Failures, Frames, PendingReply, ResourceHold, Transport,
 };
 use xynolog::types::CacheState;
-use xynolog::types::{AccessToken, StoredSession};
+use xynolog::types::{AccessToken, ClientRefresh, ClientRefreshQueriesItem, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
     HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KnowledgeBase, LocalEndpoint,
@@ -62,25 +73,16 @@ use xynolog::types::{
 use xynolog_http_transport::session::HttpSessionFactory;
 use xynolog_http_transport::transport::TransportTiming;
 
-fn table() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/session/persisted-cases.json"
-    ))
-    .expect("the table is JSON")
+fn table() -> SessionPersistedCases {
+    protocol_data::session_persisted_cases(&protocol::root()).expect("the table reads as its type")
 }
 
-fn refresh_table() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/client/refresh.json"
-    ))
-    .expect("the refresh table is JSON")
+fn refresh_table() -> ClientRefresh {
+    protocol_data::client_refresh(&protocol::root()).expect("the refresh table reads as its type")
 }
 
-fn stored_table() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/session/stored.json"
-    ))
-    .expect("the stored table is JSON")
+fn stored_table() -> SessionStored {
+    protocol_data::session_stored(&protocol::root()).expect("the stored table reads as its type")
 }
 
 /// The knowledge base every part but `keys` is of.
@@ -96,23 +98,19 @@ fn text(value: &Value, key: &str) -> String {
         .to_owned()
 }
 
-fn object<'a>(value: &'a Value, what: &str) -> &'a Map<String, Value> {
-    value
-        .as_object()
-        .unwrap_or_else(|| panic!("{what} is not an object"))
-}
-
-fn rows<'a>(cases: &'a Value, part: &str) -> &'a [Value] {
-    let rows = cases[part]
-        .as_array()
-        .unwrap_or_else(|| panic!("the table has no part {part}"));
+fn rows<'a, Row>(rows: &'a [Row], part: &str) -> &'a [Row] {
     assert!(!rows.is_empty(), "the table's {part} has no row");
     rows
 }
 
 /// The key of the table's person `name`.
-fn person(cases: &Value, name: &str) -> String {
-    text(&cases["people"][name], "personKey")
+fn person(cases: &SessionPersistedCases, name: &str) -> String {
+    cases
+        .people
+        .get(name)
+        .unwrap_or_else(|| panic!("the table has no person {name}"))
+        .person_key
+        .clone()
 }
 
 /// Every key a person's queries and stream's places are kept under on a
@@ -126,72 +124,71 @@ fn keys_of(kb_id: &str, person_key: &str) -> Vec<String> {
 }
 
 /// A part, or a member of a row, the table gains fails here until this
-/// runner reads it.
+/// runner reads it. Each part, and each member of a row, is named here: one
+/// the table gains is a member of its type named nowhere here, which does
+/// not compile.
 #[test]
 fn the_table_states_only_what_this_runner_reads() {
-    let cases = table();
-    let parts = [
-        "$comment",
-        "people",
-        "keys",
-        "forgetStorage",
-        "forget",
-        "whoAmI",
-        "startupStorage",
-        "startup",
-        "crossTab",
-        "inProcess",
-        "resumeFrom",
-    ];
-    for part in object(&cases, "the table").keys() {
-        assert!(
-            parts.contains(&part.as_str()),
-            "the table states {part}, which this runner does not read"
-        );
-    }
-    let members: [(&str, &[&str]); 6] = [
-        (
-            "keys",
-            &[
-                "why",
-                "kbId",
-                "did",
-                "personKey",
-                "lastEventIdKey",
-                "cacheKeys",
-            ],
-        ),
-        (
-            "forget",
-            &["why", "by", "stored", "signedIn", "open", "removes"],
-        ),
-        (
-            "startup",
-            &[
-                "why",
-                "signedIn",
-                "gateway",
-                "first",
-                "then",
-                "recorded",
-                "place",
-                "untouched",
-            ],
-        ),
-        ("crossTab", &["why", "stored", "saved"]),
-        ("inProcess", &["why", "stored", "saved"]),
-        ("resumeFrom", &["why", "frames", "resumes"]),
-    ];
-    for (part, read) in members {
-        for row in rows(&cases, part) {
-            for member in object(row, part).keys() {
-                assert!(
-                    read.contains(&member.as_str()),
-                    "a row of {part} states {member}, which this runner does not read"
-                );
-            }
-        }
-    }
+    let SessionPersistedCases {
+        _comment,
+        people: _,
+        keys,
+        forget_storage: _,
+        forget,
+        who_am_i: _,
+        startup_storage: _,
+        startup,
+        cross_tab,
+        in_process,
+        resume_from,
+    } = table();
+    for SessionPersistedCasesKeysItem {
+        why: _,
+        kb_id: _,
+        did: _,
+        person_key: _,
+        last_event_id_key: _,
+        cache_keys: _,
+    } in rows(&keys, "keys")
+    {}
+    for SessionPersistedCasesForgetItem {
+        why: _,
+        by: _,
+        stored: _,
+        signed_in: _,
+        open: _,
+        removes: _,
+    } in rows(&forget, "forget")
+    {}
+    for SessionPersistedCasesStartupItem {
+        why: _,
+        signed_in: _,
+        gateway: _,
+        first: _,
+        then: _,
+        recorded: _,
+        place: _,
+        untouched: _,
+    } in rows(&startup, "startup")
+    {}
+    for SessionPersistedCasesCrossTabItem {
+        why: _,
+        stored: _,
+        saved: _,
+    } in rows(&cross_tab, "crossTab")
+    {}
+    for SessionPersistedCasesInProcessItem {
+        why: _,
+        stored: _,
+        saved: _,
+    } in rows(&in_process, "inProcess")
+    {}
+    for SessionPersistedCasesResumeFromItem {
+        why: _,
+        frames: _,
+        resumes: _,
+    } in rows(&resume_from, "resumeFrom")
+    {}
 }
 
 // ── keys ────────────────────────────────────────────────────────────────
@@ -203,12 +200,13 @@ fn keys() {
 
     // The order is client/refresh.json's: a row's `cacheKeys` is an object,
     // and an object read here keeps no order.
-    let marked: Vec<String> = refresh_table()["queries"]
-        .as_array()
-        .expect("the refresh table has queries")
-        .iter()
-        .filter(|query| query["persisted"] == json!(true))
-        .map(|query| text(query, "name"))
+    let marked: Vec<String> = refresh_table()
+        .queries
+        .into_iter()
+        .filter_map(|query| match query {
+            ClientRefreshQueriesItem::Asks(query) => query.persisted.map(|_| query.name),
+            ClientRefreshQueriesItem::Reads(query) => query.persisted.map(|_| query.name),
+        })
         .collect();
     let persisted: Vec<&str> = CacheQuery::PERSISTED.iter().map(|q| q.name()).collect();
     if persisted != marked {
@@ -217,33 +215,30 @@ fn keys() {
         ));
     }
 
-    for (name, stated) in object(&cases["people"], "people") {
-        let made = person_key(&text(stated, "did"));
-        if made != text(stated, "personKey") {
+    for (name, stated) in &cases.people {
+        let made = person_key(&stated.did);
+        if made != stated.person_key {
             wrong.push(format!(
                 "{name}'s key is {made}, want {}",
-                stated["personKey"]
+                stated.person_key
             ));
         }
     }
 
-    for row in rows(&cases, "keys") {
-        let why = text(row, "why");
-        let kb_id = text(row, "kbId");
-        let made = person_key(&text(row, "did"));
-        if made != text(row, "personKey") {
+    for row in rows(&cases.keys, "keys") {
+        let why = &row.why;
+        let kb_id = &row.kb_id;
+        let made = person_key(&row.did);
+        if made != row.person_key {
             wrong.push(format!("{why}: the person's key is {made}"));
         }
-        let places = last_event_id_key(&kb_id, &made);
-        if places != text(row, "lastEventIdKey") {
+        let places = last_event_id_key(kb_id, &made);
+        if places != row.last_event_id_key {
             wrong.push(format!(
                 "{why}: the stream's places are kept under {places}"
             ));
         }
-        let mut stated: Vec<&str> = object(&row["cacheKeys"], "cacheKeys")
-            .keys()
-            .map(String::as_str)
-            .collect();
+        let mut stated: Vec<&str> = row.cache_keys.keys().map(String::as_str).collect();
         stated.sort_unstable();
         let mut named = persisted.clone();
         named.sort_unstable();
@@ -253,8 +248,8 @@ fn keys() {
             ));
         }
         for query in CacheQuery::PERSISTED {
-            let key = cache_key(&kb_id, &made, *query);
-            if row["cacheKeys"][query.name()] != json!(key) {
+            let key = cache_key(kb_id, &made, *query);
+            if row.cache_keys.get(query.name()) != Some(&key) {
                 wrong.push(format!("{why}: {} is kept under {key}", query.name()));
             }
         }
@@ -615,10 +610,13 @@ async fn next_value(watcher: &mut Observed<ResourceDescriptor>) -> Option<Resour
 /// How a watcher is not given what a row says it is: `kept`, the kept value
 /// at once and then, asked for again, the gateway's (B18); `fresh`, the
 /// gateway's, with no value shown before it.
-async fn given_as(watcher: &mut Observed<ResourceDescriptor>, said: &str) -> Option<String> {
+async fn given_as(
+    watcher: &mut Observed<ResourceDescriptor>,
+    said: SessionPersistedCasesFirst,
+) -> Option<String> {
     let first = next_state(watcher).await;
     match said {
-        "kept" => {
+        SessionPersistedCasesFirst::Kept => {
             let Some(CacheState::Ready { value: kept }) = &first else {
                 return Some(format!("was given {first:?} at once, not the kept value"));
             };
@@ -629,7 +627,7 @@ async fn given_as(watcher: &mut Observed<ResourceDescriptor>, said: &str) -> Opt
             (then.as_ref().map(|value| value.name.as_str()) != Some("fresh"))
                 .then(|| format!("the kept value was followed by {then:?}, not asked for again"))
         }
-        "fresh" => {
+        SessionPersistedCasesFirst::Fresh => {
             let value = match first {
                 Some(CacheState::Ready { value }) => Some(value),
                 Some(CacheState::Pending) => next_value(watcher).await,
@@ -638,7 +636,6 @@ async fn given_as(watcher: &mut Observed<ResourceDescriptor>, said: &str) -> Opt
             (value.as_ref().map(|value| value.name.as_str()) != Some("fresh"))
                 .then(|| format!("was given {value:?}, not the gateway's answer"))
         }
-        other => panic!("a row says a read gives {other}"),
     }
 }
 
@@ -764,7 +761,7 @@ impl SessionFactory for ClosingSessions {
 /// stored.
 async fn forgotten_by_the_registry(
     storage: &Arc<SharedStorage>,
-    by: &str,
+    by: SessionPersistedCasesBy,
     signed_in: Option<StoredSession>,
     open: bool,
 ) -> Option<String> {
@@ -785,14 +782,14 @@ async fn forgotten_by_the_registry(
     live(&browser).await;
     let new = sign_in(2, None);
     match by {
-        "signOut" => browser.sign_out(KB).await.expect("signed out"),
-        "removal" => browser.remove_kb(KB).await.expect("removed"),
-        "signIn" => browser.sign_in(KB, &new).await.expect("signed in"),
-        other => panic!("the registry forgets by {other}"),
+        SessionPersistedCasesBy::SignOut => browser.sign_out(KB).await.expect("signed out"),
+        SessionPersistedCasesBy::Removal => browser.remove_kb(KB).await.expect("removed"),
+        SessionPersistedCasesBy::SignIn => browser.sign_in(KB, &new).await.expect("signed in"),
+        other => panic!("the registry forgets by {}", other.as_str()),
     }
     browser.close().await.expect("closed");
     let stored = stored_session(storage.as_ref(), KB);
-    (by == "signIn" && stored.as_ref() != Some(&new))
+    (by == SessionPersistedCasesBy::SignIn && stored.as_ref() != Some(&new))
         .then(|| format!("kb-a's stored sign-in is {stored:?}, not the new one"))
 }
 
@@ -801,22 +798,22 @@ async fn forgotten_by_the_registry(
 /// issuer refuses to renew (`expiry`), or renews (`refusal`), the token
 /// `stored` says. How it is not that the session forgot its stored sign-in.
 async fn forgotten_by_the_session(
-    cases: &Value,
+    cases: &SessionPersistedCases,
     storage: &Arc<SharedStorage>,
-    row: &Value,
+    row: &SessionPersistedCasesForgetItem,
     signed_in: StoredSession,
 ) -> Option<String> {
-    let gateway = Gateway::start(Who::Refuses, cases["whoAmI"].clone()).await;
+    let gateway = Gateway::start(Who::Refuses, cases.who_am_i.clone()).await;
     gateway.let_who_answer();
-    match text(row, "by").as_str() {
-        "expiry" => {}
-        "refusal" => gateway.let_the_issuer_renew(),
-        other => panic!("a session forgets by {other}"),
+    match row.by {
+        SessionPersistedCasesBy::Expiry => {}
+        SessionPersistedCasesBy::Refusal => gateway.let_the_issuer_renew(),
+        other => panic!("a session forgets by {}", other.as_str()),
     }
-    let expires = match text(row, "stored").as_str() {
-        "expired" => SystemTime::now() - Duration::from_secs(60),
-        "unexpired" => in_an_hour(),
-        other => panic!("a row's stored token is {other}"),
+    let expires = match row.stored {
+        Some(SessionPersistedCasesStored::Expired) => SystemTime::now() - Duration::from_secs(60),
+        Some(SessionPersistedCasesStored::Unexpired) => in_an_hour(),
+        None => panic!("a row whose session ends states its stored token"),
     };
     store_session(
         storage.as_ref(),
@@ -846,42 +843,45 @@ async fn forgotten_by_the_session(
 
 /// How one row of `forget` is not what forgetting kb-a's stored sign-in
 /// deleted, looked at once kb-a's client has closed.
-async fn forgotten(cases: &Value, row: &Value) -> Vec<String> {
+async fn forgotten(
+    cases: &SessionPersistedCases,
+    row: &SessionPersistedCasesForgetItem,
+) -> Vec<String> {
     let jo = person(cases, "jo");
     let storage = Arc::new(SharedStorage::new());
-    let seeded = object(&cases["forgetStorage"], "forgetStorage");
+    let seeded = &cases.forget_storage;
     for (key, value) in seeded {
-        storage
-            .set(key, value.as_str().expect("a stored value is text"))
-            .expect("stored");
+        storage.set(key, value).expect("stored");
     }
-    let signed_in = text(row, "signedIn");
-    let named = (signed_in == "named").then(|| jo.clone());
-    let stored = match signed_in.as_str() {
-        "named" | "unnamed" => Some(sign_in(1, named.as_deref())),
-        "none" => None,
-        other => panic!("a row is signed in {other}"),
+    let named = (row.signed_in == SessionPersistedCasesSignedIn::Named).then(|| jo.clone());
+    let stored = match row.signed_in {
+        SessionPersistedCasesSignedIn::Named | SessionPersistedCasesSignedIn::Unnamed => {
+            Some(sign_in(1, named.as_deref()))
+        }
+        SessionPersistedCasesSignedIn::None => None,
     };
-    let open = row["open"].as_bool().expect("open is a boolean");
-    let by = text(row, "by");
+    let open = row.open;
 
     let mut wrong = Vec::new();
-    match by.as_str() {
-        "signOut" | "removal" | "signIn" => {
-            wrong.extend(forgotten_by_the_registry(&storage, &by, stored, open).await);
+    match row.by {
+        SessionPersistedCasesBy::SignOut
+        | SessionPersistedCasesBy::Removal
+        | SessionPersistedCasesBy::SignIn => {
+            wrong.extend(forgotten_by_the_registry(&storage, row.by, stored, open).await);
         }
-        _ => {
+        SessionPersistedCasesBy::Expiry | SessionPersistedCasesBy::Refusal => {
             assert!(open, "a session that ends is kb-a's active one");
             let stored = stored.expect("a session that ends was signed in");
             wrong.extend(forgotten_by_the_session(cases, &storage, row, stored).await);
         }
     }
 
-    let removed = match (text(row, "removes").as_str(), &named) {
-        ("person", Some(named)) => keys_of(KB, named),
-        ("person", None) => panic!("a row removes the person of a sign-in that names nobody"),
-        ("nothing", _) => Vec::new(),
-        (other, _) => panic!("a row removes {other}"),
+    let removed = match (row.removes, &named) {
+        (SessionPersistedCasesRemoves::Person, Some(named)) => keys_of(KB, named),
+        (SessionPersistedCasesRemoves::Person, None) => {
+            panic!("a row removes the person of a sign-in that names nobody")
+        }
+        (SessionPersistedCasesRemoves::Nothing, _) => Vec::new(),
     };
     for key in &removed {
         if let Some(left) = storage.get(key) {
@@ -889,7 +889,7 @@ async fn forgotten(cases: &Value, row: &Value) -> Vec<String> {
         }
     }
     for (key, value) in seeded {
-        if !removed.contains(key) && storage.get(key).as_deref() != value.as_str() {
+        if !removed.contains(key) && storage.get(key).as_deref() != Some(value.as_str()) {
             wrong.push(format!("{key} holds {:?}, want {value}", storage.get(key)));
         }
     }
@@ -900,8 +900,8 @@ async fn forgotten(cases: &Value, row: &Value) -> Vec<String> {
 async fn forget() {
     let cases = table();
     let mut wrong = Vec::new();
-    for row in rows(&cases, "forget") {
-        let why = text(row, "why");
+    for row in rows(&cases.forget, "forget") {
+        let why = &row.why;
         wrong.extend(
             forgotten(&cases, row)
                 .await
@@ -916,25 +916,25 @@ async fn forget() {
 
 /// How one row of `startup` is not what the HTTP session factory's session
 /// did.
-async fn started(cases: &Value, row: &Value) -> Vec<String> {
+async fn started(
+    cases: &SessionPersistedCases,
+    row: &SessionPersistedCasesStartupItem,
+) -> Vec<String> {
     let jo = person(cases, "jo");
-    let who = match text(row, "gateway").as_str() {
-        "names" => Who::Names,
-        "unreachable" => Who::Unreachable,
-        other => panic!("a row's gateway {other}"),
+    let who = match row.gateway {
+        SessionPersistedCasesGateway::Names => Who::Names,
+        SessionPersistedCasesGateway::Unreachable => Who::Unreachable,
     };
-    let gateway = Gateway::start(who, cases["whoAmI"].clone()).await;
+    let gateway = Gateway::start(who, cases.who_am_i.clone()).await;
     let storage = Arc::new(SharedStorage::new());
-    let kept = object(&cases["startupStorage"], "startupStorage");
+    let kept = &cases.startup_storage;
     for (key, value) in kept {
-        storage
-            .set(key, value.as_str().expect("a stored value is text"))
-            .expect("stored");
+        storage.set(key, value).expect("stored");
     }
-    let named = match text(row, "signedIn").as_str() {
-        "named" => Some(jo.as_str()),
-        "unnamed" => None,
-        other => panic!("a row is signed in {other}"),
+    let named = match row.signed_in {
+        SessionPersistedCasesSignedIn::Named => Some(jo.as_str()),
+        SessionPersistedCasesSignedIn::Unnamed => None,
+        other => panic!("a row is signed in {}", other.as_str()),
     };
     store_session(storage.as_ref(), KB, &sign_in(1, named)).expect("stored");
     let recorded_now = || stored_session(storage.as_ref(), KB).and_then(|stored| stored.person_key);
@@ -956,7 +956,7 @@ async fn started(cases: &Value, row: &Value) -> Vec<String> {
 
     // Asked while the gateway has not said who the token is.
     let mut res_2 = client.browse.resource(&as_id("res-2")).watch();
-    if let Some(differs) = given_as(&mut res_2, &text(row, "first")).await {
+    if let Some(differs) = given_as(&mut res_2, row.first).await {
         wrong.push(format!("first: res-2 {differs}"));
     }
 
@@ -967,44 +967,44 @@ async fn started(cases: &Value, row: &Value) -> Vec<String> {
     {
         wrong.push("the session was not ready once the gateway answered".to_owned());
     }
-    if let Some(recorded) = row["recorded"].as_str() {
+    if let Some(recorded) = row.recorded.as_deref() {
         settled(|| recorded_now().as_deref() == Some(recorded)).await;
     }
 
     let mut res_1 = client.browse.resource(&as_id("res-1")).watch();
-    if let Some(differs) = given_as(&mut res_1, &text(row, "then")).await {
+    if let Some(differs) = given_as(&mut res_1, row.then).await {
         wrong.push(format!("then: res-1 {differs}"));
     }
 
     let recorded = recorded_now();
-    if recorded.as_deref() != row["recorded"].as_str() {
+    if recorded != row.recorded {
         wrong.push(format!(
-            "the stored sign-in names {recorded:?}, want {}",
-            row["recorded"]
+            "the stored sign-in names {recorded:?}, want {:?}",
+            row.recorded
         ));
     }
 
     settled(|| gateway.resumed_from("res-1").is_some()).await;
     let place = gateway.resumed_from("res-1");
-    if place.as_ref() != Some(&row["place"]) {
+    if place != Some(Value::from(row.place.clone())) {
         wrong.push(format!(
-            "res-1's scope resumed from {place:?}, want {}",
-            row["place"]
+            "res-1's scope resumed from {place:?}, want {:?}",
+            row.place
         ));
     }
 
     client.close().await;
     session.dispose();
 
-    if let Some(untouched) = row["untouched"].as_bool() {
+    if let Some(untouched) = row.untouched {
         let stored = stored_table();
         let prefixes = [
-            text(&stored["cacheKeyPrefix"], "prefix"),
-            text(&stored["lastEventIdKeyPrefix"], "prefix"),
+            stored.cache_key_prefix.prefix,
+            stored.last_event_id_key_prefix.prefix,
         ];
         let changed: Vec<&String> = kept
             .iter()
-            .filter(|(key, value)| storage.get(key).as_deref() != value.as_str())
+            .filter(|(key, value)| storage.get(key).as_deref() != Some(value.as_str()))
             .map(|(key, _)| key)
             .collect();
         let written: Vec<String> = storage
@@ -1031,8 +1031,8 @@ async fn started(cases: &Value, row: &Value) -> Vec<String> {
 async fn startup() {
     let cases = table();
     let mut wrong = Vec::new();
-    for row in rows(&cases, "startup") {
-        let why = text(row, "why");
+    for row in rows(&cases.startup, "startup") {
+        let why = &row.why;
         wrong.extend(
             started(&cases, row)
                 .await
@@ -1078,7 +1078,8 @@ fn written_over(
 }
 
 /// How one row of `crossTab` or `inProcess` is not what the registry's client
-/// wrote.
+/// wrote: the row's `stored`, the stored sign-in it changes to (none, or one
+/// naming a person or nobody), and its `saved`.
 ///
 /// In the table's order: the client is given res-1 and owes its save, the
 /// stored sign-in is changed before that save's wait is over, and the
@@ -1087,9 +1088,14 @@ fn written_over(
 /// thread, unless its wait was already over when the value arrived; a save
 /// written before the change fails the row, which was then not run in its
 /// order.
-async fn across(cases: &Value, row: &Value, changed: Changed) -> Vec<String> {
+async fn across(
+    cases: &SessionPersistedCases,
+    stored: Option<Option<&str>>,
+    want: bool,
+    changed: Changed,
+) -> Vec<String> {
     let jo = person(cases, "jo");
-    let gateway = Gateway::start(Who::Names, cases["whoAmI"].clone()).await;
+    let gateway = Gateway::start(Who::Names, cases.who_am_i.clone()).await;
     gateway.let_who_answer();
     let storage = Arc::new(SharedStorage::new());
     let elsewhere = storage.context();
@@ -1111,16 +1117,16 @@ async fn across(cases: &Value, row: &Value, changed: Changed) -> Vec<String> {
     let mut res_1 = session.client().browse.resource(&as_id("res-1")).watch();
     let held = next_value(&mut res_1).await;
     let written_before = kept_value(&storage, &kept_for_jo, "res-1");
-    let stated = &row["stored"];
-    let naming = stated["personKey"].as_str();
-    match (changed, stated) {
-        (Changed::Elsewhere, Value::Null) => elsewhere.delete(&session_key(KB)),
-        (Changed::Elsewhere, _) => written_over(&elsewhere, &sign_in(2, naming)),
-        (Changed::ThroughTheHolder, Value::Null) => clear_stored_session(storage.as_ref(), KB),
-        (Changed::ThroughTheHolder, _) if naming == Some(jo.as_str()) => {
+    match (changed, stored) {
+        (Changed::Elsewhere, None) => elsewhere.delete(&session_key(KB)),
+        (Changed::Elsewhere, Some(naming)) => written_over(&elsewhere, &sign_in(2, naming)),
+        (Changed::ThroughTheHolder, None) => clear_stored_session(storage.as_ref(), KB),
+        (Changed::ThroughTheHolder, Some(naming)) if naming == Some(jo.as_str()) => {
             written_over(storage.as_ref(), &sign_in(2, naming))
         }
-        (Changed::ThroughTheHolder, _) => store_session(storage.as_ref(), KB, &sign_in(2, naming)),
+        (Changed::ThroughTheHolder, Some(naming)) => {
+            store_session(storage.as_ref(), KB, &sign_in(2, naming))
+        }
     }
     .expect("the stored sign-in changed");
     browser.close().await.expect("closed");
@@ -1135,7 +1141,6 @@ async fn across(cases: &Value, row: &Value, changed: Changed) -> Vec<String> {
     }
     let saved = kept_value(&storage, &kept_for_jo, "res-1")
         == Some(serde_json::to_value(&held).expect("a resource serializes"));
-    let want = row["saved"].as_bool().expect("saved is a boolean");
     if saved == want {
         Vec::new()
     } else {
@@ -1147,10 +1152,14 @@ async fn across(cases: &Value, row: &Value, changed: Changed) -> Vec<String> {
 async fn cross_tab() {
     let cases = table();
     let mut wrong = Vec::new();
-    for row in rows(&cases, "crossTab") {
-        let why = text(row, "why");
+    for row in rows(&cases.cross_tab, "crossTab") {
+        let why = &row.why;
+        let stored = row
+            .stored
+            .as_ref()
+            .map(|stored| stored.person_key.as_deref());
         wrong.extend(
-            across(&cases, row, Changed::Elsewhere)
+            across(&cases, stored, row.saved, Changed::Elsewhere)
                 .await
                 .into_iter()
                 .map(|differs| format!("{why}: {differs}")),
@@ -1165,10 +1174,14 @@ async fn cross_tab() {
 async fn in_process() {
     let cases = table();
     let mut wrong = Vec::new();
-    for row in rows(&cases, "inProcess") {
-        let why = text(row, "why");
+    for row in rows(&cases.in_process, "inProcess") {
+        let why = &row.why;
+        let stored = row
+            .stored
+            .as_ref()
+            .map(|stored| stored.person_key.as_deref());
         wrong.extend(
-            across(&cases, row, Changed::ThroughTheHolder)
+            across(&cases, stored, row.saved, Changed::ThroughTheHolder)
                 .await
                 .into_iter()
                 .map(|differs| format!("{why}: {differs}")),
@@ -1185,9 +1198,12 @@ async fn in_process() {
 /// client has been given each, the client comes to hold res-2 too, and the
 /// stream that then holds both is the one res-1's scope is next subscribed
 /// to on.
-async fn resumed(cases: &Value, row: &Value) -> Option<String> {
+async fn resumed(
+    cases: &SessionPersistedCases,
+    row: &SessionPersistedCasesResumeFromItem,
+) -> Option<String> {
     let jo = person(cases, "jo");
-    let gateway = Gateway::start(Who::Names, cases["whoAmI"].clone()).await;
+    let gateway = Gateway::start(Who::Names, cases.who_am_i.clone()).await;
     gateway.let_who_answer();
     let storage = Arc::new(SharedStorage::new());
     store_session(storage.as_ref(), KB, &sign_in(1, Some(&jo))).expect("stored");
@@ -1204,19 +1220,14 @@ async fn resumed(cases: &Value, row: &Value) -> Option<String> {
     })
     .expect("a session");
     let client = session.client().clone();
-    let ids: Vec<&str> = row["frames"]
-        .as_array()
-        .expect("a row's frames are a list")
-        .iter()
-        .map(|id| id.as_str().expect("a frame is an event's id"))
-        .collect();
+    let ids = &row.frames;
 
     let mut given = client.bus().frames(ARCHIVED);
     let _res_1 = client.browse.resource(&as_id("res-1")).watch();
     let wrong = if !settled(|| gateway.first_holding("res-1").is_some()).await {
         Some("no stream held res-1".to_owned())
     } else {
-        for id in &ids {
+        for id in ids {
             gateway.staged.deliver_on("res-1", id);
         }
         let mut taken = 0;
@@ -1241,10 +1252,10 @@ async fn resumed(cases: &Value, row: &Value) -> Option<String> {
             (true, None) => Some("no stream held res-2".to_owned()),
             (true, Some(next)) => match resumed_in(&next, "res-1") {
                 None => Some("the stream that held res-2 did not hold res-1".to_owned()),
-                Some(resumes) if resumes == row["resumes"] => None,
+                Some(resumes) if resumes == Value::from(row.resumes.clone()) => None,
                 Some(resumes) => Some(format!(
-                    "res-1's scope resumed from {resumes}, want {}",
-                    row["resumes"]
+                    "res-1's scope resumed from {resumes}, want {:?}",
+                    row.resumes
                 )),
             },
         }
@@ -1258,8 +1269,8 @@ async fn resumed(cases: &Value, row: &Value) -> Option<String> {
 async fn resume_from() {
     let cases = table();
     let mut wrong = Vec::new();
-    for row in rows(&cases, "resumeFrom") {
-        let why = text(row, "why");
+    for row in rows(&cases.resume_from, "resumeFrom") {
+        let why = &row.why;
         wrong.extend(
             resumed(&cases, row)
                 .await
@@ -1339,7 +1350,7 @@ const A_MOMENT: Duration = Duration::from_millis(200);
 async fn a_save_being_written_as_the_session_forgets_its_sign_in_is_not_left_after_the_delete() {
     let cases = table();
     let jo = person(&cases, "jo");
-    let gateway = Gateway::start(Who::Names, cases["whoAmI"].clone()).await;
+    let gateway = Gateway::start(Who::Names, cases.who_am_i.clone()).await;
     gateway.let_who_answer();
     let (begun, has_begun) = std::sync::mpsc::channel();
     let (let_go, letting_go) = std::sync::mpsc::channel();

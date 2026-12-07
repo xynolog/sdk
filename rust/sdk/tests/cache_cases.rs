@@ -10,6 +10,8 @@
 //! refuses the first write of the query's document. A query the table keeps
 //! that this SDK does not fails here.
 
+mod protocol;
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -24,6 +26,10 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::namespaces::WholeKey;
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, SessionCacheCases, SessionCacheCasesCasesItem, SessionCacheCasesRefusedWritesItem,
+    SessionCacheCasesWritesItem, SessionStored,
+};
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::storage::{
@@ -31,27 +37,21 @@ use xynolog::storage::{
 };
 use xynolog::testing::{FaultyTransport, InMemoryContent, TestClientOptions, create_test_client};
 use xynolog::types::{
-    Annotation, AnnotationId, GetAnnotationsResponse, ResourceDescriptor, ResourceId, TagSchema,
+    Annotation, AnnotationId, ClientRefreshQueriesItem, GetAnnotationsResponse, ResourceDescriptor,
+    ResourceId, TagSchema,
 };
-
-const STORED: &str = include_str!("../specs/session/stored.json");
-const REFRESH: &str = include_str!("../specs/client/refresh.json");
-const CASES: &str = include_str!("../specs/session/cache-cases.json");
 
 /// The knowledge base the runner's persistence keeps for, and the key of the
 /// person it keeps for there.
 const KB_ID: &str = "kb-cases";
 const PERSON_KEY: &str = "a-person-key";
 
-fn table(text: &str) -> Value {
-    serde_json::from_str(text).expect("the table is JSON")
+fn stored() -> SessionStored {
+    protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
 }
 
-fn text(of: &Value, member: &str) -> String {
-    of[member]
-        .as_str()
-        .unwrap_or_else(|| panic!("no string {member}: {of}"))
-        .to_owned()
+fn cases() -> SessionCacheCases {
+    protocol_data::session_cache_cases(&protocol::root()).expect("the table reads as its type")
 }
 
 fn listed<'a>(of: &'a Value, member: &str) -> &'a Vec<Value> {
@@ -60,12 +60,13 @@ fn listed<'a>(of: &'a Value, member: &str) -> &'a Vec<Value> {
         .unwrap_or_else(|| panic!("no list {member}: {of}"))
 }
 
-/// Where the runner's persistence keeps the query `name`: `cacheKeyPrefix`,
-/// the knowledge base's id, a dot, the person's key, a dot and the name.
-fn cache_key(name: &str) -> String {
+/// Where the runner's persistence keeps `query`: `cacheKeyPrefix`, the
+/// knowledge base's id, a dot, the person's key, a dot and the query's name.
+fn cache_key(query: CacheQuery) -> String {
     format!(
-        "{}{KB_ID}.{PERSON_KEY}.{name}",
-        text(&table(STORED)["cacheKeyPrefix"], "prefix")
+        "{}{KB_ID}.{PERSON_KEY}.{}",
+        stored().cache_key_prefix.prefix,
+        query.name()
     )
 }
 
@@ -75,7 +76,7 @@ fn cache_key(name: &str) -> String {
 fn places_key() -> String {
     format!(
         "{}{KB_ID}.{PERSON_KEY}",
-        text(&table(STORED)["lastEventIdKeyPrefix"], "prefix")
+        stored().last_event_id_key_prefix.prefix
     )
 }
 
@@ -90,55 +91,154 @@ fn query(name: &str) -> CacheQuery {
 /// The queries client/refresh.json marks `persisted`, in its order, each
 /// with what it is kept `per`: none for a query of the knowledge base as a
 /// whole.
-fn persisted() -> Vec<(String, Option<String>)> {
-    listed(&table(REFRESH), "queries")
-        .iter()
-        .filter(|row| row["persisted"] == json!(true))
-        .map(|row| (text(row, "name"), row["per"].as_str().map(str::to_owned)))
+fn persisted() -> Vec<(String, Option<&'static str>)> {
+    protocol_data::client_refresh(&protocol::root())
+        .expect("the table reads as its type")
+        .queries
+        .into_iter()
+        .filter_map(|query| match query {
+            ClientRefreshQueriesItem::Asks(query) => query
+                .persisted
+                .map(|_| (query.name, query.per.map(|per| per.as_str()))),
+            ClientRefreshQueriesItem::Reads(query) => query
+                .persisted
+                .map(|_| (query.name, query.per.map(|per| per.as_str()))),
+        })
         .collect()
 }
 
-/// What the kept query `name` is kept per, as client/refresh.json says.
-fn per(name: &str) -> Option<String> {
+/// What `query` is kept per, as client/refresh.json says.
+fn per(query: CacheQuery) -> Option<&'static str> {
+    let name = query.name();
     persisted()
         .into_iter()
-        .find(|(query, _)| query == name)
+        .find(|(persisted, _)| persisted == name)
         .unwrap_or_else(|| panic!("{name} is no query client/refresh.json marks persisted"))
         .1
 }
 
 /// What a case keeps under its key: `storedText` as it is, or `stored` as
 /// its JSON text.
-fn stored_text(case: &Value) -> String {
-    match (case.get("storedText"), case.get("stored")) {
-        (Some(Value::String(text)), None) => text.clone(),
+fn stored_text(name: &str, stored: Option<&Value>, stored_text: Option<&str>) -> String {
+    match (stored_text, stored) {
+        (Some(text), None) => text.to_owned(),
         (None, Some(stored)) => stored.to_string(),
-        _ => panic!("a case states `stored` or `storedText`: {case}"),
+        _ => panic!("{name}: a case states `stored` or `storedText`"),
     }
 }
 
-/// An entry as the table states it: its `key` and its `value`, and nothing
-/// else.
-fn key_and_value(entry: &Value) -> (&Value, &Value) {
-    match entry.as_object() {
-        Some(members) if members.len() == 2 => match (members.get("key"), members.get("value")) {
-            (Some(key), Some(value)) => (key, value),
-            _ => panic!("an entry of the table is not a key and a value: {entry}"),
-        },
-        _ => panic!("an entry of the table is not a key and a value: {entry}"),
-    }
+/// A value of the table's, as JSON, which is what the SDK stores it as.
+fn json<V: Serialize>(value: &V) -> Value {
+    serde_json::to_value(value).expect("the table's value is JSON")
 }
 
-/// A list of the table's entries, by each key's JSON text.
-fn table_entries(list: &Value) -> BTreeMap<String, Value> {
-    list.as_array()
-        .unwrap_or_else(|| panic!("no list of entries: {list}"))
-        .iter()
-        .map(|entry| {
-            let (key, value) = key_and_value(entry);
-            (key.to_string(), value.clone())
-        })
-        .collect()
+/// An entry of the table's, by its key's JSON text, as `loaded` keys one.
+fn entry<V: Serialize>(key: &str, value: &V) -> (String, Value) {
+    (Value::from(key).to_string(), json(value))
+}
+
+/// `$body`, for the case of whichever query a union of the table holds,
+/// with `$case` the variant's record and `$query` the query it is of.
+macro_rules! of_query {
+    ($union:ident, $item:expr, |$case:ident, $query:ident| $body:expr) => {
+        match $item {
+            $union::Resource($case) => {
+                let $query = CacheQuery::Resource;
+                $body
+            }
+            $union::Annotations($case) => {
+                let $query = CacheQuery::Annotations;
+                $body
+            }
+            $union::Annotation($case) => {
+                let $query = CacheQuery::Annotation;
+                $body
+            }
+            $union::EntityTypes($case) => {
+                let $query = CacheQuery::EntityTypes;
+                $body
+            }
+            $union::TagSchemas($case) => {
+                let $query = CacheQuery::TagSchemas;
+                $body
+            }
+        }
+    };
+}
+
+/// A load of the table: what is stored under its query's key, and what the
+/// query's cache keeps of it, by each key's JSON text.
+struct Load<'a> {
+    name: &'a str,
+    query: CacheQuery,
+    stored: Option<&'a Value>,
+    stored_text: Option<&'a str>,
+    kept: BTreeMap<String, Value>,
+}
+
+fn load(case: &SessionCacheCasesCasesItem) -> Load<'_> {
+    of_query!(SessionCacheCasesCasesItem, case, |case, query| Load {
+        name: &case.name,
+        query,
+        stored: case.stored.as_ref(),
+        stored_text: case.stored_text.as_deref(),
+        kept: case
+            .kept
+            .iter()
+            .map(|kept| entry(&kept.key, &kept.value))
+            .collect(),
+    })
+}
+
+/// A write of the table: what its query's cache comes to hold, each key as
+/// it is and in the table's order, and the document it writes: its version,
+/// and its entries by each key's JSON text.
+struct Write<'a> {
+    name: &'a str,
+    query: CacheQuery,
+    held: Vec<(&'a str, Value)>,
+    version: i64,
+    entries: BTreeMap<String, Value>,
+}
+
+fn write(case: &SessionCacheCasesWritesItem) -> Write<'_> {
+    of_query!(SessionCacheCasesWritesItem, case, |case, query| Write {
+        name: &case.name,
+        query,
+        held: case
+            .held
+            .iter()
+            .map(|held| (held.key.as_str(), json(&held.value)))
+            .collect(),
+        version: case.written.version,
+        entries: case
+            .written
+            .entries
+            .iter()
+            .map(|written| entry(&written.key, &written.value))
+            .collect(),
+    })
+}
+
+fn refused_write(case: &SessionCacheCasesRefusedWritesItem) -> Write<'_> {
+    of_query!(SessionCacheCasesRefusedWritesItem, case, |case, query| {
+        Write {
+            name: &case.name,
+            query,
+            held: case
+                .held
+                .iter()
+                .map(|held| (held.key.as_str(), json(&held.value)))
+                .collect(),
+            version: case.written.version,
+            entries: case
+                .written
+                .entries
+                .iter()
+                .map(|written| entry(&written.key, &written.value))
+                .collect(),
+        }
+    })
 }
 
 /// The entries are the ones expected, compared as maps.
@@ -178,39 +278,48 @@ where
         .collect()
 }
 
-/// What the cache of the query `name` keeps of what is stored under its key:
-/// by the value the client's cache of it holds.
-fn kept_of(name: &str, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String, Value> {
-    match query(name) {
-        CacheQuery::Resource => keyed::<ResourceDescriptor>(name, storage),
-        CacheQuery::Annotations => keyed::<GetAnnotationsResponse>(name, storage),
-        CacheQuery::Annotation => keyed::<Annotation>(name, storage),
-        CacheQuery::EntityTypes => keyed::<Vec<String>>(name, storage),
-        CacheQuery::TagSchemas => keyed::<Vec<TagSchema>>(name, storage),
+/// What the cache of `query` keeps of what is stored under its key: by the
+/// value the client's cache of it holds.
+fn kept_of(query: CacheQuery, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String, Value> {
+    match query {
+        CacheQuery::Resource => keyed::<ResourceDescriptor>(query, storage),
+        CacheQuery::Annotations => keyed::<GetAnnotationsResponse>(query, storage),
+        CacheQuery::Annotation => keyed::<Annotation>(query, storage),
+        CacheQuery::EntityTypes => keyed::<Vec<String>>(query, storage),
+        CacheQuery::TagSchemas => keyed::<Vec<TagSchema>>(query, storage),
         other => panic!("{} is no query this SDK keeps", other.name()),
     }
 }
 
-/// What a persister of the kept query `name`'s values of `V` keeps of what
-/// is stored under its key, each entry's key read as client/refresh.json's
+/// What a persister of the kept `query`'s values of `V` keeps of what is
+/// stored under its key, each entry's key read as client/refresh.json's
 /// `per` says: a resource's id, an annotation's id, or `wholeKey` for a
 /// query of the knowledge base as a whole.
-fn keyed<V>(name: &str, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String, Value>
+fn keyed<V>(query: CacheQuery, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String, Value>
 where
     V: Serialize + DeserializeOwned + Held + 'static,
 {
-    let key = cache_key(name);
-    match per(name).as_deref() {
+    let key = cache_key(query);
+    match per(query) {
         Some("resource") => loaded::<ResourceId, V>(storage, &key),
         Some("annotation") => loaded::<AnnotationId, V>(storage, &key),
         None => loaded::<WholeKey, V>(storage, &key),
-        Some(other) => panic!("{name} is kept per {other}, which no kept query is"),
+        Some(other) => panic!(
+            "{} is kept per {other}, which no kept query is",
+            query.name()
+        ),
     }
 }
 
 /// A value of the table's, as the type the client holds it as.
 fn decoded<T: DeserializeOwned>(of: &Value) -> T {
     serde_json::from_value(of.clone()).unwrap_or_else(|refused| panic!("{of}: {refused}"))
+}
+
+/// A key of the table's, as the id the client asks by.
+fn id<T: std::str::FromStr<Err: std::fmt::Display>>(key: &str) -> T {
+    key.parse()
+        .unwrap_or_else(|refused| panic!("{key}: {refused}"))
 }
 
 /// A client that keeps its caches in `storage` for `KB_ID` and
@@ -249,25 +358,21 @@ fn keeping(storage: Arc<dyn SessionStorage>) -> Keeping {
 }
 
 impl Keeping {
-    /// Make the client's cache of the query `name` hold `held`, as a cache
-    /// comes to hold anything: it asks, and the knowledge base answers.
-    async fn hold(&self, name: &str, held: &[Value]) {
-        let whole_key = text(&table(STORED)["wholeKey"], "key");
+    /// Make the client's cache of `query` hold `held`, as a cache comes to
+    /// hold anything: it asks, and the knowledge base answers.
+    async fn hold(&self, query: CacheQuery, held: &[(&str, Value)]) {
+        let whole_key = stored().whole_key.key;
         let Keeping {
             client,
             transport,
             content,
         } = self;
-        for entry in held {
-            let (key, value) = key_and_value(entry);
+        for (key, value) in held {
+            let key = *key;
             let per_nothing = || {
-                assert_eq!(
-                    key.as_str(),
-                    Some(whole_key.as_str()),
-                    "{name} is per nothing"
-                );
+                assert_eq!(key, whole_key, "{} is per nothing", query.name());
             };
-            match query(name) {
+            match query {
                 CacheQuery::Resource => {
                     transport.queue_reply(
                         "browse:resource-requested",
@@ -275,13 +380,13 @@ impl Keeping {
                     );
                     client
                         .browse
-                        .resource(&decoded(key))
+                        .resource(&id(key))
                         .fresh()
                         .await
                         .expect("answered");
                 }
                 CacheQuery::Annotations => {
-                    let resource: ResourceId = decoded(key);
+                    let resource: ResourceId = id(key);
                     content.seed_annotations(&resource, decoded(value));
                     client
                         .browse
@@ -305,7 +410,7 @@ impl Keeping {
                     );
                     client
                         .browse
-                        .annotation(&resource, &decoded(key))
+                        .annotation(&resource, &id(key))
                         .fresh()
                         .await
                         .expect("answered");
@@ -340,9 +445,9 @@ impl Keeping {
 /// What was written under a query's key is the document `expected` states:
 /// the members `cacheDocument` names, its version, and its entries,
 /// compared as a map, each stamp a whole number of at least 0.
-fn assert_written(case: &str, written: Option<String>, expected: &Value) {
-    let stored = table(STORED);
-    let document = &stored["cacheDocument"]["properties"];
+fn assert_written(case: &str, written: Option<String>, expected: &Write) {
+    let stored = stored();
+    let document = &stored.cache_document["properties"];
     let mut members: Vec<&String> = document
         .as_object()
         .expect("cacheDocument has properties")
@@ -360,7 +465,7 @@ fn assert_written(case: &str, written: Option<String>, expected: &Value) {
     written_members.sort();
     assert_eq!(written_members, members, "{case}: the document's members");
     assert_eq!(written["version"], document["version"]["const"], "{case}");
-    assert_eq!(written["version"], expected["version"], "{case}");
+    assert_eq!(written["version"], expected.version, "{case}");
 
     let entries: BTreeMap<String, Value> = listed(&written, "entries")
         .iter()
@@ -375,40 +480,35 @@ fn assert_written(case: &str, written: Option<String>, expected: &Value) {
             _ => panic!("{case}: an entry is not a key, a value and a stamp: {entry}"),
         })
         .collect();
-    assert_entries(case, &entries, &table_entries(&expected["entries"]));
+    assert_entries(case, &entries, &expected.entries);
 }
 
 #[test]
 fn each_load_keeps_what_the_table_says() {
-    let cases = table(CASES);
-    let cases = listed(&cases, "cases");
+    let cases = cases().cases;
     assert!(!cases.is_empty(), "cache-cases.json has no load");
-    for case in cases {
-        let (name, query) = (text(case, "name"), text(case, "query"));
+    for case in cases.iter().map(load) {
         let storage = Arc::new(InMemorySessionStorage::new());
         storage
-            .set(&cache_key(&query), &stored_text(case))
+            .set(
+                &cache_key(case.query),
+                &stored_text(case.name, case.stored, case.stored_text),
+            )
             .expect("stored");
-        assert_entries(
-            &name,
-            &kept_of(&query, &storage),
-            &table_entries(&case["kept"]),
-        );
+        assert_entries(case.name, &kept_of(case.query, &storage), &case.kept);
     }
 }
 
 #[tokio::test(start_paused = true)]
 async fn each_write_is_the_document_the_table_says() {
-    let cases = table(CASES);
-    let cases = listed(&cases, "writes");
+    let cases = cases().writes;
     assert!(!cases.is_empty(), "cache-cases.json has no write");
-    for case in cases {
-        let (name, query) = (text(case, "name"), text(case, "query"));
+    for case in cases.iter().map(write) {
         let storage = Arc::new(InMemorySessionStorage::new());
         let keeping = keeping(storage.clone());
-        keeping.hold(&query, listed(case, "held")).await;
+        keeping.hold(case.query, &case.held).await;
         keeping.client.close().await;
-        assert_written(&name, storage.get(&cache_key(&query)), &case["written"]);
+        assert_written(case.name, storage.get(&cache_key(case.query)), &case);
     }
 }
 
@@ -478,14 +578,13 @@ impl SessionStorage for RefusingFirst {
 /// (protocol/contract/CACHE-SEMANTICS.md B17).
 #[tokio::test(start_paused = true)]
 async fn each_refused_write_stays_owed_and_disposal_writes_the_document_the_table_says() {
-    let cases = table(CASES);
-    let cases = listed(&cases, "refusedWrites");
+    let cases = cases().refused_writes;
     assert!(!cases.is_empty(), "cache-cases.json has no refused write");
-    for case in cases {
-        let (name, query) = (text(case, "name"), text(case, "query"));
-        let storage = Arc::new(RefusingFirst::new(cache_key(&query)));
+    for case in cases.iter().map(refused_write) {
+        let name = case.name;
+        let storage = Arc::new(RefusingFirst::new(cache_key(case.query)));
         let keeping = keeping(storage.clone());
-        keeping.hold(&query, listed(case, "held")).await;
+        keeping.hold(case.query, &case.held).await;
         tokio::time::timeout(Duration::from_secs(3600), async {
             while !storage.has_refused() {
                 tokio::time::sleep(Duration::from_millis(1)).await;
@@ -498,39 +597,37 @@ async fn each_refused_write_stays_owed_and_disposal_writes_the_document_the_tabl
             "{name}: the save is still owed after the storage refused its write"
         );
         assert_eq!(
-            storage.get(&cache_key(&query)),
+            storage.get(&cache_key(case.query)),
             None,
             "{name}: nothing is written before disposal"
         );
 
         keeping.client.close().await;
-        assert_written(&name, storage.get(&cache_key(&query)), &case["written"]);
+        assert_written(name, storage.get(&cache_key(case.query)), &case);
     }
 }
 
 #[test]
 fn each_load_of_the_places_keeps_what_the_table_says() {
     let key = places_key();
-    let cases = table(CASES);
-    let cases = listed(&cases, "places");
+    let cases = cases().places;
     assert!(!cases.is_empty(), "cache-cases.json has no places");
-    for case in cases {
-        let name = text(case, "name");
+    for case in &cases {
+        let name = &case.name;
         let storage = Arc::new(InMemorySessionStorage::new());
-        storage.set(&key, &stored_text(case)).expect("stored");
-        let kept: BTreeMap<String, Value> = CoupledBookmarks::new(storage, &key)
+        storage
+            .set(
+                &key,
+                &stored_text(name, case.stored.as_ref(), case.stored_text.as_deref()),
+            )
+            .expect("stored");
+        let kept: BTreeMap<String, String> = CoupledBookmarks::new(storage, &key)
             .load()
             .0
             .into_iter()
-            .map(|(scope, id)| (scope.as_str().to_owned(), Value::String(id.0)))
+            .map(|(scope, id)| (scope.as_str().to_owned(), id.0))
             .collect();
-        let expected: BTreeMap<String, Value> = case["kept"]
-            .as_object()
-            .unwrap_or_else(|| panic!("{name}: kept is no object"))
-            .iter()
-            .map(|(scope, id)| (scope.clone(), id.clone()))
-            .collect();
-        assert_eq!(kept, expected, "{name}");
+        assert_eq!(kept, case.kept, "{name}");
     }
 }
 
@@ -549,20 +646,25 @@ fn every_kept_query_is_one_rust_keeps_and_one_the_table_writes() {
     assert_eq!(rust, kept, "the queries Rust keeps");
 
     let kept: BTreeSet<String> = kept.into_iter().collect();
-    let written: BTreeSet<String> = listed(&table(CASES), "writes")
+    let cases = cases();
+    let written: BTreeSet<String> = cases
+        .writes
         .iter()
-        .map(|case| text(case, "query"))
+        .map(|case| write(case).query.name().to_owned())
         .collect();
     assert_eq!(written, kept, "the queries the table writes");
-    for case in listed(&table(CASES), "refusedWrites") {
-        let query = text(case, "query");
+    for case in &cases.refused_writes {
+        let query = refused_write(case).query.name();
         assert!(
-            kept.contains(&query),
+            kept.contains(query),
             "a refused write of {query}, which is not kept"
         );
     }
     let storage = Arc::new(InMemorySessionStorage::new());
     for name in &kept {
-        assert!(kept_of(name, &storage).is_empty(), "{name}: nothing stored");
+        assert!(
+            kept_of(query(name), &storage).is_empty(),
+            "{name}: nothing stored"
+        );
     }
 }

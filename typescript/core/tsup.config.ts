@@ -16,6 +16,9 @@ export default defineConfig({
     'src/index.ts',
     // `@xynolog/core/openapi` — the spec's limits.
     'src/openapi.ts',
+    // `@xynolog/core/protocol-data` — Protocol's printed tree, read through
+    // typed loaders. It reads files, so the root entry never imports it.
+    'src/protocol-data.ts',
     'src/testing.ts',
     'src/testing/axioms.ts',
     // `@xynolog/core/testing/issuer` — the in-process OIDC issuer double. Its

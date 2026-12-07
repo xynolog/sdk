@@ -5,17 +5,27 @@
  * the case states, or none.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { codeVocabularies } from '../error-codes';
 import { faultOf, isSchemaName } from '../required';
-import { schema as requestFailureCode } from './cases/client_types_request_failure_code_schema';
-import { table } from './cases/client_shape_cases';
-import { schema as errorData } from './cases/control_error_data_schema';
+import * as protocolData from '../protocol-data';
+
+const root = inject('protocol');
+const table = protocolData.clientShapeCases(root);
 
 /** Each schema of these cases that states a text is a code (`x-xynolog-codes`), by its name, as Protocol states it. */
 const coded = new Map<string, unknown>([
-  ['RequestFailureCode', requestFailureCode],
-  ['ErrorData', errorData],
+  [
+    'RequestFailureCode',
+    protocolData.schema(
+      root,
+      'https://xynolog.org/protocol/RequestFailureCode.json',
+    ),
+  ],
+  [
+    'ErrorData',
+    protocolData.schema(root, 'https://xynolog.org/protocol/ErrorData.json'),
+  ],
 ]);
 
 const record = (
@@ -35,7 +45,7 @@ const codedMembers = (schema: unknown): [string, unknown[]][] =>
     return Array.isArray(names) ? [[member, names]] : [];
   });
 
-describe('the first fault of a value as a schema (protocol/specs/src/client/shape-cases.json)', () => {
+describe('the first fault of a value as a schema', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

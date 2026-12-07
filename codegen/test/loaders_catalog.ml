@@ -113,6 +113,25 @@ let each_table_typed_as_roots_say () =
              if Catalog.is_case_table t then Some t.path else None)
        catalog.tables)
 
+let typed_counts () =
+  let count is =
+    List.length
+      (List.filter (fun (t : Catalog.table) -> is t.typed) catalog.tables)
+  in
+  Alcotest.(check (list int))
+    "carried, rooted and from the model, at the pinned Protocol" [ 26; 16; 67 ]
+    [
+      count (function
+        | Catalog.Carried _ -> true
+        | Rooted _ | From_model -> false);
+      count (function
+        | Catalog.Rooted _ -> true
+        | Carried _ | From_model -> false);
+      count (function
+        | Catalog.From_model -> true
+        | Carried _ | Rooted _ -> false);
+    ]
+
 let every_path_a_file () =
   let paths =
     List.map (fun (t : Catalog.table) -> t.path) catalog.tables
@@ -138,6 +157,7 @@ let () =
           case "each schema by its $id" each_schema_by_its_id;
           case "each case in one suite" each_case_in_one_suite;
           case "each table typed as Roots says" each_table_typed_as_roots_say;
+          case "how many tables of each type" typed_counts;
           case "every path a file of the tree" every_path_a_file;
         ] );
     ]

@@ -33,12 +33,10 @@ import { heldInCases } from './fixtures/worker-cases';
 
 const RECEIVED = SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, 'job:claimed');
 
-const caseJob = heldInCases.find(({ file }) =>
-  file.endsWith('/job-trace.json'),
-);
+const caseJob = heldInCases.find(({ name }) => name === 'job-trace');
 if (caseJob === undefined || !isObject(caseJob.reply))
-  throw new Error('job-trace.json holds no job');
-/** The job job-trace.json's backend hands its first claim. */
+  throw new Error('job-trace holds no job');
+/** The job the job-trace case's backend hands its first claim. */
 const RESPONSE = caseJob.reply['response'];
 
 const exporter = new InMemorySpanExporter();

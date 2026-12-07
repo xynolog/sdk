@@ -10,7 +10,7 @@
  * key this runner does not hold it to fails.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, inject } from 'vitest';
 import { filter, firstValueFrom } from 'rxjs';
 import {
   Bus,
@@ -25,19 +25,20 @@ import {
 } from '@xynolog/core';
 import { createActorStateUnit } from '../actor-state-unit';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
-import {
-  table,
-  type Delivered,
-  type FrameRefusalReason,
-  type FrameRefused,
-  type LineRefused,
-} from '../../__tests__/cases/bus_frame_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.busFrameCases(inject('protocol'));
 
 const delivered = table.cases.filter(
-  (stated): stated is Delivered => !('refused' in stated),
+  (stated): stated is protocolData.BusFrameCasesDelivered =>
+    !('refused' in stated),
 );
 const refused = table.cases.filter(
-  (stated): stated is FrameRefused | LineRefused => 'refused' in stated,
+  (
+    stated,
+  ): stated is
+    | protocolData.BusFrameCasesFrameRefused
+    | protocolData.BusFrameCasesLineRefused => 'refused' in stated,
 );
 
 /** The keys this runner holds a case to, of each kind. */
@@ -96,7 +97,10 @@ const CHANNELS = [
 const AFTER = { channel: READ, payload: { resourceId: 'after' } };
 
 /** A fault in the words every SDK says one in. */
-function said(member: string, reason: FrameRefusalReason): string {
+function said(
+  member: string,
+  reason: protocolData.BusFrameCasesFrameRefusalReason,
+): string {
   if (reason === 'lacks') return `it has no \`${member}\``;
   return member === '' ? 'it is malformed' : `its \`${member}\` is malformed`;
 }

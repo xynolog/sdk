@@ -5,7 +5,7 @@
  * the same table and each kind's schema, so nothing here or in core states
  * the rule a second time.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, inject } from 'vitest';
 import {
   annotationId,
   isAnnotationId,
@@ -21,7 +21,9 @@ import {
   type UserId,
   type components,
 } from '../index';
-import { table } from './cases/identifiers_kinds';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.identifiersKinds(inject('protocol'));
 
 /** Each kind's constructor and its guard. A kind the table names and this does not is a kind no test holds. */
 const MAKES: Record<string, (value: string) => string> = {

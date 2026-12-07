@@ -7,9 +7,11 @@
  * domain from the knowledge base's config as well. Together they gate a
  * mirror that spans languages and cannot be generated.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { kbDid, kbResource } from '../did-utils';
-import { table } from './cases/kb_identity_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.kbIdentityCases(inject('protocol'));
 
 const declared = table.cases.flatMap((c) =>
   c.domain === null

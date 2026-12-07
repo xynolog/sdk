@@ -1017,6 +1017,11 @@ mod tests {
         GatherFailed, Request,
     };
     use xynolog::event_bus::EventBus;
+    use xynolog::protocol_data::{
+        self, BusFrameCasesCasesItem, BusFrameCasesDelivered, BusFrameCasesFrameRefusalReason,
+        BusFrameCasesFrameRefused, BusFrameCasesLineRefused, BusFrameCasesLineRefusedPayload,
+        BusFrameCasesPayload, BusFrameCasesRequest, BusFrameCasesTold,
+    };
     use xynolog::transport::Lagged;
 
     #[test]
@@ -1098,20 +1103,26 @@ mod tests {
         given
     }
 
-    /// Every key a case of the table may state.
-    const CASE_KEYS: [&str; 11] = [
-        "why",
-        "frame",
-        "data",
-        "refused",
-        "member",
-        "reason",
-        "told",
-        "payload",
-        "correlationId",
-        "request",
-        "read",
-    ];
+    /// What a case of the table that refuses its line states, whether it
+    /// states the line as a frame or as `data`.
+    struct Refused<'a> {
+        why: &'a str,
+        /// The line the stream carries.
+        line: String,
+        /// Whether the case states the line as `data`.
+        stated_as_data: bool,
+        /// The channel the line names, when it names one.
+        named: Option<String>,
+        /// The scope the line's frame names, when it names one.
+        scope: Option<&'a str>,
+        member: &'a str,
+        reason: BusFrameCasesFrameRefusalReason,
+        told: BusFrameCasesTold,
+        /// The payload its refusal carries.
+        payload: Option<Value>,
+        correlation_id: Option<&'a str>,
+        request: Option<BusFrameCasesRequest>,
+    }
 
     /// What a typed read of the channel `C` on `own`, made now, has been
     /// given: each payload as JSON, or why it was refused.
@@ -1186,32 +1197,17 @@ mod tests {
     /// delivered, so the stream is seen to go on.
     #[tokio::test]
     async fn each_line_of_the_table_is_delivered_or_refused_as_it_states() {
-        let table: Value = serde_json::from_str(include_str!(
-            "../../../protocol/specs/src/bus/frame-cases.json"
-        ))
-        .expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("the table has cases");
-        assert!(!cases.is_empty(), "the table was not read");
+        let table = protocol_data::bus_frame_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
+        assert!(!table.cases.is_empty(), "the table was not read");
         let after = json!({ "channel": READ, "payload": { "resourceId": "after" } });
         let is_after = |item: &Result<Result<Frame, FrameRefusal>, Lagged>| matches!(item, Ok(Ok(frame)) if frame.bus_frame.payload.get("resourceId") == Some(&json!("after")));
         type Reply = <BrowseResourceRequested as Request>::Result;
         type Failure = <BrowseResourceRequested as Request>::Failure;
-        for case in cases {
+        for case in &table.cases {
             // Each case is read in a turn of the task's own: a read spends
             // tokio's budget of a turn, and one spent reads nothing.
             tokio::task::yield_now().await;
-            let why = case["why"].as_str().expect("a case says why");
-            let unknown: Vec<&String> = case
-                .as_object()
-                .expect("a case is an object")
-                .keys()
-                .filter(|key| !CASE_KEYS.contains(&key.as_str()))
-                .collect();
-            assert!(
-                unknown.is_empty(),
-                "{why}: keys this runner does not know: {unknown:?}"
-            );
-            let frame = &case["frame"];
             let shared = shared();
             let own = Arc::new(EventBus::new());
             locked(&shared.bridges).push(own.clone());
@@ -1219,91 +1215,146 @@ mod tests {
                 .as_ref()
                 .expect("the error stream is open")
                 .listen();
-            let line = match case["data"].as_str() {
-                Some(data) => data.to_owned(),
-                None => frame.to_string(),
-            };
 
-            if case["refused"] != true {
-                assert!(
-                    case.get("payload").is_none(),
-                    "{why}: the table states what the refusal of a frame delivered carries"
-                );
-                let on = frame["channel"]
-                    .as_str()
-                    .expect("a frame delivered names its channel");
-                let mut delivered = shared.hub.frames(on);
-                let mut by_type = typed_read(&own, on);
-                let mut actor = reading(shared.clone());
-                actor.frame(0, None, &line);
-                // The stream delivers the frame as it states it; its
-                // channel's typed reader reads its payload as the case says.
-                match (by_type.as_mut(), case.get("read")) {
-                    (Some(reads), stated) => assert_eq!(
-                        reads(),
-                        [Ok(stated.unwrap_or(&frame["payload"]).clone())],
-                        "{why}: a typed read of {on}"
-                    ),
-                    (None, None) => {}
-                    (None, Some(_)) => {
-                        panic!("{why}: a read of {on}, which this runner reads by no type")
+            // Each member a case states is named here: one the table gains
+            // is not read, and fails to compile until it is.
+            let refused = match case {
+                BusFrameCasesCasesItem::Delivered(BusFrameCasesDelivered { why, frame, read }) => {
+                    let line = serde_json::to_string(frame).expect("a frame is JSON");
+                    let on = frame.channel.as_str();
+                    let mut delivered = shared.hub.frames(on);
+                    let mut by_type = typed_read(&own, on);
+                    let mut actor = reading(shared.clone());
+                    actor.frame(0, None, &line);
+                    // The stream delivers the frame as it states it; its
+                    // channel's typed reader reads its payload as the case says.
+                    match (by_type.as_mut(), read) {
+                        (Some(reads), stated) => assert_eq!(
+                            reads(),
+                            [Ok(stated.as_ref().unwrap_or(&frame.payload).clone())],
+                            "{why}: a typed read of {on}"
+                        ),
+                        (None, None) => {}
+                        (None, Some(_)) => {
+                            panic!("{why}: a read of {on}, which this runner reads by no type")
+                        }
                     }
+                    let Some(Ok(Ok(read))) = delivered.next().await else {
+                        panic!("{why}: not delivered");
+                    };
+                    assert_eq!(
+                        (
+                            read.bus_frame.channel.as_str(),
+                            Value::Object(read.bus_frame.payload),
+                            read.bus_frame.correlation_id.as_deref(),
+                            read.bus_frame.scope.as_deref(),
+                        ),
+                        (
+                            on,
+                            frame.payload.clone(),
+                            frame.correlation_id.as_deref(),
+                            frame.scope.as_deref(),
+                        ),
+                        "{why}"
+                    );
+                    assert!(
+                        failures.next().now_or_never().is_none(),
+                        "{why}: told to the failure report"
+                    );
+                    continue;
                 }
-                let Some(Ok(Ok(read))) = delivered.next().await else {
-                    panic!("{why}: not delivered");
-                };
-                assert_eq!(
-                    (
-                        read.bus_frame.channel.as_str(),
-                        Value::Object(read.bus_frame.payload),
-                        read.bus_frame.correlation_id.as_deref(),
-                        read.bus_frame.scope.as_deref(),
-                    ),
-                    (
-                        on,
-                        frame["payload"].clone(),
-                        frame["correlationId"].as_str(),
-                        frame["scope"].as_str(),
-                    ),
-                    "{why}"
-                );
-                assert!(
-                    failures.next().now_or_never().is_none(),
-                    "{why}: told to the failure report"
-                );
-                continue;
-            }
-
-            let member = case["member"]
-                .as_str()
-                .expect("a refused case names a member");
-            let reason: FrameRefusalReason = serde_json::from_value(case["reason"].clone())
+                BusFrameCasesCasesItem::FrameRefused(BusFrameCasesFrameRefused {
+                    why,
+                    frame,
+                    refused: _,
+                    member,
+                    reason,
+                    told,
+                    payload,
+                    correlation_id,
+                    request,
+                }) => Refused {
+                    why,
+                    line: frame.to_string(),
+                    stated_as_data: false,
+                    named: frame["channel"].as_str().map(str::to_owned),
+                    scope: frame["scope"].as_str(),
+                    member,
+                    reason: *reason,
+                    told: *told,
+                    // The payload the case's refusal carries, as its `payload` states it.
+                    payload: match payload {
+                        BusFrameCasesPayload::AsItCame => Some(frame.get("payload").cloned().unwrap_or_else(|| {
+                            panic!("{why}: its refusal carries its frame's payload as it came, and the case states no frame's payload")
+                        })),
+                        BusFrameCasesPayload::None => None,
+                    },
+                    correlation_id: correlation_id.as_deref(),
+                    request: *request,
+                },
+                BusFrameCasesCasesItem::LineRefused(BusFrameCasesLineRefused {
+                    why,
+                    data,
+                    refused: _,
+                    member,
+                    reason,
+                    told,
+                    payload: BusFrameCasesLineRefusedPayload::Value,
+                    correlation_id,
+                    request,
+                }) => Refused {
+                    why,
+                    line: data.clone(),
+                    stated_as_data: true,
+                    named: channel_named(data),
+                    scope: None,
+                    member,
+                    reason: *reason,
+                    told: *told,
+                    payload: None,
+                    correlation_id: correlation_id.as_deref(),
+                    request: *request,
+                },
+            };
+            let Refused {
+                why,
+                line,
+                stated_as_data,
+                named,
+                scope,
+                member,
+                reason,
+                told,
+                payload,
+                correlation_id,
+                request,
+            } = refused;
+            let reason: FrameRefusalReason = serde_json::from_value(Value::from(reason.as_str()))
                 .unwrap_or_else(|error| panic!("{why}: {error}"));
             let said = match reason {
                 FrameRefusalReason::Lacks => format!("it has no `{member}`"),
                 FrameRefusalReason::Malformed if member.is_empty() => MALFORMED.to_owned(),
                 FrameRefusalReason::Malformed => format!("its `{member}` is malformed"),
             };
-            let named = match case["data"].as_str() {
-                Some(data) => channel_named(data),
-                None => frame["channel"].as_str().map(str::to_owned),
-            };
             // A refusal told to its readers is told to its channel's; one
             // told to nobody is looked for on `beckon:focus`.
-            let on = match case["told"].as_str() {
-                Some("readers") => named
+            let on = match told {
+                BusFrameCasesTold::Readers => named
                     .as_deref()
                     .expect("a refusal told to its readers names its channel"),
-                _ => READ,
+                BusFrameCasesTold::FailureReport => READ,
             };
             let mut delivered = shared.hub.frames(on);
             let mut went_on = shared.hub.frames(READ);
             let mut focus = own.stream::<BeckonFocus>();
             let mut replies = own.stream::<Reply>();
             let mut failed = own.stream::<Failure>();
-            let pending = case
-                .get("request")
-                .map(|_| shared.router.track(AWAITED, &[Reply::NAME, Failure::NAME]));
+            let pending = request.map(|request| {
+                (
+                    request,
+                    shared.router.track(AWAITED, &[Reply::NAME, Failure::NAME]),
+                )
+            });
             let mut actor = reading(shared.clone());
             actor.frame(0, None, &line);
             actor.frame(0, None, &after.to_string());
@@ -1340,14 +1391,6 @@ mod tests {
                     })
                     .collect(),
             };
-            // The payload the case's refusal carries, as its `payload` states it.
-            let payload = match case["payload"].as_str() {
-                Some("as it came") => Some(frame.get("payload").cloned().unwrap_or_else(|| {
-                    panic!("{why}: its refusal carries its frame's payload as it came, and the case states no frame's payload")
-                })),
-                Some("none") => None,
-                stated => panic!("{why}: a payload the table does not give: {stated:?}"),
-            };
             // As the client's own bus is given it, which knows no scope.
             let refusal = FrameRefusal {
                 channel: on.to_owned(),
@@ -1355,24 +1398,22 @@ mod tests {
                 reason,
                 payload,
                 scope: None,
-                correlation_id: case["correlationId"].as_str().map(str::to_owned),
+                correlation_id: correlation_id.map(str::to_owned),
             };
             // As the transport delivers it to the readers a frame names,
             // whose scope is none or a resource's id.
             let delivered = || FrameRefusal {
-                scope: frame["scope"]
-                    .as_str()
-                    .map(|scope| scope.parse().expect("a scope told is an id")),
+                scope: scope.map(|scope| scope.parse().expect("a scope told is an id")),
                 ..refusal.clone()
             };
 
-            match case["told"].as_str() {
-                Some("readers") => {
+            match told {
+                BusFrameCasesTold::Readers => {
                     // A fault within the payload of a frame is its channel's
                     // to find: BusFrame takes any object for a payload, and
                     // the stream delivers the frame. One of a number no
                     // double holds, stated as `data`, is the stream's.
-                    if case.get("data").is_none() && member.starts_with("payload.") {
+                    if !stated_as_data && member.starts_with("payload.") {
                         assert!(
                             matches!(carried.as_slice(), [Ok(Ok(_))]),
                             "{why}: {carried:?}"
@@ -1395,7 +1436,7 @@ mod tests {
                         "{why}: told to the failure report as well"
                     );
                 }
-                Some("failure-report") => {
+                BusFrameCasesTold::FailureReport => {
                     assert!(
                         refusal.payload.is_none(),
                         "{why}: the table says the failure report is told, which is given no payload, and its refusal carries one"
@@ -1415,22 +1456,20 @@ mod tests {
                         "{why}"
                     );
                 }
-                told => panic!("{why}: told to whom the table does not give: {told:?}"),
             }
 
-            match (case["request"].as_str(), pending) {
-                (Some("fails"), Some(mut pending)) => assert_eq!(
+            match pending {
+                Some((BusFrameCasesRequest::Fails, mut pending)) => assert_eq!(
                     pending.frame().now_or_never(),
                     Some(Some(Err(delivered()))),
                     "{why}: the request was not told of the refusal"
                 ),
-                (Some("waits"), Some(mut pending)) => assert_eq!(
+                Some((BusFrameCasesRequest::Waits, mut pending)) => assert_eq!(
                     pending.frame().now_or_never(),
                     None,
                     "{why}: the request was told"
                 ),
-                (None, None) => {}
-                (request, _) => panic!("{why}: a request the table does not give: {request:?}"),
+                None => {}
             }
         }
     }
