@@ -21,6 +21,9 @@ export const BOUND: ReadonlyMap<string, Json> = new Map<string, Json>([
 /** A value captures what only a run tells: an unbound `$var`, or `_`. */
 export class OnlyARunTells extends Error {}
 
+/** A value holds a `$number`: a number by the text it is written as, which its value does not say. */
+export class WrittenByText extends Error {}
+
 export const isObject = (value: Json): value is { [key: string]: Json } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -37,11 +40,15 @@ export function shown(value: Json): string {
   );
 }
 
-/** `value` with what it states resolved by `names`. Throws `OnlyARunTells` where part of it is known only to a run. */
+/**
+ * `value` with what it states resolved by `names`. Throws `OnlyARunTells` where part of it is known only to a run, and
+ * `WrittenByText` where it holds a `$number`.
+ */
 export function resolved(value: Json, names: ReadonlyMap<string, Json>): Json {
   if (value === '_') throw new OnlyARunTells('_');
   if (Array.isArray(value)) return value.map((item) => resolved(item, names));
   if (!isObject(value)) return value;
+  if (value['$number'] !== undefined) throw new WrittenByText(shown(value));
   const variable = value['$var'];
   if (variable !== undefined) {
     if (typeof variable !== 'string')
@@ -72,7 +79,7 @@ export function resolved(value: Json, names: ReadonlyMap<string, Json>): Json {
   );
 }
 
-/** `value` resolved by `names`, or nothing where part of it is known only to a run. */
+/** `value` resolved by `names`, or nothing where part of it is known only to a run or is a `$number`. */
 export function known(
   value: Json,
   names: ReadonlyMap<string, Json>,
@@ -80,7 +87,8 @@ export function known(
   try {
     return resolved(value, names);
   } catch (error) {
-    if (error instanceof OnlyARunTells) return undefined;
+    if (error instanceof OnlyARunTells || error instanceof WrittenByText)
+      return undefined;
     throw error;
   }
 }
