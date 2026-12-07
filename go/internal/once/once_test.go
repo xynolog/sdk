@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -22,20 +23,25 @@ import (
 // hangingUp is a server that closes the connection of a request for a path
 // in silent unanswered once it has read its head, answers one for /moved
 // with a 307 to /document, and answers each other with a JSON document; it
-// counts each request by its path.
+// counts each request by its path, and keeps the connection the first came
+// over.
 type hangingUp struct {
 	*httptest.Server
 	silent string
 	mu     sync.Mutex
 	asked  map[string]int
+	over   map[string]string
 }
 
 func newHangingUp(t *testing.T, silent string, answer func(path string) any) *hangingUp {
 	t.Helper()
-	h := &hangingUp{silent: silent, asked: map[string]int{}}
+	h := &hangingUp{silent: silent, asked: map[string]int{}, over: map[string]string{}}
 	h.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h.mu.Lock()
 		h.asked[r.URL.Path]++
+		if _, kept := h.over[r.URL.Path]; !kept {
+			h.over[r.URL.Path] = r.RemoteAddr
+		}
 		h.mu.Unlock()
 		switch r.URL.Path {
 		case silent:
@@ -61,12 +67,31 @@ func (h *hangingUp) sent(path string) int {
 	return h.asked[path]
 }
 
+// sentOverWarmed fails t unless the first request for path came over the
+// connection /warm left open: one a request was sent over before, the only
+// one net/http resends over.
+func (h *hangingUp) sentOverWarmed(t *testing.T, path string) {
+	t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.over[path] != h.over["/warm"] {
+		t.Fatalf("%s came over %s, not over %s, the connection /warm left open", path, h.over[path], h.over["/warm"])
+	}
+}
+
 // warmed is a client with a connection to h that a first answer left open.
+// Its body is read to the end: net/http has the connection back among its
+// idle ones before that read returns. A body closed unread is drained after
+// Close returns, so a request sent then can find no idle connection and dial
+// its own.
 func warmed(t *testing.T, h *hangingUp) *http.Client {
 	t.Helper()
 	client := &http.Client{Transport: &http.Transport{}}
 	answer, err := client.Get(h.URL + "/warm")
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.Copy(io.Discard, answer.Body); err != nil {
 		t.Fatal(err)
 	}
 	_ = answer.Body.Close()
@@ -82,6 +107,7 @@ func TestAGetSentByNetHttpAloneReachesAServerThatNeverAnswersMoreThanOnce(t *tes
 	if _, err := warmed(t, server).Get(server.URL + "/silent"); err == nil {
 		t.Fatal("a server that never answers answered")
 	}
+	server.sentOverWarmed(t, "/silent")
 	if sent := server.sent("/silent"); sent < 2 {
 		t.Errorf("the server received %d, want net/http's own resends too", sent)
 	}
@@ -92,6 +118,7 @@ func TestAGetSentOnceReachesAServerThatNeverAnswersOnce(t *testing.T) {
 	if _, err := once.Client(warmed(t, server)).Get(server.URL + "/silent"); err == nil {
 		t.Fatal("a server that never answers answered")
 	}
+	server.sentOverWarmed(t, "/silent")
 	if sent := server.sent("/silent"); sent != 1 {
 		t.Errorf("the server received %d, want 1", sent)
 	}
@@ -144,6 +171,7 @@ func TestADiscoveryDocumentItsLauncherNeverAnswersReachesItOnce(t *testing.T) {
 	if member, _ := read.Member(); !isAbsent(member) {
 		t.Errorf("a launcher that never answers read as %#v", member)
 	}
+	server.sentOverWarmed(t, discovery.DiscoveryURLPath)
 	if sent := server.sent(discovery.DiscoveryURLPath); sent != 1 {
 		t.Errorf("the launcher received %d, want 1", sent)
 	}
