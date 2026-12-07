@@ -266,9 +266,10 @@ let received_traced () =
 
 (* An emit given no trace, an upload, then a read of a resource's content
    whole, as a stream, and as its graph, annotations and anchored text, from a
-   gateway that answers each; gives the traceparent each request was sent with,
-   in turn, and the bus log lines written. *)
-let requests () =
+   gateway that answers each, each made where [around] runs them; gives the
+   traceparent each request was sent with, in turn, and the bus log lines
+   written. *)
+let requests ?(around = fun made -> made ()) () =
   Eio_mock.Backend.run_full @@ fun env ->
   Switch.run @@ fun sw ->
   let clock =
@@ -319,18 +320,19 @@ let requests () =
   in
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   let lines =
-    captured (fun () ->
-        ignore
-          (Http_wire.emit http ~client_id:"requests-test"
-             Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
-        ignore (Http_wire.put http request ~on_progress:ignore);
-        Http_wire.with_content http ~streaming:false resource
-          (fun ~content_type:_ _ -> ());
-        Http_wire.with_content http ~streaming:true resource
-          (fun ~content_type:_ _ -> ());
-        ignore (Http_wire.graph http resource);
-        ignore (Http_wire.annotations http resource);
-        ignore (Http_wire.anchored_text http resource))
+    captured @@ fun () ->
+    around @@ fun () ->
+    ignore
+      (Http_wire.emit http ~client_id:"requests-test"
+         Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
+    ignore (Http_wire.put http request ~on_progress:ignore);
+    Http_wire.with_content http ~streaming:false resource
+      (fun ~content_type:_ _ -> ());
+    Http_wire.with_content http ~streaming:true resource
+      (fun ~content_type:_ _ -> ());
+    ignore (Http_wire.graph http resource);
+    ignore (Http_wire.annotations http resource);
+    ignore (Http_wire.anchored_text http resource)
   in
   Session.close session;
   (!sent_with, lines)
@@ -401,6 +403,41 @@ let traced () =
         (List.map (fun sent -> String.sub (Option.get sent) 0 52) sent);
       written_in sent lines)
 
+(* With a tracer installed whose sampler drops every span, an emit given no
+   trace and each content request, made in a span the sampler dropped or in
+   that span's child, are sent in the span's trace, unsampled (EVENT-BUS §
+   Trace context on a relayed frame), and its line is written in that trace. *)
+let dropped () =
+  let module Otel = Opentelemetry in
+  let caller = "0af7651916cd43dd8448eb211c80319c" in
+  let in_caller made =
+    Otel.Trace_provider.with_
+      ~parent_ctx:
+        (Otel.Span_ctx.of_w3c_trace_context_exn
+           (Bytes.of_string ("00-" ^ caller ^ "-b7ad6b7169203331-01")))
+      "caller"
+      (fun _ -> made ())
+  in
+  let in_callee made =
+    in_caller (fun () -> Otel.Trace_provider.with_ "callee" (fun _ -> made ()))
+  in
+  Recorded_tracer.with_tracer Otel.Trace_sampler.always_off (fun _ ->
+      List.iter
+        (fun (where, around) ->
+          let sent, lines = requests ~around () in
+          Alcotest.(check (list (option (pair string string))))
+            ("each request made in the " ^ where
+           ^ " is sent in its trace, unsampled")
+            (List.map (fun _ -> Some (caller, "00")) said)
+            (List.map
+               (Option.map (fun sent ->
+                    match String.split_on_char '-' sent with
+                    | [ _; trace; _; flags ] -> (trace, flags)
+                    | _ -> (sent, "")))
+               sent);
+          written_in sent lines)
+        [ ("dropped span", in_caller); ("dropped span's child", in_callee) ])
+
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";
   Alcotest.run "OCaml bus log"
@@ -420,5 +457,6 @@ let () =
         [
           Alcotest.test_case "untraced" `Quick untraced;
           Alcotest.test_case "traced" `Quick traced;
+          Alcotest.test_case "dropped" `Quick dropped;
         ] );
     ]

@@ -36,8 +36,8 @@ use xynolog::types::{
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, count, failure, identifier, locked, optional_text,
-    read_timing, say, serve, text, texts, transport_row,
+    Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier, locked,
+    optional_text, read_timing, say, serve, text, texts, transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
@@ -118,7 +118,7 @@ fn span_of(job: &HeldJob) -> Context {
         Some(trace.traceparent.as_str()),
         trace.tracestate.as_deref(),
     );
-    let tracer = global::tracer("xynolog-conformance-driver");
+    let tracer = global::tracer(DRIVER_TRACER);
     let span = tracer
         .span_builder(format!("job:{}", job.job_type().as_str()))
         .with_kind(SpanKind::Consumer)
@@ -136,18 +136,10 @@ async fn run_in<T>(
     continuing: Option<&str>,
     operation: impl Future<Output = T>,
 ) -> T {
-    let Some(traceparent) = continuing else {
-        return operation.with_context(span.clone()).await;
-    };
-    let within = xynolog::trace::continued(Some(traceparent), None);
-    let tracer = global::tracer("xynolog-conformance-driver");
-    let elsewhere = tracer
-        .span_builder("elsewhere")
-        .start_with_context(&tracer, &within);
-    let elsewhere = within.with_span(elsewhere);
-    let done = operation.with_context(elsewhere.clone()).await;
-    elsewhere.span().end();
-    done
+    match continuing {
+        None => operation.with_context(span.clone()).await,
+        Some(traceparent) => continued(traceparent, "elsewhere", operation).await,
+    }
 }
 
 /// Settle a job as `settle` does, where `run_in` runs it, and end the job's

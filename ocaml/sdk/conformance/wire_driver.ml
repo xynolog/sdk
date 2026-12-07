@@ -67,6 +67,22 @@ let begun job =
   in
   { job; span = opened (); ended = lazy (finished (Ok ())) }
 
+(* [made] made as code serving something else makes it: given [continuing],
+   a traceparent, in a span of the driver's own, caller, whose parent is that
+   trace context, and with [child] in caller's child, callee. *)
+let made_in ~continuing ~child made =
+  match (continuing, child) with
+  | None, false -> made ()
+  | None, true -> raise (Misuse "child is a child of the span continuing opens")
+  | Some traceparent, _ ->
+      Otel.Trace_provider.with_
+        ~parent_ctx:
+          (Otel.Span_ctx.of_w3c_trace_context_exn (Bytes.of_string traceparent))
+        "caller"
+        (fun _ ->
+          if child then Otel.Trace_provider.with_ "callee" (fun _ -> made ())
+          else made ())
+
 (* A live query, and how its value is written as JSON. *)
 type observed =
   | Observed : 'v Xynolog.Client.query * ('v -> Yojson.Safe.t) -> observed
@@ -919,6 +935,11 @@ let run mode env =
         done_
     | "emit" ->
         let (B.Channel channel) = channel (string "channel" input) in
+        made_in
+          ~continuing:(optional J.to_string "continuing" input)
+          ~child:
+            (Option.value (optional J.to_bool "child" input) ~default:false)
+        @@ fun () ->
         ok
           (emit (get_client ())
              ?scope:

@@ -38,6 +38,7 @@ import {
   ServiceEnvironmentVariable,
 } from '@xynolog/core';
 import { HttpContentTransport, HttpTransport } from '@xynolog/http-transport';
+import { withSpan, withTraceparent } from '@xynolog/observability';
 import {
   initObservabilityNode,
   shutdownObservabilityNode,
@@ -64,6 +65,31 @@ function text(args: Arguments, name: string): string {
 
 function optionalText(args: Arguments, name: string): string | undefined {
   return args[name] === undefined ? undefined : text(args, name);
+}
+
+function flag(args: Arguments, name: string): boolean {
+  const value = args[name] ?? false;
+  if (typeof value !== 'boolean')
+    throw new Misuse(`${name} must be true or false`);
+  return value;
+}
+
+/**
+ * Make `made` as code serving something else makes it: given `continuing`, a
+ * W3C traceparent, in a span of the driver's own, `caller`, whose parent is
+ * that trace context, and given `child` as well, in caller's child, `callee`.
+ */
+function madeIn<T>(args: Arguments, made: () => Promise<T>): Promise<T> {
+  const continuing = optionalText(args, 'continuing');
+  const child = flag(args, 'child');
+  if (continuing === undefined) {
+    if (child)
+      throw new Misuse('child is a child of the span continuing opens');
+    return made();
+  }
+  return withTraceparent({ traceparent: continuing }, () =>
+    withSpan('caller', () => (child ? withSpan('callee', made) : made())),
+  );
 }
 
 function count(args: Arguments, name: string): number {
@@ -313,13 +339,15 @@ const operations: Record<
   async emit(args) {
     const correlationId = optionalText(args, 'correlationId');
     const scope = optionalText(args, 'scope');
-    const subscribers = await opened().emit(
-      text(args, 'channel') as keyof EventMap,
-      object(args, 'payload') as EventMap[keyof EventMap],
-      {
-        ...(correlationId === undefined ? {} : { correlationId }),
-        ...(scope === undefined ? {} : { scope: resourceId(scope) }),
-      },
+    const subscribers = await madeIn(args, () =>
+      opened().emit(
+        text(args, 'channel') as keyof EventMap,
+        object(args, 'payload') as EventMap[keyof EventMap],
+        {
+          ...(correlationId === undefined ? {} : { correlationId }),
+          ...(scope === undefined ? {} : { scope: resourceId(scope) }),
+        },
+      ),
     );
     return subscribers === undefined ? {} : { subscribers };
   },

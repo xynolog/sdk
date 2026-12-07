@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.serializer
 import xynolog.errors.BusRequestError
@@ -86,6 +87,9 @@ internal fun JsonObject.texts(name: String): List<String> =
 
 internal fun JsonObject.count(name: String): Long =
     (this[name] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: throw Misuse("$name must be a whole number")
+
+internal fun JsonObject.flag(name: String): Boolean =
+    if (name !in this) false else (this[name] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: throw Misuse("$name must be true or false")
 
 internal fun JsonObject.obj(name: String): JsonObject = this[name] as? JsonObject ?: throw Misuse("$name must be an object")
 
