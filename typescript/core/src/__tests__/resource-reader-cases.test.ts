@@ -9,7 +9,7 @@
  * reach the readers, which refuse one whose representations are malformed.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { TransportError } from '../errors';
 import { faultOf } from '../required';
 import {
@@ -17,14 +17,18 @@ import {
   getPrimaryRepresentation,
   getResourceEntityTypes,
 } from '../resource-utils';
-import { table, type Read, type Refused } from './cases/resources_reader_cases';
 import type { ResourceDescriptor } from '../types';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.resourcesReaderCases(inject('protocol'));
 
 const read = table.cases.filter(
-  (stated): stated is Read => !('refused' in stated),
+  (stated): stated is protocolData.ResourcesReaderCasesRead =>
+    !('refused' in stated),
 );
 const refused = table.cases.filter(
-  (stated): stated is Refused => 'refused' in stated,
+  (stated): stated is protocolData.ResourcesReaderCasesRefused =>
+    'refused' in stated,
 );
 
 /** What every case states, what a case of a resource with a representation states besides, and what a refused case states. */
@@ -50,7 +54,7 @@ function refusedNamingRepresentations(
   }
 }
 
-describe('the readers of a resource (protocol/specs/src/resources/reader-cases.json)', () => {
+describe('the readers of a resource', () => {
   it('has cases of a resource with a representation and of one with none, with entity types and with none, and refused ones', () => {
     expect(
       read.some((stated) => stated.primaryRepresentation !== undefined),

@@ -15,7 +15,15 @@
  * from a run.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  inject,
+} from 'vitest';
 import {
   annotationId,
   resourceId,
@@ -44,7 +52,9 @@ import {
   applyHighlights,
   toOverlayAnnotations,
 } from '../annotation-overlay';
-import { table } from '../../__tests__/cases/text_offset_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.textOffsetCases(inject('protocol'));
 
 // ─── The calls under test, each spelled once ─────────────────────────────────
 
@@ -185,7 +195,7 @@ afterEach(() => {
 
 // ─── The offset table ────────────────────────────────────────────────────────
 
-describe('the offset table, through what makes an offset and what applies one (protocol/specs/src/text/offset-cases.json)', () => {
+describe('the offset table, through what makes an offset and what applies one', () => {
   it('has cases, and one at least with a character outside the basic plane', () => {
     expect(table.cases.length).toBeGreaterThan(0);
     expect(

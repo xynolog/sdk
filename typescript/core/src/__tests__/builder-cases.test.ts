@@ -4,7 +4,7 @@
  * a resource as a whole, are built into the same annotation whoever builds it.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import * as builders from '../annotation-builders';
 import {
   annotationOfResource,
@@ -13,8 +13,10 @@ import {
 } from '../annotation-builders';
 import { resourceId } from '../identifiers';
 import type { Agent, Annotation, AnchoredText, TextSpan } from '../types';
-import { table } from './cases/annotations_builder_cases';
-import { table as codes } from './cases/errors_codes';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.annotationsBuilderCases(inject('protocol'));
+const codes = protocolData.errorsCodes(inject('protocol'));
 
 /**
  * Every refusal a builder can give: the `spanRefusal` codes of
@@ -50,7 +52,7 @@ function thrownBy(build: () => unknown): unknown {
   throw new Error('the builder refused nothing');
 }
 
-describe('the annotation builders (protocol/specs/src/annotations/builder-cases.json)', () => {
+describe('the annotation builders', () => {
   it('are the ones the table names, and the module has nothing else but the error a refused span is', () => {
     expect(Object.keys(builders).sort()).toEqual(
       [...table.builders, 'SpanRefusedError'].sort(),

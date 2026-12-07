@@ -10,14 +10,16 @@
  */
 import { generateKeyPairSync, verify, type KeyObject } from 'node:crypto';
 import util from 'node:util';
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi, inject } from 'vitest';
 import { privateKeyFromPem, thumbprint } from '../client-assertion';
 import { JWT_BEARER, LIFETIME_SECONDS } from '../client-assertion-facts';
 import { ServiceToken, type KeyCredential } from '../service-account';
 import { SignInError } from '../sign-in-error';
 import { isObject } from '../type-guards';
-import { table } from './cases/session_client_assertion_cases';
 import { DEFAULT_TRANSPORT_TIMING } from '../client-timing';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.sessionClientAssertionCases(inject('protocol'));
 
 const CLIENT = 'xynolog-worker-alice-laptop';
 

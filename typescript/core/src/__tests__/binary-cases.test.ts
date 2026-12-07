@@ -7,10 +7,12 @@
  * `binaryText` as its text.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { binaryOf, binaryText } from '../binary-text';
 import { faultOf } from '../required';
-import { table } from './cases/json_binary_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.jsonBinaryCases(inject('protocol'));
 
 /** The bytes a case states in hexadecimal, two digits to a byte. */
 const bytesOf = (hexadecimal: string): Uint8Array =>
@@ -19,7 +21,7 @@ const bytesOf = (hexadecimal: string): Uint8Array =>
     (digits) => parseInt(digits, 16),
   );
 
-describe('a Binary is held as the text its case states (protocol/specs/src/json/binary-cases.json)', () => {
+describe('a Binary is held as the text its case states', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });

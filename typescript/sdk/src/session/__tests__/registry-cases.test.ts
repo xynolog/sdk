@@ -7,7 +7,7 @@
  */
 
 import { skip } from 'rxjs';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, inject } from 'vitest';
 import {
   ACTIVE_KEY,
   AccessToken,
@@ -31,7 +31,6 @@ import {
   type SessionStorage,
 } from '../session-storage';
 import { XynologBrowser, samePlace } from '../xynolog-browser';
-import { table } from '../../__tests__/cases/session_registry_cases';
 import {
   SharedStorage,
   TEST_REVOCATION_ENDPOINT,
@@ -40,6 +39,9 @@ import {
   storageKey,
   testSession,
 } from './test-storage-helpers';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.sessionRegistryCases(inject('protocol'));
 
 /** The registry over `storage`, whose sessions reach no gateway. */
 const registryOver = (

@@ -4,10 +4,12 @@
  * `retryAfterMs`. Every SDK that carries these rules runs the same table: a
  * mirror across implementations, gated by one table rather than generated.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { RETRY_RULES } from '../retry-rules';
 import { retryAfterMs } from '../retry';
-import { table } from './cases/retry_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.retryCases(inject('protocol'));
 
 const { rules, retryAfter } = table;
 

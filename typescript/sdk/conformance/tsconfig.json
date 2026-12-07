@@ -14,5 +14,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["./*.ts"]
+  "include": ["./*.ts", "../../vitest-provided.d.ts"]
 }

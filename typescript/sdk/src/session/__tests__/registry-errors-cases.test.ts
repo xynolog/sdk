@@ -21,7 +21,7 @@
  * still waiting out its debounce as the close begins.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, inject } from 'vitest';
 import {
   BehaviorSubject,
   filter,
@@ -59,11 +59,9 @@ import {
   freshJwt,
   testSession,
 } from './test-storage-helpers';
-import {
-  table,
-  type CasesItem,
-  type SaidItem,
-} from '../../__tests__/cases/session_registry_errors_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.sessionRegistryErrorsCases(inject('protocol'));
 
 /** The knowledge base each registry signs in to, where the fake gateway is. */
 const KB: NewKnowledgeBase = {
@@ -84,7 +82,7 @@ const JO = {
 function sayAll(
   session: XynologSession,
   transport: FaultyTransport,
-  entries: readonly SaidItem[],
+  entries: readonly protocolData.SessionRegistryErrorsCasesSaidItem[],
 ): (XynologSessionError | TransportError)[] {
   return entries.map((entry): XynologSessionError | TransportError => {
     if ('own' in entry) {
@@ -111,7 +109,7 @@ function sayAll(
  * each token it is handed and gives a new one. What `row` says `opening`, the
  * factory says as it builds the session, before handing it back.
  */
-function scripted(row: CasesItem): {
+function scripted(row: protocolData.SessionRegistryErrorsCasesCasesItem): {
   factory: SessionFactory;
   transports: Map<XynologSession, FaultyTransport>;
   sayings: Map<XynologSession, (XynologSessionError | TransportError)[]>;
@@ -146,7 +144,7 @@ function scripted(row: CasesItem): {
   return { factory, transports, sayings, handed };
 }
 
-describe('protocol/specs/src/session/registry-errors-cases.json', () => {
+describe('the errors a registry says of its sessions', () => {
   describe('cases', () => {
     it.each(table.cases)('$while: $why', async (row) => {
       const { factory, transports, sayings, handed } = scripted(row);

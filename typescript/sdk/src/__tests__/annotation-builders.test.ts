@@ -6,7 +6,7 @@
  * core's own function, whose behaviour that table's test holds.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import * as core from '@xynolog/core';
 import {
   annotationOfResource,
@@ -14,7 +14,9 @@ import {
   reconcile,
   SpanRefusedError,
 } from '../index';
-import { table } from './cases/annotations_builder_cases';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.annotationsBuilderCases(inject('protocol'));
 
 /** Each builder the SDK exports, under the name the table gives it, beside core's. */
 const BUILDERS = {

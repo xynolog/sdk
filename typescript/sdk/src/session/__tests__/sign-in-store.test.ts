@@ -13,7 +13,7 @@
  * system's.
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, inject } from 'vitest';
 import {
   AccessToken,
   BROWSER_CLIENT_ID,
@@ -31,8 +31,10 @@ import { XynologSession, type OpenedSession } from '../xynolog-session';
 import { MemorySignIn, type SignInKept } from '../sign-in-kept';
 import { SignInStore, stateDir, type SignInFiles } from '../sign-in-store';
 import type { StoredSession } from '@xynolog/core';
-import { table, type Issues } from '../../__tests__/cases/sign_in_store_cases';
-import { table as ownerOnly } from '../../__tests__/cases/sign_in_store_owner_only';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.signInStoreCases(inject('protocol'));
+const ownerOnly = protocolData.signInStoreOwnerOnly(inject('protocol'));
 
 /** A stack's key, as the launcher keys its sign-ins. */
 const KEY = 'local:example.org-my-kb';
@@ -179,7 +181,7 @@ function scriptSession(access: string, refresh: string): StoredSession {
 /** An issuer that answers each refresh grant with `issues`, and records the refresh token each spent. */
 function issuerOf(
   tokens: Tokens,
-  issues: Issues,
+  issues: protocolData.SignInStoreCasesIssues,
   during: () => void,
 ): { fetch: typeof globalThis.fetch; spent: (string | null)[] } {
   const spent: (string | null)[] = [];

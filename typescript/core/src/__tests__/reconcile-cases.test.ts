@@ -4,12 +4,14 @@
  * span of the text whoever reconciles it.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { reconcile } from '../annotation-builders';
 import type { QuotedText } from '../types';
-import { table } from './cases/annotations_reconcile_cases';
+import * as protocolData from '../protocol-data';
 
-describe('reconciling a quoted span (protocol/specs/src/annotations/reconcile-cases.json)', () => {
+const table = protocolData.annotationsReconcileCases(inject('protocol'));
+
+describe('reconciling a quoted span', () => {
   it('has cases', () => {
     expect(table.cases.length).toBeGreaterThan(0);
   });
