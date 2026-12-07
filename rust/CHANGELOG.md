@@ -60,6 +60,14 @@ the coming release's, and gathers its changes as they land.
   who its token is, which it sends again only when unanswered, and its
   restoring of a stream's kept places. They are now compiled only with
   `sign-in`, as the sessions are. Nothing the crate does changes.
+- `serde_json` is 1.0.157 or later, past RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650. Before 1.0.157, a `RawValue` deserialized from a
+  `Map<String, Value>` of untrusted data could hold text that is not one
+  JSON value, and a `Value` parsed from untrusted input could nest past the
+  deserializer's depth limit through the `"$serde_json::private::RawValue"`
+  key and overflow the stack. Both need `serde_json`'s `raw_value` feature,
+  which the SDK does not turn on, but a build that turns it on elsewhere
+  unifies it into the SDK's own reading of the gateway's answers.
 
 ## 0.8.3
 
