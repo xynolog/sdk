@@ -113,7 +113,6 @@ def _failure_class(args: Arguments) -> FailureClass | None:
     return _as_the_suite_wrote_it(_CLASS, args["failureClass"], "failureClass")
 
 
-@final
 def _held_job_of(job: HeldJob) -> ConformanceHeldJob:
     """The job as a claimed line reports it: its record, and its description as its verb's."""
     record = job.record
@@ -130,6 +129,7 @@ def _held_job_of(job: HeldJob) -> ConformanceHeldJob:
     )
 
 
+@final
 class Worker:
     """One worker, and what the suite asked it to report."""
 
