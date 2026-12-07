@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Xunit;
 using Xynolog.Errors;
 using Xynolog.Http;
+using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog.Tests;
@@ -16,14 +17,10 @@ namespace Xynolog.Tests;
 /// </summary>
 public sealed class AnswerCasesTests
 {
-    private static JsonDocument ReadCases() =>
-        JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs", "bus/answer-cases.json")));
-
     public static TheoryData<string> AnswerCases()
     {
-        using var table = ReadCases();
         var cases = new TheoryData<string>();
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray()) cases.Add(Text(row, "why"));
+        foreach (var row in ProtocolData.BusAnswerCases(ProtocolTree.Root).Cases) cases.Add(row.Why);
         return cases;
     }
 
@@ -31,9 +28,8 @@ public sealed class AnswerCasesTests
     [MemberData(nameof(AnswerCases))]
     public async Task AnswerSendsWhatTheCaseSays(string why)
     {
-        using var table = ReadCases();
-        var stated = table.RootElement.GetProperty("cases").EnumerateArray().Single(row => Text(row, "why") == why).Clone();
-        var operationName = Text(stated, "operation");
+        var stated = ProtocolData.BusAnswerCases(ProtocolTree.Root).Cases.Single(row => row.Why == why);
+        var operationName = JsonSerializer.SerializeToElement(stated.Operation).GetString();
         var operation = typeof(BusOperations).GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Single(property => property.PropertyType.IsGenericType
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(BusOperation<,,>) && RequestName(property) == operationName);
@@ -43,17 +39,16 @@ public sealed class AnswerCasesTests
         var sent = await (Task<JsonElement?>)(answer.Invoke(null, [operation.GetValue(null), stated])
             ?? throw new InvalidOperationException("AnswerAsync gave no task."));
 
-        var sends = stated.GetProperty("sends");
-        if (sends.ValueKind == JsonValueKind.Null)
+        if (stated.Sends is not { } sends)
         {
             Assert.Null(sent);
             return;
         }
         var body = Assert.NotNull(sent);
-        Assert.Equal(Text(sends, "channel"), Text(body, "channel"));
-        Assert.Equal(CorrelationId(sends), CorrelationId(body));
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(sends.GetProperty("payload").GetRawText()), JsonNode.Parse(body.GetProperty("payload").GetRawText())),
-            "sent " + body.GetProperty("payload").GetRawText() + ", the case says " + sends.GetProperty("payload").GetRawText());
+        Assert.Equal(sends.Channel, Text(body, "channel"));
+        Assert.Equal(sends.CorrelationId, CorrelationId(body));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(sends.Payload.GetRawText()), JsonNode.Parse(body.GetProperty("payload").GetRawText())),
+            "sent " + body.GetProperty("payload").GetRawText() + ", the case says " + sends.Payload.GetRawText());
     }
 
     [Fact]
@@ -124,15 +119,14 @@ public sealed class AnswerCasesTests
     /// <summary>Answers the case's frame, read as <paramref name="operation"/>'s request, as its <c>handled</c> says;
     /// what the answer emitted, or null when it emitted nothing.</summary>
     private static async Task<JsonElement?> AnswerAsync<TRequest, TResult, TFailure>(
-        BusOperation<TRequest, TResult, TFailure> operation, JsonElement stated)
+        BusOperation<TRequest, TResult, TFailure> operation, BusAnswerCasesCasesItem stated)
         where TRequest : class where TResult : class where TFailure : class
     {
-        var frame = stated.GetProperty("frame");
         var carried = new ReceivedBusFrame(new BusFrame
         {
-            Channel = Text(frame, "channel"),
-            CorrelationId = CorrelationId(frame),
-            Payload = frame.GetProperty("payload"),
+            Channel = stated.Frame.Channel,
+            CorrelationId = stated.Frame.CorrelationId,
+            Payload = stated.Frame.Payload,
         }, default);
         using var server = new TransportTests.Handler();
         using var http = new HttpClient(server);
@@ -146,18 +140,14 @@ public sealed class AnswerCasesTests
 
     /// <summary>What the case's handler does when it is handed the request: answers, fails with a CommandError, or
     /// throws an exception of its own; a case that states none fails if it is handed one.</summary>
-    private static Task<TResult> Handled<TRequest, TResult>(JsonElement stated) where TResult : class
-    {
-        if (!stated.TryGetProperty("handled", out var handled)) throw new Xunit.Sdk.XunitException("A refused request was handed to the handler.");
-        var (does, what) = Assert.Single(handled.EnumerateObject().Select(member => (member.Name, member.Value)));
-        return does switch
+    private static Task<TResult> Handled<TRequest, TResult>(BusAnswerCasesCasesItem stated) where TResult : class =>
+        stated.Handled switch
         {
-            "answers" => Task.FromResult(Bus.Decoded<TResult>("the case's answer", what)),
-            "fails" => throw new CommandFailure(Bus.Decoded<CommandError>("the case's failure", what)),
-            "raises" => throw new InvalidOperationException(what.GetString() ?? throw new InvalidOperationException("raises is not a text.")),
-            _ => throw new InvalidOperationException("A handler that " + does + " is none the table states."),
+            null => throw new Xunit.Sdk.XunitException("A refused request was handed to the handler."),
+            BusAnswerCasesHandled.Answers answers => Task.FromResult(Bus.Decoded<TResult>("the case's answer", answers.Value.Answers)),
+            BusAnswerCasesHandled.Fails fails => throw new CommandFailure(Bus.Decoded<CommandError>("the case's failure", fails.Value.Fails)),
+            BusAnswerCasesHandled.Raises raises => throw new InvalidOperationException(raises.Value.Raises),
         };
-    }
 
     private static string RequestName(PropertyInfo property)
     {

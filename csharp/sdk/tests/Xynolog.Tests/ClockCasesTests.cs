@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Xynolog.Discovery;
 using Xynolog.Errors;
 using Xynolog.Http;
@@ -30,7 +28,6 @@ namespace Xynolog.Tests;
 /// </summary>
 public sealed class ClockCasesTests
 {
-    private const string Table = "client/clock-cases.json";
     private const string GatewayUrl = "http://gateway.test";
     private const string IssuerUrl = "http://issuer.test/realms/xynolog";
     private const string Subscribe = "/bus/subscribe";
@@ -39,98 +36,89 @@ public sealed class ClockCasesTests
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
-    private static readonly IReadOnlyDictionary<string, Build> Subjects = new Dictionary<string, Build>(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
     {
-        ["refusedStream"] = RefusedStreamAsync,
-        ["unansweredStream"] = UnansweredStreamAsync,
-        ["degradedStream"] = DegradedStreamAsync,
-        ["scopeTaken"] = ScopeTakenAsync,
-        ["scopeLetGo"] = ScopeLetGoAsync,
-        ["handoffLinger"] = HandoffLingerAsync,
-        ["renewal"] = RenewalAsync,
-        ["deviceGrant"] = DeviceGrantAsync,
-        ["heldJobStall"] = HeldJobStallAsync,
-        ["discovery"] = DiscoveryAsync,
-        ["invalidationWindow"] = InvalidationWindowAsync,
-        ["saveDebounce"] = SaveDebounceAsync,
-        ["jobFollower"] = JobFollowerAsync,
-        ["unansweredRequest"] = UnansweredRequestAsync,
-        ["unansweredEmit"] = UnansweredEmitAsync,
-        ["refusedBusRequest"] = RefusedBusRequestAsync,
-        ["timedOutBusRequest"] = TimedOutBusRequestAsync,
-        ["jobPoll"] = JobPollAsync,
-        ["jobPollTimeout"] = JobPollTimeoutAsync,
-        ["refusedAgentSignIn"] = RefusedAgentSignInAsync,
-        ["unreachableAgentSignIn"] = UnreachableAgentSignInAsync,
-        ["refusedAgentGrant"] = RefusedAgentGrantAsync,
+        [ClientClockCasesSubject.RefusedStream] = RefusedStreamAsync,
+        [ClientClockCasesSubject.UnansweredStream] = UnansweredStreamAsync,
+        [ClientClockCasesSubject.DegradedStream] = DegradedStreamAsync,
+        [ClientClockCasesSubject.ScopeTaken] = ScopeTakenAsync,
+        [ClientClockCasesSubject.ScopeLetGo] = ScopeLetGoAsync,
+        [ClientClockCasesSubject.HandoffLinger] = HandoffLingerAsync,
+        [ClientClockCasesSubject.Renewal] = RenewalAsync,
+        [ClientClockCasesSubject.DeviceGrant] = DeviceGrantAsync,
+        [ClientClockCasesSubject.HeldJobStall] = HeldJobStallAsync,
+        [ClientClockCasesSubject.Discovery] = DiscoveryAsync,
+        [ClientClockCasesSubject.InvalidationWindow] = InvalidationWindowAsync,
+        [ClientClockCasesSubject.SaveDebounce] = SaveDebounceAsync,
+        [ClientClockCasesSubject.JobFollower] = JobFollowerAsync,
+        [ClientClockCasesSubject.UnansweredRequest] = UnansweredRequestAsync,
+        [ClientClockCasesSubject.UnansweredEmit] = UnansweredEmitAsync,
+        [ClientClockCasesSubject.RefusedBusRequest] = RefusedBusRequestAsync,
+        [ClientClockCasesSubject.TimedOutBusRequest] = TimedOutBusRequestAsync,
+        [ClientClockCasesSubject.JobPoll] = JobPollAsync,
+        [ClientClockCasesSubject.JobPollTimeout] = JobPollTimeoutAsync,
+        [ClientClockCasesSubject.RefusedAgentSignIn] = RefusedAgentSignInAsync,
+        [ClientClockCasesSubject.UnreachableAgentSignIn] = UnreachableAgentSignInAsync,
+        [ClientClockCasesSubject.RefusedAgentGrant] = RefusedAgentGrantAsync,
     };
 
-    public static IEnumerable<object[]> Cases()
-    {
-        using var table = ReadTable();
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
-            yield return [Text(row, "subject"), Text(row, "case")];
-    }
+    // Each case by its subject, as the table writes it, and its name.
+    public static IEnumerable<object[]> Cases() =>
+        ProtocolData.ClientClockCases(ProtocolTree.Root).Cases.Select(row => new object[] { Named(row.Subject), row.Case });
 
     [Fact]
     public void ThisRunnerBuildsEverySubjectTheTableNamesAndNoOther()
     {
-        using var table = ReadTable();
-        var named = table.RootElement.GetProperty("cases").EnumerateArray().Select(row => Text(row, "subject")).Distinct();
-        Assert.Equal(named.Order(StringComparer.Ordinal), Subjects.Keys.Order(StringComparer.Ordinal));
+        var named = ProtocolData.ClientClockCases(ProtocolTree.Root).Cases.Select(row => row.Subject).Distinct();
+        Assert.Equal(named.Order(), Subjects.Keys.Order());
     }
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task AWaitEndsWhenItsCaseSays(string subject, string name)
-    {
-        using var table = ReadTable();
-        await PlayAsync(table.RootElement.GetProperty("cases").EnumerateArray()
-            .Single(row => Text(row, "subject") == subject && Text(row, "case") == name));
-    }
+    public async Task AWaitEndsWhenItsCaseSays(string subject, string name) =>
+        await PlayAsync(ProtocolData.ClientClockCases(ProtocolTree.Root).Cases.Single(row => Named(row.Subject) == subject && row.Case == name));
 
     [Fact]
     public async Task TheRunnerFailsACaseWhoseWaitEndsAMillisecondEarly()
     {
-        using var table = ReadTable();
-        var told = JsonNode.Parse(table.RootElement.GetProperty("cases").EnumerateArray()
-            .First(row => Text(row, "subject") == "refusedStream").GetRawText()) ?? throw new InvalidOperationException("A case is null");
-        var steps = told["steps"]?.AsArray() ?? throw new InvalidOperationException("A case has no steps");
+        var told = ProtocolData.ClientClockCases(ProtocolTree.Root).Cases.First(row => row.Subject == ClientClockCasesSubject.RefusedStream);
+        var steps = told.Steps.ToArray();
         // The last millisecond of the first wait: the case is told the stream was opened again in it.
-        Assert.Equal("""{"counted":1}""", steps[2]?.ToJsonString());
-        steps[2] = JsonNode.Parse("""{"counted":2}""");
-        var failure = await Assert.ThrowsAsync<CaseFailed>(() => PlayAsync(JsonSerializer.SerializeToElement(told)));
+        Assert.Equal(new ClientClockCasesStepsItem.Counted(new ClientClockCasesCounted { Counted = 1 }), steps[2]);
+        steps[2] = new ClientClockCasesStepsItem.Counted(new ClientClockCasesCounted { Counted = 2 });
+        var failure = await Assert.ThrowsAsync<CaseFailed>(() => PlayAsync(told with { Steps = steps }));
         Assert.StartsWith("steps[2] ", failure.Message, StringComparison.Ordinal);
     }
 
-    private static Task PlayAsync(JsonElement row) => CaseContext.PlayAsync(async context =>
+    private static Task PlayAsync(ClientClockCasesCasesItem row) => CaseContext.PlayAsync(async context =>
     {
-        var given = row.TryGetProperty("given", out var stated) ? stated : JsonSerializer.SerializeToElement(new { });
         await using var play = new Case(context);
-        var subject = await play.AtOnceAsync(Subjects[Text(row, "subject")](given, play));
+        var subject = await play.AtOnceAsync(Subjects[row.Subject](row.Given, play));
         var at = 0;
-        foreach (var step in row.GetProperty("steps").EnumerateArray())
+        foreach (var step in row.Steps)
         {
             try { await play.PerformAsync(step, subject); }
-            catch (CaseFailed broken) { throw new CaseFailed($"steps[{at}] {step.GetRawText()}, at {play.AtMs} ms: {broken.Message}"); }
+            catch (CaseFailed broken) { throw new CaseFailed($"steps[{at}] {step}, at {play.AtMs} ms: {broken.Message}"); }
             at++;
         }
     });
 
-    private static JsonDocument ReadTable() =>
-        JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs", Table)));
-
-    private static string Text(JsonElement row, string name) =>
-        row.GetProperty(name).GetString() ?? throw new InvalidOperationException("Missing " + name);
+    /// <summary>A subject, by its name in the table.</summary>
+    private static string Named(ClientClockCasesSubject subject) =>
+        JsonSerializer.SerializeToElement(subject).GetString() ?? throw new InvalidOperationException("A subject has no name");
 
     /// <summary>A duration as the table states it, in milliseconds: a whole number of them.</summary>
-    private static long DurationMs(JsonElement value)
+    private static long DurationMs(ClientClockCasesPassPass value) => value switch
     {
-        if (value.ValueKind == JsonValueKind.Number) return value.GetInt64();
-        var times = value.TryGetProperty("times", out var scale) ? scale.GetDouble() : 1;
-        var plus = value.TryGetProperty("plusMs", out var moved) ? moved.GetInt64() : 0;
-        var scaled = TimingMs(Text(value, "timing")) * times + plus;
-        if (!double.IsInteger(scaled)) throw new CaseFailed($"{value.GetRawText()} is not a whole number of milliseconds");
+        ClientClockCasesPassPass.Integer(var ms) => ms,
+        ClientClockCasesPassPass.Object(var timed) => TimedMs(timed),
+    };
+
+    /// <summary>A duration of a timing, times what the table scales it by, and the milliseconds it adds.</summary>
+    private static long TimedMs(ClientClockCasesObject value)
+    {
+        var scaled = TimingMs(value.Timing) * (value.Times ?? 1) + (value.PlusMs ?? 0);
+        if (!double.IsInteger(scaled)) throw new CaseFailed($"{value} is not a whole number of milliseconds");
         return (long)scaled;
     }
 
@@ -142,8 +130,7 @@ public sealed class ClockCasesTests
         _ => throw new CaseFailed($"{name} is no duration of this SDK's timing"),
     };
 
-    private static int? GivenSeconds(JsonElement given, string name) =>
-        given.TryGetProperty(name, out var value) ? value.GetInt32() : null;
+    private static int? Seconds(long? stated) => stated is { } seconds ? checked((int)seconds) : null;
 
     private static JsonElement Parsed(string json) => JsonSerializer.Deserialize<JsonElement>(json);
 
@@ -165,23 +152,23 @@ public sealed class ClockCasesTests
             timeProvider: play.Clock, random: play.Random));
     }
 
-    private static Task<Subject> RefusedStreamAsync(JsonElement given, Case play)
+    private static Task<Subject> RefusedStreamAsync(ClientClockCasesGiven? given, Case play)
     {
-        var gateway = new Gateway(StreamAnswer.Refuses, GivenSeconds(given, "retryAfterSeconds"));
+        var gateway = new Gateway(StreamAnswer.Refuses, Seconds(given?.RetryAfterSeconds));
         Over(gateway, play);
         return Task.FromResult(new Subject(() => gateway.Asked(Subscribe), null));
     }
 
-    private static Task<Subject> UnansweredStreamAsync(JsonElement given, Case play)
+    private static Task<Subject> UnansweredStreamAsync(ClientClockCasesGiven? given, Case play)
     {
         var gateway = new Gateway(StreamAnswer.Never, null);
         Over(gateway, play);
         return Task.FromResult(new Subject(() => gateway.Asked(Subscribe), null));
     }
 
-    private static Task<Subject> DegradedStreamAsync(JsonElement given, Case play)
+    private static Task<Subject> DegradedStreamAsync(ClientClockCasesGiven? given, Case play)
     {
-        var transport = Over(new Gateway(StreamAnswer.Refuses, GivenSeconds(given, "retryAfterSeconds")), play);
+        var transport = Over(new Gateway(StreamAnswer.Refuses, Seconds(given?.RetryAfterSeconds)), play);
         var degraded = 0;
         play.Running(async stop =>
         {
@@ -191,7 +178,7 @@ public sealed class ClockCasesTests
         return Task.FromResult(new Subject(() => Volatile.Read(ref degraded), null));
     }
 
-    private static Task<Subject> ScopeTakenAsync(JsonElement given, Case play)
+    private static Task<Subject> ScopeTakenAsync(ClientClockCasesGiven? given, Case play)
     {
         var gateway = new Gateway(StreamAnswer.Holds, null);
         var transport = Over(gateway, play);
@@ -202,7 +189,7 @@ public sealed class ClockCasesTests
         }));
     }
 
-    private static async Task<Subject> ScopeLetGoAsync(JsonElement given, Case play)
+    private static async Task<Subject> ScopeLetGoAsync(ClientClockCasesGiven? given, Case play)
     {
         var gateway = new Gateway(StreamAnswer.Holds, null);
         var transport = Over(gateway, play);
@@ -216,7 +203,7 @@ public sealed class ClockCasesTests
         });
     }
 
-    private static Task<Subject> HandoffLingerAsync(JsonElement given, Case play)
+    private static Task<Subject> HandoffLingerAsync(ClientClockCasesGiven? given, Case play)
     {
         var gateway = new Gateway(StreamAnswer.Holds, null);
         var transport = Over(gateway, play);
@@ -227,7 +214,7 @@ public sealed class ClockCasesTests
         }));
     }
 
-    private static Task<Subject> UnansweredRequestAsync(JsonElement given, Case play)
+    private static Task<Subject> UnansweredRequestAsync(ClientClockCasesGiven? given, Case play)
     {
         var transport = Over(new Gateway(StreamAnswer.Holds, null, Health), play);
         var asked = play.Running(transport.HealthCheckAsync);
@@ -239,7 +226,7 @@ public sealed class ClockCasesTests
         }, null));
     }
 
-    private static Task<Subject> UnansweredEmitAsync(JsonElement given, Case play)
+    private static Task<Subject> UnansweredEmitAsync(ClientClockCasesGiven? given, Case play)
     {
         var gateway = new Gateway(StreamAnswer.Holds, null, Emit);
         var transport = Over(gateway, play);
@@ -248,15 +235,15 @@ public sealed class ClockCasesTests
     }
 
     /// <summary>A bus request of a resource's events, made as the case begins, over a gateway that holds its stream open and refuses every emit.</summary>
-    private static (Gateway Gateway, Task Asked) RefusedRequest(JsonElement given, Case play)
+    private static (Gateway Gateway, Task Asked) RefusedRequest(ClientClockCasesGiven? given, Case play)
     {
-        var gateway = new Gateway(StreamAnswer.Holds, GivenSeconds(given, "retryAfterSeconds")) { Refused = [Emit] };
+        var gateway = new Gateway(StreamAnswer.Holds, Seconds(given?.RetryAfterSeconds)) { Refused = [Emit] };
         var transport = Over(gateway, play);
         var asked = play.Running(stop => transport.RequestAsync("browse:events-requested", Parsed("""{"resourceId":"res-1"}"""), new ClientTiming().BusRequestTimeoutMs, stop));
         return (gateway, asked);
     }
 
-    private static Task<Subject> RefusedBusRequestAsync(JsonElement given, Case play)
+    private static Task<Subject> RefusedBusRequestAsync(ClientClockCasesGiven? given, Case play)
     {
         var (gateway, asked) = RefusedRequest(given, play);
         return Task.FromResult(new Subject(() =>
@@ -267,7 +254,7 @@ public sealed class ClockCasesTests
         }, null));
     }
 
-    private static Task<Subject> TimedOutBusRequestAsync(JsonElement given, Case play)
+    private static Task<Subject> TimedOutBusRequestAsync(ClientClockCasesGiven? given, Case play)
     {
         var (_, asked) = RefusedRequest(given, play);
         return Task.FromResult(new Subject(() =>
@@ -280,11 +267,10 @@ public sealed class ClockCasesTests
 
     // ── The issuer ──────────────────────────────────────────────────────────
 
-    private static Task<Subject> DeviceGrantAsync(JsonElement given, Case play)
+    private static Task<Subject> DeviceGrantAsync(ClientClockCasesGiven? given, Case play)
     {
-        var answers = given.GetProperty("answers").EnumerateArray().Select(answer => answer.GetString()
-            ?? throw new InvalidOperationException("An answer is null")).ToArray();
-        var issuer = new DeviceIssuer(GivenSeconds(given, "intervalSeconds"), answers);
+        var answers = (given?.Answers ?? throw new CaseFailed("a device grant's case states what the issuer answers")).ToArray();
+        var issuer = new DeviceIssuer(Seconds(given?.IntervalSeconds), answers);
         var http = play.Keep(new HttpClient(issuer) { Timeout = Timeout.InfiniteTimeSpan });
         var signIn = play.Keep(new SignIn.Issuer(new TransportTiming(), http, play.Clock, play.Random));
         var endpoint = Read<HttpEndpoint>("""{"kind":"http","host":"gateway.test","port":80,"protocol":"http"}""");
@@ -294,9 +280,9 @@ public sealed class ClockCasesTests
 
     // ── A session ───────────────────────────────────────────────────────────
 
-    private static async Task<Subject> RenewalAsync(JsonElement given, Case play)
+    private static async Task<Subject> RenewalAsync(ClientClockCasesGiven? given, Case play)
     {
-        var lifetime = GivenSeconds(given, "lifetimeSeconds") ?? throw new CaseFailed("a renewal's case states how long its tokens live");
+        var lifetime = Seconds(given?.LifetimeSeconds) ?? throw new CaseFailed("a renewal's case states how long its tokens live");
         var renewals = 0;
         string Issued()
         {
@@ -322,16 +308,17 @@ public sealed class ClockCasesTests
 
     // ── An agent's sign-in ──────────────────────────────────────────────────
 
-    private static Task<Subject> RefusedAgentSignInAsync(JsonElement given, Case play) =>
+    private static Task<Subject> RefusedAgentSignInAsync(ClientClockCasesGiven? given, Case play) =>
         Task.FromResult(AgentSignIn(play, new AgentServers(play.Clock, null, GivenStatus(given), false)));
 
-    private static Task<Subject> UnreachableAgentSignInAsync(JsonElement given, Case play) =>
+    private static Task<Subject> UnreachableAgentSignInAsync(ClientClockCasesGiven? given, Case play) =>
         Task.FromResult(AgentSignIn(play, new AgentServers(play.Clock, null, null, true)));
 
-    private static Task<Subject> RefusedAgentGrantAsync(JsonElement given, Case play) =>
+    private static Task<Subject> RefusedAgentGrantAsync(ClientClockCasesGiven? given, Case play) =>
         Task.FromResult(AgentSignIn(play, new AgentServers(play.Clock, GivenStatus(given), null, false)));
 
-    private static HttpStatusCode GivenStatus(JsonElement given) => (HttpStatusCode)given.GetProperty("status").GetInt32();
+    private static HttpStatusCode GivenStatus(ClientClockCasesGiven? given) =>
+        (HttpStatusCode)checked((int)(given?.Status ?? throw new CaseFailed("an agent's sign-in case states the status it is refused with")));
 
     /// <summary>An agent's sign-in at <paramref name="servers"/>, set going as the case begins. It is to fail, and its failure is thrown to it.</summary>
     private static Subject AgentSignIn(Case play, AgentServers servers)
@@ -349,7 +336,7 @@ public sealed class ClockCasesTests
 
     // ── A worker's claims ───────────────────────────────────────────────────
 
-    private static async Task<Subject> HeldJobStallAsync(JsonElement given, Case play)
+    private static async Task<Subject> HeldJobStallAsync(ClientClockCasesGiven? given, Case play)
     {
         var claim = BusOperations.JobClaim.Request.Name;
         var dispatcher = play.Keep(new FaultyTransport(respond: (operation, _) => operation == claim
@@ -371,7 +358,7 @@ public sealed class ClockCasesTests
 
     // ── Discovery ───────────────────────────────────────────────────────────
 
-    private static Task<Subject> DiscoveryAsync(JsonElement given, Case play)
+    private static Task<Subject> DiscoveryAsync(ClientClockCasesGiven? given, Case play)
     {
         var document = new LauncherDocument(new DiscoveryRead.DiscoveryManaged(new DiscoveryManaged
         {
@@ -387,7 +374,7 @@ public sealed class ClockCasesTests
 
     // ── A client's queries and caches ───────────────────────────────────────
 
-    private static Task<Subject> InvalidationWindowAsync(JsonElement given, Case play)
+    private static Task<Subject> InvalidationWindowAsync(ClientClockCasesGiven? given, Case play)
     {
         var events = BusOperations.BrowseEventsRequested.Request.Name;
         var gateway = play.Keep(new FaultyTransport(respond: (operation, _) => operation == events
@@ -414,7 +401,7 @@ public sealed class ClockCasesTests
         }));
     }
 
-    private static Task<Subject> SaveDebounceAsync(JsonElement given, Case play)
+    private static Task<Subject> SaveDebounceAsync(ClientClockCasesGiven? given, Case play)
     {
         var saves = new Saves();
         var person = Registry.RegistryStorage.PersonKey(UserId.Parse("did:web:example.org:users:alice"));
@@ -430,7 +417,7 @@ public sealed class ClockCasesTests
         }));
     }
 
-    private static Task<Subject> JobFollowerAsync(JsonElement given, Case play)
+    private static Task<Subject> JobFollowerAsync(ClientClockCasesGiven? given, Case play)
     {
         var create = BusOperations.JobCreate.Request.Name;
         var status = BusOperations.JobStatusRequested.Request.Name;
@@ -469,7 +456,7 @@ public sealed class ClockCasesTests
         return (queue, play.Running(stop => client.Job.PollUntilCompleteAsync(JobId.Parse("job-1"), cancellation: stop)));
     }
 
-    private static Task<Subject> JobPollAsync(JsonElement given, Case play)
+    private static Task<Subject> JobPollAsync(ClientClockCasesGiven? given, Case play)
     {
         var (queue, polled) = PolledJob(play);
         return Task.FromResult(new Subject(() =>
@@ -480,7 +467,7 @@ public sealed class ClockCasesTests
         }, null));
     }
 
-    private static Task<Subject> JobPollTimeoutAsync(JsonElement given, Case play)
+    private static Task<Subject> JobPollTimeoutAsync(ClientClockCasesGiven? given, Case play)
     {
         var (_, polled) = PolledJob(play);
         return Task.FromResult(new Subject(() =>
@@ -493,7 +480,7 @@ public sealed class ClockCasesTests
 
     // ── What a case is played with ──────────────────────────────────────────
 
-    private delegate Task<Subject> Build(JsonElement given, Case play);
+    private delegate Task<Subject> Build(ClientClockCasesGiven? given, Case play);
 
     /// <summary>What a case drives: what it counts, and its action, when it has one.</summary>
     private sealed record Subject(Func<int> Counted, Func<Task>? Act);
@@ -583,31 +570,28 @@ public sealed class ClockCasesTests
             await SettleAsync();
         }
 
-        internal async Task PerformAsync(JsonElement step, Subject subject)
+        internal async Task PerformAsync(ClientClockCasesStepsItem step, Subject subject)
         {
-            if (step.ValueKind == JsonValueKind.String && step.GetString() == "settle")
+            switch (step)
             {
-                await SettleAsync();
-            }
-            else if (step.ValueKind == JsonValueKind.String && step.GetString() == "act")
-            {
-                var act = subject.Act ?? throw new CaseFailed("the subject has no action");
-                await AtOnceAsync(act());
-                await SettleAsync();
-            }
-            else if (step.ValueKind == JsonValueKind.Object && step.TryGetProperty("pass", out var passed))
-            {
-                await PassAsync(DurationMs(passed));
-            }
-            else if (step.ValueKind == JsonValueKind.Object && step.TryGetProperty("counted", out var expected))
-            {
-                await SettleAsync();
-                var times = subject.Counted();
-                if (times != expected.GetInt32()) throw new CaseFailed($"counted {times}, not {expected.GetInt32()}");
-            }
-            else
-            {
-                throw new CaseFailed("no step this runner performs");
+                case ClientClockCasesStepsItem.String(ClientClockCasesItemStepsItem.Settle):
+                    await SettleAsync();
+                    break;
+                case ClientClockCasesStepsItem.String(ClientClockCasesItemStepsItem.Act):
+                    var act = subject.Act ?? throw new CaseFailed("the subject has no action");
+                    await AtOnceAsync(act());
+                    await SettleAsync();
+                    break;
+                case ClientClockCasesStepsItem.String(var word):
+                    throw new CaseFailed($"{word} is no step this runner performs");
+                case ClientClockCasesStepsItem.Pass(var passed):
+                    await PassAsync(DurationMs(passed.Pass));
+                    break;
+                case ClientClockCasesStepsItem.Counted(var expected):
+                    await SettleAsync();
+                    var times = subject.Counted();
+                    if (times != expected.Counted) throw new CaseFailed($"counted {times}, not {expected.Counted}");
+                    break;
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Xynolog.Http;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 
@@ -17,14 +18,10 @@ public sealed partial class TransportTests
     [Fact]
     public void NumbersRunTheSharedCases()
     {
-        using var table = ReadSpec("json/number-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var cases = ProtocolData.JsonNumberCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(cases);
-        foreach (var row in cases)
+        foreach (var (why, read, written) in cases.Select(row => (row.Why, row.Read, row.Written)))
         {
-            var why = Text(row, "why");
-            var read = Text(row, "read");
-            var written = Text(row, "written");
             var score = JsonSerializer.Serialize(JsonSerializer.Deserialize<LibrarianPromptScore>("{\"candidate\":0,\"score\":" + read + "}"));
             Assert.True(score == "{\"candidate\":0,\"score\":" + written + "}", why + ": " + read + " as a score is written " + score);
             var line = JsonSerializer.Serialize(JsonSerializer.Deserialize<AnchoredTextExtractedEntryLinesItem>("{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + read + ",0,0,1]]}"));
@@ -35,18 +32,14 @@ public sealed partial class TransportTests
     [Fact]
     public async Task NumbersAPayloadCarriesRunTheSharedCases()
     {
-        using var table = ReadSpec("json/number-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var cases = ProtocolData.JsonNumberCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(cases);
         using var server = new Handler();
         using var client = new HttpClient(server);
         using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        foreach (var row in cases)
+        foreach (var (why, read, written) in cases.Select(row => (row.Why, row.Read, row.Written)))
         {
-            var why = Text(row, "why");
-            var read = Text(row, "read");
-            var written = Text(row, "written");
             var frame = JsonSerializer.Deserialize<BusFrame>("{\"channel\":\"browse:click\",\"payload\":{\"carried\":" + read + ",\"within\":[" + read + "]}}")
                 ?? throw new InvalidOperationException("A frame is null.");
             await transport.EmitAsync(frame.Channel, frame.Payload, cancellation: deadline.Token);

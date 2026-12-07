@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 using static Xynolog.Serialization.Required;
@@ -13,22 +14,21 @@ public sealed partial class TransportTests
     [Fact]
     public void BinariesRunTheSharedCases()
     {
-        using var table = ReadSpec("json/binary-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var cases = ProtocolData.JsonBinaryCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(cases);
         foreach (var row in cases)
         {
-            var why = Text(row, "why");
-            var text = Text(row, "text");
+            var why = row.Why;
+            var text = row.Text;
             var value = JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["data"] = text, ["contentType"] = "application/octet-stream" });
-            var refused = row.GetProperty("bytes").ValueKind == JsonValueKind.Null;
+            var refused = row.Bytes is null;
             if (!TryRead<ResourceRepresentation>(value, out var representation, out var fault))
             {
                 Assert.True(refused && fault == At("data", FrameRefusalReason.Malformed), why + ": " + JsonSerializer.Serialize(text) + " has the fault " + fault.Said());
                 continue;
             }
             Assert.False(refused, why + ": " + JsonSerializer.Serialize(text) + " is read");
-            var bytes = Convert.FromHexString(Text(row, "bytes").Replace(" ", "", StringComparison.Ordinal));
+            var bytes = Convert.FromHexString((row.Bytes ?? throw new InvalidOperationException(why + ": no bytes")).Replace(" ", "", StringComparison.Ordinal));
             Assert.True(representation.Data.Value.AsSpan().SequenceEqual(bytes), why + ": " + JsonSerializer.Serialize(text) + " is read as " + Convert.ToHexString(representation.Data.Value));
             var written = JsonSerializer.SerializeToElement(new ResourceRepresentation { Data = new Binary(bytes), ContentType = "application/octet-stream" }).GetProperty("data");
             Assert.True(written.ValueKind == JsonValueKind.String && written.GetString() == text, why + ": " + Convert.ToHexString(bytes) + " is written " + written.GetRawText());

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Protocol;
@@ -11,35 +10,31 @@ public sealed class RetryTests
     [Fact]
     public void EverySdkRetryCaseRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs/retry/cases.json")));
-        foreach (var row in table.RootElement.GetProperty("rules").EnumerateArray())
+        var table = ProtocolData.RetryCases(ProtocolTree.Root);
+        foreach (var row in table.Rules)
         {
-            int? status = row.TryGetProperty("status", out var code) ? code.GetInt32() : null;
-            var method = row.TryGetProperty("method", out var verb) ? verb.GetString() : null;
-            var keyed = row.TryGetProperty("keyed", out var key) && key.GetBoolean();
-            var rule = row.GetProperty("rule").GetString();
-            if (rule == "job") continue; // This rule belongs to the worker.
-            var retries = rule switch
+            (bool? Decided, bool Expected) outcome = row switch
             {
-                "boot" => ProtocolFacts.RetryEmit(status ?? throw new InvalidOperationException("Missing boot status")),
-                "refresh" => ProtocolFacts.RetryRefresh(status),
-                "transport" => ProtocolFacts.RetryTransport(status, method, keyed),
-                "follow" => ProtocolFacts.RetryFollow(row.GetProperty("code").Deserialize<RequestFailureCode>()),
-                _ => throw new InvalidOperationException("Unrecognized retry rule: " + rule),
+                // This rule belongs to the worker.
+                RetryCasesRulesItem.Job job => (null, job.Value.Retries),
+                RetryCasesRulesItem.Boot boot => (ProtocolFacts.RetryEmit(checked((int)boot.Value.Status)), boot.Value.Retries),
+                RetryCasesRulesItem.Refresh refresh => (ProtocolFacts.RetryRefresh(Status(refresh.Value.Status)), refresh.Value.Retries),
+                RetryCasesRulesItem.Transport transport => (
+                    ProtocolFacts.RetryTransport(Status(transport.Value.Status), transport.Value.Method, transport.Value.Keyed ?? false),
+                    transport.Value.Retries),
+                RetryCasesRulesItem.Follow follow => (ProtocolFacts.RetryFollow(RequestFailureCode.Parse(follow.Value.Code)), follow.Value.Retries),
             };
-            Assert.Equal(row.GetProperty("retries").GetBoolean(), retries);
+            if (outcome.Decided is { } retries) Assert.Equal(outcome.Expected, retries);
         }
 
-        foreach (var row in table.RootElement.GetProperty("retryAfter").EnumerateArray())
-        {
-            var ms = row.GetProperty("ms");
-            Assert.Equal(ms.ValueKind == JsonValueKind.Null ? null : (long?)ms.GetInt64(),
-                ProtocolFacts.RetryAfterMilliseconds(row.GetProperty("header").GetString()));
-        }
+        foreach (var row in table.RetryAfter)
+            Assert.Equal(row.Ms, ProtocolFacts.RetryAfterMilliseconds(row.Header));
 
         Assert.True(ProtocolFacts.RetryRefresh(502));
         Assert.True(ProtocolFacts.RetryRefresh(504));
     }
+
+    private static int? Status(long? status) => status is { } code ? checked((int)code) : null;
 
     [Fact]
     public async Task ABudgetIsSpentOnItsDoublingBackoffAndItsLastFailureIsThrownAsItWas()

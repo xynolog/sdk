@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 using static Xynolog.Resources.ResourceReaders;
@@ -11,52 +12,48 @@ namespace Xynolog.Tests;
 // a refused case is refused there, for the fault it states, and its decoder refuses it too.
 public sealed partial class TransportTests
 {
-    private static readonly string[] ResourceReadMembers = ["why", "resource", "entityTypes", "primaryRepresentation", "primaryMediaType"];
-    private static readonly string[] ResourceRefusedMembers = ["why", "resource", "refused", "member", "reason"];
-
     [Fact]
     public void ResourceReadersRunTheSharedCases()
     {
-        using var table = ReadSpec("resources/reader-cases.json");
         var (one, several, none) = (0, 0, 0);
-        var reasons = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        var reasons = new SortedSet<FrameRefusalReason>();
+        foreach (var row in ProtocolData.ResourcesReaderCases(ProtocolTree.Root).Cases)
         {
-            var why = Text(row, "why");
-            var resource = row.GetProperty("resource");
-            var members = row.EnumerateObject().Select(member => member.Name).ToArray();
-            if (row.TryGetProperty("refused", out var refused))
+            switch (row)
             {
-                Assert.True(refused.GetBoolean(), why);
-                Assert.True(members.Order(StringComparer.Ordinal).SequenceEqual(ResourceRefusedMembers.Order(StringComparer.Ordinal)), why);
-                var fault = FaultOf("ResourceDescriptor", resource, out _);
-                Assert.NotNull(fault);
-                Assert.True(fault.Member == Text(row, "member"), why + ": the fault is at " + fault.Member);
-                Assert.True(fault.Reason.ToString().ToLowerInvariant() == Text(row, "reason"), why + ": the fault " + fault.Reason);
-                reasons.Add(Text(row, "reason"));
-                Assert.Throws<JsonException>(() => resource.Deserialize<ResourceDescriptor>());
-                continue;
+                case ResourcesReaderCasesCasesItem.Refused(var refused):
+                    var fault = FaultOf("ResourceDescriptor", refused.Resource, out _);
+                    Assert.NotNull(fault);
+                    Assert.True(fault.Member == refused.Member, refused.Why + ": the fault is at " + fault.Member);
+                    var reason = ResourceReaderReason(refused.Reason);
+                    Assert.True(fault.Reason == reason, refused.Why + ": the fault " + fault.Reason);
+                    reasons.Add(reason);
+                    Assert.Throws<JsonException>(() => refused.Resource.Deserialize<ResourceDescriptor>());
+                    break;
+                case ResourcesReaderCasesCasesItem.Read(var read):
+                    Assert.Null(FaultOf("ResourceDescriptor", read.Resource, out _));
+                    var descriptor = Required<ResourceDescriptor>(read.Resource);
+                    switch (descriptor.Representations)
+                    {
+                        case ResourceDescriptorRepresentations.Representation: one++; break;
+                        case ResourceDescriptorRepresentations.List(var listed) when listed.Count == 0: none++; break;
+                        case ResourceDescriptorRepresentations.List: several++; break;
+                    }
+                    var primary = PrimaryRepresentation(descriptor);
+                    Assert.True(read.PrimaryRepresentation is { } representation
+                        ? primary is not null && JsonElement.DeepEquals(representation, JsonSerializer.SerializeToElement(primary))
+                        : primary is null, read.Why + ": the primary representation");
+                    var mediaType = PrimaryMediaType(descriptor);
+                    Assert.True(read.PrimaryMediaType == mediaType, read.Why + ": the primary media type is " + mediaType);
+                    Assert.True(read.EntityTypes.SequenceEqual(ResourceEntityTypes(descriptor), StringComparer.Ordinal), read.Why + ": the entity types");
+                    break;
             }
-            Assert.True(members.All(member => ResourceReadMembers.Contains(member, StringComparer.Ordinal)), why);
-            Assert.Null(FaultOf("ResourceDescriptor", resource, out _));
-            var descriptor = Required<ResourceDescriptor>(resource);
-            switch (descriptor.Representations)
-            {
-                case ResourceDescriptorRepresentations.Representation: one++; break;
-                case ResourceDescriptorRepresentations.List(var listed) when listed.Count == 0: none++; break;
-                case ResourceDescriptorRepresentations.List: several++; break;
-            }
-            var primary = PrimaryRepresentation(descriptor);
-            Assert.True(row.TryGetProperty("primaryRepresentation", out var representation)
-                ? primary is not null && JsonElement.DeepEquals(representation, JsonSerializer.SerializeToElement(primary))
-                : primary is null, why + ": the primary representation");
-            var mediaType = PrimaryMediaType(descriptor);
-            Assert.True(row.TryGetProperty("primaryMediaType", out var stated) ? stated.GetString() == mediaType : mediaType is null,
-                why + ": the primary media type is " + mediaType);
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("entityTypes"), JsonSerializer.SerializeToElement(ResourceEntityTypes(descriptor))),
-                why + ": the entity types");
         }
         Assert.True(one > 0 && several > 0 && none > 0);
-        Assert.True(reasons.SetEquals(["lacks", "malformed"]), string.Join(", ", reasons));
+        Assert.True(reasons.SetEquals([FrameRefusalReason.Lacks, FrameRefusalReason.Malformed]), string.Join(", ", reasons));
     }
+
+    // The table's reason, a word of FrameRefusalReason, as the SDK's type of it.
+    private static FrameRefusalReason ResourceReaderReason(ResourcesReaderCasesReason reason) =>
+        JsonSerializer.SerializeToElement(reason).Deserialize<FrameRefusalReason>();
 }

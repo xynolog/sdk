@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Xynolog.Analyzers;
+using Xynolog.Protocol;
 using Xunit;
 
 namespace Xynolog.Tests;
@@ -100,17 +101,15 @@ public sealed class CensusTests
     [Fact]
     public async Task OnlyTheVariablesAnSdkReadsMayBeReadFromTheEnvironment()
     {
-        using var table = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/service-environment/variables.json")));
-        var rows = table.RootElement.GetProperty("variables").EnumerateArray().ToArray();
+        var rows = ProtocolData.ServiceEnvironmentVariables(ProtocolTree.Root).Variables;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var name = row.GetProperty("name").GetString() ?? throw new InvalidOperationException("A variable has no name");
-            var tree = CSharpSyntaxTree.ParseText("#nullable enable\npublic static class Example { public static string? Read() => System.Environment.GetEnvironmentVariable(\"" + name + "\"); }");
+            var tree = CSharpSyntaxTree.ParseText("#nullable enable\npublic static class Example { public static string? Read() => System.Environment.GetEnvironmentVariable(\"" + row.Name + "\"); }");
             var compilation = CSharpCompilation.Create("Example", [tree], Framework, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
             var diagnostics = await compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new CensusAnalyzer())).GetAnalyzerDiagnosticsAsync();
-            Assert.True(row.GetProperty("sdk").GetBoolean() == diagnostics.All(diagnostic => diagnostic.Id != "SEM005"),
-                name + (row.GetProperty("sdk").GetBoolean() ? " is read by an SDK, and SEM005 refuses it" : " is read by no SDK, and SEM005 lets it be read"));
+            Assert.True(row.Sdk == diagnostics.All(diagnostic => diagnostic.Id != "SEM005"),
+                row.Name + (row.Sdk ? " is read by an SDK, and SEM005 refuses it" : " is read by no SDK, and SEM005 lets it be read"));
         }
     }
 
