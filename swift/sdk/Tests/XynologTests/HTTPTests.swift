@@ -460,7 +460,7 @@ private func failed(_ replies: [UploadReply], from source: ByteSource) async thr
     } catch let failure as TransportError {
       return (failure, heard.all)
     }
-    throw SpecFailure.shape("The upload succeeded")
+    throw ShapeFailure.shape("The upload succeeded")
   }
   return (failure, told, script.arrivals.value)
 }
@@ -469,12 +469,12 @@ private func failed(_ replies: [UploadReply], from source: ByteSource) async thr
 private func expectReported(_ reported: [UploadProgress], size: Int, total: Int?) throws {
   guard case .started(let started)? = reported.first,
     case .finished(let finished)? = reported.last
-  else { throw SpecFailure.shape("An upload reports its start first and its end last") }
+  else { throw ShapeFailure.shape("An upload reports its start first and its end last") }
   #expect(started.totalBytes == total)
   #expect(finished.resourceId.value == "uploaded")
   let sent = try reported.dropFirst().dropLast().map { report in
     guard case .progress(let progress) = report else {
-      throw SpecFailure.shape("An upload reports only progress between its start and its end")
+      throw ShapeFailure.shape("An upload reports only progress between its start and its end")
     }
     #expect(progress.totalBytes == total)
     return progress.bytesUploaded
@@ -516,7 +516,7 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
   let empty = byteSourceOf(Data())
   guard case .produced(let open, _) = empty else {
-    throw SpecFailure.shape("Bytes held whole are a produced source")
+    throw ShapeFailure.shape("Bytes held whole are a produced source")
   }
   let (_, reported) = try await sent(
     [.answer(202, #"{"resourceId":"uploaded"}"#)],
@@ -647,7 +647,7 @@ private func heldFile<Value>(_ bytes: Data, _ run: (URL) async throws -> Value) 
 }
 /// How many of this process's open files are the file at `url`.
 private func openings(of url: URL) throws -> Int {
-  guard let resolved = realpath(url.path, nil) else { throw SpecFailure.shape("\(url) is gone") }
+  guard let resolved = realpath(url.path, nil) else { throw ShapeFailure.shape("\(url) is gone") }
   let path = String(cString: resolved)
   free(resolved)
   #if os(Linux)
@@ -708,7 +708,7 @@ private func openings(of url: URL) throws -> Int {
     }
     #expect(try Data(contentsOf: url) == resized)
     guard case .failure(let failure as TransportError) = outcome else {
-      throw SpecFailure.shape("A held file resized before it was sent again was sent")
+      throw ShapeFailure.shape("A held file resized before it was sent again was sent")
     }
     #expect(failure.reason == .error)
     let stating = "is \(resized.count) bytes, not the \(sampleBytes.count) it states"
@@ -719,12 +719,12 @@ private func openings(of url: URL) throws -> Int {
     #expect(script.arrivals.value.count == 1)
     // One upload has one length: the size the file had when it began, which every report states.
     guard case .started(let started)? = reported.first else {
-      throw SpecFailure.shape("An upload reports its start first")
+      throw ShapeFailure.shape("An upload reports its start first")
     }
     #expect(started.totalBytes == sampleBytes.count)
     for report in reported.dropFirst() {
       guard case .progress(let progress) = report else {
-        throw SpecFailure.shape("A failed upload reports only progress after its start")
+        throw ShapeFailure.shape("A failed upload reports only progress after its start")
       }
       #expect(progress.totalBytes == sampleBytes.count)
     }
@@ -780,7 +780,7 @@ func aHeldFileThatCannotBeOpenedBeginsStatingNoSizeAndFailsUnsent(_ file: Unread
     }
   }
   guard case .failure(let failure as TransportError) = outcome else {
-    throw SpecFailure.shape("A held file that cannot be opened was sent")
+    throw ShapeFailure.shape("A held file that cannot be opened was sent")
   }
   #expect(failure.reason == .error)
   if file == .aDirectory {
@@ -788,7 +788,7 @@ func aHeldFileThatCannotBeOpenedBeginsStatingNoSizeAndFailsUnsent(_ file: Unread
       failure.description.hasSuffix("\(url.path) could not be opened: it is not a regular file"))
   }
   guard reported.count == 1, case .started(let started) = reported[0] else {
-    throw SpecFailure.shape("A held file that cannot be opened reports only its start")
+    throw ShapeFailure.shape("A held file that cannot be opened reports only its start")
   }
   #expect(started.totalBytes == nil)
   #expect(script.arrivals.value.isEmpty)
@@ -841,7 +841,7 @@ private func heldBackUpload(
   }
   #expect(openings == 0)
   guard case .failure(let failure as TransportError) = outcome else {
-    throw SpecFailure.shape("A held file whose size changed mid-send was not refused")
+    throw ShapeFailure.shape("A held file whose size changed mid-send was not refused")
   }
   #expect(failure.reason == .error)
   #expect(failure.description.contains("bytes of the \(heldBackBytes.count) it states"))
@@ -851,7 +851,7 @@ private func heldBackUpload(
   let (outcome, openings) = try await heldBackUpload { _, upload in upload.dispose() }
   #expect(openings == 0)
   guard case .failure(let failure) = outcome, failure is CancellationError else {
-    throw SpecFailure.shape("A held file's upload cancelled mid-body did not end cancelled")
+    throw ShapeFailure.shape("A held file's upload cancelled mid-body did not end cancelled")
   }
 }
 @Test func anUploadAnsweredWithoutItsResourceFailsAndReportsNoneMade() async throws {
@@ -1040,14 +1040,11 @@ extension HttpTransport {
 
 /// The first frame Protocol's frame table delivers on `beckon:focus`, sent under no trace.
 private func focusFrame() throws -> BusFrame {
-  for value in try required(Spec.read("bus/frame-cases.json").object, "cases").array {
-    let stated = try value.object
-    guard stated["refused"] == nil, let frame = stated["frame"],
-      try required(frame.object, "channel").text == Channels.beckonFocus.name
-    else { continue }
-    return try decoded(BusFrame.self, frame)
+  for case .delivered(let row) in try ProtocolData.busFrameCases(Checkout.tree).cases
+  where row.frame.channel == Channels.beckonFocus.name {
+    return try decoded(BusFrame.self, encoded(row.frame))
   }
-  throw SpecFailure.shape("the frame table delivers no frame on \(Channels.beckonFocus.name)")
+  throw ShapeFailure.shape("the frame table delivers no frame on \(Channels.beckonFocus.name)")
 }
 
 /// `frame`, its payload carrying `trace` in the trace field, as the gateway writes the trace a

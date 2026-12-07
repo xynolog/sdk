@@ -3,24 +3,33 @@ import Testing
 
 @testable import Xynolog
 
-@Test func busLogRunsEverySharedCase() throws {
-  let table = try Spec.read("bus/log-cases.json").object
-  for value in try required(table, "cases").array {
-    let row = try value.object
-    let payload = try required(row, "payload")
-    #expect(shownOnBus(payload) == (try required(row, "shown")), "\(row["why"] ?? .null)")
-    if let channel = row["channel"] {
-      let registry = try required(Spec.read("bus/registry.json").object, "channels").array.map {
-        try $0.object
-      }
-      let declared = try #require(registry.first { $0["channel"] == channel })
-      var value = payload
-      if declared["shape"] == .string("envelope") {
-        value = try required(payload.object, "response")
-      }
-      _ = try roundTripModel(required(declared, "schema").text, value)
-    }
+/// The channel `declared` declares, whichever its shape.
+private func channelOf(_ declared: ProtocolData.BusRegistryChannelsItem) -> String {
+  switch declared {
+  case .schema(let declared): declared.channel
+  case .envelope(let declared): declared.channel
+  case .storedEvent(let declared): declared.channel
+  case .void(let declared): declared.channel
+  case .empty(let declared): declared.channel
+  }
+}
 
+@Test func busLogRunsEverySharedCase() throws {
+  let table = try ProtocolData.busLogCases(Checkout.tree)
+  let registry = try ProtocolData.busRegistry(Checkout.tree).channels
+  for row in table.cases {
+    let payload = JSONValue.object(row.payload)
+    #expect(shownOnBus(payload) == .object(row.shown), "\(row.why)")
+    if let channel = row.channel {
+      let declared = try #require(registry.first { channelOf($0) == channel })
+      switch declared {
+      case .schema(let declared): _ = try roundTripModel(declared.schema, payload)
+      case .envelope(let declared):
+        _ = try roundTripModel(declared.schema, required(row.payload, "response"))
+      case .storedEvent, .void, .empty:
+        throw ShapeFailure.shape("\(channel) declares no schema: \(row.why)")
+      }
+    }
   }
   for value in [
     JSONValue.null, .number(1), .bool(true), .string("token"), .array([.object(["token": .null])]),
@@ -28,32 +37,57 @@ import Testing
     #expect(shownOnBus(shownOnBus(value)) == shownOnBus(value))
   }
 }
-@Test func retryRunsEverySharedRuleAndHeader() throws {
-  let table = try Spec.read("retry/cases.json").object
-  var covered: Set<String> = []
-  for value in try required(table, "rules").array {
-    let row = try value.object
-    let name = try required(row, "rule").text
-    let rule = try #require(RetryContext(rawValue: name))
-    covered.insert(name)
-    let status: Int? = if case .number(let n) = row["status"] { Int(n) } else { nil }
-    let method = try row["method"].map { try $0.text }
-    let keyed: Bool =
-      switch row["keyed"] {
-      case nil: false
-      case .bool(let stated): stated
-      default: throw SpecFailure.shape("keyed is not a boolean")
-      }
-    let code = try row["code"].map { try decoded(RequestFailureCode.self, $0) }
-    let retries = rule.retryable(status: status, method: method, keyed: keyed, code: code)
-    #expect(.bool(retries) == (try required(row, "retries")), "\(row["why"] ?? .null)")
+/// A case of the retry table's `rules`, whichever its rule: what that rule is asked, and whether it
+/// retries. What the case does not state is asked as nil, and `keyed` as false.
+private struct RetryCase {
+  let rule: RetryContext
+  let why: String
+  let status: Int?
+  let method: String?
+  let keyed: Bool
+  let code: String?
+  let retries: Bool
+}
+
+private func retryCase(_ row: ProtocolData.RetryCasesRulesItem) -> RetryCase {
+  switch row {
+  case .boot(let row):
+    RetryCase(
+      rule: .boot, why: row.why, status: row.status, method: nil, keyed: false, code: nil,
+      retries: row.retries)
+  case .job(let row):
+    RetryCase(
+      rule: .job, why: row.why, status: row.status, method: nil, keyed: false, code: nil,
+      retries: row.retries)
+  case .transport(let row):
+    RetryCase(
+      rule: .transport, why: row.why, status: row.status, method: row.method,
+      keyed: row.keyed == true, code: nil, retries: row.retries)
+  case .refresh(let row):
+    RetryCase(
+      rule: .refresh, why: row.why, status: row.status, method: nil, keyed: false, code: nil,
+      retries: row.retries)
+  case .follow(let row):
+    RetryCase(
+      rule: .follow, why: row.why, status: nil, method: nil, keyed: false, code: row.code,
+      retries: row.retries)
   }
-  #expect(covered == Set(RetryContext.allCases.map(\.rawValue)))
-  for value in try required(table, "retryAfter").array {
-    let row = try value.object
-    let header: String? = if case .string(let text) = row["header"] { text } else { nil }
-    let actual = retryAfterMs(header).map { JSONValue.number(Double($0)) } ?? .null
-    #expect(actual == (try required(row, "ms")), "\(row["why"] ?? .null)")
+}
+
+@Test func retryRunsEverySharedRuleAndHeader() throws {
+  let table = try ProtocolData.retryCases(Checkout.tree)
+  var covered: Set<RetryContext> = []
+  for row in table.rules {
+    let stated = retryCase(row)
+    covered.insert(stated.rule)
+    let code = try stated.code.map { try decoded(RequestFailureCode.self, .string($0)) }
+    let retries = stated.rule.retryable(
+      status: stated.status, method: stated.method, keyed: stated.keyed, code: code)
+    #expect(retries == stated.retries, "\(stated.why)")
+  }
+  #expect(covered == Set(RetryContext.allCases))
+  for row in table.retryAfter {
+    #expect(retryAfterMs(row.header) == row.ms, "\(row.why)")
   }
 }
 // retry/cases.json states the job rows from 500 to 504; these are the edges past them.
@@ -99,6 +133,7 @@ import Testing
   let request = PutBinaryRequest(
     name: "name", file: byteSourceOf(Data()), format: "text/plain", storageUri: "file:///text")
   let members = Set(Mirror(reflecting: request).children.compactMap(\.label))
-  let schema = try Spec.read("components/schemas/ResourceUpload.json").object
-  #expect(members == Set(try required(schema, "properties").object.keys))
+  let schema = try ProtocolData.schema(
+    Checkout.tree, "https://xynolog.org/protocol/ResourceUpload.json")
+  #expect(members == Set(try required(schema.object, "properties").object.keys))
 }

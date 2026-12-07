@@ -4,25 +4,17 @@ import Testing
 @testable import Xynolog
 
 @Test func mediaTypesRunEverySharedCase() throws {
-  let table = try Spec.read("media-types/cases.json").object
-  for value in try required(table, "cloneFormat").array {
-    let row = try value.object
-    #expect(
-      try cloneFormat(row["source"] == .null ? nil : row["source"].map { try $0.text })
-        == required(row, "format").text)
+  let table = try ProtocolData.mediaTypesCases(Checkout.tree)
+  for row in table.cloneFormat {
+    #expect(cloneFormat(row.source) == row.format, "\(row.why)")
   }
-  for value in try required(table, "storageFileName").array {
-    let row = try value.object
-    #expect(
-      try storageFileName(required(row, "name").text, format: required(row, "format").text)
-        == required(row, "fileName").text)
+  for row in table.storageFileName {
+    #expect(storageFileName(row.name, format: row.format) == row.fileName, "\(row.why)")
   }
-  for value in try required(table, "textSource").array {
-    let row = try value.object
-    let format = try required(row, "format").text
-    #expect(.string(textSourceOf(format).rawValue) == (try required(row, "textSource")))
-    #expect(.bool(yieldsGeometryOf(format)) == (try required(row, "yieldsGeometry")))
-    #expect(.bool(derivesTextOf(format)) == (try required(row, "derivesText")))
+  for row in table.textSource {
+    #expect(textSourceOf(row.format).rawValue == row.textSource, "\(row.why)")
+    #expect(yieldsGeometryOf(row.format) == row.yieldsGeometry, "\(row.why)")
+    #expect(derivesTextOf(row.format) == row.derivesText, "\(row.why)")
   }
   #expect(Set(mediaTypes.map(\.textSource)) == Set(TextSource.allCases))
   #expect(Set(mediaTypes.map(\.mediaType)) == Set(SupportedMediaType.allCases.map(\.rawValue)))

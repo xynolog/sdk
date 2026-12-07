@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ProtocolData`: Protocol's printed tree, read into this module's types
+  from the root a test names. Each of Protocol's tables has a loader that
+  reads it as the models' type of its schema where the SDK has one, else as
+  a type `ProtocolData` declares from the table's model, each oneOf an enum
+  with a case for each member, told apart as Protocol's decoder tells them.
+  `schema(root, id)` reads a schema by its `$id`; `openapi`,
+  `archivistOpenapi`, `sdkSuite` and `workerSuite` read the OpenAPI
+  documents and the conformance corpus's suites as their JSON; `tables` and
+  `schemaIds` list what it has. A file missing from the tree, or one that
+  does not read as its type, throws `ProtocolDataFault`. This package's
+  tests read Protocol through it alone, and a product's tests can too.
 - Each error the SDK throws is a `LocalizedError`, so Foundation's
   `localizedDescription` says the error's own sentence rather than "The
   operation couldn't be completed": `TransportError`, `BusRequestError`,

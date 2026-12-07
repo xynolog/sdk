@@ -39,18 +39,16 @@ sed -E 's/[[:space:]]*#.*//' > .build/json-readers <<'READERS'
 ./Tests/XynologTests/BinaryCasesTests.swift 1 # a representation the SDK wrote
 ./Tests/XynologTests/CacheCasesTests.swift 1 # what the SDK stored, which the test holds to what it wrote
 ./Tests/XynologTests/CachePersistenceTests.swift 1 # what the SDK stored, which the test holds to what it wrote
-./Tests/XynologTests/ConformanceCaseTests.swift 1 # Protocol's conformance cases, the test's fixtures
-./Tests/XynologTests/CorpusTests.swift 2 # Protocol's corpus, the test's fixtures
+./Tests/XynologTests/CorpusTests.swift 1 # a string of what the SDK wrote, which the test reads as it was written
 ./Tests/XynologTests/FidelityTests.swift 4 # the test's own text, and what it encoded
 ./Tests/XynologTests/Generated/TestBridge.swift 1 # what JSONEncoder wrote the line before
 ./Tests/XynologTests/HTTPTests.swift 1 # what the SDK sent the test's peer
 ./Tests/XynologTests/IdentifierTests.swift 2 # what the SDK wrote, and the test's own text
 ./Tests/XynologTests/IssuerTests.swift 1 # the claims of an assertion the SDK signed
+./Tests/XynologTests/JSONValues.swift 1 # what the SDK wrote
 ./Tests/XynologTests/PersistedCasesTests.swift 3 # what the SDK stored, and what it sent the test's peer
 ./Tests/XynologTests/RegistryTablesTests.swift 3 # what the SDK stored, which the test holds to what it wrote
 ./Tests/XynologTests/ServiceTextsTests.swift 1 # what JSONEncoder wrote
-./Tests/XynologTests/ShapeCasesTests.swift 1 # Protocol's schemas, the test's fixtures
-./Tests/XynologTests/Spec.swift 2 # Protocol's case tables, the test's fixtures; what the SDK wrote
 ./Tests/XynologTests/UnionSignatureTests.swift 3 # the test's own text
 ./Tests/XynologTests/WireTests.swift 3 # the test's own text, and what JSONEncoder wrote of it
 READERS

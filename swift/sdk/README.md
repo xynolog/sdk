@@ -331,6 +331,18 @@ kept for the first listener. A `LivenessSpec`'s `timeout` is the
 time its composition gives a bus request, so its `setup` builds the client with
 that many milliseconds as its `ClientTiming`'s `busRequestTimeoutMs`.
 
+`ProtocolData` reads Protocol's printed tree, laid at a root the test names, into
+this module's types: a loader for each of Protocol's tables
+(`ProtocolData.retryCases(root)`, `ProtocolData.archivistLayout(root)`, …), each
+as the models' type of the table's schema where the SDK has one, else as a type
+`ProtocolData` declares from the table's model, a oneOf an enum with a case for
+each member; each schema by its `$id` (`ProtocolData.schema(root, id)`); each
+OpenAPI document (`openapi`, `archivistOpenapi`) and each suite of the
+conformance corpus (`sdkSuite`, `workerSuite`) as its JSON; and what it has
+(`tables`, `schemaIds`). A loader throws `ProtocolDataFault` for a file missing
+from the tree or one that does not read as its type. It reads Protocol only when
+a loader is called, and a program that calls none reads nothing of Protocol's.
+
 Every maker that waits takes a `clock:` (any `Clock` whose duration is
 `Duration`, `ContinuousClock()` when none is given), and every maker that backs
 off takes a `random:` generator (`SystemRandomNumberGenerator()` when none is

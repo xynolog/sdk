@@ -5,16 +5,9 @@ import XynologTesting
 
 @testable import Xynolog
 
-/// The shared cases of what a client keeps, each run through a client's own persisters over a
-/// storage in memory, under the keys session/stored.json gives, for each query
-/// client/refresh.json marks `persisted`.
-private func sharedCases(_ member: String) throws -> [[String: JSONValue]] {
-  let cases = try required(Spec.read("session/cache-cases.json").object, member).array.map {
-    try $0.object
-  }
-  #expect(!cases.isEmpty, "session/cache-cases.json holds \(member)")
-  return cases
-}
+// The shared cases of what a client keeps, each run through a client's own persisters over a
+// storage in memory, under the keys session/stored.json gives, for each query
+// client/refresh.json marks `persisted`.
 
 /// The knowledge base the runner keeps for, and the person whose key, with it, is the runner's
 /// prefix.
@@ -28,34 +21,36 @@ private struct StoredKeys {
   let whole: String
 
   init() throws {
-    let stored = try Spec.read("session/stored.json").object
+    let stored = try ProtocolData.sessionStored(Checkout.tree)
     person = personKey(try UserId(did))
     let keyPrefix = "\(kbId).\(person)"
-    documents = try required(required(stored, "cacheKeyPrefix").object, "prefix").text + keyPrefix
-    places =
-      try required(required(stored, "lastEventIdKeyPrefix").object, "prefix").text + keyPrefix
-    whole = try required(required(stored, "wholeKey").object, "key").text
+    documents = stored.cacheKeyPrefix.prefix + keyPrefix
+    places = stored.lastEventIdKeyPrefix.prefix + keyPrefix
+    whole = stored.wholeKey.key
   }
 
   func document(_ query: KeptQuery) -> String { "\(documents).\(query.rawValue)" }
 }
 
-private func caseName(_ row: [String: JSONValue]) throws -> String {
-  try required(row, "name").text
-}
-
-private func caseQuery(_ row: [String: JSONValue]) throws -> KeptQuery {
-  let name = try required(row, "query").text
-  guard let query = KeptQuery(rawValue: name) else {
-    throw SpecFailure.shape("\(name) is no query client/refresh.json marks persisted")
-  }
-  return query
-}
-
 /// A case's text: `storedText` as it is, or `stored` as JSON.
-private func caseText(_ row: [String: JSONValue]) throws -> String {
-  if let text = row["storedText"] { return try text.text }
-  return String(decoding: try JSONEncoder().encode(required(row, "stored")), as: UTF8.self)
+private func caseText(_ stored: JSONValue?, _ storedText: String?) throws -> String {
+  if let storedText { return storedText }
+  let stored = try #require(stored, "a case states stored or storedText")
+  return String(decoding: try JSONEncoder().encode(stored), as: UTF8.self)
+}
+
+/// Each of a case's entries as its key and its value, the value as JSON.
+private func keyed<Entry, Value: Encodable>(
+  _ entries: [Entry], _ key: KeyPath<Entry, String>, _ value: KeyPath<Entry, Value>
+) throws -> [(String, JSONValue)] {
+  try entries.map { ($0[keyPath: key], try encoded($0[keyPath: value])) }
+}
+
+/// A case's entries as a map from each key, as a document writes it, to its value.
+private func entryMap<Entry, Value: Encodable>(
+  _ entries: [Entry], _ key: KeyPath<Entry, String>, _ value: KeyPath<Entry, Value>
+) throws -> [String: JSONValue] {
+  Dictionary(try keyed(entries, key, value), uniquingKeysWith: { _, last in last })
 }
 
 /// A document's entries as a map from each key, as the document writes it, to its value.
@@ -63,21 +58,118 @@ private func documentEntryMap(_ entries: JSONValue) throws -> [String: JSONValue
   var map: [String: JSONValue] = [:]
   for entry in try entries.array {
     let parts = try entry.array
-    guard parts.count >= 2 else { throw SpecFailure.shape("an entry with no key and value") }
+    guard parts.count >= 2 else { throw ShapeFailure.shape("an entry with no key and value") }
     map[try parts[0].text] = parts[1]
   }
   return map
 }
 
-/// The table's entries, each its `key` and its `value`, as a map from each key, as a document
-/// writes it, to its value.
-private func tableEntryMap(_ entries: JSONValue) throws -> [String: JSONValue] {
-  var map: [String: JSONValue] = [:]
-  for entry in try entries.array {
-    let members = try entry.object
-    map[try required(members, "key").text] = try required(members, "value")
+/// A case of `cases`: the text its query's document is stored as, and what a load keeps of it.
+private struct LoadCase {
+  let name: String
+  let query: KeptQuery
+  let text: String
+  let kept: [String: JSONValue]
+}
+
+extension LoadCase {
+  init(_ row: ProtocolData.SessionCacheCasesCasesItem) throws {
+    switch row {
+    case .resource(let row):
+      try self.init(
+        name: row.name, query: .resource, text: caseText(row.stored, row.storedText),
+        kept: entryMap(row.kept, \.key, \.value))
+    case .annotations(let row):
+      try self.init(
+        name: row.name, query: .annotations, text: caseText(row.stored, row.storedText),
+        kept: entryMap(row.kept, \.key, \.value))
+    case .annotation(let row):
+      try self.init(
+        name: row.name, query: .annotation, text: caseText(row.stored, row.storedText),
+        kept: entryMap(row.kept, \.key, \.value))
+    case .entityTypes(let row):
+      try self.init(
+        name: row.name, query: .entityTypes, text: caseText(row.stored, row.storedText),
+        kept: entryMap(row.kept, \.key, \.value))
+    case .tagSchemas(let row):
+      try self.init(
+        name: row.name, query: .tagSchemas, text: caseText(row.stored, row.storedText),
+        kept: entryMap(row.kept, \.key, \.value))
+    }
   }
-  return map
+}
+
+/// A case of `writes` or of `refusedWrites`: what its query's cache holds, each key and value, and
+/// what a save of it writes: the document's members, its version, and its entries by key.
+private struct SaveCase {
+  let name: String
+  let query: KeptQuery
+  let held: [(String, JSONValue)]
+  let members: Set<String>
+  let version: Int
+  let written: [String: JSONValue]
+}
+
+extension SaveCase {
+  init(_ row: ProtocolData.SessionCacheCasesWritesItem) throws {
+    switch row {
+    case .resource(let row):
+      try self.init(
+        name: row.name, query: .resource, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .annotations(let row):
+      try self.init(
+        name: row.name, query: .annotations, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .annotation(let row):
+      try self.init(
+        name: row.name, query: .annotation, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .entityTypes(let row):
+      try self.init(
+        name: row.name, query: .entityTypes, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .tagSchemas(let row):
+      try self.init(
+        name: row.name, query: .tagSchemas, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    }
+  }
+
+  init(_ row: ProtocolData.SessionCacheCasesRefusedWritesItem) throws {
+    switch row {
+    case .resource(let row):
+      try self.init(
+        name: row.name, query: .resource, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .annotations(let row):
+      try self.init(
+        name: row.name, query: .annotations, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .annotation(let row):
+      try self.init(
+        name: row.name, query: .annotation, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .entityTypes(let row):
+      try self.init(
+        name: row.name, query: .entityTypes, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    case .tagSchemas(let row):
+      try self.init(
+        name: row.name, query: .tagSchemas, held: keyed(row.held, \.key, \.value),
+        members: Set(encoded(row.written).object.keys), version: row.written.version,
+        written: entryMap(row.written.entries, \.key, \.value))
+    }
+  }
 }
 
 private func keepingClient(
@@ -127,53 +219,47 @@ private func loaded(
 
 /// Hold `value` as `key`'s in `query`'s cache, as its answer would.
 private func hold(
-  _ query: KeptQuery, _ key: JSONValue, _ value: JSONValue, in live: LiveQueries,
-  keys: StoredKeys
+  _ query: KeptQuery, _ key: String, _ value: JSONValue, in live: LiveQueries, keys: StoredKeys
 ) async throws {
   switch query {
   case .resource:
     try await live.resources.set(
-      try decoded(ResourceId.self, key), value: try decoded(KeptResource.self, value))
+      try decoded(ResourceId.self, encoded(key)), value: try decoded(KeptResource.self, value))
   case .annotations:
     try await live.annotations.set(
-      try decoded(ResourceId.self, key), value: try decoded(KeptAnnotations.self, value))
+      try decoded(ResourceId.self, encoded(key)), value: try decoded(KeptAnnotations.self, value))
   case .annotation:
     let annotation = try decoded(KeptAnnotation.self, value)
     try await live.details.set(
       LiveQueries.AnnotationKey(
-        resource: targetSource(annotation.target), annotation: try decoded(AnnotationId.self, key)),
+        resource: targetSource(annotation.target),
+        annotation: try decoded(AnnotationId.self, encoded(key))),
       value: annotation)
   case .entityTypes:
-    #expect(try key.text == keys.whole)
+    #expect(key == keys.whole)
     try await live.entityTypes.replace(.ready(value: decoded(KeptEntityTypes.self, value)))
   case .tagSchemas:
-    #expect(try key.text == keys.whole)
+    #expect(key == keys.whole)
     try await live.tagSchemas.replace(.ready(value: decoded(KeptTagSchemas.self, value)))
   }
 }
 
 /// Hold each of a case's `held` entries in its query's cache.
-private func holdAll(
-  _ row: [String: JSONValue], _ query: KeptQuery, in live: LiveQueries, keys: StoredKeys
-) async throws {
-  for entry in try required(row, "held").array {
-    let members = try entry.object
-    let key = try required(members, "key")
-    let value = try required(members, "value")
-    try await hold(query, key, value, in: live, keys: keys)
+private func holdAll(_ save: SaveCase, in live: LiveQueries, keys: StoredKeys) async throws {
+  for (key, value) in save.held {
+    try await hold(save.query, key, value, in: live, keys: keys)
   }
 }
 
 /// Whether `text`, the document a save wrote, is a case's `written`: its entries compared as a
 /// map, and each stamp a whole number of at least 0.
-private func expectWritten(_ text: String, _ row: [String: JSONValue], _ name: String) throws {
+private func expectWritten(_ text: String, _ save: SaveCase) throws {
+  let name = save.name
   let document = try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8)).object
-  let written = try required(row, "written").object
-  #expect(Set(document.keys) == Set(written.keys), "\(name)")
-  #expect(try required(document, "version") == required(written, "version"), "\(name)")
+  #expect(Set(document.keys) == save.members, "\(name)")
+  #expect(try required(document, "version") == .number(Double(save.version)), "\(name)")
   let entries = try required(document, "entries")
-  #expect(
-    try documentEntryMap(entries) == tableEntryMap(required(written, "entries")), "\(name)")
+  #expect(try documentEntryMap(entries) == save.written, "\(name)")
   for entry in try entries.array {
     let parts = try entry.array
     guard parts.count == 3, case .number(let stamp) = parts[2] else {
@@ -222,68 +308,71 @@ private final class RefusingFirstWrite: SessionStorage {
 
 @Test func aLoadKeepsWhatEverySharedCaseKeeps() async throws {
   let keys = try StoredKeys()
-  for row in try sharedCases("cases") {
-    let name = try caseName(row)
-    let query = try caseQuery(row)
+  let rows = try ProtocolData.sessionCacheCases(Checkout.tree).cases
+  #expect(!rows.isEmpty, "the shared cache cases hold cases")
+  for row in try rows.map(LoadCase.init) {
     let storage = MemorySessionStorage()
-    storage.set(keys.document(query), try caseText(row))
-    let held = try await loaded(query, from: storage, keys: keys, name)
-    #expect(held == (try tableEntryMap(required(row, "kept"))), "\(name)")
+    storage.set(keys.document(row.query), row.text)
+    let held = try await loaded(row.query, from: storage, keys: keys, row.name)
+    #expect(held == row.kept, "\(row.name)")
   }
 }
 
 @Test func aSaveWritesWhatEverySharedCaseWrites() async throws {
   let keys = try StoredKeys()
-  for row in try sharedCases("writes") {
-    let name = try caseName(row)
-    let query = try caseQuery(row)
+  let rows = try ProtocolData.sessionCacheCases(Checkout.tree).writes
+  #expect(!rows.isEmpty, "the shared cache cases hold writes")
+  for row in try rows.map(SaveCase.init) {
     let storage = MemorySessionStorage()
     let client = try await keepingClient(over: storage, keys: keys)
-    try await holdAll(row, query, in: client.live, keys: keys)
+    try await holdAll(row, in: client.live, keys: keys)
     client.dispose()
-    let text = try #require(storage.get(keys.document(query)), "\(name): a document is written")
-    try expectWritten(text, row, name)
+    let text = try #require(
+      storage.get(keys.document(row.query)), "\(row.name): a document is written")
+    try expectWritten(text, row)
   }
 }
 
 @Test func aRefusedSaveStaysOwedAndDisposalWritesWhatEverySharedCaseWrites() async throws {
   let keys = try StoredKeys()
-  for row in try sharedCases("refusedWrites") {
-    let name = try caseName(row)
-    let query = try caseQuery(row)
-    let storage = RefusingFirstWrite(keys.document(query))
+  let rows = try ProtocolData.sessionCacheCases(Checkout.tree).refusedWrites
+  #expect(!rows.isEmpty, "the shared cache cases hold refusedWrites")
+  for row in try rows.map(SaveCase.init) {
+    let storage = RefusingFirstWrite(keys.document(row.query))
     let clock = TestClock()
     let client = try await keepingClient(over: storage, keys: keys, clock: clock)
-    try await holdAll(row, query, in: client.live, keys: keys)
+    try await holdAll(row, in: client.live, keys: keys)
     try await withinTestDeadline {
       while !storage.refused {
         clock.advance(by: .milliseconds(Timings.saveDebounceMs))
         await Task.yield()
       }
     }
-    #expect(try storage.get(keys.document(query)) == nil, "\(name): the refusal wrote nothing")
-    #expect(client.keeping?.pending == true, "\(name): the save is owed after the refusal")
+    #expect(
+      try storage.get(keys.document(row.query)) == nil, "\(row.name): the refusal wrote nothing")
+    #expect(client.keeping?.pending == true, "\(row.name): the save is owed after the refusal")
     client.dispose()
     let text = try #require(
-      try storage.get(keys.document(query)), "\(name): disposal's flush writes the document")
-    try expectWritten(text, row, name)
+      try storage.get(keys.document(row.query)),
+      "\(row.name): disposal's flush writes the document")
+    try expectWritten(text, row)
   }
 }
 
 @Test func aLoadOfPlacesKeepsWhatEverySharedCaseKeeps() throws {
   let keys = try StoredKeys()
-  for row in try sharedCases("places") {
-    let name = try caseName(row)
+  let rows = try ProtocolData.sessionCacheCases(Checkout.tree).places
+  #expect(!rows.isEmpty, "the shared cache cases hold places")
+  for row in rows {
     let storage = MemorySessionStorage()
-    storage.set(keys.places, try caseText(row))
+    storage.set(keys.places, try caseText(row.stored, row.storedText))
     let places = try #require(
       KeptQueries(
         CachePersistence(storage: storage, kbId: kbId, personKey: keys.person),
         clock: ContinuousClock()
       ).attach(keys.person))
-    let kept = try required(row, "kept").object.mapValues { try $0.text }
     #expect(
-      Dictionary(uniqueKeysWithValues: places.value.map { ($0.key.value, $0.value.value) }) == kept,
-      "\(name)")
+      Dictionary(uniqueKeysWithValues: places.value.map { ($0.key.value, $0.value.value) })
+        == row.kept, "\(row.name)")
   }
 }

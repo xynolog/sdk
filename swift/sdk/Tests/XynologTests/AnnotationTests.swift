@@ -4,28 +4,22 @@ import Testing
 @testable import Xynolog
 
 @Test func reconcileRunsEverySharedCase() throws {
-  for value in try required(Spec.read("annotations/reconcile-cases.json").object, "cases").array {
-    let row = try value.object
-    let actual = reconcile(
-      text: try required(row, "text").text,
-      quoted: try decoded(QuotedText.self, required(row, "quoted")))
+  for row in try ProtocolData.annotationsReconcileCases(Checkout.tree).cases {
+    let actual = reconcile(text: row.text, quoted: try decoded(QuotedText.self, row.quoted))
     let answer = try actual.map(encoded) ?? .null
-    let expected = try required(row, "reconciled")
-    let why = try required(row, "why").text
-    #expect(answer == expected, "\(why)")
+    #expect(answer == row.reconciled, "\(row.why)")
     if let actual {
-      var span = try expected.object
+      var span = try row.reconciled.object
       span.removeValue(forKey: "anchorMethod")
       span.removeValue(forKey: "matchQuality")
-      #expect(try encoded(TextSpan(actual)) == .object(span), "\(why)")
+      #expect(try encoded(TextSpan(actual)) == .object(span), "\(row.why)")
     }
   }
 }
 @Test func annotationReadersRunEverySharedCase() throws {
-  let table = try Spec.read("annotations/reader-cases.json").object
-  for value in try required(table, "cases").array {
-    let row = try value.object
-    let annotation = try decoded(Annotation.self, required(row, "annotation"))
+  let table = try ProtocolData.annotationsReaderCases(Checkout.tree)
+  for row in table.cases {
+    let annotation = try decoded(Annotation.self, row.annotation)
     let selector = targetSelector(annotation.target)
     let answers: [String: JSONValue] = [
       "bodySource": bodySource(annotation.body).map { .string($0.value) } ?? .null,
@@ -45,102 +39,150 @@ import Testing
       "tagCategory": tagCategory(annotation).map(JSONValue.string) ?? .null,
       "tagSchemaId": tagSchemaId(annotation).map(JSONValue.string) ?? .null,
     ]
-    #expect(Set(answers.keys) == Set(try required(table, "readers").array.map { try $0.text }))
-    for (name, expected) in try required(row, "reads").object {
+    #expect(Set(answers.keys) == Set(table.readers))
+    for (name, expected) in try encoded(row.reads).object {
       #expect(answers[name] == expected, "\(name)")
     }
   }
 }
 @Test func annotationIDsRunEverySharedCase() throws {
-  for value in try required(Spec.read("annotations/id-cases.json").object, "cases").array {
-    let row = try value.object
+  for row in try ProtocolData.annotationsIdCases(Checkout.tree).cases {
     let id = try annotationID(
-      resourceId: decoded(ResourceId.self, required(row, "resourceId")),
-      motivation: decoded(Motivation.self, required(row, "motivation")),
-      anchor: required(row, "anchor").text, body: row["body"])
-    #expect(id.value == (try required(row, "id").text))
+      resourceId: decoded(ResourceId.self, .string(row.resourceId)),
+      motivation: decoded(Motivation.self, encoded(row.motivation)),
+      anchor: row.anchor, body: row.body)
+    #expect(id.value == row.id)
   }
 }
+
+/// What a builder makes of a case: the annotation it builds, as the wire writes it but for the
+/// `created` the table leaves unstated, or the code it refuses with.
+private enum Built: Equatable {
+  case annotation(JSONValue)
+  case refused(String)
+}
+
+/// A case of the builder table's `cases`, whichever of its kinds: what `annotationOfSpan` is
+/// handed, its span as the case states it, and what the case says the builder makes.
+private struct SpanCase {
+  let why: String
+  let resourceId: String
+  let motivation: ProtocolData.AnnotationsBuilderCasesMotivation
+  let generator: ProtocolData.AnnotationsBuilderCasesGenerator
+  let span: JSONValue
+  let body: JSONValue?
+  let text: Spanned
+  let makes: Built
+}
+
+private func spanCase(_ row: ProtocolData.AnnotationsBuilderCasesCasesItem) throws -> SpanCase {
+  switch row {
+  case .textBuilt(let row):
+    SpanCase(
+      why: row.why, resourceId: row.resourceId, motivation: row.motivation,
+      generator: row.generator, span: row.span, body: row.body, text: .text(row.text),
+      makes: .annotation(row.annotation))
+  case .textRefused(let row):
+    SpanCase(
+      why: row.why, resourceId: row.resourceId, motivation: row.motivation,
+      generator: row.generator, span: try encoded(row.span), body: row.body,
+      text: .text(row.text), makes: .refused(row.refused))
+  case .pdfBuilt(let row):
+    SpanCase(
+      why: row.why, resourceId: row.resourceId, motivation: row.motivation,
+      generator: row.generator, span: row.span, body: row.body,
+      text: .anchored(try decoded(AnchoredText.self, row.anchored)),
+      makes: .annotation(row.annotation))
+  case .pdfRefused(let row):
+    SpanCase(
+      why: row.why, resourceId: row.resourceId, motivation: row.motivation,
+      generator: row.generator, span: try encoded(row.span), body: row.body,
+      text: .anchored(try decoded(AnchoredText.self, row.anchored)), makes: .refused(row.refused))
+  }
+}
+
+/// `annotation` as the wire writes it, but for its `created`, which it has.
+private func withoutCreated(_ annotation: Annotation) throws -> JSONValue {
+  var actual = try encoded(annotation).object
+  #expect(actual.removeValue(forKey: "created") != nil)
+  return .object(actual)
+}
+
+/// What `annotationOfSpan` makes of `stated`.
+private func madeOfSpan(_ stated: SpanCase) throws -> Built {
+  let span: TextSpan
+  do {
+    span = try decoded(TextSpan.self, stated.span)
+  } catch is DecodingError {
+    // An offset in fractions is no TextSpan's: the span type refuses it before any builder is
+    // called, and that is the table's refusal of a span out of range.
+    return .refused(SpanRefusal.spanOutOfRange.rawValue)
+  }
+  do {
+    let annotation = try annotationOfSpan(
+      OfSpan(
+        resourceId: decoded(ResourceId.self, .string(stated.resourceId)),
+        motivation: decoded(Motivation.self, encoded(stated.motivation)),
+        generator: decoded(Agent.self, encoded(stated.generator)),
+        span: span,
+        body: stated.body.map { try decoded(AnnotationBodies.self, $0) },
+        text: stated.text))
+    return .annotation(try withoutCreated(annotation))
+  } catch let error as SpanRefusedError {
+    return .refused(error.code)
+  }
+}
+
 @Test func annotationBuildersRunEverySharedCase() throws {
-  let table = try Spec.read("annotations/builder-cases.json").object
-  for key in ["cases", "resources"] {
-    for value in try required(table, key).array {
-      let row = try value.object
-      do {
-        let annotation: Annotation
-        if key == "resources" {
-          annotation = try annotationOfResource(
-            OfResource(
-              resourceId: decoded(ResourceId.self, required(row, "resourceId")),
-              motivation: decoded(Motivation.self, required(row, "motivation")),
-              generator: row["generator"].map { try decoded(Agent.self, $0) },
-              body: row["body"].map { try decoded(AnnotationBodies.self, $0) }))
-        } else {
-          let span: TextSpan
-          do {
-            span = try decoded(TextSpan.self, required(row, "span"))
-          } catch is DecodingError {
-            // An offset in fractions is no TextSpan's: the span type refuses it before any builder
-            // is called, and that is the table's refusal of a span out of range.
-            #expect(row["refused"] == .string(SpanRefusal.spanOutOfRange.rawValue))
-            continue
-          }
-          annotation = try annotationOfSpan(
-            OfSpan(
-              resourceId: decoded(ResourceId.self, required(row, "resourceId")),
-              motivation: decoded(Motivation.self, required(row, "motivation")),
-              generator: decoded(Agent.self, required(row, "generator")),
-              span: span,
-              body: row["body"].map { try decoded(AnnotationBodies.self, $0) },
-              text: row["text"].map { .text(try $0.text) }
-                ?? .anchored(decoded(AnchoredText.self, required(row, "anchored")))))
-        }
-        var actual = try encoded(annotation).object
-        #expect(actual.removeValue(forKey: "created") != nil)
-        #expect(JSONValue.object(actual) == (try required(row, "annotation")))
-      } catch let error as SpanRefusedError {
-        #expect(JSONValue.string(error.code) == row["refused"])
-      } catch {
-        throw SpecFailure.shape("\(try required(row, "why").text): \(error)")
-      }
+  let table = try ProtocolData.annotationsBuilderCases(Checkout.tree)
+  for row in table.cases {
+    let stated = try spanCase(row)
+    do {
+      #expect(try madeOfSpan(stated) == stated.makes, "\(stated.why)")
+    } catch {
+      throw ShapeFailure.shape("\(stated.why): \(error)")
+    }
+  }
+  for row in table.resources {
+    do {
+      let annotation = try annotationOfResource(
+        OfResource(
+          resourceId: decoded(ResourceId.self, .string(row.resourceId)),
+          motivation: decoded(Motivation.self, encoded(row.motivation)),
+          generator: row.generator.map { try decoded(Agent.self, encoded($0)) },
+          body: row.body.map { try decoded(AnnotationBodies.self, $0) }))
+      #expect(try withoutCreated(annotation) == row.annotation, "\(row.why)")
+    } catch {
+      throw ShapeFailure.shape("\(row.why): \(error)")
     }
   }
 }
 @Test func pdfLocationRunsEverySDKCase() throws {
-  for value in try required(Spec.read("annotations/pdf-locate-cases.json").object, "cases").array {
-    let row = try value.object
-    let span = try required(row, "span").object
+  for row in try ProtocolData.annotationsPdfLocateCases(Checkout.tree).cases {
     let result = try locate(
-      decoded(AnchoredText.self, required(row, "anchored")),
-      start: Int(number(required(span, "start"))), end: Int(number(required(span, "end"))))
-    #expect(try encoded(result.0) == required(row, "overlapping"))
-    #expect(try encoded(result.1) == required(row, "rects"))
-    #expect(try encoded(result.1.map(fragmentOf)) == required(row, "fragments"))
+      decoded(AnchoredText.self, row.anchored), start: row.span.start, end: row.span.end)
+    #expect(try encoded(result.0) == .array(row.overlapping))
+    #expect(try encoded(result.1) == encoded(row.rects))
+    #expect(result.1.map(fragmentOf) == row.fragments)
   }
 }
 @Test func textOffsetsRunEverySharedCase() throws {
-  for value in try required(Spec.read("text/offset-cases.json").object, "cases").array {
-    let row = try value.object
-    let text = ScalarText(try required(row, "text").text)
-    #expect(text.count == (try Int(number(required(row, "codePoints")))))
-    for value in try required(row, "spans").array {
-      let span = try value.object
-      let words = try required(span, "exact").text
-      let occurrence = try Int(number(required(span, "occurrence")))
-      let start = try Int(number(required(span, "start")))
-      let end = try Int(number(required(span, "end")))
-      let places = text.places(ScalarText(words))
-      try #require(places.indices.contains(occurrence - 1))
-      #expect(places[occurrence - 1] == start)
-      #expect(text.text(start, end).unicodeScalars.elementsEqual(words.unicodeScalars))
+  for row in try ProtocolData.textOffsetCases(Checkout.tree).cases {
+    let text = ScalarText(row.text)
+    #expect(text.count == row.codePoints)
+    for span in row.spans {
+      let places = text.places(ScalarText(span.exact))
+      try #require(places.indices.contains(span.occurrence - 1))
+      #expect(places[span.occurrence - 1] == span.start)
+      #expect(
+        text.text(span.start, span.end).unicodeScalars.elementsEqual(span.exact.unicodeScalars))
     }
   }
 }
 @Test func reconciliationVocabulariesAreInCensus() throws {
-  let rows = try required(Spec.read("annotations/reconcile-cases.json").object, "cases").array
+  let rows = try ProtocolData.annotationsReconcileCases(Checkout.tree).cases
   let answered = try rows.compactMap { row -> [String: JSONValue]? in
-    let value = try required(row.object, "reconciled")
-    return value == .null ? nil : try value.object
+    row.reconciled == .null ? nil : try row.reconciled.object
   }
   #expect(
     Set(AnchorMethod.allCases.map(\.rawValue))

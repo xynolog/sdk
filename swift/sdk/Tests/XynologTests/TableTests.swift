@@ -3,59 +3,25 @@ import Testing
 
 @testable import Xynolog
 
-private func asJSON<Value: Encodable>(_ value: Value) throws -> JSONValue {
-  try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
+/// The name of the channel `row` of the bus registry registers.
+private func channelName(_ row: ProtocolData.BusRegistryChannelsItem) -> String {
+  switch row {
+  case .schema(let row): row.channel
+  case .envelope(let row): row.channel
+  case .storedEvent(let row): row.channel
+  case .void(let row): row.channel
+  case .empty(let row): row.channel
+  }
 }
 
-@Test func generatedTableValuesKeepEveryRowAndField() throws {
-  for (path, key, value) in [
-    ("sdk-telemetry/telemetry.json", "spans", try asJSON(telemetrySpans)),
-    ("sdk-telemetry/telemetry.json", "metrics", try asJSON(telemetryMetrics)),
-    ("session/oauth.json", "clients", try asJSON(oauthClients)),
-    ("session/oauth.json", "scopes", try asJSON(signInScope)),
-    ("sign-in-store/owner-only.json", "directoryMode", try asJSON(ownerOnlyDirectory)),
-    ("sign-in-store/owner-only.json", "fileMode", try asJSON(ownerOnlyFile)),
-    ("media-types/registry.json", "mediaTypes", try asJSON(mediaTypes)),
-    ("media-types/registry.json", "extensionAliases", try asJSON(extensionAliases)),
-    ("client/refresh.json", "queries", try asJSON(cacheQueries)),
-  ] {
-    #expect(try required(Spec.read(path).object, key) == value, "\(path) \(key)")
+@Test func everyChannelARefreshIsOnIsABusChannel() throws {
+  let channels = Set(try ProtocolData.busRegistry(Checkout.tree).channels.map(channelName))
+  for row in try ProtocolData.clientRefresh(Checkout.tree).refresh {
+    switch row {
+    case .on(let row): #expect(channels.contains(row.on), "\(row.on)")
+    case .stream: break
+    }
   }
-  #expect(
-    try required(required(Spec.read("bus/registry.json").object, "trace").object, "field").text
-      == traceField)
-}
-
-@Test func generatedRefreshTableKeepsEveryRowAndWay() throws {
-  let stated = try required(Spec.read("client/refresh.json").object, "refresh").array.map {
-    try $0.object
-  }
-  let channels = Set(
-    try required(Spec.read("bus/registry.json").object, "channels").array.map {
-      try required($0.object, "channel").text
-    })
-  func way(_ value: JSONValue?) throws -> [String]? {
-    try value.map { try $0.text.split(separator: ".").map(String.init) }
-  }
-  func queries(_ value: JSONValue?) throws -> [String] {
-    try value?.array.map { try $0.text } ?? []
-  }
-  #expect(stated.count == cacheRefresh.count)
-  for (row, generated) in zip(stated, cacheRefresh) {
-    let names = try row["names"]?.object
-    #expect(try (row["on"] ?? required(row, "stream")).text == generated.trigger.rawValue)
-    #expect(try row["when"]?.text == generated.when?.rawValue)
-    #expect(try (row["reach"]?.text ?? "subject") == generated.reach.rawValue)
-    #expect(try way(names?["resource"]) == generated.resource)
-    #expect(try way(names?["annotation"]) == generated.annotation)
-    #expect(try way(row["carries"]) == generated.carries)
-    #expect(try queries(row["refetches"]) == generated.refetches.map(\.rawValue))
-    #expect(try queries(row["writes"]) == generated.writes.map(\.rawValue))
-    #expect(try queries(row["removes"]) == generated.removes.map(\.rawValue))
-  }
-  let onChannels = Set(try stated.compactMap { try $0["on"]?.text })
-  #expect(onChannels.isSubset(of: channels))
-  #expect(Set(cacheRefreshChannels.keys.map(\.rawValue)) == onChannels)
 }
 
 /// What a live query's cache holds, as client/refresh.json's `value` names it: a component, and
@@ -67,22 +33,21 @@ private struct HeldValue: Equatable, CustomStringConvertible {
   var description: String { ([component] + members).joined(separator: ".") }
 }
 
-/// What `value`'s reference names: the component of its file, and each member its pointer
-/// passes, `#/properties/a/properties/b` passing a, then b.
-private func heldValue(_ value: JSONValue) throws -> HeldValue {
-  let reference = try required(value.object, "$ref").text
+/// What `reference` names: the component of its file, and each member its pointer passes,
+/// `#/properties/a/properties/b` passing a, then b.
+private func heldValue(_ reference: String) throws -> HeldValue {
   let parts = reference.split(separator: "#", omittingEmptySubsequences: false).map(String.init)
-  guard parts.count <= 2 else { throw SpecFailure.shape("\(reference) is no reference") }
+  guard parts.count <= 2 else { throw ShapeFailure.shape("\(reference) is no reference") }
   let component = URL(fileURLWithPath: parts[0]).deletingPathExtension().lastPathComponent
   guard parts.count == 2 else { return HeldValue(component: component, members: []) }
   let way = parts[1].split(separator: "/", omittingEmptySubsequences: false).map(String.init)
   guard way.first == "", way.count % 2 == 1 else {
-    throw SpecFailure.shape("\(reference) is no way through members")
+    throw ShapeFailure.shape("\(reference) is no way through members")
   }
   var members: [String] = []
   for index in stride(from: 1, to: way.count, by: 2) {
     guard way[index] == "properties" else {
-      throw SpecFailure.shape("\(reference) passes \(way[index]), which is no member")
+      throw ShapeFailure.shape("\(reference) passes \(way[index]), which is no member")
     }
     members.append(way[index + 1])
   }
@@ -132,30 +97,14 @@ private func held<Root, Value>(
       \LiveQueries.engines, \BrowseEnginesResult.response.engines, "response", "engines"),
   ]
   var stated: [String: HeldValue] = [:]
-  for raw in try required(Spec.read("client/refresh.json").object, "queries").array {
-    let row = try raw.object
-    stated[try required(row, "name").text] = try heldValue(required(row, "value"))
+  for row in try ProtocolData.clientRefresh(Checkout.tree).queries {
+    switch row {
+    case .asks(let row): stated[row.name] = try heldValue(row.value.ref)
+    case .reads(let row): stated[row.name] = try heldValue(row.value.ref)
+    }
   }
   #expect(Set(census.keys) == Set(stated.keys), "Every live query's value is held here")
   for (name, value) in census {
     #expect(stated[name] == value, "\(name)'s cache holds \(value)")
-  }
-}
-
-@Test func transportErrorClassifierUsesTheSpec() throws {
-  let family = try required(Spec.read("errors/codes.json").object, "transport").object
-  let codes = try required(family, "codes").array.map { try $0.object }
-  let fallback = try required(family, "unclassified").text
-  for status in 100...599 {
-    var expected = fallback
-    if let exact = codes.first(where: { $0["status"] == .number(Double(status)) }) {
-      expected = try required(exact, "code").text
-    } else if let range = codes.first(where: {
-      if case .number(let lower) = $0["statusFrom"] { return Double(status) >= lower }
-      return false
-    }) {
-      expected = try required(range, "code").text
-    }
-    #expect(transportErrorCode(for: status).rawValue == expected)
   }
 }

@@ -61,7 +61,8 @@ import Xynolog
   #expect(userField.hasPrefix("_"))
   #expect(!signInLockName.isEmpty)
   #expect(!attributeBusChannel.isEmpty)
-  _ = (signInScope, ownerOnlyDirectory, ownerOnlyFile)
+  #expect(!serviceTables.isEmpty)
+  _ = (signInScope, ownerOnlyDirectory, ownerOnlyFile, retryRules)
 }
 
 /// A transport that delivers what a test feeds it and keeps each emit's channel and correlation id.
@@ -116,23 +117,16 @@ private final class Answering: Transport {
   #expect(faultOf("CommandError", .object(["message": .string("No")])) == nil)
 }
 
-@Test func everyServiceTableIsProtocolsAsItsSchemasModelReadsIt() throws {
-  #expect(!serviceTables.isEmpty)
-  for (file, table) in serviceTables {
-    let written = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(table))
-    #expect(try written == Spec.read(file), "\(file)")
-  }
-}
-
-@Test func theRetryRulesAreProtocolsAsTheirSchemasModelReadsThem() throws {
-  let written = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(retryRules))
-  #expect(try written == Spec.read("retry/rules.json"))
+@Test func theJobRuleRetriesTheStatusItRetriesFrom() throws {
+  let rules = try ProtocolData.retryRules(Checkout.tree)
   #expect(
     RetryContext.job.retryable(
-      status: retryRules.job.statusFrom.value, method: nil, keyed: false, code: nil))
+      status: rules.job.statusFrom.value, method: nil, keyed: false, code: nil))
 }
 
 @Test func everyRetryRuleProtocolStatesIsAContext() throws {
-  let rules = try Spec.read("retry/rules.json").object.keys.filter { !$0.hasPrefix("$") }
+  let rules = try encoded(ProtocolData.retryRules(Checkout.tree)).object.keys.filter {
+    !$0.hasPrefix("$")
+  }
   #expect(Set(RetryContext.allCases.map(\.rawValue)) == Set(rules))
 }

@@ -140,7 +140,7 @@ private var registryEndpoint: KbEndpoint {
           if let conflict { return conflict }
         }
       }
-      throw SpecFailure.shape("No identity conflict")
+      throw ShapeFailure.shape("No identity conflict")
     }
     #expect(signals.expectedDid == "did:web:example.org")
     #expect(signals.observedDid == "did:web:elsewhere.example.org")

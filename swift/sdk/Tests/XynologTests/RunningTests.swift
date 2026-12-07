@@ -170,9 +170,9 @@ private actor OperationGate {
   try await withinTestDeadline { for await value in stopped where value { return } }
 }
 @Test func gatherOptionsNormalizationHasACensusGate() throws {
-  let fields = try required(
-    Spec.read("components/schemas/GatherResourceRequestOptions.json").object, "properties"
-  ).object
+  let schema = try ProtocolData.schema(
+    Checkout.tree, "https://xynolog.org/protocol/GatherResourceRequestOptions.json")
+  let fields = try required(schema.object, "properties").object
   #expect(
     Set(fields.keys)
       == Set(["depth", "maxResources", "includeContent", "includeSummary", "excludeEntityTypes"]))

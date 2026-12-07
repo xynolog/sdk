@@ -63,7 +63,7 @@ final class StateCaseSearch: Sendable {
 
   func answer(_ index: Int, with results: [String]?) throws {
     let request = requests.withLock { $0.dropFirst(index).first }
-    guard let request else { throw SpecFailure.shape("Unasked search \(index)") }
+    guard let request else { throw ShapeFailure.shape("Unasked search \(index)") }
     request.continuation.yield(results)
   }
 }
@@ -136,7 +136,7 @@ struct StateCaseUnit {
         "permissionDenied": StateReading(signals.permissionDenied),
         "kbIdentityConflict": StateReading(signals.kbIdentityConflict),
       ]
-    default: throw SpecFailure.shape("Unknown state unit \(kind)")
+    default: throw ShapeFailure.shape("Unknown state unit \(kind)")
     }
   }
 
@@ -182,7 +182,7 @@ struct StateCaseUnit {
       signals.acknowledgePermissionDenied()
     case (let signals as SessionSignals, "acknowledgeKbIdentityConflict"):
       signals.acknowledgeKbIdentityConflict()
-    default: throw SpecFailure.shape("Unknown state unit method \(method)")
+    default: throw ShapeFailure.shape("Unknown state unit method \(method)")
     }
   }
 }

@@ -11,34 +11,30 @@ import Testing
 @testable import XynologTesting
 
 @Test func assertionsRunEverySharedCaseAndSignThePostedForm() async throws {
-  let table = try Spec.read("session/client-assertion-cases.json").object
-  for value in try required(table, "thumbprints").array {
-    let row = try value.object
-    let key = try required(row, "jwk").object
-    let n = try #require(base64URLData(required(key, "n").text))
-    let e = try #require(base64URLData(required(key, "e").text))
-    #expect(try thumbprint(modulus: n, publicExponent: e) == required(row, "thumbprint").text)
+  let table = try ProtocolData.sessionClientAssertionCases(Checkout.tree)
+  for row in table.thumbprints {
+    let n = try #require(base64URLData(row.jwk.n))
+    let e = try #require(base64URLData(row.jwk.e))
+    #expect(thumbprint(modulus: n, publicExponent: e) == row.thumbprint)
   }
-  for value in try required(table, "cases").array {
-    let row = try value.object
-    let key = try required(row, "jwk").object
-    let n = try #require(base64URLData(required(key, "n").text))
-    let e = try #require(base64URLData(required(key, "e").text))
+  for row in table.cases {
+    let n = try #require(base64URLData(row.jwk.n))
+    let e = try #require(base64URLData(row.jwk.e))
     #expect(
-      try JSONValue.object(assertionHeader(modulus: n, publicExponent: e))
-        == required(row, "header"))
-    let claims = try assertionClaims(
-      clientId: required(row, "clientId").text, tokenEndpoint: required(row, "tokenEndpoint").text,
-      issuedAt: Int(number(required(row, "issuedAt"))), jti: required(row, "jti").text)
-    #expect(try JSONValue.object(claims) == required(row, "claims"))
+      try JSONValue.object(assertionHeader(modulus: n, publicExponent: e)) == encoded(row.header))
+    let claims = assertionClaims(
+      clientId: row.clientId, tokenEndpoint: row.tokenEndpoint, issuedAt: row.issuedAt,
+      jti: row.jti)
+    #expect(try JSONValue.object(claims) == encoded(row.claims))
   }
   let key = try _RSA.Signing.PrivateKey(keySize: .bits2048)
   let proof = try clientProof(
     .key(issuer: "issuer", clientId: "worker", privateKey: key), endpoint: "https://issuer/token")
   let posted = Dictionary(uniqueKeysWithValues: proof)
-  #expect(Set(posted.keys) == Set(try required(table, "form").array.map { try $0.text }))
-  #expect(try posted["grant_type"] == required(table, "grantType").text)
-  #expect(try posted["client_assertion_type"] == required(table, "assertionType").text)
+  #expect(Set(posted.keys) == Set(table.form))
+  // The table's grantType is a constant its type checks as it reads it, and writes back.
+  #expect(try posted["grant_type"] == required(encoded(table).object, "grantType").text)
+  #expect(posted["client_assertion_type"] == table.assertionType)
   let assertion = try #require(posted["client_assertion"])
   let parts = assertion.split(separator: ".")
   let bytes = try #require(base64URLData(String(parts[2])))
@@ -50,7 +46,7 @@ import Testing
     [String: JSONValue].self, from: #require(base64URLData(String(parts[1]))))
   #expect(
     try number(required(claims, "exp")) - number(required(claims, "iat"))
-      == number(required(table, "lifetimeSeconds")))
+      == Double(table.lifetimeSeconds))
   let second = try clientProof(
     .key(issuer: "issuer", clientId: "worker", privateKey: key), endpoint: "https://issuer/token")
   #expect(Dictionary(uniqueKeysWithValues: second)["client_assertion"] != assertion)
