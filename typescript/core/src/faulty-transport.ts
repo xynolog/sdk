@@ -49,7 +49,12 @@ import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
 import { relayFrames } from './relay-frames';
 import type { FaultAction, RequestLogEntry } from './testing-kit';
-import type { ConnectionState, ResourceId, Envelope } from './types';
+import type {
+  ConnectionState,
+  ResourceId,
+  Envelope,
+  TraceCarrier,
+} from './types';
 
 export interface FaultyTransportConfig {
   /**
@@ -189,14 +194,17 @@ export class FaultyTransport implements ITransport {
     channel: K,
     payload: EventMap[K],
     envelope?: Envelope,
+    _signal?: AbortSignal,
+    held?: TraceCarrier,
   ): Promise<number | undefined> {
     // The double models exactly one connected participant, so a delivered
     // emit reports `1`; post-dispose it is inert and reports no count.
     if (this.disposed) return undefined;
     const name = channel as string;
     // The frame as it is relayed back: its envelope, and the trace it was sent
-    // under, when there is one.
-    const trace = activeTrace();
+    // under, when there is one: the active trace, or else the one it was
+    // given to be sent in.
+    const trace = activeTrace() ?? held;
     const sent: Frame<EventMap[K]> =
       trace === undefined
         ? { ...envelope, payload }

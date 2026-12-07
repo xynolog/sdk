@@ -31,6 +31,21 @@ the coming release's, and gathers its changes as they land.
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
 
+### Fixed
+
+- A held job sends every message in its own trace whether or not a tracer is
+  installed (WORKER-CONTRACT T1). A job handed over in no trace has an
+  unsampled trace begun for it. Its `job:start`, progress, checkpoints and
+  settling were sent in no trace where no context manager carried that trace.
+  They are now sent in it whenever no other trace is active. An emit given a
+  trace begins its `bus.emit` span in that trace, so a tracer that records
+  the span does not put it in a trace of its own. To carry this,
+  `ITransport.emit` and `BusPrimitive.emit` take the trace as an optional last
+  argument; `Bus.emit` is unchanged.
+- An upload of a held file opens the file and reads its first bytes before
+  each sending's request is made. A file whose size changed since the upload
+  began fails the upload with no second request.
+
 ## 0.8.3
 
 ### Added

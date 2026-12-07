@@ -42,8 +42,10 @@ import {
   SPAN_BUS_EMIT,
   SpanKind,
   TELEMETRY_CHANNEL,
+  getActiveTraceparent,
   recordBusSent,
   withSpan,
+  withTraceparent,
 } from '@xynolog/observability';
 import {
   createActorStateUnit,
@@ -70,7 +72,7 @@ import {
   type TransportTiming,
   type Watched,
 } from '@xynolog/core';
-import type { Envelope, Frame, Refused } from '@xynolog/core';
+import type { Envelope, Frame, Refused, TraceCarrier } from '@xynolog/core';
 
 /**
  * Renews a token the gateway refused. `refused` is the token the refused
@@ -551,13 +553,37 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     payload: EventMap[K],
     envelope?: Envelope,
     signal?: AbortSignal,
+    trace?: TraceCarrier,
   ): Promise<number | undefined> {
     recordBusSent(channel as string, envelope?.scope);
+    // The emit's span is begun in the trace given when no trace is active, so
+    // its request is sent in that trace whatever tracer is installed. Where
+    // no context manager carries it, the actor sends in it all the same.
+    const sending = () =>
+      this.emitInSpan(channel, payload, envelope, signal, trace);
+    return trace !== undefined && getActiveTraceparent() === undefined
+      ? withTraceparent(trace, sending)
+      : sending();
+  }
+
+  private emitInSpan<K extends keyof EventMap>(
+    channel: K,
+    payload: EventMap[K],
+    envelope: Envelope | undefined,
+    signal: AbortSignal | undefined,
+    trace: TraceCarrier | undefined,
+  ): Promise<number | undefined> {
     return withSpan(
       SPAN_BUS_EMIT.replace(TELEMETRY_CHANNEL, channel as string),
       async () => {
         try {
-          return await this.actor.emit(channel, payload, envelope, signal);
+          return await this.actor.emit(
+            channel,
+            payload,
+            envelope,
+            signal,
+            trace,
+          );
         } catch (error) {
           // A refused emit is a transport failure like any other, so it is
           // reported where the others are before its caller hears it. One

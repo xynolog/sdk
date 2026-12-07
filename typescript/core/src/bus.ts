@@ -40,6 +40,7 @@ import type {
   Fault,
   FrameRefusal,
   Envelope,
+  TraceCarrier,
 } from './types';
 import {
   BUS_OPERATIONS,
@@ -76,13 +77,16 @@ export interface BusPrimitive {
    * there is none. A request ignores it — the reply channel is its ack — but
    * the primitive must stay assignable from every ITransport. A request gives
    * its emit a `signal` that aborts when its deadline falls due or its caller
-   * abandons it, and the emit is given up then.
+   * abandons it, and the emit is given up then. A held job gives its emit
+   * its `trace`, which it is sent in when no trace is active
+   * (`ITransport.emit`).
    */
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
     envelope?: Envelope,
     signal?: AbortSignal,
+    trace?: TraceCarrier,
   ): Promise<number | undefined>;
   /**
    * The ENVELOPE view: every frame the transport delivers on a channel,

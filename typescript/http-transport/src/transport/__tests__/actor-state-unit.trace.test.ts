@@ -478,3 +478,63 @@ describe.each(PROPAGATORS)(
     });
   },
 );
+
+describe('the trace an emit given one is sent in', () => {
+  /** A held job's own trace, begun for a reply that arrived in none: unsampled. */
+  const HELD: TraceCarrier = {
+    traceparent: `00-${'2'.repeat(32)}-${'2'.repeat(16)}-00`,
+  };
+  const EMITTED = SPAN_BUS_EMIT.replace(TELEMETRY_CHANNEL, 'beckon:hover');
+
+  /** The headers of the one request `emitting` makes. */
+  async function sentHeaders(
+    emitting: (transport: HttpTransport) => Promise<unknown>,
+  ) {
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [TRACELESS_CHANNEL],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
+    await emitting(transport);
+    transport.dispose();
+    const [, sent] = mockFetch.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    return sent.headers;
+  }
+  const hover = { annotationId: annotationId('a-1') };
+
+  it('is that trace where no tracer is installed and no trace is active', async () => {
+    const headers = await sentHeaders((transport) =>
+      transport.emit('beckon:hover', hover, undefined, undefined, HELD),
+    );
+    expect(headers['traceparent']).toBe(HELD.traceparent);
+  });
+
+  it('is that trace where the installed tracer records and no trace is active: the emit is a span of it', async () => {
+    installTracer(new AlwaysOnSampler());
+    const headers = await sentHeaders((transport) =>
+      transport.emit('beckon:hover', hover, undefined, undefined, HELD),
+    );
+    await expect.poll(() => spansNamed(EMITTED)).toHaveLength(1);
+    const emit = spansNamed(EMITTED)[0]!;
+    const { traceId, spanId, traceFlags } = emit.spanContext();
+    expect(traceId).toBe('2'.repeat(32));
+    expect(emit.parentSpanContext?.spanId).toBe('2'.repeat(16));
+    expect(headers['traceparent']).toBe(
+      `00-${traceId}-${spanId}-0${traceFlags.toString(16)}`,
+    );
+  });
+
+  it('is the active trace where one is', async () => {
+    const headers = await sentHeaders((transport) =>
+      withTraceparent({ traceparent: traceparent('3') }, () =>
+        transport.emit('beckon:hover', hover, undefined, undefined, HELD),
+      ),
+    );
+    expect(headers['traceparent']).toBe(traceparent('3'));
+  });
+});
