@@ -9,6 +9,10 @@ description = "Xynolog's HTTP transport, in Rust: a knowledge base's bus over it
 documentation = "https://docs.rs/xynolog-http-transport"
 keywords = ["xynolog", "knowledge-base", "http", "sse", "oauth"]
 categories = ["api-bindings", "web-programming::http-client", "authentication"]
+# The crate's tests run from the repository's checkout, reading Protocol's
+# printed tree and the repository's other files there; the published crate
+# carries none of them.
+exclude = ["/tests"]
 
 # docs.rs builds the default features alone unless told otherwise: every
 # feature here, so the docs show the whole API, and each item a feature adds
