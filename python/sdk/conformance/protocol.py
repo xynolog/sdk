@@ -125,7 +125,8 @@ DRIVER_TRACER: Final = otel_trace.get_tracer("xynolog-conformance-driver")
 
 @contextmanager
 def continued(args: Arguments, name: str) -> Generator[None]:
-    """Where an operation given `continuing`, a W3C traceparent, is made, as code serving something else makes it: in a span of the driver's own, `name`, whose parent is that trace context."""
+    """Where an operation given `continuing`, a W3C traceparent, is made, as code serving something else makes it:
+    in a span of the driver's own, `name`, whose parent is that trace context."""
     with telemetry.continuing(TraceCarrier(traceparent=text(args, "continuing"))), DRIVER_TRACER.start_as_current_span(name):
         yield
 

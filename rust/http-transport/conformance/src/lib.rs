@@ -149,8 +149,17 @@ pub const DRIVER_TRACER: &str = "xynolog-conformance-driver";
 /// Run `operation` as code serving something else runs it: in a span of the
 /// driver's own, `name`, whose parent is the trace context `traceparent`, a
 /// W3C `traceparent`, states, ended once it is done.
-pub async fn continued<T>(traceparent: &str, name: &'static str, operation: impl Future<Output = T>) -> T {
-    in_span(xynolog::trace::continued(Some(traceparent), None), name, operation).await
+pub async fn continued<T>(
+    traceparent: &str,
+    name: &'static str,
+    operation: impl Future<Output = T>,
+) -> T {
+    in_span(
+        xynolog::trace::continued(Some(traceparent), None),
+        name,
+        operation,
+    )
+    .await
 }
 
 /// Run `operation` in a span of the driver's own, `name`, a child of the span
@@ -161,7 +170,9 @@ pub async fn in_driver_span<T>(name: &'static str, operation: impl Future<Output
 
 async fn in_span<T>(within: Context, name: &'static str, operation: impl Future<Output = T>) -> T {
     let tracer = global::tracer(DRIVER_TRACER);
-    let span = tracer.span_builder(name).start_with_context(&tracer, &within);
+    let span = tracer
+        .span_builder(name)
+        .start_with_context(&tracer, &within);
     let within = within.with_span(span);
     let done = operation.with_context(within.clone()).await;
     within.span().end();

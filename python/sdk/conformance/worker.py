@@ -83,7 +83,6 @@ from xynolog.types import (
 )
 from xynolog.watched import Variable
 
-
 _CLAIM_OPTIONS: Final = TypeAdapter[ClaimOptions](ClaimOptions)
 _CURSORS: Final = TypeAdapter[dict[str, UnitCursor]](dict[str, UnitCursor])
 _CLASS: Final = TypeAdapter[FailureClass](FailureClass)

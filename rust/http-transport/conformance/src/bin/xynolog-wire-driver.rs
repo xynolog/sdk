@@ -29,9 +29,9 @@ use xynolog::types::{
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, continued, count, failure, flag, identifier,
-    in_driver_span, locked, object, optional_identifier, optional_text, read_timing, say, serve,
-    text, texts, transport_row,
+    Arguments, Driver, Ended, Running, continued, count, failure, flag, identifier, in_driver_span,
+    locked, object, optional_identifier, optional_text, read_timing, say, serve, text, texts,
+    transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{

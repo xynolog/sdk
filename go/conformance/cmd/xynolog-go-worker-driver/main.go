@@ -116,7 +116,6 @@ func (w *worker) claiming() (*xynolog.Claims, error) {
 	return w.claims, nil
 }
 
-
 // working is the held job, for something done for it, and the context it is
 // done in: the job's span, or, when the case gives continuing, a span
 // elsewhere, whose parent is that traceparent. done says it is done, however

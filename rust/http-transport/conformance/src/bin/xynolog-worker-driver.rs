@@ -36,8 +36,8 @@ use xynolog::types::{
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
-    Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier, locked,
-    optional_text, read_timing, say, serve, text, texts, transport_row,
+    Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier,
+    locked, optional_text, read_timing, say, serve, text, texts, transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
