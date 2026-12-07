@@ -4,7 +4,7 @@ require_protocol_pin() {
   local root="$1"
   local expected actual status
 
-  if [[ ! -d "$root/protocol/specs/src" ]]; then
+  if [[ ! -d "$root/protocol/definitions" ]]; then
     echo 'The pinned protocol submodule is missing. Initialize it with: git submodule update --init --recursive' >&2
     return 1
   fi
