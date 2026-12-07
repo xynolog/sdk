@@ -64,7 +64,10 @@ let table : t =
         Every SDK reads each case's `read` as a `number` member and writes it \
         back, and reads it again as a member an open payload carries without \
         naming it and writes that payload back, and holds what it writes each \
-        time to `written`, byte for byte.";
+        time to `written`, byte for byte. Protocol's SDK conformance suite \
+        runs them too, in the wire case number-written: it gives each SDK's \
+        driver each `read` to emit, as a number its payload names and as one \
+        it carries, and holds the request the SDK writes to `written`.";
      cases =
        [
          ({

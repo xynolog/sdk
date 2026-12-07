@@ -85,6 +85,32 @@ let operation name =
   | Some operation -> operation
   | None -> raise (Misuse ("unknown operation " ^ name))
 
+(* [job] as a claimed line reports it: its record, and its description as
+   its verb's. *)
+let held_job_of job : Xynolog.Records.Conformance_held_job.t =
+  let record : Xynolog.Records.Held_job_record.t = W.record job in
+  {
+    job_id = Xynolog.Identifiers.Job_id.to_string record.job_id;
+    job_type = record.job_type;
+    resource_id = Xynolog.Identifiers.Resource_id.to_string record.resource_id;
+    params = Xynolog.Records.Job_params.of_model record.params;
+    completed_units = record.completed_units;
+    unit_cursors =
+      List.map
+        (fun (unit, cursor) ->
+          (unit, Xynolog.Records.Unit_cursor.of_model cursor))
+        record.unit_cursors;
+    retry_count = record.retry_count;
+    max_retries = record.max_retries;
+    description =
+      (match W.description job with
+      | W.Mark params ->
+          Xynolog.Records.Conformance_held_job_description.MarkJobParams params
+      | W.Yield params ->
+          Xynolog.Records.Conformance_held_job_description.GenerationJobParams
+            params);
+  }
+
 let resource_of_name value =
   match Xynolog.Identifiers.Resource_id.of_string value with
   | Ok value -> value
@@ -676,7 +702,7 @@ let run mode env =
           match Xynolog.Claims.next stream with
           | Some job when not !stopping ->
               held := Some (begun job);
-              output_json (Line.Claimed { claimed = W.record job });
+              output_json (Line.Claimed { claimed = held_job_of job });
               consume ()
           | _ -> ()
         in

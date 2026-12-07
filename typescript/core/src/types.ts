@@ -1398,6 +1398,41 @@ export interface components {
       detail: string;
     };
     /**
+     * A job a worker driver's worker holds, as its claimed line reports it
+     * (conformance/worker/README.md, "The worker driver"): every member of its
+     * HeldJobRecord, as the worker read the record, and the held job's
+     * `description`.
+     */
+    ConformanceHeldJob: {
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      resourceId: components['schemas']['ResourceId'];
+      params: components['schemas']['JobParams'];
+      /**
+       * The units a worker has finished, merged across checkpoints and failures
+       * as a set.
+       */
+      completedUnits: string[];
+      /**
+       * The furthest each unit begun got, keyed by unit, with what it had
+       * counted there. A finished unit keeps its cursor: where it ended, and
+       * its final counts.
+       */
+      unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
+      retryCount: number;
+      /**
+       * How many transient failures the queue retries: 0 for generation, whose
+       * re-run produces different content; 1 for every other type.
+       */
+      maxRetries: number;
+      /**
+       * The params the worker hands out, as its verb's: a `mark` job's
+       * MarkJobParams, a `yield` job's GenerationJobParams, without what the
+       * dispatcher adds (contract/WORKER-CONTRACT.md R3).
+       */
+      description: ConformanceHeldJobDescription;
+    };
+    /**
      * A read over HTTP a live case expects the client to make: an operation of
      * the gateway's API by its method and path, with the values its path
      * carries. The stand-in Archivist answers it from what the case seeded.
@@ -1669,7 +1704,7 @@ export interface components {
        */
       | 'unreadable';
     /**
-     * The launcher's KB discovery document — the schema authority for
+     * The launcher's KB discovery document — the schema of
      * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
      * regenerates on every stack mutation and the Browser container mounts
      * read-only at /discovery. NOT an API endpoint: a static document fetched
@@ -2518,35 +2553,6 @@ export interface components {
       message: string;
       version: string;
       timestamp: string;
-    };
-    /**
-     * The job a worker holds, as its claim hands it: read from the `JobRunning`
-     * that `job:claimed` carries, its metadata's id, type, units, cursors and
-     * retries, and its params with the resource they name. A unit the job has
-     * not reached is no member of `completedUnits` and no key of `unitCursors`.
-     */
-    HeldJobRecord: {
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      resourceId: components['schemas']['ResourceId'];
-      params: components['schemas']['JobParams'];
-      /**
-       * The units a worker has finished, merged across checkpoints and failures
-       * as a set.
-       */
-      completedUnits: string[];
-      /**
-       * The furthest each unit begun got, keyed by unit, with what it had
-       * counted there. A finished unit keeps its cursor: where it ended, and
-       * its final counts.
-       */
-      unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
-      retryCount: number;
-      /**
-       * How many transient failures the queue retries: 0 for generation, whose
-       * re-run produces different content; 1 for every other type.
-       */
-      maxRetries: number;
     };
     /**
      * What a highlighting job takes: passages of the resource worth a reader's
@@ -7798,6 +7804,35 @@ export interface records {
     excludeEntityTypes?: string[];
   };
   /**
+   * The job a worker holds, as its claim hands it: read from the `JobRunning`
+   * that `job:claimed` carries, its metadata's id, type, units, cursors and
+   * retries, and its params with the resource they name. A unit the job has not
+   * reached is no member of `completedUnits` and no key of `unitCursors`.
+   */
+  HeldJobRecord: {
+    jobId: components['schemas']['JobId'];
+    jobType: components['schemas']['JobType'];
+    resourceId: components['schemas']['ResourceId'];
+    params: components['schemas']['JobParams'];
+    /**
+     * The units a worker has finished, merged across checkpoints and failures
+     * as a set.
+     */
+    completedUnits: string[];
+    /**
+     * The furthest each unit begun got, keyed by unit, with what it had counted
+     * there. A finished unit keeps its cursor: where it ended, and its final
+     * counts.
+     */
+    unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
+    retryCount: number;
+    /**
+     * How many transient failures the queue retries: 0 for generation, whose
+     * re-run produces different content; 1 for every other type.
+     */
+    maxRetries: number;
+  };
+  /**
    * A held job that showed no activity for `heldJobStallMs`
    * (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`.
    * What its host does then is the host's.
@@ -9613,6 +9648,14 @@ export type ConformanceDriverLine =
 export type ConformanceFailure = components['schemas']['ConformanceFailure'];
 
 /**
+ * A job a worker driver's worker holds, as its claimed line reports it
+ * (conformance/worker/README.md, "The worker driver"): every member of its
+ * HeldJobRecord, as the worker read the record, and the held job's
+ * `description`.
+ */
+export type ConformanceHeldJob = components['schemas']['ConformanceHeldJob'];
+
+/**
  * A read over HTTP a live case expects the client to make: an operation of the
  * gateway's API by its method and path, with the values its path carries. The
  * stand-in Archivist answers it from what the case seeded.
@@ -9707,7 +9750,7 @@ export type DiscoveryAbsentReason =
   components['schemas']['DiscoveryAbsentReason'];
 
 /**
- * The launcher's KB discovery document — the schema authority for
+ * The launcher's KB discovery document — the schema of
  * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
  * regenerates on every stack mutation and the Browser container mounts
  * read-only at /discovery. NOT an API endpoint: a static document fetched
@@ -10106,14 +10149,6 @@ export type GraphResourceNode = components['schemas']['GraphResourceNode'];
  * answers here got past both at boot.
  */
 export type HealthResponse = components['schemas']['HealthResponse'];
-
-/**
- * The job a worker holds, as its claim hands it: read from the `JobRunning`
- * that `job:claimed` carries, its metadata's id, type, units, cursors and
- * retries, and its params with the resource they name. A unit the job has not
- * reached is no member of `completedUnits` and no key of `unitCursors`.
- */
-export type HeldJobRecord = components['schemas']['HeldJobRecord'];
 
 /**
  * What a highlighting job takes: passages of the resource worth a reader's
@@ -12064,6 +12099,14 @@ export type FrameRefusalReason = records['FrameRefusalReason'];
  * out.
  */
 export type GatherResourceOptions = records['GatherResourceOptions'];
+
+/**
+ * The job a worker holds, as its claim hands it: read from the `JobRunning`
+ * that `job:claimed` carries, its metadata's id, type, units, cursors and
+ * retries, and its params with the resource they name. A unit the job has not
+ * reached is no member of `completedUnits` and no key of `unitCursors`.
+ */
+export type HeldJobRecord = records['HeldJobRecord'];
 
 /**
  * A held job that showed no activity for `heldJobStallMs`
@@ -14523,8 +14566,8 @@ export type ConformanceDriverLineCompleted = {
 
 /** A worker driver: its worker claimed a job. */
 export type ConformanceDriverLineClaimed = {
-  /** The job, as the worker read the record. */
-  claimed: components['schemas']['HeldJobRecord'];
+  /** The job the worker holds. */
+  claimed: components['schemas']['ConformanceHeldJob'];
 };
 
 /** A worker driver: a claim was refused. */
@@ -14547,6 +14590,15 @@ export type ConformanceDriverLineStalled = {
   /** The job's id. */
   stalled: string;
 };
+
+/**
+ * The params the worker hands out, as its verb's: a `mark` job's MarkJobParams,
+ * a `yield` job's GenerationJobParams, without what the dispatcher adds
+ * (contract/WORKER-CONTRACT.md R3).
+ */
+export type ConformanceHeldJobDescription =
+  | components['schemas']['MarkJobParams']
+  | components['schemas']['GenerationJobParams'];
 
 /** One SDK's drivers. */
 export type ConformanceImplementationsSdksValue = {

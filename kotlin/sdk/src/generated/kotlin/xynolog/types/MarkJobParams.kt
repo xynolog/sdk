@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created. */
 @Serializable(with = MarkJobParamsSerializer::class)
-public sealed interface MarkJobParams
+public sealed interface MarkJobParams : ConformanceHeldJobDescription
 
 internal object MarkJobParamsSerializer : SignatureUnionSerializer<MarkJobParams>(
     MarkJobParams::class,

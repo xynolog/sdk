@@ -256,6 +256,7 @@ __all__ = [
     "ConformanceDriverLineState",
     "ConformanceDriverLineUnsupported",
     "ConformanceFailure",
+    "ConformanceHeldJob",
     "ConformanceHttpFetch",
     "ConformanceImplementations",
     "ConformanceImplementationsSdksValue",
@@ -4726,9 +4727,433 @@ class UnitCursor(WireModel, frozen=True):
     ]
 
 
-class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
+class HighlightingJobParams(WireModel, frozen=True, extra="forbid"):
     """
-    The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+    What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.
+    """
+
+    motivation: Literal["highlighting"]
+    instructions: Annotated[str | None, Field(description="What to look for, in the caller's words. Added to the prompt.")] = None
+    density: Annotated[float | None, Field(description="How many annotations to aim for per 2000 words of the resource.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+class LinkingJobParams(WireModel, frozen=True, extra="forbid"):
+    """
+    What a linking job takes: mentions of the named entity types are marked as references, each unresolved until it is bound to a resource.
+    """
+
+    motivation: Literal["linking"]
+    entity_types: Annotated[
+        list[str], Field(alias="entityTypes", description="The entity types to find mentions of. Each is one the knowledge base registers.")
+    ]
+    include_descriptive_references: Annotated[
+        bool | None,
+        Field(
+            alias="includeDescriptiveReferences",
+            description='Whether a description that stands for an entity ("the wily hero") counts as a mention of it, beside its name.',
+        ),
+    ] = None
+    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+class TaggingJobParams(WireModel, frozen=True, extra="forbid"):
+    """
+    What a tagging job takes: passages of the resource are marked with categories of one tag schema.
+    """
+
+    motivation: Literal["tagging"]
+    schema_id: Annotated[str, Field(alias="schemaId", description="The tag schema to tag by. It is one the knowledge base registers.")]
+    categories: Annotated[list[str], Field(description="The categories of that schema to tag with.")]
+    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
+    source_language: Annotated[
+        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
+    ] = None
+
+
+type MarkJobParams = Annotated[
+    HighlightingJobParams | CommentingJobParams | AssessingJobParams | LinkingJobParams | TaggingJobParams,
+    Field(
+        description="The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created.",
+        discriminator="motivation",
+    ),
+]
+
+type SupportedMediaType = Annotated[
+    Literal[
+        "text/plain",
+        "text/markdown",
+        "text/html",
+        "text/css",
+        "text/csv",
+        "text/xml",
+        "application/json",
+        "application/xml",
+        "application/yaml",
+        "application/x-yaml",
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/zip",
+        "application/gzip",
+        "application/x-tar",
+        "application/x-7z-compressed",
+        "application/octet-stream",
+        "application/wasm",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/bmp",
+        "image/tiff",
+        "image/x-icon",
+        "video/mp4",
+        "video/mpeg",
+        "video/webm",
+        "video/ogg",
+        "video/quicktime",
+        "video/x-msvideo",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/ogg",
+        "audio/webm",
+        "audio/aac",
+        "audio/flac",
+        "text/javascript",
+        "application/javascript",
+        "text/x-typescript",
+        "application/typescript",
+        "text/x-python",
+        "text/x-java",
+        "text/x-c",
+        "text/x-c++",
+        "text/x-csharp",
+        "text/x-go",
+        "text/x-rust",
+        "text/x-ruby",
+        "text/x-php",
+        "text/x-swift",
+        "text/x-kotlin",
+        "text/x-shell",
+        "font/woff",
+        "font/woff2",
+        "font/ttf",
+        "font/otf",
+    ],
+    Field(
+        description="Base MIME types (no parameters) admitted by Xynolog. Membership is the create/yield gate — every member is storable, nameable, and uploadable. What more the system can do with a type (render, annotate, extract text, author) is curated per type in @xynolog/core's media-type registry, which is keyed by this enum."
+    ),
+]
+
+
+class GenerationJobRequest(WireModel, frozen=True):
+    """
+    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
+    """
+
+    title: Annotated[
+        str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
+    ]
+    storage_uri: Annotated[
+        str,
+        Field(
+            alias="storageUri",
+            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
+        ),
+    ]
+    prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
+    entity_types: Annotated[
+        list[str] | None,
+        Field(
+            alias="entityTypes",
+            description="Entity-type tags to stamp on the synthesized resource. Used both as a prompt bias for the generation worker and as the `entityTypes` set on the resulting resource.",
+        ),
+    ] = None
+    language: Annotated[
+        str | None,
+        Field(
+            description="Annotation/resource body locale — language the generated resource is written in (typically the user's UI locale). BCP-47."
+        ),
+    ] = None
+    source_language: Annotated[
+        str | None,
+        Field(
+            alias="sourceLanguage",
+            description="Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47.",
+        ),
+    ] = None
+    temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
+    max_tokens: Annotated[
+        int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
+    ] = None
+    output_media_type: Annotated[
+        SupportedMediaType | None,
+        Field(
+            alias="outputMediaType",
+            description="Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.",
+        ),
+    ] = None
+    task: Annotated[
+        str | None,
+        Field(
+            description="What the model is asked to produce — the prompt's framing verb. Canonical values ('resource', 'answer', 'summary') map to the worker's tested framings; any other string is used VERBATIM as the framing instruction (loud degrade: the worker warns, never silently falls back). Unset ⇒ 'resource' (article framing)."
+        ),
+    ] = None
+    structure: Annotated[
+        str | None,
+        Field(
+            description="How the output is internally segmented — shape for text-bearing media, subordinate to `outputMediaType` (never its peer). Canonical values: 'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' (speaker-labeled turns); any other string becomes a freeform \"organize as: …\" directive (loud degrade). Unset ⇒ NO structure directive at all — the task framing and the model determine shape."
+        ),
+    ] = None
+    cite: Annotated[
+        bool | None,
+        Field(
+            description="Ask the model to cite its sources, by the ids the gathered context labels its passages with. The model wraps the words a source supports as `[[<id>: <claim>]]`, the ids of several sources separated by commas; a bare `[[<id>]]` is replaced by the source's name. The worker checks every id against the gathered context (an id it did not show is dropped, with a warning), takes every token out of the stored content, and mints a W3C linking annotation on the new resource over exactly the words each token cites."
+        ),
+    ] = None
+
+
+type GatheredContextFocusAnnotationKind = Literal["annotation"]
+
+
+class GatheredContextFocusAnnotationSelected(WireModel, frozen=True):
+    """
+    Text context around the annotation target
+    """
+
+    before: Annotated[str | None, Field(description="Text appearing before the selected passage")] = None
+    text: Annotated[str, Field(description="The selected text passage (the annotation target)")]
+    after: Annotated[str | None, Field(description="Text appearing after the selected passage")] = None
+
+
+class GatheredContextFocusAnnotationTargetContext(WireModel, frozen=True):
+    """
+    Context about the annotation's link target. Dormant — produced/exposed but not yet consumed.
+    """
+
+    content: str
+    summary: str | None = None
+
+
+class GatheredContextFocusAnnotation(WireModel, frozen=True):
+    """
+    Annotation-anchored focus.
+    """
+
+    kind: GatheredContextFocusAnnotationKind
+    annotation: Annotated[Annotation, Field(description="The annotation this context was gathered for")]
+    source_resource: Annotated[ResourceDescriptor, Field(alias="sourceResource", description="The resource containing the annotation")]
+    selected: GatheredContextFocusAnnotationSelected | None = None
+    user_hint: Annotated[
+        str | None,
+        Field(alias="userHint", description="User-provided hint to supplement or replace the selected text for search and generation"),
+    ] = None
+    target_resource: Annotated[
+        ResourceDescriptor | None,
+        Field(
+            alias="targetResource",
+            description="The resource the annotation links to, if it is a resolved reference. Dormant capability — produced/exposed but not yet consumed.",
+        ),
+    ] = None
+    target_context: Annotated[GatheredContextFocusAnnotationTargetContext | None, Field(alias="targetContext")] = None
+
+
+type GatheredContextFocusResourceKind = Literal["resource"]
+
+
+class GatheredContextFocusResourceContent(WireModel, frozen=True):
+    """
+    Resource content (included when requested)
+    """
+
+    main: Annotated[str | None, Field(description="Content of the focal resource")] = None
+    related: Annotated[dict[str, str] | None, Field(description="Map of related resource IDs to their content")] = None
+
+
+class GatheredContextFocusResource(WireModel, frozen=True):
+    """
+    Whole-resource focus.
+    """
+
+    kind: GatheredContextFocusResourceKind
+    resource: Annotated[ResourceDescriptor, Field(description="The resource this context was gathered for")]
+    summary: str | None = None
+    suggested_references: Annotated[list[str] | None, Field(alias="suggestedReferences")] = None
+    content: GatheredContextFocusResourceContent | None = None
+
+
+class GraphResourceNode(WireModel, frozen=True):
+    """
+    A resource's presence in the gathered knowledge graph.
+    """
+
+    id: Annotated[ResourceId, Field(description="The resource's ResourceId")]
+    type: Literal["resource"]
+    label: Annotated[str, Field(description="The resource's display name — its raw id when the resource's view was missing at build time")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the resource")] = None
+    metadata: dict[str, JsonValue] | None = None
+
+
+class GraphAnnotationNode(WireModel, frozen=True):
+    """
+    An annotation's graph presence. The node IS the annotation, so the full W3C object is required — selectors and body included, which is what lets a client place context annotations without a second fetch. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
+    """
+
+    id: Annotated[AnnotationId, Field(description="The AnnotationId — the same value as annotation.id")]
+    type: Literal["annotation"]
+    label: Annotated[str, Field(description="The annotation's motivation, as a display label")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types carried by the annotation")] = None
+    annotation: Annotation
+    metadata: dict[str, JsonValue] | None = None
+
+
+type KnowledgeGraphNodesItem = Annotated[GraphResourceNode | GraphAnnotationNode, Field(discriminator="type")]
+
+
+class KnowledgeGraphEdgesItem(WireModel, frozen=True):
+    source: str
+    target: str
+    type: Annotated[
+        str,
+        Field(
+            description="Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)"
+        ),
+    ]
+    bidirectional: Annotated[
+        bool | None,
+        Field(
+            description="Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back"
+        ),
+    ] = None
+    metadata: dict[str, JsonValue] | None = None
+
+
+class KnowledgeGraph(WireModel, frozen=True):
+    """
+    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
+    """
+
+    nodes: list[KnowledgeGraphNodesItem]
+    edges: list[KnowledgeGraphEdgesItem]
+    truncated: Annotated[
+        bool | None,
+        Field(
+            description="Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
+        ),
+    ] = None
+
+
+class SemanticMatch(WireModel, frozen=True):
+    text: Annotated[str, Field(description="The chunk text that matched")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="Source resource ID")]
+    resource_name: Annotated[
+        str,
+        Field(
+            alias="resourceName",
+            description="The source resource's display name, resolved from its view at gather time. Required: a match card must name its source, and corpus matches routinely come from outside the graph neighborhood, so there is no node to borrow a name from. A match whose source no longer resolves to a view is dropped by the producer rather than served nameless.",
+        ),
+    ]
+    annotation_id: Annotated[
+        AnnotationId | None, Field(alias="annotationId", description="Source annotation ID, if the match is from an annotation")
+    ] = None
+    score: Annotated[float, Field(description="Cosine similarity score (0-1)")]
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the matched passage")] = None
+    machine_read: Annotated[
+        bool | None,
+        Field(
+            alias="machineRead",
+            description="True when this passage's text was recognized from pixels (OCR of a scanned page) rather than read from the document. Absent means read directly — the common case — so the flag is only present where it changes how the text should be trusted. It travels with the passage because a consumer receives the chunk with no document attached and cannot recompute how the text was obtained.",
+        ),
+    ] = None
+
+
+class GatheredContextSemanticContext(WireModel, frozen=True):
+    """
+    Semantically similar passages from across the knowledge base, found via vector search
+    """
+
+    similar: Annotated[list[SemanticMatch], Field(description="Passages ranked by cosine similarity to the focal text")]
+    excluded_entity_types: Annotated[
+        list[str] | None,
+        Field(
+            alias="excludedEntityTypes",
+            description="Entity types excluded from this recall — a record of how `similar` was filtered (e.g. ['Question'] so answer-generation never surfaces prior questions). Absent when no exclusion was applied.",
+        ),
+    ] = None
+
+
+class GatheredContextMetadata(WireModel, frozen=True):
+    """
+    Context metadata about the focal anchor and its source
+    """
+
+    resource_type: Annotated[
+        str | None, Field(alias="resourceType", description="Type of source resource (e.g., 'document', 'image', 'video')")
+    ] = None
+    language: Annotated[str | None, Field(description="BCP 47 language tag of source content")] = None
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types associated with the focal anchor")] = (
+        None
+    )
+    entity_type_frequencies: Annotated[
+        dict[str, int] | None,
+        Field(
+            alias="entityTypeFrequencies",
+            description="Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
+        ),
+    ] = None
+
+
+class GatheredContext(WireModel, frozen=True):
+    """
+    Context gathered for a gather.* call — consumed by yield.* (generation) and the matcher. A shared base (graph, semanticContext, metadata, inferredRelationshipSummary) plus a discriminated `focus` that names the anchor: an annotation or a whole resource.
+    """
+
+    focus: Annotated[
+        GatheredContextFocusAnnotation | GatheredContextFocusResource, Field(description="The gather anchor. Discriminated on `kind`.")
+    ]
+    graph: Annotated[
+        KnowledgeGraph,
+        Field(
+            description="Knowledge graph backbone — resources AND annotations as typed nodes. The flattened views (connections, citedBy, siblings) are derived from this."
+        ),
+    ]
+    semantic_context: Annotated[GatheredContextSemanticContext | None, Field(alias="semanticContext")] = None
+    metadata: GatheredContextMetadata
+    inferred_relationship_summary: Annotated[
+        str | None,
+        Field(
+            alias="inferredRelationshipSummary",
+            description="LLM-generated summary of the focal anchor's relationships in the knowledge graph",
+        ),
+    ] = None
+
+
+class GenerationJobParams(GenerationJobRequest, frozen=True):
+    """
+    The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
+    """
+
+    context: Annotated[
+        GatheredContext,
+        Field(
+            description="The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets."
+        ),
+    ]
+
+
+class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
+    """
+    A job a worker driver's worker holds, as its claimed line reports it (conformance/worker/README.md, "The worker driver"): every member of its HeldJobRecord, as the worker read the record, and the held job's `description`.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -4754,6 +5179,12 @@ class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
             description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
         ),
     ]
+    description: Annotated[
+        MarkJobParams | GenerationJobParams,
+        Field(
+            description="The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3)."
+        ),
+    ]
 
 
 class ConformanceDriverLineClaimed(WireModel, frozen=True, extra="forbid"):
@@ -4761,7 +5192,7 @@ class ConformanceDriverLineClaimed(WireModel, frozen=True, extra="forbid"):
     A worker driver: its worker claimed a job.
     """
 
-    claimed: Annotated[HeldJobRecord, Field(description="The job, as the worker read the record.")]
+    claimed: Annotated[ConformanceHeldJob, Field(description="The job the worker holds.")]
 
 
 class ConformanceDriverLineRefused(WireModel, frozen=True, extra="forbid"):
@@ -5304,7 +5735,7 @@ class DiscoveryDiff(WireModel, frozen=True, extra="forbid"):
 
 class DiscoveryDocument(WireModel, frozen=True):
     """
-    The launcher's KB discovery document — the schema authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
+    The launcher's KB discovery document — the schema of <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
     """
 
     version: Annotated[
@@ -6170,221 +6601,6 @@ class GatewayResponseHeaders(WireModel, frozen=True, extra="forbid"):
     preflight: GatewayResponseHeadersPreflight
 
 
-type GatheredContextFocusAnnotationKind = Literal["annotation"]
-
-
-class GatheredContextFocusAnnotationSelected(WireModel, frozen=True):
-    """
-    Text context around the annotation target
-    """
-
-    before: Annotated[str | None, Field(description="Text appearing before the selected passage")] = None
-    text: Annotated[str, Field(description="The selected text passage (the annotation target)")]
-    after: Annotated[str | None, Field(description="Text appearing after the selected passage")] = None
-
-
-class GatheredContextFocusAnnotationTargetContext(WireModel, frozen=True):
-    """
-    Context about the annotation's link target. Dormant — produced/exposed but not yet consumed.
-    """
-
-    content: str
-    summary: str | None = None
-
-
-class GatheredContextFocusAnnotation(WireModel, frozen=True):
-    """
-    Annotation-anchored focus.
-    """
-
-    kind: GatheredContextFocusAnnotationKind
-    annotation: Annotated[Annotation, Field(description="The annotation this context was gathered for")]
-    source_resource: Annotated[ResourceDescriptor, Field(alias="sourceResource", description="The resource containing the annotation")]
-    selected: GatheredContextFocusAnnotationSelected | None = None
-    user_hint: Annotated[
-        str | None,
-        Field(alias="userHint", description="User-provided hint to supplement or replace the selected text for search and generation"),
-    ] = None
-    target_resource: Annotated[
-        ResourceDescriptor | None,
-        Field(
-            alias="targetResource",
-            description="The resource the annotation links to, if it is a resolved reference. Dormant capability — produced/exposed but not yet consumed.",
-        ),
-    ] = None
-    target_context: Annotated[GatheredContextFocusAnnotationTargetContext | None, Field(alias="targetContext")] = None
-
-
-type GatheredContextFocusResourceKind = Literal["resource"]
-
-
-class GatheredContextFocusResourceContent(WireModel, frozen=True):
-    """
-    Resource content (included when requested)
-    """
-
-    main: Annotated[str | None, Field(description="Content of the focal resource")] = None
-    related: Annotated[dict[str, str] | None, Field(description="Map of related resource IDs to their content")] = None
-
-
-class GatheredContextFocusResource(WireModel, frozen=True):
-    """
-    Whole-resource focus.
-    """
-
-    kind: GatheredContextFocusResourceKind
-    resource: Annotated[ResourceDescriptor, Field(description="The resource this context was gathered for")]
-    summary: str | None = None
-    suggested_references: Annotated[list[str] | None, Field(alias="suggestedReferences")] = None
-    content: GatheredContextFocusResourceContent | None = None
-
-
-class GraphResourceNode(WireModel, frozen=True):
-    """
-    A resource's presence in the gathered knowledge graph.
-    """
-
-    id: Annotated[ResourceId, Field(description="The resource's ResourceId")]
-    type: Literal["resource"]
-    label: Annotated[str, Field(description="The resource's display name — its raw id when the resource's view was missing at build time")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the resource")] = None
-    metadata: dict[str, JsonValue] | None = None
-
-
-class GraphAnnotationNode(WireModel, frozen=True):
-    """
-    An annotation's graph presence. The node IS the annotation, so the full W3C object is required — selectors and body included, which is what lets a client place context annotations without a second fetch. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
-    """
-
-    id: Annotated[AnnotationId, Field(description="The AnnotationId — the same value as annotation.id")]
-    type: Literal["annotation"]
-    label: Annotated[str, Field(description="The annotation's motivation, as a display label")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types carried by the annotation")] = None
-    annotation: Annotation
-    metadata: dict[str, JsonValue] | None = None
-
-
-type KnowledgeGraphNodesItem = Annotated[GraphResourceNode | GraphAnnotationNode, Field(discriminator="type")]
-
-
-class KnowledgeGraphEdgesItem(WireModel, frozen=True):
-    source: str
-    target: str
-    type: Annotated[
-        str,
-        Field(
-            description="Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)"
-        ),
-    ]
-    bidirectional: Annotated[
-        bool | None,
-        Field(
-            description="Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back"
-        ),
-    ] = None
-    metadata: dict[str, JsonValue] | None = None
-
-
-class KnowledgeGraph(WireModel, frozen=True):
-    """
-    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
-    """
-
-    nodes: list[KnowledgeGraphNodesItem]
-    edges: list[KnowledgeGraphEdgesItem]
-    truncated: Annotated[
-        bool | None,
-        Field(
-            description="Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
-        ),
-    ] = None
-
-
-class SemanticMatch(WireModel, frozen=True):
-    text: Annotated[str, Field(description="The chunk text that matched")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="Source resource ID")]
-    resource_name: Annotated[
-        str,
-        Field(
-            alias="resourceName",
-            description="The source resource's display name, resolved from its view at gather time. Required: a match card must name its source, and corpus matches routinely come from outside the graph neighborhood, so there is no node to borrow a name from. A match whose source no longer resolves to a view is dropped by the producer rather than served nameless.",
-        ),
-    ]
-    annotation_id: Annotated[
-        AnnotationId | None, Field(alias="annotationId", description="Source annotation ID, if the match is from an annotation")
-    ] = None
-    score: Annotated[float, Field(description="Cosine similarity score (0-1)")]
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types on the matched passage")] = None
-    machine_read: Annotated[
-        bool | None,
-        Field(
-            alias="machineRead",
-            description="True when this passage's text was recognized from pixels (OCR of a scanned page) rather than read from the document. Absent means read directly — the common case — so the flag is only present where it changes how the text should be trusted. It travels with the passage because a consumer receives the chunk with no document attached and cannot recompute how the text was obtained.",
-        ),
-    ] = None
-
-
-class GatheredContextSemanticContext(WireModel, frozen=True):
-    """
-    Semantically similar passages from across the knowledge base, found via vector search
-    """
-
-    similar: Annotated[list[SemanticMatch], Field(description="Passages ranked by cosine similarity to the focal text")]
-    excluded_entity_types: Annotated[
-        list[str] | None,
-        Field(
-            alias="excludedEntityTypes",
-            description="Entity types excluded from this recall — a record of how `similar` was filtered (e.g. ['Question'] so answer-generation never surfaces prior questions). Absent when no exclusion was applied.",
-        ),
-    ] = None
-
-
-class GatheredContextMetadata(WireModel, frozen=True):
-    """
-    Context metadata about the focal anchor and its source
-    """
-
-    resource_type: Annotated[
-        str | None, Field(alias="resourceType", description="Type of source resource (e.g., 'document', 'image', 'video')")
-    ] = None
-    language: Annotated[str | None, Field(description="BCP 47 language tag of source content")] = None
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes", description="Entity types associated with the focal anchor")] = (
-        None
-    )
-    entity_type_frequencies: Annotated[
-        dict[str, int] | None,
-        Field(
-            alias="entityTypeFrequencies",
-            description="Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
-        ),
-    ] = None
-
-
-class GatheredContext(WireModel, frozen=True):
-    """
-    Context gathered for a gather.* call — consumed by yield.* (generation) and the matcher. A shared base (graph, semanticContext, metadata, inferredRelationshipSummary) plus a discriminated `focus` that names the anchor: an annotation or a whole resource.
-    """
-
-    focus: Annotated[
-        GatheredContextFocusAnnotation | GatheredContextFocusResource, Field(description="The gather anchor. Discriminated on `kind`.")
-    ]
-    graph: Annotated[
-        KnowledgeGraph,
-        Field(
-            description="Knowledge graph backbone — resources AND annotations as typed nodes. The flattened views (connections, citedBy, siblings) are derived from this."
-        ),
-    ]
-    semantic_context: Annotated[GatheredContextSemanticContext | None, Field(alias="semanticContext")] = None
-    metadata: GatheredContextMetadata
-    inferred_relationship_summary: Annotated[
-        str | None,
-        Field(
-            alias="inferredRelationshipSummary",
-            description="LLM-generated summary of the focal anchor's relationships in the knowledge graph",
-        ),
-    ] = None
-
-
 class GatherAnnotationComplete(WireModel, frozen=True):
     """
     Completion payload emitted on the gather:annotation-complete bus channel when annotation context gathering finishes.
@@ -6578,158 +6794,6 @@ class GatherSummaryRequest(WireModel, frozen=True):
 
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-
-
-type SupportedMediaType = Annotated[
-    Literal[
-        "text/plain",
-        "text/markdown",
-        "text/html",
-        "text/css",
-        "text/csv",
-        "text/xml",
-        "application/json",
-        "application/xml",
-        "application/yaml",
-        "application/x-yaml",
-        "application/pdf",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "application/vnd.ms-excel",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "application/vnd.ms-powerpoint",
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "application/zip",
-        "application/gzip",
-        "application/x-tar",
-        "application/x-7z-compressed",
-        "application/octet-stream",
-        "application/wasm",
-        "image/png",
-        "image/jpeg",
-        "image/gif",
-        "image/webp",
-        "image/svg+xml",
-        "image/bmp",
-        "image/tiff",
-        "image/x-icon",
-        "video/mp4",
-        "video/mpeg",
-        "video/webm",
-        "video/ogg",
-        "video/quicktime",
-        "video/x-msvideo",
-        "audio/mpeg",
-        "audio/wav",
-        "audio/ogg",
-        "audio/webm",
-        "audio/aac",
-        "audio/flac",
-        "text/javascript",
-        "application/javascript",
-        "text/x-typescript",
-        "application/typescript",
-        "text/x-python",
-        "text/x-java",
-        "text/x-c",
-        "text/x-c++",
-        "text/x-csharp",
-        "text/x-go",
-        "text/x-rust",
-        "text/x-ruby",
-        "text/x-php",
-        "text/x-swift",
-        "text/x-kotlin",
-        "text/x-shell",
-        "font/woff",
-        "font/woff2",
-        "font/ttf",
-        "font/otf",
-    ],
-    Field(
-        description="Base MIME types (no parameters) admitted by Xynolog. Membership is the create/yield gate — every member is storable, nameable, and uploadable. What more the system can do with a type (render, annotate, extract text, author) is curated per type in @xynolog/core's media-type registry, which is keyed by this enum."
-    ),
-]
-
-
-class GenerationJobRequest(WireModel, frozen=True):
-    """
-    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
-    """
-
-    title: Annotated[
-        str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
-    ]
-    storage_uri: Annotated[
-        str,
-        Field(
-            alias="storageUri",
-            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
-        ),
-    ]
-    prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
-    entity_types: Annotated[
-        list[str] | None,
-        Field(
-            alias="entityTypes",
-            description="Entity-type tags to stamp on the synthesized resource. Used both as a prompt bias for the generation worker and as the `entityTypes` set on the resulting resource.",
-        ),
-    ] = None
-    language: Annotated[
-        str | None,
-        Field(
-            description="Annotation/resource body locale — language the generated resource is written in (typically the user's UI locale). BCP-47."
-        ),
-    ] = None
-    source_language: Annotated[
-        str | None,
-        Field(
-            alias="sourceLanguage",
-            description="Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47.",
-        ),
-    ] = None
-    temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
-    max_tokens: Annotated[
-        int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
-    ] = None
-    output_media_type: Annotated[
-        SupportedMediaType | None,
-        Field(
-            alias="outputMediaType",
-            description="Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.",
-        ),
-    ] = None
-    task: Annotated[
-        str | None,
-        Field(
-            description="What the model is asked to produce — the prompt's framing verb. Canonical values ('resource', 'answer', 'summary') map to the worker's tested framings; any other string is used VERBATIM as the framing instruction (loud degrade: the worker warns, never silently falls back). Unset ⇒ 'resource' (article framing)."
-        ),
-    ] = None
-    structure: Annotated[
-        str | None,
-        Field(
-            description="How the output is internally segmented — shape for text-bearing media, subordinate to `outputMediaType` (never its peer). Canonical values: 'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' (speaker-labeled turns); any other string becomes a freeform \"organize as: …\" directive (loud degrade). Unset ⇒ NO structure directive at all — the task framing and the model determine shape."
-        ),
-    ] = None
-    cite: Annotated[
-        bool | None,
-        Field(
-            description="Ask the model to cite its sources, by the ids the gathered context labels its passages with. The model wraps the words a source supports as `[[<id>: <claim>]]`, the ids of several sources separated by commas; a bare `[[<id>]]` is replaced by the source's name. The worker checks every id against the gathered context (an id it did not show is dropped, with a warning), takes every token out of the stored content, and mints a W3C linking annotation on the new resource over exactly the words each token cites."
-        ),
-    ] = None
-
-
-class GenerationJobParams(GenerationJobRequest, frozen=True):
-    """
-    The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
-    """
-
-    context: Annotated[
-        GatheredContext,
-        Field(
-            description="The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets."
-        ),
-    ]
 
 
 class GetAnnotationsResponse(WireModel, frozen=True):
@@ -6933,6 +6997,36 @@ class HealthResponse(WireModel, frozen=True):
     timestamp: str
 
 
+class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
+    """
+    The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    params: JobParams
+    completed_units: Annotated[
+        list[str],
+        Field(alias="completedUnits", description="The units a worker has finished, merged across checkpoints and failures as a set."),
+    ]
+    unit_cursors: Annotated[
+        dict[str, UnitCursor],
+        Field(
+            alias="unitCursors",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts.",
+        ),
+    ]
+    retry_count: Annotated[int, Field(alias="retryCount")]
+    max_retries: Annotated[
+        int,
+        Field(
+            alias="maxRetries",
+            description="How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.",
+        ),
+    ]
+
+
 class HeldJobStall(WireModel, frozen=True, extra="forbid"):
     """
     A held job that showed no activity for `heldJobStallMs` (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`. What its host does then is the host's.
@@ -6949,19 +7043,6 @@ class HeldJobStall(WireModel, frozen=True, extra="forbid"):
     ]
     silent_for_ms: Annotated[int, Field(alias="silentForMs", description="How long it has shown none, in milliseconds.")]
     threshold_ms: Annotated[int, Field(alias="thresholdMs", description="The `heldJobStallMs` it was held to, in milliseconds.")]
-
-
-class HighlightingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.
-    """
-
-    motivation: Literal["highlighting"]
-    instructions: Annotated[str | None, Field(description="What to look for, in the caller's words. Added to the prompt.")] = None
-    density: Annotated[float | None, Field(description="How many annotations to aim for per 2000 words of the resource.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
 
 
 class HostPort(WireModel, frozen=True, extra="forbid"):
@@ -7928,51 +8009,6 @@ class JobCompletedPayload(WireModel, frozen=True):
     ] = None
     result: Annotated[dict[str, JsonValue] | None, Field(description="Full result object for extensibility")] = None
     durability: DurabilityEvidence | None = None
-
-
-class LinkingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a linking job takes: mentions of the named entity types are marked as references, each unresolved until it is bound to a resource.
-    """
-
-    motivation: Literal["linking"]
-    entity_types: Annotated[
-        list[str], Field(alias="entityTypes", description="The entity types to find mentions of. Each is one the knowledge base registers.")
-    ]
-    include_descriptive_references: Annotated[
-        bool | None,
-        Field(
-            alias="includeDescriptiveReferences",
-            description='Whether a description that stands for an entity ("the wily hero") counts as a mention of it, beside its name.',
-        ),
-    ] = None
-    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
-
-
-class TaggingJobParams(WireModel, frozen=True, extra="forbid"):
-    """
-    What a tagging job takes: passages of the resource are marked with categories of one tag schema.
-    """
-
-    motivation: Literal["tagging"]
-    schema_id: Annotated[str, Field(alias="schemaId", description="The tag schema to tag by. It is one the knowledge base registers.")]
-    categories: Annotated[list[str], Field(description="The categories of that schema to tag with.")]
-    language: Annotated[str | None, Field(description="The language the annotations' own text is written in. BCP 47.")] = None
-    source_language: Annotated[
-        str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
-    ] = None
-
-
-type MarkJobParams = Annotated[
-    HighlightingJobParams | CommentingJobParams | AssessingJobParams | LinkingJobParams | TaggingJobParams,
-    Field(
-        description="The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created.",
-        discriminator="motivation",
-    ),
-]
 
 
 class MarkJobCreateCommand(WireModel, frozen=True, extra="forbid"):

@@ -77,6 +77,26 @@ data Driver = Driver
     heldFiles :: FilePath
   }
 
+-- | The job as a claimed line reports it: its record, and its description
+-- as its verb's.
+heldJobOf :: Worker.HeldJob result -> ConformanceHeldJob
+heldJobOf job =
+  ConformanceHeldJob
+    { conformanceHeldJobJobId = heldJobRecordJobId record,
+      conformanceHeldJobJobType = heldJobRecordJobType record,
+      conformanceHeldJobResourceId = heldJobRecordResourceId record,
+      conformanceHeldJobParams = heldJobRecordParams record,
+      conformanceHeldJobCompletedUnits = heldJobRecordCompletedUnits record,
+      conformanceHeldJobUnitCursors = heldJobRecordUnitCursors record,
+      conformanceHeldJobRetryCount = heldJobRecordRetryCount record,
+      conformanceHeldJobMaxRetries = heldJobRecordMaxRetries record,
+      conformanceHeldJobDescription = case Worker.description job of
+        Worker.MarkDescription params -> ConformanceHeldJobDescriptionMarkJobParams params
+        Worker.YieldDescription params -> ConformanceHeldJobDescriptionGenerationJobParams params
+    }
+  where
+    record = Worker.heldJobRecord job
+
 say :: Driver -> ConformanceDriverLine -> IO ()
 say driver line = withMVar (output driver) $ \() -> writeLine line
 
@@ -351,7 +371,7 @@ reportJobs driver worker = do
               $ \_ -> do
                 context <- getContext
                 atomically (writeTVar (currentJob driver) (Just (ActiveJob some context)))
-                say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (Worker.heldJobRecord job)))
+                say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (heldJobOf job)))
                 let waitSettled = atomically (Worker.settled job >>= check)
                     cancellation = do
                       signalled <- atomically ((Worker.cancelled job >>= check >> pure True) `orElse` (Worker.settled job >>= check >> pure False))

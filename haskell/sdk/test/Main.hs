@@ -290,7 +290,9 @@ leftOut _ _ _ = []
 -- left out, held to the table, and decoded; and what it decodes is written
 -- back as it was read. A Backend step's turnedAway says otherwise of its
 -- payload: refused, or read without the members it names, which hold no value
--- the payload's shape recognizes.
+-- the payload's shape recognizes. A payload that holds a `$number`, a number by
+-- the text it is written as, is passed over: that text is a read or a written
+-- text of json/number-cases.json, which NumberCases holds.
 corpusCases :: FilePath -> IO ()
 corpusCases root = do
   registry <- readJSON (root </> "protocol/specs/src/bus/registry.json")
@@ -299,6 +301,7 @@ corpusCases root = do
   marked <- newIORef (0 :: Int)
   heldMarked <- newIORef (0 :: Int)
   let resolve names value = case value of
+        Object fields | KM.member "$number" fields -> Nothing
         Object fields -> case KM.lookup "$var" fields of
           Just (String key) -> KM.lookup (Key.fromText key) names
           _ -> case KM.lookup "$join" fields of

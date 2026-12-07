@@ -940,7 +940,7 @@ let gateway_openapi =
    for themselves \226\128\148 upsert on appearance, remove on disappearance \
    \226\128\148 and never touch entries they did not \
    write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema authority for \
+   launcher's KB discovery document \226\128\148 the schema of \
    <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
    regenerates on every stack mutation and the Browser container mounts \
    read-only at /discovery. NOT an API endpoint: a static document fetched \
@@ -4508,7 +4508,7 @@ let service_schemas =
    for themselves \226\128\148 upsert on appearance, remove on disappearance \
    \226\128\148 and never touch entries they did not \
    write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema authority for \
+   launcher's KB discovery document \226\128\148 the schema of \
    <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
    regenerates on every stack mutation and the Browser container mounts \
    read-only at /discovery. NOT an API endpoint: a static document fetched \

@@ -34,10 +34,13 @@ internal object Spec {
 /**
  * `value`, as a case states it, with what it states resolved as the suite
  * resolves it: `$var` a value `names` binds, and `$join` the text its parts
- * make. Null when part of it is known only to a run (an unbound `$var`, or `_`).
+ * make. Null when part of it is known only to a run (an unbound `$var`, or `_`),
+ * or is a `$number`, a number by the text it is written as, which its value
+ * does not say.
  */
 internal fun resolved(value: JsonElement, names: Map<String, JsonElement>): JsonElement? = when (value) {
     is JsonObject -> when {
+        "\$number" in value -> null
         "\$var" in value -> names[value.getValue("\$var").jsonPrimitive.content]
         "\$join" in value -> value.getValue("\$join").jsonArray.map { resolved(it, names) as? JsonPrimitive ?: return null }
             .joinToString("") { it.content }.let(::JsonPrimitive)

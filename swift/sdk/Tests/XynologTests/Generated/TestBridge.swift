@@ -139,6 +139,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "ConformanceCase": return try roundTrip(ConformanceCase.self, value)
   case "ConformanceDriverLine": return try roundTrip(ConformanceDriverLine.self, value)
   case "ConformanceFailure": return try roundTrip(ConformanceFailure.self, value)
+  case "ConformanceHeldJob": return try roundTrip(ConformanceHeldJob.self, value)
   case "ConformanceHttpFetch": return try roundTrip(ConformanceHttpFetch.self, value)
   case "ConformanceImplementations": return try roundTrip(ConformanceImplementations.self, value)
   case "ConformanceStep": return try roundTrip(ConformanceStep.self, value)
