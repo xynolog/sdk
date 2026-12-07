@@ -14,7 +14,7 @@ private func unanswering() -> ProbeTransport {
   let probe = ProbeTransport(channels: bridgedChannels + jobClaimChannels)
   probe.handle { operation, _ in
     try await Task.sleep(for: .seconds(3600))
-    throw SpecFailure.shape("The transport answered \(operation)")
+    throw ShapeFailure.shape("The transport answered \(operation)")
   }
   return probe
 }
@@ -87,7 +87,7 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
     defer { settled.set(true) }
     var heard = refusals.makeAsyncIterator()
     guard let refusal = try await heard.next() else {
-      throw SpecFailure.shape("The claims ended without a refusal")
+      throw ShapeFailure.shape("The claims ended without a refusal")
     }
     throw refusal
   }

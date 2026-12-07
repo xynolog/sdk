@@ -7,35 +7,40 @@ import Testing
 // SDK's reading of a value runs. Each case's value is held to the schema it names, and its first
 // fault is the one the case states, or none.
 
-@Test func everyValueHasTheFirstFaultItsCaseStates() throws {
-  let cases = try required(Spec.read("client/shape-cases.json").object, "cases").array
-  #expect(!cases.isEmpty, "shape-cases.json states no case")
-  for value in cases {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let schema = try required(row, "schema").text
-    try #require(requiredSchemas[schema] != nil, "the table has no schema \(schema): \(why)")
-    var stated: Fault?
-    if row["refused"] == .bool(true) {
-      let reason = try required(row, "reason").text
-      stated = Fault(
-        member: try required(row, "member").text,
-        reason: try #require(FrameRefusalReason(rawValue: reason), "no reason is \(reason)"))
-    }
-    #expect(faultOf(schema, try required(row, "value")) == stated, "\(why)")
+/// What a case states: why, the schema it holds its value to, its value, and the first fault of
+/// that value, none where it accepts it.
+private func statement(
+  of row: ProtocolData.ClientShapeCasesCasesItem
+) throws -> (why: String, schema: String, value: JSONValue, fault: Fault?) {
+  switch row {
+  case .shapeAccepted(let accepted): return (accepted.why, accepted.schema, accepted.value, nil)
+  case .shapeRefused(let refused):
+    let reason = try decoded(FrameRefusalReason.self, encoded(refused.reason))
+    let fault = Fault(member: refused.member, reason: reason)
+    return (refused.why, refused.schema, refused.value, fault)
   }
 }
 
-/// What the schema `schema`, its file under specs/src, states is a code (`x-xynolog-codes`): each
-/// vocabulary it names, by its member, empty for the value itself.
+@Test func everyValueHasTheFirstFaultItsCaseStates() throws {
+  let cases = try ProtocolData.clientShapeCases(Checkout.tree).cases
+  #expect(!cases.isEmpty, "the table states no case")
+  for row in cases {
+    let (why, schema, value, fault) = try statement(of: row)
+    try #require(requiredSchemas[schema] != nil, "the table has no schema \(schema): \(why)")
+    #expect(faultOf(schema, value) == fault, "\(why)")
+  }
+}
+
+/// What the schema `schema`, the one $id that names it, states is a code (`x-xynolog-codes`):
+/// each vocabulary it names, by its member, empty for the value itself.
 func codedMembers(_ schema: String) throws -> [(member: String, names: [String])] {
-  let files = try Spec.jsonFiles("protocol/specs/src").filter {
-    $0.lastPathComponent == schema + ".json"
+  let ids = ProtocolData.schemaIds.filter {
+    URL(string: $0)?.deletingPathExtension().lastPathComponent == schema
   }
-  guard files.count == 1 else {
-    throw SpecFailure.shape("the schema \(schema) is the file of \(files.count) files, not one")
+  guard ids.count == 1 else {
+    throw ShapeFailure.shape("the schema \(schema) is named by \(ids.count) $ids, not one")
   }
-  let stated = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: files[0])).object
+  let stated = try ProtocolData.schema(Checkout.tree, ids[0]).object
   let properties = try stated["properties"].map { try $0.object } ?? [:]
   let members = [("", JSONValue.object(stated))] + properties.map { ($0.key, $0.value) }
   return try members.compactMap { member, held in
@@ -51,12 +56,10 @@ func codedMembers(_ schema: String) throws -> [(member: String, names: [String])
 /// `codeVocabularies` gives the vocabularies the keyword names, unless the case refuses it there.
 @Test func everyCodeIsOneOfTheCodesOfTheVocabulariesItsSchemaNames() throws {
   var held = 0
-  for value in try required(Spec.read("client/shape-cases.json").object, "cases").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let stated = try required(row, "value")
-    let refusedAt = try row["refused"] == .bool(true) ? required(row, "member").text : nil
-    for (member, names) in try codedMembers(try required(row, "schema").text) {
+  for row in try ProtocolData.clientShapeCases(Checkout.tree).cases {
+    let (why, schema, stated, fault) = try statement(of: row)
+    let refusedAt = fault?.member
+    for (member, names) in try codedMembers(schema) {
       let at: JSONValue? = member.isEmpty ? stated : (try? stated.object)?[member]
       guard case .string(let code)? = at else { continue }
       held += 1

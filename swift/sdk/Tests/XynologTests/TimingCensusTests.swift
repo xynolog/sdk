@@ -8,7 +8,7 @@ import Testing
 @Test func theLibraryAndItsTestingKitBuildNoTimingRecordOfTheirOwn() throws {
   let built = #/(ClientTiming|TransportTiming)\s*\(/#
   let files = try ["Xynolog", "XynologTesting"].flatMap { module in
-    let library = Spec.repository.appendingPathComponent("swift/sdk/Sources/\(module)")
+    let library = Checkout.repository.appendingPathComponent("swift/sdk/Sources/\(module)")
     let generated = library.appendingPathComponent("Generated").standardizedFileURL.path + "/"
     return try #require(
       FileManager.default.enumerator(at: library, includingPropertiesForKeys: nil)

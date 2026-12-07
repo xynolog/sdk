@@ -33,24 +33,27 @@ let leading_underscores text =
   in
   count 0
 
+(* What a name keeps of its leading underscores: one, the most a lowerCamelCase
+   name of swift-format's has. *)
+let lead_of text = if leading_underscores text > 0 then "_" else ""
 let is_digit = function '0' .. '9' -> true | _ -> false
 
-(* A member's name: the wire name's words in lowerCamelCase, its leading
-   underscores kept. *)
+(* A member's name: the wire name's words in lowerCamelCase, a leading
+   underscore kept. *)
 let member_name text =
   let lead = leading_underscores text in
   match pieces (String.sub text lead (String.length text - lead)) with
   | [] -> if lead > 0 then text else "value"
   | first :: rest ->
       let name =
-        String.make lead '_' ^ first
+        lead_of text ^ first
         ^ String.concat "" (List.map String.capitalize_ascii rest)
       in
       if lead = 0 && is_digit name.[0] then "value" ^ name else name
 
 (* An enumeration's case: its value's name ([Naming.variant]) in
    lowerCamelCase, as Swift takes it: a name all in capitals is one word
-   ([GET] is [get]), its leading underscores kept, and [value] before a name
+   ([GET] is [get]), a leading underscore kept, and [value] before a name
    that is empty or would begin with a digit. *)
 let enum_case text =
   let lead = leading_underscores text in
@@ -59,7 +62,7 @@ let enum_case text =
     String.for_all (function 'A' .. 'Z' | '0' .. '9' -> true | _ -> false)
   in
   let name =
-    String.make lead '_'
+    lead_of text
     ^
     if capitals variant then String.lowercase_ascii variant
     else String.uncapitalize_ascii variant

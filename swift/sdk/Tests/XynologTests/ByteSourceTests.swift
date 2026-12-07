@@ -21,7 +21,7 @@ func everyByte(of source: ByteSource) async throws -> Data {
   let data = Data("every byte, at each opening".utf8)
   let source = byteSourceOf(data)
   guard case .produced(_, let length) = source else {
-    throw SpecFailure.shape("Bytes held whole are a produced source")
+    throw ShapeFailure.shape("Bytes held whole are a produced source")
   }
   #expect(length == Int64(data.count))
   #expect(try await everyByte(of: source) == data)

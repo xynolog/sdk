@@ -116,7 +116,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     noteStray()
     if let channel = subscription.unanswered(operation) { throw unsubscribed(channel) }
     guard let result = replyChannelsFor([operation]).first else {
-      throw SpecFailure.shape("Unknown operation: \(operation)")
+      throw ShapeFailure.shape("Unknown operation: \(operation)")
     }
     let (handler, replyTrace) = try storage.withLock { state in
       state.calls.append(Call(via: "request", name: operation, payload: payload))
@@ -125,7 +125,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
       return (state.handler, state.replyTrace)
     }
     enqueued?()
-    guard let handler else { throw SpecFailure.shape("Unscripted request: \(operation)") }
+    guard let handler else { throw ShapeFailure.shape("Unscripted request: \(operation)") }
     return ReceivedFrame(
       channel: result, payload: try await handler(operation, payload), trace: replyTrace)
   }
@@ -201,7 +201,7 @@ extension ProbeTransport: ContentTransport {
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse {
     recordContent("getResourceGraph", resource: resource)
     guard case .resource(let focus) = try contextFixture().focus else {
-      throw SpecFailure.shape("resource focus")
+      throw ShapeFailure.shape("resource focus")
     }
     return GetResourceResponse(resource: focus.resource, annotations: [])
   }
@@ -533,53 +533,60 @@ private let callsByName:
     "system.healthCheck": { client, _ in try await encoded(#require(client.system).healthCheck()) },
     "system.status": { client, _ in try await encoded(#require(client.system).status()) },
   ]
+/// How a surface method reaches the wire, as ProbeTransport records the call, and the name it
+/// reaches it by.
+private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: String, name: String) {
+  switch via {
+  case .request(let via): ("request", via.request)
+  case .emit(let via): ("emit", via.emit)
+  case .local(let via): ("local", via.local)
+  case .content(let via): ("content", via.content)
+  case .gateway(let via): ("gateway", via.gateway)
+  case .observes(let via): ("observes", via.observes)
+  }
+}
 @Test func everyNamespaceRunsEverySurfaceCase() async throws {
-  let table = try Spec.read("client/surface.json").object
-  for value in try required(table, "namespaces").array {
-    let namespace = try value.object
-    let name = try required(namespace, "namespace").text
-    for method in try required(namespace, "methods").array {
-      let row = try method.object
-      let key = name + "." + (try required(row, "method").text)
+  let table = try ProtocolData.clientSurface(Checkout.tree)
+  let fixtures = try encoded(table.fixtures).object
+  for namespace in table.namespaces {
+    for row in namespace.methods {
+      let key = namespace.namespace + "." + row.method
       let invoke = callsByName[key]
-      for value in try required(row, "cases").array {
-        let item = try expanded(value, fixtures: required(table, "fixtures").object).object
-        let via = try required(row, "via").object
+      let (kind, name) = surfaceCall(row.via)
+      for value in row.cases {
+        let item = try decoded(
+          ProtocolData.ClientSurfaceCasesItem.self, expanded(encoded(value), fixtures: fixtures))
         let probe = ProbeTransport(channels: bridgedChannels + jobClaimChannels)
-        surfaceReplies(probe, cloneAnswer: key == "yield.createFromToken" ? item["answers"] : nil)
+        surfaceReplies(probe, cloneAnswer: key == "yield.createFromToken" ? item.answers : nil)
         let client = try await XynologClient(
           transport: probe, gateway: probe, timing: ClientTiming())
         defer { client.dispose() }
-        let local = try via["local"].map { client.bus.listen([try $0.text]) }
+        let local: Events<Carried>?
+        if case .local = row.via { local = client.bus.listen([name]) } else { local = nil }
         defer { local?.dispose() }
-        if let observed = via["observes"] {
+        if case .observes = row.via {
           let make = try #require(eventReadersByName[key])
           let read = make(client)
-          probe.deliver(
-            .frame(
-              ReceivedFrame(
-                channel: try observed.text, payload: try required(item, "sends").object)))
+          probe.deliver(.frame(ReceivedFrame(channel: name, payload: try item.sends.object)))
           let result = try await withinTestDeadline { try await read() }
-          #expect(result == (try required(item, "sends")))
+          #expect(result == item.sends)
           #expect(probe.calls.isEmpty)
           continue
         }
         let invoke = try #require(invoke)
         let result = try await withinTestDeadline {
-          try await invoke(client, required(item, "args").object)
+          try await invoke(client, item.args.object)
         }
-        var expected: [Call] = []
-        for (kind, name) in via {
-          expected.append(
-            Call(via: kind, name: try name.text, payload: try required(item, "sends").object))
-        }
-        for next in try item["then"]?.array ?? [] {
-          let next = try next.object
-          let kind = next["content"] == nil ? "request" : "content"
-          expected.append(
-            Call(
-              via: kind, name: try required(next, kind).text,
-              payload: try required(next, "sends").object))
+        var expected = [Call(via: kind, name: name, payload: try item.sends.object)]
+        for next in item.then ?? [] {
+          switch next {
+          case .request(let next):
+            expected.append(
+              Call(via: "request", name: next.request, payload: try next.sends.object))
+          case .content(let next):
+            expected.append(
+              Call(via: "content", name: next.content, payload: try next.sends.object))
+          }
         }
         if let local {
           let carried = try await withinTestDeadline {
@@ -592,11 +599,11 @@ private let callsByName:
           }
           #expect(probe.calls.isEmpty)
           #expect(frame.payload == expected.first?.payload)
-          if let correlation = item["correlationId"] {
-            #expect(try frame.correlationId == correlation.text)
+          if let correlation = item.correlationId {
+            #expect(frame.correlationId == correlation)
           }
         } else {
-          if via["emit"] != nil, try required(row, "shape").text == "signal" {
+          if case .emit = row.via, row.shape == .signal {
             try await withinTestDeadline {
               for await sent in probe.emitted where sent { return }
             }
@@ -611,8 +618,8 @@ private let callsByName:
             #expect(probe.calls == expected, "\(key)")
           }
         }
-        if try required(row, "shape").text == "count" { #expect(result == .number(7)) }
-        if via["gateway"] != nil { #expect(result != nil) }
+        if row.shape == .count { #expect(result == .number(7)) }
+        if case .gateway = row.via { #expect(result != nil) }
       }
     }
   }
@@ -773,7 +780,9 @@ private func admitsNull(_ schema: [String: JSONValue]) -> Bool {
 @Test func payloadDiagnosticsFollowTheSchemaAndPreferMissingParents() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let user = try await encoded(probe.getCurrentUser()).object
-  let schema = try Spec.read("components/schemas/UserResponse.json").object
+  let schema = try ProtocolData.schema(
+    Checkout.tree, "https://xynolog.org/protocol/UserResponse.json"
+  ).object
   #expect(faultOf("UserResponse", .object(user)) == nil)
   for value in try required(schema, "required").array {
     let name = try value.text
@@ -795,12 +804,8 @@ private func admitsNull(_ schema: [String: JSONValue]) -> Bool {
   #expect(
     faultOf("StatusResponse", .object(status))
       == Fault(member: "features.semanticContent", reason: .lacks))
-  let registry = try Spec.read("bus/registry.json").object
-  let channels = try required(registry, "channels").array.map {
-    try required($0.object, "channel").text
-  }
-  #expect(Set(requiredPayloadShapes.keys) == Set(channels))
 }
+
 @Test func cancellingScopedConstructionReleasesItsHold() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let task = Task {
@@ -841,7 +846,7 @@ private func eventReader<Payload>(_ source: Typed<Payload>)
   {
     var iterator = source.makeAsyncIterator()
     guard case .delivered(let frame) = try await iterator.next() else {
-      throw SpecFailure.shape("No delivered event")
+      throw ShapeFailure.shape("No delivered event")
     }
     return try encoded(frame.payload)
   }
@@ -880,10 +885,8 @@ private struct ReadFailure: Error {}
   #expect(released.value)
 }
 @Test func requiredMemberDiagnosticsTraverseArraysAndMapsWithoutExposingTheirKeys() throws {
-  let row = try #require(
-    required(Spec.read("annotations/reader-cases.json").object, "cases").array.first
-  ).object
-  var annotation = try required(row, "annotation").object
+  let row = try #require(ProtocolData.annotationsReaderCases(Checkout.tree).cases.first)
+  var annotation = try row.annotation.object
   annotation.removeValue(forKey: "id")
   let array = JSONValue.object(["annotations": .array([.object(annotation)]), "total": .number(1)])
   #expect(

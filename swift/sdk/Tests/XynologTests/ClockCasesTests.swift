@@ -20,8 +20,8 @@ import Testing
 // protocol/specs/src/client/ClientClockCases.json, which
 // Protocol's compiler, protocol/compiler, holds it to.
 
-private func clockCases() throws -> [[String: JSONValue]] {
-  try required(Spec.read("client/clock-cases.json").object, "cases").array.map { try $0.object }
+private func clockCases() throws -> [ProtocolData.ClientClockCasesCasesItem] {
+  try ProtocolData.clientClockCases(Checkout.tree).cases
 }
 
 private struct ClockCaseFailure: Error, CustomStringConvertible {
@@ -88,11 +88,7 @@ private struct Subject: Sendable {
 }
 
 private typealias Build =
-  @Sendable ([String: JSONValue], TestClock, CaseExecutor) async throws -> Subject
-
-private func givenSeconds(_ given: [String: JSONValue], _ name: String) throws -> Int? {
-  try given[name].map(stateCaseInteger)
-}
+  @Sendable (ProtocolData.ClientClockCasesGiven?, TestClock, CaseExecutor) async throws -> Subject
 
 private final class Holding: Sendable {
   private let holds = Mutex<[ResourceHold]>([])
@@ -362,17 +358,21 @@ private struct Gateway: Sendable {
   }
 }
 
-private func refusedStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func refusedStream(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let gateway = try await Gateway.open(
-    .refuses, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), clock: clock)
+    .refuses, retryAfterSeconds: given?.retryAfterSeconds, clock: clock)
   return Subject(
     counted: { gateway.ledger.asked(subscribePath) }, owed: gateway.loopback.owed, act: nil,
     close: gateway.close)
 }
 
-private func unansweredStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func unansweredStream(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -382,12 +382,14 @@ private func unansweredStream(_ given: [String: JSONValue], _ clock: TestClock, 
     close: gateway.close)
 }
 
-private func degradedStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func degradedStream(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
   let gateway = try await Gateway.open(
-    .refuses, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), clock: clock)
+    .refuses, retryAfterSeconds: given?.retryAfterSeconds, clock: clock)
   let (degraded, reader) = tally(gateway.transport.state) { $0 == .degraded }
   return Subject(
     counted: { degraded.count }, owed: gateway.loopback.owed, act: nil,
@@ -397,7 +399,9 @@ private func degradedStream(_ given: [String: JSONValue], _ clock: TestClock, _:
     })
 }
 
-private func scopeTaken(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func scopeTaken(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let gateway = try await Gateway.open(.holds, clock: clock)
@@ -409,7 +413,9 @@ private func scopeTaken(_ given: [String: JSONValue], _ clock: TestClock, _: Cas
     close: gateway.close)
 }
 
-private func scopeLetGo(_ given: [String: JSONValue], _ clock: TestClock, _ executor: CaseExecutor)
+private func scopeLetGo(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _ executor: CaseExecutor
+)
   async throws -> Subject
 {
   let gateway = try await Gateway.open(.holds, clock: clock)
@@ -423,7 +429,9 @@ private func scopeLetGo(_ given: [String: JSONValue], _ clock: TestClock, _ exec
     act: { hold.dispose() }, close: gateway.close)
 }
 
-private func handoffLinger(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func handoffLinger(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -436,7 +444,9 @@ private func handoffLinger(_ given: [String: JSONValue], _ clock: TestClock, _: 
     close: gateway.close)
 }
 
-private func unansweredRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func unansweredRequest(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -456,7 +466,9 @@ private func unansweredRequest(_ given: [String: JSONValue], _ clock: TestClock,
     })
 }
 
-private func unansweredEmit(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func unansweredEmit(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -490,11 +502,11 @@ private final class Ended: Sendable {
 /// A bus request of a resource's events, made as the case begins by a bus on the case's clock,
 /// which keeps the request's deadline, over a gateway that holds its stream open and refuses every
 /// emit; how it ended, once it has; and the task that asks it.
-private func refusedRequest(_ given: [String: JSONValue], _ clock: TestClock) async throws -> (
-  Gateway, Ended, Task<Void, Never>
-) {
+private func refusedRequest(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock
+) async throws -> (Gateway, Ended, Task<Void, Never>) {
   let gateway = try await Gateway.open(
-    .holds, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), refused: [emitPath],
+    .holds, retryAfterSeconds: given?.retryAfterSeconds, refused: [emitPath],
     clock: clock)
   let ended = Ended()
   let bus = Bus(gateway.transport, timing: ClientTiming(), clock: clock)
@@ -512,7 +524,9 @@ private func refusedRequest(_ given: [String: JSONValue], _ clock: TestClock) as
   return (gateway, ended, asking)
 }
 
-private func refusedBusRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func refusedBusRequest(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -526,7 +540,9 @@ private func refusedBusRequest(_ given: [String: JSONValue], _ clock: TestClock,
     })
 }
 
-private func timedOutBusRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func timedOutBusRequest(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -550,12 +566,15 @@ private let issuerPath = "/realms/xynolog"
 /// A knowledge base that trusts an issuer, and the issuer: what a device grant asks. Its code lives
 /// 900 seconds, with the interval the case states, and its token endpoint answers each ask with the
 /// next of the case's answers, the last repeating.
-private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func deviceGrant(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
-  let interval = try givenSeconds(given, "intervalSeconds")
-  let answers = try required(given, "answers").array.map { try $0.text }
-  guard !answers.isEmpty else { throw ClockCaseFailure("The token endpoint has no answers") }
+  let interval = given?.intervalSeconds
+  guard let answers = given?.answers, !answers.isEmpty else {
+    throw ClockCaseFailure("The token endpoint has no answers")
+  }
   let ledger = Ledger { asked in
     let issuer = asked.origin + issuerPath
     switch asked.path {
@@ -719,11 +738,14 @@ private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Boo
     })
 }
 
-private func givenStatus(_ given: [String: JSONValue]) throws -> Int {
-  try stateCaseInteger(required(given, "status"))
+private func givenStatus(_ given: ProtocolData.ClientClockCasesGiven?) throws -> Int {
+  guard let status = given?.status else { throw ClockCaseFailure("The case states no status") }
+  return status
 }
 
-private func refusedAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func refusedAgentSignIn(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -732,14 +754,16 @@ private func refusedAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock
 }
 
 private func unreachableAgentSignIn(
-  _ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
 ) async throws
   -> Subject
 {
   try await agentSignIn(grantStatus: nil, namingStatus: nil, unreachable: true, clock: clock)
 }
 
-private func refusedAgentGrant(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func refusedAgentGrant(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -755,10 +779,12 @@ private let alphaKb = KbTarget(
 
 /// A session signed in on a token issued now, by the wall clock, that lives `lifetimeSeconds`, and
 /// renewed every time with a token that lives as long, issued when it renews.
-private func renewal(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
+private func renewal(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+) async throws
   -> Subject
 {
-  guard let lifetime = try givenSeconds(given, "lifetimeSeconds") else {
+  guard let lifetime = given?.lifetimeSeconds else {
     throw ClockCaseFailure("A renewal's case states how long its tokens live")
   }
   let issued = Counter()
@@ -802,7 +828,9 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock, _: CaseEx
 
 /// A worker's claims over a transport that answers `job:claim` with one job, claimed as the case
 /// begins; `act` reports that job's progress.
-private func heldJobStall(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func heldJobStall(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let probe = ProbeTransport(channels: jobClaimChannels)
@@ -849,7 +877,9 @@ private final class LauncherDocument: DiscoveryTransport {
   }
 }
 
-private func discovery(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func discovery(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let document = LauncherDocument()
@@ -870,7 +900,9 @@ private func requested(_ probe: ProbeTransport, _ operation: String) -> Int {
 
 /// A client observing the `events` query of one resource, whose every request is answered; `act`
 /// delivers from the wire a `mark:added` frame of that resource.
-private func invalidationWindow(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func invalidationWindow(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -915,7 +947,9 @@ private final class Saves: SessionStorage {
   func subscribe(_ key: String) -> AsyncStream<String?>? { nil }
 }
 
-private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func saveDebounce(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let saves = Saves()
@@ -931,7 +965,9 @@ private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock, _: C
 
 /// A client's `mark.delegate`, over a transport that answers `job:create` with a job and every
 /// status request with that job running; `act` delivers from the wire a progress report of it.
-private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func jobFollower(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws -> Subject
 {
   let probe = ProbeTransport(channels: bridgedChannels)
@@ -940,7 +976,7 @@ private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock, _: Ca
     case Operations.jobCreate.request.name: return try jobCreatedFixture()
     case Operations.jobStatusRequested.request.name:
       return try wirePayload(JobStatusResult(response: statusFixture(status: .running)))
-    default: throw SpecFailure.shape("Unscripted request: \(operation)")
+    default: throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
@@ -973,7 +1009,7 @@ private func polling(_ clock: TestClock) async throws -> (
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.handle { operation, _ in
     guard operation == Operations.jobStatusRequested.request.name else {
-      throw SpecFailure.shape("Unscripted request: \(operation)")
+      throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
     return try wirePayload(JobStatusResult(response: statusFixture(status: .running)))
   }
@@ -992,7 +1028,9 @@ private func polling(_ clock: TestClock) async throws -> (
   return (probe, client, ended, asking)
 }
 
-private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
+private func jobPoll(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+) async throws
   -> Subject
 {
   // How the poll ends is what jobPollTimeout counts.
@@ -1007,7 +1045,9 @@ private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock, _: CaseEx
     })
 }
 
-private func jobPollTimeout(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor)
+private func jobPollTimeout(
+  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+)
   async throws
   -> Subject
 {
@@ -1084,34 +1124,34 @@ private final class Played {
     }
   }
 
-  func perform(_ step: JSONValue) async throws {
-    if step == .string("settle") { return try await settle() }
-    if step == .string("act") {
+  func perform(_ step: ProtocolData.ClientClockCasesStepsItem) async throws {
+    switch step {
+    case .string(.settle):
+      try await settle()
+    case .string(.act):
       guard let act = subject.act else { throw ClockCaseFailure("The subject has no action") }
       try await withinTestDeadline(act)
-      return try await settle()
-    }
-    let stated = try step.object
-    if let duration = stated["pass"] { return try await pass(stateCaseDuration(duration)) }
-    if let expected = stated["counted"] {
+      try await settle()
+    case .pass(let step):
+      try await pass(stateCaseDuration(encoded(step.pass)))
+    case .counted(let expected):
       try await settle()
       let counted = subject.counted()
-      guard counted == (try stateCaseInteger(expected)) else {
-        throw ClockCaseFailure("counted \(counted), not \(try stateCaseInteger(expected))")
+      guard counted == expected.counted else {
+        throw ClockCaseFailure("counted \(counted), not \(expected.counted)")
       }
-      return
     }
-    throw ClockCaseFailure("No step this runner performs")
   }
 }
 
-/// Plays the case `row` on an executor of its own, which it returns, stopped, once the case ends.
-private func play(_ row: [String: JSONValue]) async throws -> CaseExecutor {
-  let name = try required(row, "subject").text
+/// Plays the case `row`, taking `steps`, on an executor of its own, which it returns, stopped, once
+/// the case ends.
+private func play(
+  _ row: ProtocolData.ClientClockCasesCasesItem, steps: [ProtocolData.ClientClockCasesStepsItem]
+) async throws -> CaseExecutor {
+  let name = row.subject.rawValue
   guard let build = subjects[name] else { throw ClockCaseFailure("No subject \(name)") }
-  let given: [String: JSONValue]
-  if let stated = row["given"] { given = try stated.object } else { given = [:] }
-  let steps = try required(row, "steps").array
+  let given = row.given
   let clock = TestClock()
   let executor = CaseExecutor()
   defer { executor.stop() }
@@ -1141,15 +1181,19 @@ private func play(_ row: [String: JSONValue]) async throws -> CaseExecutor {
 // ── The tests ───────────────────────────────────────────────────────────
 
 @Test func clockCasesNameNoSubjectThisRunnerDoesNotBuild() throws {
-  let named = Set(try clockCases().map { try required($0, "subject").text })
+  let named = Set(try clockCases().map(\.subject.rawValue))
   #expect(Set(subjects.keys) == named)
 }
 
 @Test func everyClockCaseEndsEachWaitWhenItSays() async throws {
   var ended: [(name: String, executor: CaseExecutor)] = []
   for row in try clockCases() {
-    let named = "\(try required(row, "subject").text): \(try required(row, "case").text)"
-    do { ended.append((named, try await play(row))) } catch { Issue.record("\(named): \(error)") }
+    let named = "\(row.subject.rawValue): \(row.case)"
+    do {
+      ended.append((named, try await play(row, steps: row.steps)))
+    } catch {
+      Issue.record("\(named): \(error)")
+    }
   }
   // A job is late only once its case's thread has ended, so each case is held to none once every
   // case has run: the longest any could take to come.
@@ -1158,16 +1202,20 @@ private func play(_ row: [String: JSONValue]) async throws -> CaseExecutor {
   }
 }
 
+/// A step that holds the subject to having counted `count`.
+private func countedStep(_ count: Int) throws -> ProtocolData.ClientClockCasesStepsItem {
+  try decoded(
+    ProtocolData.ClientClockCasesStepsItem.self, .object(["counted": .number(Double(count))]))
+}
+
 @Test func theClockRunnerFailsACaseWhoseWaitEndsAMillisecondEarly() async throws {
-  var told = try #require(
-    clockCases().first { try required($0, "subject").text == "refusedStream" })
-  var steps = try required(told, "steps").array
+  let told = try #require(clockCases().first { $0.subject == .refusedStream })
+  var steps = told.steps
   // The last millisecond of the first wait: the case is told the stream was opened again in it.
-  #expect(steps[2] == .object(["counted": .number(1)]))
-  steps[2] = .object(["counted": .number(2)])
-  told["steps"] = .array(steps)
+  #expect(try steps[2] == countedStep(1))
+  steps[2] = try countedStep(2)
   do {
-    _ = try await play(told)
+    _ = try await play(told, steps: steps)
     Issue.record("A stream said to open a millisecond early passed")
   } catch let failure as ClockCaseFailure {
     #expect(failure.description.hasPrefix("steps[2]"))

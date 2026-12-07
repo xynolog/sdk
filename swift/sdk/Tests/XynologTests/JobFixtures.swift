@@ -13,8 +13,7 @@ func statusFixture(
     error: error)
 }
 func contextFixture() throws -> GatheredContext {
-  let table = try Spec.read("client/surface.json").object
-  return try decoded(GatheredContext.self, required(required(table, "fixtures").object, "context"))
+  try decoded(GatheredContext.self, ProtocolData.clientSurface(Checkout.tree).fixtures.context)
 }
 func jobCreatedFixture(_ job: String = "job-1") throws -> [String: JSONValue] {
   try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: JobId(job))))
@@ -86,7 +85,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
         InferenceLimitsResult(response: InferenceLimitsResultResponse(limits: [])))
     case Operations.browseResourceRequested.request.name:
       guard case .resource(let focus) = try contextFixture().focus else {
-        throw SpecFailure.shape("resource focus")
+        throw ShapeFailure.shape("resource focus")
       }
       return try wirePayload(
         BrowseResourceResult(
@@ -156,7 +155,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
     case Operations.yieldCloneResourceRequested.request.name,
       Operations.yieldCloneTokenRequested.request.name:
       guard case .resource(let focus) = try contextFixture().focus else {
-        throw SpecFailure.shape("resource focus")
+        throw ShapeFailure.shape("resource focus")
       }
       if name == Operations.yieldCloneTokenRequested.request.name {
         return try wirePayload(
@@ -178,7 +177,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(BusEmptyPayload())
     case Operations.bindUpdateBody.request.name:
       return try wirePayload(BindBodyUpdated())
-    default: throw SpecFailure.shape("Unscripted surface operation: \(name)")
+    default: throw ShapeFailure.shape("Unscripted surface operation: \(name)")
     }
   }
 }

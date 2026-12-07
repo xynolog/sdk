@@ -4,25 +4,20 @@ import Testing
 @testable import Xynolog
 
 @Test func identifiersRunEveryKindCase() throws {
-  let kinds = try required(Spec.read("identifiers/kinds.json").object, "kinds").array
-  let names = try Set(kinds.map { try required($0.object, "schema").text })
-  #expect(names == Set(identifierKinds.keys))
-  for kind in kinds {
-    let row = try kind.object
-    let name = try required(row, "schema").text
-    let (make, parse) = try #require(identifierKinds[name])
-    for outcome in ["accepts", "refuses"] {
-      for raw in try required(row, outcome).array {
-        let text = try required(raw.object, "id").text
-        if outcome == "accepts" {
-          #expect(try make(text) == text)
-          #expect(parse(text) == text)
-          #expect(try writtenBack(name, .string(text)) == .string(text))
-        } else {
-          #expect(throws: InvalidIdentifier.self) { try make(text) }
-          #expect(parse(text) == nil)
-          #expect(throws: DecodingError.self) { try roundTripModel(name, .string(text)) }
-        }
+  for kind in try ProtocolData.identifiersKinds(Checkout.tree).kinds {
+    let (make, parse) = try #require(identifierKinds[kind.schema])
+    for accepted in kind.accepts {
+      let text = accepted.id
+      #expect(try make(text) == text, "\(accepted.why)")
+      #expect(parse(text) == text, "\(accepted.why)")
+      #expect(try writtenBack(kind.schema, .string(text)) == .string(text), "\(accepted.why)")
+    }
+    for refused in kind.refuses {
+      let text = refused.id
+      #expect(throws: InvalidIdentifier.self, "\(refused.why)") { try make(text) }
+      #expect(parse(text) == nil, "\(refused.why)")
+      #expect(throws: DecodingError.self, "\(refused.why)") {
+        try roundTripModel(kind.schema, .string(text))
       }
     }
   }

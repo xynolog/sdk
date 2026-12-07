@@ -9,7 +9,7 @@ import XynologTesting
     .appendingPathComponent("ReadmeExamples.swift")
   let source = try String(contentsOf: examplesFile, encoding: .utf8)
   let readme = try String(
-    contentsOf: Spec.repository.appendingPathComponent("swift/sdk/README.md"),
+    contentsOf: Checkout.repository.appendingPathComponent("swift/sdk/README.md"),
     encoding: .utf8)
   let examples = try source.components(separatedBy: "// README examples begin\n").dropFirst()
     .map { snippet in
@@ -22,13 +22,12 @@ import XynologTesting
   #expect(!examples.isEmpty)
   #expect(blocks.sorted() == examples.sorted())
 
-  let table = try Spec.read("client/state-units.json").object
   let context = try decoded(
-    GatheredContext.self, required(required(table, "fixtures").object, "context"))
+    GatheredContext.self, ProtocolData.clientStateUnits(Checkout.tree).fixtures.context)
   let resource: ResourceDescriptor
   switch context.focus {
   case .resource(let focus): resource = focus.resource
-  case .annotation: throw SpecFailure.shape("Expected a resource focus in the shared fixture")
+  case .annotation: throw ShapeFailure.shape("Expected a resource focus in the shared fixture")
   }
   let invalidTarget = KbTarget(
     id: "local", label: "Local",
@@ -50,7 +49,7 @@ import XynologTesting
       try wirePayload(GatherResourceComplete(resourceId: resource.id, response: context))
     case Channels.jobCreate.name:
       try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: job)))
-    default: throw SpecFailure.shape("Unexpected README operation \(operation)")
+    default: throw ShapeFailure.shape("Unexpected README operation \(operation)")
     }
   }
   let client = try await XynologClient(transport: transport, timing: ClientTiming())

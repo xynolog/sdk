@@ -21,15 +21,11 @@ private actor ReplyGate<Value: Sendable> {
   }
 }
 func markParams() throws -> MarkJobParams {
-  let table = try Spec.read("client/surface.json").object
-  let namespace = try #require(
-    required(table, "namespaces").array.first { try $0.object["namespace"] == .string("mark") })
-  let method = try #require(
-    required(namespace.object, "methods").array.first {
-      try $0.object["method"] == .string("delegate")
-    })
-  let row = try #require(required(method.object, "cases").array.first).object
-  return try decoded(MarkJobParams.self, required(required(row, "args").object, "params"))
+  let table = try ProtocolData.clientSurface(Checkout.tree)
+  let namespace = try #require(table.namespaces.first { $0.namespace == "mark" })
+  let method = try #require(namespace.methods.first { $0.method == "delegate" })
+  let row = try #require(method.cases.first)
+  return try decoded(MarkJobParams.self, required(row.args.object, "params"))
 }
 func progress(_ job: String = "job-1", percentage: Double) throws
   -> JobReportProgressCommand
@@ -409,7 +405,7 @@ final class AskedClock: Clock {
       if case .failed = event { observed.set(1) }
       if case .complete(let value) = event { return value }
     }
-    throw SpecFailure.shape("Missing completion")
+    throw ShapeFailure.shape("Missing completion")
   }
   try await withinTestDeadline { for await ready in gate.started where ready { return } }
   try report(
@@ -504,7 +500,7 @@ final class AskedClock: Clock {
       if case .created = event { created.set(true) }
       if case .complete(let value) = event { return value }
     }
-    throw SpecFailure.shape("Missing completion")
+    throw ShapeFailure.shape("Missing completion")
   }
   try await withinTestDeadline { for await ready in created where ready { return } }
   // The deadline was set when the following began, at the clock's start. Each progress comes a

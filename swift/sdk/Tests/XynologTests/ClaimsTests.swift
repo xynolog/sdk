@@ -124,7 +124,7 @@ private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentT
           id: request.annotationId, motivation: .highlighting,
           target: .resourceId(request.resourceId), created: "2026-11-04T00:00:00Z"))
     default:
-      throw SpecFailure.shape("Unscripted request: \(name)")
+      throw ShapeFailure.shape("Unscripted request: \(name)")
     }
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming())
@@ -314,7 +314,9 @@ private func generation(_ context: JSONValue) -> [String: JSONValue] {
 /// The surface's context, focused on its resource's annotation `id` instead.
 private func focusedOnAnnotation(_ id: String) throws -> JSONValue {
   var context = try contextFixture()
-  guard case .resource(let focus) = context.focus else { throw SpecFailure.shape("resource focus") }
+  guard case .resource(let focus) = context.focus else {
+    throw ShapeFailure.shape("resource focus")
+  }
   context.focus = .annotation(
     GatheredContextFocusAnnotation(
       annotation: Annotation(
@@ -364,7 +366,7 @@ private func claimsAnswering(
   untitled.removeValue(forKey: "title")
   // A null where the context allows none is a fault, not an absence.
   guard case .object(var unsituated) = try focusedOnAnnotation("ann-7") else {
-    throw SpecFailure.shape("a context object")
+    throw ShapeFailure.shape("a context object")
   }
   unsituated["semanticContext"] = .null
   let probe = ProbeTransport(channels: jobClaimChannels)

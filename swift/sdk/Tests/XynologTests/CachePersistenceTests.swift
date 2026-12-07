@@ -224,7 +224,7 @@ private func saved(
     for await state in reading {
       if case .failed = state { return }
     }
-    throw SpecFailure.shape("The query ended before its fetch failed")
+    throw ShapeFailure.shape("The query ended before its fetch failed")
   }
   await client.attach(jo)
   client.dispose()
@@ -254,7 +254,7 @@ private func saved(
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.handle { operation, _ in
     guard operation == Operations.browseResourceRequested.request.name else {
-      throw SpecFailure.shape("Unscripted request: \(operation)")
+      throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
     return try wirePayload(
       BrowseResourceResult(
@@ -293,7 +293,7 @@ private func saved(
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.handle { operation, _ in
     guard operation == Operations.browseResourceRequested.request.name else {
-      throw SpecFailure.shape("Unscripted request: \(operation)")
+      throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
     return try wirePayload(
       BrowseResourceResult(
@@ -427,7 +427,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   probe.deliver(.frame(ReceivedFrame(channel: "test:drained", payload: [:])))
   try await withinTestDeadline {
     for try await _ in marks { return }
-    throw SpecFailure.shape("The bus ended before the frame came")
+    throw ShapeFailure.shape("The bus ended before the frame came")
   }
 }
 
@@ -454,7 +454,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   let probe = ProbeTransport(channels: bridgedChannels + ["test:drained"])
   probe.handle { operation, _ in
     guard operation == Operations.browseResourceRequested.request.name else {
-      throw SpecFailure.shape("Unscripted request: \(operation)")
+      throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
     // The first ask is answered at once; one asked again waits until the test answers it.
     let count = asked.withLock { count in
@@ -496,7 +496,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   probe.deliver(.frame(try archived(held, id: "p-res-1-7")))
   try await withinTestDeadline {
     for await _ in refetched { return }
-    throw SpecFailure.shape("The refresher did not ask again")
+    throw ShapeFailure.shape("The refresher did not ask again")
   }
   try await drained(probe, client)
   try await client.live.entityTypes.replace(.ready(value: ["Person"]))
@@ -515,7 +515,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   }
   try await withinTestDeadline {
     for await _ in joined.spawned { return }
-    throw SpecFailure.shape("The read spawned nothing")
+    throw ShapeFailure.shape("The read spawned nothing")
   }
   answer.yield()
   #expect(try await read.value.name == "archived")
@@ -584,7 +584,7 @@ private final class Asks: Sendable {
   func answer(_ nth: Int, _ value: Int) { waits.withLock { $0[nth] }.resolve(.success(value)) }
 
   func fail(_ nth: Int) {
-    waits.withLock { $0[nth] }.resolve(.failure(SpecFailure.shape("The service is away")))
+    waits.withLock { $0[nth] }.resolve(.failure(ShapeFailure.shape("The service is away")))
   }
 }
 
@@ -613,7 +613,7 @@ private struct AskedOnce {
     await asks.made(1)
     observer = cache.observe("k").makeAsyncIterator()
     guard case .pending? = await observer.next() else {
-      throw SpecFailure.shape("The key was not pending on its first fetch")
+      throw ShapeFailure.shape("The key was not pending on its first fetch")
     }
   }
 
@@ -635,7 +635,7 @@ private struct AskedOnce {
     await asked.asks.made(2)
     asked.asks.answer(1, 5)
     guard case .ready(value: 5)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The newest fetch's answer was not the key's value")
+      throw ShapeFailure.shape("The newest fetch's answer was not the key's value")
     }
     // Read through the cache, so after the step that settled the newest fetch.
     #expect(await asked.cache.get("k") == 5)
@@ -650,7 +650,7 @@ private struct AskedOnce {
     #expect(asked.stored == 5)
     try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The fetch let go of emitted its answer")
+      throw ShapeFailure.shape("The fetch let go of emitted its answer")
     }
   }
 }
@@ -668,7 +668,7 @@ private struct AskedOnce {
 
     asked.asks.answer(1, 5)
     guard case .ready(value: 5)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The key's next state was not the newest fetch's answer")
+      throw ShapeFailure.shape("The key's next state was not the newest fetch's answer")
     }
     #expect(await asked.cache.get("k") == 5)
     try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
@@ -689,7 +689,7 @@ private struct AskedOnce {
     await asked.asks.made(2)
     asked.asks.answer(1, 5)
     guard case .ready(value: 5)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The newest fetch's answer was not the key's value")
+      throw ShapeFailure.shape("The newest fetch's answer was not the key's value")
     }
     // Read through the cache, so after the step that settled the newest fetch.
     #expect(await asked.cache.get("k") == 5)
@@ -710,7 +710,7 @@ private struct AskedOnce {
     defer { asked.cache.dispose() }
     try await asked.cache.remove("k", gone: BusRequestError(.busNotFound, "k is gone"))
     guard case .failed(let gone)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The removal did not fail the key")
+      throw ShapeFailure.shape("The removal did not fail the key")
     }
     #expect((gone as? BusRequestError)?.reason == .busNotFound)
     #expect(
@@ -726,7 +726,7 @@ private struct AskedOnce {
     #expect(asked.storage.get(keptKey) == written)
     try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The fetch the removal let go of emitted its answer")
+      throw ShapeFailure.shape("The fetch the removal let go of emitted its answer")
     }
   }
 }
@@ -739,7 +739,7 @@ private struct AskedOnce {
     defer { asked.cache.dispose() }
     try await asked.cache.set("k", value: 7)
     guard case .ready(value: 7)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The set was not the key's value")
+      throw ShapeFailure.shape("The set was not the key's value")
     }
     #expect(asked.persister.underway.settled, "The fetch the set let go of is in flight no more")
     try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
@@ -752,7 +752,7 @@ private struct AskedOnce {
     #expect(asked.stored == 7)
     try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The fetch the set let go of emitted its answer")
+      throw ShapeFailure.shape("The fetch the set let go of emitted its answer")
     }
   }
 }
@@ -765,16 +765,16 @@ private struct AskedOnce {
     defer { asked.cache.dispose() }
     try await asked.cache.set("k", value: 7)
     guard case .ready(value: 7)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The set was not the key's value")
+      throw ShapeFailure.shape("The set was not the key's value")
     }
     asked.asks.fail(0)
     let older = asked.older
-    await #expect(throws: SpecFailure.self) { try await older.value }
+    await #expect(throws: ShapeFailure.self) { try await older.value }
     #expect(asked.persister.underway.settled, "Nothing is asked again")
     #expect(await asked.cache.get("k") == 7)
     try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The failure of the fetch the set let go of was published")
+      throw ShapeFailure.shape("The failure of the fetch the set let go of was published")
     }
     #expect(asked.asks.count == 1)
   }
@@ -791,7 +791,7 @@ private struct AskedOnce {
     asked.asks.answer(0, 5)
     #expect(try await asked.older.value == 6, "The fetch's read is given its answer patched")
     guard case .ready(value: 6)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The key's first value was not its fetch's answer patched")
+      throw ShapeFailure.shape("The key's first value was not its fetch's answer patched")
     }
     try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
     #expect(asked.stored == 6)
@@ -806,7 +806,7 @@ private struct AskedOnce {
     defer { asked.cache.dispose() }
     asked.asks.answer(0, 1)
     guard case .ready(value: 1)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The first fetch's answer was not the key's value")
+      throw ShapeFailure.shape("The first fetch's answer was not the key's value")
     }
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
@@ -815,11 +815,11 @@ private struct AskedOnce {
     guard case .ready(value: 2)? = await asked.observer.next(),
       case .ready(value: 4)? = await asked.observer.next()
     else {
-      throw SpecFailure.shape("The patches were not applied at once, in the order made")
+      throw ShapeFailure.shape("The patches were not applied at once, in the order made")
     }
     asked.asks.answer(1, 10)
     guard case .ready(value: 22)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The patches were not applied to the answer, in the order made")
+      throw ShapeFailure.shape("The patches were not applied to the answer, in the order made")
     }
     // Read through the cache, so after the step that settled the fetch.
     #expect(await asked.cache.get("k") == 22)
@@ -839,14 +839,14 @@ private struct AskedOnce {
     await asked.asks.made(2)
     asked.asks.answer(1, 10)
     guard case .ready(value: 10)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The newer fetch's answer was not the key's value as it was")
+      throw ShapeFailure.shape("The newer fetch's answer was not the key's value as it was")
     }
     asked.asks.answer(0, 3)
     #expect(try await asked.older.value == 3, "The fetch let go of answers its own read as it was")
     #expect(await asked.cache.get("k") == 10)
     try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
-      throw SpecFailure.shape("The fetch let go of emitted its answer")
+      throw ShapeFailure.shape("The fetch let go of emitted its answer")
     }
   }
 }
@@ -870,12 +870,12 @@ private struct AskedOnce {
     // Its first observer is shown the first fetch's answer as it is.
     var observer = cache.observe("k").makeAsyncIterator()
     guard case .pending? = await observer.next() else {
-      throw SpecFailure.shape("The key was not pending on its first fetch")
+      throw ShapeFailure.shape("The key was not pending on its first fetch")
     }
     await asks.made(1)
     asks.answer(0, 5)
     guard case .ready(value: 5)? = await observer.next() else {
-      throw SpecFailure.shape("The first fetch's answer was not the key's value as it was")
+      throw ShapeFailure.shape("The first fetch's answer was not the key's value as it was")
     }
   }
 }
@@ -900,12 +900,12 @@ private struct AskedOnce {
     #expect(asks.count == 0, "A patch asks nothing")
     var observer = cache.observe("k").makeAsyncIterator()
     guard case .ready(value: 2)? = await observer.next() else {
-      throw SpecFailure.shape("The patched restored value was not shown at once")
+      throw ShapeFailure.shape("The patched restored value was not shown at once")
     }
     await asks.made(1)
     asks.answer(0, 5)
     guard case .ready(value: 5)? = await observer.next() else {
-      throw SpecFailure.shape("The restored value was not asked for anew")
+      throw ShapeFailure.shape("The restored value was not asked for anew")
     }
   }
 }

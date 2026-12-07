@@ -9,11 +9,11 @@ import Testing
 
 private actor SessionScript {
   let kept: MemorySignIn
-  let issuer: [String]
+  let issuer: [ProtocolData.SessionCasesIssuerItem]
   var renewals = 0
   /// What each renewal was handed, in order.
   var handed: [String?] = []
-  init(kept: MemorySignIn, issuer: [String]) {
+  init(kept: MemorySignIn, issuer: [ProtocolData.SessionCasesIssuerItem]) {
     self.kept = kept
     self.issuer = issuer
   }
@@ -22,9 +22,9 @@ private actor SessionScript {
     renewals += 1
     handed.append(holding)
     switch reply {
-    case "refuses": throw SignInError(.exchange, "refused", status: 400)
-    case "unreachable": throw SignInError(.exchange, "unreachable")
-    default:
+    case .refuses: throw SignInError(.exchange, "refused", status: 400)
+    case .unreachable: throw SignInError(.exchange, "unreachable")
+    case .renews:
       let token = try jwt(
         .object([
           "iss": .string("issuer"), "name": .string("renewed"),
@@ -39,9 +39,9 @@ private actor SessionScript {
 /// repeating, and counts the asks it is sent: `unreachable` is a 503, an answer, which no client
 /// sends again.
 private final class ScriptedGateway: Sendable {
-  private let answers: [String]
+  private let answers: [ProtocolData.SessionCasesGatewayItem]
   private let sent = Mutex(0)
-  init(_ answers: [String]) { self.answers = answers }
+  init(_ answers: [ProtocolData.SessionCasesGatewayItem]) { self.answers = answers }
   /// How many asks it has been sent.
   var asks: Int { sent.withLock { $0 } }
   func answer(_ path: String, _ headers: HTTPHeaders) -> (Int, [String: JSONValue]) {
@@ -51,9 +51,9 @@ private final class ScriptedGateway: Sendable {
       return answers[min(asked, answers.count - 1)]
     }
     switch reply {
-    case "refuses": return (401, ["error": .string("refused")])
-    case "unreachable": return (503, ["error": .string("unreachable")])
-    default:
+    case .refuses: return (401, ["error": .string("refused")])
+    case .unreachable: return (503, ["error": .string("unreachable")])
+    case .accepts:
       let token = String(headers.first(name: "Authorization")?.dropFirst("Bearer ".count) ?? "")
       let name = textClaim(token, name: "name")
       guard
@@ -72,12 +72,46 @@ private func target() -> KbTarget {
     id: "local:test", label: "test",
     endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)))
 }
-private func status(_ session: XynologSession) -> String {
-  if session.token.value == nil { return "signed-out" }
-  return session.user.value == nil ? "unconfirmed" : "signed-in"
+private func status(_ session: XynologSession) -> ProtocolData.SessionCasesEnds {
+  if session.token.value == nil { return .signedOut }
+  return session.user.value == nil ? .unconfirmed : .signedIn
+}
+/// A row of `startup` or of `refusal`, as one runner runs it. A refusal row's session starts on an
+/// unexpired sign-in, and is refused once it is ready.
+private struct SessionCase {
+  let why: String
+  let stored: ProtocolData.SessionCasesStored
+  /// A refusal row's: the token refused, and whether the refusal is given a token.
+  let refusal: (refused: ProtocolData.SessionCasesRefused, given: Bool)?
+  let gateway: [ProtocolData.SessionCasesGatewayItem]
+  let issuer: [ProtocolData.SessionCasesIssuerItem]
+  let asks: Int
+  let renewals: Int
+  let ends: ProtocolData.SessionCasesEnds
+  let told: ProtocolData.SessionCasesSessionEndReason?
+  let error: String?
+  let kept: Bool
+  /// What the row says once the session has moved through its first retry window.
+  let then: (asks: Int, renewals: Int, ends: ProtocolData.SessionCasesEnds)?
+}
+extension SessionCase {
+  init(_ row: ProtocolData.SessionCasesStartupItem) {
+    self.init(
+      why: row.why, stored: row.stored, refusal: nil, gateway: row.gateway, issuer: row.issuer,
+      asks: row.asks, renewals: row.renewals, ends: row.ends, told: row.told, error: row.error,
+      kept: row.kept,
+      then: row.then.map { (asks: $0.asks, renewals: $0.renewals, ends: $0.ends) })
+  }
+  init(_ row: ProtocolData.SessionCasesRefusalItem) {
+    self.init(
+      why: row.why, stored: .unexpired, refusal: (refused: row.refused, given: row.given),
+      gateway: row.gateway, issuer: row.issuer, asks: row.asks, renewals: row.renewals,
+      ends: row.ends, told: row.told, error: row.error, kept: row.kept,
+      then: row.then.map { (asks: $0.asks, renewals: $0.renewals, ends: $0.ends) })
+  }
 }
 @Test func sessionRunsEveryStartupAndRefusalCase() async throws {
-  let table = try Spec.read("session/cases.json").object
+  let table = try ProtocolData.sessionCases(Checkout.tree)
   // Asks are counted as the gateway is sent them, never as the session makes them.
   let scripted = Mutex<ScriptedGateway?>(nil)
   try await httpServer(
@@ -90,134 +124,124 @@ private func status(_ session: XynologSession) -> String {
     })
 }
 private func runEveryStartupAndRefusalCase(
-  _ table: [String: JSONValue], base: String, http: HTTPClient,
+  _ table: ProtocolData.SessionCasesTable, base: String, http: HTTPClient,
   install: (ScriptedGateway) -> Void
 ) async throws {
-  for part in ["startup", "refusal"] {
-    for value in try required(table, part).array {
-      let row = try value.object
-      let stored = part == "refusal" ? "unexpired" : try required(row, "stored").text
-      let access = try jwt(
-        .object([
-          "iss": .string("issuer"), "name": .string("alice"),
-          "exp": .number(Date().timeIntervalSince1970 + (stored == "expired" ? -3600 : 3600)),
-        ]))
-      let held: StoredSession? =
-        stored == "none"
-        ? nil
-        : StoredSession(
-          access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
-          tokenEndpoint: "http://issuer/token")
-      let kept = MemorySignIn(held)
-      let gateway = try required(row, "gateway").array.map { try $0.text }
-      let script = try SessionScript(
-        kept: kept, issuer: required(row, "issuer").array.map { try $0.text })
-      let asked = ScriptedGateway(part == "refusal" ? ["accepts"] + gateway : gateway)
-      install(asked)
-      @Sendable func tally() async -> (Int, Int) { (asked.asks, await script.renewals) }
-      let told = Mutex<[String]>([])
-      let errors = Watched<[String]>([])
-      let clock = TestClock()
-      let reconnectMs = 200
-      let session = XynologSession(
-        kb: target(),
-        client: try await XynologClient(
-          transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock
-        ),
-        kept: kept, forget: { await kept.forget() }, renew: { try await script.renew($0) },
-        validate: {
-          try await whoAmI(baseUrl: base, token: $0, httpClient: http, timing: TransportTiming())
-        },
-        reconnectMs: reconnectMs,
-        random: RandomSource(SystemRandomNumberGenerator()),
-        onAuthFailed: { reason in told.withLock { $0.append(reason.rawValue) } })
-      defer { session.dispose() }
-      let events = session.errors()
-      let observing = Task {
-        for try await error in events {
-          if let error = error as? SessionError {
-            errors.set(errors.value + [error.code])
-          } else {
-            Issue.record("Unexpected session error: \(error)")
-          }
+  let rows = table.startup.map { SessionCase($0) } + table.refusal.map { SessionCase($0) }
+  for row in rows {
+    // A refusal row's session starts before it is refused: its gateway accepts that first ask,
+    // which the row does not count.
+    let startingAsks = row.refusal == nil ? 0 : 1
+    let access = try jwt(
+      .object([
+        "iss": .string("issuer"), "name": .string("alice"),
+        "exp": .number(Date().timeIntervalSince1970 + (row.stored == .expired ? -3600 : 3600)),
+      ]))
+    let held: StoredSession? =
+      row.stored == ProtocolData.SessionCasesStored.none
+      ? nil
+      : StoredSession(
+        access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
+        tokenEndpoint: "http://issuer/token")
+    let kept = MemorySignIn(held)
+    let script = SessionScript(kept: kept, issuer: row.issuer)
+    let asked = ScriptedGateway(row.refusal == nil ? row.gateway : [.accepts] + row.gateway)
+    install(asked)
+    @Sendable func tally() async -> (Int, Int) { (asked.asks, await script.renewals) }
+    let told = Mutex<[String]>([])
+    let errors = Watched<[String]>([])
+    let clock = TestClock()
+    let reconnectMs = 200
+    let session = XynologSession(
+      kb: target(),
+      client: try await XynologClient(
+        transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock
+      ),
+      kept: kept, forget: { await kept.forget() }, renew: { try await script.renew($0) },
+      validate: {
+        try await whoAmI(baseUrl: base, token: $0, httpClient: http, timing: TransportTiming())
+      },
+      reconnectMs: reconnectMs,
+      random: RandomSource(SystemRandomNumberGenerator()),
+      onAuthFailed: { reason in told.withLock { $0.append(reason.rawValue) } })
+    defer { session.dispose() }
+    let events = session.errors()
+    let observing = Task {
+      for try await error in events {
+        if let error = error as? SessionError {
+          errors.set(errors.value + [error.code])
+        } else {
+          Issue.record("Unexpected session error: \(error)")
         }
       }
-      await session.start()
-      try await session.ready()
-      if part == "refusal" {
-        let refused: String?
-        switch try required(row, "refused").text {
-        case "held": refused = session.token.value
-        case "replaced":
-          refused = try jwt(
-            .object([
-              "iss": .string("issuer"), "name": .string("replaced"),
-              "exp": .number(Date().timeIntervalSince1970 + 3600),
-            ]))
-        case let said: throw SpecFailure.shape("a refused token the table calls \(said)")
-        }
-        let given = try await session.refresh(refused)
-        #expect((given != nil) == (row["given"] == .bool(true)))
-        if let given { #expect(given == session.token.value) }
-      }
-      let counts = await tally()
-      #expect(
-        counts.0 - (part == "refusal" ? 1 : 0) == Int(try number(required(row, "asks"))),
-        "\(row["why"] ?? .null)")
-      #expect(counts.1 == Int(try number(required(row, "renewals"))))
-      #expect(status(session) == (try required(row, "ends").text))
-      #expect((await kept.held() != nil) == (row["kept"] == .bool(true)))
-      let expectedTold: [String] =
-        if case .string(let reason) = row["told"] { [reason] } else { [] }
-      let expectedErrors: [String] =
-        if case .string(let error) = row["error"] { [error] } else { [] }
-      #expect(told.withLock { $0 } == expectedTold)
-      if !expectedErrors.isEmpty {
-        try await withinTestDeadline {
-          for await seen in errors where seen.count >= expectedErrors.count { return }
-          throw CancellationError()
-        }
-      }
-      #expect(errors.value == expectedErrors)
-      if let next = row["then"] {
-        let expected = try next.object
-        let renewals = Int(try number(required(expected, "renewals")))
-        let end = try required(expected, "ends").text
-        // Move through the first retry window, once the session waits in it, then leave the clock
-        // stopped. A wait begun after the clock moved would be due only after the window.
-        let window = clock.now.advanced(by: .milliseconds(reconnectMs * 6 / 5))
-        try await withinTestDeadline {
-          while !clock.wakes.contains(where: { $0 <= window }) {
-            try await Task.sleep(for: .milliseconds(1))
-          }
-        }
-        clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
-        try await withinTestDeadline {
-          while await tally().1 < renewals || status(session) != end {
-            try await Task.sleep(for: .milliseconds(1))
-          }
-        }
-        let after = await tally()
-        #expect(
-          after.0 - (part == "refusal" ? 1 : 0) == Int(try number(required(expected, "asks"))),
-          "\(row["why"] ?? .null): asks \(after.0)")
-        #expect(after.1 == renewals)
-        #expect(status(session) == end)
-      } else if row["kept"] == .bool(false) {
-        clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
-        try await Task.sleep(for: .milliseconds(240))
-        let after = await tally()
-        #expect(after == counts)
-      }
-      // Every renewal is handed the token it renews: the token the row stored, the one its session
-      // started on, held or expired, and on the backoff the one whose renewal got no answer.
-      let handed = await script.handed
-      #expect(
-        handed.allSatisfy { $0 == held?.access.value },
-        "\(row["why"] ?? .null): renewals handed \(handed)")
-      session.dispose()
-      _ = try await observing.value
     }
+    await session.start()
+    try await session.ready()
+    if let refusal = row.refusal {
+      let refused: String?
+      switch refusal.refused {
+      case .held: refused = session.token.value
+      case .replaced:
+        refused = try jwt(
+          .object([
+            "iss": .string("issuer"), "name": .string("replaced"),
+            "exp": .number(Date().timeIntervalSince1970 + 3600),
+          ]))
+      }
+      let given = try await session.refresh(refused)
+      #expect((given != nil) == refusal.given)
+      if let given { #expect(given == session.token.value) }
+    }
+    let counts = await tally()
+    #expect(counts.0 - startingAsks == row.asks, "\(row.why)")
+    #expect(counts.1 == row.renewals)
+    #expect(status(session) == row.ends)
+    #expect((await kept.held() != nil) == row.kept)
+    let expectedTold: [String] = if let reason = row.told { [reason.rawValue] } else { [] }
+    let expectedErrors: [String] = if let error = row.error { [error] } else { [] }
+    #expect(told.withLock { $0 } == expectedTold)
+    if !expectedErrors.isEmpty {
+      try await withinTestDeadline {
+        for await seen in errors where seen.count >= expectedErrors.count { return }
+        throw CancellationError()
+      }
+    }
+    #expect(errors.value == expectedErrors)
+    if let then = row.then {
+      let renewals = then.renewals
+      let end = then.ends
+      // Move through the first retry window, once the session waits in it, then leave the clock
+      // stopped. A wait begun after the clock moved would be due only after the window.
+      let window = clock.now.advanced(by: .milliseconds(reconnectMs * 6 / 5))
+      try await withinTestDeadline {
+        while !clock.wakes.contains(where: { $0 <= window }) {
+          try await Task.sleep(for: .milliseconds(1))
+        }
+      }
+      clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
+      try await withinTestDeadline {
+        while await tally().1 < renewals || status(session) != end {
+          try await Task.sleep(for: .milliseconds(1))
+        }
+      }
+      let after = await tally()
+      #expect(after.0 - startingAsks == then.asks, "\(row.why): asks \(after.0)")
+      #expect(after.1 == renewals)
+      #expect(status(session) == end)
+    } else if !row.kept {
+      clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
+      try await Task.sleep(for: .milliseconds(240))
+      let after = await tally()
+      #expect(after == counts)
+    }
+    // Every renewal is handed the token it renews: the token the row stored, the one its session
+    // started on, held or expired, and on the backoff the one whose renewal got no answer.
+    let handed = await script.handed
+    #expect(
+      handed.allSatisfy { $0 == held?.access.value },
+      "\(row.why): renewals handed \(handed)")
+    session.dispose()
+    _ = try await observing.value
   }
 }
 @Test func overlappingRefusalsShareOneRenewalAndCancellingAWaiterKeepsItAlive() async throws {
@@ -298,7 +322,7 @@ private func runEveryStartupAndRefusalCase(
       entered.set(true)
       // The issuer holds its answer until it is released, and then rotates the refresh token.
       for await given in answered where given { break }
-      guard let read = await kept.held() else { throw SpecFailure.shape("Nothing is kept") }
+      guard let read = await kept.held() else { throw ShapeFailure.shape("Nothing is kept") }
       return await kept.renewed(read: read, access: rotated, refresh: "rotated-refresh")
     },
     validate: { _ in
@@ -366,7 +390,7 @@ private struct UnwritableSignIn: SignInKept {
     kept: kept,
     forget: { try await kept.forget() },
     renew: { _ in throw SignInError(.exchange, "refused", status: 400) },
-    validate: { _ in throw SpecFailure.shape("Must not validate") },
+    validate: { _ in throw ShapeFailure.shape("Must not validate") },
     reconnectMs: TransportTiming().reconnectMs, random: RandomSource(SystemRandomNumberGenerator()))
   defer { session.dispose() }
   await session.start()
@@ -477,7 +501,7 @@ private func errorsOf(_ session: XynologSession) -> (Watched<[String]>, Task<Voi
         count += 1
         return count
       }
-      guard count <= 2 else { throw SpecFailure.shape("Startup was not bounded") }
+      guard count <= 2 else { throw ShapeFailure.shape("Startup was not bounded") }
       _ = try await gate.refresh(token)
       return try UserResponse(
         did: UserId("did:web:kb:users:alice"), email: nil, name: token, image: nil, domain: "kb")
@@ -607,12 +631,12 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   let expected = [when == .atStart ? "session.auth-failed" : "session.refresh-exhausted"]
   try await withinTestDeadline {
     for await heard in said where !heard.isEmpty { return }
-    throw SpecFailure.shape("The errors ended before anything was said")
+    throw ShapeFailure.shape("The errors ended before anything was said")
   }
   #expect(said.value == expected, "\(why)")
   try await withinTestDeadline {
     for await token in session.token where token == nil { return }
-    throw SpecFailure.shape("The token readout ended while the session held a token")
+    throw ShapeFailure.shape("The token readout ended while the session held a token")
   }
   #expect(await memory.held() != nil, "\(why): the stored sign-in is forgotten")
   #expect(told.withLock { $0 }.isEmpty, "\(why): the session ended")
@@ -688,7 +712,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
   try await withinTestDeadline {
     for await token in session.token where token == renewed { return }
-    throw SpecFailure.shape("The token readout ended before the backoff renewed the token")
+    throw ShapeFailure.shape("The token readout ended before the backoff renewed the token")
   }
   #expect(handed.withLock { $0 } == [stored, stored])
   #expect(grants.withLock { $0 } == 2, "the issuer was not asked on the backoff")

@@ -18,34 +18,28 @@ import XynologTesting
 }
 
 @Test func stateUnitsRunEverySharedCase() async throws {
-  let table = try Spec.read("client/state-units.json").object
-  let fixtures = try required(table, "fixtures").object
-  let cases = try required(table, "cases").array
-  let surface = try Spec.read("client/surface.json").object
-  let swiftUnits = Set(
-    try required(surface, "stateUnits").array.compactMap { value in
-      let row = try value.object
-      guard try row["made"]?.object["swift"] != nil else { return nil as String? }
-      return try required(row, "unit").text
-    })
+  let table = try ProtocolData.clientStateUnits(Checkout.tree)
+  let fixtures = try encoded(table.fixtures).object
+  let surface = try ProtocolData.clientSurface(Checkout.tree)
+  let swiftUnits = Set(surface.stateUnits.compactMap { $0.made["swift"] != nil ? $0.unit : nil })
   var run: Set<String> = []
   var ended: [(name: String, executor: CaseExecutor)] = []
-  for value in cases {
-    let row = try expanded(value, fixtures: fixtures).object
-    let kind = try required(row, "unit").text
+  for value in table.cases {
+    let row = try decoded(
+      ProtocolData.ClientStateUnitsCasesItem.self, expanded(encoded(value), fixtures: fixtures))
+    let kind = row.unit
     guard swiftUnits.contains(kind) else { continue }
-    let name = try required(row, "case").text
-    let steps = try required(row, "steps").array
+    let name = row.case
     // Each case runs on a thread of its own, so its settle sees everything the case made ready.
     let executor = CaseExecutor()
     ended.append(("\(kind): \(name)", executor))
     defer { executor.stop() }
     do {
       try await executor.run {
-        let harness = try await StateCase(row, kind: kind, name: name, executor: executor)
+        let harness = try await StateCase(row, executor: executor)
         var failure: (any Error)?
         do {
-          for step in steps { try await harness.step(step) }
+          for step in row.steps { try await harness.step(step) }
         } catch {
           failure = error
         }
@@ -91,27 +85,26 @@ private final class StateCase {
   let listening: Task<Void, Never>
   let executor: CaseExecutor
 
-  init(_ row: [String: JSONValue], kind: String, name: String, executor: CaseExecutor) async throws
-  {
-    self.name = "\(kind): \(name)"
+  init(_ row: ProtocolData.ClientStateUnitsCasesItem, executor: CaseExecutor) async throws {
+    self.name = "\(row.unit): \(row.case)"
     self.executor = executor
     let clock = clock
     let search = search
-    let wire = try StateCaseWire(required(row, "transport").object, clock: clock)
+    let wire = try StateCaseWire(encoded(row.transport).object, clock: clock)
     self.wire = wire
     let client = try await XynologClient(
       transport: wire.transport, timing: ClientTiming(), clock: clock)
     self.client = client
-    let channels = try row["listen"]?.array.map { try $0.text } ?? []
     let heard = heard
-    let frames = client.bus.listen(channels)
+    let frames = client.bus.listen(row.listen ?? [])
     listening = spawn {
       do {
         for try await carried in frames { heard.append(carried) }
       } catch {}
     }
-    units = try required(row, "made").object.mapValues {
-      try StateCaseUnit(kind, options: $0.object, client: client, clock: clock, search: search)
+    units = try row.made.mapValues {
+      try StateCaseUnit(
+        row.unit, options: encoded($0).object, client: client, clock: clock, search: search)
     }
   }
 
@@ -139,78 +132,76 @@ private final class StateCase {
     while clock.wakeNext(through: until) { await settle() }
   }
 
-  func step(_ value: JSONValue) async throws {
-    if value == .string("settle") {
+  func step(_ step: ProtocolData.ClientStateUnitsStepsItem) async throws {
+    switch step {
+    case .string:
       await settle()
-      return
-    }
-    let row = try value.object
-    if let duration = row["pass"] {
-      await pass(try stateCaseDuration(duration))
-    } else if let channel = row["say"] ?? row["deliver"] {
-      let frame = Carried.frame(
-        ReceivedFrame(
-          channel: try channel.text, correlationId: try row["correlationId"]?.text,
-          payload: try required(row, "payload").object))
-      if row["say"] != nil {
-        client.bus.receive(frame)
-      } else {
-        wire.transport.deliver(frame)
-      }
-    } else if let request = row["answer"] {
+    case .pass(let step):
+      await pass(try stateCaseDuration(encoded(step.pass)))
+    case .say(let step):
+      client.bus.receive(
+        try frame(on: step.say, correlationId: step.correlationId, payload: step.payload))
+    case .deliver(let step):
+      wire.transport.deliver(
+        try frame(on: step.deliver, correlationId: step.correlationId, payload: step.payload))
+    case .answer(let step):
       await settle()
       try await wire.reply(
-        to: request.text, nth: stateCaseInteger(required(row, "nth")),
-        on: required(row, "reply").text,
-        payload: required(row, "payload").object, bus: client.bus)
-    } else if let queue = row["queueReply"] {
-      try wire.queue(queue.text, required(row, "response").object)
-    } else if let method = row["invoke"] {
-      let unit = try subject(required(row, "of").text)
-      try unit.invoke(method.text, args: required(row, "args").object)
-    } else if let expect = row["expect"] {
-      try checkState(expect.object)
-    } else if let ended = row["ended"] {
-      for (unit, members) in try ended.object {
-        for member in try members.array {
-          let reading = try state(unit, member.text)
+        to: step.answer, nth: step.nth, on: step.reply, payload: step.payload.object,
+        bus: client.bus)
+    case .queueReply(let step):
+      try wire.queue(step.queueReply, step.response.object)
+    case .invoke(let step):
+      try subject(step.of).invoke(step.invoke, args: step.args)
+    case .expect(let step):
+      try checkState(step.expect)
+    case .ended(let step):
+      for (unit, members) in step.ended {
+        for member in members {
+          let reading = try state(unit, member)
           #expect(try await reading.ended(), "\(name) — \(unit).\(member) should end")
         }
       }
-    } else if let dispose = row["dispose"] {
-      try subject(dispose.text).unit.dispose()
-    } else if let sent = row["sent"] {
-      let channel = try sent.text
-      let expected = row["payloads"]
-      let count = try row["count"].map(stateCaseInteger) ?? expected?.array.count ?? 0
+    case .dispose(let step):
+      try subject(step.dispose).unit.dispose()
+    case .sentPayloads(let step):
       await settle()
-      let requests = wire.transport.calls.filter { $0.via == "request" && $0.name == channel }
-      if let expected {
-        check(.array(requests.map { .object($0.payload) }), expected, channel)
-      } else {
-        #expect(requests.count == count, "\(name) — \(channel)")
-      }
-    } else if row["nothingSent"] != nil {
+      let requests = sentRequests(step.sent)
+      check(.array(requests.map { .object($0.payload) }), .array(step.payloads), step.sent)
+    case .sentCount(let step):
+      await settle()
+      #expect(sentRequests(step.sent).count == step.count, "\(name) — \(step.sent)")
+    case .nothingSent:
       #expect(wire.transport.calls.isEmpty, "\(name) — nothing sent")
-    } else if let expected = row["heard"] {
+    case .heard(let step):
       await settle()
-      try checkHeard(try expected.array)
-    } else if let destroyed = row["busDestroyed"] {
+      checkHeard(step.heard)
+    case .busDestroyed(let step):
       let open = (try? client.bus.emit(Channels.yieldClone, BusEmptyPayload())) != nil
-      #expect(.bool(!open) == destroyed, "\(name) — client bus")
-    } else if let queried = row["searched"] {
-      check(try encoded(search.queries), queried, "search queries")
-    } else if let answer = row["answerSearch"] {
-      try search.answer(
-        stateCaseInteger(answer), with: decoded([String]?.self, required(row, "results")))
-    } else {
-      throw SpecFailure.shape("Unknown step \(row.keys.sorted())")
+      #expect(!open == step.busDestroyed, "\(name) — client bus")
+    case .searched(let step):
+      check(try encoded(search.queries), try encoded(step.searched), "search queries")
+    case .answerSearch(let step):
+      try search.answer(step.answerSearch, with: step.results)
     }
   }
 
-  private func checkState(_ expected: [String: JSONValue]) throws {
+  /// A frame on `channel`, as the case says it or delivers it.
+  private func frame(on channel: String, correlationId: String?, payload: JSONValue) throws
+    -> Carried
+  {
+    .frame(
+      ReceivedFrame(channel: channel, correlationId: correlationId, payload: try payload.object))
+  }
+
+  /// The requests the case's client has sent on `channel`.
+  private func sentRequests(_ channel: String) -> [Call] {
+    wire.transport.calls.filter { $0.via == "request" && $0.name == channel }
+  }
+
+  private func checkState(_ expected: [String: [String: JSONValue]]) throws {
     for (unit, fields) in expected {
-      for (member, expectation) in try fields.object {
+      for (member, expectation) in fields {
         let actual = try state(unit, member).value()
         var comparison = expectation
         if member == "error" || member == "resourceError" || member == "failure",
@@ -223,38 +214,34 @@ private final class StateCase {
     }
   }
 
-  private func checkHeard(_ expected: [JSONValue]) throws {
+  private func checkHeard(_ expected: [ProtocolData.ClientStateUnitsHeardItem]) {
     let actual = heard.take()
     #expect(actual.count == expected.count, "\(name) — heard \(actual.map(\.channel))")
-    for (carried, value) in zip(actual, expected) {
+    for (carried, fields) in zip(actual, expected) {
       guard case .frame(let frame) = carried else {
         Issue.record("\(name) — heard a refused frame on \(carried.channel)")
         continue
       }
-      let fields = try value.object
-      #expect(frame.channel == (try required(fields, "channel").text), "\(name) — channel heard")
-      check(.object(frame.payload), try required(fields, "payload"), frame.channel)
-      var id: String?
-      if let correlation = fields["correlationId"] {
-        if case .object(let sent) = correlation {
-          id = try stateCaseCorrelation(
-            required(sent, "sent").text, stateCaseInteger(required(sent, "nth")))
-        } else {
-          id = try correlation.text
-        }
+      #expect(frame.channel == fields.channel, "\(name) — channel heard")
+      check(.object(frame.payload), fields.payload, frame.channel)
+      let id: String?
+      switch fields.correlationId {
+      case .string(let correlation)?: id = correlation
+      case .object(let sent)?: id = stateCaseCorrelation(sent.sent, sent.nth)
+      case nil: id = nil
       }
       #expect(frame.correlationId == id, "\(name) — \(frame.channel) correlation")
     }
   }
 
   private func subject(_ unit: String) throws -> StateCaseUnit {
-    guard let subject = units[unit] else { throw SpecFailure.shape("Unknown subject \(unit)") }
+    guard let subject = units[unit] else { throw ShapeFailure.shape("Unknown subject \(unit)") }
     return subject
   }
 
   private func state(_ unit: String, _ member: String) throws -> StateReading {
     guard let reading = try subject(unit).reading[member] else {
-      throw SpecFailure.shape("Unknown state \(unit).\(member)")
+      throw ShapeFailure.shape("Unknown state \(unit).\(member)")
     }
     return reading
   }
@@ -267,7 +254,7 @@ private final class StateCase {
 
 func stateCaseInteger(_ value: JSONValue) throws -> Int {
   guard case .number(let number) = value, let exact = Int(exactly: number) else {
-    throw SpecFailure.shape("Expected an integer")
+    throw ShapeFailure.shape("Expected an integer")
   }
   return exact
 }
@@ -277,12 +264,11 @@ func stateCaseDuration(_ value: JSONValue) throws -> Duration {
   let expression = try value.object
   // A retry budget's member follows its budget and a `.`.
   let name = try required(expression, "timing").text.split(separator: ".").map(String.init)
-  let table = try Spec.read("client/timing.json").object
-  let timings = try required(table, "timing").array.map { try $0.object }
-  guard let row = try timings.first(where: { try required($0, "name").text == name[0] }) else {
-    throw SpecFailure.shape("Unknown timing \(name[0])")
+  let timings = try ProtocolData.clientTiming(Checkout.tree).timing
+  guard let row = timings.first(where: { $0.name == name[0] }) else {
+    throw ShapeFailure.shape("Unknown timing \(name[0])")
   }
-  var stated = try required(row, "value")
+  var stated = try encoded(row.value)
   for member in name.dropFirst() { stated = try required(stated.object, member) }
   let base = try stateCaseInteger(stated)
   let factor = try expression["times"].map { try decoded(Double.self, $0) } ?? 1

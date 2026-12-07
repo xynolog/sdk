@@ -57,57 +57,54 @@ private struct Raised: Error, CustomStringConvertible {
 /// What `answer` sends for one case of `operation`'s.
 private func answering<Request, Result, Failure>(
   _ operation: Xynolog.Operation<Request, Result, Failure>
-) -> @Sendable ([String: JSONValue]) async throws -> [Answered] {
+) -> @Sendable (ProtocolData.BusAnswerCasesCasesItem) async throws -> [Answered] {
   { item in
-    let why = try required(item, "why").text
-    let frame = try decoded(ReceivedFrame.self, required(item, "frame"))
-    let handled = try item["handled"]?.object
+    let frame = try decoded(ReceivedFrame.self, encoded(item.frame))
     let transport = Kept()
     try await Bus(transport, timing: ClientTiming()).answer(
       operation, try heard(operation.request, .frame(frame))
     ) { _ in
-      guard let handled else {
-        Issue.record("the handler was handed a request it is never handed: \(why)")
+      switch item.handled {
+      case nil:
+        Issue.record("the handler was handed a request it is never handed: \(item.why)")
         throw Raised(description: "never handed")
+      case .answers(let handled)?: return try decoded(Result.self, handled.answers)
+      case .fails(let handled)?: throw try decoded(CommandError.self, handled.fails)
+      case .raises(let handled)?: throw Raised(description: handled.raises)
       }
-      if let answers = handled["answers"] { return try decoded(Result.self, answers) }
-      if let fails = handled["fails"] { throw try decoded(CommandError.self, fails) }
-      throw Raised(description: try required(handled, "raises").text)
     }
     return transport.sent
   }
 }
 
 /// The operations the table's cases answer a request of, by name.
-private let answerers: [String: @Sendable ([String: JSONValue]) async throws -> [Answered]] = [
-  Operations.gatherLimitsRequested.request.name: answering(Operations.gatherLimitsRequested),
-  Operations.browseDirectoryRequested.request.name: answering(Operations.browseDirectoryRequested),
-  Operations.browseResourceRequested.request.name: answering(Operations.browseResourceRequested),
-]
+private let answerers:
+  [String: @Sendable (ProtocolData.BusAnswerCasesCasesItem) async throws -> [Answered]] = [
+    Operations.gatherLimitsRequested.request.name: answering(Operations.gatherLimitsRequested),
+    Operations.browseDirectoryRequested.request.name: answering(
+      Operations.browseDirectoryRequested),
+    Operations.browseResourceRequested.request.name: answering(Operations.browseResourceRequested),
+  ]
 
 @Test func everyAnswerCaseSendsWhatTheTableStates() async throws {
-  let cases = try required(Spec.read("bus/answer-cases.json").object, "cases").array
+  let cases = try ProtocolData.busAnswerCases(Checkout.tree).cases
   #expect(!cases.isEmpty)
-  for value in cases {
-    let item = try value.object
-    let why = try required(item, "why").text
-    let operation = try required(item, "operation").text
+  for item in cases {
+    let operation = item.operation.rawValue
     guard let answer = answerers[operation] else {
-      Issue.record("no answer runs a request of \(operation): \(why)")
+      Issue.record("no answer runs a request of \(operation): \(item.why)")
       continue
     }
     let expected: [Answered] =
-      switch try required(item, "sends") {
-      case .null: []
-      case let sends:
+      switch item.sends {
+      case nil: []
+      case let sends?:
         [
           Answered(
-            channel: try required(sends.object, "channel").text,
-            payload: try required(sends.object, "payload"),
-            correlationId: try sends.object["correlationId"]?.text)
+            channel: sends.channel, payload: sends.payload, correlationId: sends.correlationId)
         ]
       }
-    #expect(try await answer(item) == expected, "\(why)")
+    #expect(try await answer(item) == expected, "\(item.why)")
   }
 }
 

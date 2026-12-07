@@ -65,6 +65,8 @@ type expr =
           of lower precedence is one the writer nests. *)
   | Ternary of expr * expr * expr
   | Closure of { params : string list; layout : layout; body : stmt list }
+      (** A parameter ["_"] is the wildcard: the closure takes the argument and
+          names it not. *)
   | Chained of expr  (** [e?] *)
   | Bind of string  (** [let x] in a case's pattern. *)
   | Discard  (** [_] *)
@@ -949,7 +951,7 @@ and closure b params layout body =
             (fun i p ->
               let op = visit b in
               if i > 0 then ignore (tok b ",");
-              let t = tok b (name p) in
+              let t = tok b (if p = "_" then p else name p) in
               before b op t [ group ];
               after b op t [ L.Close ];
               t)

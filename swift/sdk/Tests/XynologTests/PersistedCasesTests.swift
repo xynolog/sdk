@@ -23,18 +23,12 @@ import Testing
 // does too; one whose sign-in cannot be read at its start is not opened. Last, a save being
 // written when its session forgets its sign-in lands before the forget deletes, never after.
 
-private func casesTable() throws -> [String: JSONValue] {
-  try Spec.read("session/persisted-cases.json").object
-}
-
-private func optionalText(_ value: JSONValue) throws -> String? {
-  guard value != .null else { return nil }
-  return try value.text
-}
-
 /// The key the person `name` of the table's `people` makes.
-private func personKeyOf(_ table: [String: JSONValue], _ name: String) throws -> String {
-  try required(required(required(table, "people").object, name).object, "personKey").text
+private func personKeyOf(_ table: ProtocolData.SessionPersistedCasesTable, _ name: String) throws
+  -> String
+{
+  guard let person = table.people[name] else { throw ShapeFailure.shape("no person \(name)") }
+  return person.personKey
 }
 
 /// The keys the table's `keys` part states for a person on a knowledge base.
@@ -45,32 +39,30 @@ private struct PersonKeys {
   var all: Set<String> { Set([stream] + queries.values) }
 
   func query(_ name: String) throws -> String {
-    guard let key = queries[name] else { throw SpecFailure.shape("no key of the query \(name)") }
+    guard let key = queries[name] else { throw ShapeFailure.shape("no key of the query \(name)") }
     return key
   }
 }
 
-private func keysOf(_ table: [String: JSONValue], kbId: String, personKey: String) throws
-  -> PersonKeys
-{
-  for value in try required(table, "keys").array {
-    let row = try value.object
-    guard try required(row, "kbId").text == kbId, try required(row, "personKey").text == personKey
-    else { continue }
-    return PersonKeys(
-      stream: try required(row, "lastEventIdKey").text,
-      queries: try required(row, "cacheKeys").object.mapValues { try $0.text })
+private func keysOf(
+  _ table: ProtocolData.SessionPersistedCasesTable, kbId: String, personKey: String
+) throws -> PersonKeys {
+  guard let row = table.keys.first(where: { $0.kbId == kbId && $0.personKey == personKey }) else {
+    throw ShapeFailure.shape("The keys part states no row of \(personKey) on \(kbId)")
   }
-  throw SpecFailure.shape("The keys part states no row of \(personKey) on \(kbId)")
+  return PersonKeys(stream: row.lastEventIdKey, queries: row.cacheKeys)
 }
 
 /// The person kb-a's stored sign-in names as a row's `signedIn` says: jo for `named`, nobody for
 /// `unnamed`.
-private func namedIn(_ row: [String: JSONValue], jo: String) throws -> String? {
-  switch try required(row, "signedIn").text {
-  case "named": return jo
-  case "unnamed": return nil
-  case let other: throw SpecFailure.shape("signedIn \(other)")
+private func namedIn(_ signedIn: ProtocolData.SessionPersistedCasesSignedIn, jo: String) throws
+  -> String?
+{
+  switch signedIn {
+  case .named: return jo
+  case .unnamed: return nil
+  case ProtocolData.SessionPersistedCasesSignedIn.none:
+    throw ShapeFailure.shape("signedIn none: kb-a has no stored sign-in to name anyone")
   }
 }
 
@@ -121,12 +113,12 @@ private func keptValue(_ text: String?, key: JSONValue) throws -> JSONValue? {
   guard let text else { return nil }
   let document = try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8)).object
   guard try required(document, "version") == .number(1) else {
-    throw SpecFailure.shape("a stored document of another version: \(text)")
+    throw ShapeFailure.shape("a stored document of another version: \(text)")
   }
   for entry in try required(document, "entries").array {
     let parts = try entry.array
     guard parts.count == 3, case .number = parts[2] else {
-      throw SpecFailure.shape("an entry that is not [key, value, writtenAt]: \(text)")
+      throw ShapeFailure.shape("an entry that is not [key, value, writtenAt]: \(text)")
     }
     if parts[0] == key { return parts[1] }
   }
@@ -156,7 +148,7 @@ private final class Observed<Value: Sendable>: Sendable {
       case .failed(let error): throw error
       }
     }
-    throw SpecFailure.shape("The query ended without a value")
+    throw ShapeFailure.shape("The query ended without a value")
   }
 
   func stop() { reader.cancel() }
@@ -165,30 +157,19 @@ private final class Observed<Value: Sendable>: Sendable {
 // ── keys ────────────────────────────────────────────────────────────────
 
 @Test func everyKeyOfAPersonIsTheCaseTables() throws {
-  let table = try casesTable()
-  let persisted = try required(Spec.read("client/refresh.json").object, "queries").array
-    .compactMap { value -> String? in
-      let query = try value.object
-      guard query["persisted"] == .bool(true) else { return nil }
-      return try required(query, "name").text
-    }
-  #expect(KeptQuery.allCases.map(\.rawValue) == persisted)
-  for (name, value) in try required(table, "people").object {
-    let person = try value.object
-    let did = try UserId(required(person, "did").text)
-    #expect(personKey(did) == (try required(person, "personKey").text), "\(name)")
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
+  for (name, person) in table.people {
+    #expect(personKey(try UserId(person.did)) == person.personKey, "\(name)")
   }
-  for value in try required(table, "keys").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let kbId = try required(row, "kbId").text
-    let key = personKey(try UserId(required(row, "did").text))
-    #expect(key == (try required(row, "personKey").text), "\(why)")
-    #expect(lastEventIdKey(kbId, key) == (try required(row, "lastEventIdKey").text), "\(why)")
-    let cacheKeys = try required(row, "cacheKeys").object.mapValues { try $0.text }
-    #expect(Set(cacheKeys.keys) == Set(persisted), "\(why)")
+  for row in table.keys {
+    let key = personKey(try UserId(row.did))
+    #expect(key == row.personKey, "\(row.why)")
+    #expect(lastEventIdKey(row.kbId, key) == row.lastEventIdKey, "\(row.why)")
+    #expect(Set(row.cacheKeys.keys) == Set(KeptQuery.allCases.map(\.rawValue)), "\(row.why)")
     for query in KeptQuery.allCases {
-      #expect(cacheKey(kbId, key, query) == cacheKeys[query.rawValue], "\(why): \(query.rawValue)")
+      #expect(
+        cacheKey(row.kbId, key, query) == row.cacheKeys[query.rawValue],
+        "\(row.why): \(query.rawValue)")
     }
   }
 }
@@ -238,11 +219,11 @@ private final class ClosingWrites: SessionFactory {
 }
 
 @Test func forgettingAStoredSignInDeletesWhatTheCaseTableSays() async throws {
-  let table = try casesTable()
-  let seeded = try required(table, "forgetStorage").object.mapValues { try $0.text }
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
+  let seeded = table.forgetStorage
   let jo = try personKeyOf(table, "jo")
   let joOnA = try keysOf(table, kbId: "kb-a", personKey: jo)
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let closingAt = JSONValue.number(1_700_000_000_001)
   let closingValue = try encoded(resource(ResourceId("res-1"), named: "closing"))
   let closing = try JSONEncoder().encode(
@@ -252,24 +233,22 @@ private final class ClosingWrites: SessionFactory {
     ]))
   let closingDocument = String(decoding: closing, as: UTF8.self)
   let closingKey = try joOnA.query("resource")
-  for value in try required(table, "forget").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let by = try required(row, "by").text
-    let open = try required(row, "open") == .bool(true)
+  for row in table.forget {
+    let why = row.why
+    let by = row.by
+    let open = row.open
     let removed: Set<String>
-    switch try required(row, "removes").text {
-    case "person": removed = joOnA.all
-    case "nothing": removed = []
-    case let other: throw SpecFailure.shape("removes \(other)")
+    switch row.removes {
+    case .person: removed = joOnA.all
+    case .nothing: removed = []
     }
     // Whether kb-a has a stored sign-in, and the person it names.
-    let stored = try required(row, "signedIn") != .string("none")
-    let named = try stored ? namedIn(row, jo: jo) : nil
+    let stored = row.signedIn != ProtocolData.SessionPersistedCasesSignedIn.none
+    let named = try stored ? namedIn(row.signedIn, jo: jo) : nil
     let storage = MemorySessionStorage()
     for (key, text) in seeded { storage.set(key, text) }
     switch by {
-    case "signOut", "removal", "signIn":
+    case .signOut, .removal, .signIn:
       try saveKnowledgeBases(
         storage,
         knowledgeBases: [knowledgeBase("kb-a", port: 4000), knowledgeBase("kb-b", port: 4001)])
@@ -295,14 +274,14 @@ private final class ClosingWrites: SessionFactory {
           }
         }
         switch by {
-        case "signOut": try await browser.signOut("kb-a")
-        case "removal": try await browser.removeKb("kb-a")
-        case "signIn":
+        case .signOut: try await browser.signOut("kb-a")
+        case .removal: try await browser.removeKb("kb-a")
+        case .signIn:
           try await browser.signIn("kb-a", session: replacing)
           let now = try storedSession(storage, kbId: "kb-a")
           #expect(now?.access == replacing.access, "\(why): the new sign-in is kb-a's")
           #expect(now?.personKey == nil, "\(why): the new sign-in names nobody")
-        case let other: throw SpecFailure.shape("by \(other)")
+        case .expiry, .refusal: throw ShapeFailure.shape("\(why): by \(by) is no forgetting here")
         }
         #expect(factory.closings == (open ? 1 : 0), "\(why): kb-a's client closed")
       } catch {
@@ -310,16 +289,16 @@ private final class ClosingWrites: SessionFactory {
         throw error
       }
       try await browser.close()
-    case "expiry", "refusal":
-      guard open else { throw SpecFailure.shape("\(why): a session that ends is kb-a's open one") }
+    case .expiry, .refusal:
+      guard open else { throw ShapeFailure.shape("\(why): a session that ends is kb-a's open one") }
       let expired: Bool
-      switch try required(row, "stored").text {
-      case "expired": expired = true
-      case "unexpired": expired = false
-      case let other: throw SpecFailure.shape("stored \(other)")
+      switch row.stored {
+      case .expired?: expired = true
+      case .unexpired?: expired = false
+      case nil: throw ShapeFailure.shape("\(why): a session that ends states its stored sign-in")
       }
       let issuer: Issuer =
-        try by == "refusal" ? .renews(access: accessToken("renewed", expired: false)) : .refuses
+        try by == .refusal ? .renews(access: accessToken("renewed", expired: false)) : .refuses
       try await overGateway(.refuses, issuer: issuer, user: user) { _, port, http in
         if stored {
           try storeSession(
@@ -337,11 +316,10 @@ private final class ClosingWrites: SessionFactory {
         // Its start ends as the row says: it is ready once it has forgotten the stored sign-in.
         try await withinTestDeadline { try await opened.session.ready() }
         // A refused one says on its errors that it ended as session.credential-refused.
-        if by == "refusal" { try await heard.said(.sessionCredentialRefused) }
+        if by == .refusal { try await heard.said(.sessionCredentialRefused) }
         opened.dispose()
         #expect(try storedSession(storage, kbId: "kb-a") == nil, "\(why): the sign-in is kept")
       }
-    case let other: throw SpecFailure.shape("by \(other)")
     }
     for key in removed { #expect(storage.get(key) == nil, "\(why): \(key) is left") }
     for (key, text) in seeded where !removed.contains(key) {
@@ -628,50 +606,45 @@ private func overGateway(
 // ── startup ─────────────────────────────────────────────────────────────
 
 @Test func aRegistrysSessionKeepsWhatTheCaseTableSaysFromItsStart() async throws {
-  let table = try casesTable()
-  let stored = try Spec.read("session/stored.json").object
-  let prefixes = try ["cacheKeyPrefix", "lastEventIdKeyPrefix"].map {
-    try required(required(stored, $0).object, "prefix").text
-  }
-  let seeded = try required(table, "startupStorage").object.mapValues { try $0.text }
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
+  let stored = try ProtocolData.sessionStored(Checkout.tree)
+  let prefixes = [stored.cacheKeyPrefix.prefix, stored.lastEventIdKeyPrefix.prefix]
+  let seeded = table.startupStorage
   let jo = try personKeyOf(table, "jo")
   let keptResources = try keysOf(table, kbId: "kb-a", personKey: jo).query("resource")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let askedFirst = try ResourceId("res-2")
   let askedThen = try ResourceId("res-1")
   /// The name of what a row says the client gives for `id`.
-  func given(_ value: JSONValue, _ id: ResourceId) throws -> String {
-    switch try value.text {
-    case "kept":
+  func given(_ value: ProtocolData.SessionPersistedCasesFirst, _ id: ResourceId) throws -> String {
+    switch value {
+    case .kept:
       let kept = try keptValue(seeded[keptResources], key: .string(id.value))
       guard case .string(let name)? = try kept?.object["name"] else {
-        throw SpecFailure.shape("startupStorage keeps no \(id.value)")
+        throw ShapeFailure.shape("startupStorage keeps no \(id.value)")
       }
       return name
-    case "fresh": return "fresh"
-    case let other: throw SpecFailure.shape("a client gives \(other)")
+    case .fresh: return "fresh"
     }
   }
-  for value in try required(table, "startup").array {
-    let row = try value.object
-    let why = try required(row, "why").text
+  for row in table.startup {
+    let why = row.why
     let whoAmI: WhoAmI
-    switch try required(row, "gateway").text {
-    case "names": whoAmI = .holds
-    case "unreachable": whoAmI = .unavailable
-    case let other: throw SpecFailure.shape("gateway \(other)")
+    switch row.gateway {
+    case .names: whoAmI = .holds
+    case .unreachable: whoAmI = .unavailable
     }
-    let first = try given(required(row, "first"), askedFirst)
-    let then = try given(required(row, "then"), askedThen)
-    let recorded = try optionalText(required(row, "recorded"))
-    let place = try optionalText(required(row, "place"))
-    let untouched = row["untouched"] == .bool(true)
+    let first = try given(row.first, askedFirst)
+    let then = try given(row.then, askedThen)
+    let recorded = row.recorded
+    let place = row.place
+    let untouched = row.untouched == true
     let storage = ListedStorage()
     for (key, text) in seeded { storage.set(key, text) }
     try storeSession(
       storage, kbId: "kb-a",
       session: signIn(
-        personKey: namedIn(row, jo: jo), expired: false, tokenEndpoint: unaskedIssuer))
+        personKey: namedIn(row.signedIn, jo: jo), expired: false, tokenEndpoint: unaskedIssuer))
     try await overGateway(whoAmI, issuer: .unasked, user: user) { gateway, port, http in
       let opened = try await HttpSessionFactory(
         httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming()
@@ -738,16 +711,15 @@ private func archivedEvent(of scope: ResourceId, id: String) throws -> String {
 }
 
 @Test func aRegistrysStreamResumesAScopeFromWhatTheCaseTableSays() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let held = try ResourceId("res-1")
   let other = try ResourceId("res-2")
-  for value in try required(table, "resumeFrom").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let frames = try required(row, "frames").array.map { try $0.text }
-    let resumes = try optionalText(required(row, "resumes"))
+  for row in table.resumeFrom {
+    let why = row.why
+    let frames = row.frames
+    let resumes = row.resumes
     let storage = MemorySessionStorage()
     try storeSession(
       storage, kbId: "kb-a",
@@ -776,7 +748,7 @@ private func archivedEvent(of scope: ResourceId, id: String) throws -> String {
           taken += 1
           if taken == frames.count { return }
         }
-        throw SpecFailure.shape("The bus ended before every frame came")
+        throw ShapeFailure.shape("The bus ended before every frame came")
       }
       // Holding another resource subscribes again, naming res-1's scope with its place.
       let subscribed = gateway.subscribed
@@ -798,15 +770,12 @@ private enum SignInChange: Sendable {
   /// The same sign-in renewed, with other tokens.
   case renew
 
-  /// The change a row's `stored` states: null forgets; jo's key renews; another, or none, is a
-  /// new sign-in.
-  init(_ row: [String: JSONValue], jo: String) throws {
-    switch try required(row, "stored") {
-    case .null: self = .forget
-    case .object(let stored):
-      let named = try optionalText(required(stored, "personKey"))
-      self = named == jo ? .renew : .keep(personKey: named)
-    default: throw SpecFailure.shape("stored is a sign-in or null")
+  /// The change a row's `stored` states, given as the person key its sign-in names, nil for none:
+  /// none forgets; jo's key renews; another, or nobody, is a new sign-in.
+  init(_ stored: String??, jo: String) {
+    switch stored {
+    case nil: self = .forget
+    case .some(let named): self = named == jo ? .renew : .keep(personKey: named)
     }
   }
 
@@ -818,16 +787,15 @@ private enum SignInChange: Sendable {
 }
 
 @Test func aRegistrysSessionWritesNothingOnceItsStoredSignInIsNotItsPersons() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
   let resourceKey = try keysOf(table, kbId: "kb-a", personKey: jo).query("resource")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let asked = try ResourceId("res-1")
-  for value in try required(table, "crossTab").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let saved = try required(row, "saved") == .bool(true)
-    let change = try SignInChange(row, jo: jo)
+  for row in table.crossTab {
+    let why = row.why
+    let saved = row.saved
+    let change = SignInChange(row.stored.map(\.personKey), jo: jo)
     try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
       let storage = SharedStorage()
       try saveKnowledgeBases(storage, knowledgeBases: [knowledgeBase("kb-a", port: port)])
@@ -847,7 +815,7 @@ private enum SignInChange: Sendable {
           for await opened in browser.activeSession {
             if let opened { return opened }
           }
-          throw SpecFailure.shape("kb-a's session never opened")
+          throw ShapeFailure.shape("kb-a's session never opened")
         }
         let observed = Observed(opened.client.browse.resource(asked))
         let held = try await withinTestDeadline { try await observed.first() }
@@ -882,16 +850,15 @@ private enum SignInChange: Sendable {
 // ── inProcess ───────────────────────────────────────────────────────────
 
 @Test func aScriptSessionWritesNothingOnceWhatHoldsItsSignInNoLongerNamesItsPerson() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
   let resourceKey = try keysOf(table, kbId: "kb-a", personKey: jo).query("resource")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let asked = try ResourceId("res-1")
-  for value in try required(table, "inProcess").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let saved = try required(row, "saved") == .bool(true)
-    let change = try SignInChange(row, jo: jo)
+  for row in table.inProcess {
+    let why = row.why
+    let saved = row.saved
+    let change = SignInChange(row.stored.map(\.personKey), jo: jo)
     try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
       let memory = try MemorySignIn(
         signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer))
@@ -976,7 +943,7 @@ private final class HeardErrors: Sendable {
     let heard = heard
     try await withinTestDeadline {
       for await said in heard where !sessionErrors(said, reason).isEmpty { return }
-      throw SpecFailure.shape("The errors stream ended before it said \(reason.rawValue)")
+      throw ShapeFailure.shape("The errors stream ended before it said \(reason.rawValue)")
     }
   }
 
@@ -994,9 +961,9 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
 }
 
 @Test func aScriptSessionWhoseSignInCannotBeReadWhenItsClientSavesKeepsNothingMore() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
@@ -1045,9 +1012,9 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
 @Test func aScriptSessionWhoseClosingSaveCannotReadItsSignInSaysSoBeforeItsErrorsEnd()
   async throws
 {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
@@ -1107,8 +1074,8 @@ private struct UnrecordedPerson: Error {}
 @Test func aScriptSessionWhoseSignInCannotRecordWhoTheGatewayNamedSaysSoOnceAsKeepFailed()
   async throws
 {
-  let table = try casesTable()
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.holds, issuer: .unasked, user: user) { gateway, port, http in
     let kept = try UnrecordingSignIn(
       MemorySignIn(signIn(personKey: nil, expired: false, tokenEndpoint: unaskedIssuer)))
@@ -1145,9 +1112,9 @@ private struct UnrecordedPerson: Error {}
 // ── A sign-in that cannot be read at the start ──────────────────────────
 
 @Test func aScriptSessionsOpeningFailsAsItsSignInWhenItCannotBeReadAtTheStart() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
@@ -1204,9 +1171,9 @@ private final class RefusingStorage: SessionStorage {
 private func owingASave(
   _ run: @Sendable (OpenedSession, RefusingStorage, TestClock, HeardErrors) async throws -> Void
 ) async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
     let kept = try MemorySignIn(
       signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer))
@@ -1234,7 +1201,7 @@ private func owingASave(
 // A write the storage refuses is said once on the session's errors, as session.save-refused with
 // what the storage said, and stays owed: the client's closing writes it.
 @Test func aScriptSessionsRefusedSaveIsSaidOnceAndStaysOwed() async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let resourceKey = try keysOf(table, kbId: "kb-a", personKey: personKeyOf(table, "jo"))
     .query("resource")
   try await owingASave { opened, caches, clock, heard in
@@ -1288,9 +1255,9 @@ func closeARegistry(
   owingASave: Bool,
   _ heard: @Sendable (_ raised: (any Error)?, _ said: [SessionError]) throws -> Void
 ) async throws {
-  let table = try casesTable()
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
   let jo = try personKeyOf(table, "jo")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   try await overGateway(.names, issuer: .unasked, user: user) { _, port, http in
     let storage = RefusingStorage()
     try saveKnowledgeBases(storage, knowledgeBases: [knowledgeBase("kb-a", port: port)])
@@ -1310,11 +1277,11 @@ func closeARegistry(
         for await opened in browser.activeSession {
           if let opened { return opened }
         }
-        throw SpecFailure.shape("kb-a's session never opened")
+        throw ShapeFailure.shape("kb-a's session never opened")
       }
       try await withinTestDeadline {
         for await bases in browser.knowledgeBases where bases.first?.lastRead != nil { return }
-        throw SpecFailure.shape("kb-a was never read")
+        throw ShapeFailure.shape("kb-a was never read")
       }
       if owingASave {
         let observed = try Observed(opened.client.browse.resource(ResourceId("res-1")))
@@ -1441,12 +1408,12 @@ private final class HoldingStorage: SessionStorage {
 @Test func aSaveBeingWrittenWhenItsSessionForgetsItsSignInLandsBeforeTheForgetDeletes()
   async throws
 {
-  let table = try casesTable()
-  let seeded = try required(table, "forgetStorage").object.mapValues { try $0.text }
+  let table = try ProtocolData.sessionPersistedCases(Checkout.tree)
+  let seeded = table.forgetStorage
   let jo = try personKeyOf(table, "jo")
   let joOnA = try keysOf(table, kbId: "kb-a", personKey: jo)
   let resourceKey = try joOnA.query("resource")
-  let user = try JSONEncoder().encode(required(table, "whoAmI"))
+  let user = try JSONEncoder().encode(table.whoAmI)
   let asked = try ResourceId("res-1")
   try await overGateway(.names, issuer: .refuses, user: user) { _, port, http in
     let storage = HoldingStorage(key: resourceKey)

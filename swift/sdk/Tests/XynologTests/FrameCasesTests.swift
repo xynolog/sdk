@@ -140,7 +140,7 @@ private func before<Source: AsyncSequence & Sendable>(
       if last(element) { return came }
       came.append(element)
     }
-    throw SpecFailure.shape("the stream ended before the frame after the case's line")
+    throw ShapeFailure.shape("the stream ended before the frame after the case's line")
   }
 }
 
@@ -154,7 +154,7 @@ private func first<Source: AsyncSequence & Sendable>(_ count: Int, of source: So
       came.append(element)
       if came.count == count { return came }
     }
-    throw SpecFailure.shape("the stream ended after \(came.count) of \(count)")
+    throw ShapeFailure.shape("the stream ended after \(came.count) of \(count)")
   }
 }
 
@@ -216,8 +216,42 @@ extension HttpTransport {
   }
 }
 
-private func frameCases() throws -> [[String: JSONValue]] {
-  try required(Spec.read("bus/frame-cases.json").object, "cases").array.map { try $0.object }
+private func frameCases() throws -> [ProtocolData.BusFrameCasesCasesItem] {
+  try ProtocolData.busFrameCases(Checkout.tree).cases
+}
+
+/// A case the table refuses, of a frame or of a line: the frame, or the line's `data`, and what
+/// it states of the refusal.
+private struct RefusedCase {
+  let why: String
+  let frame: [String: JSONValue]?
+  let data: String?
+  let member: String
+  let reason: ProtocolData.BusFrameCasesFrameRefusalReason
+  let told: ProtocolData.BusFrameCasesTold
+  let payload: ProtocolData.BusFrameCasesPayload
+  let correlationId: String?
+  let request: ProtocolData.BusFrameCasesRequest?
+}
+
+/// The cases of `cases` the table refuses, in its order.
+private func refusedCases(_ cases: [ProtocolData.BusFrameCasesCasesItem]) throws -> [RefusedCase] {
+  try cases.compactMap { row -> RefusedCase? in
+    switch row {
+    case .delivered:
+      return nil
+    case .frameRefused(let row):
+      return RefusedCase(
+        why: row.why, frame: try row.frame.object, data: nil, member: row.member,
+        reason: row.reason, told: row.told, payload: row.payload,
+        correlationId: row.correlationId, request: row.request)
+    case .lineRefused(let row):
+      return RefusedCase(
+        why: row.why, frame: nil, data: row.data, member: row.member, reason: row.reason,
+        told: row.told, payload: ProtocolData.BusFrameCasesPayload.none,
+        correlationId: row.correlationId, request: row.request)
+    }
+  }
 }
 
 /// Each channel the table's frames and lines name, once: the channels the transport subscribes to.
@@ -225,18 +259,19 @@ private func namedChannels() throws -> [String] {
   var named: [String] = []
   for row in try frameCases() {
     let stated: JSONValue?
-    switch (row["frame"], row["data"]) {
-    case (.object(let frame)?, _): stated = frame["channel"]
-    case (nil, .string(let data)?): stated = namedBy(data)?.channel
-    default: stated = nil
+    switch row {
+    case .delivered(let row): stated = .string(row.frame.channel)
+    case .frameRefused(let row):
+      if case .object(let frame) = row.frame { stated = frame["channel"] } else { stated = nil }
+    case .lineRefused(let row): stated = namedBy(row.data)?.channel
     }
     if case .string(let channel)? = stated, !named.contains(channel) { named.append(channel) }
   }
   return named
 }
 
-private func line(_ frame: [String: JSONValue]) throws -> String {
-  String(decoding: try JSONEncoder().encode(JSONValue.object(frame)), as: UTF8.self)
+private func line<Frame: Encodable>(_ frame: Frame) throws -> String {
+  String(decoding: try JSONEncoder().encode(frame), as: UTF8.self)
 }
 
 /// The request awaiting the reply of `browse:resource-requested`, and the correlation id it chose.
@@ -259,28 +294,26 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
 
 @Test func theTableHasAFrameOfEachKind() throws {
   let cases = try frameCases()
-  let refused = cases.filter { $0["refused"] == .bool(true) }
+  let refused = try refusedCases(cases)
   #expect(refused.count < cases.count)
-  let stated = { (key: String) in Set(try refused.compactMap { try $0[key]?.text }) }
-  #expect(try stated("reason") == ["lacks", "malformed"])
-  #expect(try stated("told") == ["readers", "failure-report"])
-  #expect(try stated("request") == ["fails", "waits"])
-  #expect(try stated("payload") == ["as it came", "none"])
+  #expect(Set(refused.map(\.reason.rawValue)) == ["lacks", "malformed"])
+  #expect(Set(refused.map(\.told.rawValue)) == ["readers", "failure-report"])
+  #expect(Set(refused.compactMap(\.request?.rawValue)) == ["fails", "waits"])
+  #expect(Set(refused.map(\.payload.rawValue)) == ["as it came", "none"])
 }
 
 @Test func aFrameBusFrameAllowsIsDeliveredAsItStatesIt() async throws {
-  for value in try frameCases() where value["refused"] == nil {
-    let why = try required(value, "why").text
-    #expect(Set(value.keys).subtracting(["read"]) == ["why", "frame"], "\(why)")
-    let stated = try required(value, "frame").object
-    let channel = try required(stated, "channel").text
+  for case .delivered(let row) in try frameCases() {
+    let why = row.why
+    let stated = row.frame
+    let channel = stated.channel
     let reader = typedReaders[channel]
-    if value["read"] != nil, reader == nil {
+    if row.read != nil, reader == nil {
       Issue.record("it states what a typed reader of \(channel) reads, and none is made: \(why)")
       continue
     }
     // What its typed reader reads is the payload as the frame states it, unless the case says.
-    let expected = value["read"] ?? stated["payload"]
+    let expected = row.read ?? stated.payload
     try await carrying { transport in
       let frames = try await transport.frames([channel])
       let typed = try await reader?(transport)
@@ -291,10 +324,10 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
         Issue.record("it is not delivered: \(why)")
         return
       }
-      #expect(try frame.channel == required(stated, "channel").text, "\(why)")
-      #expect(JSONValue.object(frame.payload) == stated["payload"], "\(why)")
-      #expect(frame.correlationId.map(JSONValue.string) == stated["correlationId"], "\(why)")
-      #expect(frame.scope.map { JSONValue.string($0.value) } == stated["scope"], "\(why)")
+      #expect(frame.channel == stated.channel, "\(why)")
+      #expect(JSONValue.object(frame.payload) == stated.payload, "\(why)")
+      #expect(frame.correlationId == stated.correlationId, "\(why)")
+      #expect(frame.scope?.value == stated.scope, "\(why)")
       if let typed { #expect(try await typed.first() == expected, "\(why)") }
       #expect(try await first(1, of: failures).map(Told.init) == [Told(.undecoded)], "\(why)")
     }
@@ -339,20 +372,15 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
 @Test func aFrameBusFrameDoesNotAllowIsRefusedForTheFaultTheTableStatesAndToldToWhomItStates()
   async throws
 {
-  for value in try frameCases() where value["refused"] == .bool(true) {
-    let why = try required(value, "why").text
-    let data = try value["data"]?.text
-    let stated = try value["frame"]?.object
-    let given = Set(value.keys).subtracting(["correlationId", "request"])
-    #expect(
-      given == [
-        "why", data == nil ? "frame" : "data", "refused", "member", "reason", "told", "payload",
-      ], "\(why)")
-    let reason = try #require(FrameRefusalReason(rawValue: required(value, "reason").text))
-    let fault = Fault(member: try required(value, "member").text, reason: reason)
-    let told = try required(value, "told").text
-    let payload = try required(value, "payload").text
-    let request = try value["request"]?.text
+  for refused in try refusedCases(frameCases()) {
+    let why = refused.why
+    let data = refused.data
+    let stated = refused.frame
+    let reason = try decoded(FrameRefusalReason.self, encoded(refused.reason))
+    let fault = Fault(member: refused.member, reason: reason)
+    let told = refused.told
+    let payload = refused.payload
+    let request = refused.request
     let named = data.flatMap(namedBy)
     let namedChannel = stated?["channel"] ?? named?.channel
     let channel = replies.first { namedChannel == .string($0) } ?? read.name
@@ -392,7 +420,7 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       let carried = try await onRead ? before(frames, isTheFrameAfter) : first(1, of: frames)
       let heard = try await typedReply?() ?? readByType.map(refusalOf)
       switch told {
-      case "readers":
+      case .readers:
         #expect(namedChannel == .string(channel), "\(why)")
         guard heard.count == 1, let refusal = heard[0] else {
           Issue.record("its typed reader is given \(heard), not its refusal: \(why)")
@@ -402,20 +430,20 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
         #expect(refusal.member == fault.member, "\(why)")
         #expect(refusal.reason == fault.reason, "\(why)")
         switch payload {
-        case "as it came":
+        case .asItCame:
           guard let came = frame?["payload"] else {
             Issue.record("its refusal carries the payload as it came, and it states none: \(why)")
             return
           }
           #expect(refusal.payload == came, "\(why)")
-        case "none": #expect(refusal.payload == nil, "\(why)")
-        default: Issue.record("a payload the table does not give: \(payload)")
+        case .none: #expect(refusal.payload == nil, "\(why)")
         }
         #expect(
           refusal.scope.map { JSONValue.string($0.value) } == (frame?["scope"] ?? named?.scope),
           "\(why)")
         #expect(
-          refusal.correlationId.map(JSONValue.string) == correlation(value["correlationId"]),
+          refusal.correlationId.map(JSONValue.string)
+            == correlation(refused.correlationId.map(JSONValue.string)),
           "\(why)")
         // A frame's payload that is not its channel's is its typed reader's to refuse: the
         // transport delivers its frame. A number no double holds is the stream's to refuse.
@@ -433,20 +461,20 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
           #expect(delivered == refusal, "\(why)")
         }
         #expect(try await first(1, of: failures).map(Told.init) == [Told(.undecoded)], "\(why)")
-      case "failure-report":
-        #expect(payload == "none", "the failure report is given no payload: \(why)")
+      case .failureReport:
+        #expect(
+          payload == ProtocolData.BusFrameCasesPayload.none,
+          "the failure report is given no payload: \(why)")
         #expect(carried.isEmpty, "the transport delivers \(carried): \(why)")
         #expect(heard.isEmpty, "its typed reader is given \(heard): \(why)")
         #expect(
           try await first(2, of: failures).map(Told.init) == [Told(fault), Told(.undecoded)],
           "\(why)")
-      default:
-        Issue.record("told to whom the table does not give: \(told)")
       }
       guard let awaiting else { return }
       let (reading, id) = awaiting
       switch request {
-      case "fails"?:
+      case .fails?:
         do {
           _ = try await withinTestDeadline { try await reading.value }
           Issue.record("the request awaiting the reply is answered: \(why)")
@@ -456,12 +484,12 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
             failure.description
               == "a frame on \(channel) is not that channel's: \(fault.said)", "\(why)")
         }
-      case "waits"?:
+      case .waits?:
         // The frame after the case's line has been read, so the line has been read in full.
         #expect(await transport.awaitingForTest() == id, "the request goes on awaiting: \(why)")
         reading.cancel()
-      default:
-        Issue.record("a request the table does not give: \(String(describing: request))")
+      case nil:
+        Issue.record("a request is awaited, and the case states none: \(why)")
       }
     }
   }
