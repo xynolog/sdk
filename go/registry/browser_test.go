@@ -16,8 +16,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"sync"
@@ -28,6 +26,8 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/registry"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
@@ -823,46 +823,26 @@ func TestASessionThatCannotBeBuiltIsSaidAndThereIsNone(t *testing.T) {
 
 // ── What is open when a session becomes active ──────────────────────────
 
-// openResourceCases is protocol/specs/src/session/open-resource-cases.json:
-// what a registry does with the resources open in a knowledge base when a
-// session with it becomes active.
-type openResourceCases struct {
-	Cases []struct {
-		Why       string            `json:"why"`
-		Kb        string            `json:"kb"`
-		Open      []string          `json:"open"`
-		Resources map[string]string `json:"resources"`
-		Asked     []string          `json:"asked"`
-		StillOpen []string          `json:"stillOpen"`
-	} `json:"cases"`
-}
-
-func readOpenResourceCases(t *testing.T) openResourceCases {
-	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "open-resource-cases.json"))
-	must(t, err)
-	var table openResourceCases
-	must(t, json.Unmarshal(text, &table))
-	if len(table.Cases) == 0 {
-		t.Fatal("the table states no cases: it was not read")
-	}
-	return table
-}
-
 // asSet is ids sorted, each once.
 func asSet(ids []string) []string {
 	return slices.Compact(slices.Sorted(slices.Values(ids)))
 }
 
+// What a registry does with the resources open in a knowledge base when a
+// session with it becomes active (session/open-resource-cases.json).
 func TestWhatIsOpenWhenASessionBecomesActiveIsCheckedAsTheCaseTableSays(t *testing.T) {
-	for _, c := range readOpenResourceCases(t).Cases {
+	cases := protocoldata.LoadSessionOpenResourceCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
+		t.Fatal("the table states no cases")
+	}
+	for _, c := range cases {
 		t.Run(c.Why, func(t *testing.T) {
 			bubble(t, func(t *testing.T, w *world) {
 				w.with(kbOfA()).opened(kbA, c.Open...)
 				switch c.Kb {
-				case "itself":
+				case protocoldata.SessionOpenResourceCasesKbItself:
 					w.factory.says(kbA, description("KB A", "example.org:kb-a", ""))
-				case "unanswered":
+				case protocoldata.SessionOpenResourceCasesKbUnanswered:
 					// No description: asked who it is, it does not answer.
 				default:
 					t.Fatalf("the case's knowledge base answers %q, which the table does not name", c.Kb)
@@ -870,10 +850,10 @@ func TestWhatIsOpenWhenASessionBecomesActiveIsCheckedAsTheCaseTableSays(t *testi
 				var gone, unanswered []string
 				for resource, answer := range c.Resources {
 					switch answer {
-					case "ready":
-					case "gone":
+					case protocoldata.SessionOpenResourceCasesResourcesValueReady:
+					case protocoldata.SessionOpenResourceCasesResourcesValueGone:
 						gone = append(gone, resource)
-					case "unanswered":
+					case protocoldata.SessionOpenResourceCasesResourcesValueUnanswered:
 						unanswered = append(unanswered, resource)
 					default:
 						t.Fatalf("the case answers %q for %s, which the table does not name", answer, resource)

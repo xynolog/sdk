@@ -1,43 +1,22 @@
 package xynolog
 
 // How a token is held, by the session table every SDK runs
-// (protocol/specs/src/session/cases.json): reading a token's expiry, and how long to
-// wait before renewing it.
+// (session/cases.json): reading a token's expiry, and how long to wait before
+// renewing it.
 
 import (
 	"encoding/base64"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-type sessionTables struct {
-	RefreshSchedule []struct {
-		Why    string         `json:"why"`
-		Claims map[string]any `json:"claims"`
-		Token  *string        `json:"token"`
-		Now    int64          `json:"now"`
-		Delay  *int64         `json:"delay"`
-	} `json:"refreshSchedule"`
-	TokenExpiry []struct {
-		Why   string `json:"why"`
-		Token string `json:"token"`
-		Exp   *int64 `json:"exp"`
-	} `json:"tokenExpiry"`
-}
-
-func readSessionTables(t *testing.T) sessionTables {
+func readSessionTables(t *testing.T) protocoldata.SessionCases {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "session", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var tables sessionTables
-	if err := json.Unmarshal(b, &tables); err != nil {
-		t.Fatal(err)
-	}
+	tables := protocoldata.LoadSessionCases(protocolroot.Root)
 	if len(tables.RefreshSchedule) == 0 || len(tables.TokenExpiry) == 0 {
 		t.Fatal("the table states no schedule or no expiry rows: every test below would pass for the wrong reason")
 	}
@@ -45,7 +24,7 @@ func readSessionTables(t *testing.T) sessionTables {
 }
 
 // aToken is a JWT carrying claims, its header and signature placeholders.
-func aToken(t *testing.T, claims map[string]any) string {
+func aToken(t *testing.T, claims any) string {
 	t.Helper()
 	payload, err := json.Marshal(claims)
 	if err != nil {
@@ -62,7 +41,7 @@ func TestTheRenewalScheduleIsTheTables(t *testing.T) {
 		} else {
 			token = aToken(t, row.Claims)
 		}
-		delay, scheduled := RefreshDelay(token, time.Unix(row.Now, 0))
+		delay, scheduled := RefreshDelay(token, time.Unix(int64(row.Now), 0))
 		switch {
 		case row.Delay == nil && scheduled:
 			t.Errorf("%s: scheduled a renewal in %s, want none", row.Why, delay)
@@ -82,7 +61,7 @@ func TestATokensExpiryIsReadAsTheTableReadsIt(t *testing.T) {
 			t.Errorf("%s: read an expiry of %s, want none", row.Why, expiry)
 		case row.Exp != nil && !ok:
 			t.Errorf("%s: read none, want %d", row.Why, *row.Exp)
-		case row.Exp != nil && !expiry.Equal(time.Unix(*row.Exp, 0)):
+		case row.Exp != nil && !expiry.Equal(time.Unix(int64(*row.Exp), 0)):
 			t.Errorf("%s: read %d, want %d", row.Why, expiry.Unix(), *row.Exp)
 		}
 	}

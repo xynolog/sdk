@@ -1,6 +1,7 @@
 package xynolog_test
 
-// The time a client keeps, against protocol/specs/src/client/clock-cases.json.
+// The time a client keeps, against client/clock-cases.json, read through
+// protocoldata.
 //
 // Each case runs in a testing/synctest bubble, whose clock moves only when
 // every goroutine in it is blocked; over a network faked in the bubble
@@ -9,12 +10,10 @@ package xynolog_test
 // draw is the lowest it can give. A pass sleeps the bubble's clock
 // through each instant a timer falls due on the way, and lets what falls due
 // run there, so a wait ends at the instant it was set to end, or the case
-// fails. What the table may say is held by its schema,
-// protocol/specs/src/client/ClientClockCases.json, which
-// Protocol's compiler, protocol/compiler, holds it to.
+// fails. What the table may say is held by its schema, ClientClockCases,
+// which Protocol's compiler holds it to.
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -39,59 +38,31 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/discovery"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
-// clockCase is one case of the table.
-type clockCase struct {
-	Subject string            `json:"subject"`
-	Case    string            `json:"case"`
-	Given   clockGiven        `json:"given"`
-	Steps   []json.RawMessage `json:"steps"`
-}
-
-// clockGiven is what a case states that its subject leaves open.
-type clockGiven struct {
-	RetryAfterSeconds *int     `json:"retryAfterSeconds"`
-	LifetimeSeconds   *int     `json:"lifetimeSeconds"`
-	IntervalSeconds   *int     `json:"intervalSeconds"`
-	Answers           []string `json:"answers"`
-	Status            *int     `json:"status"`
-}
-
-func readClockCases(t *testing.T) []clockCase {
+func readClockCases(t *testing.T) []protocoldata.ClientClockCasesCasesItem {
 	t.Helper()
-	var table struct {
-		Comment string      `json:"$comment"`
-		Cases   []clockCase `json:"cases"`
-	}
-	strictly(t, readSpec(t, "client", "clock-cases.json"), &table)
-	if len(table.Cases) == 0 {
+	cases := protocoldata.LoadClientClockCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
 		t.Fatal("the table states no case: it was not read")
 	}
-	return table.Cases
+	return cases
 }
 
 // ── Durations ───────────────────────────────────────────────────────────
 
-// timingValues is each value protocol/specs/src/client/timing.json states, by
-// its row's name.
-func timingValues(t *testing.T) map[string]json.RawMessage {
+// timingValues is each value client/timing.json states, by its row's name.
+func timingValues(t *testing.T) map[string]protocoldata.ClientTimingItemValue {
 	t.Helper()
-	var table struct {
-		Timing []struct {
-			Name  string          `json:"name"`
-			Value json.RawMessage `json:"value"`
-		} `json:"timing"`
-	}
-	if err := json.Unmarshal(readSpec(t, "client", "timing.json"), &table); err != nil {
-		t.Fatal(err)
-	}
-	if len(table.Timing) == 0 {
+	rows := protocoldata.LoadClientTiming(protocolroot.Root).Timing
+	if len(rows) == 0 {
 		t.Fatal("the timing table states no row: it was not read")
 	}
-	values := map[string]json.RawMessage{}
-	for _, row := range table.Timing {
+	values := map[string]protocoldata.ClientTimingItemValue{}
+	for _, row := range rows {
 		values[row.Name] = row.Value
 	}
 	return values
@@ -100,49 +71,44 @@ func timingValues(t *testing.T) map[string]json.RawMessage {
 // clockTiming is the duration timings states under name: "reconnectMs" is that
 // row's value, and a retry budget's member follows its budget and a ".",
 // "emitRetry.initialDelayMs", in milliseconds as the table states it.
-func clockTiming(timings map[string]json.RawMessage, name string) (time.Duration, error) {
+func clockTiming(timings map[string]protocoldata.ClientTimingItemValue, name string) (time.Duration, error) {
 	entry, member, ofBudget := strings.Cut(name, ".")
-	var ms int64
+	value := timings[entry]
 	if !ofBudget {
-		if !strings.HasSuffix(entry, "Ms") || json.Unmarshal(timings[entry], &ms) != nil {
+		if !strings.HasSuffix(entry, "Ms") || value.Integer == nil {
 			return 0, fmt.Errorf("%s is no duration of the timing table", name)
 		}
-		return time.Duration(ms) * time.Millisecond, nil
+		return time.Duration(*value.Integer) * time.Millisecond, nil
 	}
-	var budget map[string]int64
-	if json.Unmarshal(timings[entry], &budget) != nil {
+	budget := value.Object
+	if budget == nil {
 		return 0, fmt.Errorf("%s is no retry budget of the timing table", name)
 	}
-	ms, stated := budget[member]
-	if !stated || !strings.HasSuffix(member, "Ms") {
-		return 0, fmt.Errorf("%s is no delay of the timing table", name)
+	switch member {
+	case "initialDelayMs":
+		return time.Duration(budget.InitialDelayMs) * time.Millisecond, nil
+	case "maxDelayMs":
+		return time.Duration(budget.MaxDelayMs) * time.Millisecond, nil
 	}
-	return time.Duration(ms) * time.Millisecond, nil
+	return 0, fmt.Errorf("%s is no delay of the timing table", name)
 }
 
 // clockDuration is a duration as the table states it: milliseconds, or a
 // timing scaled by `times` and moved by `plusMs`, a whole number of
 // milliseconds either way.
-func clockDuration(timings map[string]json.RawMessage, stated json.RawMessage) (time.Duration, error) {
-	var ms int64
-	if json.Unmarshal(stated, &ms) == nil {
-		return time.Duration(ms) * time.Millisecond, nil
+func clockDuration(timings map[string]protocoldata.ClientTimingItemValue, stated protocoldata.ClientClockCasesPassPass) (time.Duration, error) {
+	if stated.Integer != nil {
+		return time.Duration(*stated.Integer) * time.Millisecond, nil
 	}
-	var scaled struct {
-		Timing string   `json:"timing"`
-		Times  *float64 `json:"times"`
-		PlusMs *int64   `json:"plusMs"`
-	}
-	decoder := json.NewDecoder(bytes.NewReader(stated))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&scaled); err != nil || scaled.Timing == "" {
-		return 0, fmt.Errorf("%s is no duration: milliseconds, or a timing", stated)
+	scaled := stated.Object
+	if scaled == nil {
+		return 0, errors.New("a pass of no duration: milliseconds, or a timing")
 	}
 	base, err := clockTiming(timings, scaled.Timing)
 	if err != nil {
 		return 0, err
 	}
-	times, plus := 1.0, int64(0)
+	times, plus := 1.0, 0
 	if scaled.Times != nil {
 		times = *scaled.Times
 	}
@@ -151,7 +117,7 @@ func clockDuration(timings map[string]json.RawMessage, stated json.RawMessage) (
 	}
 	whole := float64(base.Milliseconds())*times + float64(plus)
 	if whole != math.Trunc(whole) {
-		return 0, fmt.Errorf("%s is not a whole number of milliseconds", stated)
+		return 0, fmt.Errorf("%s times %v plus %d ms is not a whole number of milliseconds", scaled.Timing, times, plus)
 	}
 	return time.Duration(whole) * time.Millisecond, nil
 }
@@ -353,25 +319,25 @@ func (g *fakeGateway) transport(t *testing.T) *xynolog.HTTPTransport {
 	return transport
 }
 
-func refusedStream(t *testing.T, given clockGiven) clockSubject {
+func refusedStream(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamRefused, given.RetryAfterSeconds, nil)
 	gateway.transport(t)
 	return clockSubject{counted: func() int { return gateway.askedOf(subscribePath) }}
 }
 
-func unansweredStream(t *testing.T, _ clockGiven) clockSubject {
+func unansweredStream(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamUnanswered, nil, nil)
 	gateway.transport(t)
 	return clockSubject{counted: func() int { return gateway.askedOf(subscribePath) }}
 }
 
-func degradedStream(t *testing.T, given clockGiven) clockSubject {
+func degradedStream(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamRefused, given.RetryAfterSeconds, nil)
 	transport := gateway.transport(t)
 	return clockSubject{counted: tallied(t, transport.State(), func(state api.ConnectionState) bool { return state == api.ConnectionStateDegraded })}
 }
 
-func scopeTaken(t *testing.T, _ clockGiven) clockSubject {
+func scopeTaken(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamHeld, nil, nil)
 	transport := gateway.transport(t)
 	resource := resourceOf(t, "res-1")
@@ -382,7 +348,7 @@ func scopeTaken(t *testing.T, _ clockGiven) clockSubject {
 	}
 }
 
-func scopeLetGo(t *testing.T, _ clockGiven) clockSubject {
+func scopeLetGo(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamHeld, nil, nil)
 	transport := gateway.transport(t)
 	synctest.Wait()
@@ -396,7 +362,7 @@ func scopeLetGo(t *testing.T, _ clockGiven) clockSubject {
 	}
 }
 
-func handoffLinger(t *testing.T, _ clockGiven) clockSubject {
+func handoffLinger(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamHeld, nil, nil)
 	transport := gateway.transport(t)
 	resource := resourceOf(t, "res-1")
@@ -406,7 +372,7 @@ func handoffLinger(t *testing.T, _ clockGiven) clockSubject {
 	}
 }
 
-func unansweredRequest(t *testing.T, _ clockGiven) clockSubject {
+func unansweredRequest(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamHeld, nil, nil, healthPath)
 	transport := gateway.transport(t)
 	var failed atomic.Int64
@@ -429,7 +395,7 @@ func unansweredRequest(t *testing.T, _ clockGiven) clockSubject {
 	return clockSubject{counted: func() int { return int(failed.Load()) }}
 }
 
-func unansweredEmit(t *testing.T, _ clockGiven) clockSubject {
+func unansweredEmit(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := newFakeGateway(t, streamHeld, nil, nil, emitPath)
 	transport := gateway.transport(t)
 	// Its attempts are cut before the transport closes.
@@ -445,7 +411,7 @@ func unansweredEmit(t *testing.T, _ clockGiven) clockSubject {
 // refusedRequest is a bus request of a resource's events, made as the case
 // begins, over a gateway that holds its stream open and refuses every emit;
 // ended is told how it ended, unless the case was over first.
-func refusedRequest(t *testing.T, given clockGiven, ended func(err error)) *fakeGateway {
+func refusedRequest(t *testing.T, given protocoldata.ClientClockCasesGiven, ended func(err error)) *fakeGateway {
 	gateway := newFakeGateway(t, streamHeld, given.RetryAfterSeconds, []string{emitPath})
 	transport := gateway.transport(t)
 	background(t, func(ctx context.Context) {
@@ -457,7 +423,7 @@ func refusedRequest(t *testing.T, given clockGiven, ended func(err error)) *fake
 	return gateway
 }
 
-func refusedBusRequest(t *testing.T, given clockGiven) clockSubject {
+func refusedBusRequest(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	gateway := refusedRequest(t, given, func(err error) {
 		// How it fails is what timedOutBusRequest counts.
 		if err == nil {
@@ -467,7 +433,7 @@ func refusedBusRequest(t *testing.T, given clockGiven) clockSubject {
 	return clockSubject{counted: func() int { return gateway.askedOf(emitPath) }}
 }
 
-func timedOutBusRequest(t *testing.T, given clockGiven) clockSubject {
+func timedOutBusRequest(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	var timedOut atomic.Int64
 	refusedRequest(t, given, func(err error) {
 		var failed *xynolog.BusRequestError
@@ -546,11 +512,11 @@ func (i *fakeIssuer) asked() int {
 	return i.tokenAsks
 }
 
-func deviceGrant(t *testing.T, given clockGiven) clockSubject {
-	if len(given.Answers) == 0 {
+func deviceGrant(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
+	if given.Answers == nil || len(*given.Answers) == 0 {
 		t.Fatal("a device grant's case states what its token endpoint answers")
 	}
-	issuer := &fakeIssuer{t: t, interval: given.IntervalSeconds, answers: given.Answers}
+	issuer := &fakeIssuer{t: t, interval: given.IntervalSeconds, answers: *given.Answers}
 	client := httptest.NewTestServer(t, issuer).Client()
 	background(t, func(ctx context.Context) {
 		_, err := xynolog.SignInWithDevice(ctx, xynolog.Issuer{HTTP: client, Timing: xynolog.DefaultTransportTiming(), Random: lowest}, gatewayOrigin, &xynolog.MemorySignIn{}, func(api.DeviceCode) {})
@@ -642,18 +608,18 @@ func agentSignIn(t *testing.T, servers *agentServers, unreachable bool) clockSub
 	return clockSubject{counted: func() int { return servers.requests() + int(tried.Load()) }}
 }
 
-func refusedAgentSignIn(t *testing.T, given clockGiven) clockSubject {
+func refusedAgentSignIn(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	if given.Status == nil {
 		t.Fatal("a refused sign-in's case states the gateway's status")
 	}
 	return agentSignIn(t, &agentServers{t: t, namingStatus: given.Status}, false)
 }
 
-func unreachableAgentSignIn(t *testing.T, _ clockGiven) clockSubject {
+func unreachableAgentSignIn(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	return agentSignIn(t, &agentServers{t: t}, true)
 }
 
-func refusedAgentGrant(t *testing.T, given clockGiven) clockSubject {
+func refusedAgentGrant(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	if given.Status == nil {
 		t.Fatal("a refused grant's case states the issuer's status")
 	}
@@ -662,7 +628,7 @@ func refusedAgentGrant(t *testing.T, given clockGiven) clockSubject {
 
 // ── A session ───────────────────────────────────────────────────────────
 
-func renewalSubject(t *testing.T, given clockGiven) clockSubject {
+func renewalSubject(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
 	if given.LifetimeSeconds == nil {
 		t.Fatal("a renewal's case states how long its tokens live")
 	}
@@ -705,7 +671,7 @@ const claimedJob = `{"status":"running","metadata":{"id":"job-1","type":"mark","
 	`"created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},` +
 	`"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`
 
-func heldJobStall(t *testing.T, _ clockGiven) clockSubject {
+func heldJobStall(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
 		if operation == bus.JobClaim.Request().Channel() {
 			return json.RawMessage(claimedJob), nil
@@ -774,7 +740,7 @@ func (d *launcherDocument) Read(context.Context) (api.DiscoveryRead, error) {
 	return d.after, nil
 }
 
-func discoverySubject(t *testing.T, _ clockGiven) clockSubject {
+func discoverySubject(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	document := &launcherDocument{}
 	if err := document.first.From(api.DiscoveryManaged{Kbs: []api.DiscoveredKB{{
 		Host: "localhost", Port: 4000, Placement: api.KbPlacementLocal, ManagedBy: "xynolog-launcher", Did: "did:web:example.org:kb-a",
@@ -797,7 +763,7 @@ func discoverySubject(t *testing.T, _ clockGiven) clockSubject {
 
 // ── A client's queries and caches ───────────────────────────────────────
 
-func invalidationWindow(t *testing.T, _ clockGiven) clockSubject {
+func invalidationWindow(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, MakeResponse: knowing()})
 	client, _ := worldOver(t, transport, xynolog.DefaultClientTiming())
 	observed := client.Browse.Events(resourceOf(t, "res-1"))
@@ -824,7 +790,7 @@ func (r *recordedSaves) Save(map[string]int) error {
 	return nil
 }
 
-func saveDebounce(t *testing.T, _ clockGiven) clockSubject {
+func saveDebounce(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	storage := &recordedSaves{}
 	cache := xynolog.NewCache(
 		func(_ context.Context, key string) (int, error) {
@@ -845,7 +811,7 @@ func saveDebounce(t *testing.T, _ clockGiven) clockSubject {
 	}
 }
 
-func jobFollower(t *testing.T, _ clockGiven) clockSubject {
+func jobFollower(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	running := statusOf(t, "running", nil)
 	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
 		switch operation {
@@ -899,7 +865,7 @@ func polledJob(t *testing.T, ended func(err error)) *xynologtest.FaultyTransport
 	return transport
 }
 
-func jobPoll(t *testing.T, _ clockGiven) clockSubject {
+func jobPoll(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	transport := polledJob(t, func(err error) {
 		// How it fails is what jobPollTimeout counts.
 		if err == nil {
@@ -909,7 +875,7 @@ func jobPoll(t *testing.T, _ clockGiven) clockSubject {
 	return clockSubject{counted: func() int { return len(requestsOn(transport, jobStatus)) }}
 }
 
-func jobPollTimeout(t *testing.T, _ clockGiven) clockSubject {
+func jobPollTimeout(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	var timedOut atomic.Int64
 	polledJob(t, func(err error) {
 		var failed *xynolog.BusRequestError
@@ -924,7 +890,7 @@ func jobPollTimeout(t *testing.T, _ clockGiven) clockSubject {
 
 // clockSubjects is how this SDK builds each subject the table names, with
 // what is to be closed once the case is over left to t's cleanup.
-var clockSubjects = map[string]func(t *testing.T, given clockGiven) clockSubject{
+var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject{
 	"refusedStream":          refusedStream,
 	"unansweredStream":       unansweredStream,
 	"degradedStream":         degradedStream,
@@ -953,14 +919,14 @@ var clockSubjects = map[string]func(t *testing.T, given clockGiven) clockSubject
 
 // performClockStep performs step on subject, at moving the case's clock on by
 // what it passes, a timing it names being one of timings.
-func performClockStep(step json.RawMessage, subject clockSubject, timings map[string]json.RawMessage, at *time.Duration) error {
-	var word string
-	if json.Unmarshal(step, &word) == nil {
-		switch word {
-		case "settle":
+func performClockStep(step protocoldata.ClientClockCasesStepsItem, subject clockSubject, timings map[string]protocoldata.ClientTimingItemValue, at *time.Duration) error {
+	switch {
+	case step.String != nil:
+		switch *step.String {
+		case protocoldata.ClientClockCasesItemStepsItemSettle:
 			synctest.Wait()
 			return nil
-		case "act":
+		case protocoldata.ClientClockCasesItemStepsItemAct:
 			if subject.act == nil {
 				return errors.New("the subject has no action")
 			}
@@ -977,20 +943,8 @@ func performClockStep(step json.RawMessage, subject clockSubject, timings map[st
 				return errors.New("the action did not end without the clock moving")
 			}
 		}
-		return errors.New("no step this runner performs")
-	}
-	var stated struct {
-		Pass    json.RawMessage `json:"pass"`
-		Counted *int            `json:"counted"`
-	}
-	decoder := json.NewDecoder(bytes.NewReader(step))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&stated); err != nil {
-		return fmt.Errorf("no step this runner performs: %w", err)
-	}
-	switch {
-	case stated.Pass != nil && stated.Counted == nil:
-		wait, err := clockDuration(timings, stated.Pass)
+	case step.Pass != nil:
+		wait, err := clockDuration(timings, step.Pass.Pass)
 		if err != nil {
 			return err
 		}
@@ -1002,10 +956,10 @@ func performClockStep(step json.RawMessage, subject clockSubject, timings map[st
 		synctest.Wait()
 		*at += wait
 		return nil
-	case stated.Counted != nil && stated.Pass == nil:
+	case step.Counted != nil:
 		synctest.Wait()
-		if counted := subject.counted(); counted != *stated.Counted {
-			return fmt.Errorf("counted %d, not %d", counted, *stated.Counted)
+		if counted := subject.counted(); counted != step.Counted.Counted {
+			return fmt.Errorf("counted %d, not %d", counted, step.Counted.Counted)
 		}
 		return nil
 	}
@@ -1014,21 +968,21 @@ func performClockStep(step json.RawMessage, subject clockSubject, timings map[st
 
 // playClockCase builds the case's subject in the bubble t runs in, and
 // performs its steps in order: the first that fails is the case's failure.
-func playClockCase(t *testing.T, played clockCase) error {
+func playClockCase(t *testing.T, played protocoldata.ClientClockCasesCasesItem) error {
 	build, ok := clockSubjects[played.Subject]
 	if !ok {
 		return fmt.Errorf("%s is no subject this runner builds", played.Subject)
 	}
 	timings := timingValues(t)
-	subject := build(t, played.Given)
+	var given protocoldata.ClientClockCasesGiven
+	if played.Given != nil {
+		given = *played.Given
+	}
+	subject := build(t, given)
 	var at time.Duration
 	for n, step := range played.Steps {
 		if err := performClockStep(step, subject, timings, &at); err != nil {
-			var compact bytes.Buffer
-			if compacted := json.Compact(&compact, step); compacted != nil {
-				return fmt.Errorf("steps[%d] is not JSON: %w", n, compacted)
-			}
-			return fmt.Errorf("steps[%d] %s, at %d ms: %w", n, compact.String(), at.Milliseconds(), err)
+			return fmt.Errorf("steps[%d] at %d ms: %w", n, at.Milliseconds(), err)
 		}
 	}
 	return nil
@@ -1037,7 +991,7 @@ func playClockCase(t *testing.T, played clockCase) error {
 // ── The tests ───────────────────────────────────────────────────────────
 
 func TestThisRunnerBuildsEverySubjectTheClockTableNamesAndNoOther(t *testing.T) {
-	named := map[string]bool{}
+	named := map[protocoldata.ClientClockCasesSubject]bool{}
 	for _, stated := range readClockCases(t) {
 		named[stated.Subject] = true
 	}
@@ -1048,7 +1002,7 @@ func TestThisRunnerBuildsEverySubjectTheClockTableNamesAndNoOther(t *testing.T) 
 
 func TestAWaitEndsWhenItsClockCaseSays(t *testing.T) {
 	for _, stated := range readClockCases(t) {
-		t.Run(stated.Subject+": "+stated.Case, func(t *testing.T) {
+		t.Run(string(stated.Subject)+": "+stated.Case, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				if err := playClockCase(t, stated); err != nil {
 					t.Fatal(err)
@@ -1060,7 +1014,9 @@ func TestAWaitEndsWhenItsClockCaseSays(t *testing.T) {
 
 func TestTheClockRunnerFailsACaseWhoseWaitEndsAMillisecondEarly(t *testing.T) {
 	cases := readClockCases(t)
-	first := slices.IndexFunc(cases, func(stated clockCase) bool { return stated.Subject == "refusedStream" })
+	first := slices.IndexFunc(cases, func(stated protocoldata.ClientClockCasesCasesItem) bool {
+		return stated.Subject == protocoldata.ClientClockCasesSubjectRefusedStream
+	})
 	if first < 0 {
 		t.Fatal("the table has no refusedStream case")
 	}
@@ -1068,11 +1024,10 @@ func TestTheClockRunnerFailsACaseWhoseWaitEndsAMillisecondEarly(t *testing.T) {
 	told.Steps = slices.Clone(told.Steps)
 	// The last millisecond of the first wait: the case is told the stream was
 	// opened again in it.
-	var compact bytes.Buffer
-	if err := json.Compact(&compact, told.Steps[2]); err != nil || compact.String() != `{"counted":1}` {
-		t.Fatalf("steps[2] of the first refusedStream case is %s, not the count before its first wait ends", told.Steps[2])
+	if len(told.Steps) < 3 || told.Steps[2].Counted == nil || told.Steps[2].Counted.Counted != 1 {
+		t.Fatal("steps[2] of the first refusedStream case is not the count before its first wait ends")
 	}
-	told.Steps[2] = json.RawMessage(`{"counted":2}`)
+	told.Steps[2] = protocoldata.ClientClockCasesStepsItem{Counted: &protocoldata.ClientClockCasesCounted{Counted: 2}}
 	synctest.Test(t, func(t *testing.T) {
 		if err := playClockCase(t, told); err == nil || !strings.HasPrefix(err.Error(), "steps[2] ") {
 			t.Fatalf("a case told the stream opened again a millisecond early played as %v", err)

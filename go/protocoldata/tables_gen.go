@@ -1,0 +1,7206 @@
+// Code generated from the models of Protocol's tables that package api does not type — DO NOT EDIT.
+//
+// Regenerate: make generate (codegen/lib/loaders/go.ml)
+
+package protocoldata
+
+import (
+	"encoding/json"
+
+	"github.com/xynolog/sdk/go/internal/protocoltable"
+)
+
+// AnnotationsBuilderCasesUnstated is unstated of AnnotationsBuilderCases's
+// model.
+type AnnotationsBuilderCasesUnstated struct {
+	Cases     []string `json:"cases"`
+	Resources []string `json:"resources"`
+}
+
+// AnnotationsBuilderCasesGenerator is generator of AnnotationsBuilderCases's
+// model.
+type AnnotationsBuilderCasesGenerator struct {
+	Type       string          `json:"@type"`
+	Id         *string         `json:"@id,omitempty"`
+	Provider   *string         `json:"provider,omitempty"`
+	Model      *string         `json:"model,omitempty"`
+	Parameters json.RawMessage `json:"parameters,omitempty"`
+}
+
+// AnnotationsBuilderCasesMotivation is motivation of
+// AnnotationsBuilderCases's model.
+type AnnotationsBuilderCasesMotivation string
+
+// The values of AnnotationsBuilderCasesMotivation.
+const (
+	AnnotationsBuilderCasesMotivationAssessing    AnnotationsBuilderCasesMotivation = "assessing"
+	AnnotationsBuilderCasesMotivationCommenting   AnnotationsBuilderCasesMotivation = "commenting"
+	AnnotationsBuilderCasesMotivationHighlighting AnnotationsBuilderCasesMotivation = "highlighting"
+	AnnotationsBuilderCasesMotivationLinking      AnnotationsBuilderCasesMotivation = "linking"
+	AnnotationsBuilderCasesMotivationTagging      AnnotationsBuilderCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of AnnotationsBuilderCasesMotivation's values.
+func (e AnnotationsBuilderCasesMotivation) Valid() bool {
+	switch e {
+	case AnnotationsBuilderCasesMotivationAssessing, AnnotationsBuilderCasesMotivationCommenting, AnnotationsBuilderCasesMotivationHighlighting, AnnotationsBuilderCasesMotivationLinking, AnnotationsBuilderCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// AnnotationsBuilderCasesTextBuilt is text_built of AnnotationsBuilderCases's
+// model.
+type AnnotationsBuilderCasesTextBuilt struct {
+	Why        string                            `json:"why"`
+	Text       string                            `json:"text"`
+	ResourceId string                            `json:"resourceId"`
+	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
+	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
+	Span       json.RawMessage                   `json:"span"`
+	Body       json.RawMessage                   `json:"body,omitempty"`
+	Annotation json.RawMessage                   `json:"annotation"`
+}
+
+// AnnotationsBuilderCasesSpan is span of AnnotationsBuilderCases's model.
+type AnnotationsBuilderCasesSpan struct {
+	Start  float64 `json:"start"`
+	End    float64 `json:"end"`
+	Exact  string  `json:"exact"`
+	Prefix *string `json:"prefix,omitempty"`
+	Suffix *string `json:"suffix,omitempty"`
+}
+
+// AnnotationsBuilderCasesTextRefused is text_refused of
+// AnnotationsBuilderCases's model.
+type AnnotationsBuilderCasesTextRefused struct {
+	Why        string                            `json:"why"`
+	Text       string                            `json:"text"`
+	ResourceId string                            `json:"resourceId"`
+	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
+	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
+	Span       AnnotationsBuilderCasesSpan       `json:"span"`
+	Body       json.RawMessage                   `json:"body,omitempty"`
+	Refused    string                            `json:"refused"`
+}
+
+// AnnotationsBuilderCasesPdfBuilt is pdf_built of AnnotationsBuilderCases's
+// model.
+type AnnotationsBuilderCasesPdfBuilt struct {
+	Why        string                            `json:"why"`
+	Anchored   json.RawMessage                   `json:"anchored"`
+	ResourceId string                            `json:"resourceId"`
+	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
+	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
+	Span       json.RawMessage                   `json:"span"`
+	Body       json.RawMessage                   `json:"body,omitempty"`
+	Annotation json.RawMessage                   `json:"annotation"`
+}
+
+// AnnotationsBuilderCasesPdfRefused is pdf_refused of
+// AnnotationsBuilderCases's model.
+type AnnotationsBuilderCasesPdfRefused struct {
+	Why        string                            `json:"why"`
+	Anchored   json.RawMessage                   `json:"anchored"`
+	ResourceId string                            `json:"resourceId"`
+	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
+	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
+	Span       AnnotationsBuilderCasesSpan       `json:"span"`
+	Body       json.RawMessage                   `json:"body,omitempty"`
+	Refused    string                            `json:"refused"`
+}
+
+// AnnotationsBuilderCasesCasesItem is cases_item of AnnotationsBuilderCases's
+// model: one of its members, the field of the one it is set.
+type AnnotationsBuilderCasesCasesItem struct {
+	TextBuilt   *AnnotationsBuilderCasesTextBuilt
+	TextRefused *AnnotationsBuilderCasesTextRefused
+	PdfBuilt    *AnnotationsBuilderCasesPdfBuilt
+	PdfRefused  *AnnotationsBuilderCasesPdfRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *AnnotationsBuilderCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "generator", "motivation", "span", "annotation"}, Stated: []string{"why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation"}, Into: &v.TextBuilt},
+		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "generator", "motivation", "span", "refused"}, Stated: []string{"why", "text", "resourceId", "generator", "motivation", "span", "body", "refused"}, Into: &v.TextRefused},
+		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "annotation"}, Stated: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "body", "annotation"}, Into: &v.PdfBuilt},
+		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "refused"}, Stated: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused"}, Into: &v.PdfRefused},
+	})
+}
+
+// AnnotationsBuilderCasesResourcesItem is resources_item of
+// AnnotationsBuilderCases's model.
+type AnnotationsBuilderCasesResourcesItem struct {
+	Why        string                            `json:"why"`
+	ResourceId string                            `json:"resourceId"`
+	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
+	Generator  *AnnotationsBuilderCasesGenerator `json:"generator,omitempty"`
+	Body       json.RawMessage                   `json:"body,omitempty"`
+	Annotation json.RawMessage                   `json:"annotation"`
+}
+
+// AnnotationsBuilderCases is the table, as its schema's model states it.
+type AnnotationsBuilderCases struct {
+	Comment   string                                 `json:"$comment"`
+	Unstated  AnnotationsBuilderCasesUnstated        `json:"unstated"`
+	Builders  []string                               `json:"builders"`
+	Cases     []AnnotationsBuilderCasesCasesItem     `json:"cases"`
+	Resources []AnnotationsBuilderCasesResourcesItem `json:"resources"`
+}
+
+// AnnotationsIdCasesMotivation is motivation of AnnotationsIdCases's model.
+type AnnotationsIdCasesMotivation string
+
+// The values of AnnotationsIdCasesMotivation.
+const (
+	AnnotationsIdCasesMotivationAssessing    AnnotationsIdCasesMotivation = "assessing"
+	AnnotationsIdCasesMotivationCommenting   AnnotationsIdCasesMotivation = "commenting"
+	AnnotationsIdCasesMotivationHighlighting AnnotationsIdCasesMotivation = "highlighting"
+	AnnotationsIdCasesMotivationLinking      AnnotationsIdCasesMotivation = "linking"
+	AnnotationsIdCasesMotivationTagging      AnnotationsIdCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of AnnotationsIdCasesMotivation's values.
+func (e AnnotationsIdCasesMotivation) Valid() bool {
+	switch e {
+	case AnnotationsIdCasesMotivationAssessing, AnnotationsIdCasesMotivationCommenting, AnnotationsIdCasesMotivationHighlighting, AnnotationsIdCasesMotivationLinking, AnnotationsIdCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// AnnotationsIdCasesCasesItem is cases_item of AnnotationsIdCases's model.
+type AnnotationsIdCasesCasesItem struct {
+	Why        string                       `json:"why"`
+	ResourceId string                       `json:"resourceId"`
+	Motivation AnnotationsIdCasesMotivation `json:"motivation"`
+	Anchor     string                       `json:"anchor"`
+	Body       json.RawMessage              `json:"body,omitempty"`
+	Id         string                       `json:"id"`
+}
+
+// AnnotationsIdCases is the table, as its schema's model states it.
+type AnnotationsIdCases struct {
+	Comment string                        `json:"$comment"`
+	Cases   []AnnotationsIdCasesCasesItem `json:"cases"`
+}
+
+// AnnotationsPdfLocateCasesSpan is span of AnnotationsPdfLocateCases's model.
+type AnnotationsPdfLocateCasesSpan struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+
+// AnnotationsPdfLocateCasesPdfCoordinate is pdf_coordinate of
+// AnnotationsPdfLocateCases's model.
+type AnnotationsPdfLocateCasesPdfCoordinate struct {
+	Page   int     `json:"page"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AnnotationsPdfLocateCasesCasesItem is cases_item of
+// AnnotationsPdfLocateCases's model.
+type AnnotationsPdfLocateCasesCasesItem struct {
+	Why         string                                   `json:"why"`
+	Anchored    json.RawMessage                          `json:"anchored"`
+	Span        AnnotationsPdfLocateCasesSpan            `json:"span"`
+	Overlapping []json.RawMessage                        `json:"overlapping"`
+	Rects       []AnnotationsPdfLocateCasesPdfCoordinate `json:"rects"`
+	Fragments   []string                                 `json:"fragments"`
+}
+
+// AnnotationsPdfLocateCasesClaimsItem is claims_item of
+// AnnotationsPdfLocateCases's model.
+type AnnotationsPdfLocateCasesClaimsItem struct {
+	Why   string                          `json:"why"`
+	Text  string                          `json:"text"`
+	Claim string                          `json:"claim"`
+	Spans []AnnotationsPdfLocateCasesSpan `json:"spans"`
+}
+
+// AnnotationsPdfLocateCasesLanded is landed of AnnotationsPdfLocateCases's
+// model.
+type AnnotationsPdfLocateCasesLanded struct {
+	Page int     `json:"page"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// AnnotationsPdfLocateCasesLandingItem is landing_item of
+// AnnotationsPdfLocateCases's model.
+type AnnotationsPdfLocateCasesLandingItem struct {
+	Why    string                          `json:"why"`
+	Text   string                          `json:"text"`
+	Items  []json.RawMessage               `json:"items"`
+	Claim  string                          `json:"claim"`
+	Landed AnnotationsPdfLocateCasesLanded `json:"landed"`
+	Span   *AnnotationsPdfLocateCasesSpan  `json:"span"`
+}
+
+// AnnotationsPdfLocateCases is the table, as its schema's model states it.
+type AnnotationsPdfLocateCases struct {
+	Comment string                                 `json:"$comment"`
+	Cases   []AnnotationsPdfLocateCasesCasesItem   `json:"cases"`
+	Claims  []AnnotationsPdfLocateCasesClaimsItem  `json:"claims"`
+	Landing []AnnotationsPdfLocateCasesLandingItem `json:"landing"`
+}
+
+// AnnotationsReaderCasesReads is reads of AnnotationsReaderCases's model.
+type AnnotationsReaderCasesReads struct {
+	BodySource          *string         `json:"bodySource"`
+	IsBodyResolved      bool            `json:"isBodyResolved"`
+	TargetSource        string          `json:"targetSource"`
+	TargetSelector      json.RawMessage `json:"targetSelector"`
+	IsHighlight         bool            `json:"isHighlight"`
+	IsReference         bool            `json:"isReference"`
+	IsAssessment        bool            `json:"isAssessment"`
+	IsComment           bool            `json:"isComment"`
+	IsTag               bool            `json:"isTag"`
+	CommentText         *string         `json:"commentText"`
+	IsStubReference     bool            `json:"isStubReference"`
+	IsResolvedReference bool            `json:"isResolvedReference"`
+	ExactText           string          `json:"exactText"`
+	AnnotationExactText string          `json:"annotationExactText"`
+	TextQuoteSelector   json.RawMessage `json:"textQuoteSelector"`
+	EntityTypes         []string        `json:"entityTypes"`
+	TagCategory         *string         `json:"tagCategory"`
+	TagSchemaId         *string         `json:"tagSchemaId"`
+}
+
+// AnnotationsReaderCasesCasesItem is cases_item of AnnotationsReaderCases's
+// model.
+type AnnotationsReaderCasesCasesItem struct {
+	Why        string                      `json:"why"`
+	Annotation json.RawMessage             `json:"annotation"`
+	Reads      AnnotationsReaderCasesReads `json:"reads"`
+}
+
+// AnnotationsReaderCases is the table, as its schema's model states it.
+type AnnotationsReaderCases struct {
+	Comment string                            `json:"$comment"`
+	Readers []string                          `json:"readers"`
+	Cases   []AnnotationsReaderCasesCasesItem `json:"cases"`
+}
+
+// AnnotationsReconcileCasesCasesItem is cases_item of
+// AnnotationsReconcileCases's model.
+type AnnotationsReconcileCasesCasesItem struct {
+	Why        string          `json:"why"`
+	Text       string          `json:"text"`
+	Quoted     json.RawMessage `json:"quoted"`
+	Reconciled json.RawMessage `json:"reconciled"`
+}
+
+// AnnotationsReconcileCases is the table, as its schema's model states it.
+type AnnotationsReconcileCases struct {
+	Comment string                               `json:"$comment"`
+	Cases   []AnnotationsReconcileCasesCasesItem `json:"cases"`
+}
+
+// ArchivistShardCasesCasesItem is cases_item of ArchivistShardCases's model.
+type ArchivistShardCasesCasesItem struct {
+	Why   string `json:"why"`
+	Key   string `json:"key"`
+	Shard string `json:"shard"`
+}
+
+// ArchivistShardCases is the table, as its schema's model states it.
+type ArchivistShardCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []ArchivistShardCasesCasesItem `json:"cases"`
+}
+
+// BusAnswerCasesOperationName is operation_name of BusAnswerCases's model.
+type BusAnswerCasesOperationName string
+
+// The values of BusAnswerCasesOperationName.
+const (
+	BusAnswerCasesOperationNameBindUpdateBody                   BusAnswerCasesOperationName = "bind:update-body"
+	BusAnswerCasesOperationNameBrowseResourceRequested          BusAnswerCasesOperationName = "browse:resource-requested"
+	BusAnswerCasesOperationNameBrowseResourcesRequested         BusAnswerCasesOperationName = "browse:resources-requested"
+	BusAnswerCasesOperationNameBrowseAnnotationRequested        BusAnswerCasesOperationName = "browse:annotation-requested"
+	BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested BusAnswerCasesOperationName = "browse:annotation-history-requested"
+	BusAnswerCasesOperationNameBrowseEventsRequested            BusAnswerCasesOperationName = "browse:events-requested"
+	BusAnswerCasesOperationNameBrowseEntityTypesRequested       BusAnswerCasesOperationName = "browse:entity-types-requested"
+	BusAnswerCasesOperationNameBrowseTagSchemasRequested        BusAnswerCasesOperationName = "browse:tag-schemas-requested"
+	BusAnswerCasesOperationNameBrowseEnginesRequested           BusAnswerCasesOperationName = "browse:engines-requested"
+	BusAnswerCasesOperationNameBrowseProfilesRequested          BusAnswerCasesOperationName = "browse:profiles-requested"
+	BusAnswerCasesOperationNameBrowseKbRequested                BusAnswerCasesOperationName = "browse:kb-requested"
+	BusAnswerCasesOperationNameBrowseDirectoryRequested         BusAnswerCasesOperationName = "browse:directory-requested"
+	BusAnswerCasesOperationNameFrameAddEntityType               BusAnswerCasesOperationName = "frame:add-entity-type"
+	BusAnswerCasesOperationNameFrameAddTagSchema                BusAnswerCasesOperationName = "frame:add-tag-schema"
+	BusAnswerCasesOperationNameGatherRequested                  BusAnswerCasesOperationName = "gather:requested"
+	BusAnswerCasesOperationNameGatherResourceRequested          BusAnswerCasesOperationName = "gather:resource-requested"
+	BusAnswerCasesOperationNameGatherSummaryRequested           BusAnswerCasesOperationName = "gather:summary-requested"
+	BusAnswerCasesOperationNameGatherReferencedByRequested      BusAnswerCasesOperationName = "gather:referenced-by-requested"
+	BusAnswerCasesOperationNameGatherLimitsRequested            BusAnswerCasesOperationName = "gather:limits-requested"
+	BusAnswerCasesOperationNameJobCreate                        BusAnswerCasesOperationName = "job:create"
+	BusAnswerCasesOperationNameJobStatusRequested               BusAnswerCasesOperationName = "job:status-requested"
+	BusAnswerCasesOperationNameJobLimitsRequested               BusAnswerCasesOperationName = "job:limits-requested"
+	BusAnswerCasesOperationNameJobCancelRequested               BusAnswerCasesOperationName = "job:cancel-requested"
+	BusAnswerCasesOperationNameJobClaim                         BusAnswerCasesOperationName = "job:claim"
+	BusAnswerCasesOperationNameMarkCreateRequest                BusAnswerCasesOperationName = "mark:create-request"
+	BusAnswerCasesOperationNameMarkCommit                       BusAnswerCasesOperationName = "mark:commit"
+	BusAnswerCasesOperationNameMarkDelete                       BusAnswerCasesOperationName = "mark:delete"
+	BusAnswerCasesOperationNameMarkArchive                      BusAnswerCasesOperationName = "mark:archive"
+	BusAnswerCasesOperationNameMarkUnarchive                    BusAnswerCasesOperationName = "mark:unarchive"
+	BusAnswerCasesOperationNameMarkUpdateEntityTypes            BusAnswerCasesOperationName = "mark:update-entity-types"
+	BusAnswerCasesOperationNameMatchSearchRequested             BusAnswerCasesOperationName = "match:search-requested"
+	BusAnswerCasesOperationNameMatchResourcesRequested          BusAnswerCasesOperationName = "match:resources-requested"
+	BusAnswerCasesOperationNameMatchLimitsRequested             BusAnswerCasesOperationName = "match:limits-requested"
+	BusAnswerCasesOperationNameWeaveRebuild                     BusAnswerCasesOperationName = "weave:rebuild"
+	BusAnswerCasesOperationNameSmeltRebuildAnchors              BusAnswerCasesOperationName = "smelt:rebuild-anchors"
+	BusAnswerCasesOperationNameYieldCreate                      BusAnswerCasesOperationName = "yield:create"
+	BusAnswerCasesOperationNameYieldClonePersist                BusAnswerCasesOperationName = "yield:clone-persist"
+	BusAnswerCasesOperationNameYieldUpdate                      BusAnswerCasesOperationName = "yield:update"
+	BusAnswerCasesOperationNameYieldCloneCreate                 BusAnswerCasesOperationName = "yield:clone-create"
+	BusAnswerCasesOperationNameYieldCloneResourceRequested      BusAnswerCasesOperationName = "yield:clone-resource-requested"
+	BusAnswerCasesOperationNameYieldCloneTokenRequested         BusAnswerCasesOperationName = "yield:clone-token-requested"
+)
+
+// Valid is whether e is one of BusAnswerCasesOperationName's values.
+func (e BusAnswerCasesOperationName) Valid() bool {
+	switch e {
+	case BusAnswerCasesOperationNameBindUpdateBody, BusAnswerCasesOperationNameBrowseResourceRequested, BusAnswerCasesOperationNameBrowseResourcesRequested, BusAnswerCasesOperationNameBrowseAnnotationRequested, BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested, BusAnswerCasesOperationNameBrowseEventsRequested, BusAnswerCasesOperationNameBrowseEntityTypesRequested, BusAnswerCasesOperationNameBrowseTagSchemasRequested, BusAnswerCasesOperationNameBrowseEnginesRequested, BusAnswerCasesOperationNameBrowseProfilesRequested, BusAnswerCasesOperationNameBrowseKbRequested, BusAnswerCasesOperationNameBrowseDirectoryRequested, BusAnswerCasesOperationNameFrameAddEntityType, BusAnswerCasesOperationNameFrameAddTagSchema, BusAnswerCasesOperationNameGatherRequested, BusAnswerCasesOperationNameGatherResourceRequested, BusAnswerCasesOperationNameGatherSummaryRequested, BusAnswerCasesOperationNameGatherReferencedByRequested, BusAnswerCasesOperationNameGatherLimitsRequested, BusAnswerCasesOperationNameJobCreate, BusAnswerCasesOperationNameJobStatusRequested, BusAnswerCasesOperationNameJobLimitsRequested, BusAnswerCasesOperationNameJobCancelRequested, BusAnswerCasesOperationNameJobClaim, BusAnswerCasesOperationNameMarkCreateRequest, BusAnswerCasesOperationNameMarkCommit, BusAnswerCasesOperationNameMarkDelete, BusAnswerCasesOperationNameMarkArchive, BusAnswerCasesOperationNameMarkUnarchive, BusAnswerCasesOperationNameMarkUpdateEntityTypes, BusAnswerCasesOperationNameMatchSearchRequested, BusAnswerCasesOperationNameMatchResourcesRequested, BusAnswerCasesOperationNameMatchLimitsRequested, BusAnswerCasesOperationNameWeaveRebuild, BusAnswerCasesOperationNameSmeltRebuildAnchors, BusAnswerCasesOperationNameYieldCreate, BusAnswerCasesOperationNameYieldClonePersist, BusAnswerCasesOperationNameYieldUpdate, BusAnswerCasesOperationNameYieldCloneCreate, BusAnswerCasesOperationNameYieldCloneResourceRequested, BusAnswerCasesOperationNameYieldCloneTokenRequested:
+		return true
+	}
+	return false
+}
+
+// BusAnswerCasesBusFrame is bus_frame of BusAnswerCases's model.
+type BusAnswerCasesBusFrame struct {
+	Channel       string          `json:"channel"`
+	CorrelationId *string         `json:"correlationId,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+	Scope         *string         `json:"scope,omitempty"`
+}
+
+// BusAnswerCasesAnswers is answers of BusAnswerCases's model.
+type BusAnswerCasesAnswers struct {
+	Answers json.RawMessage `json:"answers"`
+}
+
+// BusAnswerCasesFails is fails of BusAnswerCases's model.
+type BusAnswerCasesFails struct {
+	Fails json.RawMessage `json:"fails"`
+}
+
+// BusAnswerCasesRaises is raises of BusAnswerCases's model.
+type BusAnswerCasesRaises struct {
+	Raises string `json:"raises"`
+}
+
+// BusAnswerCasesHandled is handled of BusAnswerCases's model: one of its
+// members, the field of the one it is set.
+type BusAnswerCasesHandled struct {
+	Answers *BusAnswerCasesAnswers
+	Fails   *BusAnswerCasesFails
+	Raises  *BusAnswerCasesRaises
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusAnswerCasesHandled) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Fails},
+		{Kind: protocoltable.Object, Required: []string{"raises"}, Stated: []string{"raises"}, Into: &v.Raises},
+	})
+}
+
+// BusAnswerCasesCasesItem is cases_item of BusAnswerCases's model.
+type BusAnswerCasesCasesItem struct {
+	Why       string                      `json:"why"`
+	Operation BusAnswerCasesOperationName `json:"operation"`
+	Frame     BusAnswerCasesBusFrame      `json:"frame"`
+	Handled   *BusAnswerCasesHandled      `json:"handled,omitempty"`
+	Sends     *BusAnswerCasesBusFrame     `json:"sends"`
+}
+
+// BusAnswerCases is the table, as its schema's model states it.
+type BusAnswerCases struct {
+	Comment string                    `json:"$comment"`
+	Cases   []BusAnswerCasesCasesItem `json:"cases"`
+}
+
+// BusEventIdCasesBusFrame is bus_frame of BusEventIdCases's model.
+type BusEventIdCasesBusFrame struct {
+	Channel       string          `json:"channel"`
+	CorrelationId *string         `json:"correlationId,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+	Scope         *string         `json:"scope,omitempty"`
+}
+
+// BusEventIdCasesPersisted is persisted of BusEventIdCases's model.
+type BusEventIdCasesPersisted struct {
+	Persisted string `json:"persisted"`
+}
+
+// BusEventIdCasesReply is reply of BusEventIdCases's model.
+type BusEventIdCasesReply struct {
+	Reply string `json:"reply"`
+}
+
+// BusEventIdCasesEphemeral is ephemeral of BusEventIdCases's model.
+type BusEventIdCasesEphemeral struct {
+	Ephemeral bool `json:"ephemeral"`
+}
+
+// BusEventIdCasesId is id of BusEventIdCases's model: one of its members, the
+// field of the one it is set.
+type BusEventIdCasesId struct {
+	Persisted *BusEventIdCasesPersisted
+	Reply     *BusEventIdCasesReply
+	Ephemeral *BusEventIdCasesEphemeral
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusEventIdCasesId) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"persisted"}, Stated: []string{"persisted"}, Into: &v.Persisted},
+		{Kind: protocoltable.Object, Required: []string{"reply"}, Stated: []string{"reply"}, Into: &v.Reply},
+		{Kind: protocoltable.Object, Required: []string{"ephemeral"}, Stated: []string{"ephemeral"}, Fixed: map[string]string{"ephemeral": "true"}, Into: &v.Ephemeral},
+	})
+}
+
+// BusEventIdCasesCasesItem is cases_item of BusEventIdCases's model.
+type BusEventIdCasesCasesItem struct {
+	Why   string                  `json:"why"`
+	Frame BusEventIdCasesBusFrame `json:"frame"`
+	Id    BusEventIdCasesId       `json:"id"`
+}
+
+// BusEventIdCases is the table, as its schema's model states it.
+type BusEventIdCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []BusEventIdCasesCasesItem `json:"cases"`
+}
+
+// BusFrameCasesBusFrame is bus_frame of BusFrameCases's model.
+type BusFrameCasesBusFrame struct {
+	Channel       string          `json:"channel"`
+	CorrelationId *string         `json:"correlationId,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+	Scope         *string         `json:"scope,omitempty"`
+}
+
+// BusFrameCasesDelivered is delivered of BusFrameCases's model.
+type BusFrameCasesDelivered struct {
+	Why   string                `json:"why"`
+	Frame BusFrameCasesBusFrame `json:"frame"`
+	Read  json.RawMessage       `json:"read,omitempty"`
+}
+
+// BusFrameCasesFrameRefusalReason is frame_refusal_reason of BusFrameCases's
+// model.
+type BusFrameCasesFrameRefusalReason string
+
+// The values of BusFrameCasesFrameRefusalReason.
+const (
+	BusFrameCasesFrameRefusalReasonLacks     BusFrameCasesFrameRefusalReason = "lacks"
+	BusFrameCasesFrameRefusalReasonMalformed BusFrameCasesFrameRefusalReason = "malformed"
+)
+
+// Valid is whether e is one of BusFrameCasesFrameRefusalReason's values.
+func (e BusFrameCasesFrameRefusalReason) Valid() bool {
+	switch e {
+	case BusFrameCasesFrameRefusalReasonLacks, BusFrameCasesFrameRefusalReasonMalformed:
+		return true
+	}
+	return false
+}
+
+// BusFrameCasesTold is told of BusFrameCases's model.
+type BusFrameCasesTold string
+
+// The values of BusFrameCasesTold.
+const (
+	BusFrameCasesToldReaders       BusFrameCasesTold = "readers"
+	BusFrameCasesToldFailureReport BusFrameCasesTold = "failure-report"
+)
+
+// Valid is whether e is one of BusFrameCasesTold's values.
+func (e BusFrameCasesTold) Valid() bool {
+	switch e {
+	case BusFrameCasesToldReaders, BusFrameCasesToldFailureReport:
+		return true
+	}
+	return false
+}
+
+// BusFrameCasesPayload is payload of BusFrameCases's model.
+type BusFrameCasesPayload string
+
+// The values of BusFrameCasesPayload.
+const (
+	BusFrameCasesPayloadAsItCame BusFrameCasesPayload = "as it came"
+	BusFrameCasesPayloadNone     BusFrameCasesPayload = "none"
+)
+
+// Valid is whether e is one of BusFrameCasesPayload's values.
+func (e BusFrameCasesPayload) Valid() bool {
+	switch e {
+	case BusFrameCasesPayloadAsItCame, BusFrameCasesPayloadNone:
+		return true
+	}
+	return false
+}
+
+// BusFrameCasesRequest is request of BusFrameCases's model.
+type BusFrameCasesRequest string
+
+// The values of BusFrameCasesRequest.
+const (
+	BusFrameCasesRequestFails BusFrameCasesRequest = "fails"
+	BusFrameCasesRequestWaits BusFrameCasesRequest = "waits"
+)
+
+// Valid is whether e is one of BusFrameCasesRequest's values.
+func (e BusFrameCasesRequest) Valid() bool {
+	switch e {
+	case BusFrameCasesRequestFails, BusFrameCasesRequestWaits:
+		return true
+	}
+	return false
+}
+
+// BusFrameCasesFrameRefused is frame_refused of BusFrameCases's model.
+type BusFrameCasesFrameRefused struct {
+	Why           string                          `json:"why"`
+	Frame         json.RawMessage                 `json:"frame"`
+	Refused       bool                            `json:"refused"`
+	Member        string                          `json:"member"`
+	Reason        BusFrameCasesFrameRefusalReason `json:"reason"`
+	Told          BusFrameCasesTold               `json:"told"`
+	Payload       BusFrameCasesPayload            `json:"payload"`
+	CorrelationId *string                         `json:"correlationId,omitempty"`
+	Request       *BusFrameCasesRequest           `json:"request,omitempty"`
+}
+
+// BusFrameCasesLineRefused is line_refused of BusFrameCases's model.
+type BusFrameCasesLineRefused struct {
+	Why           string                          `json:"why"`
+	Data          string                          `json:"data"`
+	Refused       bool                            `json:"refused"`
+	Member        string                          `json:"member"`
+	Reason        BusFrameCasesFrameRefusalReason `json:"reason"`
+	Told          BusFrameCasesTold               `json:"told"`
+	Payload       string                          `json:"payload"`
+	CorrelationId *string                         `json:"correlationId,omitempty"`
+	Request       *BusFrameCasesRequest           `json:"request,omitempty"`
+}
+
+// BusFrameCasesCasesItem is cases_item of BusFrameCases's model: one of its
+// members, the field of the one it is set.
+type BusFrameCasesCasesItem struct {
+	Delivered    *BusFrameCasesDelivered
+	FrameRefused *BusFrameCasesFrameRefused
+	LineRefused  *BusFrameCasesLineRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusFrameCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "frame"}, Stated: []string{"why", "frame", "read"}, Into: &v.Delivered},
+		{Kind: protocoltable.Object, Required: []string{"why", "frame", "refused", "member", "reason", "told", "payload"}, Stated: []string{"why", "frame", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, Fixed: map[string]string{"refused": "true"}, Into: &v.FrameRefused},
+		{Kind: protocoltable.Object, Required: []string{"why", "data", "refused", "member", "reason", "told", "payload"}, Stated: []string{"why", "data", "refused", "member", "reason", "told", "payload", "correlationId", "request"}, Fixed: map[string]string{"refused": "true", "payload": "\"none\""}, Into: &v.LineRefused},
+	})
+}
+
+// BusFrameCases is the table, as its schema's model states it.
+type BusFrameCases struct {
+	Comment string                   `json:"$comment"`
+	Cases   []BusFrameCasesCasesItem `json:"cases"`
+}
+
+// BusLogCasesCasesItem is cases_item of BusLogCases's model.
+type BusLogCasesCasesItem struct {
+	Why     string                     `json:"why"`
+	Channel *string                    `json:"channel,omitempty"`
+	Payload map[string]json.RawMessage `json:"payload"`
+	Shown   map[string]json.RawMessage `json:"shown"`
+}
+
+// BusLogCases is the table, as its schema's model states it.
+type BusLogCases struct {
+	Comment string                 `json:"$comment"`
+	Names   []string               `json:"names"`
+	Cases   []BusLogCasesCasesItem `json:"cases"`
+}
+
+// BusRegistryChannelOrder is channel_order of BusRegistry's model.
+type BusRegistryChannelOrder struct {
+	EventMap []string `json:"eventMap"`
+	Schemas  []string `json:"schemas"`
+}
+
+// BusRegistrySection is section of BusRegistry's model.
+type BusRegistrySection struct {
+	Section string `json:"section"`
+}
+
+// BusRegistryObject is object_ of BusRegistry's model.
+type BusRegistryObject struct {
+	Items []string `json:"items"`
+}
+
+// BusRegistryEventNameItem is event_name_item of BusRegistry's model: one of
+// its members, the field of the one it is set.
+type BusRegistryEventNameItem struct {
+	String *string
+	Object *BusRegistryObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusRegistryEventNameItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"items"}, Stated: []string{"items"}, Into: &v.Object},
+	})
+}
+
+// BusRegistryComment is comment of BusRegistry's model.
+type BusRegistryComment struct {
+	Comment []BusRegistryEventNameItem `json:"comment"`
+}
+
+// BusRegistryDoc is doc of BusRegistry's model.
+type BusRegistryDoc struct {
+	Doc []BusRegistryEventNameItem `json:"doc"`
+}
+
+// BusRegistryLeadItem is lead_item of BusRegistry's model: one of its
+// members, the field of the one it is set.
+type BusRegistryLeadItem struct {
+	String  *string
+	Section *BusRegistrySection
+	Comment *BusRegistryComment
+	Doc     *BusRegistryDoc
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusRegistryLeadItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Constant: "\"\"", Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"section"}, Stated: []string{"section"}, Into: &v.Section},
+		{Kind: protocoltable.Object, Required: []string{"comment"}, Stated: []string{"comment"}, Into: &v.Comment},
+		{Kind: protocoltable.Object, Required: []string{"doc"}, Stated: []string{"doc"}, Into: &v.Doc},
+	})
+}
+
+// BusRegistryDocs is docs of BusRegistry's model.
+type BusRegistryDocs struct {
+	Lead     []BusRegistryLeadItem `json:"lead"`
+	Trailing string                `json:"trailing"`
+}
+
+// BusRegistrySchema is schema of BusRegistry's model.
+type BusRegistrySchema struct {
+	Channel    string          `json:"channel"`
+	Shape      string          `json:"shape"`
+	Schema     string          `json:"schema"`
+	Validate   *string         `json:"validate"`
+	Docs       BusRegistryDocs `json:"docs"`
+	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+}
+
+// BusRegistryEnvelope is envelope of BusRegistry's model.
+type BusRegistryEnvelope struct {
+	Channel    string          `json:"channel"`
+	Shape      string          `json:"shape"`
+	Schema     string          `json:"schema"`
+	Validate   *string         `json:"validate"`
+	Docs       BusRegistryDocs `json:"docs"`
+	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+}
+
+// BusRegistryStoredEvent is stored_event of BusRegistry's model.
+type BusRegistryStoredEvent struct {
+	Channel    string          `json:"channel"`
+	Shape      string          `json:"shape"`
+	Event      string          `json:"event"`
+	Payload    string          `json:"payload"`
+	Enriched   *bool           `json:"enriched,omitempty"`
+	System     *bool           `json:"system,omitempty"`
+	Validate   *string         `json:"validate"`
+	Docs       BusRegistryDocs `json:"docs"`
+	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+}
+
+// BusRegistryVoid is void of BusRegistry's model.
+type BusRegistryVoid struct {
+	Channel    string          `json:"channel"`
+	Shape      string          `json:"shape"`
+	Validate   *string         `json:"validate"`
+	Docs       BusRegistryDocs `json:"docs"`
+	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+}
+
+// BusRegistryEmpty is empty of BusRegistry's model.
+type BusRegistryEmpty struct {
+	Channel    string          `json:"channel"`
+	Shape      string          `json:"shape"`
+	Validate   *string         `json:"validate"`
+	Docs       BusRegistryDocs `json:"docs"`
+	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+}
+
+// BusRegistryChannelsItem is channels_item of BusRegistry's model: one of its
+// members, the field of the one it is set.
+type BusRegistryChannelsItem struct {
+	Schema      *BusRegistrySchema
+	Envelope    *BusRegistryEnvelope
+	StoredEvent *BusRegistryStoredEvent
+	Void        *BusRegistryVoid
+	Empty       *BusRegistryEmpty
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *BusRegistryChannelsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"schema\""}, Into: &v.Schema},
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"envelope\""}, Into: &v.Envelope},
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "event", "payload", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "event", "payload", "enriched", "system", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"storedEvent\"", "enriched": "true", "system": "true"}, Into: &v.StoredEvent},
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"void\""}, Into: &v.Void},
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"empty\""}, Into: &v.Empty},
+	})
+}
+
+// BusRegistryServiceTelemetryTelemetryServicesItem is
+// service_telemetry_telemetry_services_item of BusRegistry's model.
+type BusRegistryServiceTelemetryTelemetryServicesItem string
+
+// The values of BusRegistryServiceTelemetryTelemetryServicesItem.
+const (
+	BusRegistryServiceTelemetryTelemetryServicesItemArchivist  BusRegistryServiceTelemetryTelemetryServicesItem = "archivist"
+	BusRegistryServiceTelemetryTelemetryServicesItemDispatcher BusRegistryServiceTelemetryTelemetryServicesItem = "dispatcher"
+	BusRegistryServiceTelemetryTelemetryServicesItemGateway    BusRegistryServiceTelemetryTelemetryServicesItem = "gateway"
+	BusRegistryServiceTelemetryTelemetryServicesItemLibrarian  BusRegistryServiceTelemetryTelemetryServicesItem = "librarian"
+	BusRegistryServiceTelemetryTelemetryServicesItemSmelter    BusRegistryServiceTelemetryTelemetryServicesItem = "smelter"
+	BusRegistryServiceTelemetryTelemetryServicesItemWeaver     BusRegistryServiceTelemetryTelemetryServicesItem = "weaver"
+	BusRegistryServiceTelemetryTelemetryServicesItemWorker     BusRegistryServiceTelemetryTelemetryServicesItem = "worker"
+)
+
+// Valid is whether e is one of
+// BusRegistryServiceTelemetryTelemetryServicesItem's values.
+func (e BusRegistryServiceTelemetryTelemetryServicesItem) Valid() bool {
+	switch e {
+	case BusRegistryServiceTelemetryTelemetryServicesItemArchivist, BusRegistryServiceTelemetryTelemetryServicesItemDispatcher, BusRegistryServiceTelemetryTelemetryServicesItemGateway, BusRegistryServiceTelemetryTelemetryServicesItemLibrarian, BusRegistryServiceTelemetryTelemetryServicesItemSmelter, BusRegistryServiceTelemetryTelemetryServicesItemWeaver, BusRegistryServiceTelemetryTelemetryServicesItemWorker:
+		return true
+	}
+	return false
+}
+
+// BusRegistryOperationsItem is operations_item of BusRegistry's model.
+type BusRegistryOperationsItem struct {
+	Request    string                                           `json:"request"`
+	Result     string                                           `json:"result"`
+	Failure    string                                           `json:"failure"`
+	AnsweredBy BusRegistryServiceTelemetryTelemetryServicesItem `json:"answeredBy"`
+	Docs       BusRegistryDocs                                  `json:"docs"`
+}
+
+// BusRegistryBusRegistryDocs is bus_registry_docs of BusRegistry's model.
+type BusRegistryBusRegistryDocs struct {
+	EventName        []BusRegistryEventNameItem `json:"eventName"`
+	EnrichedEvents   []BusRegistryEventNameItem `json:"enrichedEvents"`
+	ChannelSchemas   []BusRegistryEventNameItem `json:"channelSchemas"`
+	EmittableChannel []BusRegistryEventNameItem `json:"emittableChannel"`
+}
+
+// BusRegistryInProcess is in_process of BusRegistry's model.
+type BusRegistryInProcess struct {
+	Doc      []BusRegistryEventNameItem `json:"doc"`
+	Channels []string                   `json:"channels"`
+}
+
+// BusRegistryKind is kind of BusRegistry's model.
+type BusRegistryKind struct {
+	Doc     []BusRegistryEventNameItem `json:"doc"`
+	Command []string                   `json:"command"`
+	Event   []string                   `json:"event"`
+}
+
+// BusRegistryAudience is audience of BusRegistry's model.
+type BusRegistryAudience struct {
+	Doc      []BusRegistryEventNameItem `json:"doc"`
+	Everyone []string                   `json:"everyone"`
+	Scoped   []string                   `json:"scoped"`
+	Declared []string                   `json:"declared"`
+}
+
+// BusRegistryEffect is effect_ of BusRegistry's model.
+type BusRegistryEffect struct {
+	Doc    []BusRegistryEventNameItem `json:"doc"`
+	Writes []string                   `json:"writes"`
+	Reads  []string                   `json:"reads"`
+}
+
+// BusRegistryTrace is trace of BusRegistry's model.
+type BusRegistryTrace struct {
+	Meaning string `json:"meaning"`
+	Field   string `json:"field"`
+}
+
+// BusRegistryStamps is stamps of BusRegistry's model.
+type BusRegistryStamps struct {
+	Meaning string `json:"meaning"`
+	Emitter string `json:"emitter"`
+	Roles   string `json:"roles"`
+}
+
+// BusRegistry is the table, as its schema's model states it.
+type BusRegistry struct {
+	Comment      string                      `json:"$comment"`
+	ChannelOrder BusRegistryChannelOrder     `json:"channelOrder"`
+	Channels     []BusRegistryChannelsItem   `json:"channels"`
+	Operations   []BusRegistryOperationsItem `json:"operations"`
+	Docs         BusRegistryBusRegistryDocs  `json:"docs"`
+	InProcess    BusRegistryInProcess        `json:"inProcess"`
+	Kind         BusRegistryKind             `json:"kind"`
+	Audience     BusRegistryAudience         `json:"audience"`
+	Effect       BusRegistryEffect           `json:"effect"`
+	Trace        BusRegistryTrace            `json:"trace"`
+	Stamps       BusRegistryStamps           `json:"stamps"`
+}
+
+// ClientClockCasesSubject is subject of ClientClockCases's model.
+type ClientClockCasesSubject string
+
+// The values of ClientClockCasesSubject.
+const (
+	ClientClockCasesSubjectDegradedStream         ClientClockCasesSubject = "degradedStream"
+	ClientClockCasesSubjectDeviceGrant            ClientClockCasesSubject = "deviceGrant"
+	ClientClockCasesSubjectDiscovery              ClientClockCasesSubject = "discovery"
+	ClientClockCasesSubjectHandoffLinger          ClientClockCasesSubject = "handoffLinger"
+	ClientClockCasesSubjectHeldJobStall           ClientClockCasesSubject = "heldJobStall"
+	ClientClockCasesSubjectInvalidationWindow     ClientClockCasesSubject = "invalidationWindow"
+	ClientClockCasesSubjectJobFollower            ClientClockCasesSubject = "jobFollower"
+	ClientClockCasesSubjectJobPoll                ClientClockCasesSubject = "jobPoll"
+	ClientClockCasesSubjectJobPollTimeout         ClientClockCasesSubject = "jobPollTimeout"
+	ClientClockCasesSubjectRefusedAgentGrant      ClientClockCasesSubject = "refusedAgentGrant"
+	ClientClockCasesSubjectRefusedAgentSignIn     ClientClockCasesSubject = "refusedAgentSignIn"
+	ClientClockCasesSubjectRefusedBusRequest      ClientClockCasesSubject = "refusedBusRequest"
+	ClientClockCasesSubjectRefusedStream          ClientClockCasesSubject = "refusedStream"
+	ClientClockCasesSubjectRenewal                ClientClockCasesSubject = "renewal"
+	ClientClockCasesSubjectSaveDebounce           ClientClockCasesSubject = "saveDebounce"
+	ClientClockCasesSubjectScopeLetGo             ClientClockCasesSubject = "scopeLetGo"
+	ClientClockCasesSubjectScopeTaken             ClientClockCasesSubject = "scopeTaken"
+	ClientClockCasesSubjectTimedOutBusRequest     ClientClockCasesSubject = "timedOutBusRequest"
+	ClientClockCasesSubjectUnansweredEmit         ClientClockCasesSubject = "unansweredEmit"
+	ClientClockCasesSubjectUnansweredRequest      ClientClockCasesSubject = "unansweredRequest"
+	ClientClockCasesSubjectUnansweredStream       ClientClockCasesSubject = "unansweredStream"
+	ClientClockCasesSubjectUnreachableAgentSignIn ClientClockCasesSubject = "unreachableAgentSignIn"
+)
+
+// Valid is whether e is one of ClientClockCasesSubject's values.
+func (e ClientClockCasesSubject) Valid() bool {
+	switch e {
+	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
+		return true
+	}
+	return false
+}
+
+// ClientClockCasesCounted is counted of ClientClockCases's model.
+type ClientClockCasesCounted struct {
+	Counted int `json:"counted"`
+}
+
+// ClientClockCasesObject is object_ of ClientClockCases's model.
+type ClientClockCasesObject struct {
+	Timing string   `json:"timing"`
+	Times  *float64 `json:"times,omitempty"`
+	PlusMs *int     `json:"plusMs,omitempty"`
+}
+
+// ClientClockCasesPassPass is pass_pass of ClientClockCases's model: one of
+// its members, the field of the one it is set.
+type ClientClockCasesPassPass struct {
+	Integer *int
+	Object  *ClientClockCasesObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientClockCasesPassPass) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.Object, Required: []string{"timing"}, Stated: []string{"timing", "times", "plusMs"}, Into: &v.Object},
+	})
+}
+
+// ClientClockCasesPass is pass of ClientClockCases's model.
+type ClientClockCasesPass struct {
+	Pass ClientClockCasesPassPass `json:"pass"`
+}
+
+// ClientClockCasesItemStepsItem is item_steps_item of ClientClockCases's
+// model.
+type ClientClockCasesItemStepsItem string
+
+// The values of ClientClockCasesItemStepsItem.
+const (
+	ClientClockCasesItemStepsItemSettle ClientClockCasesItemStepsItem = "settle"
+	ClientClockCasesItemStepsItemAct    ClientClockCasesItemStepsItem = "act"
+)
+
+// Valid is whether e is one of ClientClockCasesItemStepsItem's values.
+func (e ClientClockCasesItemStepsItem) Valid() bool {
+	switch e {
+	case ClientClockCasesItemStepsItemSettle, ClientClockCasesItemStepsItemAct:
+		return true
+	}
+	return false
+}
+
+// ClientClockCasesStepsItem is steps_item of ClientClockCases's model: one of
+// its members, the field of the one it is set.
+type ClientClockCasesStepsItem struct {
+	String  *ClientClockCasesItemStepsItem
+	Counted *ClientClockCasesCounted
+	Pass    *ClientClockCasesPass
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientClockCasesStepsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"counted"}, Stated: []string{"counted"}, Into: &v.Counted},
+		{Kind: protocoltable.Object, Required: []string{"pass"}, Stated: []string{"pass"}, Into: &v.Pass},
+	})
+}
+
+// ClientClockCasesGiven is given of ClientClockCases's model.
+type ClientClockCasesGiven struct {
+	RetryAfterSeconds *int      `json:"retryAfterSeconds,omitempty"`
+	LifetimeSeconds   *int      `json:"lifetimeSeconds,omitempty"`
+	IntervalSeconds   *int      `json:"intervalSeconds,omitempty"`
+	Answers           *[]string `json:"answers,omitempty"`
+	Status            *int      `json:"status,omitempty"`
+}
+
+// ClientClockCasesCasesItem is cases_item of ClientClockCases's model.
+type ClientClockCasesCasesItem struct {
+	Subject ClientClockCasesSubject     `json:"subject"`
+	Case    string                      `json:"case"`
+	Steps   []ClientClockCasesStepsItem `json:"steps"`
+	Given   *ClientClockCasesGiven      `json:"given,omitempty"`
+}
+
+// ClientClockCases is the table, as its schema's model states it.
+type ClientClockCases struct {
+	Comment string                      `json:"$comment"`
+	Cases   []ClientClockCasesCasesItem `json:"cases"`
+}
+
+// ClientRegistry is the table, as its schema's model states it.
+type ClientRegistry struct {
+	Comment string                     `json:"$comment"`
+	Types   map[string]json.RawMessage `json:"types"`
+}
+
+// ClientShapeCasesShapeAccepted is shape_accepted of ClientShapeCases's
+// model.
+type ClientShapeCasesShapeAccepted struct {
+	Why    string          `json:"why"`
+	Schema string          `json:"schema"`
+	Value  json.RawMessage `json:"value"`
+}
+
+// ClientShapeCasesFrameRefusalReason is frame_refusal_reason of
+// ClientShapeCases's model.
+type ClientShapeCasesFrameRefusalReason string
+
+// The values of ClientShapeCasesFrameRefusalReason.
+const (
+	ClientShapeCasesFrameRefusalReasonLacks     ClientShapeCasesFrameRefusalReason = "lacks"
+	ClientShapeCasesFrameRefusalReasonMalformed ClientShapeCasesFrameRefusalReason = "malformed"
+)
+
+// Valid is whether e is one of ClientShapeCasesFrameRefusalReason's values.
+func (e ClientShapeCasesFrameRefusalReason) Valid() bool {
+	switch e {
+	case ClientShapeCasesFrameRefusalReasonLacks, ClientShapeCasesFrameRefusalReasonMalformed:
+		return true
+	}
+	return false
+}
+
+// ClientShapeCasesShapeRefused is shape_refused of ClientShapeCases's model.
+type ClientShapeCasesShapeRefused struct {
+	Why     string                             `json:"why"`
+	Schema  string                             `json:"schema"`
+	Value   json.RawMessage                    `json:"value"`
+	Refused bool                               `json:"refused"`
+	Member  string                             `json:"member"`
+	Reason  ClientShapeCasesFrameRefusalReason `json:"reason"`
+}
+
+// ClientShapeCasesCasesItem is cases_item of ClientShapeCases's model: one of
+// its members, the field of the one it is set.
+type ClientShapeCasesCasesItem struct {
+	ShapeAccepted *ClientShapeCasesShapeAccepted
+	ShapeRefused  *ClientShapeCasesShapeRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientShapeCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "value"}, Stated: []string{"why", "schema", "value"}, Into: &v.ShapeAccepted},
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "value", "refused", "member", "reason"}, Stated: []string{"why", "schema", "value", "refused", "member", "reason"}, Fixed: map[string]string{"refused": "true"}, Into: &v.ShapeRefused},
+	})
+}
+
+// ClientShapeCases is the table, as its schema's model states it.
+type ClientShapeCases struct {
+	Comment string                      `json:"$comment"`
+	Cases   []ClientShapeCasesCasesItem `json:"cases"`
+}
+
+// ClientStateUnitsFixtures is fixtures of ClientStateUnits's model.
+type ClientStateUnitsFixtures struct {
+	Context    json.RawMessage `json:"context"`
+	Generation json.RawMessage `json:"generation"`
+}
+
+// ClientStateUnitsAnswers is answers of ClientStateUnits's model.
+type ClientStateUnitsAnswers string
+
+// The values of ClientStateUnitsAnswers.
+const (
+	ClientStateUnitsAnswersRefuses ClientStateUnitsAnswers = "refuses"
+	ClientStateUnitsAnswersNever   ClientStateUnitsAnswers = "never"
+	ClientStateUnitsAnswersJobs    ClientStateUnitsAnswers = "jobs"
+)
+
+// Valid is whether e is one of ClientStateUnitsAnswers's values.
+func (e ClientStateUnitsAnswers) Valid() bool {
+	switch e {
+	case ClientStateUnitsAnswersRefuses, ClientStateUnitsAnswersNever, ClientStateUnitsAnswersJobs:
+		return true
+	}
+	return false
+}
+
+// ClientStateUnitsTransport is transport of ClientStateUnits's model.
+type ClientStateUnitsTransport struct {
+	Answers ClientStateUnitsAnswers       `json:"answers"`
+	Replies *map[string][]json.RawMessage `json:"replies,omitempty"`
+	DelayMs *int                          `json:"delayMs,omitempty"`
+}
+
+// ClientStateUnitsObject is object_ of ClientStateUnits's model.
+type ClientStateUnitsObject struct {
+	Timing string   `json:"timing"`
+	Times  *float64 `json:"times,omitempty"`
+	PlusMs *int     `json:"plusMs,omitempty"`
+}
+
+// ClientStateUnitsPass is pass of ClientStateUnits's model: one of its
+// members, the field of the one it is set.
+type ClientStateUnitsPass struct {
+	Integer *int
+	Object  *ClientStateUnitsObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientStateUnitsPass) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.Object, Required: []string{"timing"}, Stated: []string{"timing", "times", "plusMs"}, Into: &v.Object},
+	})
+}
+
+// ClientStateUnitsMadeValue is made_value of ClientStateUnits's model.
+type ClientStateUnitsMadeValue struct {
+	ResourceId   *string               `json:"resourceId,omitempty"`
+	Locale       *string               `json:"locale,omitempty"`
+	DelayMs      *ClientStateUnitsPass `json:"delayMs,omitempty"`
+	DebounceMs   *int                  `json:"debounceMs,omitempty"`
+	InitialQuery *string               `json:"initialQuery,omitempty"`
+}
+
+// ClientStateUnitsSay is say of ClientStateUnits's model.
+type ClientStateUnitsSay struct {
+	Say           string          `json:"say"`
+	CorrelationId *string         `json:"correlationId,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+}
+
+// ClientStateUnitsDeliver is deliver of ClientStateUnits's model.
+type ClientStateUnitsDeliver struct {
+	Deliver       string          `json:"deliver"`
+	CorrelationId *string         `json:"correlationId,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+}
+
+// ClientStateUnitsAnswer is answer of ClientStateUnits's model.
+type ClientStateUnitsAnswer struct {
+	Answer  string          `json:"answer"`
+	Nth     int             `json:"nth"`
+	Reply   string          `json:"reply"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+// ClientStateUnitsQueueReply is queue_reply of ClientStateUnits's model.
+type ClientStateUnitsQueueReply struct {
+	QueueReply string          `json:"queueReply"`
+	Response   json.RawMessage `json:"response"`
+}
+
+// ClientStateUnitsInvoke is invoke of ClientStateUnits's model.
+type ClientStateUnitsInvoke struct {
+	Invoke string                     `json:"invoke"`
+	Of     string                     `json:"of"`
+	Args   map[string]json.RawMessage `json:"args"`
+}
+
+// ClientStateUnitsStepsItemPass is steps_item_pass of ClientStateUnits's
+// model.
+type ClientStateUnitsStepsItemPass struct {
+	Pass ClientStateUnitsPass `json:"pass"`
+}
+
+// ClientStateUnitsDispose is dispose of ClientStateUnits's model.
+type ClientStateUnitsDispose struct {
+	Dispose string `json:"dispose"`
+}
+
+// ClientStateUnitsAnswerSearch is answer_search of ClientStateUnits's model.
+type ClientStateUnitsAnswerSearch struct {
+	AnswerSearch int       `json:"answerSearch"`
+	Results      *[]string `json:"results"`
+}
+
+// ClientStateUnitsExpect is expect of ClientStateUnits's model.
+type ClientStateUnitsExpect struct {
+	Expect map[string]map[string]json.RawMessage `json:"expect"`
+}
+
+// ClientStateUnitsSentPayloads is sent_payloads of ClientStateUnits's model.
+type ClientStateUnitsSentPayloads struct {
+	Sent     string            `json:"sent"`
+	Payloads []json.RawMessage `json:"payloads"`
+}
+
+// ClientStateUnitsSentCount is sent_count of ClientStateUnits's model.
+type ClientStateUnitsSentCount struct {
+	Sent  string `json:"sent"`
+	Count int    `json:"count"`
+}
+
+// ClientStateUnitsNothingSent is nothing_sent of ClientStateUnits's model.
+type ClientStateUnitsNothingSent struct {
+	NothingSent bool `json:"nothingSent"`
+}
+
+// ClientStateUnitsCorrelationIdObject is correlation_id_object of
+// ClientStateUnits's model.
+type ClientStateUnitsCorrelationIdObject struct {
+	Sent string `json:"sent"`
+	Nth  int    `json:"nth"`
+}
+
+// ClientStateUnitsCorrelationId is correlation_id of ClientStateUnits's
+// model: one of its members, the field of the one it is set.
+type ClientStateUnitsCorrelationId struct {
+	String *string
+	Object *ClientStateUnitsCorrelationIdObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientStateUnitsCorrelationId) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"sent", "nth"}, Stated: []string{"sent", "nth"}, Into: &v.Object},
+	})
+}
+
+// ClientStateUnitsHeardItem is heard_item of ClientStateUnits's model.
+type ClientStateUnitsHeardItem struct {
+	Channel       string                         `json:"channel"`
+	CorrelationId *ClientStateUnitsCorrelationId `json:"correlationId,omitempty"`
+	Payload       json.RawMessage                `json:"payload"`
+}
+
+// ClientStateUnitsHeard is heard of ClientStateUnits's model.
+type ClientStateUnitsHeard struct {
+	Heard []ClientStateUnitsHeardItem `json:"heard"`
+}
+
+// ClientStateUnitsEnded is ended of ClientStateUnits's model.
+type ClientStateUnitsEnded struct {
+	Ended map[string][]string `json:"ended"`
+}
+
+// ClientStateUnitsBusDestroyed is bus_destroyed of ClientStateUnits's model.
+type ClientStateUnitsBusDestroyed struct {
+	BusDestroyed bool `json:"busDestroyed"`
+}
+
+// ClientStateUnitsSearched is searched of ClientStateUnits's model.
+type ClientStateUnitsSearched struct {
+	Searched []string `json:"searched"`
+}
+
+// ClientStateUnitsStepsItem is steps_item of ClientStateUnits's model: one of
+// its members, the field of the one it is set.
+type ClientStateUnitsStepsItem struct {
+	String       *string
+	Say          *ClientStateUnitsSay
+	Deliver      *ClientStateUnitsDeliver
+	Answer       *ClientStateUnitsAnswer
+	QueueReply   *ClientStateUnitsQueueReply
+	Invoke       *ClientStateUnitsInvoke
+	Pass         *ClientStateUnitsStepsItemPass
+	Dispose      *ClientStateUnitsDispose
+	AnswerSearch *ClientStateUnitsAnswerSearch
+	Expect       *ClientStateUnitsExpect
+	SentPayloads *ClientStateUnitsSentPayloads
+	SentCount    *ClientStateUnitsSentCount
+	NothingSent  *ClientStateUnitsNothingSent
+	Heard        *ClientStateUnitsHeard
+	Ended        *ClientStateUnitsEnded
+	BusDestroyed *ClientStateUnitsBusDestroyed
+	Searched     *ClientStateUnitsSearched
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientStateUnitsStepsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Constant: "\"settle\"", Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"say", "payload"}, Stated: []string{"say", "correlationId", "payload"}, Into: &v.Say},
+		{Kind: protocoltable.Object, Required: []string{"deliver", "payload"}, Stated: []string{"deliver", "correlationId", "payload"}, Into: &v.Deliver},
+		{Kind: protocoltable.Object, Required: []string{"answer", "nth", "reply", "payload"}, Stated: []string{"answer", "nth", "reply", "payload"}, Into: &v.Answer},
+		{Kind: protocoltable.Object, Required: []string{"queueReply", "response"}, Stated: []string{"queueReply", "response"}, Into: &v.QueueReply},
+		{Kind: protocoltable.Object, Required: []string{"invoke", "of", "args"}, Stated: []string{"invoke", "of", "args"}, Into: &v.Invoke},
+		{Kind: protocoltable.Object, Required: []string{"pass"}, Stated: []string{"pass"}, Into: &v.Pass},
+		{Kind: protocoltable.Object, Required: []string{"dispose"}, Stated: []string{"dispose"}, Into: &v.Dispose},
+		{Kind: protocoltable.Object, Required: []string{"answerSearch", "results"}, Stated: []string{"answerSearch", "results"}, Into: &v.AnswerSearch},
+		{Kind: protocoltable.Object, Required: []string{"expect"}, Stated: []string{"expect"}, Into: &v.Expect},
+		{Kind: protocoltable.Object, Required: []string{"sent", "payloads"}, Stated: []string{"sent", "payloads"}, Into: &v.SentPayloads},
+		{Kind: protocoltable.Object, Required: []string{"sent", "count"}, Stated: []string{"sent", "count"}, Into: &v.SentCount},
+		{Kind: protocoltable.Object, Required: []string{"nothingSent"}, Stated: []string{"nothingSent"}, Fixed: map[string]string{"nothingSent": "true"}, Into: &v.NothingSent},
+		{Kind: protocoltable.Object, Required: []string{"heard"}, Stated: []string{"heard"}, Into: &v.Heard},
+		{Kind: protocoltable.Object, Required: []string{"ended"}, Stated: []string{"ended"}, Into: &v.Ended},
+		{Kind: protocoltable.Object, Required: []string{"busDestroyed"}, Stated: []string{"busDestroyed"}, Into: &v.BusDestroyed},
+		{Kind: protocoltable.Object, Required: []string{"searched"}, Stated: []string{"searched"}, Into: &v.Searched},
+	})
+}
+
+// ClientStateUnitsCasesItem is cases_item of ClientStateUnits's model.
+type ClientStateUnitsCasesItem struct {
+	Unit      string                               `json:"unit"`
+	Case      string                               `json:"case"`
+	Transport ClientStateUnitsTransport            `json:"transport"`
+	Made      map[string]ClientStateUnitsMadeValue `json:"made"`
+	Listen    *[]string                            `json:"listen,omitempty"`
+	Steps     []ClientStateUnitsStepsItem          `json:"steps"`
+}
+
+// ClientStateUnits is the table, as its schema's model states it.
+type ClientStateUnits struct {
+	Comment  string                      `json:"$comment"`
+	Fixtures ClientStateUnitsFixtures    `json:"fixtures"`
+	Cases    []ClientStateUnitsCasesItem `json:"cases"`
+}
+
+// ClientSurfaceShapes is shapes of ClientSurface's model.
+type ClientSurfaceShapes struct {
+	Promise    string `json:"promise"`
+	Stream     string `json:"stream"`
+	Delegation string `json:"delegation"`
+	Upload     string `json:"upload"`
+	Cache      string `json:"cache"`
+	Signal     string `json:"signal"`
+	Count      string `json:"count"`
+	Events     string `json:"events"`
+	Claims     string `json:"claims"`
+}
+
+// ClientSurfaceVia is via of ClientSurface's model.
+type ClientSurfaceVia struct {
+	Request  string `json:"request"`
+	Emit     string `json:"emit"`
+	Local    string `json:"local"`
+	Content  string `json:"content"`
+	Gateway  string `json:"gateway"`
+	Observes string `json:"observes"`
+}
+
+// ClientSurfaceFixtures is fixtures of ClientSurface's model.
+type ClientSurfaceFixtures struct {
+	Context  json.RawMessage `json:"context"`
+	Selector json.RawMessage `json:"selector"`
+}
+
+// ClientSurfaceShape is shape of ClientSurface's model.
+type ClientSurfaceShape string
+
+// The values of ClientSurfaceShape.
+const (
+	ClientSurfaceShapePromise    ClientSurfaceShape = "promise"
+	ClientSurfaceShapeStream     ClientSurfaceShape = "stream"
+	ClientSurfaceShapeDelegation ClientSurfaceShape = "delegation"
+	ClientSurfaceShapeUpload     ClientSurfaceShape = "upload"
+	ClientSurfaceShapeCache      ClientSurfaceShape = "cache"
+	ClientSurfaceShapeSignal     ClientSurfaceShape = "signal"
+	ClientSurfaceShapeCount      ClientSurfaceShape = "count"
+	ClientSurfaceShapeEvents     ClientSurfaceShape = "events"
+	ClientSurfaceShapeClaims     ClientSurfaceShape = "claims"
+)
+
+// Valid is whether e is one of ClientSurfaceShape's values.
+func (e ClientSurfaceShape) Valid() bool {
+	switch e {
+	case ClientSurfaceShapePromise, ClientSurfaceShapeStream, ClientSurfaceShapeDelegation, ClientSurfaceShapeUpload, ClientSurfaceShapeCache, ClientSurfaceShapeSignal, ClientSurfaceShapeCount, ClientSurfaceShapeEvents, ClientSurfaceShapeClaims:
+		return true
+	}
+	return false
+}
+
+// ClientSurfaceRequest is request of ClientSurface's model.
+type ClientSurfaceRequest struct {
+	Request string `json:"request"`
+}
+
+// ClientSurfaceEmit is emit of ClientSurface's model.
+type ClientSurfaceEmit struct {
+	Emit string `json:"emit"`
+}
+
+// ClientSurfaceLocal is local of ClientSurface's model.
+type ClientSurfaceLocal struct {
+	Local string `json:"local"`
+}
+
+// ClientSurfaceContent is content of ClientSurface's model.
+type ClientSurfaceContent struct {
+	Content string `json:"content"`
+}
+
+// ClientSurfaceGateway is gateway of ClientSurface's model.
+type ClientSurfaceGateway struct {
+	Gateway string `json:"gateway"`
+}
+
+// ClientSurfaceObserves is observes of ClientSurface's model.
+type ClientSurfaceObserves struct {
+	Observes string `json:"observes"`
+}
+
+// ClientSurfaceItemVia is item_via of ClientSurface's model: one of its
+// members, the field of the one it is set.
+type ClientSurfaceItemVia struct {
+	Request  *ClientSurfaceRequest
+	Emit     *ClientSurfaceEmit
+	Local    *ClientSurfaceLocal
+	Content  *ClientSurfaceContent
+	Gateway  *ClientSurfaceGateway
+	Observes *ClientSurfaceObserves
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceItemVia) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"request"}, Stated: []string{"request"}, Into: &v.Request},
+		{Kind: protocoltable.Object, Required: []string{"emit"}, Stated: []string{"emit"}, Into: &v.Emit},
+		{Kind: protocoltable.Object, Required: []string{"local"}, Stated: []string{"local"}, Into: &v.Local},
+		{Kind: protocoltable.Object, Required: []string{"content"}, Stated: []string{"content"}, Into: &v.Content},
+		{Kind: protocoltable.Object, Required: []string{"gateway"}, Stated: []string{"gateway"}, Into: &v.Gateway},
+		{Kind: protocoltable.Object, Required: []string{"observes"}, Stated: []string{"observes"}, Into: &v.Observes},
+	})
+}
+
+// ClientSurfaceValueSchema is value_schema of ClientSurface's model.
+type ClientSurfaceValueSchema struct {
+	TypeParameter string `json:"typeParameter"`
+}
+
+// ClientSurfaceByMember is by_member of ClientSurface's model.
+type ClientSurfaceByMember struct {
+	Member string `json:"member"`
+}
+
+// ClientSurfaceByParameter is by_parameter of ClientSurface's model.
+type ClientSurfaceByParameter struct {
+	Parameter string `json:"parameter"`
+}
+
+// ClientSurfaceBy is by of ClientSurface's model: one of its members, the
+// field of the one it is set.
+type ClientSurfaceBy struct {
+	ByMember    *ClientSurfaceByMember
+	ByParameter *ClientSurfaceByParameter
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceBy) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"member"}, Stated: []string{"member"}, Into: &v.ByMember},
+		{Kind: protocoltable.Object, Required: []string{"parameter"}, Stated: []string{"parameter"}, Into: &v.ByParameter},
+	})
+}
+
+// ClientSurfaceIn is in_ of ClientSurface's model.
+type ClientSurfaceIn string
+
+// The values of ClientSurfaceIn.
+const (
+	ClientSurfaceInTakes    ClientSurfaceIn = "takes"
+	ClientSurfaceInChannels ClientSurfaceIn = "channels"
+	ClientSurfaceInRequest  ClientSurfaceIn = "request"
+	ClientSurfaceInResult   ClientSurfaceIn = "result"
+)
+
+// Valid is whether e is one of ClientSurfaceIn's values.
+func (e ClientSurfaceIn) Valid() bool {
+	switch e {
+	case ClientSurfaceInTakes, ClientSurfaceInChannels, ClientSurfaceInRequest, ClientSurfaceInResult:
+		return true
+	}
+	return false
+}
+
+// ClientSurfaceDecided is decided of ClientSurface's model.
+type ClientSurfaceDecided struct {
+	By ClientSurfaceBy `json:"by"`
+	In ClientSurfaceIn `json:"in"`
+}
+
+// ClientSurfaceItemValueSchema is item_value_schema of ClientSurface's model.
+type ClientSurfaceItemValueSchema struct {
+	Decided ClientSurfaceDecided `json:"decided"`
+}
+
+// ClientSurfaceTypeArgumentsValue is type_arguments_value of ClientSurface's
+// model: one of its members, the field of the one it is set.
+type ClientSurfaceTypeArgumentsValue struct {
+	TypeParameter *ClientSurfaceValueSchema
+	Decided       *ClientSurfaceItemValueSchema
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceTypeArgumentsValue) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
+		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
+	})
+}
+
+// ClientSurfaceReference is reference of ClientSurface's model.
+type ClientSurfaceReference struct {
+	Ref           string                                      `json:"$ref"`
+	TypeArguments *map[string]ClientSurfaceTypeArgumentsValue `json:"typeArguments,omitempty"`
+}
+
+// ClientSurfaceType is type_ of ClientSurface's model.
+type ClientSurfaceType string
+
+// The values of ClientSurfaceType.
+const (
+	ClientSurfaceTypeInteger ClientSurfaceType = "integer"
+	ClientSurfaceTypeString  ClientSurfaceType = "string"
+	ClientSurfaceTypeBoolean ClientSurfaceType = "boolean"
+)
+
+// Valid is whether e is one of ClientSurfaceType's values.
+func (e ClientSurfaceType) Valid() bool {
+	switch e {
+	case ClientSurfaceTypeInteger, ClientSurfaceTypeString, ClientSurfaceTypeBoolean:
+		return true
+	}
+	return false
+}
+
+// ClientSurfaceScalar is scalar of ClientSurface's model.
+type ClientSurfaceScalar struct {
+	Type        ClientSurfaceType `json:"type"`
+	Minimum     *int              `json:"minimum,omitempty"`
+	Maximum     *int              `json:"maximum,omitempty"`
+	Format      *string           `json:"format,omitempty"`
+	Description string            `json:"description"`
+}
+
+// ClientSurfaceSchema is schema of ClientSurface's model: one of its members,
+// the field of the one it is set.
+type ClientSurfaceSchema struct {
+	Reference     *ClientSurfaceReference
+	Scalar        *ClientSurfaceScalar
+	TypeParameter *ClientSurfaceValueSchema
+	Decided       *ClientSurfaceItemValueSchema
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceSchema) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"$ref"}, Stated: []string{"$ref", "typeArguments"}, Into: &v.Reference},
+		{Kind: protocoltable.Object, Required: []string{"type", "description"}, Stated: []string{"type", "minimum", "maximum", "format", "description"}, Fixed: map[string]string{"format": "\"date-time\""}, Into: &v.Scalar},
+		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
+		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
+	})
+}
+
+// ClientSurfaceValue is value of ClientSurface's model.
+type ClientSurfaceValue struct {
+	Parameter string                  `json:"parameter"`
+	Schema    *ClientSurfaceSchema    `json:"schema,omitempty"`
+	Required  bool                    `json:"required"`
+	Absent    *bool                   `json:"absent,omitempty"`
+	Refused   *ClientSurfaceReference `json:"refused,omitempty"`
+}
+
+// ClientSurfaceCallback is callback of ClientSurface's model.
+type ClientSurfaceCallback struct {
+	Parameter string               `json:"parameter"`
+	Calls     ClientSurfaceSchema  `json:"calls"`
+	Required  bool                 `json:"required"`
+	Returns   *ClientSurfaceSchema `json:"returns"`
+}
+
+// ClientSurfaceParametersItem is parameters_item of ClientSurface's model:
+// one of its members, the field of the one it is set.
+type ClientSurfaceParametersItem struct {
+	Value    *ClientSurfaceValue
+	Callback *ClientSurfaceCallback
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceParametersItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"parameter", "required"}, Stated: []string{"parameter", "schema", "required", "absent", "refused"}, Into: &v.Value},
+		{Kind: protocoltable.Object, Required: []string{"parameter", "calls", "returns", "required"}, Stated: []string{"parameter", "calls", "required", "returns"}, Into: &v.Callback},
+	})
+}
+
+// ClientSurfaceThenItemRequest is then_item_request of ClientSurface's model.
+type ClientSurfaceThenItemRequest struct {
+	Request string          `json:"request"`
+	Sends   json.RawMessage `json:"sends"`
+}
+
+// ClientSurfaceThenItemContent is then_item_content of ClientSurface's model.
+type ClientSurfaceThenItemContent struct {
+	Content string          `json:"content"`
+	Sends   json.RawMessage `json:"sends"`
+}
+
+// ClientSurfaceThenItem is then_item of ClientSurface's model: one of its
+// members, the field of the one it is set.
+type ClientSurfaceThenItem struct {
+	Request *ClientSurfaceThenItemRequest
+	Content *ClientSurfaceThenItemContent
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceThenItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"request", "sends"}, Stated: []string{"request", "sends"}, Into: &v.Request},
+		{Kind: protocoltable.Object, Required: []string{"content", "sends"}, Stated: []string{"content", "sends"}, Into: &v.Content},
+	})
+}
+
+// ClientSurfaceCasesItem is cases_item of ClientSurface's model.
+type ClientSurfaceCasesItem struct {
+	Why           *string                  `json:"why,omitempty"`
+	Args          json.RawMessage          `json:"args"`
+	Sends         json.RawMessage          `json:"sends"`
+	Answers       json.RawMessage          `json:"answers,omitempty"`
+	Then          *[]ClientSurfaceThenItem `json:"then,omitempty"`
+	CorrelationId *string                  `json:"correlationId,omitempty"`
+}
+
+// ClientSurfaceMethodsItem is methods_item of ClientSurface's model.
+type ClientSurfaceMethodsItem struct {
+	Method     string                        `json:"method"`
+	Shape      ClientSurfaceShape            `json:"shape"`
+	Via        ClientSurfaceItemVia          `json:"via"`
+	Parameters []ClientSurfaceParametersItem `json:"parameters"`
+	Returns    *ClientSurfaceSchema          `json:"returns"`
+	Cases      []ClientSurfaceCasesItem      `json:"cases"`
+}
+
+// ClientSurfaceNamespacesItem is namespaces_item of ClientSurface's model.
+type ClientSurfaceNamespacesItem struct {
+	Namespace string                     `json:"namespace"`
+	Docs      string                     `json:"docs"`
+	Methods   []ClientSurfaceMethodsItem `json:"methods"`
+}
+
+// ClientSurfaceNamedValue is named_value of ClientSurface's model.
+type ClientSurfaceNamedValue struct {
+	Name string `json:"name"`
+	Why  string `json:"why"`
+}
+
+// ClientSurfaceGivesValue is gives_value of ClientSurface's model.
+type ClientSurfaceGivesValue struct {
+	Form   string               `json:"form"`
+	Schema *ClientSurfaceSchema `json:"schema,omitempty"`
+	Absent *bool                `json:"absent,omitempty"`
+}
+
+// ClientSurfaceWatched is watched of ClientSurface's model.
+type ClientSurfaceWatched struct {
+	Form   string               `json:"form"`
+	Schema *ClientSurfaceSchema `json:"schema,omitempty"`
+	Absent *bool                `json:"absent,omitempty"`
+}
+
+// ClientSurfaceStream is stream of ClientSurface's model.
+type ClientSurfaceStream struct {
+	Form   string               `json:"form"`
+	Schema *ClientSurfaceSchema `json:"schema,omitempty"`
+}
+
+// ClientSurfaceSettles is settles of ClientSurface's model.
+type ClientSurfaceSettles struct {
+	Form string `json:"form"`
+}
+
+// ClientSurfaceCancels is cancels of ClientSurface's model.
+type ClientSurfaceCancels struct {
+	Form string `json:"form"`
+}
+
+// ClientSurfaceHanded is handed of ClientSurface's model.
+type ClientSurfaceHanded struct {
+	Handed string `json:"handed"`
+}
+
+// ClientSurfaceReturnsFunction is returns_function of ClientSurface's model.
+type ClientSurfaceReturnsFunction struct {
+	Function string `json:"function"`
+}
+
+// ClientSurfaceReturnsStream is returns_stream of ClientSurface's model.
+type ClientSurfaceReturnsStream struct {
+	Stream  ClientSurfaceSchema     `json:"stream"`
+	Refused *ClientSurfaceReference `json:"refused,omitempty"`
+}
+
+// ClientSurfaceItems is items of ClientSurface's model.
+type ClientSurfaceItems struct {
+	List ClientSurfaceSchema `json:"list"`
+}
+
+// ClientSurfaceReturns is returns of ClientSurface's model: one of its
+// members, the field of the one it is set.
+type ClientSurfaceReturns struct {
+	Reference     *ClientSurfaceReference
+	Scalar        *ClientSurfaceScalar
+	TypeParameter *ClientSurfaceValueSchema
+	Decided       *ClientSurfaceItemValueSchema
+	Handed        *ClientSurfaceHanded
+	Function      *ClientSurfaceReturnsFunction
+	Stream        *ClientSurfaceReturnsStream
+	Items         *ClientSurfaceItems
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceReturns) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"$ref"}, Stated: []string{"$ref", "typeArguments"}, Into: &v.Reference},
+		{Kind: protocoltable.Object, Required: []string{"type", "description"}, Stated: []string{"type", "minimum", "maximum", "format", "description"}, Fixed: map[string]string{"format": "\"date-time\""}, Into: &v.Scalar},
+		{Kind: protocoltable.Object, Required: []string{"typeParameter"}, Stated: []string{"typeParameter"}, Into: &v.TypeParameter},
+		{Kind: protocoltable.Object, Required: []string{"decided"}, Stated: []string{"decided"}, Into: &v.Decided},
+		{Kind: protocoltable.Object, Required: []string{"handed"}, Stated: []string{"handed"}, Into: &v.Handed},
+		{Kind: protocoltable.Object, Required: []string{"function"}, Stated: []string{"function"}, Into: &v.Function},
+		{Kind: protocoltable.Object, Required: []string{"stream"}, Stated: []string{"stream", "refused"}, Into: &v.Stream},
+		{Kind: protocoltable.Object, Required: []string{"list"}, Stated: []string{"list"}, Into: &v.Items},
+	})
+}
+
+// ClientSurfaceSignature is signature of ClientSurface's model.
+type ClientSurfaceSignature struct {
+	Parameters []ClientSurfaceParametersItem `json:"parameters"`
+	Returns    *ClientSurfaceReturns         `json:"returns"`
+	Absent     *bool                         `json:"absent,omitempty"`
+}
+
+// ClientSurfaceFunction is function_ of ClientSurface's model.
+type ClientSurfaceFunction struct {
+	Form      string                  `json:"form"`
+	Signature *ClientSurfaceSignature `json:"signature,omitempty"`
+}
+
+// ClientSurfaceGives is gives of ClientSurface's model: one of its members,
+// the field of the one it is set.
+type ClientSurfaceGives struct {
+	Value    *ClientSurfaceGivesValue
+	Watched  *ClientSurfaceWatched
+	Stream   *ClientSurfaceStream
+	Settles  *ClientSurfaceSettles
+	Cancels  *ClientSurfaceCancels
+	Function *ClientSurfaceFunction
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceGives) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema", "absent"}, Fixed: map[string]string{"form": "\"value\""}, Into: &v.Value},
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema", "absent"}, Fixed: map[string]string{"form": "\"watched\""}, Into: &v.Watched},
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "schema"}, Fixed: map[string]string{"form": "\"stream\""}, Into: &v.Stream},
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form"}, Fixed: map[string]string{"form": "\"settles\""}, Into: &v.Settles},
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form"}, Fixed: map[string]string{"form": "\"cancels\""}, Into: &v.Cancels},
+		{Kind: protocoltable.Object, Required: []string{"form"}, Stated: []string{"form", "signature"}, Fixed: map[string]string{"form": "\"function\""}, Into: &v.Function},
+	})
+}
+
+// ClientSurfaceMembersItem is members_item of ClientSurface's model.
+type ClientSurfaceMembersItem struct {
+	Member string                              `json:"member"`
+	Named  *map[string]ClientSurfaceNamedValue `json:"named,omitempty"`
+	Takes  *map[string]string                  `json:"takes,omitempty"`
+	Gives  ClientSurfaceGives                  `json:"gives"`
+}
+
+// ClientSurfaceWorkerItem is worker_item of ClientSurface's model.
+type ClientSurfaceWorkerItem struct {
+	Handed  string                     `json:"handed"`
+	Docs    string                     `json:"docs"`
+	Record  *string                    `json:"record,omitempty"`
+	Members []ClientSurfaceMembersItem `json:"members"`
+}
+
+// ClientSurfaceTypeParametersItem is type_parameters_item of ClientSurface's
+// model.
+type ClientSurfaceTypeParametersItem struct {
+	Name string `json:"name"`
+	Docs string `json:"docs"`
+}
+
+// ClientSurfaceItemMembersItem is item_members_item of ClientSurface's model.
+type ClientSurfaceItemMembersItem struct {
+	Member string             `json:"member"`
+	Gives  ClientSurfaceGives `json:"gives"`
+}
+
+// ClientSurfaceStateUnitsItem is state_units_item of ClientSurface's model.
+type ClientSurfaceStateUnitsItem struct {
+	Unit           string                             `json:"unit"`
+	Docs           string                             `json:"docs"`
+	Made           map[string]string                  `json:"made"`
+	MadeBy         map[string]string                  `json:"madeBy"`
+	TypeParameters *[]ClientSurfaceTypeParametersItem `json:"typeParameters,omitempty"`
+	Members        []ClientSurfaceItemMembersItem     `json:"members"`
+}
+
+// ClientSurfaceWireMembersItem is wire_members_item of ClientSurface's model.
+type ClientSurfaceWireMembersItem struct {
+	Member string             `json:"member"`
+	Gives  ClientSurfaceGives `json:"gives"`
+}
+
+// ClientSurfaceWire is wire of ClientSurface's model.
+type ClientSurfaceWire struct {
+	Docs    string                         `json:"docs"`
+	Made    map[string]string              `json:"made"`
+	Members []ClientSurfaceWireMembersItem `json:"members"`
+}
+
+// ClientSurfaceStorageMembersItem is storage_members_item of ClientSurface's
+// model.
+type ClientSurfaceStorageMembersItem struct {
+	Member string `json:"member"`
+}
+
+// ClientSurfaceStorage is storage of ClientSurface's model.
+type ClientSurfaceStorage struct {
+	Docs    string                            `json:"docs"`
+	Made    map[string]string                 `json:"made"`
+	Members []ClientSurfaceStorageMembersItem `json:"members"`
+}
+
+// ClientSurfaceReader is reader of ClientSurface's model.
+type ClientSurfaceReader struct {
+	Member string `json:"member"`
+	Kind   string `json:"kind"`
+}
+
+// ClientSurfaceModulesItemMembersItemFunction is
+// modules_item_members_item_function of ClientSurface's model.
+type ClientSurfaceModulesItemMembersItemFunction struct {
+	Member string             `json:"member"`
+	Kind   string             `json:"kind"`
+	Named  *map[string]string `json:"named,omitempty"`
+}
+
+// ClientSurfaceModulesItemMembersItemType is modules_item_members_item_type
+// of ClientSurface's model.
+type ClientSurfaceModulesItemMembersItemType struct {
+	Member      string                        `json:"member"`
+	Kind        string                        `json:"kind"`
+	Named       *map[string]string            `json:"named,omitempty"`
+	FieldsNamed *map[string]map[string]string `json:"fieldsNamed,omitempty"`
+	Fields      *[]string                     `json:"fields,omitempty"`
+}
+
+// ClientSurfaceNames is names of ClientSurface's model.
+type ClientSurfaceNames struct {
+	RepliesOf []string `json:"repliesOf"`
+	Channels  []string `json:"channels"`
+}
+
+// ClientSurfaceConstant is constant of ClientSurface's model.
+type ClientSurfaceConstant struct {
+	Member string              `json:"member"`
+	Kind   string              `json:"kind"`
+	Named  *map[string]string  `json:"named,omitempty"`
+	Names  *ClientSurfaceNames `json:"names,omitempty"`
+	Value  json.RawMessage     `json:"value,omitempty"`
+}
+
+// ClientSurfaceModulesItemMembersItem is modules_item_members_item of
+// ClientSurface's model: one of its members, the field of the one it is set.
+type ClientSurfaceModulesItemMembersItem struct {
+	Reader   *ClientSurfaceReader
+	Function *ClientSurfaceModulesItemMembersItemFunction
+	Type     *ClientSurfaceModulesItemMembersItemType
+	Constant *ClientSurfaceConstant
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientSurfaceModulesItemMembersItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind"}, Fixed: map[string]string{"kind": "\"reader\""}, Into: &v.Reader},
+		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named"}, Fixed: map[string]string{"kind": "\"function\""}, Into: &v.Function},
+		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named", "fieldsNamed", "fields"}, Fixed: map[string]string{"kind": "\"type\""}, Into: &v.Type},
+		{Kind: protocoltable.Object, Required: []string{"member", "kind"}, Stated: []string{"member", "kind", "named", "names", "value"}, Fixed: map[string]string{"kind": "\"constant\""}, Into: &v.Constant},
+	})
+}
+
+// ClientSurfaceModulesItem is modules_item of ClientSurface's model.
+type ClientSurfaceModulesItem struct {
+	Module  string                                `json:"module"`
+	Docs    string                                `json:"docs"`
+	Members []ClientSurfaceModulesItemMembersItem `json:"members"`
+}
+
+// ClientSurfaceClockItem is clock_item of ClientSurface's model.
+type ClientSurfaceClockItem struct {
+	Source    string                         `json:"source"`
+	Docs      string                         `json:"docs"`
+	TypeWords []string                       `json:"typeWords"`
+	Outside   map[string]string              `json:"outside"`
+	Takes     map[string]map[string][]string `json:"takes"`
+}
+
+// ClientSurface is the table, as its schema's model states it.
+type ClientSurface struct {
+	Comment    string                        `json:"$comment"`
+	Shapes     ClientSurfaceShapes           `json:"shapes"`
+	Via        ClientSurfaceVia              `json:"via"`
+	Fixtures   ClientSurfaceFixtures         `json:"fixtures"`
+	Namespaces []ClientSurfaceNamespacesItem `json:"namespaces"`
+	Worker     []ClientSurfaceWorkerItem     `json:"worker"`
+	StateUnits []ClientSurfaceStateUnitsItem `json:"stateUnits"`
+	Wire       ClientSurfaceWire             `json:"wire"`
+	Storage    ClientSurfaceStorage          `json:"storage"`
+	Modules    []ClientSurfaceModulesItem    `json:"modules"`
+	Clock      []ClientSurfaceClockItem      `json:"clock"`
+}
+
+// ClientTimingRetryBudget is retry_budget of ClientTiming's model.
+type ClientTimingRetryBudget struct {
+	Attempts       int `json:"attempts"`
+	InitialDelayMs int `json:"initialDelayMs"`
+	MaxDelayMs     int `json:"maxDelayMs"`
+}
+
+// ClientTimingItemValue is item_value of ClientTiming's model: one of its
+// members, the field of the one it is set.
+type ClientTimingItemValue struct {
+	Integer *int
+	Object  *ClientTimingRetryBudget
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ClientTimingItemValue) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.Object, Required: []string{"attempts", "initialDelayMs", "maxDelayMs"}, Stated: []string{"attempts", "initialDelayMs", "maxDelayMs"}, Into: &v.Object},
+	})
+}
+
+// ClientTimingRecord is record of ClientTiming's model.
+type ClientTimingRecord string
+
+// The values of ClientTimingRecord.
+const (
+	ClientTimingRecordClient    ClientTimingRecord = "client"
+	ClientTimingRecordTransport ClientTimingRecord = "transport"
+)
+
+// Valid is whether e is one of ClientTimingRecord's values.
+func (e ClientTimingRecord) Valid() bool {
+	switch e {
+	case ClientTimingRecordClient, ClientTimingRecordTransport:
+		return true
+	}
+	return false
+}
+
+// ClientTimingTimingItem is timing_item of ClientTiming's model.
+type ClientTimingTimingItem struct {
+	Name   string                `json:"name"`
+	Value  ClientTimingItemValue `json:"value"`
+	Record *ClientTimingRecord   `json:"record,omitempty"`
+	Member *string               `json:"member,omitempty"`
+	Docs   string                `json:"docs"`
+}
+
+// ClientTiming is the table, as its schema's model states it.
+type ClientTiming struct {
+	Comment string                   `json:"$comment"`
+	Timing  []ClientTimingTimingItem `json:"timing"`
+}
+
+// ControlMethodsMethodsItem is methods_item of ControlMethods's model.
+type ControlMethodsMethodsItem struct {
+	Name      string   `json:"name"`
+	Params    string   `json:"params"`
+	Result    string   `json:"result"`
+	Exclusive bool     `json:"exclusive"`
+	Sends     []string `json:"sends"`
+	Docs      string   `json:"docs"`
+}
+
+// ControlMethodsControlSender is control_sender of ControlMethods's model.
+type ControlMethodsControlSender string
+
+// The values of ControlMethodsControlSender.
+const (
+	ControlMethodsControlSenderClient   ControlMethodsControlSender = "client"
+	ControlMethodsControlSenderLauncher ControlMethodsControlSender = "launcher"
+)
+
+// Valid is whether e is one of ControlMethodsControlSender's values.
+func (e ControlMethodsControlSender) Valid() bool {
+	switch e {
+	case ControlMethodsControlSenderClient, ControlMethodsControlSenderLauncher:
+		return true
+	}
+	return false
+}
+
+// ControlMethodsNotificationsItem is notifications_item of ControlMethods's
+// model.
+type ControlMethodsNotificationsItem struct {
+	Name   string                      `json:"name"`
+	From   ControlMethodsControlSender `json:"from"`
+	Params string                      `json:"params"`
+	Docs   string                      `json:"docs"`
+}
+
+// ControlMethods is the table, as its schema's model states it.
+type ControlMethods struct {
+	Comment       string                            `json:"$comment"`
+	ApiVersion    string                            `json:"apiVersion"`
+	ErrorData     string                            `json:"errorData"`
+	Methods       []ControlMethodsMethodsItem       `json:"methods"`
+	Notifications []ControlMethodsNotificationsItem `json:"notifications"`
+}
+
+// ControlRequestCasesResult is result of ControlRequestCases's model.
+type ControlRequestCasesResult struct {
+	Id     json.RawMessage `json:"id"`
+	Result bool            `json:"result"`
+}
+
+// ControlRequestCasesData is data of ControlRequestCases's model.
+type ControlRequestCasesData struct {
+	Code      string    `json:"code"`
+	Retryable bool      `json:"retryable"`
+	Fields    *[]string `json:"fields,omitempty"`
+	Supported *[]string `json:"supported,omitempty"`
+}
+
+// ControlRequestCasesErrorError is error_error of ControlRequestCases's
+// model.
+type ControlRequestCasesErrorError struct {
+	Code int                      `json:"code"`
+	Data *ControlRequestCasesData `json:"data,omitempty"`
+}
+
+// ControlRequestCasesError is error of ControlRequestCases's model.
+type ControlRequestCasesError struct {
+	Id    json.RawMessage               `json:"id"`
+	Error ControlRequestCasesErrorError `json:"error"`
+}
+
+// ControlRequestCasesAnswer is answer of ControlRequestCases's model: one of
+// its members, the field of the one it is set.
+type ControlRequestCasesAnswer struct {
+	Result *ControlRequestCasesResult
+	Error  *ControlRequestCasesError
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ControlRequestCasesAnswer) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"id", "result"}, Stated: []string{"id", "result"}, Fixed: map[string]string{"result": "true"}, Into: &v.Result},
+		{Kind: protocoltable.Object, Required: []string{"id", "error"}, Stated: []string{"id", "error"}, Into: &v.Error},
+	})
+}
+
+// ControlRequestCasesCasesItem is cases_item of ControlRequestCases's model.
+type ControlRequestCasesCasesItem struct {
+	Name   string                     `json:"name"`
+	Line   string                     `json:"line"`
+	Answer *ControlRequestCasesAnswer `json:"answer"`
+}
+
+// ControlRequestCases is the table, as its schema's model states it.
+type ControlRequestCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []ControlRequestCasesCasesItem `json:"cases"`
+}
+
+// FollowerFollowCasesRefusesItem is refuses_item of FollowerFollowCases's
+// model.
+type FollowerFollowCasesRefusesItem struct {
+	Log      string `json:"log"`
+	Sequence int    `json:"sequence"`
+}
+
+// FollowerFollowCasesFailsItem is fails_item of FollowerFollowCases's model.
+type FollowerFollowCasesFailsItem struct {
+	Log      string `json:"log"`
+	Sequence int    `json:"sequence"`
+	Times    int    `json:"times"`
+}
+
+// FollowerFollowCasesFold is fold of FollowerFollowCases's model.
+type FollowerFollowCasesFold struct {
+	Uses    []string                         `json:"uses"`
+	Refuses []FollowerFollowCasesRefusesItem `json:"refuses"`
+	Fails   []FollowerFollowCasesFailsItem   `json:"fails"`
+}
+
+// FollowerFollowCasesFollowsItem is follows_item of FollowerFollowCases's
+// model.
+type FollowerFollowCasesFollowsItem string
+
+// The values of FollowerFollowCasesFollowsItem.
+const (
+	FollowerFollowCasesFollowsItemResources FollowerFollowCasesFollowsItem = "resources"
+	FollowerFollowCasesFollowsItemSystem    FollowerFollowCasesFollowsItem = "__system__"
+)
+
+// Valid is whether e is one of FollowerFollowCasesFollowsItem's values.
+func (e FollowerFollowCasesFollowsItem) Valid() bool {
+	switch e {
+	case FollowerFollowCasesFollowsItemResources, FollowerFollowCasesFollowsItemSystem:
+		return true
+	}
+	return false
+}
+
+// FollowerFollowCasesWithNoCursor is with_no_cursor of FollowerFollowCases's
+// model.
+type FollowerFollowCasesWithNoCursor string
+
+// The values of FollowerFollowCasesWithNoCursor.
+const (
+	FollowerFollowCasesWithNoCursorFromTheFirst FollowerFollowCasesWithNoCursor = "from-the-first"
+	FollowerFollowCasesWithNoCursorOwnStart     FollowerFollowCasesWithNoCursor = "own-start"
+)
+
+// Valid is whether e is one of FollowerFollowCasesWithNoCursor's values.
+func (e FollowerFollowCasesWithNoCursor) Valid() bool {
+	switch e {
+	case FollowerFollowCasesWithNoCursorFromTheFirst, FollowerFollowCasesWithNoCursorOwnStart:
+		return true
+	}
+	return false
+}
+
+// FollowerFollowCasesStart is start of FollowerFollowCases's model.
+type FollowerFollowCasesStart struct {
+	Start bool `json:"start"`
+}
+
+// FollowerFollowCasesRecordRecord is record_record of FollowerFollowCases's
+// model.
+type FollowerFollowCasesRecordRecord struct {
+	Log  string `json:"log"`
+	Type string `json:"type"`
+}
+
+// FollowerFollowCasesRecord is record of FollowerFollowCases's model.
+type FollowerFollowCasesRecord struct {
+	Record FollowerFollowCasesRecordRecord `json:"record"`
+}
+
+// FollowerFollowCasesDeliver is deliver of FollowerFollowCases's model.
+type FollowerFollowCasesDeliver struct {
+	Deliver FollowerFollowCasesRefusesItem `json:"deliver"`
+}
+
+// FollowerFollowCasesDrop is drop of FollowerFollowCases's model.
+type FollowerFollowCasesDrop struct {
+	Drop bool `json:"drop"`
+}
+
+// FollowerFollowCasesReopen is reopen of FollowerFollowCases's model.
+type FollowerFollowCasesReopen struct {
+	Reopen bool `json:"reopen"`
+}
+
+// FollowerFollowCasesStepsItem is steps_item of FollowerFollowCases's model:
+// one of its members, the field of the one it is set.
+type FollowerFollowCasesStepsItem struct {
+	Start   *FollowerFollowCasesStart
+	Record  *FollowerFollowCasesRecord
+	Deliver *FollowerFollowCasesDeliver
+	Drop    *FollowerFollowCasesDrop
+	Reopen  *FollowerFollowCasesReopen
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *FollowerFollowCasesStepsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"start"}, Stated: []string{"start"}, Fixed: map[string]string{"start": "true"}, Into: &v.Start},
+		{Kind: protocoltable.Object, Required: []string{"record"}, Stated: []string{"record"}, Into: &v.Record},
+		{Kind: protocoltable.Object, Required: []string{"deliver"}, Stated: []string{"deliver"}, Into: &v.Deliver},
+		{Kind: protocoltable.Object, Required: []string{"drop"}, Stated: []string{"drop"}, Fixed: map[string]string{"drop": "true"}, Into: &v.Drop},
+		{Kind: protocoltable.Object, Required: []string{"reopen"}, Stated: []string{"reopen"}, Fixed: map[string]string{"reopen": "true"}, Into: &v.Reopen},
+	})
+}
+
+// FollowerFollowCasesHow is how of FollowerFollowCases's model.
+type FollowerFollowCasesHow string
+
+// The values of FollowerFollowCasesHow.
+const (
+	FollowerFollowCasesHowApplied FollowerFollowCasesHow = "applied"
+	FollowerFollowCasesHowNothing FollowerFollowCasesHow = "nothing"
+	FollowerFollowCasesHowRefused FollowerFollowCasesHow = "refused"
+)
+
+// Valid is whether e is one of FollowerFollowCasesHow's values.
+func (e FollowerFollowCasesHow) Valid() bool {
+	switch e {
+	case FollowerFollowCasesHowApplied, FollowerFollowCasesHowNothing, FollowerFollowCasesHowRefused:
+		return true
+	}
+	return false
+}
+
+// FollowerFollowCasesValueItem is value_item of FollowerFollowCases's model.
+type FollowerFollowCasesValueItem struct {
+	Sequence int                    `json:"sequence"`
+	How      FollowerFollowCasesHow `json:"how"`
+}
+
+// FollowerFollowCasesCasesItem is cases_item of FollowerFollowCases's model.
+type FollowerFollowCasesCasesItem struct {
+	Why           string                                    `json:"why"`
+	Record        map[string][]string                       `json:"record"`
+	Fold          FollowerFollowCasesFold                   `json:"fold"`
+	Follows       []FollowerFollowCasesFollowsItem          `json:"follows"`
+	Cursors       map[string]int                            `json:"cursors"`
+	WithNoCursor  FollowerFollowCasesWithNoCursor           `json:"withNoCursor"`
+	Steps         []FollowerFollowCasesStepsItem            `json:"steps"`
+	Taken         map[string][]FollowerFollowCasesValueItem `json:"taken"`
+	CursorsAfter  map[string]int                            `json:"cursorsAfter"`
+	Stopped       []string                                  `json:"stopped"`
+	StartedOwnWay []string                                  `json:"startedOwnWay"`
+}
+
+// FollowerFollowCases is the table, as its schema's model states it.
+type FollowerFollowCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []FollowerFollowCasesCasesItem `json:"cases"`
+}
+
+// GraphCodecCasesMotivation is motivation of GraphCodecCases's model.
+type GraphCodecCasesMotivation string
+
+// The values of GraphCodecCasesMotivation.
+const (
+	GraphCodecCasesMotivationAssessing    GraphCodecCasesMotivation = "assessing"
+	GraphCodecCasesMotivationCommenting   GraphCodecCasesMotivation = "commenting"
+	GraphCodecCasesMotivationHighlighting GraphCodecCasesMotivation = "highlighting"
+	GraphCodecCasesMotivationLinking      GraphCodecCasesMotivation = "linking"
+	GraphCodecCasesMotivationTagging      GraphCodecCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of GraphCodecCasesMotivation's values.
+func (e GraphCodecCasesMotivation) Valid() bool {
+	switch e {
+	case GraphCodecCasesMotivationAssessing, GraphCodecCasesMotivationCommenting, GraphCodecCasesMotivationHighlighting, GraphCodecCasesMotivationLinking, GraphCodecCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// GraphCodecCasesProperties is properties of GraphCodecCases's model.
+type GraphCodecCasesProperties struct {
+	Id         string                    `json:"id"`
+	ResourceId string                    `json:"resourceId"`
+	Type       string                    `json:"type"`
+	Motivation GraphCodecCasesMotivation `json:"motivation"`
+	Created    string                    `json:"created"`
+	Modified   *string                   `json:"modified,omitempty"`
+	Exact      *string                   `json:"exact,omitempty"`
+	Source     *string                   `json:"source,omitempty"`
+}
+
+// GraphCodecCasesJson is json of GraphCodecCases's model.
+type GraphCodecCasesJson struct {
+	Creator   json.RawMessage `json:"creator"`
+	Selector  json.RawMessage `json:"selector,omitempty"`
+	Generator json.RawMessage `json:"generator,omitempty"`
+}
+
+// GraphCodecCasesAnnotationStored is annotation_stored of GraphCodecCases's
+// model.
+type GraphCodecCasesAnnotationStored struct {
+	Annotation json.RawMessage           `json:"annotation"`
+	Properties GraphCodecCasesProperties `json:"properties"`
+	Json       GraphCodecCasesJson       `json:"json"`
+	Tags       []string                  `json:"tags"`
+	LinksTo    *string                   `json:"linksTo"`
+	Holds      json.RawMessage           `json:"holds"`
+}
+
+// GraphCodecCasesReadProperties is read_properties of GraphCodecCases's
+// model.
+type GraphCodecCasesReadProperties struct {
+	Id         *string                    `json:"id,omitempty"`
+	ResourceId *string                    `json:"resourceId,omitempty"`
+	Type       string                     `json:"type"`
+	Motivation *GraphCodecCasesMotivation `json:"motivation,omitempty"`
+	Created    *string                    `json:"created,omitempty"`
+	Source     *string                    `json:"source,omitempty"`
+	Exact      *string                    `json:"exact,omitempty"`
+	Selector   *string                    `json:"selector,omitempty"`
+	Creator    *string                    `json:"creator,omitempty"`
+}
+
+// GraphCodecCasesRead is read of GraphCodecCases's model.
+type GraphCodecCasesRead struct {
+	Properties GraphCodecCasesReadProperties `json:"properties"`
+	Tags       []string                      `json:"tags"`
+	Annotation json.RawMessage               `json:"annotation"`
+}
+
+// GraphCodecCasesRefused is refused of GraphCodecCases's model.
+type GraphCodecCasesRefused struct {
+	Properties GraphCodecCasesReadProperties `json:"properties"`
+	Tags       []string                      `json:"tags"`
+	Refused    string                        `json:"refused"`
+}
+
+// GraphCodecCasesAnnotationRead is annotation_read of GraphCodecCases's
+// model: one of its members, the field of the one it is set.
+type GraphCodecCasesAnnotationRead struct {
+	Read    *GraphCodecCasesRead
+	Refused *GraphCodecCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphCodecCasesAnnotationRead) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"properties", "tags", "annotation"}, Stated: []string{"properties", "tags", "annotation"}, Into: &v.Read},
+		{Kind: protocoltable.Object, Required: []string{"properties", "tags", "refused"}, Stated: []string{"properties", "tags", "refused"}, Into: &v.Refused},
+	})
+}
+
+// GraphCodecCasesUpdates is updates of GraphCodecCases's model.
+type GraphCodecCasesUpdates struct {
+	Body     *[]json.RawMessage `json:"body,omitempty"`
+	Modified *string            `json:"modified,omitempty"`
+	Target   json.RawMessage    `json:"target,omitempty"`
+	Id       *string            `json:"id,omitempty"`
+}
+
+// GraphCodecCasesUpdated is updated of GraphCodecCases's model.
+type GraphCodecCasesUpdated struct {
+	Current    json.RawMessage        `json:"current"`
+	Updates    GraphCodecCasesUpdates `json:"updates"`
+	Annotation json.RawMessage        `json:"annotation"`
+}
+
+// GraphCodecCasesAnnotationUpdatedRefused is annotation_updated_refused of
+// GraphCodecCases's model.
+type GraphCodecCasesAnnotationUpdatedRefused struct {
+	Current json.RawMessage        `json:"current"`
+	Updates GraphCodecCasesUpdates `json:"updates"`
+	Refused string                 `json:"refused"`
+}
+
+// GraphCodecCasesAnnotationUpdated is annotation_updated of GraphCodecCases's
+// model: one of its members, the field of the one it is set.
+type GraphCodecCasesAnnotationUpdated struct {
+	Updated *GraphCodecCasesUpdated
+	Refused *GraphCodecCasesAnnotationUpdatedRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphCodecCasesAnnotationUpdated) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"current", "updates", "annotation"}, Stated: []string{"current", "updates", "annotation"}, Into: &v.Updated},
+		{Kind: protocoltable.Object, Required: []string{"current", "updates", "refused"}, Stated: []string{"current", "updates", "refused"}, Into: &v.Refused},
+	})
+}
+
+// GraphCodecCasesReferenceResolved is reference_resolved of GraphCodecCases's
+// model.
+type GraphCodecCasesReferenceResolved struct {
+	Current json.RawMessage `json:"current"`
+	Source  string          `json:"source"`
+	Body    json.RawMessage `json:"body"`
+}
+
+// GraphCodecCasesStoredProperties is stored_properties of GraphCodecCases's
+// model.
+type GraphCodecCasesStoredProperties struct {
+	Id              string   `json:"id"`
+	Name            string   `json:"name"`
+	EntityTypes     []string `json:"entityTypes"`
+	Format          string   `json:"format"`
+	Archived        bool     `json:"archived"`
+	Created         string   `json:"created"`
+	ContentChecksum string   `json:"contentChecksum"`
+	StorageUri      *string  `json:"storageUri,omitempty"`
+}
+
+// GraphCodecCasesStoredJson is stored_json of GraphCodecCases's model.
+type GraphCodecCasesStoredJson struct {
+	Creator json.RawMessage `json:"creator"`
+}
+
+// GraphCodecCasesStored is stored of GraphCodecCases's model.
+type GraphCodecCasesStored struct {
+	Resource   json.RawMessage                 `json:"resource"`
+	Properties GraphCodecCasesStoredProperties `json:"properties"`
+	Json       GraphCodecCasesStoredJson       `json:"json"`
+	Holds      json.RawMessage                 `json:"holds"`
+}
+
+// GraphCodecCasesResourceStoredRefused is resource_stored_refused of
+// GraphCodecCases's model.
+type GraphCodecCasesResourceStoredRefused struct {
+	Resource json.RawMessage `json:"resource"`
+	Refused  string          `json:"refused"`
+}
+
+// GraphCodecCasesResourceStored is resource_stored of GraphCodecCases's
+// model: one of its members, the field of the one it is set.
+type GraphCodecCasesResourceStored struct {
+	Stored  *GraphCodecCasesStored
+	Refused *GraphCodecCasesResourceStoredRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphCodecCasesResourceStored) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"resource", "properties", "json", "holds"}, Stated: []string{"resource", "properties", "json", "holds"}, Into: &v.Stored},
+		{Kind: protocoltable.Object, Required: []string{"resource", "refused"}, Stated: []string{"resource", "refused"}, Into: &v.Refused},
+	})
+}
+
+// GraphCodecCasesResourceReadReadProperties is resource_read_read_properties
+// of GraphCodecCases's model.
+type GraphCodecCasesResourceReadReadProperties struct {
+	Id              *string   `json:"id,omitempty"`
+	Name            *string   `json:"name,omitempty"`
+	EntityTypes     *[]string `json:"entityTypes,omitempty"`
+	Format          *string   `json:"format,omitempty"`
+	Archived        *bool     `json:"archived,omitempty"`
+	Created         *string   `json:"created,omitempty"`
+	ContentChecksum *string   `json:"contentChecksum,omitempty"`
+	StorageUri      string    `json:"storageUri"`
+	Creator         *string   `json:"creator,omitempty"`
+}
+
+// GraphCodecCasesResourceReadRead is resource_read_read of GraphCodecCases's
+// model.
+type GraphCodecCasesResourceReadRead struct {
+	Properties GraphCodecCasesResourceReadReadProperties `json:"properties"`
+	Resource   json.RawMessage                           `json:"resource"`
+}
+
+// GraphCodecCasesResourceReadRefused is resource_read_refused of
+// GraphCodecCases's model.
+type GraphCodecCasesResourceReadRefused struct {
+	Properties GraphCodecCasesResourceReadReadProperties `json:"properties"`
+	Refused    string                                    `json:"refused"`
+}
+
+// GraphCodecCasesResourceRead is resource_read of GraphCodecCases's model:
+// one of its members, the field of the one it is set.
+type GraphCodecCasesResourceRead struct {
+	Read    *GraphCodecCasesResourceReadRead
+	Refused *GraphCodecCasesResourceReadRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphCodecCasesResourceRead) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"properties", "resource"}, Stated: []string{"properties", "resource"}, Into: &v.Read},
+		{Kind: protocoltable.Object, Required: []string{"properties", "refused"}, Stated: []string{"properties", "refused"}, Into: &v.Refused},
+	})
+}
+
+// GraphCodecCasesCasesItem is cases_item of GraphCodecCases's model.
+type GraphCodecCasesCasesItem struct {
+	Why               string                            `json:"why"`
+	AnnotationStored  *GraphCodecCasesAnnotationStored  `json:"annotationStored,omitempty"`
+	AnnotationRead    *GraphCodecCasesAnnotationRead    `json:"annotationRead,omitempty"`
+	AnnotationUpdated *GraphCodecCasesAnnotationUpdated `json:"annotationUpdated,omitempty"`
+	ReferenceResolved *GraphCodecCasesReferenceResolved `json:"referenceResolved,omitempty"`
+	ResourceStored    *GraphCodecCasesResourceStored    `json:"resourceStored,omitempty"`
+	ResourceRead      *GraphCodecCasesResourceRead      `json:"resourceRead,omitempty"`
+}
+
+// GraphCodecCases is the table, as its schema's model states it.
+type GraphCodecCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []GraphCodecCasesCasesItem `json:"cases"`
+}
+
+// GraphDatabaseCasesCasesItem is cases_item of GraphDatabaseCases's model.
+type GraphDatabaseCasesCasesItem struct {
+	Why      string `json:"why"`
+	Kb       string `json:"kb"`
+	Database string `json:"database"`
+}
+
+// GraphDatabaseCases is the table, as its schema's model states it.
+type GraphDatabaseCases struct {
+	Comment string                        `json:"$comment"`
+	Cases   []GraphDatabaseCasesCasesItem `json:"cases"`
+}
+
+// JobsFilterCasesJobType is job_type of JobsFilterCases's model.
+type JobsFilterCasesJobType string
+
+// The values of JobsFilterCasesJobType.
+const (
+	JobsFilterCasesJobTypeMark  JobsFilterCasesJobType = "mark"
+	JobsFilterCasesJobTypeYield JobsFilterCasesJobType = "yield"
+)
+
+// Valid is whether e is one of JobsFilterCasesJobType's values.
+func (e JobsFilterCasesJobType) Valid() bool {
+	switch e {
+	case JobsFilterCasesJobTypeMark, JobsFilterCasesJobTypeYield:
+		return true
+	}
+	return false
+}
+
+// JobsFilterCasesMotivation is motivation of JobsFilterCases's model.
+type JobsFilterCasesMotivation string
+
+// The values of JobsFilterCasesMotivation.
+const (
+	JobsFilterCasesMotivationAssessing    JobsFilterCasesMotivation = "assessing"
+	JobsFilterCasesMotivationCommenting   JobsFilterCasesMotivation = "commenting"
+	JobsFilterCasesMotivationHighlighting JobsFilterCasesMotivation = "highlighting"
+	JobsFilterCasesMotivationLinking      JobsFilterCasesMotivation = "linking"
+	JobsFilterCasesMotivationTagging      JobsFilterCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of JobsFilterCasesMotivation's values.
+func (e JobsFilterCasesMotivation) Valid() bool {
+	switch e {
+	case JobsFilterCasesMotivationAssessing, JobsFilterCasesMotivationCommenting, JobsFilterCasesMotivationHighlighting, JobsFilterCasesMotivationLinking, JobsFilterCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// JobsFilterCasesParams is params of JobsFilterCases's model.
+type JobsFilterCasesParams struct {
+	Motivation      *JobsFilterCasesMotivation `json:"motivation,omitempty"`
+	SchemaId        *string                    `json:"schemaId,omitempty"`
+	Categories      *[]string                  `json:"categories,omitempty"`
+	Title           *string                    `json:"title,omitempty"`
+	StorageUri      *string                    `json:"storageUri,omitempty"`
+	OutputMediaType *string                    `json:"outputMediaType,omitempty"`
+	Tone            *string                    `json:"tone,omitempty"`
+	Language        *string                    `json:"language,omitempty"`
+	EntityTypes     *[]string                  `json:"entityTypes,omitempty"`
+	ResourceId      *string                    `json:"resourceId,omitempty"`
+}
+
+// JobsFilterCasesJob is job of JobsFilterCases's model.
+type JobsFilterCasesJob struct {
+	JobType JobsFilterCasesJobType `json:"jobType"`
+	Params  JobsFilterCasesParams  `json:"params"`
+}
+
+// JobsFilterCasesCasesItem is cases_item of JobsFilterCases's model.
+type JobsFilterCasesCasesItem struct {
+	Why     string             `json:"why"`
+	Filter  json.RawMessage    `json:"filter"`
+	Job     JobsFilterCasesJob `json:"job"`
+	Matches bool               `json:"matches"`
+}
+
+// JobsFilterCases is the table, as its schema's model states it.
+type JobsFilterCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []JobsFilterCasesCasesItem `json:"cases"`
+}
+
+// JobsRetryCasesFailureClass is failure_class of JobsRetryCases's model.
+type JobsRetryCasesFailureClass string
+
+// The values of JobsRetryCasesFailureClass.
+const (
+	JobsRetryCasesFailureClassTransient     JobsRetryCasesFailureClass = "transient"
+	JobsRetryCasesFailureClassDeterministic JobsRetryCasesFailureClass = "deterministic"
+	JobsRetryCasesFailureClassWithheld      JobsRetryCasesFailureClass = "withheld"
+)
+
+// Valid is whether e is one of JobsRetryCasesFailureClass's values.
+func (e JobsRetryCasesFailureClass) Valid() bool {
+	switch e {
+	case JobsRetryCasesFailureClassTransient, JobsRetryCasesFailureClassDeterministic, JobsRetryCasesFailureClassWithheld:
+		return true
+	}
+	return false
+}
+
+// JobsRetryCasesCasesItem is cases_item of JobsRetryCases's model.
+type JobsRetryCasesCasesItem struct {
+	Why          string                      `json:"why"`
+	RetryCount   int                         `json:"retryCount"`
+	MaxRetries   int                         `json:"maxRetries"`
+	FailureClass *JobsRetryCasesFailureClass `json:"failureClass,omitempty"`
+	Retries      bool                        `json:"retries"`
+}
+
+// JobsRetryCases is the table, as its schema's model states it.
+type JobsRetryCases struct {
+	Comment string                    `json:"$comment"`
+	Cases   []JobsRetryCasesCasesItem `json:"cases"`
+}
+
+// JsonBinaryCasesCasesItem is cases_item of JsonBinaryCases's model.
+type JsonBinaryCasesCasesItem struct {
+	Why   string  `json:"why"`
+	Text  string  `json:"text"`
+	Bytes *string `json:"bytes"`
+}
+
+// JsonBinaryCases is the table, as its schema's model states it.
+type JsonBinaryCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []JsonBinaryCasesCasesItem `json:"cases"`
+}
+
+// JsonNumberCasesCasesItem is cases_item of JsonNumberCases's model.
+type JsonNumberCasesCasesItem struct {
+	Why     string `json:"why"`
+	Read    string `json:"read"`
+	Written string `json:"written"`
+}
+
+// JsonNumberCases is the table, as its schema's model states it.
+type JsonNumberCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []JsonNumberCasesCasesItem `json:"cases"`
+}
+
+// KbIdentityCasesCasesItem is cases_item of KbIdentityCases's model.
+type KbIdentityCasesCasesItem struct {
+	Why      string  `json:"why"`
+	Dir      string  `json:"dir"`
+	Config   *string `json:"config"`
+	Refused  bool    `json:"refused"`
+	Name     *string `json:"name"`
+	Domain   *string `json:"domain"`
+	Did      *string `json:"did"`
+	Resource *string `json:"resource"`
+}
+
+// KbIdentityCases is the table, as its schema's model states it.
+type KbIdentityCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []KbIdentityCasesCasesItem `json:"cases"`
+}
+
+// LibrarianDeriveViewsCasesGraphConnection is graph_connection of
+// LibrarianDeriveViewsCases's model.
+type LibrarianDeriveViewsCasesGraphConnection struct {
+	ResourceId    string   `json:"resourceId"`
+	ResourceName  string   `json:"resourceName"`
+	EntityTypes   []string `json:"entityTypes"`
+	Bidirectional bool     `json:"bidirectional"`
+}
+
+// LibrarianDeriveViewsCasesGraphCiter is graph_citer of
+// LibrarianDeriveViewsCases's model.
+type LibrarianDeriveViewsCasesGraphCiter struct {
+	ResourceId   string `json:"resourceId"`
+	ResourceName string `json:"resourceName"`
+}
+
+// LibrarianDeriveViewsCasesKnowledgeGraphViews is knowledge_graph_views of
+// LibrarianDeriveViewsCases's model.
+type LibrarianDeriveViewsCasesKnowledgeGraphViews struct {
+	Connections        []LibrarianDeriveViewsCasesGraphConnection `json:"connections"`
+	CitedBy            []LibrarianDeriveViewsCasesGraphCiter      `json:"citedBy"`
+	CitedByCount       int                                        `json:"citedByCount"`
+	SiblingEntityTypes []string                                   `json:"siblingEntityTypes"`
+}
+
+// LibrarianDeriveViewsCasesCasesItem is cases_item of
+// LibrarianDeriveViewsCases's model.
+type LibrarianDeriveViewsCasesCasesItem struct {
+	Why        string                                       `json:"why"`
+	Graph      json.RawMessage                              `json:"graph"`
+	Resource   string                                       `json:"resource"`
+	Annotation *string                                      `json:"annotation,omitempty"`
+	Views      LibrarianDeriveViewsCasesKnowledgeGraphViews `json:"views"`
+}
+
+// LibrarianDeriveViewsCases is the table, as its schema's model states it.
+type LibrarianDeriveViewsCases struct {
+	Comment string                               `json:"$comment"`
+	Cases   []LibrarianDeriveViewsCasesCasesItem `json:"cases"`
+}
+
+// LibrarianKnowledgeGraphCasesConnectionsItem is connections_item of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesConnectionsItem struct {
+	Resource      json.RawMessage `json:"resource"`
+	Bidirectional bool            `json:"bidirectional"`
+}
+
+// LibrarianKnowledgeGraphCasesFurtherValue is further_value of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesFurtherValue struct {
+	Connections  []LibrarianKnowledgeGraphCasesConnectionsItem `json:"connections"`
+	ReferencedBy []json.RawMessage                             `json:"referencedBy"`
+}
+
+// LibrarianKnowledgeGraphCasesGraph is graph of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesGraph struct {
+	Resource     []json.RawMessage                                    `json:"resource"`
+	Connections  []LibrarianKnowledgeGraphCasesConnectionsItem        `json:"connections"`
+	ReferencedBy []json.RawMessage                                    `json:"referencedBy"`
+	Annotations  []json.RawMessage                                    `json:"annotations"`
+	Further      *map[string]LibrarianKnowledgeGraphCasesFurtherValue `json:"further,omitempty"`
+}
+
+// LibrarianKnowledgeGraphCasesResourceAnnotations is resource_annotations of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesResourceAnnotations struct {
+	ResourceId  string            `json:"resourceId"`
+	Annotations []json.RawMessage `json:"annotations"`
+	Version     int               `json:"version"`
+	UpdatedAt   string            `json:"updatedAt"`
+}
+
+// LibrarianKnowledgeGraphCasesResourceView is resource_view of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesResourceView struct {
+	Resource     json.RawMessage                                 `json:"resource"`
+	Annotations  LibrarianKnowledgeGraphCasesResourceAnnotations `json:"annotations"`
+	LastSequence int                                             `json:"lastSequence"`
+}
+
+// LibrarianKnowledgeGraphCasesAnswers is answers of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesAnswers struct {
+	Why            string                                              `json:"why"`
+	Resource       string                                              `json:"resource"`
+	Depth          *int                                                `json:"depth,omitempty"`
+	Graph          LibrarianKnowledgeGraphCasesGraph                   `json:"graph"`
+	Views          map[string]LibrarianKnowledgeGraphCasesResourceView `json:"views"`
+	Applied        bool                                                `json:"applied"`
+	Waited         int                                                 `json:"waited"`
+	KnowledgeGraph json.RawMessage                                     `json:"knowledgeGraph"`
+}
+
+// LibrarianKnowledgeGraphCasesFailsFails is fails_fails of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesFailsFails string
+
+// The values of LibrarianKnowledgeGraphCasesFailsFails.
+const (
+	LibrarianKnowledgeGraphCasesFailsFailsUnknown LibrarianKnowledgeGraphCasesFailsFails = "unknown"
+	LibrarianKnowledgeGraphCasesFailsFailsBehind  LibrarianKnowledgeGraphCasesFailsFails = "behind"
+)
+
+// Valid is whether e is one of LibrarianKnowledgeGraphCasesFailsFails's
+// values.
+func (e LibrarianKnowledgeGraphCasesFailsFails) Valid() bool {
+	switch e {
+	case LibrarianKnowledgeGraphCasesFailsFailsUnknown, LibrarianKnowledgeGraphCasesFailsFailsBehind:
+		return true
+	}
+	return false
+}
+
+// LibrarianKnowledgeGraphCasesFails is fails of
+// LibrarianKnowledgeGraphCases's model.
+type LibrarianKnowledgeGraphCasesFails struct {
+	Why      string                                              `json:"why"`
+	Resource string                                              `json:"resource"`
+	Depth    *int                                                `json:"depth,omitempty"`
+	Graph    LibrarianKnowledgeGraphCasesGraph                   `json:"graph"`
+	Views    map[string]LibrarianKnowledgeGraphCasesResourceView `json:"views"`
+	Applied  bool                                                `json:"applied"`
+	Waited   int                                                 `json:"waited"`
+	Fails    LibrarianKnowledgeGraphCasesFailsFails              `json:"fails"`
+}
+
+// LibrarianKnowledgeGraphCasesCasesItem is cases_item of
+// LibrarianKnowledgeGraphCases's model: one of its members, the field of the
+// one it is set.
+type LibrarianKnowledgeGraphCasesCasesItem struct {
+	Answers *LibrarianKnowledgeGraphCasesAnswers
+	Fails   *LibrarianKnowledgeGraphCasesFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianKnowledgeGraphCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "resource", "graph", "views", "applied", "waited", "knowledgeGraph"}, Stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "knowledgeGraph"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"why", "resource", "graph", "views", "applied", "waited", "fails"}, Stated: []string{"why", "resource", "depth", "graph", "views", "applied", "waited", "fails"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianKnowledgeGraphCases is the table, as its schema's model states it.
+type LibrarianKnowledgeGraphCases struct {
+	Comment string                                  `json:"$comment"`
+	Cases   []LibrarianKnowledgeGraphCasesCasesItem `json:"cases"`
+}
+
+// LibrarianPromptCasesElements is elements of LibrarianPromptCases's model.
+type LibrarianPromptCasesElements struct {
+	Score                json.RawMessage `json:"score"`
+	ReferenceSuggestions json.RawMessage `json:"reference-suggestions"`
+}
+
+// LibrarianPromptCasesMotivation is motivation of LibrarianPromptCases's
+// model.
+type LibrarianPromptCasesMotivation string
+
+// The values of LibrarianPromptCasesMotivation.
+const (
+	LibrarianPromptCasesMotivationAssessing    LibrarianPromptCasesMotivation = "assessing"
+	LibrarianPromptCasesMotivationCommenting   LibrarianPromptCasesMotivation = "commenting"
+	LibrarianPromptCasesMotivationHighlighting LibrarianPromptCasesMotivation = "highlighting"
+	LibrarianPromptCasesMotivationLinking      LibrarianPromptCasesMotivation = "linking"
+	LibrarianPromptCasesMotivationTagging      LibrarianPromptCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of LibrarianPromptCasesMotivation's values.
+func (e LibrarianPromptCasesMotivation) Valid() bool {
+	switch e {
+	case LibrarianPromptCasesMotivationAssessing, LibrarianPromptCasesMotivationCommenting, LibrarianPromptCasesMotivationHighlighting, LibrarianPromptCasesMotivationLinking, LibrarianPromptCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// LibrarianPromptCasesCandidatesItem is candidates_item of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesCandidatesItem struct {
+	Id          string   `json:"id"`
+	Name        string   `json:"name"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// LibrarianPromptCasesFrom is from of LibrarianPromptCases's model.
+type LibrarianPromptCasesFrom struct {
+	Selected     *string                              `json:"selected,omitempty"`
+	Hint         *string                              `json:"hint,omitempty"`
+	Motivation   LibrarianPromptCasesMotivation       `json:"motivation"`
+	Source       string                               `json:"source"`
+	Body         *string                              `json:"body,omitempty"`
+	EntityTypes  []string                             `json:"entityTypes"`
+	Connected    []string                             `json:"connected"`
+	Relationship *string                              `json:"relationship,omitempty"`
+	Candidates   []LibrarianPromptCasesCandidatesItem `json:"candidates"`
+}
+
+// LibrarianPromptCasesObject is object_ of LibrarianPromptCases's model.
+type LibrarianPromptCasesObject struct {
+	Repeat string `json:"repeat"`
+	Times  int    `json:"times"`
+}
+
+// LibrarianPromptCasesTextItem is text_item of LibrarianPromptCases's model:
+// one of its members, the field of the one it is set.
+type LibrarianPromptCasesTextItem struct {
+	String *string
+	Object *LibrarianPromptCasesObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianPromptCasesTextItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Into: &v.String},
+		{Kind: protocoltable.Object, Required: []string{"repeat", "times"}, Stated: []string{"repeat", "times"}, Into: &v.Object},
+	})
+}
+
+// LibrarianPromptCasesText is text of LibrarianPromptCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianPromptCasesText struct {
+	String *string
+	Array  *[]LibrarianPromptCasesTextItem
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianPromptCasesText) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.String, Into: &v.String},
+		{Kind: protocoltable.Array, Into: &v.Array},
+	})
+}
+
+// LibrarianPromptCasesScore is score of LibrarianPromptCases's model.
+type LibrarianPromptCasesScore struct {
+	Why         string                   `json:"why"`
+	Prompt      string                   `json:"prompt"`
+	From        LibrarianPromptCasesFrom `json:"from"`
+	Text        LibrarianPromptCasesText `json:"text"`
+	MaxTokens   int                      `json:"maxTokens"`
+	Temperature float64                  `json:"temperature"`
+}
+
+// LibrarianPromptCasesRelationshipFrom is relationship_from of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesRelationshipFrom struct {
+	Passage            string   `json:"passage"`
+	Connected          []string `json:"connected"`
+	CitedBy            []string `json:"citedBy"`
+	SiblingEntityTypes []string `json:"siblingEntityTypes"`
+	EntityTypes        []string `json:"entityTypes"`
+}
+
+// LibrarianPromptCasesRelationship is relationship of LibrarianPromptCases's
+// model.
+type LibrarianPromptCasesRelationship struct {
+	Why         string                               `json:"why"`
+	Prompt      string                               `json:"prompt"`
+	From        LibrarianPromptCasesRelationshipFrom `json:"from"`
+	Text        LibrarianPromptCasesText             `json:"text"`
+	MaxTokens   int                                  `json:"maxTokens"`
+	Temperature float64                              `json:"temperature"`
+}
+
+// LibrarianPromptCasesResourceSummaryFrom is resource_summary_from of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesResourceSummaryFrom struct {
+	Name        string                   `json:"name"`
+	Content     LibrarianPromptCasesText `json:"content"`
+	EntityTypes []string                 `json:"entityTypes"`
+}
+
+// LibrarianPromptCasesResourceSummary is resource_summary of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesResourceSummary struct {
+	Why         string                                  `json:"why"`
+	Prompt      string                                  `json:"prompt"`
+	From        LibrarianPromptCasesResourceSummaryFrom `json:"from"`
+	Text        LibrarianPromptCasesText                `json:"text"`
+	MaxTokens   int                                     `json:"maxTokens"`
+	Temperature float64                                 `json:"temperature"`
+}
+
+// LibrarianPromptCasesReferenceSuggestionsFrom is reference_suggestions_from
+// of LibrarianPromptCases's model.
+type LibrarianPromptCasesReferenceSuggestionsFrom struct {
+	Title      string                    `json:"title"`
+	EntityType *string                   `json:"entityType,omitempty"`
+	Stub       *LibrarianPromptCasesText `json:"stub,omitempty"`
+}
+
+// LibrarianPromptCasesReferenceSuggestions is reference_suggestions of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesReferenceSuggestions struct {
+	Why         string                                       `json:"why"`
+	Prompt      string                                       `json:"prompt"`
+	From        LibrarianPromptCasesReferenceSuggestionsFrom `json:"from"`
+	Text        LibrarianPromptCasesText                     `json:"text"`
+	MaxTokens   int                                          `json:"maxTokens"`
+	Temperature float64                                      `json:"temperature"`
+}
+
+// LibrarianPromptCasesAnnotationSummaryFrom is annotation_summary_from of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesAnnotationSummaryFrom struct {
+	Resource    string                   `json:"resource"`
+	Before      LibrarianPromptCasesText `json:"before"`
+	Selected    string                   `json:"selected"`
+	After       LibrarianPromptCasesText `json:"after"`
+	EntityTypes []string                 `json:"entityTypes"`
+}
+
+// LibrarianPromptCasesAnnotationSummary is annotation_summary of
+// LibrarianPromptCases's model.
+type LibrarianPromptCasesAnnotationSummary struct {
+	Why         string                                    `json:"why"`
+	Prompt      string                                    `json:"prompt"`
+	From        LibrarianPromptCasesAnnotationSummaryFrom `json:"from"`
+	Text        LibrarianPromptCasesText                  `json:"text"`
+	MaxTokens   int                                       `json:"maxTokens"`
+	Temperature float64                                   `json:"temperature"`
+}
+
+// LibrarianPromptCasesCasesItem is cases_item of LibrarianPromptCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianPromptCasesCasesItem struct {
+	Score                *LibrarianPromptCasesScore
+	Relationship         *LibrarianPromptCasesRelationship
+	ResourceSummary      *LibrarianPromptCasesResourceSummary
+	ReferenceSuggestions *LibrarianPromptCasesReferenceSuggestions
+	AnnotationSummary    *LibrarianPromptCasesAnnotationSummary
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianPromptCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"score\""}, Into: &v.Score},
+		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"relationship\""}, Into: &v.Relationship},
+		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"resource-summary\""}, Into: &v.ResourceSummary},
+		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"reference-suggestions\""}, Into: &v.ReferenceSuggestions},
+		{Kind: protocoltable.Object, Required: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Stated: []string{"why", "prompt", "from", "text", "maxTokens", "temperature"}, Fixed: map[string]string{"prompt": "\"annotation-summary\""}, Into: &v.AnnotationSummary},
+	})
+}
+
+// LibrarianPromptCases is the table, as its schema's model states it.
+type LibrarianPromptCases struct {
+	Comment  string                          `json:"$comment"`
+	Elements LibrarianPromptCasesElements    `json:"elements"`
+	Cases    []LibrarianPromptCasesCasesItem `json:"cases"`
+}
+
+// LibrarianReplyCasesScoresItem is scores_item of LibrarianReplyCases's
+// model.
+type LibrarianReplyCasesScoresItem struct {
+	Candidate int     `json:"candidate"`
+	Score     float64 `json:"score"`
+}
+
+// LibrarianReplyCasesScores is scores of LibrarianReplyCases's model.
+type LibrarianReplyCasesScores struct {
+	Why        string                          `json:"why"`
+	Reader     string                          `json:"reader"`
+	Elements   []json.RawMessage               `json:"elements"`
+	Candidates int                             `json:"candidates"`
+	Scores     []LibrarianReplyCasesScoresItem `json:"scores"`
+}
+
+// LibrarianReplyCasesSuggestions is suggestions of LibrarianReplyCases's
+// model.
+type LibrarianReplyCasesSuggestions struct {
+	Why         string            `json:"why"`
+	Reader      string            `json:"reader"`
+	Elements    []json.RawMessage `json:"elements"`
+	Suggestions *[]string         `json:"suggestions"`
+}
+
+// LibrarianReplyCasesCasesItem is cases_item of LibrarianReplyCases's model:
+// one of its members, the field of the one it is set.
+type LibrarianReplyCasesCasesItem struct {
+	Scores      *LibrarianReplyCasesScores
+	Suggestions *LibrarianReplyCasesSuggestions
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianReplyCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "reader", "elements", "candidates", "scores"}, Stated: []string{"why", "reader", "elements", "candidates", "scores"}, Fixed: map[string]string{"reader": "\"scores\""}, Into: &v.Scores},
+		{Kind: protocoltable.Object, Required: []string{"why", "reader", "elements", "suggestions"}, Stated: []string{"why", "reader", "elements", "suggestions"}, Fixed: map[string]string{"reader": "\"suggestions\""}, Into: &v.Suggestions},
+	})
+}
+
+// LibrarianReplyCases is the table, as its schema's model states it.
+type LibrarianReplyCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []LibrarianReplyCasesCasesItem `json:"cases"`
+}
+
+// LibrarianScoreCasesObject is object_ of LibrarianScoreCases's model.
+type LibrarianScoreCasesObject struct {
+	Fails string `json:"fails"`
+}
+
+// LibrarianScoreCasesByName is by_name of LibrarianScoreCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianScoreCasesByName struct {
+	Array  *[]string
+	Object *LibrarianScoreCasesObject
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianScoreCasesByName) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Array, Into: &v.Array},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Object},
+	})
+}
+
+// LibrarianScoreCasesByIdValue is by_id_value of LibrarianScoreCases's model.
+type LibrarianScoreCasesByIdValue string
+
+// The values of LibrarianScoreCasesByIdValue.
+const (
+	LibrarianScoreCasesByIdValueHeld   LibrarianScoreCasesByIdValue = "held"
+	LibrarianScoreCasesByIdValueAbsent LibrarianScoreCasesByIdValue = "absent"
+	LibrarianScoreCasesByIdValueFails  LibrarianScoreCasesByIdValue = "fails"
+)
+
+// Valid is whether e is one of LibrarianScoreCasesByIdValue's values.
+func (e LibrarianScoreCasesByIdValue) Valid() bool {
+	switch e {
+	case LibrarianScoreCasesByIdValueHeld, LibrarianScoreCasesByIdValueAbsent, LibrarianScoreCasesByIdValueFails:
+		return true
+	}
+	return false
+}
+
+// LibrarianScoreCasesGraph is graph of LibrarianScoreCases's model.
+type LibrarianScoreCasesGraph struct {
+	ByName       *LibrarianScoreCasesByName               `json:"byName,omitempty"`
+	ByEntityType *[]string                                `json:"byEntityType,omitempty"`
+	ById         *map[string]LibrarianScoreCasesByIdValue `json:"byId,omitempty"`
+}
+
+// LibrarianScoreCasesHitsItem is hits_item of LibrarianScoreCases's model.
+type LibrarianScoreCasesHitsItem struct {
+	ResourceId string  `json:"resourceId"`
+	Score      float64 `json:"score"`
+}
+
+// LibrarianScoreCasesHits is hits of LibrarianScoreCases's model.
+type LibrarianScoreCasesHits struct {
+	Hits []LibrarianScoreCasesHitsItem `json:"hits"`
+}
+
+// LibrarianScoreCasesFails is fails of LibrarianScoreCases's model.
+type LibrarianScoreCasesFails struct {
+	Fails bool `json:"fails"`
+}
+
+// LibrarianScoreCasesVectors is vectors of LibrarianScoreCases's model: one
+// of its members, the field of the one it is set.
+type LibrarianScoreCasesVectors struct {
+	Hits  *LibrarianScoreCasesHits
+	Fails *LibrarianScoreCasesFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianScoreCasesVectors) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"hits"}, Stated: []string{"hits"}, Into: &v.Hits},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianScoreCasesViewsValue is views_value of LibrarianScoreCases's
+// model.
+type LibrarianScoreCasesViewsValue string
+
+// The values of LibrarianScoreCasesViewsValue.
+const (
+	LibrarianScoreCasesViewsValueHeld   LibrarianScoreCasesViewsValue = "held"
+	LibrarianScoreCasesViewsValueAbsent LibrarianScoreCasesViewsValue = "absent"
+)
+
+// Valid is whether e is one of LibrarianScoreCasesViewsValue's values.
+func (e LibrarianScoreCasesViewsValue) Valid() bool {
+	switch e {
+	case LibrarianScoreCasesViewsValueHeld, LibrarianScoreCasesViewsValueAbsent:
+		return true
+	}
+	return false
+}
+
+// LibrarianScoreCasesLibrarianPromptScore is librarian_prompt_score of
+// LibrarianScoreCases's model.
+type LibrarianScoreCasesLibrarianPromptScore struct {
+	Candidate float64 `json:"candidate"`
+	Score     float64 `json:"score"`
+}
+
+// LibrarianScoreCasesAnswers is answers of LibrarianScoreCases's model.
+type LibrarianScoreCasesAnswers struct {
+	Shown   []string                                  `json:"shown"`
+	Answers []LibrarianScoreCasesLibrarianPromptScore `json:"answers"`
+}
+
+// LibrarianScoreCasesModelFails is model_fails of LibrarianScoreCases's
+// model.
+type LibrarianScoreCasesModelFails struct {
+	Shown []string `json:"shown"`
+	Fails bool     `json:"fails"`
+}
+
+// LibrarianScoreCasesModel is model of LibrarianScoreCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianScoreCasesModel struct {
+	Answers *LibrarianScoreCasesAnswers
+	Fails   *LibrarianScoreCasesModelFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianScoreCasesModel) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"shown", "answers"}, Stated: []string{"shown", "answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"shown", "fails"}, Stated: []string{"shown", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianScoreCasesResultsItem is results_item of LibrarianScoreCases's
+// model.
+type LibrarianScoreCasesResultsItem struct {
+	Id          string  `json:"id"`
+	Score       float64 `json:"score"`
+	MatchReason string  `json:"matchReason"`
+}
+
+// LibrarianScoreCasesResults is results of LibrarianScoreCases's model.
+type LibrarianScoreCasesResults struct {
+	Why       string                                    `json:"why"`
+	Now       string                                    `json:"now"`
+	Request   json.RawMessage                           `json:"request"`
+	Resources []json.RawMessage                         `json:"resources"`
+	Graph     LibrarianScoreCasesGraph                  `json:"graph"`
+	Vectors   *LibrarianScoreCasesVectors               `json:"vectors,omitempty"`
+	Term      string                                    `json:"term"`
+	Views     *map[string]LibrarianScoreCasesViewsValue `json:"views,omitempty"`
+	Model     *LibrarianScoreCasesModel                 `json:"model,omitempty"`
+	Results   []LibrarianScoreCasesResultsItem          `json:"results"`
+}
+
+// LibrarianScoreCasesFailed is failed of LibrarianScoreCases's model.
+type LibrarianScoreCasesFailed struct {
+	Why       string                      `json:"why"`
+	Now       string                      `json:"now"`
+	Request   json.RawMessage             `json:"request"`
+	Resources []json.RawMessage           `json:"resources"`
+	Graph     LibrarianScoreCasesGraph    `json:"graph"`
+	Vectors   *LibrarianScoreCasesVectors `json:"vectors,omitempty"`
+	Failed    string                      `json:"failed"`
+}
+
+// LibrarianScoreCasesCasesItem is cases_item of LibrarianScoreCases's model:
+// one of its members, the field of the one it is set.
+type LibrarianScoreCasesCasesItem struct {
+	Results *LibrarianScoreCasesResults
+	Failed  *LibrarianScoreCasesFailed
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianScoreCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "now", "request", "resources", "graph", "term", "results"}, Stated: []string{"why", "now", "request", "resources", "graph", "vectors", "term", "views", "model", "results"}, Into: &v.Results},
+		{Kind: protocoltable.Object, Required: []string{"why", "now", "request", "resources", "graph", "failed"}, Stated: []string{"why", "now", "request", "resources", "graph", "vectors", "failed"}, Into: &v.Failed},
+	})
+}
+
+// LibrarianScoreCases is the table, as its schema's model states it.
+type LibrarianScoreCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []LibrarianScoreCasesCasesItem `json:"cases"`
+}
+
+// LibrarianSearchCasesMatchResourcesResponseMatchKind is
+// match_resources_response_match_kind of LibrarianSearchCases's model.
+type LibrarianSearchCasesMatchResourcesResponseMatchKind string
+
+// The values of LibrarianSearchCasesMatchResourcesResponseMatchKind.
+const (
+	LibrarianSearchCasesMatchResourcesResponseMatchKindLexical  LibrarianSearchCasesMatchResourcesResponseMatchKind = "lexical"
+	LibrarianSearchCasesMatchResourcesResponseMatchKindSemantic LibrarianSearchCasesMatchResourcesResponseMatchKind = "semantic"
+)
+
+// Valid is whether e is one of
+// LibrarianSearchCasesMatchResourcesResponseMatchKind's values.
+func (e LibrarianSearchCasesMatchResourcesResponseMatchKind) Valid() bool {
+	switch e {
+	case LibrarianSearchCasesMatchResourcesResponseMatchKindLexical, LibrarianSearchCasesMatchResourcesResponseMatchKindSemantic:
+		return true
+	}
+	return false
+}
+
+// LibrarianSearchCasesPagePage is page_page of LibrarianSearchCases's model.
+type LibrarianSearchCasesPagePage struct {
+	Resources []json.RawMessage                                   `json:"resources"`
+	Total     int                                                 `json:"total"`
+	MatchKind LibrarianSearchCasesMatchResourcesResponseMatchKind `json:"matchKind"`
+}
+
+// LibrarianSearchCasesAsked is asked of LibrarianSearchCases's model.
+type LibrarianSearchCasesAsked struct {
+	Search      string    `json:"search"`
+	Offset      int       `json:"offset"`
+	Limit       int       `json:"limit"`
+	Archived    *bool     `json:"archived,omitempty"`
+	EntityTypes *[]string `json:"entityTypes,omitempty"`
+}
+
+// LibrarianSearchCasesAnswersAnswers is answers_answers of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesAnswersAnswers struct {
+	Resources []json.RawMessage `json:"resources"`
+	Total     int               `json:"total"`
+}
+
+// LibrarianSearchCasesAnswers is answers of LibrarianSearchCases's model.
+type LibrarianSearchCasesAnswers struct {
+	Asked   LibrarianSearchCasesAsked          `json:"asked"`
+	Answers LibrarianSearchCasesAnswersAnswers `json:"answers"`
+}
+
+// LibrarianSearchCasesFails is fails of LibrarianSearchCases's model.
+type LibrarianSearchCasesFails struct {
+	Asked LibrarianSearchCasesAsked `json:"asked"`
+	Fails bool                      `json:"fails"`
+}
+
+// LibrarianSearchCasesGraph is graph of LibrarianSearchCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianSearchCasesGraph struct {
+	Answers *LibrarianSearchCasesAnswers
+	Fails   *LibrarianSearchCasesFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesGraph) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesEmbeddingAnswers is embedding_answers of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesEmbeddingAnswers struct {
+	Asked   string    `json:"asked"`
+	Answers []float64 `json:"answers"`
+}
+
+// LibrarianSearchCasesEmbeddingFails is embedding_fails of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesEmbeddingFails struct {
+	Asked string `json:"asked"`
+	Fails bool   `json:"fails"`
+}
+
+// LibrarianSearchCasesEmbedding is embedding of LibrarianSearchCases's model:
+// one of its members, the field of the one it is set.
+type LibrarianSearchCasesEmbedding struct {
+	Answers *LibrarianSearchCasesEmbeddingAnswers
+	Fails   *LibrarianSearchCasesEmbeddingFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesEmbedding) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesIndexAnswersAsked is index_answers_asked of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesIndexAnswersAsked struct {
+	Embedding   []float64 `json:"embedding"`
+	Limit       int       `json:"limit"`
+	EntityTypes *[]string `json:"entityTypes,omitempty"`
+}
+
+// LibrarianSearchCasesAnswersItem is answers_item of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesAnswersItem struct {
+	Id         string  `json:"id"`
+	ResourceId string  `json:"resourceId"`
+	Score      float64 `json:"score"`
+	Text       string  `json:"text"`
+}
+
+// LibrarianSearchCasesIndexAnswers is index_answers of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesIndexAnswers struct {
+	Asked   LibrarianSearchCasesIndexAnswersAsked `json:"asked"`
+	Answers []LibrarianSearchCasesAnswersItem     `json:"answers"`
+}
+
+// LibrarianSearchCasesIndexFails is index_fails of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesIndexFails struct {
+	Asked LibrarianSearchCasesIndexAnswersAsked `json:"asked"`
+	Fails bool                                  `json:"fails"`
+}
+
+// LibrarianSearchCasesIndex is index of LibrarianSearchCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianSearchCasesIndex struct {
+	Answers *LibrarianSearchCasesIndexAnswers
+	Fails   *LibrarianSearchCasesIndexFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesIndex) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"asked", "answers"}, Stated: []string{"asked", "answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"asked", "fails"}, Stated: []string{"asked", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesItemGraphAnswers is item_graph_answers of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesItemGraphAnswers struct {
+	Answers json.RawMessage `json:"answers"`
+}
+
+// LibrarianSearchCasesItemGraphFails is item_graph_fails of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesItemGraphFails struct {
+	Fails bool `json:"fails"`
+}
+
+// LibrarianSearchCasesItemGraph is item_graph of LibrarianSearchCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianSearchCasesItemGraph struct {
+	Answers *LibrarianSearchCasesItemGraphAnswers
+	Fails   *LibrarianSearchCasesItemGraphFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesItemGraph) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesResourceAnnotations is resource_annotations of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesResourceAnnotations struct {
+	ResourceId  string            `json:"resourceId"`
+	Annotations []json.RawMessage `json:"annotations"`
+	Version     int               `json:"version"`
+	UpdatedAt   string            `json:"updatedAt"`
+}
+
+// LibrarianSearchCasesResourceView is resource_view of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesResourceView struct {
+	Resource     json.RawMessage                         `json:"resource"`
+	Annotations  LibrarianSearchCasesResourceAnnotations `json:"annotations"`
+	LastSequence int                                     `json:"lastSequence"`
+}
+
+// LibrarianSearchCasesViewAnswers is view_answers of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesViewAnswers struct {
+	Answers *LibrarianSearchCasesResourceView `json:"answers"`
+}
+
+// LibrarianSearchCasesViewFails is view_fails of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesViewFails struct {
+	Fails bool `json:"fails"`
+}
+
+// LibrarianSearchCasesView is view of LibrarianSearchCases's model: one of
+// its members, the field of the one it is set.
+type LibrarianSearchCasesView struct {
+	Answers *LibrarianSearchCasesViewAnswers
+	Fails   *LibrarianSearchCasesViewFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesView) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"answers"}, Stated: []string{"answers"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesHydratedItem is hydrated_item of LibrarianSearchCases's
+// model.
+type LibrarianSearchCasesHydratedItem struct {
+	Resource string                        `json:"resource"`
+	Graph    LibrarianSearchCasesItemGraph `json:"graph"`
+	View     *LibrarianSearchCasesView     `json:"view,omitempty"`
+}
+
+// LibrarianSearchCasesPage is page of LibrarianSearchCases's model.
+type LibrarianSearchCasesPage struct {
+	Filters       json.RawMessage                     `json:"filters"`
+	SemanticFloor float64                             `json:"semanticFloor"`
+	Page          LibrarianSearchCasesPagePage        `json:"page"`
+	Graph         *LibrarianSearchCasesGraph          `json:"graph,omitempty"`
+	Embedding     *LibrarianSearchCasesEmbedding      `json:"embedding,omitempty"`
+	Index         *LibrarianSearchCasesIndex          `json:"index,omitempty"`
+	Hydrated      *[]LibrarianSearchCasesHydratedItem `json:"hydrated,omitempty"`
+}
+
+// LibrarianSearchCasesSearchSearchFails is search_search_fails of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesSearchSearchFails struct {
+	Filters       json.RawMessage                     `json:"filters"`
+	SemanticFloor float64                             `json:"semanticFloor"`
+	Graph         *LibrarianSearchCasesGraph          `json:"graph,omitempty"`
+	Embedding     *LibrarianSearchCasesEmbedding      `json:"embedding,omitempty"`
+	Index         *LibrarianSearchCasesIndex          `json:"index,omitempty"`
+	Hydrated      *[]LibrarianSearchCasesHydratedItem `json:"hydrated,omitempty"`
+	Fails         bool                                `json:"fails"`
+}
+
+// LibrarianSearchCasesSearchSearch is search_search of LibrarianSearchCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianSearchCasesSearchSearch struct {
+	Page  *LibrarianSearchCasesPage
+	Fails *LibrarianSearchCasesSearchSearchFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesSearchSearch) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"filters", "semanticFloor", "page"}, Stated: []string{"filters", "semanticFloor", "page", "graph", "embedding", "index", "hydrated"}, Into: &v.Page},
+		{Kind: protocoltable.Object, Required: []string{"filters", "semanticFloor", "fails"}, Stated: []string{"filters", "semanticFloor", "graph", "embedding", "index", "hydrated", "fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesSearch is search of LibrarianSearchCases's model.
+type LibrarianSearchCasesSearch struct {
+	Why    string                           `json:"why"`
+	Search LibrarianSearchCasesSearchSearch `json:"search"`
+}
+
+// LibrarianSearchCasesServedValueAnswers is served_value_answers of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesServedValueAnswers struct {
+	Text        string `json:"text"`
+	ContentType string `json:"contentType"`
+}
+
+// LibrarianSearchCasesServedValueFails is served_value_fails of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesServedValueFails struct {
+	Fails bool `json:"fails"`
+}
+
+// LibrarianSearchCasesServedValue is served_value of LibrarianSearchCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianSearchCasesServedValue struct {
+	Answers *LibrarianSearchCasesServedValueAnswers
+	Fails   *LibrarianSearchCasesServedValueFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesServedValue) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"text", "contentType"}, Stated: []string{"text", "contentType"}, Into: &v.Answers},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// LibrarianSearchCasesPreviewPreview is preview_preview of
+// LibrarianSearchCases's model.
+type LibrarianSearchCasesPreviewPreview struct {
+	Resources []json.RawMessage                          `json:"resources"`
+	Served    map[string]LibrarianSearchCasesServedValue `json:"served"`
+	Previews  []string                                   `json:"previews"`
+}
+
+// LibrarianSearchCasesPreview is preview of LibrarianSearchCases's model.
+type LibrarianSearchCasesPreview struct {
+	Why     string                             `json:"why"`
+	Preview LibrarianSearchCasesPreviewPreview `json:"preview"`
+}
+
+// LibrarianSearchCasesCasesItem is cases_item of LibrarianSearchCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianSearchCasesCasesItem struct {
+	Search  *LibrarianSearchCasesSearch
+	Preview *LibrarianSearchCasesPreview
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianSearchCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "search"}, Stated: []string{"why", "search"}, Into: &v.Search},
+		{Kind: protocoltable.Object, Required: []string{"why", "preview"}, Stated: []string{"why", "preview"}, Into: &v.Preview},
+	})
+}
+
+// LibrarianSearchCases is the table, as its schema's model states it.
+type LibrarianSearchCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []LibrarianSearchCasesCasesItem `json:"cases"`
+}
+
+// LibrarianWindowCasesWindow is window of LibrarianWindowCases's model.
+type LibrarianWindowCasesWindow struct {
+	Before int `json:"before"`
+	After  int `json:"after"`
+}
+
+// LibrarianWindowCasesContextContext is context_context of
+// LibrarianWindowCases's model.
+type LibrarianWindowCasesContextContext struct {
+	Before   string `json:"before"`
+	Selected string `json:"selected"`
+	After    string `json:"after"`
+}
+
+// LibrarianWindowCasesContext is context of LibrarianWindowCases's model.
+type LibrarianWindowCasesContext struct {
+	Text     string                             `json:"text"`
+	Selector json.RawMessage                    `json:"selector,omitempty"`
+	Window   LibrarianWindowCasesWindow         `json:"window"`
+	Context  LibrarianWindowCasesContextContext `json:"context"`
+}
+
+// LibrarianWindowCasesRefused is refused of LibrarianWindowCases's model.
+type LibrarianWindowCasesRefused struct {
+	Text     string                     `json:"text"`
+	Selector json.RawMessage            `json:"selector,omitempty"`
+	Window   LibrarianWindowCasesWindow `json:"window"`
+	Refused  bool                       `json:"refused"`
+}
+
+// LibrarianWindowCasesAroundAround is around_around of LibrarianWindowCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianWindowCasesAroundAround struct {
+	Context *LibrarianWindowCasesContext
+	Refused *LibrarianWindowCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianWindowCasesAroundAround) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"text", "window", "context"}, Stated: []string{"text", "selector", "window", "context"}, Into: &v.Context},
+		{Kind: protocoltable.Object, Required: []string{"text", "window", "refused"}, Stated: []string{"text", "selector", "window", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	})
+}
+
+// LibrarianWindowCasesAround is around of LibrarianWindowCases's model.
+type LibrarianWindowCasesAround struct {
+	Why    string                           `json:"why"`
+	Around LibrarianWindowCasesAroundAround `json:"around"`
+}
+
+// LibrarianWindowCasesGatheredGatheredContext is gathered_gathered_context of
+// LibrarianWindowCases's model.
+type LibrarianWindowCasesGatheredGatheredContext struct {
+	Text     string                              `json:"text"`
+	Selector json.RawMessage                     `json:"selector,omitempty"`
+	Window   int                                 `json:"window"`
+	Context  *LibrarianWindowCasesContextContext `json:"context"`
+}
+
+// LibrarianWindowCasesGatheredGatheredRefused is gathered_gathered_refused of
+// LibrarianWindowCases's model.
+type LibrarianWindowCasesGatheredGatheredRefused struct {
+	Text     string          `json:"text"`
+	Selector json.RawMessage `json:"selector,omitempty"`
+	Window   int             `json:"window"`
+	Refused  bool            `json:"refused"`
+}
+
+// LibrarianWindowCasesGatheredGathered is gathered_gathered of
+// LibrarianWindowCases's model: one of its members, the field of the one it
+// is set.
+type LibrarianWindowCasesGatheredGathered struct {
+	Context *LibrarianWindowCasesGatheredGatheredContext
+	Refused *LibrarianWindowCasesGatheredGatheredRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianWindowCasesGatheredGathered) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"text", "window", "context"}, Stated: []string{"text", "selector", "window", "context"}, Into: &v.Context},
+		{Kind: protocoltable.Object, Required: []string{"text", "window", "refused"}, Stated: []string{"text", "selector", "window", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	})
+}
+
+// LibrarianWindowCasesGathered is gathered of LibrarianWindowCases's model.
+type LibrarianWindowCasesGathered struct {
+	Why      string                               `json:"why"`
+	Gathered LibrarianWindowCasesGatheredGathered `json:"gathered"`
+}
+
+// LibrarianWindowCasesCasesItem is cases_item of LibrarianWindowCases's
+// model: one of its members, the field of the one it is set.
+type LibrarianWindowCasesCasesItem struct {
+	Around   *LibrarianWindowCasesAround
+	Gathered *LibrarianWindowCasesGathered
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *LibrarianWindowCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "around"}, Stated: []string{"why", "around"}, Into: &v.Around},
+		{Kind: protocoltable.Object, Required: []string{"why", "gathered"}, Stated: []string{"why", "gathered"}, Into: &v.Gathered},
+	})
+}
+
+// LibrarianWindowCases is the table, as its schema's model states it.
+type LibrarianWindowCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []LibrarianWindowCasesCasesItem `json:"cases"`
+}
+
+// LocalesRegistryLocalesItem is locales_item of LocalesRegistry's model.
+type LocalesRegistryLocalesItem struct {
+	Code        string `json:"code"`
+	NativeName  string `json:"nativeName"`
+	EnglishName string `json:"englishName"`
+}
+
+// LocalesRegistry is the table, as its schema's model states it.
+type LocalesRegistry struct {
+	Comment string                       `json:"$comment"`
+	Locales []LocalesRegistryLocalesItem `json:"locales"`
+}
+
+// MediaTypesCasesCloneFormatItem is clone_format_item of MediaTypesCases's
+// model.
+type MediaTypesCasesCloneFormatItem struct {
+	Why    string  `json:"why"`
+	Source *string `json:"source"`
+	Format string  `json:"format"`
+}
+
+// MediaTypesCasesStorageFileNameItem is storage_file_name_item of
+// MediaTypesCases's model.
+type MediaTypesCasesStorageFileNameItem struct {
+	Why      string `json:"why"`
+	Name     string `json:"name"`
+	Format   string `json:"format"`
+	FileName string `json:"fileName"`
+}
+
+// MediaTypesCasesTextSourceItem is text_source_item of MediaTypesCases's
+// model.
+type MediaTypesCasesTextSourceItem struct {
+	Why            string `json:"why"`
+	Format         string `json:"format"`
+	TextSource     string `json:"textSource"`
+	YieldsGeometry bool   `json:"yieldsGeometry"`
+	DerivesText    bool   `json:"derivesText"`
+}
+
+// MediaTypesCases is the table, as its schema's model states it.
+type MediaTypesCases struct {
+	Comment         string                               `json:"$comment"`
+	CloneFormat     []MediaTypesCasesCloneFormatItem     `json:"cloneFormat"`
+	StorageFileName []MediaTypesCasesStorageFileNameItem `json:"storageFileName"`
+	TextSource      []MediaTypesCasesTextSourceItem      `json:"textSource"`
+}
+
+// PrincipalsCasesPeopleItem is people_item of PrincipalsCases's model.
+type PrincipalsCasesPeopleItem struct {
+	Why     string `json:"why"`
+	Domain  string `json:"domain"`
+	Subject string `json:"subject"`
+	Did     string `json:"did"`
+}
+
+// PrincipalsCases is the table, as its schema's model states it.
+type PrincipalsCases struct {
+	Comment string                      `json:"$comment"`
+	Person  string                      `json:"person"`
+	People  []PrincipalsCasesPeopleItem `json:"people"`
+	Agent   string                      `json:"agent"`
+	Agents  []PrincipalsCasesPeopleItem `json:"agents"`
+}
+
+// PrincipalsKindCasesKind is kind of PrincipalsKindCases's model.
+type PrincipalsKindCasesKind string
+
+// The values of PrincipalsKindCasesKind.
+const (
+	PrincipalsKindCasesKindPerson   PrincipalsKindCasesKind = "person"
+	PrincipalsKindCasesKindSoftware PrincipalsKindCasesKind = "software"
+)
+
+// Valid is whether e is one of PrincipalsKindCasesKind's values.
+func (e PrincipalsKindCasesKind) Valid() bool {
+	switch e {
+	case PrincipalsKindCasesKindPerson, PrincipalsKindCasesKindSoftware:
+		return true
+	}
+	return false
+}
+
+// PrincipalsKindCasesCasesItem is cases_item of PrincipalsKindCases's model.
+type PrincipalsKindCasesCasesItem struct {
+	Why  string                  `json:"why"`
+	Did  string                  `json:"did"`
+	Kind PrincipalsKindCasesKind `json:"kind"`
+}
+
+// PrincipalsKindCases is the table, as its schema's model states it.
+type PrincipalsKindCases struct {
+	Comment string                         `json:"$comment"`
+	Cases   []PrincipalsKindCasesCasesItem `json:"cases"`
+}
+
+// PrincipalsNamingCasesProfile is profile of PrincipalsNamingCases's model.
+type PrincipalsNamingCasesProfile struct {
+	Name  string `json:"name"`
+	Since string `json:"since"`
+}
+
+// PrincipalsNamingCasesCasesItem is cases_item of PrincipalsNamingCases's
+// model.
+type PrincipalsNamingCasesCasesItem struct {
+	Why      string                                  `json:"why"`
+	Reply    json.RawMessage                         `json:"reply"`
+	Profiles map[string]PrincipalsNamingCasesProfile `json:"profiles"`
+	Named    json.RawMessage                         `json:"named"`
+}
+
+// PrincipalsNamingCases is the table, as its schema's model states it.
+type PrincipalsNamingCases struct {
+	Comment string                           `json:"$comment"`
+	Cases   []PrincipalsNamingCasesCasesItem `json:"cases"`
+}
+
+// ResourcesReaderCasesRead is read of ResourcesReaderCases's model.
+type ResourcesReaderCasesRead struct {
+	Why                   string          `json:"why"`
+	Resource              json.RawMessage `json:"resource"`
+	PrimaryRepresentation json.RawMessage `json:"primaryRepresentation,omitempty"`
+	PrimaryMediaType      *string         `json:"primaryMediaType,omitempty"`
+	EntityTypes           []string        `json:"entityTypes"`
+}
+
+// ResourcesReaderCasesReason is reason of ResourcesReaderCases's model.
+type ResourcesReaderCasesReason string
+
+// The values of ResourcesReaderCasesReason.
+const (
+	ResourcesReaderCasesReasonLacks     ResourcesReaderCasesReason = "lacks"
+	ResourcesReaderCasesReasonMalformed ResourcesReaderCasesReason = "malformed"
+)
+
+// Valid is whether e is one of ResourcesReaderCasesReason's values.
+func (e ResourcesReaderCasesReason) Valid() bool {
+	switch e {
+	case ResourcesReaderCasesReasonLacks, ResourcesReaderCasesReasonMalformed:
+		return true
+	}
+	return false
+}
+
+// ResourcesReaderCasesRefused is refused of ResourcesReaderCases's model.
+type ResourcesReaderCasesRefused struct {
+	Why      string                     `json:"why"`
+	Resource json.RawMessage            `json:"resource"`
+	Refused  bool                       `json:"refused"`
+	Member   string                     `json:"member"`
+	Reason   ResourcesReaderCasesReason `json:"reason"`
+}
+
+// ResourcesReaderCasesCasesItem is cases_item of ResourcesReaderCases's
+// model: one of its members, the field of the one it is set.
+type ResourcesReaderCasesCasesItem struct {
+	Read    *ResourcesReaderCasesRead
+	Refused *ResourcesReaderCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ResourcesReaderCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "resource", "entityTypes"}, Stated: []string{"why", "resource", "primaryRepresentation", "primaryMediaType", "entityTypes"}, Into: &v.Read},
+		{Kind: protocoltable.Object, Required: []string{"why", "resource", "refused", "member", "reason"}, Stated: []string{"why", "resource", "refused", "member", "reason"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	})
+}
+
+// ResourcesReaderCases is the table, as its schema's model states it.
+type ResourcesReaderCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []ResourcesReaderCasesCasesItem `json:"cases"`
+}
+
+// RetryCasesBoot is boot of RetryCases's model.
+type RetryCasesBoot struct {
+	Why     string `json:"why"`
+	Rule    string `json:"rule"`
+	Status  int    `json:"status"`
+	Retries bool   `json:"retries"`
+}
+
+// RetryCasesJob is job of RetryCases's model.
+type RetryCasesJob struct {
+	Why     string `json:"why"`
+	Rule    string `json:"rule"`
+	Status  int    `json:"status"`
+	Retries bool   `json:"retries"`
+}
+
+// RetryCasesTransport is transport of RetryCases's model.
+type RetryCasesTransport struct {
+	Why     string  `json:"why"`
+	Rule    string  `json:"rule"`
+	Status  *int    `json:"status,omitempty"`
+	Method  *string `json:"method,omitempty"`
+	Keyed   *bool   `json:"keyed,omitempty"`
+	Retries bool    `json:"retries"`
+}
+
+// RetryCasesRefresh is refresh of RetryCases's model.
+type RetryCasesRefresh struct {
+	Why     string `json:"why"`
+	Rule    string `json:"rule"`
+	Status  *int   `json:"status,omitempty"`
+	Retries bool   `json:"retries"`
+}
+
+// RetryCasesFollow is follow of RetryCases's model.
+type RetryCasesFollow struct {
+	Why     string `json:"why"`
+	Rule    string `json:"rule"`
+	Code    string `json:"code"`
+	Retries bool   `json:"retries"`
+}
+
+// RetryCasesRulesItem is rules_item of RetryCases's model: one of its
+// members, the field of the one it is set.
+type RetryCasesRulesItem struct {
+	Boot      *RetryCasesBoot
+	Job       *RetryCasesJob
+	Transport *RetryCasesTransport
+	Refresh   *RetryCasesRefresh
+	Follow    *RetryCasesFollow
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *RetryCasesRulesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "rule", "status", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"boot\""}, Into: &v.Boot},
+		{Kind: protocoltable.Object, Required: []string{"why", "rule", "status", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"job\""}, Into: &v.Job},
+		{Kind: protocoltable.Object, Required: []string{"why", "rule", "retries"}, Stated: []string{"why", "rule", "status", "method", "keyed", "retries"}, Fixed: map[string]string{"rule": "\"transport\""}, Into: &v.Transport},
+		{Kind: protocoltable.Object, Required: []string{"why", "rule", "retries"}, Stated: []string{"why", "rule", "status", "retries"}, Fixed: map[string]string{"rule": "\"refresh\""}, Into: &v.Refresh},
+		{Kind: protocoltable.Object, Required: []string{"why", "rule", "code", "retries"}, Stated: []string{"why", "rule", "code", "retries"}, Fixed: map[string]string{"rule": "\"follow\""}, Into: &v.Follow},
+	})
+}
+
+// RetryCasesRetryAfterItem is retry_after_item of RetryCases's model.
+type RetryCasesRetryAfterItem struct {
+	Why    string  `json:"why"`
+	Header *string `json:"header"`
+	Ms     *int    `json:"ms"`
+}
+
+// RetryCases is the table, as its schema's model states it.
+type RetryCases struct {
+	Comment    string                     `json:"$comment"`
+	Rules      []RetryCasesRulesItem      `json:"rules"`
+	RetryAfter []RetryCasesRetryAfterItem `json:"retryAfter"`
+}
+
+// SessionCacheCasesKeptItem is kept_item of SessionCacheCases's model.
+type SessionCacheCasesKeptItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesResource is resource of SessionCacheCases's model.
+type SessionCacheCasesResource struct {
+	Name       string                      `json:"name"`
+	Query      string                      `json:"query"`
+	Stored     json.RawMessage             `json:"stored,omitempty"`
+	StoredText *string                     `json:"storedText,omitempty"`
+	Kept       []SessionCacheCasesKeptItem `json:"kept"`
+}
+
+// SessionCacheCasesAnnotationsKeptItem is annotations_kept_item of
+// SessionCacheCases's model.
+type SessionCacheCasesAnnotationsKeptItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesAnnotations is annotations of SessionCacheCases's model.
+type SessionCacheCasesAnnotations struct {
+	Name       string                                 `json:"name"`
+	Query      string                                 `json:"query"`
+	Stored     json.RawMessage                        `json:"stored,omitempty"`
+	StoredText *string                                `json:"storedText,omitempty"`
+	Kept       []SessionCacheCasesAnnotationsKeptItem `json:"kept"`
+}
+
+// SessionCacheCasesAnnotationKeptItem is annotation_kept_item of
+// SessionCacheCases's model.
+type SessionCacheCasesAnnotationKeptItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesAnnotation is annotation of SessionCacheCases's model.
+type SessionCacheCasesAnnotation struct {
+	Name       string                                `json:"name"`
+	Query      string                                `json:"query"`
+	Stored     json.RawMessage                       `json:"stored,omitempty"`
+	StoredText *string                               `json:"storedText,omitempty"`
+	Kept       []SessionCacheCasesAnnotationKeptItem `json:"kept"`
+}
+
+// SessionCacheCasesEntityTypesKeptItem is entity_types_kept_item of
+// SessionCacheCases's model.
+type SessionCacheCasesEntityTypesKeptItem struct {
+	Key   string   `json:"key"`
+	Value []string `json:"value"`
+}
+
+// SessionCacheCasesEntityTypes is entity_types of SessionCacheCases's model.
+type SessionCacheCasesEntityTypes struct {
+	Name       string                                 `json:"name"`
+	Query      string                                 `json:"query"`
+	Stored     json.RawMessage                        `json:"stored,omitempty"`
+	StoredText *string                                `json:"storedText,omitempty"`
+	Kept       []SessionCacheCasesEntityTypesKeptItem `json:"kept"`
+}
+
+// SessionCacheCasesTagSchemasKeptItem is tag_schemas_kept_item of
+// SessionCacheCases's model.
+type SessionCacheCasesTagSchemasKeptItem struct {
+	Key   string            `json:"key"`
+	Value []json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesTagSchemas is tag_schemas of SessionCacheCases's model.
+type SessionCacheCasesTagSchemas struct {
+	Name       string                                `json:"name"`
+	Query      string                                `json:"query"`
+	Stored     json.RawMessage                       `json:"stored,omitempty"`
+	StoredText *string                               `json:"storedText,omitempty"`
+	Kept       []SessionCacheCasesTagSchemasKeptItem `json:"kept"`
+}
+
+// SessionCacheCasesCasesItem is cases_item of SessionCacheCases's model: one
+// of its members, the field of the one it is set.
+type SessionCacheCasesCasesItem struct {
+	Resource    *SessionCacheCasesResource
+	Annotations *SessionCacheCasesAnnotations
+	Annotation  *SessionCacheCasesAnnotation
+	EntityTypes *SessionCacheCasesEntityTypes
+	TagSchemas  *SessionCacheCasesTagSchemas
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SessionCacheCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "kept"}, Stated: []string{"name", "query", "stored", "storedText", "kept"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	})
+}
+
+// SessionCacheCasesHeldItem is held_item of SessionCacheCases's model.
+type SessionCacheCasesHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesEntriesItem is entries_item of SessionCacheCases's model.
+type SessionCacheCasesEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritten is written of SessionCacheCases's model.
+type SessionCacheCasesWritten struct {
+	Version int                            `json:"version"`
+	Entries []SessionCacheCasesEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesWritesItemResource is writes_item_resource of
+// SessionCacheCases's model.
+type SessionCacheCasesWritesItemResource struct {
+	Name    string                      `json:"name"`
+	Query   string                      `json:"query"`
+	Held    []SessionCacheCasesHeldItem `json:"held"`
+	Written SessionCacheCasesWritten    `json:"written"`
+}
+
+// SessionCacheCasesWritesItemAnnotationsHeldItem is
+// writes_item_annotations_held_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotationsHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWrittenEntriesItem is written_entries_item of
+// SessionCacheCases's model.
+type SessionCacheCasesWrittenEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritesItemAnnotationsWritten is
+// writes_item_annotations_written of SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotationsWritten struct {
+	Version int                                   `json:"version"`
+	Entries []SessionCacheCasesWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesWritesItemAnnotations is writes_item_annotations of
+// SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotations struct {
+	Name    string                                           `json:"name"`
+	Query   string                                           `json:"query"`
+	Held    []SessionCacheCasesWritesItemAnnotationsHeldItem `json:"held"`
+	Written SessionCacheCasesWritesItemAnnotationsWritten    `json:"written"`
+}
+
+// SessionCacheCasesWritesItemAnnotationHeldItem is
+// writes_item_annotation_held_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotationHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritesItemAnnotationWrittenEntriesItem is
+// writes_item_annotation_written_entries_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotationWrittenEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritesItemAnnotationWritten is
+// writes_item_annotation_written of SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotationWritten struct {
+	Version int                                                       `json:"version"`
+	Entries []SessionCacheCasesWritesItemAnnotationWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesWritesItemAnnotation is writes_item_annotation of
+// SessionCacheCases's model.
+type SessionCacheCasesWritesItemAnnotation struct {
+	Name    string                                          `json:"name"`
+	Query   string                                          `json:"query"`
+	Held    []SessionCacheCasesWritesItemAnnotationHeldItem `json:"held"`
+	Written SessionCacheCasesWritesItemAnnotationWritten    `json:"written"`
+}
+
+// SessionCacheCasesWritesItemEntityTypesHeldItem is
+// writes_item_entity_types_held_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemEntityTypesHeldItem struct {
+	Key   string   `json:"key"`
+	Value []string `json:"value"`
+}
+
+// SessionCacheCasesWritesItemEntityTypesWrittenEntriesItem is
+// writes_item_entity_types_written_entries_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemEntityTypesWrittenEntriesItem struct {
+	Key   string   `json:"key"`
+	Value []string `json:"value"`
+}
+
+// SessionCacheCasesWritesItemEntityTypesWritten is
+// writes_item_entity_types_written of SessionCacheCases's model.
+type SessionCacheCasesWritesItemEntityTypesWritten struct {
+	Version int                                                        `json:"version"`
+	Entries []SessionCacheCasesWritesItemEntityTypesWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesWritesItemEntityTypes is writes_item_entity_types of
+// SessionCacheCases's model.
+type SessionCacheCasesWritesItemEntityTypes struct {
+	Name    string                                           `json:"name"`
+	Query   string                                           `json:"query"`
+	Held    []SessionCacheCasesWritesItemEntityTypesHeldItem `json:"held"`
+	Written SessionCacheCasesWritesItemEntityTypesWritten    `json:"written"`
+}
+
+// SessionCacheCasesWritesItemTagSchemasHeldItem is
+// writes_item_tag_schemas_held_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemTagSchemasHeldItem struct {
+	Key   string            `json:"key"`
+	Value []json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritesItemTagSchemasWrittenEntriesItem is
+// writes_item_tag_schemas_written_entries_item of SessionCacheCases's model.
+type SessionCacheCasesWritesItemTagSchemasWrittenEntriesItem struct {
+	Key   string            `json:"key"`
+	Value []json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesWritesItemTagSchemasWritten is
+// writes_item_tag_schemas_written of SessionCacheCases's model.
+type SessionCacheCasesWritesItemTagSchemasWritten struct {
+	Version int                                                       `json:"version"`
+	Entries []SessionCacheCasesWritesItemTagSchemasWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesWritesItemTagSchemas is writes_item_tag_schemas of
+// SessionCacheCases's model.
+type SessionCacheCasesWritesItemTagSchemas struct {
+	Name    string                                          `json:"name"`
+	Query   string                                          `json:"query"`
+	Held    []SessionCacheCasesWritesItemTagSchemasHeldItem `json:"held"`
+	Written SessionCacheCasesWritesItemTagSchemasWritten    `json:"written"`
+}
+
+// SessionCacheCasesWritesItem is writes_item of SessionCacheCases's model:
+// one of its members, the field of the one it is set.
+type SessionCacheCasesWritesItem struct {
+	Resource    *SessionCacheCasesWritesItemResource
+	Annotations *SessionCacheCasesWritesItemAnnotations
+	Annotation  *SessionCacheCasesWritesItemAnnotation
+	EntityTypes *SessionCacheCasesWritesItemEntityTypes
+	TagSchemas  *SessionCacheCasesWritesItemTagSchemas
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SessionCacheCasesWritesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	})
+}
+
+// SessionCacheCasesRefusedWritesItemResourceHeldItem is
+// refused_writes_item_resource_held_item of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemResourceHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemResourceWrittenEntriesItem is
+// refused_writes_item_resource_written_entries_item of SessionCacheCases's
+// model.
+type SessionCacheCasesRefusedWritesItemResourceWrittenEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemResourceWritten is
+// refused_writes_item_resource_written of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemResourceWritten struct {
+	Version int                                                            `json:"version"`
+	Entries []SessionCacheCasesRefusedWritesItemResourceWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesRefusedWritesItemResource is refused_writes_item_resource
+// of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemResource struct {
+	Name    string                                               `json:"name"`
+	Query   string                                               `json:"query"`
+	Held    []SessionCacheCasesRefusedWritesItemResourceHeldItem `json:"held"`
+	Written SessionCacheCasesRefusedWritesItemResourceWritten    `json:"written"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationsHeldItem is
+// refused_writes_item_annotations_held_item of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotationsHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationsWrittenEntriesItem is
+// refused_writes_item_annotations_written_entries_item of SessionCacheCases's
+// model.
+type SessionCacheCasesRefusedWritesItemAnnotationsWrittenEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationsWritten is
+// refused_writes_item_annotations_written of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotationsWritten struct {
+	Version int                                                               `json:"version"`
+	Entries []SessionCacheCasesRefusedWritesItemAnnotationsWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotations is
+// refused_writes_item_annotations of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotations struct {
+	Name    string                                                  `json:"name"`
+	Query   string                                                  `json:"query"`
+	Held    []SessionCacheCasesRefusedWritesItemAnnotationsHeldItem `json:"held"`
+	Written SessionCacheCasesRefusedWritesItemAnnotationsWritten    `json:"written"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationHeldItem is
+// refused_writes_item_annotation_held_item of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotationHeldItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationWrittenEntriesItem is
+// refused_writes_item_annotation_written_entries_item of SessionCacheCases's
+// model.
+type SessionCacheCasesRefusedWritesItemAnnotationWrittenEntriesItem struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotationWritten is
+// refused_writes_item_annotation_written of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotationWritten struct {
+	Version int                                                              `json:"version"`
+	Entries []SessionCacheCasesRefusedWritesItemAnnotationWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesRefusedWritesItemAnnotation is
+// refused_writes_item_annotation of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemAnnotation struct {
+	Name    string                                                 `json:"name"`
+	Query   string                                                 `json:"query"`
+	Held    []SessionCacheCasesRefusedWritesItemAnnotationHeldItem `json:"held"`
+	Written SessionCacheCasesRefusedWritesItemAnnotationWritten    `json:"written"`
+}
+
+// SessionCacheCasesRefusedWritesItemEntityTypesHeldItem is
+// refused_writes_item_entity_types_held_item of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemEntityTypesHeldItem struct {
+	Key   string   `json:"key"`
+	Value []string `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemEntityTypesWrittenEntriesItem is
+// refused_writes_item_entity_types_written_entries_item of
+// SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemEntityTypesWrittenEntriesItem struct {
+	Key   string   `json:"key"`
+	Value []string `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemEntityTypesWritten is
+// refused_writes_item_entity_types_written of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemEntityTypesWritten struct {
+	Version int                                                               `json:"version"`
+	Entries []SessionCacheCasesRefusedWritesItemEntityTypesWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesRefusedWritesItemEntityTypes is
+// refused_writes_item_entity_types of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemEntityTypes struct {
+	Name    string                                                  `json:"name"`
+	Query   string                                                  `json:"query"`
+	Held    []SessionCacheCasesRefusedWritesItemEntityTypesHeldItem `json:"held"`
+	Written SessionCacheCasesRefusedWritesItemEntityTypesWritten    `json:"written"`
+}
+
+// SessionCacheCasesRefusedWritesItemTagSchemasHeldItem is
+// refused_writes_item_tag_schemas_held_item of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemTagSchemasHeldItem struct {
+	Key   string            `json:"key"`
+	Value []json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemTagSchemasWrittenEntriesItem is
+// refused_writes_item_tag_schemas_written_entries_item of SessionCacheCases's
+// model.
+type SessionCacheCasesRefusedWritesItemTagSchemasWrittenEntriesItem struct {
+	Key   string            `json:"key"`
+	Value []json.RawMessage `json:"value"`
+}
+
+// SessionCacheCasesRefusedWritesItemTagSchemasWritten is
+// refused_writes_item_tag_schemas_written of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemTagSchemasWritten struct {
+	Version int                                                              `json:"version"`
+	Entries []SessionCacheCasesRefusedWritesItemTagSchemasWrittenEntriesItem `json:"entries"`
+}
+
+// SessionCacheCasesRefusedWritesItemTagSchemas is
+// refused_writes_item_tag_schemas of SessionCacheCases's model.
+type SessionCacheCasesRefusedWritesItemTagSchemas struct {
+	Name    string                                                 `json:"name"`
+	Query   string                                                 `json:"query"`
+	Held    []SessionCacheCasesRefusedWritesItemTagSchemasHeldItem `json:"held"`
+	Written SessionCacheCasesRefusedWritesItemTagSchemasWritten    `json:"written"`
+}
+
+// SessionCacheCasesRefusedWritesItem is refused_writes_item of
+// SessionCacheCases's model: one of its members, the field of the one it is
+// set.
+type SessionCacheCasesRefusedWritesItem struct {
+	Resource    *SessionCacheCasesRefusedWritesItemResource
+	Annotations *SessionCacheCasesRefusedWritesItemAnnotations
+	Annotation  *SessionCacheCasesRefusedWritesItemAnnotation
+	EntityTypes *SessionCacheCasesRefusedWritesItemEntityTypes
+	TagSchemas  *SessionCacheCasesRefusedWritesItemTagSchemas
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SessionCacheCasesRefusedWritesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"resource\""}, Into: &v.Resource},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotations\""}, Into: &v.Annotations},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"annotation\""}, Into: &v.Annotation},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"entityTypes\""}, Into: &v.EntityTypes},
+		{Kind: protocoltable.Object, Required: []string{"name", "query", "held", "written"}, Stated: []string{"name", "query", "held", "written"}, Fixed: map[string]string{"query": "\"tagSchemas\""}, Into: &v.TagSchemas},
+	})
+}
+
+// SessionCacheCasesPlacesItem is places_item of SessionCacheCases's model.
+type SessionCacheCasesPlacesItem struct {
+	Name       string            `json:"name"`
+	Stored     json.RawMessage   `json:"stored,omitempty"`
+	StoredText *string           `json:"storedText,omitempty"`
+	Kept       map[string]string `json:"kept"`
+}
+
+// SessionCacheCases is the table, as its schema's model states it.
+type SessionCacheCases struct {
+	Comment       string                               `json:"$comment"`
+	Cases         []SessionCacheCasesCasesItem         `json:"cases"`
+	Writes        []SessionCacheCasesWritesItem        `json:"writes"`
+	RefusedWrites []SessionCacheCasesRefusedWritesItem `json:"refusedWrites"`
+	Places        []SessionCacheCasesPlacesItem        `json:"places"`
+}
+
+// SessionCasesClaims is claims of SessionCases's model.
+type SessionCasesClaims struct {
+	Iat *int `json:"iat,omitempty"`
+	Exp *int `json:"exp,omitempty"`
+}
+
+// SessionCasesRefreshScheduleItem is refresh_schedule_item of SessionCases's
+// model.
+type SessionCasesRefreshScheduleItem struct {
+	Why    string              `json:"why"`
+	Claims *SessionCasesClaims `json:"claims,omitempty"`
+	Token  *string             `json:"token,omitempty"`
+	Now    int                 `json:"now"`
+	Delay  *int                `json:"delay"`
+}
+
+// SessionCasesTokenExpiryItem is token_expiry_item of SessionCases's model.
+type SessionCasesTokenExpiryItem struct {
+	Why   string `json:"why"`
+	Token string `json:"token"`
+	Exp   *int   `json:"exp"`
+}
+
+// SessionCasesStored is stored of SessionCases's model.
+type SessionCasesStored string
+
+// The values of SessionCasesStored.
+const (
+	SessionCasesStoredUnexpired SessionCasesStored = "unexpired"
+	SessionCasesStoredExpired   SessionCasesStored = "expired"
+	SessionCasesStoredNone      SessionCasesStored = "none"
+)
+
+// Valid is whether e is one of SessionCasesStored's values.
+func (e SessionCasesStored) Valid() bool {
+	switch e {
+	case SessionCasesStoredUnexpired, SessionCasesStoredExpired, SessionCasesStoredNone:
+		return true
+	}
+	return false
+}
+
+// SessionCasesGatewayItem is gateway_item of SessionCases's model.
+type SessionCasesGatewayItem string
+
+// The values of SessionCasesGatewayItem.
+const (
+	SessionCasesGatewayItemAccepts     SessionCasesGatewayItem = "accepts"
+	SessionCasesGatewayItemRefuses     SessionCasesGatewayItem = "refuses"
+	SessionCasesGatewayItemUnreachable SessionCasesGatewayItem = "unreachable"
+)
+
+// Valid is whether e is one of SessionCasesGatewayItem's values.
+func (e SessionCasesGatewayItem) Valid() bool {
+	switch e {
+	case SessionCasesGatewayItemAccepts, SessionCasesGatewayItemRefuses, SessionCasesGatewayItemUnreachable:
+		return true
+	}
+	return false
+}
+
+// SessionCasesIssuerItem is issuer_item of SessionCases's model.
+type SessionCasesIssuerItem string
+
+// The values of SessionCasesIssuerItem.
+const (
+	SessionCasesIssuerItemRenews      SessionCasesIssuerItem = "renews"
+	SessionCasesIssuerItemRefuses     SessionCasesIssuerItem = "refuses"
+	SessionCasesIssuerItemUnreachable SessionCasesIssuerItem = "unreachable"
+)
+
+// Valid is whether e is one of SessionCasesIssuerItem's values.
+func (e SessionCasesIssuerItem) Valid() bool {
+	switch e {
+	case SessionCasesIssuerItemRenews, SessionCasesIssuerItemRefuses, SessionCasesIssuerItemUnreachable:
+		return true
+	}
+	return false
+}
+
+// SessionCasesEnds is ends of SessionCases's model.
+type SessionCasesEnds string
+
+// The values of SessionCasesEnds.
+const (
+	SessionCasesEndsSignedIn    SessionCasesEnds = "signed-in"
+	SessionCasesEndsSignedOut   SessionCasesEnds = "signed-out"
+	SessionCasesEndsUnconfirmed SessionCasesEnds = "unconfirmed"
+)
+
+// Valid is whether e is one of SessionCasesEnds's values.
+func (e SessionCasesEnds) Valid() bool {
+	switch e {
+	case SessionCasesEndsSignedIn, SessionCasesEndsSignedOut, SessionCasesEndsUnconfirmed:
+		return true
+	}
+	return false
+}
+
+// SessionCasesSessionEndReason is session_end_reason of SessionCases's model.
+type SessionCasesSessionEndReason string
+
+// The values of SessionCasesSessionEndReason.
+const (
+	SessionCasesSessionEndReasonExpired SessionCasesSessionEndReason = "expired"
+	SessionCasesSessionEndReasonRefused SessionCasesSessionEndReason = "refused"
+)
+
+// Valid is whether e is one of SessionCasesSessionEndReason's values.
+func (e SessionCasesSessionEndReason) Valid() bool {
+	switch e {
+	case SessionCasesSessionEndReasonExpired, SessionCasesSessionEndReasonRefused:
+		return true
+	}
+	return false
+}
+
+// SessionCasesThen is then_ of SessionCases's model.
+type SessionCasesThen struct {
+	Asks     int              `json:"asks"`
+	Renewals int              `json:"renewals"`
+	Ends     SessionCasesEnds `json:"ends"`
+}
+
+// SessionCasesStartupItem is startup_item of SessionCases's model.
+type SessionCasesStartupItem struct {
+	Why      string                        `json:"why"`
+	Stored   SessionCasesStored            `json:"stored"`
+	Gateway  []SessionCasesGatewayItem     `json:"gateway"`
+	Issuer   []SessionCasesIssuerItem      `json:"issuer"`
+	Asks     int                           `json:"asks"`
+	Renewals int                           `json:"renewals"`
+	Ends     SessionCasesEnds              `json:"ends"`
+	Told     *SessionCasesSessionEndReason `json:"told"`
+	Error    *string                       `json:"error"`
+	Kept     bool                          `json:"kept"`
+	Then     *SessionCasesThen             `json:"then,omitempty"`
+}
+
+// SessionCasesRefused is refused of SessionCases's model.
+type SessionCasesRefused string
+
+// The values of SessionCasesRefused.
+const (
+	SessionCasesRefusedHeld     SessionCasesRefused = "held"
+	SessionCasesRefusedReplaced SessionCasesRefused = "replaced"
+)
+
+// Valid is whether e is one of SessionCasesRefused's values.
+func (e SessionCasesRefused) Valid() bool {
+	switch e {
+	case SessionCasesRefusedHeld, SessionCasesRefusedReplaced:
+		return true
+	}
+	return false
+}
+
+// SessionCasesItemThen is item_then of SessionCases's model.
+type SessionCasesItemThen struct {
+	Asks     int              `json:"asks"`
+	Renewals int              `json:"renewals"`
+	Ends     SessionCasesEnds `json:"ends"`
+}
+
+// SessionCasesRefusalItem is refusal_item of SessionCases's model.
+type SessionCasesRefusalItem struct {
+	Why      string                        `json:"why"`
+	Refused  SessionCasesRefused           `json:"refused"`
+	Issuer   []SessionCasesIssuerItem      `json:"issuer"`
+	Gateway  []SessionCasesGatewayItem     `json:"gateway"`
+	Asks     int                           `json:"asks"`
+	Renewals int                           `json:"renewals"`
+	Given    bool                          `json:"given"`
+	Ends     SessionCasesEnds              `json:"ends"`
+	Told     *SessionCasesSessionEndReason `json:"told"`
+	Error    *string                       `json:"error"`
+	Kept     bool                          `json:"kept"`
+	Then     *SessionCasesItemThen         `json:"then,omitempty"`
+}
+
+// SessionCases is the table, as its schema's model states it.
+type SessionCases struct {
+	Comment         string                            `json:"$comment"`
+	Told            json.RawMessage                   `json:"told"`
+	RefreshSchedule []SessionCasesRefreshScheduleItem `json:"refreshSchedule"`
+	TokenExpiry     []SessionCasesTokenExpiryItem     `json:"tokenExpiry"`
+	Startup         []SessionCasesStartupItem         `json:"startup"`
+	Refusal         []SessionCasesRefusalItem         `json:"refusal"`
+}
+
+// SessionClientAssertionCasesJwk is jwk of SessionClientAssertionCases's
+// model.
+type SessionClientAssertionCasesJwk struct {
+	Kty string `json:"kty"`
+	N   string `json:"n"`
+	E   string `json:"e"`
+}
+
+// SessionClientAssertionCasesThumbprintsItem is thumbprints_item of
+// SessionClientAssertionCases's model.
+type SessionClientAssertionCasesThumbprintsItem struct {
+	Why        string                         `json:"why"`
+	Jwk        SessionClientAssertionCasesJwk `json:"jwk"`
+	Thumbprint string                         `json:"thumbprint"`
+}
+
+// SessionClientAssertionCasesHeader is header of
+// SessionClientAssertionCases's model.
+type SessionClientAssertionCasesHeader struct {
+	Alg string `json:"alg"`
+	Kid string `json:"kid"`
+}
+
+// SessionClientAssertionCasesClaims is claims of
+// SessionClientAssertionCases's model.
+type SessionClientAssertionCasesClaims struct {
+	Iss string `json:"iss"`
+	Sub string `json:"sub"`
+	Aud string `json:"aud"`
+	Jti string `json:"jti"`
+	Iat int    `json:"iat"`
+	Exp int    `json:"exp"`
+}
+
+// SessionClientAssertionCasesCasesItem is cases_item of
+// SessionClientAssertionCases's model.
+type SessionClientAssertionCasesCasesItem struct {
+	Why           string                            `json:"why"`
+	Jwk           SessionClientAssertionCasesJwk    `json:"jwk"`
+	ClientId      string                            `json:"clientId"`
+	TokenEndpoint string                            `json:"tokenEndpoint"`
+	IssuedAt      int                               `json:"issuedAt"`
+	Jti           string                            `json:"jti"`
+	Header        SessionClientAssertionCasesHeader `json:"header"`
+	Claims        SessionClientAssertionCasesClaims `json:"claims"`
+}
+
+// SessionClientAssertionCases is the table, as its schema's model states it.
+type SessionClientAssertionCases struct {
+	Comment         string                                       `json:"$comment"`
+	Form            []string                                     `json:"form"`
+	GrantType       string                                       `json:"grantType"`
+	AssertionType   string                                       `json:"assertionType"`
+	LifetimeSeconds int                                          `json:"lifetimeSeconds"`
+	Thumbprints     []SessionClientAssertionCasesThumbprintsItem `json:"thumbprints"`
+	Cases           []SessionClientAssertionCasesCasesItem       `json:"cases"`
+}
+
+// SessionGatewayUrlCasesCasesItem is cases_item of SessionGatewayUrlCases's
+// model.
+type SessionGatewayUrlCasesCasesItem struct {
+	Why      string          `json:"why"`
+	Endpoint json.RawMessage `json:"endpoint"`
+	Origin   *string         `json:"origin"`
+}
+
+// SessionGatewayUrlCases is the table, as its schema's model states it.
+type SessionGatewayUrlCases struct {
+	Comment string                            `json:"$comment"`
+	Cases   []SessionGatewayUrlCasesCasesItem `json:"cases"`
+}
+
+// SessionOpenResourceCasesKb is kb of SessionOpenResourceCases's model.
+type SessionOpenResourceCasesKb string
+
+// The values of SessionOpenResourceCasesKb.
+const (
+	SessionOpenResourceCasesKbItself     SessionOpenResourceCasesKb = "itself"
+	SessionOpenResourceCasesKbUnanswered SessionOpenResourceCasesKb = "unanswered"
+)
+
+// Valid is whether e is one of SessionOpenResourceCasesKb's values.
+func (e SessionOpenResourceCasesKb) Valid() bool {
+	switch e {
+	case SessionOpenResourceCasesKbItself, SessionOpenResourceCasesKbUnanswered:
+		return true
+	}
+	return false
+}
+
+// SessionOpenResourceCasesResourcesValue is resources_value of
+// SessionOpenResourceCases's model.
+type SessionOpenResourceCasesResourcesValue string
+
+// The values of SessionOpenResourceCasesResourcesValue.
+const (
+	SessionOpenResourceCasesResourcesValueReady      SessionOpenResourceCasesResourcesValue = "ready"
+	SessionOpenResourceCasesResourcesValueGone       SessionOpenResourceCasesResourcesValue = "gone"
+	SessionOpenResourceCasesResourcesValueUnanswered SessionOpenResourceCasesResourcesValue = "unanswered"
+)
+
+// Valid is whether e is one of SessionOpenResourceCasesResourcesValue's
+// values.
+func (e SessionOpenResourceCasesResourcesValue) Valid() bool {
+	switch e {
+	case SessionOpenResourceCasesResourcesValueReady, SessionOpenResourceCasesResourcesValueGone, SessionOpenResourceCasesResourcesValueUnanswered:
+		return true
+	}
+	return false
+}
+
+// SessionOpenResourceCasesCasesItem is cases_item of
+// SessionOpenResourceCases's model.
+type SessionOpenResourceCasesCasesItem struct {
+	Why       string                                            `json:"why"`
+	Kb        SessionOpenResourceCasesKb                        `json:"kb"`
+	Open      []string                                          `json:"open"`
+	Resources map[string]SessionOpenResourceCasesResourcesValue `json:"resources"`
+	Asked     []string                                          `json:"asked"`
+	StillOpen []string                                          `json:"stillOpen"`
+}
+
+// SessionOpenResourceCases is the table, as its schema's model states it.
+type SessionOpenResourceCases struct {
+	Comment string                              `json:"$comment"`
+	Cases   []SessionOpenResourceCasesCasesItem `json:"cases"`
+}
+
+// SessionPersistedCasesPeopleValue is people_value of SessionPersistedCases's
+// model.
+type SessionPersistedCasesPeopleValue struct {
+	Did       string `json:"did"`
+	PersonKey string `json:"personKey"`
+}
+
+// SessionPersistedCasesKeysItem is keys_item of SessionPersistedCases's
+// model.
+type SessionPersistedCasesKeysItem struct {
+	Why            string            `json:"why"`
+	KbId           string            `json:"kbId"`
+	Did            string            `json:"did"`
+	PersonKey      string            `json:"personKey"`
+	LastEventIdKey string            `json:"lastEventIdKey"`
+	CacheKeys      map[string]string `json:"cacheKeys"`
+}
+
+// SessionPersistedCasesBy is by of SessionPersistedCases's model.
+type SessionPersistedCasesBy string
+
+// The values of SessionPersistedCasesBy.
+const (
+	SessionPersistedCasesBySignOut SessionPersistedCasesBy = "signOut"
+	SessionPersistedCasesByRemoval SessionPersistedCasesBy = "removal"
+	SessionPersistedCasesBySignIn  SessionPersistedCasesBy = "signIn"
+	SessionPersistedCasesByExpiry  SessionPersistedCasesBy = "expiry"
+	SessionPersistedCasesByRefusal SessionPersistedCasesBy = "refusal"
+)
+
+// Valid is whether e is one of SessionPersistedCasesBy's values.
+func (e SessionPersistedCasesBy) Valid() bool {
+	switch e {
+	case SessionPersistedCasesBySignOut, SessionPersistedCasesByRemoval, SessionPersistedCasesBySignIn, SessionPersistedCasesByExpiry, SessionPersistedCasesByRefusal:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesStored is stored of SessionPersistedCases's model.
+type SessionPersistedCasesStored string
+
+// The values of SessionPersistedCasesStored.
+const (
+	SessionPersistedCasesStoredExpired   SessionPersistedCasesStored = "expired"
+	SessionPersistedCasesStoredUnexpired SessionPersistedCasesStored = "unexpired"
+)
+
+// Valid is whether e is one of SessionPersistedCasesStored's values.
+func (e SessionPersistedCasesStored) Valid() bool {
+	switch e {
+	case SessionPersistedCasesStoredExpired, SessionPersistedCasesStoredUnexpired:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesSignedIn is signed_in of SessionPersistedCases's
+// model.
+type SessionPersistedCasesSignedIn string
+
+// The values of SessionPersistedCasesSignedIn.
+const (
+	SessionPersistedCasesSignedInNamed   SessionPersistedCasesSignedIn = "named"
+	SessionPersistedCasesSignedInUnnamed SessionPersistedCasesSignedIn = "unnamed"
+	SessionPersistedCasesSignedInNone    SessionPersistedCasesSignedIn = "none"
+)
+
+// Valid is whether e is one of SessionPersistedCasesSignedIn's values.
+func (e SessionPersistedCasesSignedIn) Valid() bool {
+	switch e {
+	case SessionPersistedCasesSignedInNamed, SessionPersistedCasesSignedInUnnamed, SessionPersistedCasesSignedInNone:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesRemoves is removes of SessionPersistedCases's model.
+type SessionPersistedCasesRemoves string
+
+// The values of SessionPersistedCasesRemoves.
+const (
+	SessionPersistedCasesRemovesPerson  SessionPersistedCasesRemoves = "person"
+	SessionPersistedCasesRemovesNothing SessionPersistedCasesRemoves = "nothing"
+)
+
+// Valid is whether e is one of SessionPersistedCasesRemoves's values.
+func (e SessionPersistedCasesRemoves) Valid() bool {
+	switch e {
+	case SessionPersistedCasesRemovesPerson, SessionPersistedCasesRemovesNothing:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesForgetItem is forget_item of SessionPersistedCases's
+// model.
+type SessionPersistedCasesForgetItem struct {
+	Why      string                        `json:"why"`
+	By       SessionPersistedCasesBy       `json:"by"`
+	Stored   *SessionPersistedCasesStored  `json:"stored,omitempty"`
+	SignedIn SessionPersistedCasesSignedIn `json:"signedIn"`
+	Open     bool                          `json:"open"`
+	Removes  SessionPersistedCasesRemoves  `json:"removes"`
+}
+
+// SessionPersistedCasesGateway is gateway of SessionPersistedCases's model.
+type SessionPersistedCasesGateway string
+
+// The values of SessionPersistedCasesGateway.
+const (
+	SessionPersistedCasesGatewayNames       SessionPersistedCasesGateway = "names"
+	SessionPersistedCasesGatewayUnreachable SessionPersistedCasesGateway = "unreachable"
+)
+
+// Valid is whether e is one of SessionPersistedCasesGateway's values.
+func (e SessionPersistedCasesGateway) Valid() bool {
+	switch e {
+	case SessionPersistedCasesGatewayNames, SessionPersistedCasesGatewayUnreachable:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesFirst is first of SessionPersistedCases's model.
+type SessionPersistedCasesFirst string
+
+// The values of SessionPersistedCasesFirst.
+const (
+	SessionPersistedCasesFirstKept  SessionPersistedCasesFirst = "kept"
+	SessionPersistedCasesFirstFresh SessionPersistedCasesFirst = "fresh"
+)
+
+// Valid is whether e is one of SessionPersistedCasesFirst's values.
+func (e SessionPersistedCasesFirst) Valid() bool {
+	switch e {
+	case SessionPersistedCasesFirstKept, SessionPersistedCasesFirstFresh:
+		return true
+	}
+	return false
+}
+
+// SessionPersistedCasesStartupItem is startup_item of SessionPersistedCases's
+// model.
+type SessionPersistedCasesStartupItem struct {
+	Why       string                        `json:"why"`
+	SignedIn  SessionPersistedCasesSignedIn `json:"signedIn"`
+	Gateway   SessionPersistedCasesGateway  `json:"gateway"`
+	First     SessionPersistedCasesFirst    `json:"first"`
+	Then      SessionPersistedCasesFirst    `json:"then"`
+	Recorded  *string                       `json:"recorded"`
+	Place     *string                       `json:"place"`
+	Untouched *bool                         `json:"untouched,omitempty"`
+}
+
+// SessionPersistedCasesItemStored is item_stored of SessionPersistedCases's
+// model.
+type SessionPersistedCasesItemStored struct {
+	PersonKey *string `json:"personKey"`
+}
+
+// SessionPersistedCasesCrossTabItem is cross_tab_item of
+// SessionPersistedCases's model.
+type SessionPersistedCasesCrossTabItem struct {
+	Why    string                           `json:"why"`
+	Stored *SessionPersistedCasesItemStored `json:"stored"`
+	Saved  bool                             `json:"saved"`
+}
+
+// SessionPersistedCasesInProcessItemStored is in_process_item_stored of
+// SessionPersistedCases's model.
+type SessionPersistedCasesInProcessItemStored struct {
+	PersonKey *string `json:"personKey"`
+}
+
+// SessionPersistedCasesInProcessItem is in_process_item of
+// SessionPersistedCases's model.
+type SessionPersistedCasesInProcessItem struct {
+	Why    string                                    `json:"why"`
+	Stored *SessionPersistedCasesInProcessItemStored `json:"stored"`
+	Saved  bool                                      `json:"saved"`
+}
+
+// SessionPersistedCasesResumeFromItem is resume_from_item of
+// SessionPersistedCases's model.
+type SessionPersistedCasesResumeFromItem struct {
+	Why     string   `json:"why"`
+	Frames  []string `json:"frames"`
+	Resumes *string  `json:"resumes"`
+}
+
+// SessionPersistedCases is the table, as its schema's model states it.
+type SessionPersistedCases struct {
+	Comment        string                                      `json:"$comment"`
+	People         map[string]SessionPersistedCasesPeopleValue `json:"people"`
+	Keys           []SessionPersistedCasesKeysItem             `json:"keys"`
+	ForgetStorage  map[string]string                           `json:"forgetStorage"`
+	Forget         []SessionPersistedCasesForgetItem           `json:"forget"`
+	WhoAmI         json.RawMessage                             `json:"whoAmI"`
+	StartupStorage map[string]string                           `json:"startupStorage"`
+	Startup        []SessionPersistedCasesStartupItem          `json:"startup"`
+	CrossTab       []SessionPersistedCasesCrossTabItem         `json:"crossTab"`
+	InProcess      []SessionPersistedCasesInProcessItem        `json:"inProcess"`
+	ResumeFrom     []SessionPersistedCasesResumeFromItem       `json:"resumeFrom"`
+}
+
+// SessionRegistryCasesCasesItem is cases_item of SessionRegistryCases's
+// model.
+type SessionRegistryCasesCasesItem struct {
+	Why       string          `json:"why"`
+	One       json.RawMessage `json:"one"`
+	Other     json.RawMessage `json:"other"`
+	SamePlace bool            `json:"samePlace"`
+}
+
+// SessionRegistryCasesOpenResourceOrderItem is open_resource_order_item of
+// SessionRegistryCases's model.
+type SessionRegistryCasesOpenResourceOrderItem struct {
+	Why   string            `json:"why"`
+	Open  []json.RawMessage `json:"open"`
+	Shown []string          `json:"shown"`
+}
+
+// SessionRegistryCasesActivationsItem is activations_item of
+// SessionRegistryCases's model.
+type SessionRegistryCasesActivationsItem struct {
+	Why         string   `json:"why"`
+	Registered  []string `json:"registered"`
+	Active      *string  `json:"active"`
+	Activates   string   `json:"activates"`
+	Refused     bool     `json:"refused"`
+	ActiveAfter *string  `json:"activeAfter"`
+}
+
+// SessionRegistryCasesBy is by of SessionRegistryCases's model.
+type SessionRegistryCasesBy string
+
+// The values of SessionRegistryCasesBy.
+const (
+	SessionRegistryCasesBySignOut SessionRegistryCasesBy = "signOut"
+	SessionRegistryCasesByRemoval SessionRegistryCasesBy = "removal"
+)
+
+// Valid is whether e is one of SessionRegistryCasesBy's values.
+func (e SessionRegistryCasesBy) Valid() bool {
+	switch e {
+	case SessionRegistryCasesBySignOut, SessionRegistryCasesByRemoval:
+		return true
+	}
+	return false
+}
+
+// SessionRegistryCasesForgetsItem is forgets_item of SessionRegistryCases's
+// model.
+type SessionRegistryCasesForgetsItem struct {
+	Why             string                 `json:"why"`
+	By              SessionRegistryCasesBy `json:"by"`
+	Registered      []string               `json:"registered"`
+	Stored          []string               `json:"stored"`
+	Active          *string                `json:"active"`
+	Forgets         string                 `json:"forgets"`
+	Refused         bool                   `json:"refused"`
+	RegisteredAfter []string               `json:"registeredAfter"`
+	StoredAfter     []string               `json:"storedAfter"`
+	ActiveAfter     *string                `json:"activeAfter"`
+}
+
+// SessionRegistryCasesWrittenElsewhereItem is written_elsewhere_item of
+// SessionRegistryCases's model.
+type SessionRegistryCasesWrittenElsewhereItem struct {
+	Why             string   `json:"why"`
+	Registered      []string `json:"registered"`
+	Stored          []string `json:"stored"`
+	Active          *string  `json:"active"`
+	RegisteredThen  []string `json:"registeredThen"`
+	StoredThen      []string `json:"storedThen"`
+	ActiveThen      *string  `json:"activeThen"`
+	Rewritten       []string `json:"rewritten"`
+	RegisteredAfter []string `json:"registeredAfter"`
+	ActiveAfter     *string  `json:"activeAfter"`
+	SessionAfter    bool     `json:"sessionAfter"`
+}
+
+// SessionRegistryCasesOpenWrittenElsewhereItem is open_written_elsewhere_item
+// of SessionRegistryCases's model.
+type SessionRegistryCasesOpenWrittenElsewhereItem struct {
+	Why     string            `json:"why"`
+	Open    []json.RawMessage `json:"open"`
+	Written *string           `json:"written"`
+	Shown   []string          `json:"shown"`
+}
+
+// SessionRegistryCasesViewedWrittenElsewhereItem is
+// viewed_written_elsewhere_item of SessionRegistryCases's model.
+type SessionRegistryCasesViewedWrittenElsewhereItem struct {
+	Why         string  `json:"why"`
+	Viewed      *string `json:"viewed"`
+	Written     *string `json:"written"`
+	ViewedAfter *string `json:"viewedAfter"`
+}
+
+// SessionRegistryCases is the table, as its schema's model states it.
+type SessionRegistryCases struct {
+	Comment                string                                           `json:"$comment"`
+	Cases                  []SessionRegistryCasesCasesItem                  `json:"cases"`
+	OpenResourceOrder      []SessionRegistryCasesOpenResourceOrderItem      `json:"openResourceOrder"`
+	Activations            []SessionRegistryCasesActivationsItem            `json:"activations"`
+	Forgets                []SessionRegistryCasesForgetsItem                `json:"forgets"`
+	WrittenElsewhere       []SessionRegistryCasesWrittenElsewhereItem       `json:"writtenElsewhere"`
+	OpenWrittenElsewhere   []SessionRegistryCasesOpenWrittenElsewhereItem   `json:"openWrittenElsewhere"`
+	ViewedWrittenElsewhere []SessionRegistryCasesViewedWrittenElsewhereItem `json:"viewedWrittenElsewhere"`
+}
+
+// SessionRegistryErrorsCasesWhile is while_ of SessionRegistryErrorsCases's
+// model.
+type SessionRegistryErrorsCasesWhile string
+
+// The values of SessionRegistryErrorsCasesWhile.
+const (
+	SessionRegistryErrorsCasesWhileOpening SessionRegistryErrorsCasesWhile = "opening"
+	SessionRegistryErrorsCasesWhileActive  SessionRegistryErrorsCasesWhile = "active"
+)
+
+// Valid is whether e is one of SessionRegistryErrorsCasesWhile's values.
+func (e SessionRegistryErrorsCasesWhile) Valid() bool {
+	switch e {
+	case SessionRegistryErrorsCasesWhileOpening, SessionRegistryErrorsCasesWhileActive:
+		return true
+	}
+	return false
+}
+
+// SessionRegistryErrorsCasesOwn is own of SessionRegistryErrorsCases's model.
+type SessionRegistryErrorsCasesOwn struct {
+	Own string `json:"own"`
+}
+
+// SessionRegistryErrorsCasesTransport is transport of
+// SessionRegistryErrorsCases's model.
+type SessionRegistryErrorsCasesTransport struct {
+	Transport string `json:"transport"`
+	Message   string `json:"message"`
+}
+
+// SessionRegistryErrorsCasesSaidItem is said_item of
+// SessionRegistryErrorsCases's model: one of its members, the field of the
+// one it is set.
+type SessionRegistryErrorsCasesSaidItem struct {
+	Own       *SessionRegistryErrorsCasesOwn
+	Transport *SessionRegistryErrorsCasesTransport
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SessionRegistryErrorsCasesSaidItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"own"}, Stated: []string{"own"}, Into: &v.Own},
+		{Kind: protocoltable.Object, Required: []string{"transport", "message"}, Stated: []string{"transport", "message"}, Into: &v.Transport},
+	})
+}
+
+// SessionRegistryErrorsCasesCasesItem is cases_item of
+// SessionRegistryErrorsCases's model.
+type SessionRegistryErrorsCasesCasesItem struct {
+	Why              string                               `json:"why"`
+	While            SessionRegistryErrorsCasesWhile      `json:"while"`
+	Said             []SessionRegistryErrorsCasesSaidItem `json:"said"`
+	RegistryErrors   []string                             `json:"registryErrors"`
+	PermissionDenied *string                              `json:"permissionDenied,omitempty"`
+}
+
+// SessionRegistryErrorsCasesClosingItem is closing_item of
+// SessionRegistryErrorsCases's model.
+type SessionRegistryErrorsCasesClosingItem struct {
+	Why            string   `json:"why"`
+	Owed           bool     `json:"owed"`
+	RegistryErrors []string `json:"registryErrors"`
+}
+
+// SessionRegistryErrorsCases is the table, as its schema's model states it.
+type SessionRegistryErrorsCases struct {
+	Comment string                                  `json:"$comment"`
+	Cases   []SessionRegistryErrorsCasesCasesItem   `json:"cases"`
+	Closing []SessionRegistryErrorsCasesClosingItem `json:"closing"`
+}
+
+// SessionStoredKeysItem is keys_item of SessionStored's model.
+type SessionStoredKeysItem struct {
+	Member string `json:"member"`
+	Key    string `json:"key"`
+	Docs   string `json:"docs"`
+}
+
+// SessionStoredSessionKeyPrefix is session_key_prefix of SessionStored's
+// model.
+type SessionStoredSessionKeyPrefix struct {
+	Prefix string `json:"prefix"`
+	Docs   string `json:"docs"`
+}
+
+// SessionStoredExample is example of SessionStored's model.
+type SessionStoredExample struct {
+	KbId string `json:"kbId"`
+	Did  string `json:"did"`
+	Key  string `json:"key"`
+}
+
+// SessionStoredLastEventIdKeyPrefix is last_event_id_key_prefix of
+// SessionStored's model.
+type SessionStoredLastEventIdKeyPrefix struct {
+	Prefix  string               `json:"prefix"`
+	Docs    string               `json:"docs"`
+	Example SessionStoredExample `json:"example"`
+}
+
+// SessionStoredCacheKeyPrefixExample is cache_key_prefix_example of
+// SessionStored's model.
+type SessionStoredCacheKeyPrefixExample struct {
+	KbId  string `json:"kbId"`
+	Did   string `json:"did"`
+	Query string `json:"query"`
+	Key   string `json:"key"`
+}
+
+// SessionStoredCacheKeyPrefix is cache_key_prefix of SessionStored's model.
+type SessionStoredCacheKeyPrefix struct {
+	Prefix  string                             `json:"prefix"`
+	Docs    string                             `json:"docs"`
+	Example SessionStoredCacheKeyPrefixExample `json:"example"`
+}
+
+// SessionStoredWholeKey is whole_key of SessionStored's model.
+type SessionStoredWholeKey struct {
+	Key  string `json:"key"`
+	Docs string `json:"docs"`
+}
+
+// SessionStored is the table, as its schema's model states it.
+type SessionStored struct {
+	Comment              string                            `json:"$comment"`
+	Keys                 []SessionStoredKeysItem           `json:"keys"`
+	SessionKeyPrefix     SessionStoredSessionKeyPrefix     `json:"sessionKeyPrefix"`
+	LastEventIdKeyPrefix SessionStoredLastEventIdKeyPrefix `json:"lastEventIdKeyPrefix"`
+	CacheKeyPrefix       SessionStoredCacheKeyPrefix       `json:"cacheKeyPrefix"`
+	WholeKey             SessionStoredWholeKey             `json:"wholeKey"`
+	StoredSession        json.RawMessage                   `json:"storedSession"`
+	PendingAuthorization json.RawMessage                   `json:"pendingAuthorization"`
+	OpenResource         json.RawMessage                   `json:"openResource"`
+	CacheDocument        json.RawMessage                   `json:"cacheDocument"`
+	LastEventIds         json.RawMessage                   `json:"lastEventIds"`
+}
+
+// SignInStoreCasesSystem is system of SignInStoreCases's model.
+type SignInStoreCasesSystem string
+
+// The values of SignInStoreCasesSystem.
+const (
+	SignInStoreCasesSystemMacos   SignInStoreCasesSystem = "macos"
+	SignInStoreCasesSystemWindows SignInStoreCasesSystem = "windows"
+	SignInStoreCasesSystemOther   SignInStoreCasesSystem = "other"
+)
+
+// Valid is whether e is one of SignInStoreCasesSystem's values.
+func (e SignInStoreCasesSystem) Valid() bool {
+	switch e {
+	case SignInStoreCasesSystemMacos, SignInStoreCasesSystemWindows, SignInStoreCasesSystemOther:
+		return true
+	}
+	return false
+}
+
+// SignInStoreCasesCasesItem is cases_item of SignInStoreCases's model.
+type SignInStoreCasesCasesItem struct {
+	Why          string                 `json:"why"`
+	Os           SignInStoreCasesSystem `json:"os"`
+	Home         *string                `json:"home"`
+	XdgStateHome *string                `json:"xdgStateHome"`
+	LocalAppData *string                `json:"localAppData,omitempty"`
+	Dir          *string                `json:"dir"`
+}
+
+// SignInStoreCasesKept is kept of SignInStoreCases's model.
+type SignInStoreCasesKept struct {
+	Token        string `json:"token"`
+	RefreshToken string `json:"refreshToken"`
+}
+
+// SignInStoreCasesWhen is when_ of SignInStoreCases's model.
+type SignInStoreCasesWhen string
+
+// The values of SignInStoreCasesWhen.
+const (
+	SignInStoreCasesWhenBefore SignInStoreCasesWhen = "before"
+	SignInStoreCasesWhenDuring SignInStoreCasesWhen = "during"
+)
+
+// Valid is whether e is one of SignInStoreCasesWhen's values.
+func (e SignInStoreCasesWhen) Valid() bool {
+	switch e {
+	case SignInStoreCasesWhenBefore, SignInStoreCasesWhenDuring:
+		return true
+	}
+	return false
+}
+
+// SignInStoreCasesDoes is does of SignInStoreCases's model.
+type SignInStoreCasesDoes string
+
+// The values of SignInStoreCasesDoes.
+const (
+	SignInStoreCasesDoesRenews   SignInStoreCasesDoes = "renews"
+	SignInStoreCasesDoesSignsOut SignInStoreCasesDoes = "signs-out"
+)
+
+// Valid is whether e is one of SignInStoreCasesDoes's values.
+func (e SignInStoreCasesDoes) Valid() bool {
+	switch e {
+	case SignInStoreCasesDoesRenews, SignInStoreCasesDoesSignsOut:
+		return true
+	}
+	return false
+}
+
+// SignInStoreCasesMeanwhile is meanwhile of SignInStoreCases's model.
+type SignInStoreCasesMeanwhile struct {
+	When   SignInStoreCasesWhen  `json:"when"`
+	Does   SignInStoreCasesDoes  `json:"does"`
+	Theirs *SignInStoreCasesKept `json:"theirs,omitempty"`
+}
+
+// SignInStoreCasesIssues is issues of SignInStoreCases's model.
+type SignInStoreCasesIssues struct {
+	Token        string  `json:"token"`
+	RefreshToken *string `json:"refreshToken,omitempty"`
+}
+
+// SignInStoreCasesRenewalsItem is renewals_item of SignInStoreCases's model.
+type SignInStoreCasesRenewalsItem struct {
+	Why       string                     `json:"why"`
+	Kept      SignInStoreCasesKept       `json:"kept"`
+	Holding   *string                    `json:"holding"`
+	Meanwhile *SignInStoreCasesMeanwhile `json:"meanwhile"`
+	Expired   []string                   `json:"expired"`
+	Issues    SignInStoreCasesIssues     `json:"issues"`
+	Spends    *string                    `json:"spends"`
+	Leaves    *SignInStoreCasesKept      `json:"leaves"`
+	Gives     *string                    `json:"gives"`
+}
+
+// SignInStoreCasesLayoutItem is layout_item of SignInStoreCases's model.
+type SignInStoreCasesLayoutItem struct {
+	Why     string  `json:"why"`
+	Read    string  `json:"read"`
+	Written *string `json:"written"`
+}
+
+// SignInStoreCases is the table, as its schema's model states it.
+type SignInStoreCases struct {
+	Comment  string                         `json:"$comment"`
+	Cases    []SignInStoreCasesCasesItem    `json:"cases"`
+	Renewals []SignInStoreCasesRenewalsItem `json:"renewals"`
+	Layout   []SignInStoreCasesLayoutItem   `json:"layout"`
+}
+
+// SmelterExtractionCasesHeldBeside is held_beside of SmelterExtractionCases's
+// model.
+type SmelterExtractionCasesHeldBeside struct {
+	Encrypted   string `json:"encrypted"`
+	LegibleScan string `json:"legibleScan"`
+}
+
+// SmelterExtractionCasesPdfClass is pdf_class of SmelterExtractionCases's
+// model.
+type SmelterExtractionCasesPdfClass string
+
+// The values of SmelterExtractionCasesPdfClass.
+const (
+	SmelterExtractionCasesPdfClassA SmelterExtractionCasesPdfClass = "A"
+	SmelterExtractionCasesPdfClassB SmelterExtractionCasesPdfClass = "B"
+	SmelterExtractionCasesPdfClassC SmelterExtractionCasesPdfClass = "C"
+	SmelterExtractionCasesPdfClassD SmelterExtractionCasesPdfClass = "D"
+	SmelterExtractionCasesPdfClassE SmelterExtractionCasesPdfClass = "E"
+)
+
+// Valid is whether e is one of SmelterExtractionCasesPdfClass's values.
+func (e SmelterExtractionCasesPdfClass) Valid() bool {
+	switch e {
+	case SmelterExtractionCasesPdfClassA, SmelterExtractionCasesPdfClassB, SmelterExtractionCasesPdfClassC, SmelterExtractionCasesPdfClassD, SmelterExtractionCasesPdfClassE:
+		return true
+	}
+	return false
+}
+
+// SmelterExtractionCasesExtractionMethod is extraction_method of
+// SmelterExtractionCases's model.
+type SmelterExtractionCasesExtractionMethod string
+
+// The values of SmelterExtractionCasesExtractionMethod.
+const (
+	SmelterExtractionCasesExtractionMethodTextPassthrough SmelterExtractionCasesExtractionMethod = "text-passthrough"
+	SmelterExtractionCasesExtractionMethodPdfTextLayer    SmelterExtractionCasesExtractionMethod = "pdf-text-layer"
+	SmelterExtractionCasesExtractionMethodTable           SmelterExtractionCasesExtractionMethod = "table"
+	SmelterExtractionCasesExtractionMethodForm            SmelterExtractionCasesExtractionMethod = "form"
+	SmelterExtractionCasesExtractionMethodOcr             SmelterExtractionCasesExtractionMethod = "ocr"
+)
+
+// Valid is whether e is one of SmelterExtractionCasesExtractionMethod's
+// values.
+func (e SmelterExtractionCasesExtractionMethod) Valid() bool {
+	switch e {
+	case SmelterExtractionCasesExtractionMethodTextPassthrough, SmelterExtractionCasesExtractionMethodPdfTextLayer, SmelterExtractionCasesExtractionMethodTable, SmelterExtractionCasesExtractionMethodForm, SmelterExtractionCasesExtractionMethodOcr:
+		return true
+	}
+	return false
+}
+
+// SmelterExtractionCasesRead is read of SmelterExtractionCases's model.
+type SmelterExtractionCasesRead struct {
+	Why            string                                 `json:"why"`
+	Fixture        string                                 `json:"fixture"`
+	PdfClass       SmelterExtractionCasesPdfClass         `json:"pdfClass"`
+	Method         SmelterExtractionCasesExtractionMethod `json:"method"`
+	PagesWithItems int                                    `json:"pagesWithItems"`
+	Words          []string                               `json:"words"`
+	OnPage         *map[string]int                        `json:"onPage,omitempty"`
+	Absent         *[]string                              `json:"absent,omitempty"`
+	Rows           *[][]string                            `json:"rows,omitempty"`
+	UnreadPages    *[]int                                 `json:"unreadPages,omitempty"`
+}
+
+// SmelterExtractionCasesExtractionDeclinedReason is
+// extraction_declined_reason of SmelterExtractionCases's model.
+type SmelterExtractionCasesExtractionDeclinedReason string
+
+// The values of SmelterExtractionCasesExtractionDeclinedReason.
+const (
+	SmelterExtractionCasesExtractionDeclinedReasonNoTextLayer SmelterExtractionCasesExtractionDeclinedReason = "no-text-layer"
+	SmelterExtractionCasesExtractionDeclinedReasonEncrypted   SmelterExtractionCasesExtractionDeclinedReason = "encrypted"
+	SmelterExtractionCasesExtractionDeclinedReasonCorrupt     SmelterExtractionCasesExtractionDeclinedReason = "corrupt"
+	SmelterExtractionCasesExtractionDeclinedReasonTooLarge    SmelterExtractionCasesExtractionDeclinedReason = "too-large"
+)
+
+// Valid is whether e is one of
+// SmelterExtractionCasesExtractionDeclinedReason's values.
+func (e SmelterExtractionCasesExtractionDeclinedReason) Valid() bool {
+	switch e {
+	case SmelterExtractionCasesExtractionDeclinedReasonNoTextLayer, SmelterExtractionCasesExtractionDeclinedReasonEncrypted, SmelterExtractionCasesExtractionDeclinedReasonCorrupt, SmelterExtractionCasesExtractionDeclinedReasonTooLarge:
+		return true
+	}
+	return false
+}
+
+// SmelterExtractionCasesFileDeclined is file_declined of
+// SmelterExtractionCases's model.
+type SmelterExtractionCasesFileDeclined struct {
+	Why      string                                         `json:"why"`
+	Fixture  string                                         `json:"fixture"`
+	Declined SmelterExtractionCasesExtractionDeclinedReason `json:"declined"`
+}
+
+// SmelterExtractionCasesUtf8 is utf8 of SmelterExtractionCases's model.
+type SmelterExtractionCasesUtf8 struct {
+	Utf8 string `json:"utf8"`
+}
+
+// SmelterExtractionCasesLength is length of SmelterExtractionCases's model.
+type SmelterExtractionCasesLength struct {
+	Length int `json:"length"`
+}
+
+// SmelterExtractionCasesBytes is bytes of SmelterExtractionCases's model: one
+// of its members, the field of the one it is set.
+type SmelterExtractionCasesBytes struct {
+	Utf8   *SmelterExtractionCasesUtf8
+	Length *SmelterExtractionCasesLength
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SmelterExtractionCasesBytes) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"utf8"}, Stated: []string{"utf8"}, Into: &v.Utf8},
+		{Kind: protocoltable.Object, Required: []string{"length"}, Stated: []string{"length"}, Into: &v.Length},
+	})
+}
+
+// SmelterExtractionCasesBytesDeclined is bytes_declined of
+// SmelterExtractionCases's model.
+type SmelterExtractionCasesBytesDeclined struct {
+	Why      string                                         `json:"why"`
+	Bytes    SmelterExtractionCasesBytes                    `json:"bytes"`
+	Declined SmelterExtractionCasesExtractionDeclinedReason `json:"declined"`
+}
+
+// SmelterExtractionCasesCasesItem is cases_item of SmelterExtractionCases's
+// model: one of its members, the field of the one it is set.
+type SmelterExtractionCasesCasesItem struct {
+	Read          *SmelterExtractionCasesRead
+	FileDeclined  *SmelterExtractionCasesFileDeclined
+	BytesDeclined *SmelterExtractionCasesBytesDeclined
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SmelterExtractionCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, Stated: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, Into: &v.Read},
+		{Kind: protocoltable.Object, Required: []string{"why", "fixture", "declined"}, Stated: []string{"why", "fixture", "declined"}, Into: &v.FileDeclined},
+		{Kind: protocoltable.Object, Required: []string{"why", "bytes", "declined"}, Stated: []string{"why", "bytes", "declined"}, Into: &v.BytesDeclined},
+	})
+}
+
+// SmelterExtractionCases is the table, as its schema's model states it.
+type SmelterExtractionCases struct {
+	Comment         string                            `json:"$comment"`
+	Fixtures        string                            `json:"fixtures"`
+	HeldBeside      SmelterExtractionCasesHeldBeside  `json:"heldBeside"`
+	LargestPdfBytes int                               `json:"largestPdfBytes"`
+	Cases           []SmelterExtractionCasesCasesItem `json:"cases"`
+}
+
+// SmelterReconcileCasesResourcesItem is resources_item of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesResourcesItem struct {
+	Id          string   `json:"id"`
+	Checksum    *string  `json:"checksum,omitempty"`
+	MediaType   *string  `json:"mediaType,omitempty"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// SmelterReconcileCasesDeclinedItem is declined_item of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesDeclinedItem struct {
+	Id        string `json:"id"`
+	Checksum  string `json:"checksum"`
+	MediaType string `json:"mediaType"`
+}
+
+// SmelterReconcileCasesAnnotationsItem is annotations_item of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesAnnotationsItem struct {
+	Id          string   `json:"id"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// SmelterReconcileCasesIndex is index of SmelterReconcileCases's model.
+type SmelterReconcileCasesIndex struct {
+	Resources   []SmelterReconcileCasesResourcesItem   `json:"resources"`
+	Declined    []SmelterReconcileCasesDeclinedItem    `json:"declined"`
+	Annotations []SmelterReconcileCasesAnnotationsItem `json:"annotations"`
+}
+
+// SmelterReconcileCasesItemAnnotationsItem is item_annotations_item of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesItemAnnotationsItem struct {
+	Id          string   `json:"id"`
+	Quote       string   `json:"quote"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// SmelterReconcileCasesCatalogItem is catalog_item of SmelterReconcileCases's
+// model.
+type SmelterReconcileCasesCatalogItem struct {
+	Id          string                                     `json:"id"`
+	MediaType   *string                                    `json:"mediaType,omitempty"`
+	Checksum    *string                                    `json:"checksum,omitempty"`
+	EntityTypes []string                                   `json:"entityTypes"`
+	Annotations []SmelterReconcileCasesItemAnnotationsItem `json:"annotations"`
+}
+
+// SmelterReconcileCasesEmbed is embed of SmelterReconcileCases's model.
+type SmelterReconcileCasesEmbed struct {
+	Kind     string `json:"kind"`
+	Resource string `json:"resource"`
+}
+
+// SmelterReconcileCasesRestamp is restamp of SmelterReconcileCases's model.
+type SmelterReconcileCasesRestamp struct {
+	Kind     string `json:"kind"`
+	Resource string `json:"resource"`
+}
+
+// SmelterReconcileCasesReanchor is reanchor of SmelterReconcileCases's model.
+type SmelterReconcileCasesReanchor struct {
+	Kind     string `json:"kind"`
+	Resource string `json:"resource"`
+}
+
+// SmelterReconcileCasesPurge is purge of SmelterReconcileCases's model.
+type SmelterReconcileCasesPurge struct {
+	Kind     string `json:"kind"`
+	Resource string `json:"resource"`
+}
+
+// SmelterReconcileCasesEmbedAnnotation is embed_annotation of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesEmbedAnnotation struct {
+	Kind       string `json:"kind"`
+	Annotation string `json:"annotation"`
+	Resource   string `json:"resource"`
+}
+
+// SmelterReconcileCasesPurgeAnnotation is purge_annotation of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesPurgeAnnotation struct {
+	Kind       string `json:"kind"`
+	Annotation string `json:"annotation"`
+}
+
+// SmelterReconcileCasesRestampAnnotation is restamp_annotation of
+// SmelterReconcileCases's model.
+type SmelterReconcileCasesRestampAnnotation struct {
+	Kind       string `json:"kind"`
+	Annotation string `json:"annotation"`
+	Resource   string `json:"resource"`
+}
+
+// SmelterReconcileCasesWorkItem is work_item of SmelterReconcileCases's
+// model: one of its members, the field of the one it is set.
+type SmelterReconcileCasesWorkItem struct {
+	Embed             *SmelterReconcileCasesEmbed
+	Restamp           *SmelterReconcileCasesRestamp
+	Reanchor          *SmelterReconcileCasesReanchor
+	Purge             *SmelterReconcileCasesPurge
+	EmbedAnnotation   *SmelterReconcileCasesEmbedAnnotation
+	PurgeAnnotation   *SmelterReconcileCasesPurgeAnnotation
+	RestampAnnotation *SmelterReconcileCasesRestampAnnotation
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *SmelterReconcileCasesWorkItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"embed\""}, Into: &v.Embed},
+		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"restamp\""}, Into: &v.Restamp},
+		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"reanchor\""}, Into: &v.Reanchor},
+		{Kind: protocoltable.Object, Required: []string{"kind", "resource"}, Stated: []string{"kind", "resource"}, Fixed: map[string]string{"kind": "\"purge\""}, Into: &v.Purge},
+		{Kind: protocoltable.Object, Required: []string{"kind", "annotation", "resource"}, Stated: []string{"kind", "annotation", "resource"}, Fixed: map[string]string{"kind": "\"embed-annotation\""}, Into: &v.EmbedAnnotation},
+		{Kind: protocoltable.Object, Required: []string{"kind", "annotation"}, Stated: []string{"kind", "annotation"}, Fixed: map[string]string{"kind": "\"purge-annotation\""}, Into: &v.PurgeAnnotation},
+		{Kind: protocoltable.Object, Required: []string{"kind", "annotation", "resource"}, Stated: []string{"kind", "annotation", "resource"}, Fixed: map[string]string{"kind": "\"restamp-annotation\""}, Into: &v.RestampAnnotation},
+	})
+}
+
+// SmelterReconcileCasesCasesItem is cases_item of SmelterReconcileCases's
+// model.
+type SmelterReconcileCasesCasesItem struct {
+	Why      string                             `json:"why"`
+	Index    SmelterReconcileCasesIndex         `json:"index"`
+	Anchored []string                           `json:"anchored"`
+	Catalog  []SmelterReconcileCasesCatalogItem `json:"catalog"`
+	Work     []SmelterReconcileCasesWorkItem    `json:"work"`
+}
+
+// SmelterReconcileCases is the table, as its schema's model states it.
+type SmelterReconcileCases struct {
+	Comment string                           `json:"$comment"`
+	Cases   []SmelterReconcileCasesCasesItem `json:"cases"`
+}
+
+// StackCasesSchema is schema of StackCases's model.
+type StackCasesSchema string
+
+// The values of StackCasesSchema.
+const (
+	StackCasesSchemaBrowser            StackCasesSchema = "Browser"
+	StackCasesSchemaInference          StackCasesSchema = "Inference"
+	StackCasesSchemaIssuer             StackCasesSchema = "Issuer"
+	StackCasesSchemaKnowledgeIndex     StackCasesSchema = "KnowledgeIndex"
+	StackCasesSchemaProjectConfig      StackCasesSchema = "ProjectConfig"
+	StackCasesSchemaStackKnowledgeBase StackCasesSchema = "StackKnowledgeBase"
+	StackCasesSchemaVectorStore        StackCasesSchema = "VectorStore"
+	StackCasesSchemaWorkerPool         StackCasesSchema = "WorkerPool"
+)
+
+// Valid is whether e is one of StackCasesSchema's values.
+func (e StackCasesSchema) Valid() bool {
+	switch e {
+	case StackCasesSchemaBrowser, StackCasesSchemaInference, StackCasesSchemaIssuer, StackCasesSchemaKnowledgeIndex, StackCasesSchemaProjectConfig, StackCasesSchemaStackKnowledgeBase, StackCasesSchemaVectorStore, StackCasesSchemaWorkerPool:
+		return true
+	}
+	return false
+}
+
+// StackCasesPatchAccepted is patch_accepted of StackCases's model.
+type StackCasesPatchAccepted struct {
+	Why     string           `json:"why"`
+	Schema  StackCasesSchema `json:"schema"`
+	Base    string           `json:"base"`
+	Patch   json.RawMessage  `json:"patch"`
+	Verdict string           `json:"verdict"`
+}
+
+// StackCasesReason is reason of StackCases's model.
+type StackCasesReason string
+
+// The values of StackCasesReason.
+const (
+	StackCasesReasonUnknownField    StackCasesReason = "unknown-field"
+	StackCasesReasonMissingRequired StackCasesReason = "missing-required"
+	StackCasesReasonWrongType       StackCasesReason = "wrong-type"
+	StackCasesReasonNotAllowed      StackCasesReason = "not-allowed"
+	StackCasesReasonExactlyOne      StackCasesReason = "exactly-one"
+)
+
+// Valid is whether e is one of StackCasesReason's values.
+func (e StackCasesReason) Valid() bool {
+	switch e {
+	case StackCasesReasonUnknownField, StackCasesReasonMissingRequired, StackCasesReasonWrongType, StackCasesReasonNotAllowed, StackCasesReasonExactlyOne:
+		return true
+	}
+	return false
+}
+
+// StackCasesPatchRefused is patch_refused of StackCases's model.
+type StackCasesPatchRefused struct {
+	Why     string           `json:"why"`
+	Schema  StackCasesSchema `json:"schema"`
+	Base    string           `json:"base"`
+	Patch   json.RawMessage  `json:"patch"`
+	Verdict string           `json:"verdict"`
+	At      string           `json:"at"`
+	Reason  StackCasesReason `json:"reason"`
+}
+
+// StackCasesDocumentAccepted is document_accepted of StackCases's model.
+type StackCasesDocumentAccepted struct {
+	Why      string           `json:"why"`
+	Schema   StackCasesSchema `json:"schema"`
+	Document string           `json:"document"`
+	Verdict  string           `json:"verdict"`
+}
+
+// StackCasesDocumentRefused is document_refused of StackCases's model.
+type StackCasesDocumentRefused struct {
+	Why      string           `json:"why"`
+	Schema   StackCasesSchema `json:"schema"`
+	Document string           `json:"document"`
+	Verdict  string           `json:"verdict"`
+	At       string           `json:"at"`
+	Reason   StackCasesReason `json:"reason"`
+}
+
+// StackCasesCasesItem is cases_item of StackCases's model: one of its
+// members, the field of the one it is set.
+type StackCasesCasesItem struct {
+	PatchAccepted    *StackCasesPatchAccepted
+	PatchRefused     *StackCasesPatchRefused
+	DocumentAccepted *StackCasesDocumentAccepted
+	DocumentRefused  *StackCasesDocumentRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *StackCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "base", "patch", "verdict"}, Stated: []string{"why", "schema", "base", "patch", "verdict"}, Fixed: map[string]string{"verdict": "\"accepted\""}, Into: &v.PatchAccepted},
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, Stated: []string{"why", "schema", "base", "patch", "verdict", "at", "reason"}, Fixed: map[string]string{"verdict": "\"refused\""}, Into: &v.PatchRefused},
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "document", "verdict"}, Stated: []string{"why", "schema", "document", "verdict"}, Fixed: map[string]string{"verdict": "\"accepted\""}, Into: &v.DocumentAccepted},
+		{Kind: protocoltable.Object, Required: []string{"why", "schema", "document", "verdict", "at", "reason"}, Stated: []string{"why", "schema", "document", "verdict", "at", "reason"}, Fixed: map[string]string{"verdict": "\"refused\""}, Into: &v.DocumentRefused},
+	})
+}
+
+// StackCases is the table, as its schema's model states it.
+type StackCases struct {
+	Comment string                `json:"$comment"`
+	Cases   []StackCasesCasesItem `json:"cases"`
+}
+
+// TextChunkCasesSmelterChunking is smelter_chunking of TextChunkCases's
+// model.
+type TextChunkCasesSmelterChunking struct {
+	ChunkSize int `json:"chunkSize"`
+	Overlap   int `json:"overlap"`
+}
+
+// TextChunkCasesCutsItem is cuts_item of TextChunkCases's model.
+type TextChunkCasesCutsItem struct {
+	At    int    `json:"at"`
+	Piece string `json:"piece"`
+	Next  int    `json:"next"`
+}
+
+// TextChunkCasesCasesItem is cases_item of TextChunkCases's model.
+type TextChunkCasesCasesItem struct {
+	Why             string                        `json:"why"`
+	Text            string                        `json:"text"`
+	EstimatedTokens int                           `json:"estimatedTokens"`
+	Chunking        TextChunkCasesSmelterChunking `json:"chunking"`
+	Chunks          []string                      `json:"chunks"`
+	Cuts            []TextChunkCasesCutsItem      `json:"cuts"`
+}
+
+// TextChunkCasesChunking is chunking of TextChunkCases's model.
+type TextChunkCasesChunking struct {
+	ChunkSize int `json:"chunkSize"`
+	Overlap   int `json:"overlap"`
+}
+
+// TextChunkCasesRefusedItem is refused_item of TextChunkCases's model.
+type TextChunkCasesRefusedItem struct {
+	Why      string                 `json:"why"`
+	Chunking TextChunkCasesChunking `json:"chunking"`
+}
+
+// TextChunkCases is the table, as its schema's model states it.
+type TextChunkCases struct {
+	Comment  string                        `json:"$comment"`
+	Defaults TextChunkCasesSmelterChunking `json:"defaults"`
+	Cases    []TextChunkCasesCasesItem     `json:"cases"`
+	Refused  []TextChunkCasesRefusedItem   `json:"refused"`
+}
+
+// TextDecodeCasesText is text of TextDecodeCases's model.
+type TextDecodeCasesText struct {
+	Why         string `json:"why"`
+	ContentType string `json:"contentType"`
+	Bytes       string `json:"bytes"`
+	Text        string `json:"text"`
+}
+
+// TextDecodeCasesRefused is refused of TextDecodeCases's model.
+type TextDecodeCasesRefused struct {
+	Why         string `json:"why"`
+	ContentType string `json:"contentType"`
+	Bytes       string `json:"bytes"`
+	Refused     string `json:"refused"`
+}
+
+// TextDecodeCasesCasesItem is cases_item of TextDecodeCases's model: one of
+// its members, the field of the one it is set.
+type TextDecodeCasesCasesItem struct {
+	Text    *TextDecodeCasesText
+	Refused *TextDecodeCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *TextDecodeCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "contentType", "bytes", "text"}, Stated: []string{"why", "contentType", "bytes", "text"}, Into: &v.Text},
+		{Kind: protocoltable.Object, Required: []string{"why", "contentType", "bytes", "refused"}, Stated: []string{"why", "contentType", "bytes", "refused"}, Into: &v.Refused},
+	})
+}
+
+// TextDecodeCases is the table, as its schema's model states it.
+type TextDecodeCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []TextDecodeCasesCasesItem `json:"cases"`
+}
+
+// TextEncodingCasesEveryByte is every_byte of TextEncodingCases's model.
+type TextEncodingCasesEveryByte struct {
+	Encoding  string   `json:"encoding"`
+	Labels    []string `json:"labels"`
+	EveryByte string   `json:"everyByte"`
+}
+
+// TextEncodingCasesBytes is bytes of TextEncodingCases's model.
+type TextEncodingCasesBytes struct {
+	Encoding string   `json:"encoding"`
+	Labels   []string `json:"labels"`
+	Bytes    string   `json:"bytes"`
+	Text     string   `json:"text"`
+}
+
+// TextEncodingCasesRefused is refused of TextEncodingCases's model.
+type TextEncodingCasesRefused struct {
+	Encoding string   `json:"encoding"`
+	Labels   []string `json:"labels"`
+	Refused  bool     `json:"refused"`
+}
+
+// TextEncodingCasesCasesItem is cases_item of TextEncodingCases's model: one
+// of its members, the field of the one it is set.
+type TextEncodingCasesCasesItem struct {
+	EveryByte *TextEncodingCasesEveryByte
+	Bytes     *TextEncodingCasesBytes
+	Refused   *TextEncodingCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *TextEncodingCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "everyByte"}, Stated: []string{"encoding", "labels", "everyByte"}, Into: &v.EveryByte},
+		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "bytes", "text"}, Stated: []string{"encoding", "labels", "bytes", "text"}, Into: &v.Bytes},
+		{Kind: protocoltable.Object, Required: []string{"encoding", "labels", "refused"}, Stated: []string{"encoding", "labels", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	})
+}
+
+// TextEncodingCases is the table, as its schema's model states it.
+type TextEncodingCases struct {
+	Comment string                       `json:"$comment"`
+	Cases   []TextEncodingCasesCasesItem `json:"cases"`
+}
+
+// TextOffsetCasesSpansItem is spans_item of TextOffsetCases's model.
+type TextOffsetCasesSpansItem struct {
+	Exact      string `json:"exact"`
+	Occurrence int    `json:"occurrence"`
+	Start      int    `json:"start"`
+	End        int    `json:"end"`
+}
+
+// TextOffsetCasesCasesItem is cases_item of TextOffsetCases's model.
+type TextOffsetCasesCasesItem struct {
+	Why        string                     `json:"why"`
+	Text       string                     `json:"text"`
+	CodePoints int                        `json:"codePoints"`
+	Spans      []TextOffsetCasesSpansItem `json:"spans"`
+}
+
+// TextOffsetCases is the table, as its schema's model states it.
+type TextOffsetCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []TextOffsetCasesCasesItem `json:"cases"`
+}
+
+// VectorsPayloadCasesResources is resources of VectorsPayloadCases's model.
+type VectorsPayloadCasesResources struct {
+	Distance string            `json:"distance"`
+	Indexes  map[string]string `json:"indexes"`
+}
+
+// VectorsPayloadCasesDeclined is declined of VectorsPayloadCases's model.
+type VectorsPayloadCasesDeclined struct {
+	Distance string            `json:"distance"`
+	Size     int               `json:"size"`
+	Indexes  map[string]string `json:"indexes"`
+}
+
+// VectorsPayloadCasesCollections is collections of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesCollections struct {
+	Resources   VectorsPayloadCasesResources `json:"resources"`
+	Annotations VectorsPayloadCasesResources `json:"annotations"`
+	Declined    VectorsPayloadCasesDeclined  `json:"declined"`
+}
+
+// VectorsPayloadCasesChunksItem is chunks_item of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesChunksItem struct {
+	Index     int       `json:"index"`
+	Text      string    `json:"text"`
+	Embedding []float64 `json:"embedding"`
+}
+
+// VectorsPayloadCasesPayload is payload of VectorsPayloadCases's model.
+type VectorsPayloadCasesPayload struct {
+	ResourceId      string   `json:"resourceId"`
+	ChunkIndex      int      `json:"chunkIndex"`
+	Text            string   `json:"text"`
+	ContentChecksum string   `json:"contentChecksum"`
+	MediaType       string   `json:"mediaType"`
+	EntityTypes     []string `json:"entityTypes"`
+	MachineRead     *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesResult is result of VectorsPayloadCases's model.
+type VectorsPayloadCasesResult struct {
+	Score       float64  `json:"score"`
+	ResourceId  string   `json:"resourceId"`
+	Text        string   `json:"text"`
+	EntityTypes []string `json:"entityTypes"`
+	MachineRead *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesPointsItem is points_item of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesPointsItem struct {
+	QdrantId string                     `json:"qdrantId"`
+	Payload  VectorsPayloadCasesPayload `json:"payload"`
+	Result   VectorsPayloadCasesResult  `json:"result"`
+}
+
+// VectorsPayloadCasesStamp is stamp_ of VectorsPayloadCases's model.
+type VectorsPayloadCasesStamp struct {
+	ContentChecksum string   `json:"contentChecksum"`
+	MediaType       string   `json:"mediaType"`
+	EntityTypes     []string `json:"entityTypes"`
+	MachineRead     *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesResourceStoredResourceStored is
+// resource_stored_resource_stored of VectorsPayloadCases's model.
+type VectorsPayloadCasesResourceStoredResourceStored struct {
+	ResourceId      string                          `json:"resourceId"`
+	Chunks          []VectorsPayloadCasesChunksItem `json:"chunks"`
+	ContentChecksum string                          `json:"contentChecksum"`
+	MediaType       string                          `json:"mediaType"`
+	EntityTypes     []string                        `json:"entityTypes"`
+	MachineRead     *bool                           `json:"machineRead,omitempty"`
+	Points          []VectorsPayloadCasesPointsItem `json:"points"`
+	Stamp           VectorsPayloadCasesStamp        `json:"stamp"`
+}
+
+// VectorsPayloadCasesResourceStored is resource_stored of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesResourceStored struct {
+	Why            string                                          `json:"why"`
+	ResourceStored VectorsPayloadCasesResourceStoredResourceStored `json:"resourceStored"`
+}
+
+// VectorsPayloadCasesMotivation is motivation of VectorsPayloadCases's model.
+type VectorsPayloadCasesMotivation string
+
+// The values of VectorsPayloadCasesMotivation.
+const (
+	VectorsPayloadCasesMotivationAssessing    VectorsPayloadCasesMotivation = "assessing"
+	VectorsPayloadCasesMotivationCommenting   VectorsPayloadCasesMotivation = "commenting"
+	VectorsPayloadCasesMotivationHighlighting VectorsPayloadCasesMotivation = "highlighting"
+	VectorsPayloadCasesMotivationLinking      VectorsPayloadCasesMotivation = "linking"
+	VectorsPayloadCasesMotivationTagging      VectorsPayloadCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of VectorsPayloadCasesMotivation's values.
+func (e VectorsPayloadCasesMotivation) Valid() bool {
+	switch e {
+	case VectorsPayloadCasesMotivationAssessing, VectorsPayloadCasesMotivationCommenting, VectorsPayloadCasesMotivationHighlighting, VectorsPayloadCasesMotivationLinking, VectorsPayloadCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// VectorsPayloadCasesPointPayload is point_payload of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesPointPayload struct {
+	AnnotationId string                        `json:"annotationId"`
+	ResourceId   string                        `json:"resourceId"`
+	Motivation   VectorsPayloadCasesMotivation `json:"motivation"`
+	EntityTypes  []string                      `json:"entityTypes"`
+	Text         string                        `json:"text"`
+	MachineRead  *bool                         `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesPointResult is point_result of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesPointResult struct {
+	Score        float64  `json:"score"`
+	ResourceId   string   `json:"resourceId"`
+	AnnotationId string   `json:"annotationId"`
+	Text         string   `json:"text"`
+	EntityTypes  []string `json:"entityTypes"`
+	MachineRead  *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesPoint is point of VectorsPayloadCases's model.
+type VectorsPayloadCasesPoint struct {
+	QdrantId string                          `json:"qdrantId"`
+	Payload  VectorsPayloadCasesPointPayload `json:"payload"`
+	Result   VectorsPayloadCasesPointResult  `json:"result"`
+}
+
+// VectorsPayloadCasesAnnotationStoredAnnotationStored is
+// annotation_stored_annotation_stored of VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStoredAnnotationStored struct {
+	AnnotationId string                        `json:"annotationId"`
+	ResourceId   string                        `json:"resourceId"`
+	Motivation   VectorsPayloadCasesMotivation `json:"motivation"`
+	EntityTypes  []string                      `json:"entityTypes"`
+	Text         string                        `json:"text"`
+	Embedding    []float64                     `json:"embedding"`
+	MachineRead  *bool                         `json:"machineRead,omitempty"`
+	Point        VectorsPayloadCasesPoint      `json:"point"`
+}
+
+// VectorsPayloadCasesAnnotationStored is annotation_stored of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStored struct {
+	Why              string                                              `json:"why"`
+	AnnotationStored VectorsPayloadCasesAnnotationStoredAnnotationStored `json:"annotationStored"`
+}
+
+// VectorsPayloadCasesDeclineStoredPointPayload is
+// decline_stored_point_payload of VectorsPayloadCases's model.
+type VectorsPayloadCasesDeclineStoredPointPayload struct {
+	ResourceId      string `json:"resourceId"`
+	ContentChecksum string `json:"contentChecksum"`
+	MediaType       string `json:"mediaType"`
+	Reason          string `json:"reason"`
+}
+
+// VectorsPayloadCasesDeclineStoredPoint is decline_stored_point of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesDeclineStoredPoint struct {
+	QdrantId string                                       `json:"qdrantId"`
+	Payload  VectorsPayloadCasesDeclineStoredPointPayload `json:"payload"`
+}
+
+// VectorsPayloadCasesDeclineStoredDeclineStored is
+// decline_stored_decline_stored of VectorsPayloadCases's model.
+type VectorsPayloadCasesDeclineStoredDeclineStored struct {
+	ResourceId      string                                `json:"resourceId"`
+	ContentChecksum string                                `json:"contentChecksum"`
+	MediaType       string                                `json:"mediaType"`
+	Reason          string                                `json:"reason"`
+	Point           VectorsPayloadCasesDeclineStoredPoint `json:"point"`
+}
+
+// VectorsPayloadCasesDeclineStored is decline_stored of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesDeclineStored struct {
+	Why           string                                        `json:"why"`
+	DeclineStored VectorsPayloadCasesDeclineStoredDeclineStored `json:"declineStored"`
+}
+
+// VectorsPayloadCasesStampReadPayload is stamp_read_payload of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesStampReadPayload struct {
+	ResourceId      *string   `json:"resourceId,omitempty"`
+	ChunkIndex      int       `json:"chunkIndex"`
+	Text            string    `json:"text"`
+	ContentChecksum *string   `json:"contentChecksum,omitempty"`
+	MediaType       *string   `json:"mediaType,omitempty"`
+	EntityTypes     *[]string `json:"entityTypes,omitempty"`
+	MachineRead     *bool     `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesStampReadStamp is stamp_read_stamp of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesStampReadStamp struct {
+	ContentChecksum *string  `json:"contentChecksum,omitempty"`
+	MediaType       *string  `json:"mediaType,omitempty"`
+	EntityTypes     []string `json:"entityTypes"`
+	MachineRead     *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesStampReadStampRead is stamp_read_stamp_read of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesStampReadStampRead struct {
+	Payload VectorsPayloadCasesStampReadPayload `json:"payload"`
+	Stamp   *VectorsPayloadCasesStampReadStamp  `json:"stamp,omitempty"`
+}
+
+// VectorsPayloadCasesStampRead is stamp_read of VectorsPayloadCases's model.
+type VectorsPayloadCasesStampRead struct {
+	Why       string                                `json:"why"`
+	StampRead VectorsPayloadCasesStampReadStampRead `json:"stampRead"`
+}
+
+// VectorsPayloadCasesAnnotationStampReadPayload is
+// annotation_stamp_read_payload of VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStampReadPayload struct {
+	AnnotationId *string                       `json:"annotationId,omitempty"`
+	ResourceId   *string                       `json:"resourceId,omitempty"`
+	Motivation   VectorsPayloadCasesMotivation `json:"motivation"`
+	EntityTypes  *[]string                     `json:"entityTypes,omitempty"`
+	Text         string                        `json:"text"`
+	MachineRead  *bool                         `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesAnnotationStampReadStamp is annotation_stamp_read_stamp
+// of VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStampReadStamp struct {
+	ResourceId  *string  `json:"resourceId,omitempty"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// VectorsPayloadCasesAnnotationStampReadAnnotationStampRead is
+// annotation_stamp_read_annotation_stamp_read of VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStampReadAnnotationStampRead struct {
+	Payload VectorsPayloadCasesAnnotationStampReadPayload `json:"payload"`
+	Stamp   *VectorsPayloadCasesAnnotationStampReadStamp  `json:"stamp,omitempty"`
+}
+
+// VectorsPayloadCasesAnnotationStampRead is annotation_stamp_read of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesAnnotationStampRead struct {
+	Why                 string                                                    `json:"why"`
+	AnnotationStampRead VectorsPayloadCasesAnnotationStampReadAnnotationStampRead `json:"annotationStampRead"`
+}
+
+// VectorsPayloadCasesCollection is collection of VectorsPayloadCases's model.
+type VectorsPayloadCasesCollection string
+
+// The values of VectorsPayloadCasesCollection.
+const (
+	VectorsPayloadCasesCollectionResources   VectorsPayloadCasesCollection = "resources"
+	VectorsPayloadCasesCollectionAnnotations VectorsPayloadCasesCollection = "annotations"
+)
+
+// Valid is whether e is one of VectorsPayloadCasesCollection's values.
+func (e VectorsPayloadCasesCollection) Valid() bool {
+	switch e {
+	case VectorsPayloadCasesCollectionResources, VectorsPayloadCasesCollectionAnnotations:
+		return true
+	}
+	return false
+}
+
+// VectorsPayloadCasesResultReadPayload is result_read_payload of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesResultReadPayload struct {
+	ResourceId      string                         `json:"resourceId"`
+	ChunkIndex      *int                           `json:"chunkIndex,omitempty"`
+	Text            string                         `json:"text"`
+	ContentChecksum *string                        `json:"contentChecksum,omitempty"`
+	MediaType       *string                        `json:"mediaType,omitempty"`
+	EntityTypes     []string                       `json:"entityTypes"`
+	AnnotationId    *string                        `json:"annotationId,omitempty"`
+	Motivation      *VectorsPayloadCasesMotivation `json:"motivation,omitempty"`
+	MachineRead     *bool                          `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesResultReadResult is result_read_result of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesResultReadResult struct {
+	Score        float64  `json:"score"`
+	ResourceId   string   `json:"resourceId"`
+	Text         string   `json:"text"`
+	EntityTypes  []string `json:"entityTypes"`
+	AnnotationId *string  `json:"annotationId,omitempty"`
+	MachineRead  *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsPayloadCasesResultReadResultRead is result_read_result_read of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesResultReadResultRead struct {
+	Collection VectorsPayloadCasesCollection        `json:"collection"`
+	Payload    VectorsPayloadCasesResultReadPayload `json:"payload"`
+	Score      float64                              `json:"score"`
+	Result     VectorsPayloadCasesResultReadResult  `json:"result"`
+}
+
+// VectorsPayloadCasesResultRead is result_read of VectorsPayloadCases's
+// model.
+type VectorsPayloadCasesResultRead struct {
+	Why        string                                  `json:"why"`
+	ResultRead VectorsPayloadCasesResultReadResultRead `json:"resultRead"`
+}
+
+// VectorsPayloadCasesNames is names of VectorsPayloadCases's model.
+type VectorsPayloadCasesNames struct {
+	Resources   string `json:"resources"`
+	Annotations string `json:"annotations"`
+	Declined    string `json:"declined"`
+}
+
+// VectorsPayloadCasesCollectionsNamedCollectionsNamed is
+// collections_named_collections_named of VectorsPayloadCases's model.
+type VectorsPayloadCasesCollectionsNamedCollectionsNamed struct {
+	Kb    string                   `json:"kb"`
+	Names VectorsPayloadCasesNames `json:"names"`
+}
+
+// VectorsPayloadCasesCollectionsNamed is collections_named of
+// VectorsPayloadCases's model.
+type VectorsPayloadCasesCollectionsNamed struct {
+	Why              string                                              `json:"why"`
+	CollectionsNamed VectorsPayloadCasesCollectionsNamedCollectionsNamed `json:"collectionsNamed"`
+}
+
+// VectorsPayloadCasesCasesItem is cases_item of VectorsPayloadCases's model:
+// one of its members, the field of the one it is set.
+type VectorsPayloadCasesCasesItem struct {
+	ResourceStored      *VectorsPayloadCasesResourceStored
+	AnnotationStored    *VectorsPayloadCasesAnnotationStored
+	DeclineStored       *VectorsPayloadCasesDeclineStored
+	StampRead           *VectorsPayloadCasesStampRead
+	AnnotationStampRead *VectorsPayloadCasesAnnotationStampRead
+	ResultRead          *VectorsPayloadCasesResultRead
+	CollectionsNamed    *VectorsPayloadCasesCollectionsNamed
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *VectorsPayloadCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "resourceStored"}, Stated: []string{"why", "resourceStored"}, Into: &v.ResourceStored},
+		{Kind: protocoltable.Object, Required: []string{"why", "annotationStored"}, Stated: []string{"why", "annotationStored"}, Into: &v.AnnotationStored},
+		{Kind: protocoltable.Object, Required: []string{"why", "declineStored"}, Stated: []string{"why", "declineStored"}, Into: &v.DeclineStored},
+		{Kind: protocoltable.Object, Required: []string{"why", "stampRead"}, Stated: []string{"why", "stampRead"}, Into: &v.StampRead},
+		{Kind: protocoltable.Object, Required: []string{"why", "annotationStampRead"}, Stated: []string{"why", "annotationStampRead"}, Into: &v.AnnotationStampRead},
+		{Kind: protocoltable.Object, Required: []string{"why", "resultRead"}, Stated: []string{"why", "resultRead"}, Into: &v.ResultRead},
+		{Kind: protocoltable.Object, Required: []string{"why", "collectionsNamed"}, Stated: []string{"why", "collectionsNamed"}, Into: &v.CollectionsNamed},
+	})
+}
+
+// VectorsPayloadCases is the table, as its schema's model states it.
+type VectorsPayloadCases struct {
+	Comment     string                         `json:"$comment"`
+	Collections VectorsPayloadCasesCollections `json:"collections"`
+	Cases       []VectorsPayloadCasesCasesItem `json:"cases"`
+}
+
+// VectorsStoreCasesChunksItem is chunks_item of VectorsStoreCases's model.
+type VectorsStoreCasesChunksItem struct {
+	Index     int       `json:"index"`
+	Text      string    `json:"text"`
+	Embedding []float64 `json:"embedding"`
+}
+
+// VectorsStoreCasesResourcePut is resource_put of VectorsStoreCases's model.
+type VectorsStoreCasesResourcePut struct {
+	Write           string                        `json:"write"`
+	ResourceId      string                        `json:"resourceId"`
+	Chunks          []VectorsStoreCasesChunksItem `json:"chunks"`
+	ContentChecksum string                        `json:"contentChecksum"`
+	MediaType       string                        `json:"mediaType"`
+	EntityTypes     []string                      `json:"entityTypes"`
+	MachineRead     *bool                         `json:"machineRead,omitempty"`
+}
+
+// VectorsStoreCasesMotivation is motivation of VectorsStoreCases's model.
+type VectorsStoreCasesMotivation string
+
+// The values of VectorsStoreCasesMotivation.
+const (
+	VectorsStoreCasesMotivationAssessing    VectorsStoreCasesMotivation = "assessing"
+	VectorsStoreCasesMotivationCommenting   VectorsStoreCasesMotivation = "commenting"
+	VectorsStoreCasesMotivationHighlighting VectorsStoreCasesMotivation = "highlighting"
+	VectorsStoreCasesMotivationLinking      VectorsStoreCasesMotivation = "linking"
+	VectorsStoreCasesMotivationTagging      VectorsStoreCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of VectorsStoreCasesMotivation's values.
+func (e VectorsStoreCasesMotivation) Valid() bool {
+	switch e {
+	case VectorsStoreCasesMotivationAssessing, VectorsStoreCasesMotivationCommenting, VectorsStoreCasesMotivationHighlighting, VectorsStoreCasesMotivationLinking, VectorsStoreCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// VectorsStoreCasesAnnotationPut is annotation_put of VectorsStoreCases's
+// model.
+type VectorsStoreCasesAnnotationPut struct {
+	Write        string                      `json:"write"`
+	AnnotationId string                      `json:"annotationId"`
+	ResourceId   string                      `json:"resourceId"`
+	Motivation   VectorsStoreCasesMotivation `json:"motivation"`
+	EntityTypes  []string                    `json:"entityTypes"`
+	Text         string                      `json:"text"`
+	Embedding    []float64                   `json:"embedding"`
+	MachineRead  *bool                       `json:"machineRead,omitempty"`
+}
+
+// VectorsStoreCasesEntityTypesRewritten is entity_types_rewritten of
+// VectorsStoreCases's model.
+type VectorsStoreCasesEntityTypesRewritten struct {
+	Write       string   `json:"write"`
+	ResourceId  string   `json:"resourceId"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// VectorsStoreCasesAnnotationEntityTypesRewritten is
+// annotation_entity_types_rewritten of VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationEntityTypesRewritten struct {
+	Write        string   `json:"write"`
+	AnnotationId string   `json:"annotationId"`
+	EntityTypes  []string `json:"entityTypes"`
+}
+
+// VectorsStoreCasesResourceDeleted is resource_deleted of VectorsStoreCases's
+// model.
+type VectorsStoreCasesResourceDeleted struct {
+	Write      string `json:"write"`
+	ResourceId string `json:"resourceId"`
+}
+
+// VectorsStoreCasesAnnotationDeleted is annotation_deleted of
+// VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationDeleted struct {
+	Write        string `json:"write"`
+	AnnotationId string `json:"annotationId"`
+}
+
+// VectorsStoreCasesAnnotationsOfResourceDeleted is
+// annotations_of_resource_deleted of VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationsOfResourceDeleted struct {
+	Write      string `json:"write"`
+	ResourceId string `json:"resourceId"`
+}
+
+// VectorsStoreCasesResourceDeclined is resource_declined of
+// VectorsStoreCases's model.
+type VectorsStoreCasesResourceDeclined struct {
+	Write           string `json:"write"`
+	ResourceId      string `json:"resourceId"`
+	ContentChecksum string `json:"contentChecksum"`
+	MediaType       string `json:"mediaType"`
+	Reason          string `json:"reason"`
+}
+
+// VectorsStoreCasesMadeAnew is made_anew of VectorsStoreCases's model.
+type VectorsStoreCasesMadeAnew struct {
+	Write string                     `json:"write"`
+	Stamp map[string]json.RawMessage `json:"stamp"`
+}
+
+// VectorsStoreCasesWritesItem is writes_item of VectorsStoreCases's model:
+// one of its members, the field of the one it is set.
+type VectorsStoreCasesWritesItem struct {
+	ResourcePut                    *VectorsStoreCasesResourcePut
+	AnnotationPut                  *VectorsStoreCasesAnnotationPut
+	EntityTypesRewritten           *VectorsStoreCasesEntityTypesRewritten
+	AnnotationEntityTypesRewritten *VectorsStoreCasesAnnotationEntityTypesRewritten
+	ResourceDeleted                *VectorsStoreCasesResourceDeleted
+	AnnotationDeleted              *VectorsStoreCasesAnnotationDeleted
+	AnnotationsOfResourceDeleted   *VectorsStoreCasesAnnotationsOfResourceDeleted
+	ResourceDeclined               *VectorsStoreCasesResourceDeclined
+	MadeAnew                       *VectorsStoreCasesMadeAnew
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *VectorsStoreCasesWritesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes"}, Stated: []string{"write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes", "machineRead"}, Fixed: map[string]string{"write": "\"resourcePut\"", "machineRead": "true"}, Into: &v.ResourcePut},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding"}, Stated: []string{"write", "annotationId", "resourceId", "motivation", "entityTypes", "text", "embedding", "machineRead"}, Fixed: map[string]string{"write": "\"annotationPut\"", "machineRead": "true"}, Into: &v.AnnotationPut},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "entityTypes"}, Stated: []string{"write", "resourceId", "entityTypes"}, Fixed: map[string]string{"write": "\"entityTypesRewritten\""}, Into: &v.EntityTypesRewritten},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "entityTypes"}, Stated: []string{"write", "annotationId", "entityTypes"}, Fixed: map[string]string{"write": "\"annotationEntityTypesRewritten\""}, Into: &v.AnnotationEntityTypesRewritten},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"resourceDeleted\""}, Into: &v.ResourceDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotationId"}, Stated: []string{"write", "annotationId"}, Fixed: map[string]string{"write": "\"annotationDeleted\""}, Into: &v.AnnotationDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"annotationsOfResourceDeleted\""}, Into: &v.AnnotationsOfResourceDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, Stated: []string{"write", "resourceId", "contentChecksum", "mediaType", "reason"}, Fixed: map[string]string{"write": "\"resourceDeclined\""}, Into: &v.ResourceDeclined},
+		{Kind: protocoltable.Object, Required: []string{"write", "stamp"}, Stated: []string{"write", "stamp"}, Fixed: map[string]string{"write": "\"madeAnew\""}, Into: &v.MadeAnew},
+	})
+}
+
+// VectorsStoreCasesFilter is filter of VectorsStoreCases's model.
+type VectorsStoreCasesFilter struct {
+	EntityTypes        *[]string `json:"entityTypes,omitempty"`
+	ExcludeEntityTypes *[]string `json:"excludeEntityTypes,omitempty"`
+	ResourceId         *string   `json:"resourceId,omitempty"`
+	ExcludeResourceId  *string   `json:"excludeResourceId,omitempty"`
+}
+
+// VectorsStoreCasesAnswersItem is answers_item of VectorsStoreCases's model.
+type VectorsStoreCasesAnswersItem struct {
+	Score       float64  `json:"score"`
+	ResourceId  string   `json:"resourceId"`
+	Text        string   `json:"text"`
+	EntityTypes []string `json:"entityTypes"`
+	MachineRead *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsStoreCasesResourcesSearched is resources_searched of
+// VectorsStoreCases's model.
+type VectorsStoreCasesResourcesSearched struct {
+	Read           string                         `json:"read"`
+	Embedding      []float64                      `json:"embedding"`
+	Limit          int                            `json:"limit"`
+	ScoreThreshold *float64                       `json:"scoreThreshold,omitempty"`
+	Filter         *VectorsStoreCasesFilter       `json:"filter,omitempty"`
+	Answers        []VectorsStoreCasesAnswersItem `json:"answers"`
+}
+
+// VectorsStoreCasesAnnotationsSearchedFilter is annotations_searched_filter
+// of VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationsSearchedFilter struct {
+	Motivation         *VectorsStoreCasesMotivation `json:"motivation,omitempty"`
+	EntityTypes        *[]string                    `json:"entityTypes,omitempty"`
+	ExcludeEntityTypes *[]string                    `json:"excludeEntityTypes,omitempty"`
+	ResourceId         *string                      `json:"resourceId,omitempty"`
+	ExcludeResourceId  *string                      `json:"excludeResourceId,omitempty"`
+}
+
+// VectorsStoreCasesAnnotationsSearchedAnswersItem is
+// annotations_searched_answers_item of VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationsSearchedAnswersItem struct {
+	Score        float64  `json:"score"`
+	ResourceId   string   `json:"resourceId"`
+	AnnotationId string   `json:"annotationId"`
+	Text         string   `json:"text"`
+	EntityTypes  []string `json:"entityTypes"`
+	MachineRead  *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsStoreCasesAnnotationsSearched is annotations_searched of
+// VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationsSearched struct {
+	Read           string                                            `json:"read"`
+	Embedding      []float64                                         `json:"embedding"`
+	Limit          int                                               `json:"limit"`
+	ScoreThreshold *float64                                          `json:"scoreThreshold,omitempty"`
+	Filter         *VectorsStoreCasesAnnotationsSearchedFilter       `json:"filter,omitempty"`
+	Answers        []VectorsStoreCasesAnnotationsSearchedAnswersItem `json:"answers"`
+}
+
+// VectorsStoreCasesSearchedByResource is searched_by_resource of
+// VectorsStoreCases's model.
+type VectorsStoreCasesSearchedByResource struct {
+	Read           string                         `json:"read"`
+	ResourceId     string                         `json:"resourceId"`
+	Limit          int                            `json:"limit"`
+	ScoreThreshold *float64                       `json:"scoreThreshold,omitempty"`
+	Filter         *VectorsStoreCasesFilter       `json:"filter,omitempty"`
+	Answers        []VectorsStoreCasesAnswersItem `json:"answers"`
+}
+
+// VectorsStoreCasesCounted is counted of VectorsStoreCases's model.
+type VectorsStoreCasesCounted struct {
+	Read    string `json:"read"`
+	Answers int    `json:"answers"`
+}
+
+// VectorsStoreCasesAnswersValue is answers_value of VectorsStoreCases's
+// model.
+type VectorsStoreCasesAnswersValue struct {
+	ContentChecksum string   `json:"contentChecksum"`
+	MediaType       string   `json:"mediaType"`
+	EntityTypes     []string `json:"entityTypes"`
+	MachineRead     *bool    `json:"machineRead,omitempty"`
+}
+
+// VectorsStoreCasesStampsListed is stamps_listed of VectorsStoreCases's
+// model.
+type VectorsStoreCasesStampsListed struct {
+	Read    string                                   `json:"read"`
+	Answers map[string]VectorsStoreCasesAnswersValue `json:"answers"`
+}
+
+// VectorsStoreCasesStampRead is stamp_read of VectorsStoreCases's model.
+type VectorsStoreCasesStampRead struct {
+	Read       string                         `json:"read"`
+	ResourceId string                         `json:"resourceId"`
+	Answers    *VectorsStoreCasesAnswersValue `json:"answers,omitempty"`
+}
+
+// VectorsStoreCasesAnnotationStampsListedAnswersValue is
+// annotation_stamps_listed_answers_value of VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationStampsListedAnswersValue struct {
+	ResourceId  string   `json:"resourceId"`
+	EntityTypes []string `json:"entityTypes"`
+}
+
+// VectorsStoreCasesAnnotationStampsListed is annotation_stamps_listed of
+// VectorsStoreCases's model.
+type VectorsStoreCasesAnnotationStampsListed struct {
+	Read    string                                                         `json:"read"`
+	Answers map[string]VectorsStoreCasesAnnotationStampsListedAnswersValue `json:"answers"`
+}
+
+// VectorsStoreCasesDeclinedListedAnswersValue is
+// declined_listed_answers_value of VectorsStoreCases's model.
+type VectorsStoreCasesDeclinedListedAnswersValue struct {
+	ContentChecksum string `json:"contentChecksum"`
+	MediaType       string `json:"mediaType"`
+	Reason          string `json:"reason"`
+}
+
+// VectorsStoreCasesDeclinedListed is declined_listed of VectorsStoreCases's
+// model.
+type VectorsStoreCasesDeclinedListed struct {
+	Read    string                                                 `json:"read"`
+	Answers map[string]VectorsStoreCasesDeclinedListedAnswersValue `json:"answers"`
+}
+
+// VectorsStoreCasesIndexStampRead is index_stamp_read of VectorsStoreCases's
+// model.
+type VectorsStoreCasesIndexStampRead struct {
+	Read    string                      `json:"read"`
+	Answers *map[string]json.RawMessage `json:"answers,omitempty"`
+}
+
+// VectorsStoreCasesReadsItem is reads_item of VectorsStoreCases's model: one
+// of its members, the field of the one it is set.
+type VectorsStoreCasesReadsItem struct {
+	ResourcesSearched      *VectorsStoreCasesResourcesSearched
+	AnnotationsSearched    *VectorsStoreCasesAnnotationsSearched
+	SearchedByResource     *VectorsStoreCasesSearchedByResource
+	Counted                *VectorsStoreCasesCounted
+	StampsListed           *VectorsStoreCasesStampsListed
+	StampRead              *VectorsStoreCasesStampRead
+	AnnotationStampsListed *VectorsStoreCasesAnnotationStampsListed
+	DeclinedListed         *VectorsStoreCasesDeclinedListed
+	IndexStampRead         *VectorsStoreCasesIndexStampRead
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *VectorsStoreCasesReadsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"read", "embedding", "limit", "answers"}, Stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"resourcesSearched\""}, Into: &v.ResourcesSearched},
+		{Kind: protocoltable.Object, Required: []string{"read", "embedding", "limit", "answers"}, Stated: []string{"read", "embedding", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"annotationsSearched\""}, Into: &v.AnnotationsSearched},
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "limit", "answers"}, Stated: []string{"read", "resourceId", "limit", "scoreThreshold", "filter", "answers"}, Fixed: map[string]string{"read": "\"searchedByResource\""}, Into: &v.SearchedByResource},
+		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"counted\""}, Into: &v.Counted},
+		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"stampsListed\""}, Into: &v.StampsListed},
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"stampRead\""}, Into: &v.StampRead},
+		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"annotationStampsListed\""}, Into: &v.AnnotationStampsListed},
+		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"declinedListed\""}, Into: &v.DeclinedListed},
+		{Kind: protocoltable.Object, Required: []string{"read"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"indexStampRead\""}, Into: &v.IndexStampRead},
+	})
+}
+
+// VectorsStoreCasesCasesItem is cases_item of VectorsStoreCases's model.
+type VectorsStoreCasesCasesItem struct {
+	Why    string                        `json:"why"`
+	Writes []VectorsStoreCasesWritesItem `json:"writes"`
+	Reads  []VectorsStoreCasesReadsItem  `json:"reads"`
+}
+
+// VectorsStoreCases is the table, as its schema's model states it.
+type VectorsStoreCases struct {
+	Comment string                       `json:"$comment"`
+	Cases   []VectorsStoreCasesCasesItem `json:"cases"`
+}
+
+// VectorsTokenCasesSmelter is smelter of VectorsTokenCases's model.
+type VectorsTokenCasesSmelter struct {
+	Access string `json:"access"`
+}
+
+// VectorsTokenCasesAccessItem is access_item of VectorsTokenCases's model.
+type VectorsTokenCasesAccessItem struct {
+	Collection string `json:"collection"`
+	Access     string `json:"access"`
+}
+
+// VectorsTokenCasesLibrarian is librarian of VectorsTokenCases's model.
+type VectorsTokenCasesLibrarian struct {
+	Access []VectorsTokenCasesAccessItem `json:"access"`
+}
+
+// VectorsTokenCasesClaims is claims of VectorsTokenCases's model.
+type VectorsTokenCasesClaims struct {
+	Smelter   VectorsTokenCasesSmelter   `json:"smelter"`
+	Librarian VectorsTokenCasesLibrarian `json:"librarian"`
+}
+
+// VectorsTokenCasesCasesItem is cases_item of VectorsTokenCases's model.
+type VectorsTokenCasesCasesItem struct {
+	Why    string                  `json:"why"`
+	Kb     string                  `json:"kb"`
+	Claims VectorsTokenCasesClaims `json:"claims"`
+}
+
+// VectorsTokenCases is the table, as its schema's model states it.
+type VectorsTokenCases struct {
+	Comment string                       `json:"$comment"`
+	Cases   []VectorsTokenCasesCasesItem `json:"cases"`
+}
+
+// WeaverFoldCasesGraph is graph of WeaverFoldCases's model.
+type WeaverFoldCasesGraph struct {
+	Resources   []json.RawMessage `json:"resources"`
+	Annotations []json.RawMessage `json:"annotations"`
+}
+
+// WeaverFoldCasesCasesItem is cases_item of WeaverFoldCases's model.
+type WeaverFoldCasesCasesItem struct {
+	Why     string               `json:"why"`
+	History []json.RawMessage    `json:"history"`
+	Graph   WeaverFoldCasesGraph `json:"graph"`
+	Applied map[string]int       `json:"applied"`
+	Refused *int                 `json:"refused,omitempty"`
+}
+
+// WeaverFoldCases is the table, as its schema's model states it.
+type WeaverFoldCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []WeaverFoldCasesCasesItem `json:"cases"`
+}
+
+// WorkerChunkPlanCasesSizing is sizing of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesSizing struct {
+	GrowBelow    float64 `json:"growBelow"`
+	ShrinkAbove  float64 `json:"shrinkAbove"`
+	GrowFactor   float64 `json:"growFactor"`
+	ShrinkFactor float64 `json:"shrinkFactor"`
+}
+
+// WorkerChunkPlanCasesLimits is limits of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesLimits struct {
+	ContextTokens       int  `json:"contextTokens"`
+	MaxOutputTokens     int  `json:"maxOutputTokens"`
+	OutputTokensPerHour *int `json:"outputTokensPerHour,omitempty"`
+}
+
+// WorkerChunkPlanCasesBudgetBudget is budget_budget of WorkerChunkPlanCases's
+// model.
+type WorkerChunkPlanCasesBudgetBudget struct {
+	Size         int `json:"size"`
+	Overlap      int `json:"overlap"`
+	Floor        int `json:"floor"`
+	Ceiling      int `json:"ceiling"`
+	OutputBudget int `json:"outputBudget"`
+}
+
+// WorkerChunkPlanCasesBudget is budget of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesBudget struct {
+	Kind           string                           `json:"kind"`
+	Why            string                           `json:"why"`
+	Limits         WorkerChunkPlanCasesLimits       `json:"limits"`
+	ScaffoldTokens int                              `json:"scaffoldTokens"`
+	TypesPerCall   int                              `json:"typesPerCall"`
+	Budget         WorkerChunkPlanCasesBudgetBudget `json:"budget"`
+}
+
+// WorkerChunkPlanCasesWorkerFailureClassCasesStatus is
+// worker_failure_class_cases_status of WorkerChunkPlanCases's model: one of
+// its members, the field of the one it is set.
+type WorkerChunkPlanCasesWorkerFailureClassCasesStatus struct {
+	Integer *int
+	String  *string
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerChunkPlanCasesWorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.String, Into: &v.String},
+	})
+}
+
+// WorkerChunkPlanCasesWorkerFailureClassCasesVerdict is
+// worker_failure_class_cases_verdict of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesWorkerFailureClassCasesVerdict struct {
+	Found      int `json:"found"`
+	Counted    int `json:"counted"`
+	PieceChars int `json:"pieceChars"`
+}
+
+// WorkerChunkPlanCasesWorkerFailureClassCasesFailure is
+// worker_failure_class_cases_failure of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesWorkerFailureClassCasesFailure struct {
+	Name       *string                                             `json:"name,omitempty"`
+	StopReason *string                                             `json:"stopReason,omitempty"`
+	Aborted    *bool                                               `json:"aborted,omitempty"`
+	Status     *WorkerChunkPlanCasesWorkerFailureClassCasesStatus  `json:"status,omitempty"`
+	Salvage    *[]string                                           `json:"salvage,omitempty"`
+	Verdict    *WorkerChunkPlanCasesWorkerFailureClassCasesVerdict `json:"verdict,omitempty"`
+}
+
+// WorkerChunkPlanCasesRefused is refused of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesRefused struct {
+	Kind           string                                             `json:"kind"`
+	Why            string                                             `json:"why"`
+	Limits         WorkerChunkPlanCasesLimits                         `json:"limits"`
+	ScaffoldTokens int                                                `json:"scaffoldTokens"`
+	TypesPerCall   int                                                `json:"typesPerCall"`
+	Refused        WorkerChunkPlanCasesWorkerFailureClassCasesFailure `json:"refused"`
+}
+
+// WorkerChunkPlanCasesRecovered is recovered of WorkerChunkPlanCases's model:
+// one of its members, the field of the one it is set.
+type WorkerChunkPlanCasesRecovered struct {
+	Integer *int
+	String  *string
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerChunkPlanCasesRecovered) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.String, Constant: "\"uncut\"", Into: &v.String},
+	})
+}
+
+// WorkerChunkPlanCasesOutcome is outcome of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesOutcome struct {
+	Recovered    *WorkerChunkPlanCasesRecovered `json:"recovered,omitempty"`
+	OutputTokens *int                           `json:"outputTokens,omitempty"`
+}
+
+// WorkerChunkPlanCasesBounds is bounds of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesBounds struct {
+	Floor        int `json:"floor"`
+	Ceiling      int `json:"ceiling"`
+	OutputBudget int `json:"outputBudget"`
+}
+
+// WorkerChunkPlanCasesNextSize is next_size of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesNextSize struct {
+	Kind     string                      `json:"kind"`
+	Why      string                      `json:"why"`
+	Size     int                         `json:"size"`
+	Outcome  WorkerChunkPlanCasesOutcome `json:"outcome"`
+	Bounds   WorkerChunkPlanCasesBounds  `json:"bounds"`
+	NextSize int                         `json:"nextSize"`
+}
+
+// WorkerChunkPlanCasesOutcomesItem is outcomes_item of WorkerChunkPlanCases's
+// model.
+type WorkerChunkPlanCasesOutcomesItem struct {
+	Recovered    *WorkerChunkPlanCasesRecovered `json:"recovered,omitempty"`
+	OutputTokens *int                           `json:"outputTokens,omitempty"`
+	Fails        *bool                          `json:"fails,omitempty"`
+}
+
+// WorkerChunkPlanCasesPiecesItem is pieces_item of WorkerChunkPlanCases's
+// model.
+type WorkerChunkPlanCasesPiecesItem struct {
+	At   int `json:"at"`
+	To   int `json:"to"`
+	Size int `json:"size"`
+	Next int `json:"next"`
+}
+
+// WorkerChunkPlanCasesPieces is pieces of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesPieces struct {
+	Kind      string                             `json:"kind"`
+	Why       string                             `json:"why"`
+	Text      string                             `json:"text"`
+	Budget    WorkerChunkPlanCasesBudgetBudget   `json:"budget"`
+	Outcomes  []WorkerChunkPlanCasesOutcomesItem `json:"outcomes"`
+	Pieces    []WorkerChunkPlanCasesPiecesItem   `json:"pieces"`
+	Completes bool                               `json:"completes"`
+	Resume    json.RawMessage                    `json:"resume,omitempty"`
+}
+
+// WorkerChunkPlanCasesItems is items of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesItems struct {
+	Items        []string `json:"items"`
+	OutputTokens *int     `json:"outputTokens,omitempty"`
+	Counted      *int     `json:"counted,omitempty"`
+}
+
+// WorkerChunkPlanCasesFails is fails of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesFails struct {
+	Fails WorkerChunkPlanCasesWorkerFailureClassCasesFailure `json:"fails"`
+}
+
+// WorkerChunkPlanCasesRepliesItem is replies_item of WorkerChunkPlanCases's
+// model: one of its members, the field of the one it is set.
+type WorkerChunkPlanCasesRepliesItem struct {
+	Items *WorkerChunkPlanCasesItems
+	Fails *WorkerChunkPlanCasesFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerChunkPlanCasesRepliesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"items"}, Stated: []string{"items", "outputTokens", "counted"}, Into: &v.Items},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Into: &v.Fails},
+	})
+}
+
+// WorkerChunkPlanCasesAskedItem is asked_item of WorkerChunkPlanCases's
+// model.
+type WorkerChunkPlanCasesAskedItem struct {
+	From int `json:"from"`
+	To   int `json:"to"`
+}
+
+// WorkerChunkPlanCasesResultResult is result_result of WorkerChunkPlanCases's
+// model.
+type WorkerChunkPlanCasesResultResult struct {
+	Items         []string                                             `json:"items"`
+	Recovered     *WorkerChunkPlanCasesRecovered                       `json:"recovered,omitempty"`
+	OutputTokens  *int                                                 `json:"outputTokens,omitempty"`
+	Counted       []int                                                `json:"counted"`
+	UnderReported []WorkerChunkPlanCasesWorkerFailureClassCasesVerdict `json:"underReported"`
+}
+
+// WorkerChunkPlanCasesResult is result of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesResult struct {
+	Kind    string                            `json:"kind"`
+	Why     string                            `json:"why"`
+	Piece   string                            `json:"piece"`
+	Overlap int                               `json:"overlap"`
+	Replies []WorkerChunkPlanCasesRepliesItem `json:"replies"`
+	Asked   []WorkerChunkPlanCasesAskedItem   `json:"asked"`
+	Result  WorkerChunkPlanCasesResultResult  `json:"result"`
+}
+
+// WorkerChunkPlanCasesRaises is raises of WorkerChunkPlanCases's model.
+type WorkerChunkPlanCasesRaises struct {
+	Kind    string                            `json:"kind"`
+	Why     string                            `json:"why"`
+	Piece   string                            `json:"piece"`
+	Overlap int                               `json:"overlap"`
+	Replies []WorkerChunkPlanCasesRepliesItem `json:"replies"`
+	Asked   []WorkerChunkPlanCasesAskedItem   `json:"asked"`
+	Raises  int                               `json:"raises"`
+}
+
+// WorkerChunkPlanCasesCasesItem is cases_item of WorkerChunkPlanCases's
+// model: one of its members, the field of the one it is set.
+type WorkerChunkPlanCasesCasesItem struct {
+	Budget   *WorkerChunkPlanCasesBudget
+	Refused  *WorkerChunkPlanCasesRefused
+	NextSize *WorkerChunkPlanCasesNextSize
+	Pieces   *WorkerChunkPlanCasesPieces
+	Result   *WorkerChunkPlanCasesResult
+	Raises   *WorkerChunkPlanCasesRaises
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerChunkPlanCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, Stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "budget"}, Fixed: map[string]string{"kind": "\"budget\""}, Into: &v.Budget},
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, Stated: []string{"kind", "why", "limits", "scaffoldTokens", "typesPerCall", "refused"}, Fixed: map[string]string{"kind": "\"budget\""}, Into: &v.Refused},
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, Stated: []string{"kind", "why", "size", "outcome", "bounds", "nextSize"}, Fixed: map[string]string{"kind": "\"step\""}, Into: &v.NextSize},
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes"}, Stated: []string{"kind", "why", "text", "budget", "outcomes", "pieces", "completes", "resume"}, Fixed: map[string]string{"kind": "\"walk\""}, Into: &v.Pieces},
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, Stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "result"}, Fixed: map[string]string{"kind": "\"descent\""}, Into: &v.Result},
+		{Kind: protocoltable.Object, Required: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, Stated: []string{"kind", "why", "piece", "overlap", "replies", "asked", "raises"}, Fixed: map[string]string{"kind": "\"descent\""}, Into: &v.Raises},
+	})
+}
+
+// WorkerChunkPlanCases is the table, as its schema's model states it.
+type WorkerChunkPlanCases struct {
+	Comment string                          `json:"$comment"`
+	Sizing  WorkerChunkPlanCasesSizing      `json:"sizing"`
+	Cases   []WorkerChunkPlanCasesCasesItem `json:"cases"`
+}
+
+// WorkerCitationCasesFormat is format of WorkerCitationCases's model.
+type WorkerCitationCasesFormat string
+
+// The values of WorkerCitationCasesFormat.
+const (
+	WorkerCitationCasesFormatTextPlain      WorkerCitationCasesFormat = "text/plain"
+	WorkerCitationCasesFormatTextMarkdown   WorkerCitationCasesFormat = "text/markdown"
+	WorkerCitationCasesFormatApplicationPdf WorkerCitationCasesFormat = "application/pdf"
+)
+
+// Valid is whether e is one of WorkerCitationCasesFormat's values.
+func (e WorkerCitationCasesFormat) Valid() bool {
+	switch e {
+	case WorkerCitationCasesFormatTextPlain, WorkerCitationCasesFormatTextMarkdown, WorkerCitationCasesFormatApplicationPdf:
+		return true
+	}
+	return false
+}
+
+// WorkerCitationCasesCitationsItem is citations_item of WorkerCitationCases's
+// model.
+type WorkerCitationCasesCitationsItem struct {
+	ResourceId   string  `json:"resourceId"`
+	AnnotationId *string `json:"annotationId,omitempty"`
+	Start        int     `json:"start"`
+	End          int     `json:"end"`
+	Exact        string  `json:"exact"`
+}
+
+// WorkerCitationCasesResolved is resolved of WorkerCitationCases's model.
+type WorkerCitationCasesResolved struct {
+	Text      string                             `json:"text"`
+	Citations []WorkerCitationCasesCitationsItem `json:"citations"`
+}
+
+// WorkerCitationCasesCasesItem is cases_item of WorkerCitationCases's model.
+type WorkerCitationCasesCasesItem struct {
+	Why                  string                      `json:"why"`
+	Text                 string                      `json:"text"`
+	Format               WorkerCitationCasesFormat   `json:"format"`
+	ContextResourceIds   []string                    `json:"contextResourceIds"`
+	ContextAnnotationIds []string                    `json:"contextAnnotationIds"`
+	ContextNames         map[string]string           `json:"contextNames"`
+	Resolved             WorkerCitationCasesResolved `json:"resolved"`
+	Dropped              []string                    `json:"dropped"`
+}
+
+// WorkerCitationCasesContextsItem is contexts_item of WorkerCitationCases's
+// model.
+type WorkerCitationCasesContextsItem struct {
+	Why           string            `json:"why"`
+	Context       json.RawMessage   `json:"context"`
+	ResourceIds   []string          `json:"resourceIds"`
+	AnnotationIds []string          `json:"annotationIds"`
+	Names         map[string]string `json:"names"`
+}
+
+// WorkerCitationCases is the table, as its schema's model states it.
+type WorkerCitationCases struct {
+	Comment  string                            `json:"$comment"`
+	Cases    []WorkerCitationCasesCasesItem    `json:"cases"`
+	Contexts []WorkerCitationCasesContextsItem `json:"contexts"`
+}
+
+// WorkerFailureClassCasesStatus is status of WorkerFailureClassCases's model:
+// one of its members, the field of the one it is set.
+type WorkerFailureClassCasesStatus struct {
+	Integer *int
+	String  *string
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.String, Into: &v.String},
+	})
+}
+
+// WorkerFailureClassCasesVerdict is verdict of WorkerFailureClassCases's
+// model.
+type WorkerFailureClassCasesVerdict struct {
+	Found      int `json:"found"`
+	Counted    int `json:"counted"`
+	PieceChars int `json:"pieceChars"`
+}
+
+// WorkerFailureClassCasesObject is object_ of WorkerFailureClassCases's
+// model.
+type WorkerFailureClassCasesObject struct {
+	Name       *string                         `json:"name,omitempty"`
+	StopReason *string                         `json:"stopReason,omitempty"`
+	Aborted    *bool                           `json:"aborted,omitempty"`
+	Status     *WorkerFailureClassCasesStatus  `json:"status,omitempty"`
+	Salvage    *[]string                       `json:"salvage,omitempty"`
+	Verdict    *WorkerFailureClassCasesVerdict `json:"verdict,omitempty"`
+}
+
+// WorkerFailureClassCasesFailure is failure of WorkerFailureClassCases's
+// model: one of its members, the field of the one it is set.
+type WorkerFailureClassCasesFailure struct {
+	Object *WorkerFailureClassCasesObject
+	String *string
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerFailureClassCasesFailure) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Stated: []string{"name", "stopReason", "aborted", "status", "salvage", "verdict"}, Fixed: map[string]string{"aborted": "true"}, Into: &v.Object},
+		{Kind: protocoltable.String, Into: &v.String},
+	})
+}
+
+// WorkerFailureClassCasesFailureClass is failure_class of
+// WorkerFailureClassCases's model.
+type WorkerFailureClassCasesFailureClass string
+
+// The values of WorkerFailureClassCasesFailureClass.
+const (
+	WorkerFailureClassCasesFailureClassTransient     WorkerFailureClassCasesFailureClass = "transient"
+	WorkerFailureClassCasesFailureClassDeterministic WorkerFailureClassCasesFailureClass = "deterministic"
+	WorkerFailureClassCasesFailureClassWithheld      WorkerFailureClassCasesFailureClass = "withheld"
+)
+
+// Valid is whether e is one of WorkerFailureClassCasesFailureClass's values.
+func (e WorkerFailureClassCasesFailureClass) Valid() bool {
+	switch e {
+	case WorkerFailureClassCasesFailureClassTransient, WorkerFailureClassCasesFailureClassDeterministic, WorkerFailureClassCasesFailureClassWithheld:
+		return true
+	}
+	return false
+}
+
+// WorkerFailureClassCasesCasesItem is cases_item of WorkerFailureClassCases's
+// model.
+type WorkerFailureClassCasesCasesItem struct {
+	Why          string                               `json:"why"`
+	Failure      *WorkerFailureClassCasesFailure      `json:"failure"`
+	FailureClass *WorkerFailureClassCasesFailureClass `json:"failureClass"`
+}
+
+// WorkerFailureClassCases is the table, as its schema's model states it.
+type WorkerFailureClassCases struct {
+	Comment string                             `json:"$comment"`
+	Cases   []WorkerFailureClassCasesCasesItem `json:"cases"`
+}
+
+// WorkerParserCasesMotivation is motivation of WorkerParserCases's model.
+type WorkerParserCasesMotivation string
+
+// The values of WorkerParserCasesMotivation.
+const (
+	WorkerParserCasesMotivationAssessing    WorkerParserCasesMotivation = "assessing"
+	WorkerParserCasesMotivationCommenting   WorkerParserCasesMotivation = "commenting"
+	WorkerParserCasesMotivationHighlighting WorkerParserCasesMotivation = "highlighting"
+	WorkerParserCasesMotivationLinking      WorkerParserCasesMotivation = "linking"
+	WorkerParserCasesMotivationTagging      WorkerParserCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of WorkerParserCasesMotivation's values.
+func (e WorkerParserCasesMotivation) Valid() bool {
+	switch e {
+	case WorkerParserCasesMotivationAssessing, WorkerParserCasesMotivationCommenting, WorkerParserCasesMotivationHighlighting, WorkerParserCasesMotivationLinking, WorkerParserCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// WorkerParserCasesElements is elements of WorkerParserCases's model.
+type WorkerParserCasesElements struct {
+	Elements   []json.RawMessage `json:"elements"`
+	StopReason string            `json:"stopReason"`
+}
+
+// WorkerParserCasesText is text of WorkerParserCases's model.
+type WorkerParserCasesText struct {
+	Text       string `json:"text"`
+	StopReason string `json:"stopReason"`
+}
+
+// WorkerParserCasesReply is reply of WorkerParserCases's model: one of its
+// members, the field of the one it is set.
+type WorkerParserCasesReply struct {
+	Elements *WorkerParserCasesElements
+	Text     *WorkerParserCasesText
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerParserCasesReply) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"elements", "stopReason"}, Stated: []string{"elements", "stopReason"}, Into: &v.Elements},
+		{Kind: protocoltable.Object, Required: []string{"text", "stopReason"}, Stated: []string{"text", "stopReason"}, Into: &v.Text},
+	})
+}
+
+// WorkerParserCasesFails is fails of WorkerParserCases's model.
+type WorkerParserCasesFails struct {
+	Fails bool `json:"fails"`
+}
+
+// WorkerParserCasesCount is count of WorkerParserCases's model: one of its
+// members, the field of the one it is set.
+type WorkerParserCasesCount struct {
+	Elements *WorkerParserCasesElements
+	Text     *WorkerParserCasesText
+	Fails    *WorkerParserCasesFails
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerParserCasesCount) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"elements", "stopReason"}, Stated: []string{"elements", "stopReason"}, Into: &v.Elements},
+		{Kind: protocoltable.Object, Required: []string{"text", "stopReason"}, Stated: []string{"text", "stopReason"}, Into: &v.Text},
+		{Kind: protocoltable.Object, Required: []string{"fails"}, Stated: []string{"fails"}, Fixed: map[string]string{"fails": "true"}, Into: &v.Fails},
+	})
+}
+
+// WorkerParserCasesPassage is passage of WorkerParserCases's model.
+type WorkerParserCasesPassage struct {
+	Exact      string  `json:"exact"`
+	Start      int     `json:"start"`
+	End        int     `json:"end"`
+	Prefix     *string `json:"prefix,omitempty"`
+	Suffix     *string `json:"suffix,omitempty"`
+	Comment    *string `json:"comment,omitempty"`
+	Assessment *string `json:"assessment,omitempty"`
+	Category   *string `json:"category,omitempty"`
+}
+
+// WorkerParserCasesMention is mention of WorkerParserCases's model.
+type WorkerParserCasesMention struct {
+	Exact      string  `json:"exact"`
+	EntityType string  `json:"entityType"`
+	Prefix     *string `json:"prefix,omitempty"`
+	Suffix     *string `json:"suffix,omitempty"`
+}
+
+// WorkerParserCasesItemsItem is items_item of WorkerParserCases's model: one
+// of its members, the field of the one it is set.
+type WorkerParserCasesItemsItem struct {
+	Passage *WorkerParserCasesPassage
+	Mention *WorkerParserCasesMention
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerParserCasesItemsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"exact", "start", "end"}, Stated: []string{"exact", "start", "end", "prefix", "suffix", "comment", "assessment", "category"}, Into: &v.Passage},
+		{Kind: protocoltable.Object, Required: []string{"exact", "entityType"}, Stated: []string{"exact", "entityType", "prefix", "suffix"}, Into: &v.Mention},
+	})
+}
+
+// WorkerParserCasesWorkerFailureClassCasesVerdict is
+// worker_failure_class_cases_verdict of WorkerParserCases's model.
+type WorkerParserCasesWorkerFailureClassCasesVerdict struct {
+	Found      int `json:"found"`
+	Counted    int `json:"counted"`
+	PieceChars int `json:"pieceChars"`
+}
+
+// WorkerParserCasesReadRead is read_read of WorkerParserCases's model.
+type WorkerParserCasesReadRead struct {
+	Items         []WorkerParserCasesItemsItem                       `json:"items"`
+	Dropped       int                                                `json:"dropped"`
+	Counted       *[]int                                             `json:"counted,omitempty"`
+	Unchecked     *int                                               `json:"unchecked,omitempty"`
+	UnderReported *[]WorkerParserCasesWorkerFailureClassCasesVerdict `json:"underReported,omitempty"`
+}
+
+// WorkerParserCasesRead is read of WorkerParserCases's model.
+type WorkerParserCasesRead struct {
+	Why        string                      `json:"why"`
+	Motivation WorkerParserCasesMotivation `json:"motivation"`
+	Text       string                      `json:"text"`
+	Category   *string                     `json:"category,omitempty"`
+	EntityType *string                     `json:"entityType,omitempty"`
+	Reply      WorkerParserCasesReply      `json:"reply"`
+	Count      *WorkerParserCasesCount     `json:"count,omitempty"`
+	CountCalls *int                        `json:"countCalls,omitempty"`
+	Calls      int                         `json:"calls"`
+	Read       WorkerParserCasesReadRead   `json:"read"`
+}
+
+// WorkerParserCasesWorkerFailureClassCasesStatus is
+// worker_failure_class_cases_status of WorkerParserCases's model: one of its
+// members, the field of the one it is set.
+type WorkerParserCasesWorkerFailureClassCasesStatus struct {
+	Integer *int
+	String  *string
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerParserCasesWorkerFailureClassCasesStatus) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Int, Into: &v.Integer},
+		{Kind: protocoltable.String, Into: &v.String},
+	})
+}
+
+// WorkerParserCasesWorkerFailureClassCasesFailure is
+// worker_failure_class_cases_failure of WorkerParserCases's model.
+type WorkerParserCasesWorkerFailureClassCasesFailure struct {
+	Name       *string                                          `json:"name,omitempty"`
+	StopReason *string                                          `json:"stopReason,omitempty"`
+	Aborted    *bool                                            `json:"aborted,omitempty"`
+	Status     *WorkerParserCasesWorkerFailureClassCasesStatus  `json:"status,omitempty"`
+	Salvage    *[]string                                        `json:"salvage,omitempty"`
+	Verdict    *WorkerParserCasesWorkerFailureClassCasesVerdict `json:"verdict,omitempty"`
+}
+
+// WorkerParserCasesRefused is refused of WorkerParserCases's model.
+type WorkerParserCasesRefused struct {
+	Why        string                                          `json:"why"`
+	Motivation WorkerParserCasesMotivation                     `json:"motivation"`
+	Text       string                                          `json:"text"`
+	Category   *string                                         `json:"category,omitempty"`
+	EntityType *string                                         `json:"entityType,omitempty"`
+	Reply      WorkerParserCasesReply                          `json:"reply"`
+	Count      *WorkerParserCasesCount                         `json:"count,omitempty"`
+	CountCalls *int                                            `json:"countCalls,omitempty"`
+	Calls      int                                             `json:"calls"`
+	Refused    WorkerParserCasesWorkerFailureClassCasesFailure `json:"refused"`
+}
+
+// WorkerParserCasesCasesItem is cases_item of WorkerParserCases's model: one
+// of its members, the field of the one it is set.
+type WorkerParserCasesCasesItem struct {
+	Read    *WorkerParserCasesRead
+	Refused *WorkerParserCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerParserCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "motivation", "text", "reply", "calls", "read"}, Stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "read"}, Into: &v.Read},
+		{Kind: protocoltable.Object, Required: []string{"why", "motivation", "text", "reply", "calls", "refused"}, Stated: []string{"why", "motivation", "text", "category", "entityType", "reply", "count", "countCalls", "calls", "refused"}, Into: &v.Refused},
+	})
+}
+
+// WorkerParserCases is the table, as its schema's model states it.
+type WorkerParserCases struct {
+	Comment string                       `json:"$comment"`
+	Cases   []WorkerParserCasesCasesItem `json:"cases"`
+}
+
+// WorkerPromptCasesOptions is options of WorkerPromptCases's model.
+type WorkerPromptCasesOptions struct {
+	NumPredict  int     `json:"num_predict"`
+	NumCtx      int     `json:"num_ctx"`
+	Temperature float64 `json:"temperature"`
+}
+
+// WorkerPromptCasesOllama is ollama of WorkerPromptCases's model.
+type WorkerPromptCasesOllama struct {
+	Provider      string                   `json:"provider"`
+	ContextLength int                      `json:"contextLength"`
+	Options       WorkerPromptCasesOptions `json:"options"`
+}
+
+// WorkerPromptCasesAnthropic is anthropic of WorkerPromptCases's model.
+type WorkerPromptCasesAnthropic struct {
+	Provider        string `json:"provider"`
+	MaxInputTokens  int    `json:"maxInputTokens"`
+	MaxOutputTokens int    `json:"maxOutputTokens"`
+	MaxTokens       int    `json:"maxTokens"`
+	Stream          bool   `json:"stream"`
+}
+
+// WorkerPromptCasesRequestsItem is requests_item of WorkerPromptCases's
+// model: one of its members, the field of the one it is set.
+type WorkerPromptCasesRequestsItem struct {
+	Ollama    *WorkerPromptCasesOllama
+	Anthropic *WorkerPromptCasesAnthropic
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerPromptCasesRequestsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"provider", "contextLength", "options"}, Stated: []string{"provider", "contextLength", "options"}, Fixed: map[string]string{"provider": "\"ollama\""}, Into: &v.Ollama},
+		{Kind: protocoltable.Object, Required: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, Stated: []string{"provider", "maxInputTokens", "maxOutputTokens", "maxTokens", "stream"}, Fixed: map[string]string{"provider": "\"anthropic\""}, Into: &v.Anthropic},
+	})
+}
+
+// WorkerPromptCasesMark is mark of WorkerPromptCases's model.
+type WorkerPromptCasesMark struct {
+	Why      string                          `json:"why"`
+	Name     string                          `json:"name"`
+	Job      string                          `json:"job"`
+	Params   json.RawMessage                 `json:"params"`
+	Schema   json.RawMessage                 `json:"schema,omitempty"`
+	Asks     string                          `json:"asks"`
+	About    *string                         `json:"about,omitempty"`
+	Piece    string                          `json:"piece"`
+	Prompt   string                          `json:"prompt"`
+	Requests []WorkerPromptCasesRequestsItem `json:"requests"`
+}
+
+// WorkerPromptCasesYield is yield of WorkerPromptCases's model.
+type WorkerPromptCasesYield struct {
+	Why      string                          `json:"why"`
+	Name     string                          `json:"name"`
+	Job      string                          `json:"job"`
+	Params   json.RawMessage                 `json:"params"`
+	Piece    string                          `json:"piece"`
+	Prompt   string                          `json:"prompt"`
+	Requests []WorkerPromptCasesRequestsItem `json:"requests"`
+}
+
+// WorkerPromptCasesCasesItem is cases_item of WorkerPromptCases's model: one
+// of its members, the field of the one it is set.
+type WorkerPromptCasesCasesItem struct {
+	Mark  *WorkerPromptCasesMark
+	Yield *WorkerPromptCasesYield
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *WorkerPromptCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "asks", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"mark\""}, Into: &v.Mark},
+		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"yield\""}, Into: &v.Yield},
+	})
+}
+
+// WorkerPromptCases is the table, as its schema's model states it.
+type WorkerPromptCases struct {
+	Comment string                       `json:"$comment"`
+	Cases   []WorkerPromptCasesCasesItem `json:"cases"`
+}

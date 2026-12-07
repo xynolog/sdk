@@ -1,58 +1,45 @@
 package xynolog
 
 // What a session does, by the session table every SDK runs
-// (protocol/specs/src/session/cases.json, startup and refusal): what it
-// renews and whom it asks, how it ends, and what it says. The session asks a
-// gateway who its token is as a session over a kept sign-in asks it, and its
-// asks are counted as the requests that gateway is sent, never as the calls
-// the session makes; each renewal is scripted, and holds to being handed the
-// token it renews.
+// (session/cases.json, startup and refusal): what it renews and whom it asks,
+// how it ends, and what it says. The session asks a gateway who its token is
+// as a session over a kept sign-in asks it, and its asks are counted as the
+// requests that gateway is sent, never as the calls the session makes; each
+// renewal is scripted, and holds to being handed the token it renews.
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
+// sessionRow is what a startup or a refusal row states of what the session
+// does: how its issuer answers each renewal, the asks and renewals it makes,
+// how it ends, what it tells and says, and whether the sign-in is kept.
 type sessionRow struct {
-	Why      string   `json:"why"`
-	Stored   string   `json:"stored"`
-	Refused  string   `json:"refused"`
-	Gateway  []string `json:"gateway"`
-	Issuer   []string `json:"issuer"`
-	Asks     int      `json:"asks"`
-	Renewals int      `json:"renewals"`
-	Given    *bool    `json:"given"`
-	Ends     string   `json:"ends"`
-	Told     *string  `json:"told"`
-	Error    *string  `json:"error"`
-	Kept     bool     `json:"kept"`
+	why      string
+	issuer   []protocoldata.SessionCasesIssuerItem
+	asks     int
+	renewals int
+	ends     protocoldata.SessionCasesEnds
+	told     *protocoldata.SessionCasesSessionEndReason
+	says     *string
+	kept     bool
 }
 
-func readSessionRows(t *testing.T) (startup, refusal []sessionRow) {
+func readSessionRows(t *testing.T) (startup []protocoldata.SessionCasesStartupItem, refusal []protocoldata.SessionCasesRefusalItem) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "session", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Startup []sessionRow `json:"startup"`
-		Refusal []sessionRow `json:"refusal"`
-	}
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
+	table := protocoldata.LoadSessionCases(protocolroot.Root)
 	if len(table.Startup) < 10 || len(table.Refusal) < 4 {
 		t.Fatalf("the table states %d startup and %d refusal rows: it was not read", len(table.Startup), len(table.Refusal))
 	}
@@ -66,7 +53,7 @@ func lasting(t *testing.T, lifetime time.Duration, n int) string {
 }
 
 // scripted is the nth answer of script, whose last answer repeats.
-func scripted(script []string, n int) string { return script[min(n, len(script)-1)] }
+func scripted[A any](script []A, n int) A { return script[min(n, len(script)-1)] }
 
 // tableGateway answers each ask of who a token is as its script says, the
 // last answer repeating: `accepts`, with a name told apart from every other
@@ -76,13 +63,13 @@ type tableGateway struct {
 	server *httptest.Server
 
 	mu     sync.Mutex
-	script []string
+	script []protocoldata.SessionCasesGatewayItem
 	asked  int
 	// named is the name it last said a token is.
 	named string
 }
 
-func newTableGateway(t *testing.T, script []string) *tableGateway {
+func newTableGateway(t *testing.T, script []protocoldata.SessionCasesGatewayItem) *tableGateway {
 	g := &tableGateway{script: script}
 	g.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != RouteGetCurrentUser.Path {
@@ -93,16 +80,16 @@ func newTableGateway(t *testing.T, script []string) *tableGateway {
 		answer := scripted(g.script, g.asked)
 		g.asked++
 		name := fmt.Sprintf("Alice %d", g.asked)
-		if answer == "accepts" {
+		if answer == protocoldata.SessionCasesGatewayItemAccepts {
 			g.named = name
 		}
 		g.mu.Unlock()
 		switch answer {
-		case "accepts":
+		case protocoldata.SessionCasesGatewayItemAccepts:
 			writeJSON(w, http.StatusOK, map[string]any{"did": "did:web:example.org:users:alice", "email": "a@example.com", "domain": "example.org", "name": name, "image": nil})
-		case "refuses":
+		case protocoldata.SessionCasesGatewayItemRefuses:
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Invalid token"})
-		case "unreachable":
+		case protocoldata.SessionCasesGatewayItemUnreachable:
 			writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Service unavailable"})
 		default:
 			panic(fmt.Sprintf("the gateway %s", answer))
@@ -168,7 +155,7 @@ type renewal struct {
 
 // startTable starts a session on stored ("" for none), asking the gateway
 // whose script is asked, and renewing with renewals.
-func startTable(t *testing.T, stored string, asked []string, renewals []renewal) *tableSession {
+func startTable(t *testing.T, stored string, asked []protocoldata.SessionCasesGatewayItem, renewals []renewal) *tableSession {
 	t.Helper()
 	s := &tableSession{gateway: newTableGateway(t, asked), kept: &MemorySignIn{}, token: NewVariable(""), renewals: renewals, saidEnded: make(chan struct{})}
 	if stored != "" {
@@ -238,29 +225,29 @@ func (s *tableSession) refresh(_ context.Context, renewing string) (string, erro
 // renewed token told apart by tokenOf.
 func renewalsOf(t *testing.T, row sessionRow, tokenOf func(n int) string) []renewal {
 	var renewals []renewal
-	for n := range row.Renewals {
-		switch answer := scripted(row.Issuer, n); answer {
-		case "renews":
+	for n := range row.renewals {
+		switch answer := scripted(row.issuer, n); answer {
+		case protocoldata.SessionCasesIssuerItemRenews:
 			renewals = append(renewals, renewal{token: tokenOf(n)})
-		case "refuses":
+		case protocoldata.SessionCasesIssuerItemRefuses:
 			renewals = append(renewals, renewal{err: fromTheIssuer(t, http.StatusBadRequest)})
-		case "unreachable":
+		case protocoldata.SessionCasesIssuerItemUnreachable:
 			renewals = append(renewals, renewal{err: fromTheIssuer(t, 0)})
 		default:
-			t.Fatalf("%s: the issuer %s", row.Why, answer)
+			t.Fatalf("%s: the issuer %s", row.why, answer)
 		}
 	}
 	return renewals
 }
 
-func (s *tableSession) ends() string {
+func (s *tableSession) ends() protocoldata.SessionCasesEnds {
 	if s.token.Value() == "" {
-		return "signed-out"
+		return protocoldata.SessionCasesEndsSignedOut
 	}
 	if s.User().Value() == nil {
-		return "unconfirmed"
+		return protocoldata.SessionCasesEndsUnconfirmed
 	}
-	return "signed-in"
+	return protocoldata.SessionCasesEndsSignedIn
 }
 
 // isAsStated holds the session to the row, asked counted from the gateway's
@@ -273,19 +260,19 @@ func (s *tableSession) isAsStated(t *testing.T, row sessionRow, askedBefore int,
 	s.mu.Lock()
 	renewed, handed := s.renewed, slices.Clone(s.handed)
 	s.mu.Unlock()
-	if asked-askedBefore != row.Asks || renewed != row.Renewals {
-		t.Errorf("%s: the gateway was sent %d requests and %d renewals were made, want %d and %d", row.Why, asked-askedBefore, renewed, row.Asks, row.Renewals)
+	if asked-askedBefore != row.asks || renewed != row.renewals {
+		t.Errorf("%s: the gateway was sent %d requests and %d renewals were made, want %d and %d", row.why, asked-askedBefore, renewed, row.asks, row.renewals)
 	}
 	for n, each := range handed {
 		if each != renews {
-			t.Errorf("%s: renewal #%d was handed %q, want the token it renews", row.Why, n+1, each)
+			t.Errorf("%s: renewal #%d was handed %q, want the token it renews", row.why, n+1, each)
 		}
 	}
-	if got := s.ends(); got != row.Ends {
-		t.Errorf("%s: ended %s, want %s", row.Why, got, row.Ends)
+	if got := s.ends(); got != row.ends {
+		t.Errorf("%s: ended %s, want %s", row.why, got, row.ends)
 	}
-	if user := s.User().Value(); row.Ends == "signed-in" && (user == nil || user.Name == nil || *user.Name != named) {
-		t.Errorf("%s: signed in as someone the gateway did not last say the token is", row.Why)
+	if user := s.User().Value(); row.ends == protocoldata.SessionCasesEndsSignedIn && (user == nil || user.Name == nil || *user.Name != named) {
+		t.Errorf("%s: signed in as someone the gateway did not last say the token is", row.why)
 	}
 	s.closed()
 	select {
@@ -297,35 +284,40 @@ func (s *tableSession) isAsStated(t *testing.T, row sessionRow, askedBefore int,
 	told, said := slices.Clone(s.told), slices.Clone(s.said)
 	s.mu.Unlock()
 	var wantTold []api.SessionEndReason
-	if row.Told != nil {
-		wantTold = []api.SessionEndReason{api.SessionEndReason(*row.Told)}
+	if row.told != nil {
+		wantTold = []api.SessionEndReason{api.SessionEndReason(*row.told)}
 	}
 	if !slices.Equal(told, wantTold) {
-		t.Errorf("%s: told %v, want %v", row.Why, told, wantTold)
+		t.Errorf("%s: told %v, want %v", row.why, told, wantTold)
 	}
 	var wantSaid []string
-	if row.Error != nil {
-		wantSaid = []string{*row.Error}
+	if row.says != nil {
+		wantSaid = []string{*row.says}
 	}
 	if !slices.Equal(said, wantSaid) {
-		t.Errorf("%s: said %v, want %v", row.Why, said, wantSaid)
+		t.Errorf("%s: said %v, want %v", row.why, said, wantSaid)
 	}
 	_, kept, err := s.kept.Held(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if kept != row.Kept {
-		t.Errorf("%s: kept is %v, want %v", row.Why, kept, row.Kept)
+	if kept != row.kept {
+		t.Errorf("%s: kept is %v, want %v", row.why, kept, row.kept)
 	}
 }
 
 func TestASessionStartsAsTheTableStates(t *testing.T) {
 	startup, _ := readSessionRows(t)
 	for _, row := range startup {
+		stated := sessionRow{row.Why, row.Issuer, row.Asks, row.Renewals, row.Ends, row.Told, row.Error, row.Kept}
 		t.Run(row.Why, func(t *testing.T) {
-			stored := map[string]string{"none": "", "unexpired": lasting(t, time.Hour, 0), "expired": lasting(t, -time.Minute, 0)}[row.Stored]
-			s := startTable(t, stored, row.Gateway, renewalsOf(t, row, func(n int) string { return lasting(t, time.Hour, n+1) }))
-			s.isAsStated(t, row, 0, stored)
+			stored := map[protocoldata.SessionCasesStored]string{
+				protocoldata.SessionCasesStoredNone:      "",
+				protocoldata.SessionCasesStoredUnexpired: lasting(t, time.Hour, 0),
+				protocoldata.SessionCasesStoredExpired:   lasting(t, -time.Minute, 0),
+			}[row.Stored]
+			s := startTable(t, stored, row.Gateway, renewalsOf(t, stated, func(n int) string { return lasting(t, time.Hour, n+1) }))
+			s.isAsStated(t, stated, 0, stored)
 		})
 	}
 }
@@ -333,31 +325,32 @@ func TestASessionStartsAsTheTableStates(t *testing.T) {
 func TestARefusedSessionRenewsAndAsksAsTheTableStates(t *testing.T) {
 	_, refusal := readSessionRows(t)
 	for _, row := range refusal {
+		stated := sessionRow{row.Why, row.Issuer, row.Asks, row.Renewals, row.Ends, row.Told, row.Error, row.Kept}
 		t.Run(row.Why, func(t *testing.T) {
 			// The session starts signed in: the gateway accepts the kept token.
 			// Then the row's answers.
 			startedOn := lasting(t, time.Hour, 0)
-			s := startTable(t, startedOn, append([]string{"accepts"}, row.Gateway...), renewalsOf(t, row, func(int) string { return lasting(t, time.Hour, 1) }))
-			if got := s.ends(); got != "signed-in" {
+			s := startTable(t, startedOn, append([]protocoldata.SessionCasesGatewayItem{protocoldata.SessionCasesGatewayItemAccepts}, row.Gateway...), renewalsOf(t, stated, func(int) string { return lasting(t, time.Hour, 1) }))
+			if got := s.ends(); got != protocoldata.SessionCasesEndsSignedIn {
 				t.Fatalf("the session started %s, not signed in", got)
 			}
 			var refused string
 			switch row.Refused {
-			case "held":
+			case protocoldata.SessionCasesRefusedHeld:
 				refused = s.token.Value()
-			case "replaced":
+			case protocoldata.SessionCasesRefusedReplaced:
 				refused = lasting(t, time.Hour, -1)
 			default:
 				t.Fatalf("%s: the gateway refused a token the table calls %q", row.Why, row.Refused)
 			}
 			given, ok := s.Refresh(context.Background(), refused)
-			if row.Given == nil || ok != *row.Given {
-				t.Errorf("%s: refresh gave a token: %v, want %v", row.Why, ok, row.Given != nil && *row.Given)
+			if ok != row.Given {
+				t.Errorf("%s: refresh gave a token: %v, want %v", row.Why, ok, row.Given)
 			}
 			if ok && given != s.token.Value() {
 				t.Errorf("%s: refresh gave a token that is not the session's", row.Why)
 			}
-			s.isAsStated(t, row, 1, startedOn)
+			s.isAsStated(t, stated, 1, startedOn)
 		})
 	}
 }

@@ -1,47 +1,25 @@
 package xynolog_test
 
 // How a knowledge base and its principals are named, held to the tables every
-// implementation runs: protocol/specs/src/principals/cases.json for a person and a
-// software agent, and protocol/specs/src/kb-identity/cases.json for the knowledge base
-// itself, of which the SDK runs every case that states a domain: reading a
-// knowledge base's own configuration is the launcher's and the gateway's.
+// implementation runs, read through protocoldata: principals/cases.json for a
+// person and a software agent, and kb-identity/cases.json for the knowledge
+// base itself, of which the SDK runs every case that states a domain: reading
+// a knowledge base's own configuration is the launcher's and the gateway's.
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	xynolog "github.com/xynolog/sdk/go"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-func readTable(t *testing.T, into any, path ...string) {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(append([]string{"..", "protocol", "specs", "src"}, path...)...))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(b, into); err != nil {
-		t.Fatal(err)
-	}
-}
-
-type principals struct {
-	People []struct {
-		Why, Domain, Subject, Did string
-	} `json:"people"`
-	Agents []struct {
-		Why, Domain, Subject, Did string
-	} `json:"agents"`
-}
-
 func TestAPersonIsNamedAsTheTableNamesOne(t *testing.T) {
-	var table principals
-	readTable(t, &table, "principals", "cases.json")
-	if len(table.People) < 8 {
-		t.Fatalf("the table names %d people: a runner that reads too few passes on silence", len(table.People))
+	people := protocoldata.LoadPrincipalsCases(protocolroot.Root).People
+	if len(people) < 8 {
+		t.Fatalf("the table names %d people: a runner that reads too few passes on silence", len(people))
 	}
-	for _, row := range table.People {
+	for _, row := range people {
 		did, err := xynolog.PersonDid(row.Domain, row.Subject)
 		if err != nil || did.String() != row.Did {
 			t.Errorf("%s: PersonDid(%q, %q) = %q, %v; want %q", row.Why, row.Domain, row.Subject, did, err, row.Did)
@@ -50,12 +28,11 @@ func TestAPersonIsNamedAsTheTableNamesOne(t *testing.T) {
 }
 
 func TestAnAgentIsNamedAsTheTableNamesOne(t *testing.T) {
-	var table principals
-	readTable(t, &table, "principals", "cases.json")
-	if len(table.Agents) < 5 {
-		t.Fatalf("the table names %d agents: a runner that reads too few passes on silence", len(table.Agents))
+	agents := protocoldata.LoadPrincipalsCases(protocolroot.Root).Agents
+	if len(agents) < 5 {
+		t.Fatalf("the table names %d agents: a runner that reads too few passes on silence", len(agents))
 	}
-	for _, row := range table.Agents {
+	for _, row := range agents {
 		did, err := xynolog.AgentDid(row.Domain, row.Subject)
 		if err != nil || did.String() != row.Did {
 			t.Errorf("%s: AgentDid(%q, %q) = %q, %v; want %q", row.Why, row.Domain, row.Subject, did, err, row.Did)
@@ -64,17 +41,8 @@ func TestAnAgentIsNamedAsTheTableNamesOne(t *testing.T) {
 }
 
 func TestAKnowledgeBaseIsNamedByItsDomain(t *testing.T) {
-	var table struct {
-		Cases []struct {
-			Why      string  `json:"why"`
-			Domain   *string `json:"domain"`
-			Did      *string `json:"did"`
-			Resource *string `json:"resource"`
-		} `json:"cases"`
-	}
-	readTable(t, &table, "kb-identity", "cases.json")
 	ran := 0
-	for _, row := range table.Cases {
+	for _, row := range protocoldata.LoadKbIdentityCases(protocolroot.Root).Cases {
 		if row.Domain == nil {
 			continue
 		}

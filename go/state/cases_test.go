@@ -1,6 +1,6 @@
 package state_test
 
-// The state units against protocol/specs/src/client/state-units.json.
+// The state units against client/state-units.json.
 //
 // Each case is run as the table states it: its units are built over a
 // scripted transport, driven step by step, and held to what the case says they
@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"iter"
 	"maps"
-	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -32,59 +31,27 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/state"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
 // ── The tables ──────────────────────────────────────────────────────────
 
-type stateTable struct {
-	Cases    []stateCase    `json:"cases"`
-	Fixtures map[string]any `json:"fixtures"`
-}
-
-type stateCase struct {
-	Unit      string                    `json:"unit"`
-	Case      string                    `json:"case"`
-	Transport caseTransport             `json:"transport"`
-	Made      map[string]map[string]any `json:"made"`
-	Listen    []string                  `json:"listen"`
-	Steps     []any                     `json:"steps"`
-}
-
-type caseTransport struct {
-	Answers string           `json:"answers"`
-	Replies map[string][]any `json:"replies"`
-	DelayMs any              `json:"delayMs"`
-}
-
-type namesTable struct {
-	StateUnits []struct {
-		Unit string `json:"unit"`
-	} `json:"stateUnits"`
-}
-
-func readJSON[T any](t *testing.T, path string) T {
+// casesToRun is every case of the table, and the table's fixtures, by name.
+func casesToRun(t *testing.T) ([]protocoldata.ClientStateUnitsCasesItem, map[string]any) {
 	t.Helper()
-	text, err := os.ReadFile("../../protocol/specs/src/" + path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var read T
-	if err := json.Unmarshal(text, &read); err != nil {
-		t.Fatalf("%s: %v", path, err)
-	}
-	return read
-}
-
-// casesToRun is every case of the table, and the table's fixtures.
-func casesToRun(t *testing.T) ([]stateCase, map[string]any) {
-	table := readJSON[stateTable](t, "client/state-units.json")
+	table := protocoldata.LoadClientStateUnits(protocolroot.Root)
 	if len(table.Cases) == 0 {
 		t.Fatal("the table has no case")
 	}
-	return table.Cases, table.Fixtures
+	fixtures, err := decoded[map[string]any](table.Fixtures)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return table.Cases, fixtures
 }
 
 // ── What a case states ──────────────────────────────────────────────────
@@ -125,6 +92,16 @@ func resolved(fixtures map[string]any, value any) (any, error) {
 	}
 }
 
+// resolvedOf is a value the table states as JSON, read, with each
+// {"$fixture": name} replaced by the table's fixture.
+func resolvedOf(fixtures map[string]any, stated json.RawMessage) (any, error) {
+	var value any
+	if err := json.Unmarshal(stated, &value); err != nil {
+		return nil, err
+	}
+	return resolved(fixtures, value)
+}
+
 // decoded is a stated value read as T, as the wire reads it.
 func decoded[T any](value any) (T, error) {
 	var read T
@@ -137,68 +114,45 @@ func decoded[T any](value any) (T, error) {
 }
 
 // durationOf is a duration as the table states it: milliseconds, or a
-// timing of protocol/specs/src/client/timing.json, scaled by `times` and moved by
-// `plusMs`.
-func durationOf(value any) (time.Duration, error) {
-	switch value := value.(type) {
-	case float64:
-		return time.Duration(value * float64(time.Millisecond)), nil
-	case map[string]any:
-		name, ok := value["timing"].(string)
-		if !ok {
-			return 0, fmt.Errorf("a duration names no timing: %v", value)
-		}
-		base, err := timingNamed(name)
+// timing of client/timing.json, scaled by `times` and moved by `plusMs`.
+func durationOf(stated protocoldata.ClientStateUnitsPass) (time.Duration, error) {
+	switch {
+	case stated.Integer != nil:
+		return time.Duration(*stated.Integer) * time.Millisecond, nil
+	case stated.Object != nil:
+		base, err := timingNamed(stated.Object.Timing)
 		if err != nil {
 			return 0, err
 		}
 		times, plus := 1.0, 0.0
-		if stated, ok := value["times"].(float64); ok {
-			times = stated
+		if stated.Object.Times != nil {
+			times = *stated.Object.Times
 		}
-		if stated, ok := value["plusMs"].(float64); ok {
-			plus = stated
+		if stated.Object.PlusMs != nil {
+			plus = float64(*stated.Object.PlusMs)
 		}
 		return time.Duration(float64(base)*times + plus*float64(time.Millisecond)), nil
 	default:
-		return 0, fmt.Errorf("a duration is milliseconds, or a timing: %v", value)
+		return 0, errors.New("a duration of no member the table's model states")
 	}
 }
 
-// timingValues is each value protocol/specs/src/client/timing.json states, by
-// its row's name.
-var timingValues = sync.OnceValues(func() (map[string]json.RawMessage, error) {
-	text, err := os.ReadFile("../../protocol/specs/src/client/timing.json")
-	if err != nil {
-		return nil, err
-	}
-	var table struct {
-		Timing []struct {
-			Name  string          `json:"name"`
-			Value json.RawMessage `json:"value"`
-		} `json:"timing"`
-	}
-	if err := json.Unmarshal(text, &table); err != nil {
-		return nil, err
-	}
-	values := map[string]json.RawMessage{}
-	for _, row := range table.Timing {
+// timingValues is each value client/timing.json states, by its row's name.
+var timingValues = sync.OnceValue(func() map[string]protocoldata.ClientTimingItemValue {
+	values := map[string]protocoldata.ClientTimingItemValue{}
+	for _, row := range protocoldata.LoadClientTiming(protocolroot.Root).Timing {
 		values[row.Name] = row.Value
 	}
-	return values, nil
+	return values
 })
 
 // timingNamed is the duration the timing table states under name.
 func timingNamed(name string) (time.Duration, error) {
-	values, err := timingValues()
-	if err != nil {
-		return 0, err
-	}
-	var ms int64
-	if !strings.HasSuffix(name, "Ms") || json.Unmarshal(values[name], &ms) != nil {
+	value, stated := timingValues()[name]
+	if !strings.HasSuffix(name, "Ms") || !stated || value.Integer == nil {
 		return 0, fmt.Errorf("%s is no duration of the timing table", name)
 	}
-	return time.Duration(ms) * time.Millisecond, nil
+	return time.Duration(*value.Integer) * time.Millisecond, nil
 }
 
 // goName is a name as the table spells it, as Go spells it.
@@ -229,30 +183,29 @@ func jobs(operation bus.Channel, payload json.RawMessage) (json.RawMessage, erro
 
 // transportOf is the transport a case states. Its stream carries what a
 // client's does: the replies and the broadcasts, never the requests.
-func transportOf(fixtures map[string]any, stated caseTransport) (*xynologtest.FaultyTransport, error) {
+func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTransport) (*xynologtest.FaultyTransport, error) {
 	config := xynologtest.FaultyConfig{Channels: bus.BridgedChannels}
 	if stated.DelayMs != nil {
-		delay, err := durationOf(stated.DelayMs)
-		if err != nil {
-			return nil, err
-		}
-		config.Schedule = []xynologtest.FaultAction{xynologtest.Delay{For: delay}}
+		config.Schedule = []xynologtest.FaultAction{xynologtest.Delay{For: time.Duration(*stated.DelayMs) * time.Millisecond}}
 	}
 	switch stated.Answers {
-	case "never":
+	case protocoldata.ClientStateUnitsAnswersNever:
 		if stated.DelayMs != nil {
 			return nil, errors.New("a transport that never answers holds no reply")
 		}
 		config.Schedule = []xynologtest.FaultAction{xynologtest.DropReply{}}
 		config.MakeResponse = never
-	case "refuses":
-	case "jobs":
+	case protocoldata.ClientStateUnitsAnswersRefuses:
+	case protocoldata.ClientStateUnitsAnswersJobs:
 		config.MakeResponse = jobs
 	default:
 		return nil, fmt.Errorf("no transport answers %q", stated.Answers)
 	}
 	transport := xynologtest.NewFaultyTransport(config)
-	for operation, responses := range stated.Replies {
+	if stated.Replies == nil {
+		return transport, nil
+	}
+	for operation, responses := range *stated.Replies {
 		for _, response := range responses {
 			text, err := jsonOf(fixtures, response)
 			if err != nil {
@@ -265,12 +218,12 @@ func transportOf(fixtures map[string]any, stated caseTransport) (*xynologtest.Fa
 }
 
 // jsonOf is a stated value, its fixtures resolved, as JSON.
-func jsonOf(fixtures map[string]any, value any) (json.RawMessage, error) {
-	stated, err := resolved(fixtures, value)
+func jsonOf(fixtures map[string]any, stated json.RawMessage) (json.RawMessage, error) {
+	value, err := resolvedOf(fixtures, stated)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(stated)
+	return json.Marshal(value)
 }
 
 // ── The search a pipeline searches with ─────────────────────────────────
@@ -350,21 +303,32 @@ type run struct {
 	told int
 }
 
+// madeResource is the resource a case makes a unit of.
+func madeResource(made protocoldata.ClientStateUnitsMadeValue) (api.ResourceId, error) {
+	if made.ResourceId == nil {
+		return api.ResourceId{}, errors.New("the unit is made from no resourceId")
+	}
+	return api.ParseResourceId(*made.ResourceId)
+}
+
 // makers is how this SDK makes each unit it has, from the client and what the
 // case makes it from.
-var makers = map[string]func(r *run, made map[string]any) (xynolog.StateUnit, error){
-	"match": func(r *run, _ map[string]any) (xynolog.StateUnit, error) {
+var makers = map[string]func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error){
+	"match": func(r *run, _ protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
 		return state.NewMatchStateUnit(r.client), nil
 	},
-	"beckon": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
-		resource, err := decoded[api.ResourceId](made["resourceId"])
+	"beckon": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		resource, err := madeResource(made)
 		if err != nil {
 			return nil, err
 		}
 		return state.NewBeckonStateUnit(r.client, resource), nil
 	},
-	"hoverDwell": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
-		delay, err := durationOf(made["delayMs"])
+	"hoverDwell": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		if made.DelayMs == nil {
+			return nil, errors.New("a hoverDwell unit is made from its delayMs")
+		}
+		delay, err := durationOf(*made.DelayMs)
 		if err != nil {
 			return nil, err
 		}
@@ -376,42 +340,40 @@ var makers = map[string]func(r *run, made map[string]any) (xynolog.StateUnit, er
 		}
 		return state.NewHoverDwell(say, delay), nil
 	},
-	"gather": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
-		resource, err := decoded[api.ResourceId](made["resourceId"])
+	"gather": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		resource, err := madeResource(made)
 		if err != nil {
 			return nil, err
 		}
 		return state.NewGatherStateUnit(r.client, resource), nil
 	},
-	"search": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
+	"search": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
 		debounce := timing.SearchDebounce
-		if stated, ok := made["debounceMs"]; ok {
-			var err error
-			if debounce, err = durationOf(stated); err != nil {
-				return nil, err
-			}
+		if made.DebounceMs != nil {
+			debounce = time.Duration(*made.DebounceMs) * time.Millisecond
 		}
 		initial := ""
-		if stated, ok := made["initialQuery"].(string); ok {
-			initial = stated
+		if made.InitialQuery != nil {
+			initial = *made.InitialQuery
 		}
 		return state.NewSearchPipeline(r.searches.search, debounce, initial), nil
 	},
-	"yield": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
-		locale, ok := made["locale"].(string)
-		if !ok {
+	"yield": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		if made.Locale == nil {
 			return nil, errors.New("a yield unit is made from its locale")
 		}
-		return state.NewYieldStateUnit(r.client, locale), nil
+		return state.NewYieldStateUnit(r.client, *made.Locale), nil
 	},
-	"mark": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
-		resource, err := decoded[api.ResourceId](made["resourceId"])
+	"mark": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		resource, err := madeResource(made)
 		if err != nil {
 			return nil, err
 		}
 		return state.NewMarkStateUnit(r.client, resource), nil
 	},
-	"sessionSignals": func(*run, map[string]any) (xynolog.StateUnit, error) { return xynolog.NewSessionSignals(), nil },
+	"sessionSignals": func(*run, protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		return xynolog.NewSessionSignals(), nil
+	},
 }
 
 // invoker is a unit's method as a case calls it: the arguments it takes, by
@@ -455,7 +417,11 @@ var invokers = map[string]invoker{
 		}
 		var stallMs *int
 		if stated, ok := args["stallDeadlineMs"]; ok {
-			stall, err := durationOf(stated)
+			deadline, err := decoded[protocoldata.ClientStateUnitsPass](stated)
+			if err != nil {
+				return err
+			}
+			stall, err := durationOf(deadline)
 			if err != nil {
 				return err
 			}
@@ -743,7 +709,7 @@ func busEnded(b *xynolog.EventBus) bool {
 
 // play plays a case, inside the bubble its test runs in, and says what it
 // found broken.
-func play(c stateCase, fixtures map[string]any) (failure error) {
+func play(c protocoldata.ClientStateUnitsCasesItem, fixtures map[string]any) (failure error) {
 	transport, err := transportOf(fixtures, c.Transport)
 	if err != nil {
 		return err
@@ -765,19 +731,15 @@ func play(c stateCase, fixtures map[string]any) (failure error) {
 		return fmt.Errorf("this SDK makes no %s unit", c.Unit)
 	}
 	for _, name := range slices.Sorted(maps.Keys(c.Made)) {
-		given, err := resolved(fixtures, any(c.Made[name]))
-		if err != nil {
-			return err
-		}
-		unit, err := maker(r, given.(map[string]any))
+		unit, err := maker(r, c.Made[name])
 		if err != nil {
 			return fmt.Errorf("made.%s: %w", name, err)
 		}
 		r.units[name] = unit
 	}
-	if len(c.Listen) > 0 {
-		channels := make([]bus.Channel, len(c.Listen))
-		for i, channel := range c.Listen {
+	if c.Listen != nil && len(*c.Listen) > 0 {
+		channels := make([]bus.Channel, len(*c.Listen))
+		for i, channel := range *c.Listen {
 			channels[i] = bus.Channel(channel)
 		}
 		// Taken now, before anything runs, so what is said from the moment the units are made is heard.
@@ -792,11 +754,25 @@ func play(c stateCase, fixtures map[string]any) (failure error) {
 	}
 	for at, step := range c.Steps {
 		if err := r.perform(step); err != nil {
-			stated, _ := json.Marshal(step)
-			return fmt.Errorf("steps[%d] %s: %w", at, stated, err)
+			return fmt.Errorf("steps[%d] %s: %w", at, writtenStep(step), err)
 		}
 	}
 	return nil
+}
+
+// writtenStep is a step as the table writes it: the one member it is.
+func writtenStep(step protocoldata.ClientStateUnitsStepsItem) string {
+	members := reflect.ValueOf(step)
+	for i := range members.NumField() {
+		if member := members.Field(i); !member.IsNil() {
+			written, err := json.Marshal(member.Interface())
+			if err != nil {
+				return err.Error()
+			}
+			return string(written)
+		}
+	}
+	return "a step of no member"
 }
 
 // requestID is the correlation id the nth request sent on channel carried.
@@ -813,8 +789,8 @@ func (r *run) requestID(channel string, nth int) (*string, error) {
 	return sent[nth].CorrelationId, nil
 }
 
-func (r *run) unit(name any) (xynolog.StateUnit, error) {
-	unit, ok := r.units[fmt.Sprint(name)]
+func (r *run) unit(name string) (xynolog.StateUnit, error) {
+	unit, ok := r.units[name]
 	if !ok {
 		return nil, fmt.Errorf("the case made no unit %v", name)
 	}
@@ -822,66 +798,51 @@ func (r *run) unit(name any) (xynolog.StateUnit, error) {
 }
 
 // frame is a frame a step states.
-func (r *run) frame(channel any, payload any, correlationID *string) (xynolog.Frame, error) {
+func (r *run) frame(channel string, payload json.RawMessage, correlationID *string) (xynolog.Frame, error) {
 	text, err := jsonOf(r.fixtures, payload)
 	if err != nil {
 		return xynolog.Frame{}, err
 	}
-	return xynolog.Frame{Channel: bus.Channel(fmt.Sprint(channel)), Envelope: api.Envelope{CorrelationId: correlationID}, Payload: text}, nil
+	return xynolog.Frame{Channel: bus.Channel(channel), Envelope: api.Envelope{CorrelationId: correlationID}, Payload: text}, nil
 }
 
 // perform performs one step.
-func (r *run) perform(step any) error {
-	if step == "settle" {
-		synctest.Wait()
-		return nil
-	}
-	s, ok := step.(map[string]any)
-	if !ok {
-		return errors.New("no step this runner performs")
-	}
-	// A step states a correlation id as text, or states none.
-	var correlation *string
-	if stated, ok := s["correlationId"].(string); ok {
-		correlation = &stated
-	}
+func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 	switch {
-	case s["say"] != nil:
-		frame, err := r.frame(s["say"], s["payload"], correlation)
+	case step.String != nil:
+		synctest.Wait()
+	case step.Say != nil:
+		frame, err := r.frame(step.Say.Say, step.Say.Payload, step.Say.CorrelationId)
 		if err != nil {
 			return err
 		}
 		r.client.Bus.Deliver(frame)
-	case s["deliver"] != nil:
-		frame, err := r.frame(s["deliver"], s["payload"], correlation)
+	case step.Deliver != nil:
+		frame, err := r.frame(step.Deliver.Deliver, step.Deliver.Payload, step.Deliver.CorrelationId)
 		if err != nil {
 			return err
 		}
 		r.transport.Deliver(frame)
-	case s["answer"] != nil:
-		nth, err := decoded[int](s["nth"])
+	case step.Answer != nil:
+		id, err := r.requestID(step.Answer.Answer, step.Answer.Nth)
 		if err != nil {
 			return err
 		}
-		id, err := r.requestID(fmt.Sprint(s["answer"]), nth)
-		if err != nil {
-			return err
-		}
-		frame, err := r.frame(s["reply"], s["payload"], id)
+		frame, err := r.frame(step.Answer.Reply, step.Answer.Payload, id)
 		if err != nil {
 			return err
 		}
 		r.transport.Deliver(frame)
-	case s["queueReply"] != nil:
-		text, err := jsonOf(r.fixtures, s["response"])
+	case step.QueueReply != nil:
+		text, err := jsonOf(r.fixtures, step.QueueReply.Response)
 		if err != nil {
 			return err
 		}
-		r.transport.QueueReply(bus.Channel(fmt.Sprint(s["queueReply"])), text)
-	case s["invoke"] != nil:
-		return r.invoke(s)
-	case s["pass"] != nil:
-		passing, err := durationOf(s["pass"])
+		r.transport.QueueReply(bus.Channel(step.QueueReply.QueueReply), text)
+	case step.Invoke != nil:
+		return r.invoke(*step.Invoke)
+	case step.Pass != nil:
+		passing, err := durationOf(step.Pass.Pass)
 		if err != nil {
 			return err
 		}
@@ -889,47 +850,43 @@ func (r *run) perform(step any) error {
 		synctest.Wait()
 		time.Sleep(passing)
 		synctest.Wait()
-	case s["dispose"] != nil:
-		unit, err := r.unit(s["dispose"])
+	case step.Dispose != nil:
+		unit, err := r.unit(step.Dispose.Dispose)
 		if err != nil {
 			return err
 		}
 		unit.Close()
-	case s["answerSearch"] != nil:
-		nth, err := decoded[int](s["answerSearch"])
-		if err != nil {
-			return err
+	case step.AnswerSearch != nil:
+		if step.AnswerSearch.Results == nil {
+			return r.searches.answer(step.AnswerSearch.AnswerSearch, searchAnswer{})
 		}
-		if s["results"] == nil {
-			return r.searches.answer(nth, searchAnswer{})
-		}
-		results, err := decoded[[]string](s["results"])
-		if err != nil {
-			return err
-		}
-		return r.searches.answer(nth, searchAnswer{results: results, known: true})
-	case s["searched"] != nil:
-		wanted, err := decoded[[]string](s["searched"])
-		if err != nil {
-			return err
-		}
-		if asked := r.searches.queries(); !slices.Equal(asked, wanted) {
+		return r.searches.answer(step.AnswerSearch.AnswerSearch, searchAnswer{results: *step.AnswerSearch.Results, known: true})
+	case step.Searched != nil:
+		if asked := r.searches.queries(); !slices.Equal(asked, step.Searched.Searched) {
 			return fmt.Errorf("the search was asked %q", asked)
 		}
-	case s["expect"] != nil:
-		return r.expect(s["expect"])
-	case s["sent"] != nil:
-		return r.sent(s)
-	case s["nothingSent"] != nil:
+	case step.Expect != nil:
+		return r.expect(step.Expect.Expect)
+	case step.SentPayloads != nil:
+		return r.sentPayloads(step.SentPayloads.Sent, step.SentPayloads.Payloads)
+	case step.SentCount != nil:
+		sent, err := r.sentOn(step.SentCount.Sent)
+		if err != nil {
+			return err
+		}
+		if len(sent) != step.SentCount.Count {
+			return fmt.Errorf("%d requests were sent on %s, not %v", len(sent), step.SentCount.Sent, step.SentCount.Count)
+		}
+	case step.NothingSent != nil:
 		if sent := r.transport.RequestLog(); len(sent) != 0 {
 			return fmt.Errorf("requests were sent: %v", sent)
 		}
-	case s["heard"] != nil:
-		return r.heardSince(s["heard"])
-	case s["ended"] != nil:
-		return r.ended(s["ended"])
-	case s["busDestroyed"] != nil:
-		if ended := busEnded(r.client.Bus); ended != s["busDestroyed"] {
+	case step.Heard != nil:
+		return r.heardSince(step.Heard.Heard)
+	case step.Ended != nil:
+		return r.ended(step.Ended.Ended)
+	case step.BusDestroyed != nil:
+		if ended := busEnded(r.client.Bus); ended != step.BusDestroyed.BusDestroyed {
 			return fmt.Errorf("the client's bus has ended: %v", ended)
 		}
 	default:
@@ -938,52 +895,40 @@ func (r *run) perform(step any) error {
 	return nil
 }
 
-func (r *run) invoke(s map[string]any) error {
-	member := fmt.Sprint(s["invoke"])
-	call, ok := invokers[r.kind+"."+member]
+func (r *run) invoke(s protocoldata.ClientStateUnitsInvoke) error {
+	call, ok := invokers[r.kind+"."+s.Invoke]
 	if !ok {
-		return fmt.Errorf("this runner calls no %s.%s", r.kind, member)
+		return fmt.Errorf("this runner calls no %s.%s", r.kind, s.Invoke)
 	}
-	unit, err := r.unit(s["of"])
+	unit, err := r.unit(s.Of)
 	if err != nil {
 		return err
 	}
-	stated, err := resolved(r.fixtures, s["args"])
-	if err != nil {
-		return err
-	}
-	args, ok := stated.(map[string]any)
-	if !ok {
-		return errors.New("a call states its arguments by name")
-	}
-	for name := range args {
+	args := map[string]any{}
+	for name, stated := range s.Args {
 		if !slices.Contains(call.takes, name) {
-			return fmt.Errorf("%s.%s takes no %s", r.kind, member, name)
+			return fmt.Errorf("%s.%s takes no %s", r.kind, s.Invoke, name)
+		}
+		if args[name], err = resolvedOf(r.fixtures, stated); err != nil {
+			return err
 		}
 	}
 	return call.call(unit, args)
 }
 
-func (r *run) expect(stated any) error {
-	expected, ok := stated.(map[string]any)
-	if !ok {
-		return errors.New("expect states each unit's members")
-	}
+func (r *run) expect(expected map[string]map[string]json.RawMessage) error {
 	for _, name := range slices.Sorted(maps.Keys(expected)) {
 		unit, err := r.unit(name)
 		if err != nil {
 			return err
 		}
-		members, ok := expected[name].(map[string]any)
-		if !ok {
-			return fmt.Errorf("expect.%s states no members", name)
-		}
+		members := expected[name]
 		for _, member := range slices.Sorted(maps.Keys(members)) {
 			watched, err := watchedOf(unit, member)
 			if err != nil {
 				return err
 			}
-			want, err := resolved(r.fixtures, members[member])
+			want, err := resolvedOf(r.fixtures, members[member])
 			if err != nil {
 				return err
 			}
@@ -1001,8 +946,8 @@ func (r *run) expect(stated any) error {
 	return nil
 }
 
-func (r *run) sent(s map[string]any) error {
-	channel := fmt.Sprint(s["sent"])
+// sentOn is the payload of each request sent on channel, in order.
+func (r *run) sentOn(channel string) ([]any, error) {
 	sent := []any{}
 	for _, entry := range r.transport.RequestLog() {
 		if entry.Channel != bus.Channel(channel) {
@@ -1010,19 +955,23 @@ func (r *run) sent(s map[string]any) error {
 		}
 		var payload any
 		if err := json.Unmarshal(entry.Payload, &payload); err != nil {
-			return err
+			return nil, err
 		}
 		sent = append(sent, payload)
 	}
-	if count, ok := s["count"]; ok {
-		if float64(len(sent)) != count {
-			return fmt.Errorf("%d requests were sent on %s, not %v", len(sent), channel, count)
-		}
-		return nil
-	}
-	want, err := resolved(r.fixtures, s["payloads"])
+	return sent, nil
+}
+
+func (r *run) sentPayloads(channel string, payloads []json.RawMessage) error {
+	sent, err := r.sentOn(channel)
 	if err != nil {
 		return err
+	}
+	want := make([]any, len(payloads))
+	for i, payload := range payloads {
+		if want[i], err = resolvedOf(r.fixtures, payload); err != nil {
+			return err
+		}
 	}
 	if !matches(want, sent) {
 		return fmt.Errorf("sent on %s: %v", channel, sent)
@@ -1030,16 +979,12 @@ func (r *run) sent(s map[string]any) error {
 	return nil
 }
 
-func (r *run) heardSince(stated any) error {
+func (r *run) heardSince(wanted []protocoldata.ClientStateUnitsHeardItem) error {
 	synctest.Wait()
 	r.mu.Lock()
 	frames := slices.Clone(r.heard[r.told:])
 	r.told = len(r.heard)
 	r.mu.Unlock()
-	wanted, ok := stated.([]any)
-	if !ok {
-		return errors.New("heard states a list of frames")
-	}
 	got := make([]string, len(frames))
 	for i, frame := range frames {
 		correlation := "none"
@@ -1052,24 +997,22 @@ func (r *run) heardSince(stated any) error {
 		return fmt.Errorf("heard %v", got)
 	}
 	for i, frame := range frames {
-		want, ok := wanted[i].(map[string]any)
-		if !ok {
-			return errors.New("a heard frame is stated as an object")
-		}
+		want := wanted[i]
 		var expectedID *string
-		switch correlation := want["correlationId"].(type) {
-		case string:
-			expectedID = &correlation
-		case map[string]any:
-			nth, err := decoded[int](correlation["nth"])
-			if err != nil {
-				return err
-			}
-			if expectedID, err = r.requestID(fmt.Sprint(correlation["sent"]), nth); err != nil {
-				return err
+		if correlation := want.CorrelationId; correlation != nil {
+			switch {
+			case correlation.String != nil:
+				expectedID = correlation.String
+			case correlation.Object != nil:
+				var err error
+				if expectedID, err = r.requestID(correlation.Object.Sent, correlation.Object.Nth); err != nil {
+					return err
+				}
+			default:
+				return errors.New("a correlation id of no member the table's model states")
 			}
 		}
-		payload, err := resolved(r.fixtures, want["payload"])
+		payload, err := resolvedOf(r.fixtures, want.Payload)
 		if err != nil {
 			return err
 		}
@@ -1077,28 +1020,20 @@ func (r *run) heardSince(stated any) error {
 		if err := json.Unmarshal(frame.Payload, &heard); err != nil {
 			return err
 		}
-		if string(frame.Channel) != want["channel"] || !matches(payload, heard) || !reflect.DeepEqual(frame.CorrelationId, expectedID) {
+		if string(frame.Channel) != want.Channel || !matches(payload, heard) || !reflect.DeepEqual(frame.CorrelationId, expectedID) {
 			return fmt.Errorf("heard %v", got)
 		}
 	}
 	return nil
 }
 
-func (r *run) ended(stated any) error {
-	units, ok := stated.(map[string]any)
-	if !ok {
-		return errors.New("ended states each unit's members")
-	}
+func (r *run) ended(units map[string][]string) error {
 	for _, name := range slices.Sorted(maps.Keys(units)) {
 		unit, err := r.unit(name)
 		if err != nil {
 			return err
 		}
-		members, err := decoded[[]string](units[name])
-		if err != nil {
-			return err
-		}
-		for _, member := range members {
+		for _, member := range units[name] {
 			watched, err := watchedOf(unit, member)
 			if err != nil {
 				return err
@@ -1126,11 +1061,16 @@ func TestThisSDKMakesEachUnitItHasCasesOfAndNoOther(t *testing.T) {
 }
 
 func TestEveryCaseIsOfAUnitTheNamesTableHas(t *testing.T) {
+	units := protocoldata.LoadClientSurface(protocolroot.Root).StateUnits
+	if len(units) == 0 {
+		t.Fatal("the names table names no state unit")
+	}
 	named := map[string]bool{}
-	for _, row := range readJSON[namesTable](t, "client/surface.json").StateUnits {
+	for _, row := range units {
 		named[row.Unit] = true
 	}
-	for _, c := range readJSON[stateTable](t, "client/state-units.json").Cases {
+	cases, _ := casesToRun(t)
+	for _, c := range cases {
 		if !named[c.Unit] {
 			t.Errorf("%s: %s is of no unit the names table has", c.Unit, c.Case)
 		}
@@ -1152,7 +1092,7 @@ func TestAUnitDoesWhatItsCaseSays(t *testing.T) {
 
 func TestTheRunnerFailsACaseWhoseCheckIsWrong(t *testing.T) {
 	cases, fixtures := casesToRun(t)
-	index := slices.IndexFunc(cases, func(c stateCase) bool { return c.Unit == "match" })
+	index := slices.IndexFunc(cases, func(c protocoldata.ClientStateUnitsCasesItem) bool { return c.Unit == "match" })
 	if index < 0 {
 		t.Fatal("the table has no match case")
 	}
@@ -1160,8 +1100,8 @@ func TestTheRunnerFailsACaseWhoseCheckIsWrong(t *testing.T) {
 	told.Steps = slices.Clone(told.Steps)
 	altered := false
 	for i, step := range told.Steps {
-		if s, ok := step.(map[string]any); ok && s["heard"] != nil {
-			told.Steps[i] = map[string]any{"heard": []any{}}
+		if step.Heard != nil {
+			told.Steps[i] = protocoldata.ClientStateUnitsStepsItem{Heard: &protocoldata.ClientStateUnitsHeard{Heard: []protocoldata.ClientStateUnitsHeardItem{}}}
 			altered = true
 		}
 	}

@@ -1,33 +1,22 @@
 package api_test
 
-// The kinds of id, held to protocol/specs/src/identifiers/kinds.json as every SDK's
-// checked constructors are: each kind takes every id the table accepts and
-// refuses every one it refuses, by its constructor and by decoding, and a wire
-// type that carries the kind decodes through the same rule.
+// The kinds of id, held to identifiers/kinds.json as every SDK's checked
+// constructors are: each kind takes every id the table accepts and refuses
+// every one it refuses, by its constructor and by decoding, and a wire type
+// that carries the kind decodes through the same rule.
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
-
-type kindCase struct {
-	ID  string `json:"id"`
-	Why string `json:"why"`
-}
-
-type kindRow struct {
-	Schema  string     `json:"schema"`
-	Accepts []kindCase `json:"accepts"`
-	Refuses []kindCase `json:"refuses"`
-}
 
 // kind is what a test asks of one kind of id: to make one from text, and to
 // decode one from JSON.
@@ -63,22 +52,13 @@ var kinds = map[string]kind{
 	},
 }
 
-func table(t *testing.T) []kindRow {
+func table(t *testing.T) []api.IdentifiersKindsKindsItem {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "identifiers", "kinds.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var read struct {
-		Kinds []kindRow `json:"kinds"`
-	}
-	if err := json.Unmarshal(b, &read); err != nil {
-		t.Fatal(err)
-	}
-	if len(read.Kinds) == 0 {
+	kinds := protocoldata.LoadIdentifiersKinds(protocolroot.Root).Kinds
+	if len(kinds) == 0 {
 		t.Fatal("the table names no kinds: every test below would pass for the wrong reason")
 	}
-	return read.Kinds
+	return kinds
 }
 
 func TestEveryKindOfTheTableIsAType(t *testing.T) {
@@ -100,20 +80,20 @@ func TestAKindTakesWhatTheTableAccepts(t *testing.T) {
 	for _, row := range table(t) {
 		k := kinds[row.Schema]
 		for _, c := range row.Accepts {
-			id, err := k.parse(c.ID)
+			id, err := k.parse(c.Id)
 			if err != nil {
-				t.Errorf("%s refuses %q (%s): %v", row.Schema, c.ID, c.Why, err)
+				t.Errorf("%s refuses %q (%s): %v", row.Schema, c.Id, c.Why, err)
 				continue
 			}
-			if id.String() != c.ID {
-				t.Errorf("%s made from %q reads %q", row.Schema, c.ID, id.String())
+			if id.String() != c.Id {
+				t.Errorf("%s made from %q reads %q", row.Schema, c.Id, id.String())
 			}
-			if err := k.decode([]byte(strconv.Quote(c.ID))); err != nil {
-				t.Errorf("%s refuses to decode %q (%s): %v", row.Schema, c.ID, c.Why, err)
+			if err := k.decode([]byte(strconv.Quote(c.Id))); err != nil {
+				t.Errorf("%s refuses to decode %q (%s): %v", row.Schema, c.Id, c.Why, err)
 			}
 			written, err := json.Marshal(id)
-			if err != nil || string(written) != strconv.Quote(c.ID) {
-				t.Errorf("%s %q is written as %s (%v)", row.Schema, c.ID, written, err)
+			if err != nil || string(written) != strconv.Quote(c.Id) {
+				t.Errorf("%s %q is written as %s (%v)", row.Schema, c.Id, written, err)
 			}
 		}
 	}
@@ -123,17 +103,17 @@ func TestAKindRefusesWhatTheTableRefuses(t *testing.T) {
 	for _, row := range table(t) {
 		k := kinds[row.Schema]
 		for _, c := range row.Refuses {
-			_, err := k.parse(c.ID)
+			_, err := k.parse(c.Id)
 			var invalid *api.InvalidIdentifierError
 			if !errors.As(err, &invalid) {
-				t.Errorf("%s takes %q, which the table refuses (%s): %v", row.Schema, c.ID, c.Why, err)
+				t.Errorf("%s takes %q, which the table refuses (%s): %v", row.Schema, c.Id, c.Why, err)
 				continue
 			}
-			if invalid.Kind != row.Schema || invalid.Value != c.ID {
-				t.Errorf("%s's refusal of %q names %s and %q", row.Schema, c.ID, invalid.Kind, invalid.Value)
+			if invalid.Kind != row.Schema || invalid.Value != c.Id {
+				t.Errorf("%s's refusal of %q names %s and %q", row.Schema, c.Id, invalid.Kind, invalid.Value)
 			}
-			if err := k.decode([]byte(strconv.Quote(c.ID))); err == nil {
-				t.Errorf("%s decodes %q, which the table refuses (%s)", row.Schema, c.ID, c.Why)
+			if err := k.decode([]byte(strconv.Quote(c.Id))); err == nil {
+				t.Errorf("%s decodes %q, which the table refuses (%s)", row.Schema, c.Id, c.Why)
 			}
 		}
 	}

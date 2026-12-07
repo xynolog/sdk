@@ -3,93 +3,61 @@ package registry
 // When a registry takes two endpoints for one place, the order it shows the
 // resources open in a knowledge base in, what activating a knowledge base
 // does, and what signing out of one and removing one do, as every SDK takes
-// them (protocol/specs/src/session/registry-cases.json).
+// them (session/registry-cases.json).
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/required"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-type registryCases struct {
-	Cases []struct {
-		Why       string         `json:"why"`
-		One       api.KbEndpoint `json:"one"`
-		Other     api.KbEndpoint `json:"other"`
-		SamePlace bool           `json:"samePlace"`
-	} `json:"cases"`
-	OpenResourceOrder []struct {
-		Why   string          `json:"why"`
-		Open  json.RawMessage `json:"open"`
-		Shown []string        `json:"shown"`
-	} `json:"openResourceOrder"`
-	Activations []struct {
-		Why         string   `json:"why"`
-		Registered  []string `json:"registered"`
-		Active      *string  `json:"active"`
-		Activates   string   `json:"activates"`
-		Refused     bool     `json:"refused"`
-		ActiveAfter *string  `json:"activeAfter"`
-	} `json:"activations"`
-	Forgets []struct {
-		Why             string   `json:"why"`
-		By              string   `json:"by"`
-		Registered      []string `json:"registered"`
-		Stored          []string `json:"stored"`
-		Active          *string  `json:"active"`
-		Forgets         string   `json:"forgets"`
-		Refused         bool     `json:"refused"`
-		RegisteredAfter []string `json:"registeredAfter"`
-		StoredAfter     []string `json:"storedAfter"`
-		ActiveAfter     *string  `json:"activeAfter"`
-	} `json:"forgets"`
-}
-
-func readRegistryCases(t *testing.T) registryCases {
+// endpointOf is an endpoint a row states.
+func endpointOf(t *testing.T, stated json.RawMessage) api.KbEndpoint {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "protocol", "specs", "src", "session", "registry-cases.json"))
-	if err != nil {
+	var at api.KbEndpoint
+	if err := json.Unmarshal(stated, &at); err != nil {
 		t.Fatal(err)
 	}
-	var table registryCases
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	return table
+	return at
 }
 
 func TestOnePlaceIsTheTables(t *testing.T) {
-	table := readRegistryCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.Cases) == 0 {
 		t.Fatal("the table states no cases")
 	}
 	for _, row := range table.Cases {
-		if got := samePlace(row.One, row.Other); got != row.SamePlace {
+		one, other := endpointOf(t, row.One), endpointOf(t, row.Other)
+		if got := samePlace(one, other); got != row.SamePlace {
 			t.Errorf("%s: one place is %v, want %v", row.Why, got, row.SamePlace)
 		}
-		if got := samePlace(row.Other, row.One); got != row.SamePlace {
+		if got := samePlace(other, one); got != row.SamePlace {
 			t.Errorf("%s, the other way round: one place is %v, want %v", row.Why, got, row.SamePlace)
 		}
 	}
 }
 
 func TestTheOrderOpenResourcesAreShownInIsTheTables(t *testing.T) {
-	table := readRegistryCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.OpenResourceOrder) == 0 {
 		t.Fatal("the table states no order of open resources")
 	}
 	for _, row := range table.OpenResourceOrder {
-		open, ok := required.ReadAs[[]api.OpenResource](row.Open)
+		stated, err := json.Marshal(row.Open)
+		if err != nil {
+			t.Fatal(err)
+		}
+		open, ok := required.ReadAs[[]api.OpenResource](stated)
 		if !ok {
 			t.Fatalf("%s: the open resources do not read as a registry keeps them", row.Why)
 		}
@@ -122,7 +90,7 @@ func activeOf(id *string) string {
 }
 
 func TestActivatingAKnowledgeBaseIsTheTables(t *testing.T) {
-	table := readRegistryCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.Activations) == 0 {
 		t.Fatal("the table states no activations")
 	}
@@ -207,7 +175,7 @@ func registeredOn(t *testing.T, ids []string) []api.KnowledgeBase {
 }
 
 func TestSigningOutOfAndRemovingAKnowledgeBaseIsTheTables(t *testing.T) {
-	table := readRegistryCases(t)
+	table := protocoldata.LoadSessionRegistryCases(protocolroot.Root)
 	if len(table.Forgets) == 0 {
 		t.Fatal("the table states no sign-outs or removals")
 	}
@@ -252,9 +220,9 @@ func TestSigningOutOfAndRemovingAKnowledgeBaseIsTheTables(t *testing.T) {
 		}
 
 		switch row.By {
-		case "signOut":
+		case protocoldata.SessionRegistryCasesBySignOut:
 			err = b.SignOut(row.Forgets)
-		case "removal":
+		case protocoldata.SessionRegistryCasesByRemoval:
 			err = b.RemoveKb(row.Forgets)
 		default:
 			t.Fatalf("%s: by %q is none this runner knows", row.Why, row.By)

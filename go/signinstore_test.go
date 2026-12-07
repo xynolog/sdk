@@ -1,9 +1,8 @@
 package xynolog
 
-// The sign-in store (protocol/specs/src/sign-in-store): tokens.json is written by the
-// launcher and by applications on every SDK, so every change is a read, a
-// change and a write under tokens.lock, and nothing a writer did not touch is
-// lost.
+// The sign-in store (sign-in-store/): tokens.json is written by the launcher
+// and by applications on every SDK, so every change is a read, a change and a
+// write under tokens.lock, and nothing a writer did not touch is lost.
 
 import (
 	"bytes"
@@ -26,6 +25,8 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/optional"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 func storeIn(t *testing.T) *SignInStore {
@@ -389,47 +390,16 @@ func TestARenewalKeepsWhoSignedInAndWhere(t *testing.T) {
 	}
 }
 
-// layoutCase is a row of the layout table: the text tokens.json holds, and
-// the text a forget of local:gone leaves it holding, nil when the store
-// refuses the change.
-type layoutCase struct {
-	Why     string  `json:"why"`
-	Read    string  `json:"read"`
-	Written *string `json:"written"`
-}
-
-// layoutCases is the layout table of protocol/specs/src/sign-in-store/cases.json,
-// every row stating every member.
-func layoutCases(t *testing.T) []layoutCase {
+// layoutCases is the layout table of sign-in-store/cases.json: each row the
+// text tokens.json holds, and the text a forget of local:gone leaves it
+// holding, nil when the store refuses the change.
+func layoutCases(t *testing.T) []protocoldata.SignInStoreCasesLayoutItem {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "sign-in-store", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
+	layout := protocoldata.LoadSignInStoreCases(protocolroot.Root).Layout
+	if len(layout) == 0 {
+		t.Fatal("the table has no layout")
 	}
-	var document struct {
-		Layout json.RawMessage `json:"layout"`
-	}
-	if err := json.Unmarshal(b, &document); err != nil {
-		t.Fatal(err)
-	}
-	var stated []map[string]json.RawMessage
-	if err := json.Unmarshal(document.Layout, &stated); err != nil || len(stated) == 0 {
-		t.Fatalf("the table has no layout (%v)", err)
-	}
-	for i, row := range stated {
-		for _, member := range []string{"why", "read", "written"} {
-			if _, ok := row[member]; !ok {
-				t.Fatalf("layout row %d states no %s", i, member)
-			}
-		}
-	}
-	decoder := json.NewDecoder(bytes.NewReader(document.Layout))
-	decoder.DisallowUnknownFields()
-	var cases []layoutCase
-	if err := decoder.Decode(&cases); err != nil {
-		t.Fatal(err)
-	}
-	return cases
+	return layout
 }
 
 // The store is written as the same text by every SDK, and a file that is not
@@ -475,61 +445,14 @@ func TestEveryLayoutIsTheTables(t *testing.T) {
 	}
 }
 
-// tableSignIn is a sign-in as the renewals table states one: its tokens.
-type tableSignIn struct {
-	Token        string  `json:"token"`
-	RefreshToken *string `json:"refreshToken"`
-}
-
-// renewalCase is a row of the renewals table.
-type renewalCase struct {
-	Why       string      `json:"why"`
-	Kept      tableSignIn `json:"kept"`
-	Holding   *string     `json:"holding"`
-	Meanwhile *struct {
-		When   string       `json:"when"`
-		Does   string       `json:"does"`
-		Theirs *tableSignIn `json:"theirs"`
-	} `json:"meanwhile"`
-	Expired []string     `json:"expired"`
-	Issues  tableSignIn  `json:"issues"`
-	Spends  *string      `json:"spends"`
-	Leaves  *tableSignIn `json:"leaves"`
-	Gives   *string      `json:"gives"`
-}
-
-// renewalCases is the renewals table of protocol/specs/src/sign-in-store/cases.json,
-// every row stating every member.
-func renewalCases(t *testing.T) []renewalCase {
+// renewalCases is the renewals table of sign-in-store/cases.json.
+func renewalCases(t *testing.T) []protocoldata.SignInStoreCasesRenewalsItem {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "sign-in-store", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
+	renewals := protocoldata.LoadSignInStoreCases(protocolroot.Root).Renewals
+	if len(renewals) == 0 {
+		t.Fatal("the table has no renewals")
 	}
-	var document struct {
-		Renewals json.RawMessage `json:"renewals"`
-	}
-	if err := json.Unmarshal(b, &document); err != nil {
-		t.Fatal(err)
-	}
-	var stated []map[string]json.RawMessage
-	if err := json.Unmarshal(document.Renewals, &stated); err != nil || len(stated) == 0 {
-		t.Fatalf("the table has no renewals (%v)", err)
-	}
-	for i, row := range stated {
-		for _, member := range []string{"why", "kept", "holding", "meanwhile", "expired", "issues", "spends", "leaves", "gives"} {
-			if _, ok := row[member]; !ok {
-				t.Fatalf("renewal %d states no %s", i, member)
-			}
-		}
-	}
-	decoder := json.NewDecoder(bytes.NewReader(document.Renewals))
-	decoder.DisallowUnknownFields()
-	var cases []renewalCase
-	if err := decoder.Decode(&cases); err != nil {
-		t.Fatal(err)
-	}
-	return cases
+	return renewals
 }
 
 // renewalStores are the stores this SDK has, as a renewal case runs over
@@ -577,8 +500,8 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 					claims, _ := json.Marshal(map[string]any{"email": "a@example.com", "iss": "http://issuer.example/realms/xynolog", "exp": expiry.Unix(), "jti": name})
 					return "eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(claims) + ".c2ln"
 				}
-				signIn := func(row tableSignIn) api.StoredSession {
-					return api.StoredSession{Access: api.AccessToken(token(row.Token)), Refresh: *row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuer.URL + "/token"}
+				signIn := func(row protocoldata.SignInStoreCasesKept) api.StoredSession {
+					return api.StoredSession{Access: api.AccessToken(token(row.Token)), Refresh: row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuer.URL + "/token"}
 				}
 				if err := another.Keep(ctx, signIn(c.Kept)); err != nil {
 					t.Fatal(err)
@@ -586,9 +509,9 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 				meanwhile := func() {
 					var err error
 					switch c.Meanwhile.Does {
-					case "renews":
+					case protocoldata.SignInStoreCasesDoesRenews:
 						err = another.Keep(ctx, signIn(*c.Meanwhile.Theirs))
-					case "signs-out":
+					case protocoldata.SignInStoreCasesDoesSignsOut:
 						err = another.Forget(ctx)
 					default:
 						err = fmt.Errorf("another program %q", c.Meanwhile.Does)
@@ -611,7 +534,7 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 						mu.Lock()
 						spent = append(spent, r.PostForm.Get("refresh_token"))
 						mu.Unlock()
-						if c.Meanwhile != nil && c.Meanwhile.When == "during" {
+						if c.Meanwhile != nil && c.Meanwhile.When == protocoldata.SignInStoreCasesWhenDuring {
 							meanwhile()
 						}
 						writeJSON(w, http.StatusOK, issued)
@@ -619,9 +542,9 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 				})
 				if c.Meanwhile != nil {
 					switch c.Meanwhile.When {
-					case "before":
+					case protocoldata.SignInStoreCasesWhenBefore:
 						meanwhile()
-					case "during":
+					case protocoldata.SignInStoreCasesWhenDuring:
 					default:
 						t.Fatalf("another program acts %q", c.Meanwhile.When)
 					}
@@ -663,9 +586,9 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 				case c.Leaves == nil && kept:
 					t.Errorf("the store holds %s and %s, want nothing", named(access), refresh)
 				case c.Leaves != nil && !kept:
-					t.Errorf("the store holds nothing, want %s and %s", c.Leaves.Token, *c.Leaves.RefreshToken)
-				case c.Leaves != nil && (named(access) != c.Leaves.Token || refresh != *c.Leaves.RefreshToken):
-					t.Errorf("the store holds %s and %s, want %s and %s", named(access), refresh, c.Leaves.Token, *c.Leaves.RefreshToken)
+					t.Errorf("the store holds nothing, want %s and %s", c.Leaves.Token, c.Leaves.RefreshToken)
+				case c.Leaves != nil && (named(access) != c.Leaves.Token || refresh != c.Leaves.RefreshToken):
+					t.Errorf("the store holds %s and %s, want %s and %s", named(access), refresh, c.Leaves.Token, c.Leaves.RefreshToken)
 				}
 			})
 		}

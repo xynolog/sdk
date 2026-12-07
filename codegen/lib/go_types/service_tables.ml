@@ -1,7 +1,7 @@
 (* The tables the services keep to, as the Go SDK carries them
    (go/servicetables/tables_gen.go): each of [Roots.service_tables] a value of
    package api's type of its own schema, read from the table's JSON as
-   protocol/specs/src holds it, and [tables] each by its file. *)
+   protocol/specs/src holds it. *)
 
 module G = Go_syntax
 
@@ -49,17 +49,6 @@ let text (protocol : Protocol.t) ~table_model =
                            [ G.Quoted (json table) ] )))
                   tables;
             };
-          G.Var
-            (G.spec
-               ~doc:(G.prose "tables is every table, by its file.")
-               "tables"
-               (G.lines
-                  ~of_:(G.Map (G.Named "string", G.Named "any"))
-                  (List.map
-                     (fun table ->
-                       G.element ~key:(G.Quoted table)
-                         (G.Name (table_model table)))
-                     tables)));
         ];
     }
 

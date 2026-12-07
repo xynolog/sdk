@@ -1,47 +1,30 @@
 package xynolog_test
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 // The state home, as every program that finds tokens.json computes it
-// (protocol/specs/src/sign-in-store/cases.json).
+// (sign-in-store/cases.json, read through protocoldata).
 func TestTheStateHomeIsTheTables(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "sign-in-store", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Cases []struct {
-			Why          string     `json:"why"`
-			OS           api.System `json:"os"`
-			Home         *string    `json:"home"`
-			XDGStateHome *string    `json:"xdgStateHome"`
-			LocalAppData *string    `json:"localAppData"`
-			Dir          *string    `json:"dir"`
-		} `json:"cases"`
-	}
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	if len(table.Cases) == 0 {
+	cases := protocoldata.LoadSignInStoreCases(protocolroot.Root).Cases
+	if len(cases) == 0 {
 		t.Fatal("the table states no cases: this test would pass for the wrong reason")
 	}
-	// null in the table: not set, which "" is to StateDir.
+	// Absent or null in the table: not set, which "" is to StateDir.
 	set := func(s *string) string {
 		if s == nil {
 			return ""
 		}
 		return *s
 	}
-	for _, c := range table.Cases {
-		dir, ok := xynolog.StateDir(c.OS, set(c.Home), set(c.XDGStateHome), set(c.LocalAppData))
+	for _, c := range cases {
+		dir, ok := xynolog.StateDir(api.System(c.Os), set(c.Home), set(c.XdgStateHome), set(c.LocalAppData))
 		switch {
 		case c.Dir == nil && ok:
 			t.Errorf("%s: a state home %q, want none", c.Why, dir)

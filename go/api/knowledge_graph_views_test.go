@@ -1,33 +1,37 @@
 package api_test
 
 // The views of a knowledge graph's main resource, held to the `cases` of
-// protocol/specs/src/librarian/derive-views-cases.json.
+// librarian/derive-views-cases.json.
 
 import (
 	"encoding/json"
-	"os"
 	"reflect"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
-func TestTheViewsOfAGraphAreReadAsTheTableSays(t *testing.T) {
-	text, err := os.ReadFile("../../protocol/specs/src/librarian/derive-views-cases.json")
+// writtenBack is value as JSON reads it back, so two values compare as the
+// wire writes them.
+func writtenBack(t *testing.T, value any) any {
+	t.Helper()
+	written, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var table struct {
-		Cases []struct {
-			Why        string             `json:"why"`
-			Graph      api.KnowledgeGraph `json:"graph"`
-			Resource   api.ResourceId     `json:"resource"`
-			Annotation *api.AnnotationId  `json:"annotation"`
-			Views      json.RawMessage    `json:"views"`
-		} `json:"cases"`
-	}
-	if err := json.Unmarshal(text, &table); err != nil {
+	var back any
+	if err := json.Unmarshal(written, &back); err != nil {
 		t.Fatal(err)
+	}
+	return back
+}
+
+func TestTheViewsOfAGraphAreReadAsTheTableSays(t *testing.T) {
+	table := protocoldata.LoadLibrarianDeriveViewsCases(protocolroot.Root)
+	if len(table.Cases) == 0 {
+		t.Fatal("the table has no case")
 	}
 	focal, unfocused := 0, 0
 	for _, stated := range table.Cases {
@@ -37,23 +41,28 @@ func TestTheViewsOfAGraphAreReadAsTheTableSays(t *testing.T) {
 			unfocused++
 		}
 		t.Run(stated.Why, func(t *testing.T) {
-			views, err := api.DeriveViews(stated.Graph, stated.Resource, stated.Annotation)
+			var graph api.KnowledgeGraph
+			if err := json.Unmarshal(stated.Graph, &graph); err != nil {
+				t.Fatal(err)
+			}
+			resource, err := api.ParseResourceId(stated.Resource)
 			if err != nil {
 				t.Fatal(err)
 			}
-			written, err := json.Marshal(views)
+			var annotation *api.AnnotationId
+			if stated.Annotation != nil {
+				id, err := api.ParseAnnotationId(*stated.Annotation)
+				if err != nil {
+					t.Fatal(err)
+				}
+				annotation = &id
+			}
+			views, err := api.DeriveViews(graph, resource, annotation)
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got, want any
-			if err := json.Unmarshal(written, &got); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal(stated.Views, &want); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("the views are %s, and the table says %s", written, stated.Views)
+			if got, want := writtenBack(t, views), writtenBack(t, stated.Views); !reflect.DeepEqual(got, want) {
+				t.Errorf("the views are %v, and the table says %v", got, want)
 			}
 		})
 	}

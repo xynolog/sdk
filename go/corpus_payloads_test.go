@@ -1,7 +1,7 @@
 package xynolog
 
 // A client hands on what it was sent: every payload Protocol's conformance
-// corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
+// corpora state (the sdk suite's wire and live cases, and the worker suite's),
 // read as its channel reads it and written back, is the JSON it was, each
 // number in the text it was read as, which is the text every SDK writes it in,
 // and every case is a ConformanceCase. A frame's payload is read as its
@@ -10,7 +10,7 @@ package xynolog
 // backend to record, as its event's own payload, by the channel's Event. Which
 // channel is of which type and kind is channel_readers_gen_test.go's, from the
 // registry. What a payload states is resolved as the suite resolves it
-// (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
+// (the sdk suite's README.md, Values): `$var` is a value the suite
 // binds before a case begins or a `let` step binds, and `$join` the text its
 // parts make. A payload that captures what only a run tells (an unbound
 // `$var`, or `_`) states nothing to compare, and is passed over. So is one
@@ -31,10 +31,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -42,7 +39,9 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/required"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 // channelReader is a channel, and its payload read as the channel reads it
@@ -460,48 +459,60 @@ func withoutLeftOut(value, written any) any {
 	}
 }
 
-// corpusParts are the conformance corpora's directories, under
-// protocol/conformance: each JSON file in one is a case.
-var corpusParts = []string{"sdk/wire", "sdk/live", "worker/cases"}
+// corpusCase is a case of the conformance corpora, and the suite it is of.
+type corpusCase struct {
+	suite string
+	protocoldata.CorpusCase
+}
 
-// corpusFiles is every case file of the corpora.
-func corpusFiles(t *testing.T) []string {
-	var files []string
-	for _, part := range corpusParts {
-		root := filepath.Join("..", "protocol", "conformance", filepath.FromSlash(part))
-		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if err == nil && !entry.IsDir() && filepath.Ext(path) == ".json" {
-				files = append(files, path)
-			}
-			return err
-		})
-		if err != nil {
-			t.Fatal(err)
+func (c corpusCase) String() string { return c.suite + "'s case " + c.Name }
+
+// corpusCases is every case of the corpora: the sdk suite's, then the
+// worker suite's.
+func corpusCases(t *testing.T) []corpusCase {
+	t.Helper()
+	var cases []corpusCase
+	for _, suite := range []struct {
+		name  string
+		cases []protocoldata.CorpusCase
+	}{
+		{"sdk", protocoldata.LoadSdkSuite(protocolroot.Root)},
+		{"worker", protocoldata.LoadWorkerSuite(protocolroot.Root)},
+	} {
+		if len(suite.cases) == 0 {
+			t.Fatalf("the %s suite holds no case", suite.name)
+		}
+		for _, c := range suite.cases {
+			cases = append(cases, corpusCase{suite.name, c})
 		}
 	}
-	return files
+	return cases
+}
+
+// corpusCaseNamed is the JSON of suite's case of name.
+func corpusCaseNamed(t *testing.T, suite []protocoldata.CorpusCase, name string) json.RawMessage {
+	t.Helper()
+	for _, c := range suite {
+		if c.Name == name {
+			return c.JSON
+		}
+	}
+	t.Fatalf("the suite holds no case %s", name)
+	return nil
 }
 
 // Every case of the corpora is a ConformanceCase, as the Required table and
 // Go's decoding read one.
 func TestEveryCaseTheCorporaStateIsAConformanceCase(t *testing.T) {
-	files := corpusFiles(t)
-	if len(files) == 0 {
-		t.Fatal("the corpora hold no case: the walk reads the wrong place")
-	}
-	for _, path := range files {
-		text, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		read, fault, faulty := required.Read(text, reflect.TypeFor[api.ConformanceCase]())
+	for _, c := range corpusCases(t) {
+		read, fault, faulty := required.Read(c.JSON, reflect.TypeFor[api.ConformanceCase]())
 		if faulty {
-			t.Errorf("%s is no ConformanceCase: %s", path, fault)
+			t.Errorf("%s is no ConformanceCase: %s", c, fault)
 			continue
 		}
 		var conformanceCase api.ConformanceCase
 		if err := json.Unmarshal(read, &conformanceCase); err != nil {
-			t.Errorf("%s is no ConformanceCase: %v", path, err)
+			t.Errorf("%s is no ConformanceCase: %v", c, err)
 		}
 	}
 }
@@ -513,20 +524,16 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 	}
 	var failed []string
 	held, recorded, refusedAsSaid, readWithoutAsSaid := 0, 0, 0, 0
-	for _, path := range corpusFiles(t) {
-		text, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, frame := range corpusFrames(t, text) {
+	for _, c := range corpusCases(t) {
+		for _, frame := range corpusFrames(t, c.JSON) {
 			reader, ok := readers[frame.channel]
 			if !ok {
-				failed = append(failed, fmt.Sprintf("%s: %s is no channel of the registry", path, frame.channel))
+				failed = append(failed, fmt.Sprintf("%s: %s is no channel of the registry", c, frame.channel))
 				continue
 			}
 			if !frame.known {
 				if frame.away != nil {
-					failed = append(failed, fmt.Sprintf("%s %s: a payload said to be turned away states what only a run tells", path, frame.channel))
+					failed = append(failed, fmt.Sprintf("%s %s: a payload said to be turned away states what only a run tells", c, frame.channel))
 				}
 				continue
 			}
@@ -545,11 +552,11 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 				if refused != nil {
 					refusedAsSaid++
 				} else {
-					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be refused, and was read as %s", path, frame.channel, payload, back))
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be refused, and was read as %s", c, frame.channel, payload, back))
 				}
 			case frame.away != nil:
 				if refused != nil {
-					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read, and was not: %v", path, frame.channel, payload, refused))
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read, and was not: %v", c, frame.channel, payload, refused))
 					continue
 				}
 				var ways []string
@@ -557,12 +564,12 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 					ways = append(ways, left[0])
 				}
 				if !slices.Equal(ways, frame.away.readWithout) || !writtenAsRead(withoutLeftOut(read, written), written) {
-					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, frame.away.readWithout, back))
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", c, frame.channel, payload, frame.away.readWithout, back))
 				} else {
 					readWithoutAsSaid++
 				}
 			case refused != nil:
-				failed = append(failed, fmt.Sprintf("%s %s: %s was not read: %v", path, frame.channel, payload, refused))
+				failed = append(failed, fmt.Sprintf("%s %s: %s was not read: %v", c, frame.channel, payload, refused))
 			default:
 				held++
 				if reader.recorded {
@@ -575,9 +582,9 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 					}
 				}
 				if unstamped != nil {
-					failed = append(failed, fmt.Sprintf("%s %s: %s lost %v, written back as %s", path, frame.channel, payload, unstamped, back))
+					failed = append(failed, fmt.Sprintf("%s %s: %s lost %v, written back as %s", c, frame.channel, payload, unstamped, back))
 				} else if !writtenAsRead(withoutLeftOut(read, written), written) {
-					failed = append(failed, fmt.Sprintf("%s %s: %s was written back as %s", path, frame.channel, payload, back))
+					failed = append(failed, fmt.Sprintf("%s %s: %s was written back as %s", c, frame.channel, payload, back))
 				}
 			}
 		}

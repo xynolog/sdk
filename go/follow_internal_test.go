@@ -5,15 +5,16 @@ package xynolog
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
+	"path"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/protocoldata"
 )
 
 func TestHowLongAGenerationMayBeSilentGrowsWithWhatWasAskedOfIt(t *testing.T) {
@@ -33,28 +34,17 @@ func TestHowLongAGenerationMayBeSilentGrowsWithWhatWasAskedOfIt(t *testing.T) {
 	}
 }
 
-// specSchema is a schema of protocol/specs/src/components/schemas.
-func specSchema(t *testing.T, name string) map[string]json.RawMessage {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "components", "schemas", name+".json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var schema map[string]json.RawMessage
-	if err := json.Unmarshal(b, &schema); err != nil {
-		t.Fatal(err)
-	}
-	return schema
-}
-
 // Each verb's members are its result union's in the spec, and every verb has
 // them: a member or a verb the spec gains fails here until the follower reads
 // it.
 func TestEachVerbsResultMembersAreTheSpecsUnion(t *testing.T) {
-	var verbs []string
-	if err := json.Unmarshal(specSchema(t, "JobType")["enum"], &verbs); err != nil {
+	var jobType struct {
+		Enum []string `json:"enum"`
+	}
+	if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, "https://xynolog.org/protocol/JobType.json"), &jobType); err != nil {
 		t.Fatal(err)
 	}
+	verbs := jobType.Enum
 	var read []string
 	for verb := range resultMembers {
 		read = append(read, string(verb))
@@ -66,15 +56,17 @@ func TestEachVerbsResultMembersAreTheSpecsUnion(t *testing.T) {
 	}
 	for verb, members := range resultMembers {
 		union := strings.ToUpper(string(verb[:1])) + string(verb[1:]) + "JobResult"
-		var oneOf []struct {
-			Ref string `json:"$ref"`
+		var schema struct {
+			OneOf []struct {
+				Ref string `json:"$ref"`
+			} `json:"oneOf"`
 		}
-		if err := json.Unmarshal(specSchema(t, union)["oneOf"], &oneOf); err != nil {
+		if err := json.Unmarshal(protocoldata.LoadSchema(protocolroot.Root, "https://xynolog.org/protocol/"+union+".json"), &schema); err != nil {
 			t.Fatal(err)
 		}
 		var stated, named []string
-		for _, member := range oneOf {
-			stated = append(stated, strings.TrimSuffix(filepath.Base(member.Ref), ".json"))
+		for _, member := range schema.OneOf {
+			stated = append(stated, strings.TrimSuffix(path.Base(member.Ref), ".json"))
 		}
 		for _, member := range members {
 			named = append(named, member.Name())

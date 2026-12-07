@@ -23,6 +23,8 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/protocolroot"
+	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
@@ -834,22 +836,15 @@ func TestEnginesThatFailAreAFailedStateWhateverTheirHoldersReportAndAReadOfThemF
 // queries for.
 var keptForAlice = xynolog.PersonKey("did:web:example.org:users:alice")
 
-// wholeKeyOf is the key protocol/specs/src/session/stored.json says a kept
-// query of one value keeps its entry under, as JSON.
+// wholeKeyOf is the key session/stored.json says a kept query of one value
+// keeps its entry under, as JSON.
 func wholeKeyOf(t *testing.T) json.RawMessage {
 	t.Helper()
-	var table struct {
-		WholeKey struct {
-			Key string `json:"key"`
-		} `json:"wholeKey"`
+	stated := protocoldata.LoadSessionStored(protocolroot.Root).WholeKey.Key
+	if stated == "" {
+		t.Fatal("the table states an empty whole key")
 	}
-	if err := json.Unmarshal(readSpec(t, "session", "stored.json"), &table); err != nil {
-		t.Fatal(err)
-	}
-	if table.WholeKey.Key == "" {
-		t.Fatal("the table states no whole key: it was not read")
-	}
-	key, err := json.Marshal(table.WholeKey.Key)
+	key, err := json.Marshal(stated)
 	if err != nil {
 		t.Fatal(err)
 	}

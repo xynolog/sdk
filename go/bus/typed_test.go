@@ -2,7 +2,6 @@ package bus
 
 import (
 	"encoding/json"
-	"os"
 	"slices"
 	"testing"
 
@@ -67,34 +66,6 @@ func TestAChannelOfTheRecordRefusesAPayloadThatIsNotItsEvents(t *testing.T) {
 	_, err := YieldCreated.Event(stored(t, "yield:created", created+`,"isDraft":null}`))
 	if err == nil || err.Error() != "the payload of yield:created 0e2f8c0a-4a34-4a8e-9b47-0d6d5a3f8a11 is not its event's: its `isDraft` is malformed" {
 		t.Errorf("a null isDraft was read: %v", err)
-	}
-}
-
-func TestTheEventsOfTheRecordAreTheRegistrysInItsOrder(t *testing.T) {
-	text, err := os.ReadFile("../../protocol/specs/src/bus/registry.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var registry struct {
-		Channels []struct {
-			Channel Channel `json:"channel"`
-			Event   any     `json:"event"`
-		} `json:"channels"`
-	}
-	if err := json.Unmarshal(text, &registry); err != nil {
-		t.Fatal(err)
-	}
-	var ofTheRecord []Channel
-	for _, stated := range registry.Channels {
-		if stated.Event != nil {
-			ofTheRecord = append(ofTheRecord, stated.Channel)
-		}
-	}
-	if len(ofTheRecord) == 0 {
-		t.Fatal("the registry names no event of the record: this reads nothing")
-	}
-	if !slices.Equal(PersistedEventTypes, ofTheRecord) {
-		t.Errorf("the events of the record are %v, and the registry's are %v", PersistedEventTypes, ofTheRecord)
 	}
 }
 
