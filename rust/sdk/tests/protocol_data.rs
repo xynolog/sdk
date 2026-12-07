@@ -35,10 +35,45 @@ fn every_schema_reads_as_the_one_of_its_id() {
 #[test]
 fn a_schema_of_no_id_is_refused() {
     let id = "https://xynolog.org/protocol/NoSuchSchema.json";
-    assert!(matches!(
-        protocol_data::schema(&protocol::root(), id),
-        Err(Error::NoSchema(refused)) if refused == id
-    ));
+    let refused = protocol_data::schema(&protocol::root(), id).expect_err("no schema has the id");
+    assert!(matches!(&refused, Error::NoSchema(refused) if refused == id));
+    assert_eq!(
+        refused.to_string(),
+        format!("the printed tree has no schema {id}")
+    );
+    assert!(std::error::Error::source(&refused).is_none());
+}
+
+/// A table is refused at the file its loader reads: where the tree is not laid
+/// at the root, as unread, and where that file is not JSON, as not its type.
+#[test]
+fn a_table_whose_file_is_absent_or_not_json_is_refused_at_that_file() {
+    let root = std::env::temp_dir().join(format!("xynolog-protocol_data-{}", std::process::id()));
+    let table = protocol_data::TABLES[0];
+    let read = || protocol_data::table(&root, table).expect("each listed table has a loader");
+
+    let unread = read().expect_err("no tree is laid at the root");
+    let Error::Read { file, error } = &unread else {
+        panic!("{table}: {unread}")
+    };
+    let file = file.clone();
+    assert!(file.starts_with(&root));
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(unread.to_string().starts_with(&file.display().to_string()));
+    assert!(std::error::Error::source(&unread).is_some());
+
+    std::fs::create_dir_all(file.parent().expect("the file is under the root"))
+        .unwrap_or_else(|error| panic!("{}: {error}", root.display()));
+    std::fs::write(&file, "not JSON").unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+    let undecoded = read().expect_err("the file is not JSON");
+    std::fs::remove_dir_all(&root).unwrap_or_else(|error| panic!("{}: {error}", root.display()));
+    assert!(matches!(&undecoded, Error::Decode { file: refused, .. } if *refused == file));
+    assert!(
+        undecoded
+            .to_string()
+            .starts_with(&file.display().to_string())
+    );
+    assert!(std::error::Error::source(&undecoded).is_some());
 }
 
 #[test]
