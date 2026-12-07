@@ -25,7 +25,7 @@ type operation = { request : channel; result : channel; failure : channel }
 type t = {
   channels : channel list;
   operations : operation list;
-  registry : R.t;
+  bus : Bus.Registry.t;
   envelopes : (string * Schema.t) list;
 }
 
@@ -67,31 +67,27 @@ let empty_payload =
       additional_properties = Some (Boolean_schema false);
     }
 
-let derive (registry : R.t) =
-  let scoped = registry.audience.scoped in
+let derive (bus : Bus.Registry.t) =
+  let registry = bus.registry in
   let typed =
     List.map
-      (fun (c : R.channels_item) ->
+      (fun (c : Bus.Registry.channel) ->
         let payload, extra =
-          match c with
-          | Schema { schema; _ } -> (schema, [])
-          | Stored_event { enriched; _ } ->
-              ( Bus.Registry.stored_event_component
-                  ~enriched:(Option.is_some enriched),
-                [] )
-          | Envelope { schema; _ } ->
+          match Bus.Registry.carried c.shape with
+          | Component component -> (component, [])
+          | Response schema ->
               let name = schema ^ "BusEnvelope" in
               (name, [ (name, envelope schema) ])
-          | Empty _ | Void _ -> ("EmptyBusPayload", [])
+          | Nothing -> ("EmptyBusPayload", [])
         in
         ( {
-            name = Bus.Registry.name c;
-            constructor = member (Bus.Registry.name c);
+            name = c.name;
+            constructor = member c.name;
             payload;
-            scoped = List.mem (Bus.Registry.name c) scoped;
+            scoped = c.audience = Some Bus.Registry.Scoped;
           },
           extra ))
-      registry.channels
+      bus.channels
   in
   let channels = List.map fst typed in
   let distinct xs =
@@ -124,7 +120,7 @@ let derive (registry : R.t) =
     {
       channels;
       operations;
-      registry;
+      bus;
       envelopes =
         List.concat_map snd typed @ [ ("EmptyBusPayload", empty_payload) ];
     }
@@ -184,7 +180,7 @@ let texts values = H.List (List.map (fun v -> H.Str v) values)
 let extensions = [ "DataKinds"; "GADTs"; "KindSignatures"; "OverloadedStrings" ]
 
 let channels_file ~banner t ~limits ~reply_names ~failure_names =
-  let registry = t.registry in
+  let registry = t.bus.registry in
   let globals =
     List.fold_left
       (fun kept n -> if List.mem n kept then kept else kept @ [ n ])
@@ -196,9 +192,11 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
   in
   let events =
     List.filter_map
-      (fun (c : R.channels_item) ->
-        match c with Stored_event { event; _ } -> Some event | _ -> None)
-      registry.channels
+      (fun (c : Bus.Registry.channel) ->
+        match c.shape with
+        | Stored_event { payload; _ } -> Some (c.name, payload)
+        | Schema _ | Envelope _ | Void | Empty -> None)
+      t.bus.channels
   in
   let body =
     [
@@ -243,7 +241,9 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
         (T_fun (any_channel, t_name "Text"))
         t.channels
         (fun c -> Str c.payload);
-      H.value "persistedEventTypes" (T_list (t_name "Text")) (texts events);
+      H.value "persistedEventTypes"
+        (T_list (t_name "Text"))
+        (texts (List.map fst events));
       H.value
         ~about:
           [
@@ -255,7 +255,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
         (H.List
            (List.map
               (fun (event, payload) -> H.Tuple [ H.Str event; H.Str payload ])
-              (Bus.Registry.persisted_payloads registry)));
+              events));
       H.value
         ~about:
           [
@@ -269,15 +269,15 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
            (T_tuple [ t_name "Text"; T_apply ("Maybe", [ t_name "Text" ]) ]))
         (H.List
            (List.map
-              (fun (channel, schema) ->
+              (fun (c : Bus.Registry.channel) ->
                 H.Tuple
                   [
-                    H.Str channel;
-                    (match schema with
+                    H.Str c.name;
+                    (match c.validate with
                     | Some schema -> H.Apply (H.Name "Just", [ H.Str schema ])
                     | None -> H.Name "Nothing");
                   ])
-              (Bus.Registry.channel_schemas registry)));
+              (Bus.Registry.in_schemas_order t.bus)));
       dispatch "channelIsScoped"
         (T_fun (any_channel, t_name "Bool"))
         t.channels

@@ -8,7 +8,7 @@ let path = "csharp/sdk/src/Xynolog/Generated/RequiredSchemas.g.cs"
 
 (* The made payloads' shapes, each derived as a component's is; a payload
    named as a component is refused. *)
-let made (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
+let made (derivation : Shape.t) (channels : Bus.Registry.channel list) =
   List.map
     (fun (name, schema) ->
       let file = "bus/registry.json" in
@@ -28,7 +28,7 @@ let made (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
           (derivation.inline
              ~file:("components/schemas/" ^ name ^ ".json")
              ~pointer:"" schema))
-    (Bus.Csharp.made reg)
+    (Bus.Csharp.made channels)
 
 let collect results =
   match
@@ -49,7 +49,7 @@ let text shapes =
                 shapes) );
        ])
 
-let file (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
+let file (derivation : Shape.t) (channels : Bus.Registry.channel list) =
   Result.map
     (fun made ->
       {
@@ -89,4 +89,4 @@ let file (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
                 ];
             };
       })
-    (collect (made derivation reg))
+    (collect (made derivation channels))

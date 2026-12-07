@@ -28,41 +28,38 @@ let reads (spec : Spec.t) =
       | { get = None; _ } -> None)
     spec.gateway.paths
 
-let channels ~known (registry : Tables.Bus_registry.t) =
-  let delivery = Bus.Registry.delivery_classes registry in
+let channels ~known (bus : Bus.Registry.t) =
   Required.collect
     (List.map
-       (fun (c : Tables.Bus_registry.channels_item) ->
+       (fun (c : Bus.Registry.channel) ->
          Result.map
            (fun event ->
              let payload, enriched, system =
-               match c with
-               | Stored_event { payload; enriched; system; _ } ->
-                   (Some payload, Option.is_some enriched, Option.is_some system)
-               | Schema _ | Envelope _ | Void _ | Empty _ -> (None, false, false)
+               match c.shape with
+               | Stored_event { payload; enriched; system } ->
+                   (Some payload, enriched, system)
+               | Schema _ | Envelope _ | Void | Empty -> (None, false, false)
              in
-             ( Bus.Registry.name c,
+             ( c.name,
                {
                  Table.event;
                  payload;
                  enriched;
                  system;
-                 scoped =
-                   List.mem (Bus.Registry.name c) registry.audience.scoped;
-                 passing =
-                   Hashtbl.find_opt delivery (Bus.Registry.name c)
-                   = Some Bus.Registry.Passing;
+                 scoped = c.audience = Some Bus.Registry.Scoped;
+                 passing = c.delivery = Some Bus.Registry.Passing;
                } ))
            (Required.Event.channel ~known c))
-       registry.channels)
+       bus.channels)
 
 let context (spec : Spec.t) =
   let registry = spec.tables.bus_registry in
+  let* bus = Bus.Registry.of_spec spec in
   let* components = Required.roots spec in
   let* derivation = Required.derive_roots spec components in
   let shapes = derivation.shapes in
   let* channels =
-    channels ~known:(fun name -> List.mem_assoc name shapes) registry
+    channels ~known:(fun name -> List.mem_assoc name shapes) bus
   in
   Ok
     {

@@ -87,6 +87,8 @@ let base_schemas =
     ("DemoEvent", object_schema);
     ("DemoInternal", object_schema);
     ("DemoExtra", object_schema);
+    ("StoredEventResponse", object_schema);
+    ("EnrichedResourceEvent", object_schema);
   ]
 
 (* A registry with one of its parts changed. *)
@@ -398,7 +400,7 @@ let derivations =
         | Ok bus ->
             Alcotest.(check (list string))
               "stamps" [ "_roles"; "_userId" ]
-              (List.assoc "demo:happened" bus.stamps)
+              (bus.channel "demo:happened").stamps
         | Error errors -> Alcotest.fail (String.concat "\n" errors));
     case "a union whose members declare different stamps"
       (refuses
@@ -473,8 +475,7 @@ let derivations =
         with
         | Ok bus ->
             Alcotest.(check (list string))
-              "stamps" [ "_userId" ]
-              (List.assoc "demo:happened" bus.stamps)
+              "stamps" [ "_userId" ] (bus.channel "demo:happened").stamps
         | Error errors -> Alcotest.fail (String.concat "\n" errors));
     case "a payload schema referring to no component"
       (refuses
@@ -518,6 +519,13 @@ let derivations =
                       };
                     carrying "other:limits-failed" "CommandError";
                   ])
+            |> event_map (fun names ->
+                names
+                @ [
+                    "other:limits-requested";
+                    "other:limits-result";
+                    "other:limits-failed";
+                  ])
             |> operations (fun os ->
                 os
                 @ [
@@ -540,6 +548,261 @@ let derivations =
           })
          "/operations: the limits operations do not all ask and answer the \
           same: demo:limits-requested, other:limits-requested");
+  ]
+
+(* The census of the registry's members: each member of Protocol's model of
+   the bus registry (Tables.Bus_registry) is carried by the record of a
+   channel (Bus.Registry.channel), or is named here as no fact of one channel,
+   with why. Its patterns name every member, with no [_] for the rest, and
+   warnings 8 and 9 are errors here, whatever the build's profile: a member,
+   or a shape of channel, that Protocol's model gains fails this file's build
+   until it is placed. A member on the record is checked against the record
+   [derive] gives of a registry that holds every shape and every place on
+   each axis.
+
+   A pattern is the gate, not a list of names a test compares with the
+   schema's: the model's types are what the generator decodes the registry
+   into, so a member of them cannot be missed, and the compiler names it, and
+   where it must be placed. *)
+module Census = struct
+  [@@@ocaml.warning "@8@9"]
+
+  module B = Bus.Registry
+
+  let holds what ok = if not ok then Alcotest.failf "%s" what
+
+  (* An entry of channels[], against its channel's record. [event] is always
+     its channel's own name, Protocol refuses another, so the record's name
+     carries it. *)
+  let entry (bus : B.t) (c : R.channels_item) =
+    let same name shape validate docs schema_docs =
+      let r = bus.channel name in
+      holds (name ^ ": shape") (r.shape = shape);
+      holds (name ^ ": validate") (r.validate = validate);
+      holds (name ^ ": docs") (r.docs = docs);
+      holds (name ^ ": schemaDocs") (r.schema_docs = schema_docs)
+    in
+    match c with
+    | Schema { channel; schema; validate; docs; schema_docs } ->
+        same channel (B.Schema { component = schema }) validate docs schema_docs
+    | Envelope { channel; schema; validate; docs; schema_docs } ->
+        same channel
+          (B.Envelope { component = schema })
+          validate docs schema_docs
+    | Stored_event
+        {
+          channel;
+          event;
+          payload;
+          enriched;
+          system;
+          validate;
+          docs;
+          schema_docs;
+        } ->
+        holds (channel ^ ": event") ((bus.channel event).name = channel);
+        same channel
+          (B.Stored_event
+             {
+               payload;
+               enriched = Option.is_some enriched;
+               system = Option.is_some system;
+             })
+          validate docs schema_docs
+    | Void { channel; validate; docs; schema_docs } ->
+        same channel B.Void validate docs schema_docs
+    | Empty { channel; validate; docs; schema_docs } ->
+        same channel B.Empty validate docs schema_docs
+
+  (* Each channel is in [list] exactly when its record holds [value]. *)
+  let axis (bus : B.t) what field values =
+    List.iter
+      (fun (r : B.channel) ->
+        List.iter
+          (fun (value, list) ->
+            holds
+              (Printf.sprintf "%s: %s" r.name what)
+              (List.mem r.name list = (field r = Some value)))
+          values)
+      bus.channels
+
+  let registry (bus : B.t) =
+    let {
+      R.comment = _ (* The table's note on itself. *);
+      channel_order = { event_map; schemas = _ };
+      (* schemas orders the listing of each channel's validate, a fact of
+         every channel together, not of one: a writer lists the records in
+         it. *)
+      channels;
+      operations;
+      docs =
+        {
+          event_name = _;
+          enriched_events = _;
+          channel_schemas = _;
+          emittable_channel = _;
+        };
+      (* Prose of the types each SDK derives of every channel. *)
+      in_process = { doc = _; channels = in_process };
+      kind = { doc = _; command; event };
+      audience = { doc = _; everyone; scoped; declared };
+      effect_ = { doc = _; writes; reads };
+      trace = _;
+      (* One member of every frame a relay carries, of no channel. *)
+      stamps = _;
+    (* One pair of member names the gateway writes on every emit, of no
+         channel; the stamps a channel's payload declares are the record's,
+         derived of its component schema. *)
+    } =
+      bus.registry
+    in
+    holds "the table is in channelOrder.eventMap's order"
+      (List.map (fun (r : B.channel) -> r.name) bus.channels = event_map);
+    List.iter (entry bus) channels;
+    List.iter
+      (fun (r : B.channel) ->
+        holds (r.name ^ ": inProcess")
+          (r.in_process = List.mem r.name in_process))
+      bus.channels;
+    axis bus "kind" (fun r -> r.kind) [ (B.Command, command); (B.Event, event) ];
+    axis bus "audience"
+      (fun r -> r.audience)
+      [ (B.Everyone, everyone); (B.Scoped, scoped); (B.Declared, declared) ];
+    axis bus "effect"
+      (fun r -> r.effect_)
+      [ (B.Writes, writes); (B.Reads, reads) ];
+    List.iter
+      (fun {
+             R.request;
+             result;
+             failure;
+             answered_by = _;
+             docs = _ (* Each is the operation's, of none of its channels. *);
+           } ->
+        (* A channel's part in an operation is what its delivery is derived
+           of: a request passes, and its replies are correlated. *)
+        holds (request ^ ": delivery")
+          ((bus.channel request).delivery = Some B.Passing);
+        List.iter
+          (fun reply ->
+            holds (reply ^ ": delivery")
+              ((bus.channel reply).delivery = Some B.Correlated))
+          [ result; failure ])
+      operations
+end
+
+(* A registry that holds every shape of channel and every place on each
+   axis, beside the base's operation, event and in-process channel. *)
+let every =
+  let schema_docs = docs in
+  base
+  |> channels (fun cs ->
+      cs
+      @ [
+          Envelope
+            {
+              channel = "demo:directed";
+              schema = "DemoExtra";
+              validate = None;
+              docs;
+              schema_docs;
+            };
+          Stored_event
+            {
+              channel = "demo:recorded";
+              event = "demo:recorded";
+              payload = "DemoPayload";
+              enriched = Some ();
+              system = Some ();
+              validate = None;
+              docs;
+              schema_docs;
+            };
+          Void
+            { channel = "demo:signalled"; validate = None; docs; schema_docs };
+          Empty { channel = "demo:emptied"; validate = None; docs; schema_docs };
+        ])
+  |> event_map (fun names ->
+      names
+      @ [ "demo:directed"; "demo:recorded"; "demo:signalled"; "demo:emptied" ])
+  |> in_process (fun names -> names @ [ "demo:signalled" ])
+  |> fun r ->
+  {
+    r with
+    kind =
+      {
+        r.kind with
+        command = [ "demo:directed" ];
+        event = r.kind.event @ [ "demo:recorded"; "demo:emptied" ];
+      };
+    audience =
+      {
+        r.audience with
+        scoped = [ "demo:recorded" ];
+        declared = [ "demo:directed"; "demo:emptied" ];
+      };
+    effect_ = { r.effect_ with reads = [ "demo:directed" ] };
+  }
+
+(* The stored form of an enriched event declares a stamp. *)
+let every_schemas =
+  with_schemas
+    [
+      ( "EnrichedResourceEvent",
+        Author.schema ~type_:[ Object ]
+          ~properties:[ ("_userId", Author.schema ()) ]
+          () );
+    ]
+
+let every_derived () =
+  match derived ~schemas:every_schemas every with
+  | Ok bus -> bus
+  | Error errors -> Alcotest.fail (String.concat "\n" errors)
+
+let census =
+  [
+    case "the record carries every member of the registry's model" (fun () ->
+        Census.registry (every_derived ()));
+    case "each channel's delivery" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list (pair string (option string))))
+          "delivery"
+          [
+            ("demo:limits-requested", Some "passing");
+            ("demo:limits-result", Some "correlated");
+            ("demo:limits-failed", Some "correlated");
+            ("demo:happened", Some "passing");
+            ("demo:internal", None);
+            ("demo:directed", Some "passing");
+            ("demo:recorded", Some "positioned");
+            ("demo:signalled", None);
+            ("demo:emptied", Some "passing");
+          ]
+          (List.map
+             (fun (r : Bus.Registry.channel) ->
+               ( r.name,
+                 Option.map
+                   (function
+                     | Bus.Registry.Positioned -> "positioned"
+                     | Correlated -> "correlated"
+                     | Passing -> "passing")
+                   r.delivery ))
+             bus.channels));
+    case "a stored event's stamps are those its stored form declares" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list (pair string (list string))))
+          "stamps"
+          [ ("demo:recorded", [ "_userId" ]); ("demo:directed", []) ]
+          (List.map
+             (fun name -> (name, (bus.channel name).stamps))
+             [ "demo:recorded"; "demo:directed" ]));
+    case "a channel with no place in the event map"
+      (refuses
+         (base
+         |> channels (fun cs -> cs @ [ carrying "demo:extra" "DemoExtra" ])
+         |> in_process (fun names -> names @ [ "demo:extra" ]))
+         "/channels/5: channel \"demo:extra\" has no place in \
+          channelOrder.eventMap, whose order every SDK lists the channels in");
   ]
 
 let names =
@@ -682,6 +945,7 @@ let () =
       ("bus axes", axes);
       ("bus payloads", payloads);
       ("bus derivations", derivations);
+      ("bus census", census);
       ("bus names", names);
       ("user stamp", stamp);
       ("text", text);

@@ -1,12 +1,10 @@
 (* What an event on a bus channel is, as every reader of one holds it: the
    shape of a channel's payload. *)
 
-module R = Tables.Bus_registry
-
 (* What a channel's payload must be. A channel that carries a component is
    held to it; an envelope is an object holding only its response; an empty
    or void payload is an object with no members. *)
-let channel ~known (c : R.channels_item) =
+let channel ~known (c : Bus.Registry.channel) =
   let named name =
     if known name then Ok (Shape.Ref name)
     else
@@ -15,16 +13,12 @@ let channel ~known (c : R.channels_item) =
           Decode.file = Bus.Registry.file;
           pointer = "/channels";
           message =
-            Printf.sprintf "%S carries %s, which is no component"
-              (Bus.Registry.name c) name;
+            Printf.sprintf "%S carries %s, which is no component" c.name name;
         }
   in
-  match c with
-  | Schema { schema; _ } -> named schema
-  | Stored_event { enriched; _ } ->
-      named
-        (Bus.Registry.stored_event_component ~enriched:(Option.is_some enriched))
-  | Envelope { schema; _ } ->
+  match Bus.Registry.carried c.shape with
+  | Component component -> named component
+  | Response schema ->
       Result.map
         (fun response ->
           Shape.Shape
@@ -36,7 +30,7 @@ let channel ~known (c : R.channels_item) =
               closed = Some [ "response" ];
             })
         (named schema)
-  | Void _ | Empty _ ->
+  | Nothing ->
       Ok
         (Shape.Shape
            { Shape.empty with kinds = Some [ Object ]; closed = Some [] })
