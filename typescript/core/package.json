@@ -30,6 +30,11 @@
       "types": "./dist/openapi.d.ts",
       "import": "./dist/openapi.js",
       "default": "./dist/openapi.js"
+    },
+    "./protocol-data": {
+      "types": "./dist/protocol-data.d.ts",
+      "import": "./dist/protocol-data.js",
+      "default": "./dist/protocol-data.js"
     }
   },
   "engines": {

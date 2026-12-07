@@ -32,10 +32,10 @@ if [[ "$LANGUAGE" == all || "$LANGUAGE" == go ]]; then
 echo 'Building the Go module proxy package in a Go container…'
 go_package_version="$(version_of go)"
 # What a commit of this tree would hold of the module and what Go's packager
-# reads beside it: go/, LICENSE and .gitattributes, tracked or new and not ignored.
+# reads beside it: go/ and LICENSE, tracked or new and not ignored.
 GO_MODULE_SOURCE="$(mktemp -d)"
 trap 'rm -rf "$GO_MODULE_SOURCE"' EXIT
-git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE .gitattributes \
+git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE \
   | while IFS= read -r -d '' path; do if [[ -e "$ROOT/$path" ]]; then printf '%s\0' "$path"; fi; done \
   | tar -C "$ROOT" --null -T - -cf - | tar -C "$GO_MODULE_SOURCE" -xf -
 checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \

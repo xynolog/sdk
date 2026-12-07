@@ -1,6 +1,6 @@
 /**
  * A claim reply's trace, end to end over the HTTP transport with a tracer
- * installed (WORKER-CONTRACT T1), the reply job-trace.json's backend answers
+ * installed (WORKER-CONTRACT T1), the reply the job-trace case's backend answers
  * with. The one span a traceless reply is recorded in is the transport's own
  * `bus.recv:job:claimed`, begun with no parent through the installed tracer,
  * though the worker's code was in a span of its own: the reply is delivered
@@ -50,19 +50,17 @@ import {
   withSpan,
 } from '@xynolog/observability';
 import { isObject } from '../../../core/src/__tests__/case-values';
-import type { Json } from '../../../core/src/__tests__/cases/conformance_corpus';
+import type { Json } from '@xynolog/core/protocol-data';
 import { XynologClient } from '../client';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { heldInCases } from './fixtures/worker-cases';
 
 const RECEIVED = SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, 'job:claimed');
 
-const caseJob = heldInCases.find(({ file }) =>
-  file.endsWith('/job-trace.json'),
-);
+const caseJob = heldInCases.find(({ name }) => name === 'job-trace');
 if (caseJob === undefined || !isObject(caseJob.reply))
-  throw new Error('job-trace.json holds no job');
-/** The reply job-trace.json's backend answers its first claim with. */
+  throw new Error('job-trace holds no job');
+/** The reply the job-trace case's backend answers its first claim with. */
 const REPLY: { [key: string]: Json } = caseJob.reply;
 
 /** A trace a reply was sent under, as the gateway writes it on the frame. */

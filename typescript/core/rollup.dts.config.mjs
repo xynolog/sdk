@@ -82,6 +82,13 @@ const entries = [
     file: 'dist/openapi.d.ts',
     selfExternal: { ownShards: new Set(['openapi', 'protocol-limits']) },
   },
+  // `@xynolog/core/protocol-data` — Protocol's printed tree, read through
+  // typed loaders.
+  {
+    input: 'dist-types/protocol-data.d.ts',
+    file: 'dist/protocol-data.d.ts',
+    selfExternal: { ownShards: new Set(['protocol-data', 'printed-tree']) },
+  },
   {
     input: 'dist-types/testing.d.ts',
     file: 'dist/testing.d.ts',

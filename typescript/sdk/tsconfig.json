@@ -14,6 +14,6 @@
     "target": "ES2022",
     "incremental": false
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "../vitest-provided.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

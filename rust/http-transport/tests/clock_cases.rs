@@ -24,6 +24,9 @@
 //! `protocol/specs/src/client/ClientClockCases.json`, which
 //! Protocol's compiler, `protocol/compiler`, holds it to.
 
+#[path = "../../sdk/tests/protocol/mod.rs"]
+mod protocol;
+
 use axum::Json;
 use axum::Router;
 use axum::body::Body;
@@ -60,6 +63,11 @@ use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
 };
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, ClientClockCases, ClientClockCasesCasesItem, ClientClockCasesCounted,
+    ClientClockCasesGiven, ClientClockCasesItemStepsItem, ClientClockCasesPassPass,
+    ClientClockCasesStepsItem, ClientClockCasesSubject, ClientTimingItemValue,
+};
 use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_session};
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
@@ -76,18 +84,12 @@ use xynolog_http_transport::oauth::sign_in_with_device_grant;
 use xynolog_http_transport::service_account::{Credential, SecretCredential, ServiceToken};
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
 
-static TABLE: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/client/clock-cases.json"
-    ))
-    .expect("the clock table is JSON")
+static TABLE: LazyLock<ClientClockCases> = LazyLock::new(|| {
+    protocol_data::client_clock_cases(&protocol::root()).expect("the clock table reads as its type")
 });
 
-static TIMING: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../protocol/specs/src/client/timing.json"
-    ))
-    .expect("the timing table is JSON")
+static TIMING: LazyLock<protocol_data::ClientTiming> = LazyLock::new(|| {
+    protocol_data::client_timing(&protocol::root()).expect("the timing table reads as its type")
 });
 
 /// How many turns of the runtime a settle lets pass: enough for what any case
@@ -106,8 +108,8 @@ const QUIET: Duration = Duration::from_millis(1);
 /// reads the last answer the gateway wrote in the first of them.
 const QUIET_MOMENTS: usize = 3;
 
-fn cases() -> &'static [Value] {
-    TABLE["cases"].as_array().expect("the table lists cases")
+fn cases() -> &'static [ClientClockCasesCasesItem] {
+    &TABLE.cases
 }
 
 // ── Durations ───────────────────────────────────────────────────────────
@@ -119,39 +121,34 @@ fn timing_ms(name: &str) -> f64 {
         Some((budget, member)) => (budget, Some(member)),
         None => (name, None),
     };
-    let entry = TIMING["timing"]
-        .as_array()
-        .expect("the timing table lists its timings")
+    let entry = TIMING
+        .timing
         .iter()
-        .find(|entry| entry["name"] == budget)
-        .unwrap_or_else(|| panic!("{name} is no timing of protocol/specs/src/client/timing.json"));
-    let value = match member {
-        Some(member) => &entry["value"][member],
-        None => &entry["value"],
+        .find(|entry| entry.name == budget)
+        .unwrap_or_else(|| panic!("{name} is no timing of the timing table"));
+    let ms = match (&entry.value, member) {
+        (ClientTimingItemValue::Integer(ms), None) => *ms,
+        (ClientTimingItemValue::Object(budget), Some("initialDelayMs")) => budget.initial_delay_ms,
+        (ClientTimingItemValue::Object(budget), Some("maxDelayMs")) => budget.max_delay_ms,
+        _ => panic!("{name} is no duration"),
     };
-    value
-        .as_f64()
-        .unwrap_or_else(|| panic!("{name} is no duration"))
+    ms as f64
 }
 
 /// A duration as the table states it, in milliseconds: a whole number of them.
-fn duration_ms(value: &Value) -> u64 {
-    if let Some(ms) = value.as_u64() {
-        return ms;
-    }
-    let stated = value
-        .as_object()
-        .expect("a duration is milliseconds, or a timing");
-    let times = stated
-        .get("times")
-        .map_or(1.0, |times| times.as_f64().expect("times is a number"));
-    let plus = stated.get("plusMs").map_or(0.0, |plus| {
-        plus.as_i64().expect("plusMs is whole milliseconds") as f64
-    });
-    let scaled = timing_ms(stated["timing"].as_str().expect("a timing's name")) * times + plus;
+fn duration_ms(stated: &ClientClockCasesPassPass) -> u64 {
+    let timed = match stated {
+        ClientClockCasesPassPass::Integer(ms) => {
+            return u64::try_from(*ms).expect("a duration is not negative");
+        }
+        ClientClockCasesPassPass::Object(timed) => timed,
+    };
+    let times = timed.times.unwrap_or(1.0);
+    let plus = timed.plus_ms.unwrap_or(0) as f64;
+    let scaled = timing_ms(&timed.timing) * times + plus;
     assert!(
         scaled >= 0.0 && scaled.fract() == 0.0,
-        "{value} is not a whole number of milliseconds"
+        "{stated:?} is not a whole number of milliseconds"
     );
     scaled as u64
 }
@@ -282,14 +279,12 @@ struct Subject {
 }
 
 /// How a subject is built, from what the case's `given` states.
-type Build = fn(Map<String, Value>) -> LocalBoxFuture<'static, Subject>;
+type Build = fn(Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject>;
 
 /// A span of seconds the case's `given` states, when it states one.
-fn given_seconds(given: &Map<String, Value>, name: &str) -> Option<u64> {
-    given.get(name).map(|value| {
-        value
-            .as_u64()
-            .unwrap_or_else(|| panic!("given.{name} is not a whole number of seconds"))
+fn given_seconds(stated: Option<i64>) -> Option<u64> {
+    stated.map(|seconds| {
+        u64::try_from(seconds).unwrap_or_else(|_| panic!("{seconds} is not a span of seconds"))
     })
 }
 
@@ -512,11 +507,11 @@ fn http() -> reqwest::Client {
         .expect("a client")
 }
 
-fn refused_stream(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn refused_stream(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(
             StreamAnswer::Refuses,
-            given_seconds(&given, "retryAfterSeconds"),
+            given_seconds(given.and_then(|given| given.retry_after_seconds)),
             &[],
             &[],
         )
@@ -532,7 +527,7 @@ fn refused_stream(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject>
     .boxed_local()
 }
 
-fn unanswered_stream(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn unanswered_stream(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(StreamAnswer::Never, None, &[], &[]).await;
         let ledger = network.ledger.clone();
@@ -546,11 +541,11 @@ fn unanswered_stream(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> 
     .boxed_local()
 }
 
-fn degraded_stream(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn degraded_stream(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(
             StreamAnswer::Refuses,
-            given_seconds(&given, "retryAfterSeconds"),
+            given_seconds(given.and_then(|given| given.retry_after_seconds)),
             &[],
             &[],
         )
@@ -578,7 +573,7 @@ fn taking(transport: &Arc<HttpTransport>) -> Box<dyn Fn() -> LocalBoxFuture<'sta
     })
 }
 
-fn scope_taken(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn scope_taken(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(StreamAnswer::Holds, None, &[], &[]).await;
         let ledger = network.ledger.clone();
@@ -592,7 +587,7 @@ fn scope_taken(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
     .boxed_local()
 }
 
-fn scope_let_go(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn scope_let_go(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(StreamAnswer::Holds, None, &[], &[]).await;
         settle(Some(&network)).await;
@@ -617,7 +612,7 @@ fn scope_let_go(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
     .boxed_local()
 }
 
-fn handoff_linger(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn handoff_linger(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(StreamAnswer::Holds, None, &[], &[]).await;
         let ledger = network.ledger.clone();
@@ -631,7 +626,7 @@ fn handoff_linger(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
     .boxed_local()
 }
 
-fn unanswered_request(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn unanswered_request(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) =
             over_a_gateway(StreamAnswer::Holds, None, &[], &[GET_HEALTH.path]).await;
@@ -658,7 +653,7 @@ fn unanswered_request(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject>
     .boxed_local()
 }
 
-fn unanswered_emit(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn unanswered_emit(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) =
             over_a_gateway(StreamAnswer::Holds, None, &[], &[EMIT_ON_BUS.path]).await;
@@ -690,10 +685,12 @@ type Ended = Arc<Mutex<Option<Result<Option<Value>, RequestFailure>>>>;
 /// A bus request of a resource's events, made as the case begins, over a
 /// gateway that holds its stream open and refuses every emit; and how it
 /// ended, once it has.
-async fn refused_request(given: &Map<String, Value>) -> (Arc<HttpTransport>, Network, Ended) {
+async fn refused_request(
+    given: Option<ClientClockCasesGiven>,
+) -> (Arc<HttpTransport>, Network, Ended) {
     let (transport, network) = over_a_gateway(
         StreamAnswer::Holds,
-        given_seconds(given, "retryAfterSeconds"),
+        given_seconds(given.and_then(|given| given.retry_after_seconds)),
         &[EMIT_ON_BUS.path],
         &[],
     )
@@ -715,9 +712,9 @@ async fn refused_request(given: &Map<String, Value>) -> (Arc<HttpTransport>, Net
     (transport, network, ended)
 }
 
-fn refused_bus_request(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn refused_bus_request(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
-        let (transport, network, ended) = refused_request(&given).await;
+        let (transport, network, ended) = refused_request(given).await;
         let ledger = network.ledger.clone();
         Subject {
             counted: Box::new(move || {
@@ -735,9 +732,9 @@ fn refused_bus_request(given: Map<String, Value>) -> LocalBoxFuture<'static, Sub
     .boxed_local()
 }
 
-fn timed_out_bus_request(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn timed_out_bus_request(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
-        let (transport, network, ended) = refused_request(&given).await;
+        let (transport, network, ended) = refused_request(given).await;
         Subject {
             counted: Box::new(move || match &*ended.lock().expect("the outcome") {
                 None => 0,
@@ -819,16 +816,12 @@ async fn issuer_answer(State(issuer): State<Arc<Issuer>>, request: Request) -> R
     }
 }
 
-fn device_grant(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn device_grant(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
-        let answers: Vec<String> = given["answers"]
-            .as_array()
-            .expect("given.answers")
-            .iter()
-            .map(|answer| answer.as_str().expect("an answer").to_owned())
-            .collect();
+        let given = given.expect("a device grant's case states its given");
+        let answers = given.answers.expect("given.answers");
         assert!(!answers.is_empty(), "the token endpoint has answers");
-        let interval_seconds = given_seconds(&given, "intervalSeconds");
+        let interval_seconds = given_seconds(given.interval_seconds);
         let ledger = Arc::new(Ledger::default());
         let issued = Arc::new(Mutex::new(None));
         let telling = issued.clone();
@@ -891,9 +884,9 @@ fn alice() -> UserResponse {
     .expect("a user")
 }
 
-fn renewal(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn renewal(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
-        let lifetime = given_seconds(&given, "lifetimeSeconds")
+        let lifetime = given_seconds(given.and_then(|given| given.lifetime_seconds))
             .expect("a renewal's case states how long its tokens live");
         let storage = Arc::new(InMemorySessionStorage::new());
         store_session(
@@ -1075,21 +1068,21 @@ impl Drop for AbortOnDrop {
     }
 }
 
-fn status_given(given: &Map<String, Value>) -> StatusCode {
-    let status = given["status"].as_u64().expect("given.status");
+fn status_given(given: Option<ClientClockCasesGiven>) -> StatusCode {
+    let status = given.and_then(|given| given.status).expect("given.status");
     StatusCode::from_u16(u16::try_from(status).expect("a status")).expect("a status")
 }
 
-fn refused_agent_sign_in(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
-    async move { agent_sign_in(None, Some(status_given(&given)), false).await }.boxed_local()
+fn refused_agent_sign_in(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
+    async move { agent_sign_in(None, Some(status_given(given)), false).await }.boxed_local()
 }
 
-fn unreachable_agent_sign_in(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn unreachable_agent_sign_in(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move { agent_sign_in(None, None, true).await }.boxed_local()
 }
 
-fn refused_agent_grant(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
-    async move { agent_sign_in(Some(status_given(&given)), None, false).await }.boxed_local()
+fn refused_agent_grant(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
+    async move { agent_sign_in(Some(status_given(given)), None, false).await }.boxed_local()
 }
 
 // ── A worker's claims ───────────────────────────────────────────────────
@@ -1117,7 +1110,7 @@ fn dispatcher(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, 
     }
 }
 
-fn held_job_stall(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn held_job_stall(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let transport = FaultyTransport::answering(&JOB_CLAIM_CHANNELS, vec![], dispatcher);
         let client = create_test_client(TestClientOptions {
@@ -1187,7 +1180,7 @@ impl DiscoveryTransport for LauncherDocument {
     }
 }
 
-fn discovery(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn discovery(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let document = Arc::new(LauncherDocument::default());
         let mut diffs = subscribe_discovery(document.clone(), xynolog::timing::DISCOVERY_INTERVAL);
@@ -1216,7 +1209,7 @@ fn history(operation: &str, asked: &Map<String, Value>) -> Result<Option<Value>,
     }
 }
 
-fn invalidation_window(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn invalidation_window(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], history);
         let client = create_test_client(TestClientOptions {
@@ -1282,7 +1275,7 @@ impl CachePersister<String, usize> for Saves {
     }
 }
 
-fn save_debounce(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn save_debounce(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let saves = Arc::new(Saves::default());
         let cache = Cache::persisted(
@@ -1324,7 +1317,7 @@ fn job_queue(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, S
     }
 }
 
-fn job_follower(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn job_follower(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], job_queue);
         let client = create_test_client(TestClientOptions {
@@ -1395,7 +1388,7 @@ fn polling() -> (FaultyTransport, Arc<XynologClient>, Polled) {
     (transport, client, ended)
 }
 
-fn job_poll(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn job_poll(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, client, ended) = polling();
         Subject {
@@ -1418,7 +1411,7 @@ fn job_poll(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
     .boxed_local()
 }
 
-fn job_poll_timeout(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
+fn job_poll_timeout(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (_, client, ended) = polling();
         Subject {
@@ -1440,86 +1433,99 @@ fn job_poll_timeout(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
 }
 
 /// How this SDK builds each subject the table names.
-const SUBJECTS: [(&str, Build); 22] = [
-    ("refusedStream", refused_stream),
-    ("unansweredStream", unanswered_stream),
-    ("degradedStream", degraded_stream),
-    ("scopeTaken", scope_taken),
-    ("scopeLetGo", scope_let_go),
-    ("handoffLinger", handoff_linger),
-    ("renewal", renewal),
-    ("deviceGrant", device_grant),
-    ("heldJobStall", held_job_stall),
-    ("discovery", discovery),
-    ("invalidationWindow", invalidation_window),
-    ("saveDebounce", save_debounce),
-    ("jobFollower", job_follower),
-    ("unansweredRequest", unanswered_request),
-    ("unansweredEmit", unanswered_emit),
-    ("refusedBusRequest", refused_bus_request),
-    ("timedOutBusRequest", timed_out_bus_request),
-    ("jobPoll", job_poll),
-    ("jobPollTimeout", job_poll_timeout),
-    ("refusedAgentSignIn", refused_agent_sign_in),
-    ("unreachableAgentSignIn", unreachable_agent_sign_in),
-    ("refusedAgentGrant", refused_agent_grant),
+const SUBJECTS: [(ClientClockCasesSubject, Build); 22] = [
+    (ClientClockCasesSubject::RefusedStream, refused_stream),
+    (ClientClockCasesSubject::UnansweredStream, unanswered_stream),
+    (ClientClockCasesSubject::DegradedStream, degraded_stream),
+    (ClientClockCasesSubject::ScopeTaken, scope_taken),
+    (ClientClockCasesSubject::ScopeLetGo, scope_let_go),
+    (ClientClockCasesSubject::HandoffLinger, handoff_linger),
+    (ClientClockCasesSubject::Renewal, renewal),
+    (ClientClockCasesSubject::DeviceGrant, device_grant),
+    (ClientClockCasesSubject::HeldJobStall, held_job_stall),
+    (ClientClockCasesSubject::Discovery, discovery),
+    (
+        ClientClockCasesSubject::InvalidationWindow,
+        invalidation_window,
+    ),
+    (ClientClockCasesSubject::SaveDebounce, save_debounce),
+    (ClientClockCasesSubject::JobFollower, job_follower),
+    (
+        ClientClockCasesSubject::UnansweredRequest,
+        unanswered_request,
+    ),
+    (ClientClockCasesSubject::UnansweredEmit, unanswered_emit),
+    (
+        ClientClockCasesSubject::RefusedBusRequest,
+        refused_bus_request,
+    ),
+    (
+        ClientClockCasesSubject::TimedOutBusRequest,
+        timed_out_bus_request,
+    ),
+    (ClientClockCasesSubject::JobPoll, job_poll),
+    (ClientClockCasesSubject::JobPollTimeout, job_poll_timeout),
+    (
+        ClientClockCasesSubject::RefusedAgentSignIn,
+        refused_agent_sign_in,
+    ),
+    (
+        ClientClockCasesSubject::UnreachableAgentSignIn,
+        unreachable_agent_sign_in,
+    ),
+    (
+        ClientClockCasesSubject::RefusedAgentGrant,
+        refused_agent_grant,
+    ),
 ];
 
 // ── A case, played ──────────────────────────────────────────────────────
 
-async fn perform(step: &Value, subject: &Subject) -> Result<(), String> {
+async fn perform(step: &ClientClockCasesStepsItem, subject: &Subject) -> Result<(), String> {
     let network = subject.network.as_ref();
-    if step == "settle" {
-        settle(network).await;
-    } else if step == "act" {
-        let act = subject.act.as_ref().ok_or("the subject has no action")?;
-        at_once(act()).await?;
-        settle(network).await;
-    } else if let Some(passed) = step.get("pass") {
-        pass(network, duration_ms(passed)).await;
-    } else if let Some(stated) = step.get("counted") {
-        settle(network).await;
-        if let Some(network) = network {
-            let strays = network.ledger.strays.lock().expect("the ledger").clone();
-            if !strays.is_empty() {
-                return Err(format!(
-                    "the gateway was asked what its subject does not have it answer: {strays:?}"
-                ));
+    match step {
+        ClientClockCasesStepsItem::String(ClientClockCasesItemStepsItem::Settle) => {
+            settle(network).await;
+        }
+        ClientClockCasesStepsItem::String(ClientClockCasesItemStepsItem::Act) => {
+            let act = subject.act.as_ref().ok_or("the subject has no action")?;
+            at_once(act()).await?;
+            settle(network).await;
+        }
+        ClientClockCasesStepsItem::Pass(passed) => pass(network, duration_ms(&passed.pass)).await,
+        ClientClockCasesStepsItem::Counted(stated) => {
+            settle(network).await;
+            if let Some(network) = network {
+                let strays = network.ledger.strays.lock().expect("the ledger").clone();
+                if !strays.is_empty() {
+                    return Err(format!(
+                        "the gateway was asked what its subject does not have it answer: {strays:?}"
+                    ));
+                }
+            }
+            let counted = (subject.counted)();
+            let stated = u64::try_from(stated.counted).map_err(|_| "a count is a whole number")?;
+            if counted as u64 != stated {
+                return Err(format!("counted {counted}, not {stated}"));
             }
         }
-        let counted = (subject.counted)();
-        let stated = stated.as_u64().ok_or("a count is a whole number")?;
-        if counted as u64 != stated {
-            return Err(format!("counted {counted}, not {stated}"));
-        }
-    } else {
-        return Err("no step this runner performs".to_owned());
     }
     Ok(())
 }
 
-async fn play(case: &Value) -> Result<(), String> {
-    let given = case.get("given").map_or_else(Map::new, |given| {
-        given.as_object().cloned().expect("given is an object")
-    });
-    let name = case["subject"].as_str().expect("a case's subject");
+async fn play(case: &ClientClockCasesCasesItem) -> Result<(), String> {
     let (_, build) = SUBJECTS
         .iter()
-        .find(|(subject, _)| *subject == name)
-        .ok_or_else(|| format!("no subject {name} this runner builds"))?;
-    let subject = build(given).await;
+        .find(|(subject, _)| *subject == case.subject)
+        .ok_or_else(|| format!("no subject {} this runner builds", case.subject.as_str()))?;
+    let subject = build(case.given.clone()).await;
     let mut at_ms = 0;
-    for (at, step) in case["steps"]
-        .as_array()
-        .expect("a case's steps")
-        .iter()
-        .enumerate()
-    {
+    for (at, step) in case.steps.iter().enumerate() {
         perform(step, &subject)
             .await
-            .map_err(|broken| format!("steps[{at}] {step}, at {at_ms} ms: {broken}"))?;
-        if let Some(passed) = step.get("pass") {
-            at_ms += duration_ms(passed);
+            .map_err(|broken| format!("steps[{at}] {step:?}, at {at_ms} ms: {broken}"))?;
+        if let ClientClockCasesStepsItem::Pass(passed) = step {
+            at_ms += duration_ms(&passed.pass);
         }
     }
     Ok(())
@@ -1527,7 +1533,7 @@ async fn play(case: &Value) -> Result<(), String> {
 
 /// A case on a runtime of its own, whose clock starts paused: what it broke,
 /// or what it panicked with.
-fn played(case: &Value) -> Result<(), String> {
+fn played(case: &ClientClockCasesCasesItem) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .start_paused(true)
@@ -1546,11 +1552,10 @@ fn played(case: &Value) -> Result<(), String> {
 
 #[test]
 fn this_runner_builds_every_subject_the_table_names_and_no_other() {
-    let built: BTreeSet<&str> = SUBJECTS.iter().map(|(subject, _)| *subject).collect();
-    let named: BTreeSet<&str> = cases()
-        .iter()
-        .map(|case| case["subject"].as_str().expect("a case's subject"))
-        .collect();
+    let built: BTreeSet<ClientClockCasesSubject> =
+        SUBJECTS.iter().map(|(subject, _)| *subject).collect();
+    let named: BTreeSet<ClientClockCasesSubject> =
+        cases().iter().map(|case| case.subject).collect();
     assert_eq!(built, named);
 }
 
@@ -1561,7 +1566,7 @@ fn a_wait_ends_when_its_case_says() {
         .filter_map(|case| {
             played(case)
                 .err()
-                .map(|broken| format!("{}: {}: {broken}", case["subject"], case["case"]))
+                .map(|broken| format!("{}: {}: {broken}", case.subject.as_str(), case.case))
         })
         .collect();
     assert!(broken.is_empty(), "{broken:#?}");
@@ -1571,13 +1576,16 @@ fn a_wait_ends_when_its_case_says() {
 fn the_runner_fails_a_case_whose_wait_ends_a_millisecond_early() {
     let mut told = cases()
         .iter()
-        .find(|case| case["subject"] == "refusedStream")
+        .find(|case| case.subject == ClientClockCasesSubject::RefusedStream)
         .expect("a case of a refused stream")
         .clone();
     // The last millisecond of the first wait: the case is told the stream
     // was opened again in it.
-    assert_eq!(told["steps"][2], json!({ "counted": 1 }));
-    told["steps"][2] = json!({ "counted": 2 });
+    assert_eq!(
+        told.steps[2],
+        ClientClockCasesStepsItem::Counted(ClientClockCasesCounted { counted: 1 })
+    );
+    told.steps[2] = ClientClockCasesStepsItem::Counted(ClientClockCasesCounted { counted: 2 });
     let broken = played(&told).expect_err("the case fails");
     assert!(broken.starts_with("steps[2]"), "{broken}");
 }

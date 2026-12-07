@@ -7,9 +7,11 @@
  * runs it both ways over every span of the table.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { occurrencesOf, textOffsets } from '../text-offsets';
-import { table } from './cases/text_offset_cases';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.textOffsetCases(inject('protocol'));
 
 /** Where the string holds the n-th occurrence of `exact`, in the string's own count. */
 function found(text: string, exact: string, occurrence: number): number {
@@ -24,7 +26,7 @@ function found(text: string, exact: string, occurrence: number): number {
   return at;
 }
 
-describe('a text offset counts code points (protocol/specs/src/text/offset-cases.json)', () => {
+describe('a text offset counts code points', () => {
   it('has cases, and one at least with a character outside the basic plane', () => {
     expect(table.cases.length).toBeGreaterThan(0);
     expect(

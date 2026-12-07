@@ -55,7 +55,7 @@ type Disagreeing = {
 const shownCensus: [Disagreeing] extends [never] ? 'agrees' : Disagreeing =
   'agrees';
 
-describe("what each live query's cache holds (protocol/specs/src/client/refresh.json's value)", () => {
+describe("what each live query's cache holds", () => {
   it("what each live query shows is its cache's value", () => {
     expect(shownCensus).toBe('agrees');
   });

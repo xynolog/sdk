@@ -20,6 +20,7 @@
     "*.config.ts",
     "*/*.config.ts",
     "*/vitest.setup.ts",
-    "*/src/types/*.d.ts"
+    "*/src/types/*.d.ts",
+    "vitest-provided.d.ts"
   ]
 }

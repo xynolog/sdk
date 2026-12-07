@@ -3,128 +3,106 @@
 //! principals. And what a registry keeps in its storage, held to
 //! protocol/specs/src/session/stored.json.
 
+mod protocol;
+
 use serde_json::{Map, Value};
 use xynolog::identity;
+use xynolog::protocol_data::{
+    self, PrincipalsKindCasesKind, SessionStoredCacheKeyPrefixExample, SessionStoredExample,
+};
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{cache_key, last_event_id_key, person_key, session_key};
 use xynolog::testing::as_id;
-use xynolog::types::{AccessToken, OpenResource, StoredSession};
+use xynolog::types::{AccessToken, ClientRefreshQueriesItem, OpenResource, StoredSession};
 
-fn table(text: &str) -> Value {
-    serde_json::from_str(text).expect("the table is JSON")
-}
-
-/// The schema `stored` names by its `$id` at `member`: `schema`, the file that
-/// states that `$id`.
-fn referred<'a>(stored: &Value, member: &str, schema: &'a Value) -> &'a Value {
+/// The schema the table's `stated` names by its `$id` at `member`: `schema`,
+/// the one of that `$id`.
+fn referred<'a>(stated: &Value, member: &str, schema: &'a Value) -> &'a Value {
     assert_eq!(
-        stored[member]["$ref"], schema["$id"],
+        stated["$ref"], schema["$id"],
         "the table's {member} names the schema of its file"
     );
     schema
 }
 
-fn text(case: &Value, key: &str) -> String {
-    case[key]
-        .as_str()
-        .unwrap_or_else(|| panic!("a case has no string {key}: {case}"))
-        .to_owned()
-}
-
 #[test]
 fn kb_identity_cases() {
-    let cases = table(include_str!("../specs/kb-identity/cases.json"));
+    let cases = protocol_data::kb_identity_cases(&protocol::root())
+        .expect("the table reads as its type")
+        .cases;
     let mut checked = 0;
-    for case in cases["cases"]
-        .as_array()
-        .expect("kb-identity/cases.json has cases")
-    {
-        let Some(domain) = case["domain"].as_str() else {
+    for case in &cases {
+        let Some(domain) = &case.domain else {
             continue;
         };
         assert_eq!(
-            identity::kb_resource(domain),
-            text(case, "resource"),
+            Some(identity::kb_resource(domain)),
+            case.resource,
             "{}",
-            case["why"]
+            case.why
         );
-        assert_eq!(
-            identity::kb_did(domain),
-            text(case, "did"),
-            "{}",
-            case["why"]
-        );
+        assert_eq!(Some(identity::kb_did(domain)), case.did, "{}", case.why);
         checked += 1;
     }
-    assert!(
-        checked > 0,
-        "kb-identity/cases.json has no case with a domain"
-    );
+    assert!(checked > 0, "the table has no case with a domain");
 }
 
 #[test]
 fn principal_cases() {
-    let cases = table(include_str!("../specs/principals/cases.json"));
-    let people = cases["people"]
-        .as_array()
-        .expect("principals/cases.json has people");
-    let agents = cases["agents"]
-        .as_array()
-        .expect("principals/cases.json has agents");
+    let cases =
+        protocol_data::principals_cases(&protocol::root()).expect("the table reads as its type");
     assert!(
-        !people.is_empty() && !agents.is_empty(),
-        "principals/cases.json needs people and agents"
+        !cases.people.is_empty() && !cases.agents.is_empty(),
+        "the table needs people and agents"
     );
-    for case in people {
-        let (why, did) = (text(case, "why"), text(case, "did"));
+    for case in &cases.people {
+        let why = &case.why;
         assert_eq!(
-            identity::person_did(&text(case, "domain"), &text(case, "subject")),
-            did,
+            identity::person_did(&case.domain, &case.subject),
+            case.did,
             "{why}"
         );
         assert_eq!(
-            identity::kind_of(&did),
+            identity::kind_of(&case.did),
             identity::Kind::Person,
             "{why}: a person's DID read as software"
         );
     }
-    for case in agents {
-        let (why, did) = (text(case, "why"), text(case, "did"));
+    for case in &cases.agents {
+        let why = &case.why;
         assert_eq!(
-            identity::agent_did(&text(case, "domain"), &text(case, "subject")),
-            did,
+            identity::agent_did(&case.domain, &case.subject),
+            case.did,
             "{why}"
         );
         assert_eq!(
-            identity::kind_of(&did),
+            identity::kind_of(&case.did),
             identity::Kind::Software,
             "{why}: an agent's DID read as a person"
         );
     }
 }
 
-/// A case's kind, as the table names it.
-fn kind(case: &Value) -> identity::Kind {
-    match text(case, "kind").as_str() {
-        "person" => identity::Kind::Person,
-        "software" => identity::Kind::Software,
-        other => panic!("a case names no kind the rule has: {other}"),
+/// A kind, as the table names it.
+fn kind(named: PrincipalsKindCasesKind) -> identity::Kind {
+    match named {
+        PrincipalsKindCasesKind::Person => identity::Kind::Person,
+        PrincipalsKindCasesKind::Software => identity::Kind::Software,
     }
 }
 
 #[test]
 fn kind_cases() {
-    let cases = table(include_str!("../specs/principals/kind-cases.json"));
-    let cases = cases["cases"]
-        .as_array()
-        .expect("principals/kind-cases.json has cases");
-    assert!(!cases.is_empty(), "principals/kind-cases.json has no case");
-    for case in cases {
+    let cases = protocol_data::principals_kind_cases(&protocol::root())
+        .expect("the table reads as its type")
+        .cases;
+    assert!(!cases.is_empty(), "the table has no case");
+    for case in &cases {
         assert_eq!(
-            identity::kind_of(&text(case, "did")),
-            kind(case),
+            identity::kind_of(&case.did),
+            kind(case.kind),
             "{}",
-            text(case, "why")
+            case.why
         );
     }
 }
@@ -132,14 +110,17 @@ fn kind_cases() {
 /// A member the table gains fails here until Rust has it.
 #[test]
 fn what_a_registry_keeps_is_the_tables() {
-    let stored = table(include_str!("../specs/session/stored.json"));
+    let root = protocol::root();
+    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
     assert_eq!(
         session_key("kb-a"),
-        format!("{}kb-a", text(&stored["sessionKeyPrefix"], "prefix")),
+        format!("{}kb-a", stored.session_key_prefix.prefix),
         "a knowledge base's session key"
     );
-    let stored_session = table(include_str!("../specs/session/StoredSession.json"));
-    let schema = referred(&stored, "storedSession", &stored_session);
+    let stored_session =
+        protocol_data::schema(&root, "https://xynolog.org/protocol/StoredSession.json")
+            .expect("the schema reads");
+    let schema = referred(&stored.stored_session, "storedSession", &stored_session);
     let members: Vec<String> = schema["properties"]
         .as_object()
         .expect("the stored session has properties")
@@ -190,19 +171,7 @@ fn query_named(name: &str) -> CacheQuery {
     *CacheQuery::ALL
         .iter()
         .find(|query| query.name() == name)
-        .unwrap_or_else(|| panic!("no query of client/refresh.json is named {name}"))
-}
-
-/// An object's members, sorted.
-fn members_of(object: &Value) -> Vec<String> {
-    let mut members: Vec<String> = object
-        .as_object()
-        .unwrap_or_else(|| panic!("not an object: {object}"))
-        .keys()
-        .cloned()
-        .collect();
-    members.sort();
-    members
+        .unwrap_or_else(|| panic!("no query of the refresh table is named {name}"))
 }
 
 /// What a session keeps of one person: each prefix the table states, and
@@ -211,48 +180,51 @@ fn members_of(object: &Value) -> Vec<String> {
 /// knowledge base's id, the person's key and the query's name.
 #[test]
 fn what_is_kept_of_a_person_is_kept_under_the_tables_keys() {
-    let stored = table(include_str!("../specs/session/stored.json"));
-    let refresh = table(include_str!("../specs/client/refresh.json"));
+    let root = protocol::root();
+    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
+    let refresh = protocol_data::client_refresh(&root).expect("the table reads as its type");
 
-    let places = &stored["lastEventIdKeyPrefix"];
+    let places = &stored.last_event_id_key_prefix;
     assert_eq!(
         last_event_id_key("kb-a", "a-person-key"),
-        format!("{}kb-a.a-person-key", text(places, "prefix")),
+        format!("{}kb-a.a-person-key", places.prefix),
         "a stream's places' key"
     );
-    let example = &places["example"];
-    assert_eq!(members_of(example), ["did", "kbId", "key"]);
+    // Each member of an example, named: a member it gains does not compile
+    // here until the example's key is worked out from it.
+    let SessionStoredExample { kb_id, did, key } = &places.example;
     assert_eq!(
-        last_event_id_key(&text(example, "kbId"), &person_key(&text(example, "did"))),
-        text(example, "key"),
+        last_event_id_key(kb_id, &person_key(did)),
+        *key,
         "lastEventIdKeyPrefix's example"
     );
 
-    let caches = &stored["cacheKeyPrefix"];
-    let kept: Vec<&Value> = refresh["queries"]
-        .as_array()
-        .expect("client/refresh.json states its queries")
+    let caches = &stored.cache_key_prefix;
+    let kept: Vec<&str> = refresh
+        .queries
         .iter()
-        .filter(|row| row["persisted"] == Value::Bool(true))
+        .filter_map(|row| match row {
+            ClientRefreshQueriesItem::Asks(row) => row.persisted.map(|_| row.name.as_str()),
+            ClientRefreshQueriesItem::Reads(row) => row.persisted.map(|_| row.name.as_str()),
+        })
         .collect();
-    assert!(!kept.is_empty(), "client/refresh.json persists no query");
-    for row in kept {
-        let name = text(row, "name");
+    assert!(!kept.is_empty(), "the refresh table persists no query");
+    for name in kept {
         assert_eq!(
-            cache_key("kb-a", "a-person-key", query_named(&name)),
-            format!("{}kb-a.a-person-key.{name}", text(caches, "prefix")),
+            cache_key("kb-a", "a-person-key", query_named(name)),
+            format!("{}kb-a.a-person-key.{name}", caches.prefix),
             "a kept query's key"
         );
     }
-    let example = &caches["example"];
-    assert_eq!(members_of(example), ["did", "kbId", "key", "query"]);
+    let SessionStoredCacheKeyPrefixExample {
+        kb_id,
+        did,
+        query,
+        key,
+    } = &caches.example;
     assert_eq!(
-        cache_key(
-            &text(example, "kbId"),
-            &person_key(&text(example, "did")),
-            query_named(&text(example, "query")),
-        ),
-        text(example, "key"),
+        cache_key(kb_id, &person_key(did), query_named(query)),
+        *key,
         "cacheKeyPrefix's example"
     );
 }
@@ -278,9 +250,12 @@ fn written_members(resource: &OpenResource) -> Vec<String> {
 /// it.
 #[test]
 fn an_open_resource_is_kept_as_the_table_states() {
-    let stored = table(include_str!("../specs/session/stored.json"));
-    let open_resource = table(include_str!("../specs/session/OpenResource.json"));
-    let schema = referred(&stored, "openResource", &open_resource);
+    let root = protocol::root();
+    let stored = protocol_data::session_stored(&root).expect("the table reads as its type");
+    let open_resource =
+        protocol_data::schema(&root, "https://xynolog.org/protocol/OpenResource.json")
+            .expect("the schema reads");
+    let schema = referred(&stored.open_resource, "openResource", &open_resource);
     let mut members: Vec<String> = schema["properties"]
         .as_object()
         .expect("an open resource has properties")

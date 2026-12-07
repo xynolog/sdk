@@ -13,13 +13,15 @@
  * `decodeWithCharset` itself.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import { TransportError } from '../errors';
 import { textSourceOf } from '../media-types';
 import { decodeRepresentation } from '../resource-utils';
 import { decodeWithCharset } from '../text-encoding';
-import { table as decode } from './cases/text_decode_cases';
-import { table as encodings } from './cases/text_encoding_cases';
+import * as protocolData from '../protocol-data';
+
+const decode = protocolData.textDecodeCases(inject('protocol'));
+const encodings = protocolData.textEncodingCases(inject('protocol'));
 
 const EVERY_BYTE = Uint8Array.from({ length: 256 }, (_, byte) => byte);
 
@@ -48,7 +50,7 @@ function refused(reading: () => string, named: string): void {
   expect(refusal.message).toContain(named);
 }
 
-describe("what text a resource's bytes are (protocol/specs/src/text/decode-cases.json)", () => {
+describe("what text a resource's bytes are", () => {
   it('has cases of a text and of a refusal, and each case is one or the other', () => {
     expect(decode.cases.length).toBeGreaterThanOrEqual(90);
     for (const stated of decode.cases) {
@@ -92,7 +94,7 @@ describe("what text a resource's bytes are (protocol/specs/src/text/decode-cases
   });
 });
 
-describe('every label of the Encoding Standard, and every byte of its single-byte encodings (protocol/specs/src/text/encoding-cases.json)', () => {
+describe('every label of the Encoding Standard, and every byte of its single-byte encodings', () => {
   it('has cases of each kind', () => {
     expect(
       encodings.cases.filter((stated) => 'everyByte' in stated).length,

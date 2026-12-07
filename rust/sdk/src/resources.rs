@@ -285,17 +285,6 @@ mod tests {
     //! text is not its bytes it refuses as every build does.
 
     use super::*;
-    use serde_json::Value;
-
-    fn table(text: &str) -> Value {
-        serde_json::from_str(text).expect("the table is JSON")
-    }
-
-    fn stated<'a>(case: &'a Value, key: &str) -> &'a str {
-        case[key]
-            .as_str()
-            .unwrap_or_else(|| panic!("a case states no {key}: {case}"))
-    }
 
     fn bytes_of(hexadecimal: &str) -> Vec<u8> {
         hexadecimal
@@ -318,29 +307,33 @@ mod tests {
     /// the resource; every other resource has none.
     #[test]
     fn every_resource_the_table_refuses_has_the_fault_it_states_and_no_other_has_one() {
+        use crate::protocol_data::{ResourcesReaderCasesCasesItem, ResourcesReaderCasesReason};
         use crate::required::{fault_of, schema};
         use crate::types::{Fault, FrameRefusalReason};
-        let table = table(include_str!("../specs/resources/reader-cases.json"));
+        let table = crate::protocol_data::resources_reader_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
         let (mut lacking, mut malformed) = (0, 0);
-        for case in table["cases"].as_array().expect("cases") {
-            let why = stated(case, "why");
-            let fault = fault_of(schema("ResourceDescriptor"), &mut case["resource"].clone());
-            if case.get("refused") != Some(&Value::Bool(true)) {
+        for case in &table.cases {
+            let (why, resource) = match case {
+                ResourcesReaderCasesCasesItem::Read(case) => (&case.why, &case.resource),
+                ResourcesReaderCasesCasesItem::Refused(case) => (&case.why, &case.resource),
+            };
+            let fault = fault_of(schema("ResourceDescriptor"), &mut resource.clone());
+            let ResourcesReaderCasesCasesItem::Refused(case) = case else {
                 assert_eq!(fault, None, "{why}");
                 continue;
-            }
-            let reason = match stated(case, "reason") {
-                "lacks" => {
+            };
+            let reason = match case.reason {
+                ResourcesReaderCasesReason::Lacks => {
                     lacking += 1;
                     FrameRefusalReason::Lacks
                 }
-                "malformed" => {
+                ResourcesReaderCasesReason::Malformed => {
                     malformed += 1;
                     FrameRefusalReason::Malformed
                 }
-                other => panic!("{why}: {other} is no reason"),
             };
-            let member = stated(case, "member").to_owned();
+            let member = case.member.clone();
             assert_eq!(fault, Some(Fault { member, reason }), "{why}");
         }
         assert!(
@@ -352,12 +345,30 @@ mod tests {
     #[cfg(feature = "charsets")]
     #[test]
     fn the_reader_of_utf8_alone_reads_a_case_as_the_table_has_it_or_refuses_it() {
-        let table = table(include_str!("../specs/text/decode-cases.json"));
+        use crate::protocol_data::TextDecodeCasesCasesItem;
+        let table = crate::protocol_data::text_decode_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
         let (mut read_as_stated, mut refused) = (0, 0);
-        for case in table["cases"].as_array().expect("cases") {
-            let why = stated(case, "why");
-            let content_type = stated(case, "contentType");
-            let bytes = bytes_of(stated(case, "bytes"));
+        for case in &table.cases {
+            // What the case says is read, or the label of the encoding it says
+            // is refused.
+            let (why, content_type, bytes, text, refused_label) = match case {
+                TextDecodeCasesCasesItem::Text(case) => (
+                    &case.why,
+                    &case.content_type,
+                    &case.bytes,
+                    Some(case.text.as_str()),
+                    None,
+                ),
+                TextDecodeCasesCasesItem::Refused(case) => (
+                    &case.why,
+                    &case.content_type,
+                    &case.bytes,
+                    None,
+                    Some(case.refused.as_str()),
+                ),
+            };
+            let bytes = bytes_of(bytes);
             // What the rule makes of the case, by the standard's own
             // implementation: the encoding stated, and the one a mark says.
             let label = charset(content_type).filter(|label| !label.is_empty());
@@ -368,7 +379,7 @@ mod tests {
             let utf16_is_marked = encoding_rs::Encoding::for_bom(&bytes)
                 .is_some_and(|(encoding, _)| encoding != encoding_rs::UTF_8);
             let answer = read(content_type, &bytes);
-            match case.get("text").and_then(Value::as_str) {
+            match text {
                 Some(text) if utf8_is_stated && !utf16_is_marked => {
                     read_as_stated += 1;
                     assert_eq!(answer.as_deref(), Ok(text), "{why}");
@@ -376,7 +387,7 @@ mod tests {
                 _ => {
                     refused += 1;
                     let refusal = answer.expect_err(why);
-                    if let Some(label) = case.get("refused").and_then(Value::as_str) {
+                    if let Some(label) = refused_label {
                         assert!(refusal.contains(label), "{why}: {refusal}");
                     }
                 }
@@ -390,16 +401,17 @@ mod tests {
 
     #[test]
     fn the_reader_of_utf8_alone_takes_every_label_of_utf8_and_refuses_every_other() {
-        let table = table(include_str!("../specs/text/encoding-cases.json"));
+        use crate::protocol_data::TextEncodingCasesCasesItem;
+        let table = crate::protocol_data::text_encoding_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
         let (mut taken, mut refused) = (0, 0);
-        let listed = table["cases"]
-            .as_array()
-            .expect("cases")
-            .iter()
-            .map(|case| (stated(case, "encoding"), &case["labels"]));
+        let listed = table.cases.iter().map(|case| match case {
+            TextEncodingCasesCasesItem::EveryByte(case) => (&case.encoding, &case.labels),
+            TextEncodingCasesCasesItem::Bytes(case) => (&case.encoding, &case.labels),
+            TextEncodingCasesCasesItem::Refused(case) => (&case.encoding, &case.labels),
+        });
         for (encoding, labels) in listed {
-            for label in labels.as_array().expect("labels") {
-                let label = label.as_str().expect("a label is text");
+            for label in labels {
                 let answer = read(&format!("text/plain; charset={label}"), b"\xc3\xa9");
                 if encoding == "utf-8" {
                     taken += 1;

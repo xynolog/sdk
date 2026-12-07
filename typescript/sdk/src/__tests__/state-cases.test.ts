@@ -8,7 +8,15 @@
  * each unit's own test holds.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  inject,
+} from 'vitest';
 import { Subject, type Observable } from 'rxjs';
 import {
   annotationId,
@@ -64,42 +72,39 @@ import {
   type SessionSignals,
 } from '../session/session-signals';
 import type { KbIdentityConflict, SessionEndReason } from '@xynolog/core';
-import {
-  table,
-  type CasesItem,
-  type CorrelationIdObject,
-  type Json,
-  type MadeValue,
-  type Pass,
-  type StepsItem,
-} from './cases/client_state_units';
-import { table as surface } from './cases/client_surface';
-import { table as timing } from './cases/client_timing';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.clientStateUnits(inject('protocol'));
+const surface = protocolData.clientSurface(inject('protocol'));
+const timing = protocolData.clientTiming(inject('protocol'));
 
 /** How many rounds a settle lets pass: enough for what any case sets going to run to its end, the clock held still. */
 const SETTLE_TURNS = 200;
 
-type JsonObject = { [key: string]: Json };
+type JsonObject = { [key: string]: protocolData.Json };
 
 /** The table's fixtures, by name. */
-const FIXTURES: { [name: string]: Json } = table.fixtures;
+const FIXTURES: { [name: string]: protocolData.Json } = table.fixtures;
 const TIMING = new Map(timing.timing.map(({ name, value }) => [name, value]));
 
 // ── Reading the table ───────────────────────────────────────────────────
 
-function text(value: Json | undefined, what: string): string {
+function text(value: protocolData.Json | undefined, what: string): string {
   if (typeof value !== 'string')
     throw new Error(`${what} is not a string: ${JSON.stringify(value)}`);
   return value;
 }
 
-function object(value: Json | undefined, what: string): JsonObject {
+function object(
+  value: protocolData.Json | undefined,
+  what: string,
+): JsonObject {
   if (value === null || typeof value !== 'object' || Array.isArray(value))
     throw new Error(`${what} is not an object: ${JSON.stringify(value)}`);
   return value;
 }
 
-function count(value: Json | undefined, what: string): number {
+function count(value: protocolData.Json | undefined, what: string): number {
   if (typeof value !== 'number')
     throw new Error(`${what} is not a number: ${JSON.stringify(value)}`);
   return value;
@@ -112,7 +117,7 @@ function isGatherAnnotationOptions(
 }
 
 function gatherAnnotationOptions(
-  value: Json,
+  value: protocolData.Json,
 ): components['schemas']['GatherAnnotationOptions'] {
   if (!isGatherAnnotationOptions(value))
     throw new Error(
@@ -122,7 +127,7 @@ function gatherAnnotationOptions(
 }
 
 /** `value` with each `{"$fixture": name}` replaced by the table's fixture. */
-function resolved(value: Json): Json {
+function resolved(value: protocolData.Json): protocolData.Json {
   if (Array.isArray(value)) return value.map(resolved);
   if (value === null || typeof value !== 'object') return value;
   const keys = Object.keys(value);
@@ -134,12 +139,14 @@ function resolved(value: Json): Json {
     return resolved(fixture);
   }
   return Object.fromEntries(
-    keys.map((key) => [key, resolved(value[key] as Json)]),
+    keys.map((key) => [key, resolved(value[key] as protocolData.Json)]),
   );
 }
 
 /** A duration as the table states it, in milliseconds: a number, or a timing of protocol/specs/src/client/timing.json scaled and moved. */
-function durationMs(value: Pass | undefined): number {
+function durationMs(
+  value: protocolData.ClientStateUnitsPass | undefined,
+): number {
   if (typeof value === 'number') return value;
   if (value === undefined) throw new Error('a duration is not stated');
   const base = TIMING.get(value.timing);
@@ -208,7 +215,7 @@ interface Played {
 type Make = (
   client: XynologClient,
   searches: Searches,
-  made: MadeValue,
+  made: protocolData.ClientStateUnitsMadeValue,
 ) => Played;
 
 const annotationOf = (args: Args): AnnotationId =>
@@ -421,7 +428,7 @@ function jobs(operation: BusOperationKey): unknown {
 
 /** The transport a case states. Its stream carries what a client's does: the replies and the broadcasts, never the requests. */
 function transportOf(
-  stated: CasesItem['transport'],
+  stated: protocolData.ClientStateUnitsCasesItem['transport'],
 ): NonNullable<TestClientOptions['transport']> {
   const answers = stated.answers;
   const delay = stated.delayMs;
@@ -448,18 +455,21 @@ function transportOf(
 // ── What a unit holds, as the wire writes it ────────────────────────────
 
 /** What a state holds, as the wire writes it. An error is its code and its message. */
-function wire(held: unknown): Json {
+function wire(held: unknown): protocolData.Json {
   const code = errorCodeOf(held);
   if (code !== undefined && held instanceof Error)
     return { code, message: held.message };
   if (held instanceof Error) return { message: held.message };
   if (held === undefined)
     throw new Error('it holds undefined, where none is null');
-  return JSON.parse(JSON.stringify(held)) as Json;
+  return JSON.parse(JSON.stringify(held)) as protocolData.Json;
 }
 
 /** Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members. */
-function matches(expected: Json, actual: Json): boolean {
+function matches(
+  expected: protocolData.Json,
+  actual: protocolData.Json,
+): boolean {
   if (
     expected !== null &&
     typeof expected === 'object' &&
@@ -472,7 +482,11 @@ function matches(expected: Json, actual: Json): boolean {
       const has = object(expected['$has'], '$has');
       return Object.keys(has).every(
         (key) =>
-          key in actual && matches(has[key] as Json, actual[key] as Json),
+          key in actual &&
+          matches(
+            has[key] as protocolData.Json,
+            actual[key] as protocolData.Json,
+          ),
       );
     }
     const theirs = Object.keys(actual);
@@ -480,7 +494,11 @@ function matches(expected: Json, actual: Json): boolean {
       keys.length === theirs.length &&
       keys.every(
         (key) =>
-          key in actual && matches(expected[key] as Json, actual[key] as Json),
+          key in actual &&
+          matches(
+            expected[key] as protocolData.Json,
+            actual[key] as protocolData.Json,
+          ),
       )
     );
   }
@@ -488,14 +506,14 @@ function matches(expected: Json, actual: Json): boolean {
     return (
       Array.isArray(actual) &&
       expected.length === actual.length &&
-      expected.every((one, at) => matches(one, actual[at] as Json))
+      expected.every((one, at) => matches(one, actual[at] as protocolData.Json))
     );
   }
   return expected === actual;
 }
 
 /** Whether a state holds what `expected` states. An error is compared on what the case states of it. */
-function holds(expected: Json, held: unknown): boolean {
+function holds(expected: protocolData.Json, held: unknown): boolean {
   if (held instanceof Error) {
     const stated = object(
       expected,
@@ -541,7 +559,7 @@ interface Heard {
 /** The correlation id the `nth` request sent on a channel carried. */
 function requestId(
   transport: FaultyTransport,
-  named: CorrelationIdObject,
+  named: protocolData.ClientStateUnitsCorrelationIdObject,
 ): string | undefined {
   const channel = named.sent;
   const nth = named.nth;
@@ -584,7 +602,7 @@ function stateOf(world: World, name: string, member: string): Watched<unknown> {
 
 /** Perform one step. Returns how much of what was heard has been checked. */
 async function perform(
-  step: StepsItem,
+  step: protocolData.ClientStateUnitsStepsItem,
   world: World,
   told: number,
 ): Promise<number> {
@@ -737,7 +755,9 @@ async function perform(
   return told;
 }
 
-async function play(stated: CasesItem): Promise<void> {
+async function play(
+  stated: protocolData.ClientStateUnitsCasesItem,
+): Promise<void> {
   const make = MAKERS[stated.unit];
   if (make === undefined)
     throw new Error(`this runner makes no ${stated.unit}`);
@@ -791,7 +811,7 @@ async function play(stated: CasesItem): Promise<void> {
 
 // ── The tests ───────────────────────────────────────────────────────────
 
-describe('the state units against protocol/specs/src/client/state-units.json', () => {
+describe('the state units, against their cases', () => {
   beforeEach(() => {
     // The microtasks the test transport answers on stay real; the clock is held.
     vi.useFakeTimers({
@@ -835,7 +855,7 @@ describe('the state units against protocol/specs/src/client/state-units.json', (
   it('fails a case whose check is wrong', async () => {
     const match = table.cases.find((stated) => stated.unit === 'match');
     if (match === undefined) throw new Error('the table has no case of match');
-    const told: CasesItem = structuredClone(match);
+    const told: protocolData.ClientStateUnitsCasesItem = structuredClone(match);
     told.steps = told.steps.map((step) =>
       step !== 'settle' && 'heard' in step ? { ...step, heard: [] } : step,
     );

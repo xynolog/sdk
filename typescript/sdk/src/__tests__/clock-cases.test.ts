@@ -11,7 +11,15 @@
  * Protocol's compiler, protocol/compiler, holds it to.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  inject,
+} from 'vitest';
 import { BehaviorSubject, type Observable } from 'rxjs';
 import {
   AccessToken,
@@ -53,15 +61,11 @@ import {
   refuseUnscriptedOperation,
 } from '../testing';
 import { mockAnnotation } from './fixtures/annotation';
-import {
-  table,
-  type CasesItem,
-  type Given,
-  type PassPass,
-  type StepsItem,
-} from './cases/client_clock_cases';
-import { table as timing } from './cases/client_timing';
 import type { UserResponse } from '@xynolog/core';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const table = protocolData.clientClockCases(inject('protocol'));
+const timing = protocolData.clientTiming(inject('protocol'));
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -122,7 +126,7 @@ function timingMs(name: string): number {
 }
 
 /** A duration as the table states it, in milliseconds: a whole number of them. */
-function durationMs(value: PassPass): number {
+function durationMs(value: protocolData.ClientClockCasesPassPass): number {
   if (typeof value === 'number') return value;
   const times = value.times === undefined ? 1 : value.times;
   const plus = value.plusMs === undefined ? 0 : value.plusMs;
@@ -182,7 +186,10 @@ class Held {
   }
 }
 
-type Build = (given: Given | undefined, held: Held) => Promise<Subject>;
+type Build = (
+  given: protocolData.ClientClockCasesGiven | undefined,
+  held: Held,
+) => Promise<Subject>;
 
 // ── The gateway ─────────────────────────────────────────────────────────
 
@@ -336,7 +343,7 @@ class Gateway {
 const RESOURCE = resourceId('res-1');
 
 async function refusedStream(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(
@@ -350,7 +357,7 @@ async function refusedStream(
 }
 
 async function unansweredStream(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'never', new Set());
@@ -359,7 +366,7 @@ async function unansweredStream(
 }
 
 async function degradedStream(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(
@@ -377,7 +384,7 @@ async function degradedStream(
 }
 
 async function scopeTaken(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'holds', new Set());
@@ -389,7 +396,7 @@ async function scopeTaken(
 }
 
 async function scopeLetGo(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'holds', new Set());
@@ -407,7 +414,7 @@ async function scopeLetGo(
 }
 
 async function handoffLinger(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'holds', new Set());
@@ -419,7 +426,7 @@ async function handoffLinger(
 }
 
 async function unansweredRequest(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'holds', new Set([HEALTH]));
@@ -439,7 +446,7 @@ async function unansweredRequest(
 }
 
 async function unansweredEmit(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const gateway = new Gateway(held, 'holds', new Set([EMIT]));
@@ -454,7 +461,7 @@ async function unansweredEmit(
 
 /** A bus request of a resource's events, made as the case begins, over a gateway that holds its stream open and refuses every emit. */
 function refusedRequest(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): { gateway: Gateway; asked: Promise<unknown> } {
   const gateway = new Gateway(
@@ -472,7 +479,7 @@ function refusedRequest(
 }
 
 async function refusedBusRequest(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { gateway, asked } = refusedRequest(given, held);
@@ -485,7 +492,7 @@ async function refusedBusRequest(
 }
 
 async function timedOutBusRequest(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { asked } = refusedRequest(given, held);
@@ -577,7 +584,7 @@ class Issuer {
 }
 
 async function deviceGrant(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const issuer = new Issuer(
@@ -626,7 +633,10 @@ function token(lifetimeSeconds: number, n: number): string {
   return `${segment({ alg: 'RS256', typ: 'JWT' })}.${segment({ iat: issued, exp: issued + lifetimeSeconds, n })}.${segment('signature')}`;
 }
 
-async function renewal(given: Given | undefined, held: Held): Promise<Subject> {
+async function renewal(
+  given: protocolData.ClientClockCasesGiven | undefined,
+  held: Held,
+): Promise<Subject> {
   const lifetime = given?.lifetimeSeconds;
   if (lifetime === undefined)
     throw new Error("a renewal's case states how long its tokens live");
@@ -733,12 +743,14 @@ async function agentSignIn(
   return { counted: () => sent };
 }
 
-function givenStatus(given: Given | undefined): number {
+function givenStatus(
+  given: protocolData.ClientClockCasesGiven | undefined,
+): number {
   return count(given?.status, 'given.status');
 }
 
 async function refusedAgentSignIn(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   return agentSignIn(held, {
@@ -748,14 +760,14 @@ async function refusedAgentSignIn(
 }
 
 async function unreachableAgentSignIn(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   return agentSignIn(held, { unreachable: true });
 }
 
 async function refusedAgentGrant(
-  given: Given | undefined,
+  given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   return agentSignIn(held, {
@@ -806,7 +818,7 @@ function answering(
 }
 
 async function heldJobStall(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   // A worker's transport names what its claims read, and no more.
@@ -861,7 +873,7 @@ class LauncherDocument implements DiscoveryTransport {
 }
 
 async function discovery(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const document = new LauncherDocument();
@@ -895,7 +907,7 @@ const MARK_ADDED: EventMap['mark:added'] = {
 };
 
 async function invalidationWindow(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { client, transport } = createTestClient({
@@ -936,7 +948,7 @@ class Saves implements CachePersister<string, number> {
 }
 
 async function saveDebounce(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const saves = new Saves();
@@ -974,7 +986,7 @@ const PROGRESSED: EventMap['job:report-progress'] = {
 };
 
 async function jobFollower(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { client, transport } = createTestClient({
@@ -1018,7 +1030,7 @@ function polling(held: Held): {
 }
 
 async function jobPoll(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { transport, poll } = polling(held);
@@ -1031,7 +1043,7 @@ async function jobPoll(
 }
 
 async function jobPollTimeout(
-  _given: Given | undefined,
+  _given: protocolData.ClientClockCasesGiven | undefined,
   held: Held,
 ): Promise<Subject> {
   const { poll } = polling(held);
@@ -1077,7 +1089,7 @@ const SUBJECTS: Record<string, Build> = {
 
 /** Perform one step. Returns how far it moved the clock. */
 async function perform(
-  step: StepsItem,
+  step: protocolData.ClientClockCasesStepsItem,
   subject: Subject,
   held: Held,
 ): Promise<number> {
@@ -1111,7 +1123,9 @@ async function perform(
   throw new Error('no step this runner performs');
 }
 
-async function play(stated: CasesItem): Promise<void> {
+async function play(
+  stated: protocolData.ClientClockCasesCasesItem,
+): Promise<void> {
   const build = SUBJECTS[stated.subject];
   if (build === undefined)
     throw new Error(`this runner builds no ${stated.subject}`);
@@ -1136,7 +1150,7 @@ async function play(stated: CasesItem): Promise<void> {
 
 // ── The tests ───────────────────────────────────────────────────────────
 
-describe('the time a client keeps, against protocol/specs/src/client/clock-cases.json', () => {
+describe('the time a client keeps, against its clock cases', () => {
   beforeEach(() => {
     // The microtasks the test transport answers on stay real; the clock is held.
     vi.useFakeTimers({
@@ -1175,7 +1189,7 @@ describe('the time a client keeps, against protocol/specs/src/client/clock-cases
     );
     if (first === undefined)
       throw new Error('the table has no case of refusedStream');
-    const told: CasesItem = structuredClone(first);
+    const told: protocolData.ClientClockCasesCasesItem = structuredClone(first);
     // The last millisecond of the first wait: the case is told the stream was opened again in it.
     expect(told.steps[2]).toEqual({ counted: 1 });
     told.steps[2] = { counted: 2 };

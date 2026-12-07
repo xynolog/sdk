@@ -67,34 +67,30 @@ impl<'t> Offsets<'t> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
 
-    fn count(of: &Value, member: &str) -> usize {
-        of[member]
-            .as_u64()
-            .and_then(|count| usize::try_from(count).ok())
-            .unwrap_or_else(|| panic!("no count {member} in {of}"))
+    /// A count the table states, as the count it is.
+    fn count(stated: i64) -> usize {
+        usize::try_from(stated).unwrap_or_else(|_| panic!("{stated} is no count"))
     }
 
     #[test]
     fn every_span_of_the_table_is_found_at_its_offsets_and_read_back_from_them() {
-        let table: Value = serde_json::from_str(include_str!("../specs/text/offset-cases.json"))
-            .expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("cases");
-        assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("why");
-            let text = case["text"].as_str().expect("text");
+        let table = crate::protocol_data::text_offset_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
+        assert!(!table.cases.is_empty());
+        for case in &table.cases {
+            let why = &case.why;
+            let text = case.text.as_str();
             let offsets = Offsets::of(text);
-            assert_eq!(offsets.len(), count(case, "codePoints"), "{why}");
-            for span in case["spans"].as_array().expect("spans") {
-                let exact = span["exact"].as_str().expect("exact");
-                let (start, end) = (count(span, "start"), count(span, "end"));
+            assert_eq!(offsets.len(), count(case.code_points), "{why}");
+            for span in &case.spans {
+                let exact = span.exact.as_str();
+                let (start, end) = (count(span.start), count(span.end));
                 // Found by the string's own search, which answers in bytes,
                 // and converted to offsets.
                 let (index, _) = text
                     .match_indices(exact)
-                    .nth(count(span, "occurrence") - 1)
+                    .nth(count(span.occurrence) - 1)
                     .unwrap_or_else(|| panic!("{why}: the text has no such {exact}"));
                 let after = index + exact.len();
                 assert_eq!(

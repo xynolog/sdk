@@ -12,7 +12,7 @@
  * once the storage takes it, what a write does.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import Ajv2020 from 'ajv/dist/2020.js';
 import {
   CACHE_PER,
@@ -22,12 +22,10 @@ import {
   type PersistedQuery,
 } from '../cache-refresh';
 import { faultOf, isSchemaName } from '../required';
-import {
-  table,
-  type CasesItem,
-  type PlacesItem,
-} from './cases/session_cache_cases';
-import { table as stored } from './cases/session_stored';
+import * as protocolData from '../protocol-data';
+
+const table = protocolData.sessionCacheCases(inject('protocol'));
+const stored = protocolData.sessionStored(inject('protocol'));
 
 /** An entry as the table states it: its key and its value. */
 interface Entry {
@@ -82,7 +80,11 @@ const structureHolds = new Ajv2020({ strict: false }).compile(
 );
 
 /** The text a case keeps under its key. */
-const text = (stated: CasesItem | PlacesItem): string => {
+const text = (
+  stated:
+    | protocolData.SessionCacheCasesCasesItem
+    | protocolData.SessionCacheCasesPlacesItem,
+): string => {
   if ((stated.stored === undefined) === (stated.storedText === undefined))
     throw new Error(
       `${stated.name}: states not exactly one of stored and storedText`,
@@ -132,7 +134,7 @@ function placesLoaded(source: string): Record<string, string> {
 const asMap = (entries: Entry[]): Map<string, unknown> =>
   new Map(entries.map(({ key, value }) => [JSON.stringify(key), value]));
 
-describe('the cache case table (protocol/specs/src/session/cache-cases.json)', () => {
+describe('the cache case table', () => {
   it('keeps every query refresh.json marks persisted, and no other', () => {
     expect(new Set(table.cases.map((stated) => stated.query))).toEqual(
       new Set(PERSISTED_QUERIES),

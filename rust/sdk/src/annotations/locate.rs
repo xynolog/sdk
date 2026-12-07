@@ -114,25 +114,24 @@ pub(crate) fn locate(anchored: &AnchoredText, start: u64, end: u64) -> Located<'
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
 
     #[test]
     fn every_span_of_the_table_is_located_where_the_table_says() {
-        let table: Value = serde_json::from_str(include_str!(
-            "../../specs/annotations/pdf-locate-cases.json"
-        ))
-        .expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("cases");
-        assert!(!cases.is_empty());
-        for case in cases {
-            let why = case["why"].as_str().expect("why");
+        let table = crate::protocol_data::annotations_pdf_locate_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
+        assert!(!table.cases.is_empty());
+        for case in &table.cases {
+            let why = &case.why;
             let anchored: AnchoredText =
-                serde_json::from_value(case["anchored"].clone()).expect("an anchored text");
-            let offset = |member: &str| case["span"][member].as_u64().expect("an offset");
-            let located = locate(&anchored, offset("start"), offset("end"));
+                serde_json::from_value(case.anchored.clone()).expect("an anchored text");
+            let offset = |offset: i64| u64::try_from(offset).expect("an offset");
+            let located = locate(&anchored, offset(case.span.start), offset(case.span.end));
 
-            let overlapping: Vec<PdfTextItem> =
-                serde_json::from_value(case["overlapping"].clone()).expect("items");
+            let overlapping: Vec<PdfTextItem> = case
+                .overlapping
+                .iter()
+                .map(|item| serde_json::from_value(item.clone()).expect("an item"))
+                .collect();
             assert_eq!(
                 located.overlapping,
                 overlapping.iter().collect::<Vec<_>>(),
@@ -141,25 +140,21 @@ mod tests {
 
             // The table's page is a whole number and its coordinates the
             // doubles they are, and a rectangle is compared for equality.
-            let rects: Vec<PdfCoordinate> = case["rects"]
-                .as_array()
-                .expect("rects")
+            let rects: Vec<PdfCoordinate> = case
+                .rects
                 .iter()
-                .map(|rect| {
-                    let number = |member: &str| rect[member].as_f64().expect("a number");
-                    PdfCoordinate {
-                        page: rect["page"].as_u64().expect("a whole page"),
-                        x: number("x"),
-                        y: number("y"),
-                        width: number("width"),
-                        height: number("height"),
-                    }
+                .map(|rect| PdfCoordinate {
+                    page: u64::try_from(rect.page).expect("a whole page"),
+                    x: rect.x,
+                    y: rect.y,
+                    width: rect.width,
+                    height: rect.height,
                 })
                 .collect();
             assert_eq!(located.rects, rects, "{why}");
 
             let fragments: Vec<String> = located.rects.iter().map(fragment).collect();
-            assert_eq!(serde_json::json!(fragments), case["fragments"], "{why}");
+            assert_eq!(fragments, case.fragments, "{why}");
         }
     }
 }

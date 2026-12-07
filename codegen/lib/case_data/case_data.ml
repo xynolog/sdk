@@ -11,7 +11,6 @@
 module M = Xynolog_protocol_model.Model
 module Walk = Walk
 module Ocaml = Ocaml
-module Typescript = Typescript
 
 (* A schema's name as a module's: its path's words in snake case, as
    [Places.model_of] names a table's model: session/StoredSession.json is
@@ -39,17 +38,6 @@ type language = {
   corpus : (path:string -> Corpus.case list -> Output.file) option;
 }
 
-(* Each package of the TypeScript SDK that [tests] are of: the directory
-   under typescript/ each is in. *)
-let typescript_packages tests =
-  List.fold_left
-    (fun found test ->
-      match String.split_on_char '/' test with
-      | "typescript" :: package :: _ :: _ ->
-          if List.mem package found then found else found @ [ package ]
-      | _ -> invalid_arg (test ^ " is no file of a TypeScript package"))
-    [] tests
-
 (* None for an SDK whose writer this group does not have yet. *)
 let language : Coverage_sdk.t -> language option = function
   | Ocaml ->
@@ -63,25 +51,7 @@ let language : Coverage_sdk.t -> language option = function
           schema = Ocaml.schema;
           corpus = Some Ocaml.corpus;
         }
-  | Typescript ->
-      (* A package's tests read no other's sources, as each package's
-         rootDir is its src/: so each package whose tests read a module has
-         its own. *)
-      Some
-        {
-          paths =
-            (fun ~tests name ->
-              List.map
-                (fun package ->
-                  "typescript/" ^ package ^ "/src/__tests__/cases/" ^ name
-                  ^ ".ts")
-                (typescript_packages tests));
-          reference = (fun name -> "cases/" ^ name);
-          table = Typescript.file;
-          schema = Typescript.schema;
-          corpus = Some Typescript.corpus;
-        }
-  | Python | Rust | Go | Csharp | Haskell | Kotlin | Swift -> None
+  | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Swift -> None
 
 (* The tests of [sdk] that read [file], under specs/src: that run it, as a
    case table, or read it, as another table or a schema. *)

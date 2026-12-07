@@ -12,6 +12,7 @@ import {
   afterEach,
   vi,
   type Mock,
+  inject,
 } from 'vitest';
 import { firstValueFrom, filter, skip, take, type Subject } from 'rxjs';
 
@@ -101,8 +102,10 @@ import {
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import type { XynologError } from '@xynolog/core';
+import * as protocolData from '@xynolog/core/protocol-data';
+
+const openResources = protocolData.sessionOpenResourceCases(inject('protocol'));
 // The cases of protocol/specs/src/session/open-resource-cases.json.
-import { table as openResources } from '../../__tests__/cases/session_open_resource_cases';
 
 /** An issuer's JSON answer, as `fetch` would hand it back. */
 function issuerReply(json: unknown, status = 200): Response {

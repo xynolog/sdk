@@ -9,7 +9,7 @@
  * neither does a call for a method the table does not list.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, inject } from 'vitest';
 import { Observable } from 'rxjs';
 import {
   Binary,
@@ -59,20 +59,17 @@ import type {
   SystemNamespace,
   YieldNamespace,
 } from '../namespaces/surface';
-import {
-  table,
-  type Json,
-  type MethodsItem,
-  type Via,
-} from './cases/client_surface';
+import * as protocolData from '@xynolog/core/protocol-data';
 
-type Args = { [key: string]: Json };
+const table = protocolData.clientSurface(inject('protocol'));
+
+type Args = { [key: string]: protocolData.Json };
 
 /** The table's fixtures, by name. */
-const FIXTURES: { [name: string]: Json } = table.fixtures;
+const FIXTURES: { [name: string]: protocolData.Json } = table.fixtures;
 
 /** `value` with each `{"$fixture": name}` replaced by the table's fixture. */
-function resolved(value: Json): Json {
+function resolved(value: protocolData.Json): protocolData.Json {
   if (Array.isArray(value)) return value.map(resolved);
   if (value === null || typeof value !== 'object') return value;
   const keys = Object.keys(value);
@@ -83,12 +80,13 @@ function resolved(value: Json): Json {
     return fixture;
   }
   return Object.fromEntries(
-    keys.map((key) => [key, resolved(value[key] as Json)]),
+    keys.map((key) => [key, resolved(value[key] as protocolData.Json)]),
   );
 }
 
 /** A value as it goes over a wire: what is undefined is not there, and a payload of nothing is the empty object. */
-const wired = (value: unknown): Json => JSON.parse(JSON.stringify(value ?? {}));
+const wired = (value: unknown): protocolData.Json =>
+  JSON.parse(JSON.stringify(value ?? {}));
 
 // ── The calls ───────────────────────────────────────────────────────────
 
@@ -118,7 +116,7 @@ type Calls = {
 const rid = (args: Args): ResourceId => resourceId(String(args['resourceId']));
 const aid = (args: Args): AnnotationId =>
   annotationId(String(args['annotationId']));
-const optional = <T>(value: Json | undefined): T | undefined =>
+const optional = <T>(value: protocolData.Json | undefined): T | undefined =>
   value === undefined ? undefined : (value as T);
 const gatewayOf = <T>(namespace: T | undefined): T => {
   if (!namespace)
@@ -284,7 +282,7 @@ const CALLS: Calls = {
 
 interface Recorded {
   operation: string;
-  given: Json;
+  given: protocolData.Json;
 }
 
 function recordingContent(calls: Recorded[]): IContentTransport {
@@ -333,7 +331,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
 }
 
 function recordingGateway(calls: Recorded[]): IGatewayOperations {
-  const refused = (operation: string, given: Json = {}) => {
+  const refused = (operation: string, given: protocolData.Json = {}) => {
     calls.push({ operation, given });
     return Promise.reject(new Error(`not scripted: ${operation}`));
   };
@@ -366,7 +364,10 @@ function world() {
 }
 
 /** Start what a call returned, as its shape says a caller would, and hold the shape to the row. */
-function started(row: MethodsItem, returned: unknown): void {
+function started(
+  row: protocolData.ClientSurfaceMethodsItem,
+  returned: unknown,
+): void {
   switch (row.shape) {
     case 'signal':
       expect(returned).toBeUndefined();
@@ -406,8 +407,8 @@ function started(row: MethodsItem, returned: unknown): void {
 async function heldTo(
   w: ReturnType<typeof world>,
   at: number,
-  step: Partial<Via>,
-  sends: Json,
+  step: Partial<protocolData.ClientSurfaceVia>,
+  sends: protocolData.Json,
 ): Promise<void> {
   const named = step.request ?? step.emit;
   if (named !== undefined) {
@@ -437,13 +438,15 @@ function callOf(namespace: string, method: string): Call | undefined {
   return calls[namespace]?.[method];
 }
 
-describe('the client surface (protocol/specs/src/client/surface.json)', () => {
+describe('the client surface', () => {
   const listed = table.namespaces.flatMap(({ namespace, methods }) =>
     methods.map((row) => ({ namespace, row })),
   );
 
   for (const { namespace, row } of listed) {
-    const [[kind, channel]] = Object.entries(row.via) as [[keyof Via, string]];
+    const [[kind, channel]] = Object.entries(row.via) as [
+      [keyof protocolData.ClientSurfaceVia, string],
+    ];
 
     it.each(row.cases.map((c) => [c.why ?? 'as stated', c] as const))(
       `${namespace}.${row.method}: %s`,

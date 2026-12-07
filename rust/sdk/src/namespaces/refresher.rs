@@ -519,7 +519,7 @@ impl Drop for Refresher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::{Path, PathBuf};
+    use crate::types::ClientRefreshQueriesItem;
 
     /// The last part of a path: `ResourceDescriptor` of
     /// `xynolog::types::ResourceDescriptor`.
@@ -586,55 +586,28 @@ mod tests {
         }
     }
 
-    /// The Rust type `reference`, a `$ref`, names: the component its file
-    /// is, or the member of it its pointer names.
+    /// The Rust type `reference`, a `$ref`, names: the component its schema
+    /// is, by the name of the schema's file, which its `$id` ends in; or the
+    /// member of it its pointer names.
     fn referenced(reference: &str) -> String {
-        let (file, pointer) = match reference.split_once('#') {
-            Some((file, pointer)) => (file, Some(pointer)),
+        let (id, pointer) = match reference.split_once('#') {
+            Some((id, pointer)) => (id, Some(pointer)),
             None => (reference, None),
         };
-        let path = located(file);
+        let component = crate::protocol_data::schema(&crate::protocol::root(), id)
+            .unwrap_or_else(|unread| panic!("{reference}: {unread}"));
         let Some(pointer) = pointer else {
-            return path
-                .file_stem()
-                .and_then(|stem| stem.to_str())
+            return id
+                .rsplit('/')
+                .next()
+                .and_then(|file| file.strip_suffix(".json"))
                 .unwrap_or_else(|| panic!("{reference} names no component"))
                 .to_owned();
         };
-        let text = std::fs::read_to_string(&path)
-            .unwrap_or_else(|unread| panic!("{}: {unread}", path.display()));
-        let component: Value = serde_json::from_str(&text)
-            .unwrap_or_else(|refused| panic!("{}: {refused}", path.display()));
         let member = component
             .pointer(pointer)
             .unwrap_or_else(|| panic!("{reference} names no member"));
         named_by(member)
-    }
-
-    /// The file of the schema whose `$id` is `id`.
-    fn located(id: &str) -> PathBuf {
-        fn stating(directory: &Path, id: &str) -> Option<PathBuf> {
-            let mut entries = std::fs::read_dir(directory)
-                .unwrap_or_else(|unread| panic!("{}: {unread}", directory.display()));
-            entries.find_map(|entry| {
-                let path = entry
-                    .unwrap_or_else(|unread| panic!("{}: {unread}", directory.display()))
-                    .path();
-                if path.is_dir() {
-                    return stating(&path, id);
-                }
-                if path.extension().is_none_or(|extension| extension != "json") {
-                    return None;
-                }
-                let text = std::fs::read_to_string(&path)
-                    .unwrap_or_else(|unread| panic!("{}: {unread}", path.display()));
-                let schema: Value = serde_json::from_str(&text)
-                    .unwrap_or_else(|refused| panic!("{}: {refused}", path.display()));
-                (schema["$id"] == id).then_some(path)
-            })
-        }
-        let specs = Path::new(env!("CARGO_MANIFEST_DIR")).join("specs");
-        stating(&specs, id).unwrap_or_else(|| panic!("{id} is the $id of no schema"))
     }
 
     /// client/refresh.json's `value` owns what each query's cache holds: the
@@ -645,21 +618,26 @@ mod tests {
     /// here too.
     #[test]
     fn each_querys_cache_holds_what_its_value_in_the_refresh_table_names() {
-        let table: Value = serde_json::from_str(include_str!("../../specs/client/refresh.json"))
-            .expect("the refresh table is JSON");
-        let rows = table["queries"]
-            .as_array()
-            .expect("the refresh table has queries");
-        let named: Vec<&str> = rows
+        let table = crate::protocol_data::client_refresh(&crate::protocol::root())
+            .expect("the refresh table reads as its type");
+        // Each query's name, and the `$ref` of its value.
+        let rows: Vec<(&str, &str)> = table
+            .queries
             .iter()
-            .map(|row| row["name"].as_str().expect("a query has a name"))
+            .map(|row| match row {
+                ClientRefreshQueriesItem::Asks(row) => (row.name.as_str(), row.value._ref.as_str()),
+                ClientRefreshQueriesItem::Reads(row) => {
+                    (row.name.as_str(), row.value._ref.as_str())
+                }
+            })
             .collect();
+        let named: Vec<&str> = rows.iter().map(|(name, _)| *name).collect();
         let ours: Vec<&str> = CacheQuery::ALL.iter().map(|query| query.name()).collect();
         assert_eq!(ours, named, "the queries");
 
         let mut wrong = Vec::new();
-        for (row, query) in rows.iter().zip(CacheQuery::ALL) {
-            let value = named_by(&row["value"]);
+        for ((_, value), query) in rows.iter().zip(CacheQuery::ALL) {
+            let value = referenced(value);
             let cached = value_of(*query);
             if cached != value {
                 wrong.push(format!(
