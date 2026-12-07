@@ -1,5 +1,6 @@
 import AsyncHTTPClient
 import Foundation
+import OpenTelemetryApi
 import Xynolog
 
 struct Misuse: Error, CustomStringConvertible { let description: String }
@@ -270,10 +271,36 @@ private actor Driver {
       task.cancel()
       return .null
     case "emit":
-      let count = try await current().emit(
-        channel: args.text("channel"), payload: args.object("payload"),
-        scope: args.optionalText("scope").map(ResourceId.init),
-        correlationId: args.optionalText("correlationId"), trace: nil)
+      let transport = try current()
+      let channel = try args.text("channel")
+      let payload = try args.object("payload")
+      let scope = try args.optionalText("scope").map(ResourceId.init)
+      let correlationId = try args.optionalText("correlationId")
+      let emitted = { (trace: TraceCarrier?) in
+        try await transport.emit(
+          channel: channel, payload: payload, scope: scope, correlationId: correlationId,
+          trace: trace)
+      }
+      // Given `continuing`, the emit is made in a span `caller` of that trace, and given `child`
+      // as well, in caller's child `callee`.
+      let child = try args.optionalBool("child") ?? false
+      let count: Int?
+      switch (try args.optionalText("continuing"), child) {
+      case (nil, false): count = try await emitted(nil)
+      case (nil, true):
+        throw Misuse(description: "child is a child of the span continuing opens")
+      case (let traceparent?, _):
+        let caller = await begun(
+          "caller", kind: .internal, continuing: TraceCarrier(traceparent: traceparent))
+        defer { caller.end() }
+        if child {
+          let callee = begun("callee", kind: .internal, parent: caller.context)
+          defer { callee.end() }
+          count = try await within(callee.context) { try await emitted(trace(of: callee.context)) }
+        } else {
+          count = try await within(caller.context) { try await emitted(trace(of: caller.context)) }
+        }
+      }
       return count.map { .object(["subscribers": .number(Double($0))]) } ?? .object([:])
     case "request":
       let response = try await resultOf(

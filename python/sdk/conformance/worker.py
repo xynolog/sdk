@@ -30,10 +30,12 @@ from opentelemetry import trace as otel_trace
 from opentelemetry.context import Context
 from opentelemetry.trace import Span, SpanKind
 from protocol import (
+    DRIVER_TRACER,
     TRANSPORT_ROWS,
     Arguments,
     Misuse,
     Operation,
+    continued,
     count,
     exporting,
     failure,
@@ -76,13 +78,11 @@ from xynolog.types import (
     JobProgress,
     JobReached,
     MarkJobResult,
-    TraceCarrier,
     UnitCursor,
     YieldJobResult,
 )
 from xynolog.watched import Variable
 
-_TRACER: Final = otel_trace.get_tracer("xynolog-conformance-driver")
 
 _CLAIM_OPTIONS: Final = TypeAdapter[ClaimOptions](ClaimOptions)
 _CURSORS: Final = TypeAdapter[dict[str, UnitCursor]](dict[str, UnitCursor])
@@ -168,7 +168,7 @@ class Worker:
     def _hold(self, job: HeldJob) -> None:
         """Hold `job`, and open the span it is run in: in the trace the job states."""
         with telemetry.continuing(job.trace):
-            span = _TRACER.start_span(f"job:{job.job_type}", kind=SpanKind.CONSUMER, attributes={"job.id": job.job_id})
+            span = DRIVER_TRACER.start_span(f"job:{job.job_type}", kind=SpanKind.CONSUMER, attributes={"job.id": job.job_id})
             self._job = job
             self._span = (span, otel_trace.set_span_in_context(span))
 
@@ -178,7 +178,7 @@ class Worker:
         if self._job is None or self._span is None:
             raise Misuse("the worker has held no job")
         if "continuing" in args:
-            with telemetry.continuing(TraceCarrier(traceparent=text(args, "continuing"))), _TRACER.start_as_current_span("elsewhere"):
+            with continued(args, "elsewhere"):
                 yield self._job
             return
         current = otel_context.attach(self._span[1])

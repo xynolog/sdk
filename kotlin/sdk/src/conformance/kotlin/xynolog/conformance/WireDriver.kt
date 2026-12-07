@@ -1,5 +1,8 @@
 package xynolog.conformance
 
+import io.opentelemetry.api.GlobalOpenTelemetry
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -23,6 +27,7 @@ import xynolog.http.TokenRefresher
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.telemetry.continuing
 import xynolog.transport.Frame
 import xynolog.transport.Refused
 import xynolog.transport.ResourceHold
@@ -35,6 +40,7 @@ import xynolog.types.ConformanceDriverLineProgressProgress
 import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
+import xynolog.types.TraceCarrier
 import xynolog.types.UploadProgressProgress
 import xynolog.types.byteSourceOf
 import java.io.ByteArrayInputStream
@@ -178,8 +184,34 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
 
     private suspend fun emit(args: JsonObject): JsonElement {
         val scope = args.optionalText("scope")?.let { resource(it, "scope") }
-        val subscribers = current().transport.emit(args.text("channel"), args.obj("payload"), scope, args.optionalText("correlationId"))
+        val subscribers = madeIn(args) { current().transport.emit(args.text("channel"), args.obj("payload"), scope, args.optionalText("correlationId")) }
         return if (subscribers == null) JsonObject(emptyMap()) else JsonObject(mapOf("subscribers" to JsonPrimitive(subscribers)))
+    }
+
+    /**
+     * `made`, made as code serving something else makes it: given `continuing`, a W3C traceparent, in a span of the
+     * driver's own, `caller`, whose parent is that trace context, and given `child` as well, in caller's child, `callee`.
+     */
+    private suspend fun <T> madeIn(args: JsonObject, made: suspend () -> T): T {
+        val child = args.flag("child")
+        val traceparent = args.optionalText("continuing")
+            ?: if (child) throw Misuse("child is a child of the span continuing opens") else return made()
+        return inSpan(TraceCarrier.builder(traceparent).build(), "caller") { caller ->
+            if (child) inSpan(caller, "callee") { made() } else made()
+        }
+    }
+
+    /** `made`, in a span of the driver's own, `name`, a child of the span `parent` states, and current while it is made. */
+    private suspend fun <T> inSpan(parent: TraceCarrier, name: String, made: suspend (TraceCarrier) -> T): T {
+        val span = continuing(parent) { GlobalOpenTelemetry.getTracer("xynolog-conformance-driver").spanBuilder(name).startSpan() }
+        try {
+            val stated = mutableMapOf<String, String>()
+            W3CTraceContextPropagator.getInstance().inject(Context.root().with(span), stated) { carrier, key, value -> carrier!![key] = value }
+            val current = TraceCarrier.builder(stated.getValue("traceparent")).build()
+            return withContext(continuing(current)) { made(current) }
+        } finally {
+            span.end()
+        }
     }
 
     private suspend fun request(args: JsonObject): JsonElement {

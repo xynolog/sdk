@@ -19,6 +19,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
 import Data.HashMap.Strict qualified as HashMap
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -283,7 +284,14 @@ perform driver identifier operation args = case operation of
     payload <- BusFramePayload <$> need args "payload"
     scope <- optional args "scope"
     correlation <- optional args "correlationId"
-    count <- Transport.emit transport (BusFrame channel correlation payload scope)
+    continuing <- optional args "continuing"
+    child <- fromMaybe False <$> optional args "child"
+    let emitted = Transport.emit transport (BusFrame channel correlation payload scope)
+    count <- case continuing of
+      Nothing
+        | child -> throwIO (Misuse "child is a child of the span continuing opens")
+        | otherwise -> emitted
+      Just traceparent -> continued traceparent "caller" $ if child then inDriverSpan "callee" emitted else emitted
     pure (object (maybe [] (\value -> ["subscribers" .= value]) count))
   "request" -> Just $ request driver args
   "put" -> Just $ upload driver identifier False (pure . Content.byteSourceOf) args
@@ -345,10 +353,22 @@ onJob driver args action = do
   continuing <- optional args "continuing"
   case (value, continuing) of
     (ActiveJob some context, Nothing) -> bracket (attachContext context) detachContext (const (action some))
-    (ActiveJob some _, Just traceparent) -> bracket (attachContext Context.empty) detachContext $ \_ ->
-      Telemetry.inTrace (Just (TraceCarrier {traceCarrierTraceparent = traceparent, traceCarrierTracestate = Nothing})) $ do
-        tracer <- driverTracer
-        Trace.inSpan'' tracer "elsewhere" Trace.defaultSpanArguments (const (action some))
+    (ActiveJob some _, Just traceparent) -> continued traceparent "elsewhere" (action some)
+
+-- | Run @action@ as code serving something else runs it: in a span of the
+-- driver's own, named @name@, whose parent is the trace context
+-- @traceparent@ states, and in no span the driver had open.
+continued :: Text -> Text -> IO a -> IO a
+continued traceparent name action = bracket (attachContext Context.empty) detachContext $ \_ ->
+  Telemetry.inTrace (Just (TraceCarrier {traceCarrierTraceparent = traceparent, traceCarrierTracestate = Nothing})) $
+    inDriverSpan name action
+
+-- | Run @action@ in a span of the driver's own, named @name@, a child of the
+-- span it is in.
+inDriverSpan :: Text -> IO a -> IO a
+inDriverSpan name action = do
+  tracer <- driverTracer
+  Trace.inSpan'' tracer name Trace.defaultSpanArguments (const action)
 
 -- | The driver's own tracer, through the installed provider.
 driverTracer :: IO TraceCore.Tracer

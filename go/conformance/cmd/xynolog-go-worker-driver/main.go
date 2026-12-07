@@ -116,8 +116,6 @@ func (w *worker) claiming() (*xynolog.Claims, error) {
 	return w.claims, nil
 }
 
-// tracerName is the tracer the driver's own spans are begun by.
-const tracerName = "xynolog-conformance-driver"
 
 // working is the held job, for something done for it, and the context it is
 // done in: the job's span, or, when the case gives continuing, a span
@@ -130,19 +128,14 @@ func (w *worker) working(ctx context.Context, args protocol.Arguments) (held *ru
 	if held == nil {
 		return nil, nil, nil, protocol.Misused("the worker has held no job")
 	}
-	traceparent, given, err := protocol.OptionalText(args, "continuing")
+	elsewhere, done, given, err := protocol.Continued(ctx, args, "elsewhere")
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	if !given {
 		return held, trace.ContextWithSpan(ctx, held.span), func() {}, nil
 	}
-	parent := trace.SpanContextFromContext(xynolog.Continuing(context.Background(), &api.TraceCarrier{Traceparent: traceparent}))
-	if !parent.IsValid() {
-		return nil, nil, nil, protocol.Misused("continuing is no W3C traceparent: %s", traceparent)
-	}
-	elsewhere, span := otel.Tracer(tracerName).Start(trace.ContextWithRemoteSpanContext(ctx, parent), "elsewhere")
-	return held, elsewhere, func() { span.End() }, nil
+	return held, elsewhere, done, nil
 }
 
 // settling is working, for the job's settle: done also ends the job's span.
@@ -398,7 +391,7 @@ func heldJobOf(job xynolog.HeldJob) (api.ConformanceHeldJob, error) {
 // states.
 func (w *worker) hold(job xynolog.HeldJob) {
 	stated := job.Trace()
-	_, span := otel.Tracer(tracerName).Start(
+	_, span := otel.Tracer(protocol.TracerName).Start(
 		xynolog.Continuing(context.Background(), &stated), "job:"+string(job.JobType()),
 		trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(attribute.String("job.id", job.JobId().String())),
 	)

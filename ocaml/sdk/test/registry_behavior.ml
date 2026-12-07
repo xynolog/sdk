@@ -2267,13 +2267,29 @@ let held_job_elsewhere () =
         (held_job_sent (fun _ work ->
              Otel.Trace_provider.with_ "elsewhere" (fun _ -> work ()))))
 
-(* A span of the job's trace that nothing records a child of, dropped by the
-   sampler or begun with no tracer installed, gives way too: no message is
-   sent in no trace. *)
+(* A span of the job's trace that the sampler dropped is still the span the
+   messages are sent in: each is sent in the job's trace, unsampled (EVENT-BUS
+   § Trace context on a relayed frame). One begun with no tracer installed
+   gives way: each is sent in the job's trace as the job states it. Either
+   way, no message is sent in no trace. *)
 let held_job_unrecorded () =
   with_tracer Otel.Trace_sampler.always_off (fun _ ->
-      sent_as_stated
-        (held_job_sent (fun job work -> in_job_span job (fun _ -> work ()))));
+      let heard, trace =
+        held_job_sent (fun job work -> in_job_span job (fun _ -> work ()))
+      in
+      let in_trace sent =
+        match String.split_on_char '-' sent with
+        | [ _; trace; _; flags ] -> (trace, flags)
+        | _ -> (sent, "")
+      in
+      Alcotest.(check (list (pair string (option (pair string string)))))
+        "each message is sent in the job's trace, unsampled"
+        (List.map
+           (fun channel -> (channel, Some (fst (in_trace trace), "00")))
+           job_messages)
+        (List.map
+           (fun (channel, sent) -> (channel, Option.map in_trace sent))
+           heard));
   sent_as_stated
     (held_job_sent (fun job work -> in_job_span job (fun _ -> work ())))
 

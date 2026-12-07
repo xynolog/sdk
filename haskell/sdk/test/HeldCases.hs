@@ -444,9 +444,9 @@ stoppingInTrace fixtures = withCarriedTrace $ \carrier inCarriedTrace -> rig fix
 
 -- | Each message of a held job goes in the job's own trace, the one it states, whatever trace the code sending it runs
 -- in (WORKER-CONTRACT T1). Code in a span of another trace sends the job's lifecycle, its commits and the question an
--- unacknowledged commit asks in the job's trace. Code in a valid span of the job's own trace sends in that span, so a
--- worker's spans for the job still nest. So under no tracer, one that records every span, and one whose sampler drops
--- every span, where a dropped span's child has no span id and sends in the job's trace.
+-- unacknowledged commit asks in the job's trace. Code in a span of the job's own trace sends in that span, so a worker's
+-- spans for the job still nest. So under no tracer, one that records every span, and one whose sampler drops every
+-- span, where a dropped span's child, begun with no span id, is kept too: what is sent in it carries the job's trace.
 heldJobTraces :: Map.Map Text Value -> IO ()
 heldJobTraces fixtures = do
   ambient <- Trace.getGlobalTracerProvider
@@ -511,14 +511,12 @@ heldJobTraces fixtures = do
       job <- acquireIn fixtures rigValue (Just jobTrace)
       progressValue <- fixture fixtures "JobProgress"
       let inJobs = Telemetry.inTrace (Just (Worker.trace job))
-          -- What is wrong of the next frame, on the channel named, sent by code whose active span was called: it was
-          -- not sent in that span, a valid one of the job's trace, or, called in an invalid span, in the job's trace.
+          -- What is wrong of the next frame, on the channel named, sent by code whose active span, one of the job's
+          -- trace, was called: it was not sent in that span.
           kept label called channel = do
             (_, context) <- outgoingIn rigValue channel
             sentFrom <- spanOf context
-            inside <- inSpanOf (Worker.trace job) context
-            let right = case called of Just active | Trace.isValid active -> sentFrom == called; _ -> inside
-            pure [label ++ " under " ++ tracerName ++ " was sent in " ++ show sentFrom ++ ", called in " ++ show called | not right]
+            pure [label ++ " under " ++ tracerName ++ " was sent in " ++ show sentFrom ++ ", called in " ++ show called | sentFrom /= called]
       startedIn <- inJobs (inSpanNamed "the worker's" (Worker.start job >> activeSpan))
       started <- kept "a start made in a span of the job's trace" startedIn (channelName JobStart)
       reportedIn <- inJobs (inSpanNamed "the worker's" (inSpanNamed "a step" (Worker.progress job progressValue >> activeSpan)))

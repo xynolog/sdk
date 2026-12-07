@@ -2750,6 +2750,112 @@ let cases : (string * Yojson.Safe.t) list =
                   ];
               ] );
         ] );
+    ( "conformance/sdk/wire/emit-trace-dropped.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a client whose tracer's sampler drops every span sends an emit \
+               made in a span it dropped, and one made in that span's child, \
+               in the span's trace, unsampled" );
+          ( "source",
+            `String
+              "contract/EVENT-BUS.md \194\167 Trace context on a relayed frame"
+          );
+          ("planes", `List [ `String "in-process" ]);
+          ("telemetry", `String "dropped");
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "caller",
+                            `String
+                              "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channels", `List [ `String "beckon:focus" ]);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:focus" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-1") ]);
+                          ("continuing", `Assoc [ ("$var", `String "caller") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-2") ]);
+                          ("continuing", `Assoc [ ("$var", `String "caller") ]);
+                          ("child", `Bool true);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-2") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+              ] );
+        ] );
     ( "conformance/sdk/wire/emit-uncounted.json",
       `Assoc
         [

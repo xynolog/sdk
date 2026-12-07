@@ -20,6 +20,10 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- The sdk conformance driver's `emit` takes `continuing`, a W3C traceparent,
+  and makes the emit in a span of its own, `caller`, whose parent is that
+  trace context, and given `child` as well, in caller's child, `callee`, for
+  Protocol's `sdk/wire/emit-trace-dropped`.
 - `xynolog.types.ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `HeldJobRecord` and the held job's `description`.
@@ -47,6 +51,9 @@ the coming release's, and gathers its changes as they land.
   `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
   name the module each printed file is written of. The schema texts change
   with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
 
 ### Fixed
 

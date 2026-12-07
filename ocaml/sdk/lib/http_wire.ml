@@ -235,10 +235,10 @@ let read_text _ stream = body_text stream
 
 (* A request's client span, begun through the installed tracer under the
    ambient span, and handed to the telemetry sink in the trace it is in, or in
-   [unrecorded] when the tracer records no span. [f] is handed that trace: the
+   [unrecorded] when no tracer is installed. [f] is handed that trace: the
    request carries it, and its bus log line shows it. *)
 let traced ?unrecorded t row attributes f =
-  Traced.within ~root:false row attributes (fun begun ->
+  Traced.within ~root:false row attributes (fun ~recorded:_ begun ->
       let trace = match begun with None -> unrecorded | Some _ -> begun in
       Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
         (fun () -> f trace))

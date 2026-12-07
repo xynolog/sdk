@@ -313,9 +313,11 @@ let dispatch t ~retired event =
         match frame.trace with
         | None ->
             (* A frame that carried no trace is received in a bus.recv span
-               with no parent, the root of a trace of its own (EVENT-BUS §
-               Trace context on a relayed frame). *)
-            Traced.within ~root:true span attributes (fun trace ->
+               with no parent, the root of a trace of its own, and delivered in
+               it when the tracer records it (EVENT-BUS § Trace context on a
+               relayed frame). *)
+            Traced.within ~root:true span attributes (fun ~recorded begun ->
+                let trace = if recorded then begun else None in
                 received trace (Ok (Wire_stream.Frame { frame with trace })))
         | trace -> received trace event)
     | _ -> deliver event

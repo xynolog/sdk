@@ -7,7 +7,7 @@ import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, bracket_, finally, onException, try)
-import Control.Monad (forM_, forever, unless, void, when)
+import Control.Monad (forM, forM_, forever, unless, void, when)
 import Data.Aeson (Result (..), Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -382,6 +382,46 @@ httpCases root fixtures = do
                   [fields] -> KM.lookup "traceparent" fields == Just (String (traceCarrierTraceparent (w3cTrace droppedSpan)))
                   _ -> False
             )
+          -- So is one made in that dropped span's child, or its grandchild,
+          -- which hs-opentelemetry begins with no span id of its own: its
+          -- request carries the dropped span's trace, unsampled, naming a span
+          -- (EVENT-BUS § Trace context on a relayed frame).
+          let nestedIn depth action
+                | depth <= (0 :: Int) = action
+                | otherwise = do
+                    application <- Trace.getTracer dropping (Trace.instrumentationLibrary "http-cases" "0") Trace.tracerOptions
+                    Trace.inSpan'' application "the application's callee" Trace.defaultSpanArguments (const (nestedIn (depth - 1) action))
+              nestedTag depth = "Dropped" <> Text.pack (show depth)
+          nestedSpans <-
+            bracket_ (Trace.setGlobalTracerProvider dropping) (Trace.setGlobalTracerProvider undropping) $
+              Telemetry.inTrace (Just begun) $ do
+                application <- Trace.getTracer dropping (Trace.instrumentationLibrary "http-cases" "0") Trace.tracerOptions
+                Trace.inSpan'' application "the application's" Trace.defaultSpanArguments $ \opened ->
+                  forM [1, 2] $ \depth -> do
+                    nestedIn depth (void (Frame.addEntityType (Client.frame client) (nestedTag depth)))
+                    Trace.getSpanContext opened
+          nestedRequests <- values "requests" <$> readState peer
+          let nestedHeaders depth =
+                [ fields
+                | Object record <- nestedRequests,
+                  Just (Object body) <- [KM.lookup "body" record],
+                  KM.lookup "channel" body == Just (String (channelName FrameAddEntityType)),
+                  Just (Object payload) <- [KM.lookup "payload" body],
+                  KM.lookup "tag" payload == Just (String (nestedTag depth)),
+                  Just (Object fields) <- [KM.lookup "headers" record]
+                ]
+              inDroppedTrace dropped fields = case KM.lookup "traceparent" fields of
+                Just (String sent) -> case Text.splitOn "-" sent of
+                  ["00", trace, named, "00"] ->
+                    trace == Text.splitOn "-" (traceCarrierTraceparent (w3cTrace dropped)) !! 1
+                      && Text.length named == 16
+                      && named /= Text.replicate 16 "0"
+                  _ -> False
+                _ -> False
+          forM_ (zip [1 :: Int, 2] nestedSpans) $ \(depth, dropped) ->
+            require
+              ("an emit made " ++ show depth ++ " spans inside a span the sampler dropped did not carry that span's trace, unsampled, naming a span: " ++ show (nestedHeaders depth, dropped))
+              (case nestedHeaders depth of [fields] -> inDroppedTrace dropped fields; _ -> False)
           -- A frame that carries no trace is received in a span of its own
           -- with no parent, begun through the installed tracer: its trace is
           -- the frame's when the tracer records the span, and none otherwise.

@@ -162,27 +162,6 @@ actor WorkerDriver {
       })
   }
 
-  /// A span named `name`, begun in the trace `trace` names.
-  private func begun(
-    _ name: String, kind: SpanKind, continuing trace: TraceCarrier,
-    attributes: [String: AttributeValue]
-  ) async -> any Span {
-    let stated = await continuing(trace) {
-      OpenTelemetry.instance.contextProvider.activeSpan?.context
-    }
-    let opened = { (tracer: any Tracer) -> any Span in
-      let opening = tracer.spanBuilder(spanName: name).setSpanKind(spanKind: kind)
-      for (key, value) in attributes { opening.setAttribute(key: key, value: value) }
-      if let stated { opening.setParent(stated) }
-      return opening.startSpan()
-    }
-    let span = opened(
-      OpenTelemetry.instance.tracerProvider.get(instrumentationName: "xynolog-conformance-driver"))
-    // A span its sampler drops is given a fresh trace whatever parent it was given
-    // (SpanBuilderSdk.prepareSpan), so one not recorded is opened again, unrecorded, in `trace`.
-    return span.isRecording ? span : opened(DefaultTracer.instance)
-  }
-
   /// Do `work` for the held job, in the span it is run in; or, given a W3C `traceparent` to
   /// continue, as the worker's code serving something else does it: in a span `elsewhere` of that
   /// trace.
@@ -196,8 +175,7 @@ actor WorkerDriver {
       return
     }
     let elsewhere = await begun(
-      "elsewhere", kind: .internal, continuing: TraceCarrier(traceparent: traceparent),
-      attributes: [:])
+      "elsewhere", kind: .internal, continuing: TraceCarrier(traceparent: traceparent))
     defer { elsewhere.end() }
     try await within(elsewhere.context) { try await work(job) }
   }
@@ -286,11 +264,4 @@ actor WorkerDriver {
     held?.span.end()
     held = nil
   }
-}
-
-/// Do `work` in the span whose context is `context`. A span is not `Sendable`, so the actor hands
-/// over the context, and `work` is done under a span begun here to stand for it.
-private func within(_ context: SpanContext, _ work: () async throws -> Void) async rethrows {
-  let inSpan = DefaultTracer.instance.spanBuilder(spanName: "").setParent(context).startSpan()
-  try await OpenTelemetry.instance.contextProvider.withActiveSpan(inSpan, work)
 }

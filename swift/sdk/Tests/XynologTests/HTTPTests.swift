@@ -1558,6 +1558,56 @@ extension InstalledTelemetry {
   }
 }
 
+// EVENT-BUS § Trace context on a relayed frame: an emit made in a span the sampler dropped, or in
+// that span's child, is sent in the span's trace, unsampled, so whatever records further on joins
+// it.
+extension InstalledTelemetry {
+  @Test func anEmitMadeInADroppedSpanOrItsChildCarriesItsTraceUnsampled() async throws {
+    let dropping = TracerProviderBuilder().with(sampler: Samplers.alwaysOff).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: dropping)
+    defer {
+      dropping.shutdown()
+      installDefaultTelemetry()
+    }
+    let log = EmitLog()
+    try await server(.emits(log)) { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonSparkle.name],
+        timing: TransportTiming())
+      defer { transport.dispose() }
+      let bus = Bus(transport, timing: ClientTiming())
+      let caller = droppedSpan("caller")
+      defer { caller.end() }
+      let trace = caller.context.traceId.hexString
+      try await OpenTelemetry.instance.contextProvider.withActiveSpan(caller) {
+        _ = try await bus.emit(
+          Channels.beckonSparkle, BeckonSparkleEvent(annotationId: try AnnotationId("a-1")))
+        let callee = droppedSpan("callee")
+        defer { callee.end() }
+        try await OpenTelemetry.instance.contextProvider.withActiveSpan(callee) {
+          _ = try await bus.emit(
+            Channels.beckonSparkle, BeckonSparkleEvent(annotationId: try AnnotationId("a-2")))
+        }
+      }
+      let arrivals = log.arrivals.value
+      try #require(arrivals.count == 2)
+      for arrival in arrivals {
+        let fields = try #require(arrival.traceparent).split(separator: "-")
+        try #require(fields.count == 4)
+        #expect(fields[1] == Substring(trace))
+        #expect(fields[3] == "00")
+      }
+    }
+  }
+}
+
+/// A span named `name`, the active span's child, begun by the installed tracer: one whose sampler
+/// drops it.
+private func droppedSpan(_ name: String) -> any Span {
+  OpenTelemetry.instance.tracerProvider.get(instrumentationName: "caller")
+    .spanBuilder(spanName: name).startSpan()
+}
+
 /// That `trace` is a valid trace, written unsampled (`-00`).
 private func expectFreshUnsampled(_ trace: TraceCarrier) throws {
   let fields = trace.traceparent.split(separator: "-")
