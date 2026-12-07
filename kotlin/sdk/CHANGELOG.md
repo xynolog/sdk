@@ -51,6 +51,9 @@ the coming release's, and gathers its changes as they land.
   `worker/job-trace-elsewhere` holds a worker to, and Protocol's descriptions
   name the module each printed file is written of. The schema texts change
   with them.
+- Protocol 9ea42e9 (protocol#190): an emit made in a span its sampler
+  dropped carries that span's trace, unsampled, which
+  `sdk/wire/emit-trace-dropped` holds an SDK to.
 
 ### Fixed
 
