@@ -3,43 +3,135 @@
 //! crate's `xynolog::annotations` builds, from each case, the annotation
 //! TypeScript's and Python's builders build, or refuses the span as they do.
 
+mod protocol;
+
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::ops::RangeInclusive;
 use std::time::{SystemTime, UNIX_EPOCH};
 use xynolog::annotations::{Spanned, annotation_of_resource, annotation_of_span};
 use xynolog::errors::SpanRefusal;
-use xynolog::types::{Agent, AnchoredText, Annotation, ResourceId, TextSpan};
+use xynolog::protocol_data::{
+    self, AnnotationsBuilderCases, AnnotationsBuilderCasesCasesItem,
+    AnnotationsBuilderCasesGenerator, AnnotationsBuilderCasesMotivation,
+    AnnotationsBuilderCasesSpan,
+};
+use xynolog::types::{
+    Agent, AnchoredText, Annotation, AnnotationBodies, Motivation, ResourceId, TextSpan,
+};
 
-fn table() -> Value {
-    serde_json::from_str(include_str!("../specs/annotations/builder-cases.json"))
-        .expect("the table is JSON")
+fn table() -> AnnotationsBuilderCases {
+    protocol_data::annotations_builder_cases(&protocol::root())
+        .expect("the table reads as its type")
 }
 
-fn why(case: &Value) -> &str {
-    case["why"].as_str().expect("why")
+/// A member of a case that the table states as JSON, as the type a builder
+/// takes it as.
+fn given<T: DeserializeOwned>(why: &str, member: &str, stated: &Value) -> T {
+    serde_json::from_value(stated.clone())
+        .unwrap_or_else(|refused| panic!("{why}: its {member} does not decode: {refused}"))
 }
 
-/// A member of a case, as the type a builder takes it as. One a case does
-/// not state is that type's nothing.
-fn given<T: DeserializeOwned>(case: &Value, member: &str) -> T {
-    serde_json::from_value(case[member].clone())
-        .unwrap_or_else(|refused| panic!("{}: its {member} does not decode: {refused}", why(case)))
+/// A case's generator, as the agent a builder takes.
+fn agent(generator: &AnnotationsBuilderCasesGenerator) -> Agent {
+    serde_json::from_value(serde_json::to_value(generator).expect("the table's generator is JSON"))
+        .expect("the table's generator is an agent")
 }
 
-/// A case's span. `None` where one of its offsets is no offset at all: a
-/// span here holds whole numbers that are not below zero, so a fraction and a
-/// number below zero are refused where the span would be made.
-fn span(case: &Value) -> Option<TextSpan> {
-    let stated = &case["span"];
-    let words = |member: &str| stated[member].as_str().map(str::to_owned);
+/// A case's motivation, as the one a builder takes.
+fn motivation(motivation: AnnotationsBuilderCasesMotivation) -> Motivation {
+    serde_json::from_value(Value::from(motivation.as_str())).expect("a motivation")
+}
+
+/// A case's body, as the one a builder takes. One a case does not state is
+/// none.
+fn body(why: &str, stated: Option<&Value>) -> Option<AnnotationBodies> {
+    stated.and_then(|body| given(why, "body", body))
+}
+
+/// A refused case's span. `None` where one of its offsets is no offset at
+/// all: a span here holds whole numbers that are not below zero, so a
+/// fraction and a number below zero are refused where the span would be made.
+fn span(stated: &AnnotationsBuilderCasesSpan) -> Option<TextSpan> {
+    let offset = |offset: f64| (offset >= 0.0 && offset.fract() == 0.0).then_some(offset as u64);
     Some(TextSpan {
-        start: stated["start"].as_u64()?,
-        end: stated["end"].as_u64()?,
-        exact: words("exact").expect("a span has its words"),
-        prefix: words("prefix"),
-        suffix: words("suffix"),
+        start: offset(stated.start)?,
+        end: offset(stated.end)?,
+        exact: stated.exact.clone(),
+        prefix: stated.prefix.clone(),
+        suffix: stated.suffix.clone(),
     })
+}
+
+/// What a span is built over: a text, or a PDF's anchored text as JSON.
+enum Over<'a> {
+    Text(&'a str),
+    Anchored(&'a Value),
+}
+
+/// What a case asks of the builder, and the annotation it says is built, as
+/// the wire writes it, or the name of the refusal it says is given.
+struct Asked<'a> {
+    why: &'a str,
+    over: Over<'a>,
+    resource_id: &'a str,
+    generator: &'a AnnotationsBuilderCasesGenerator,
+    motivation: AnnotationsBuilderCasesMotivation,
+    span: Option<TextSpan>,
+    body: Option<&'a Value>,
+    built: Result<&'a Value, &'a str>,
+}
+
+fn asked(case: &AnnotationsBuilderCasesCasesItem) -> Asked<'_> {
+    match case {
+        AnnotationsBuilderCasesCasesItem::TextBuilt(case) => Asked {
+            why: &case.why,
+            over: Over::Text(&case.text),
+            resource_id: &case.resource_id,
+            generator: &case.generator,
+            motivation: case.motivation,
+            span: Some(given(&case.why, "span", &case.span)),
+            body: case.body.as_ref(),
+            built: Ok(&case.annotation),
+        },
+        AnnotationsBuilderCasesCasesItem::TextRefused(case) => Asked {
+            why: &case.why,
+            over: Over::Text(&case.text),
+            resource_id: &case.resource_id,
+            generator: &case.generator,
+            motivation: case.motivation,
+            span: span(&case.span),
+            body: case.body.as_ref(),
+            built: Err(&case.refused),
+        },
+        AnnotationsBuilderCasesCasesItem::PdfBuilt(case) => Asked {
+            why: &case.why,
+            over: Over::Anchored(&case.anchored),
+            resource_id: &case.resource_id,
+            generator: &case.generator,
+            motivation: case.motivation,
+            span: Some(given(&case.why, "span", &case.span)),
+            body: case.body.as_ref(),
+            built: Ok(&case.annotation),
+        },
+        AnnotationsBuilderCasesCasesItem::PdfRefused(case) => Asked {
+            why: &case.why,
+            over: Over::Anchored(&case.anchored),
+            resource_id: &case.resource_id,
+            generator: &case.generator,
+            motivation: case.motivation,
+            span: span(&case.span),
+            body: case.body.as_ref(),
+            built: Err(&case.refused),
+        },
+    }
+}
+
+/// A case's resource, as the id a builder takes.
+fn resource(why: &str, resource_id: &str) -> ResourceId {
+    resource_id
+        .parse()
+        .unwrap_or_else(|refused| panic!("{why}: its resourceId does not decode: {refused}"))
 }
 
 fn milliseconds(at: SystemTime) -> u64 {
@@ -93,27 +185,25 @@ fn timed<T>(build: impl FnOnce() -> T) -> (T, RangeInclusive<u64>) {
 /// can state: `created`, which is checked here to be the moment the
 /// annotation was built, as an RFC 3339 date-time in UTC to the millisecond.
 fn written(
-    unstated: &Value,
-    case: &Value,
+    unstated: &[String],
+    why: &str,
     annotation: &Annotation,
     built: &RangeInclusive<u64>,
 ) -> Value {
     let mut written = serde_json::to_value(annotation).expect("an annotation serializes");
     let members = written.as_object_mut().expect("an annotation is an object");
-    for name in unstated.as_array().expect("what no case states") {
-        let name = name.as_str().expect("a member's name");
+    for name in unstated {
         assert_eq!(name, "created", "the one member no case states");
         let created = members
             .remove(name)
-            .unwrap_or_else(|| panic!("{}: no {name}", why(case)));
+            .unwrap_or_else(|| panic!("{why}: no {name}"));
         let at = created
             .as_str()
             .and_then(instant)
-            .unwrap_or_else(|| panic!("{}: {created} is no instant", why(case)));
+            .unwrap_or_else(|| panic!("{why}: {created} is no instant"));
         assert!(
             built.contains(&at),
-            "{}: created at {created}, which is not when it was built",
-            why(case)
+            "{why}: created at {created}, which is not when it was built"
         );
     }
     written
@@ -121,17 +211,19 @@ fn written(
 
 /// A case of `cases`, built: the annotation as the wire writes it, or the
 /// name of the refusal.
-fn span_built(unstated: &Value, case: &Value) -> Result<Value, String> {
-    let anchored: Option<AnchoredText> = given(case, "anchored");
-    let text: Option<String> = given(case, "text");
-    let spanned = match (&text, &anchored) {
-        (Some(text), None) => Spanned::Text(text),
-        (None, Some(anchored)) => Spanned::Pdf(anchored),
-        _ => panic!("{}: a case gives a text or an anchored text", why(case)),
+fn span_built(unstated: &[String], case: &Asked) -> Result<Value, String> {
+    let why = case.why;
+    let anchored: AnchoredText;
+    let spanned = match case.over {
+        Over::Text(text) => Spanned::Text(text),
+        Over::Anchored(stated) => {
+            anchored = given(why, "anchored", stated);
+            Spanned::Pdf(&anchored)
+        }
     };
-    let resource: ResourceId = given(case, "resourceId");
-    let generator: Agent = given(case, "generator");
-    let Some(span) = span(case) else {
+    let resource = resource(why, case.resource_id);
+    let generator = agent(case.generator);
+    let Some(span) = &case.span else {
         // The refusal is the span type's, given before any builder is
         // called: it is the table's refusal of a span that is out of range.
         return Err(SpanRefusal::SpanOutOfRange.to_string());
@@ -139,15 +231,15 @@ fn span_built(unstated: &Value, case: &Value) -> Result<Value, String> {
     let (annotation, built) = timed(|| {
         annotation_of_span(
             spanned,
-            &span,
+            span,
             &resource,
-            given(case, "motivation"),
+            motivation(case.motivation),
             &generator,
-            given(case, "body"),
+            body(why, case.body),
         )
     });
     match annotation {
-        Ok(annotation) => Ok(written(unstated, case, &annotation, &built)),
+        Ok(annotation) => Ok(written(unstated, why, &annotation, &built)),
         Err(refusal) => Err(refusal.to_string()),
     }
 }
@@ -155,58 +247,65 @@ fn span_built(unstated: &Value, case: &Value) -> Result<Value, String> {
 #[test]
 fn every_span_of_the_table_is_built_as_the_table_says_or_refused_as_it_says() {
     let table = table();
-    let cases = table["cases"].as_array().expect("cases");
-    assert!(!cases.is_empty());
-    for case in cases {
-        match span_built(&table["unstated"]["cases"], case) {
-            Err(refusal) => assert_eq!(refusal, case["refused"], "{}", why(case)),
-            Ok(annotation) => assert_eq!(annotation, case["annotation"], "{}", why(case)),
-        }
+    assert!(!table.cases.is_empty());
+    for case in &table.cases {
+        let asked = asked(case);
+        let built = span_built(&table.unstated.cases, &asked);
+        assert_eq!(
+            built.as_ref().map_err(String::as_str),
+            asked.built,
+            "{}",
+            asked.why
+        );
     }
 }
 
 #[test]
 fn every_resource_of_the_table_is_annotated_as_the_table_says() {
     let table = table();
-    let cases = table["resources"].as_array().expect("resources");
+    let cases = &table.resources;
     assert!(!cases.is_empty());
     for case in cases {
-        let resource: ResourceId = given(case, "resourceId");
-        let generator: Option<Agent> = given(case, "generator");
+        let why = case.why.as_str();
+        let resource = resource(why, &case.resource_id);
+        let generator: Option<Agent> = case.generator.as_ref().map(agent);
         let (annotation, built) = timed(|| {
             annotation_of_resource(
                 &resource,
-                given(case, "motivation"),
+                motivation(case.motivation),
                 generator.as_ref(),
-                given(case, "body"),
+                body(why, case.body.as_ref()),
             )
         });
         assert_eq!(
-            written(&table["unstated"]["resources"], case, &annotation, &built),
-            case["annotation"],
-            "{}",
-            why(case)
+            written(&table.unstated.resources, why, &annotation, &built),
+            case.annotation,
+            "{why}"
         );
     }
 }
 
 #[test]
 fn the_refusals_the_table_has_a_case_of_are_the_codes_of_the_specs_vocabulary_and_all_of_them() {
-    let codes: Value = serde_json::from_str(include_str!("../specs/errors/codes.json"))
-        .expect("the codes are JSON");
-    let mut vocabulary: Vec<&str> = codes["spanRefusal"]["codes"]
-        .as_array()
-        .expect("the vocabulary's codes")
+    let codes =
+        protocol_data::errors_codes(&protocol::root()).expect("the table reads as its type");
+    let mut vocabulary: Vec<&str> = codes
+        .span_refusal
+        .codes
         .iter()
-        .map(|entry| entry["code"].as_str().expect("a code"))
+        .map(|entry| entry.code.as_str())
         .collect();
     vocabulary.sort_unstable();
     let table = table();
-    let mut refusals: Vec<&str> = table["cases"]
-        .as_array()
-        .expect("cases")
+    let mut refusals: Vec<&str> = table
+        .cases
         .iter()
-        .filter_map(|case| case["refused"].as_str())
+        .filter_map(|case| match case {
+            AnnotationsBuilderCasesCasesItem::TextRefused(case) => Some(case.refused.as_str()),
+            AnnotationsBuilderCasesCasesItem::PdfRefused(case) => Some(case.refused.as_str()),
+            AnnotationsBuilderCasesCasesItem::TextBuilt(_)
+            | AnnotationsBuilderCasesCasesItem::PdfBuilt(_) => None,
+        })
         .collect();
     refusals.sort_unstable();
     refusals.dedup();
@@ -217,9 +316,9 @@ fn the_refusals_the_table_has_a_case_of_are_the_codes_of_the_specs_vocabulary_an
 
 /// A name of the tables as Rust spells it: `annotationOfSpan` is
 /// `annotation_of_span`.
-fn spelled(name: &Value) -> String {
+fn spelled(name: &str) -> String {
     let mut spelled = String::new();
-    for letter in name.as_str().expect("a name").chars() {
+    for letter in name.chars() {
         if letter.is_ascii_uppercase() {
             spelled.push('_');
         }
@@ -228,13 +327,8 @@ fn spelled(name: &Value) -> String {
     spelled
 }
 
-fn names(list: &Value) -> Vec<String> {
-    let mut names: Vec<String> = list
-        .as_array()
-        .expect("names")
-        .iter()
-        .map(spelled)
-        .collect();
+fn names(list: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = list.iter().map(|name| spelled(name)).collect();
     names.sort_unstable();
     names
 }
@@ -249,10 +343,9 @@ fn the_module_builds_with_what_the_table_names_and_with_nothing_else() {
             .lines()
             .any(|line| line.starts_with("pub use ") || line.starts_with("pub mod "))
     );
-    let readers: Value =
-        serde_json::from_str(include_str!("../specs/annotations/reader-cases.json"))
-            .expect("the table is JSON");
-    let readers = names(&readers["readers"]);
+    let readers = protocol_data::annotations_reader_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let readers = names(&readers.readers);
     // A public function of the module that is no reader is a builder.
     let mut builders: Vec<&str> = source
         .lines()
@@ -261,5 +354,5 @@ fn the_module_builds_with_what_the_table_names_and_with_nothing_else() {
         .filter(|name| !readers.iter().any(|reader| reader == name))
         .collect();
     builders.sort_unstable();
-    assert_eq!(builders, names(&table()["builders"]));
+    assert_eq!(builders, names(&table().builders));
 }

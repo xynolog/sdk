@@ -8,12 +8,13 @@
 //! nothing pending, and the stand-in record answers each commit and each
 //! question a commit asks.
 
+mod protocol;
+
 use opentelemetry::Context;
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use xynolog::bus::reply_channels_for;
@@ -21,6 +22,7 @@ use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::prelude::*;
+use xynolog::protocol_data;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
 use xynolog::transport::{Events, Frame};
@@ -2460,17 +2462,23 @@ fn resolved(names: &Map<String, Value>, value: &Value) -> Value {
     }
 }
 
+/// The case of the worker suite named `name`, as JSON.
+fn worker_case(name: &str) -> Value {
+    protocol_data::worker_suite(&protocol::root())
+        .expect("the suite reads")
+        .into_iter()
+        .find(|case| case.name == name)
+        .unwrap_or_else(|| panic!("the worker suite has no case {name}"))
+        .json
+}
+
 /// protocol/conformance/worker/cases/anchored-job.json, read here and run as
 /// its worker driver runs it: a `yield` job whose context is focused on an
 /// annotation names it on its `job:start`, on its progress and the progress
 /// record that carries, and on its settling (WORKER-CONTRACT L1, L2).
 #[tokio::test(start_paused = true)]
 async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_the_case_states() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../protocol/conformance/worker/cases/anchored-job.json");
-    let text = std::fs::read_to_string(&path);
-    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+    let case = worker_case("anchored-job");
     // What the suite binds before a case begins.
     let mut names = Map::new();
     names.insert("r1".to_owned(), json!("res-1"));
@@ -2561,13 +2569,8 @@ async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_
 /// worker comes to hold, run as its worker driver runs it: the claims made,
 /// the job they hand out, and the params the case's `claimed` step states
 /// it was held with.
-async fn held_as_the_case_states(w: &World, case: &str) -> (Claims, HeldJob, Value) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../protocol/conformance/worker/cases")
-        .join(case);
-    let text = std::fs::read_to_string(&path);
-    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+async fn held_as_the_case_states(w: &World, name: &str) -> (Claims, HeldJob, Value) {
+    let case = worker_case(name);
     // What the suite binds before a case begins.
     let mut names = Map::new();
     names.insert("r1".to_owned(), json!("res-1"));
@@ -2601,7 +2604,7 @@ async fn held_as_the_case_states(w: &World, case: &str) -> (Claims, HeldJob, Val
             );
         }
     }
-    panic!("{} holds no job", path.display())
+    panic!("{name} holds no job")
 }
 
 /// protocol/conformance/worker/cases/lifecycle.json and anchored-job.json:
@@ -2612,7 +2615,7 @@ async fn held_as_the_case_states(w: &World, case: &str) -> (Claims, HeldJob, Val
 async fn a_held_job_is_described_by_its_params_as_its_verbs_schema_reads_them_as_each_case_states()
 {
     let mut verbs = Vec::new();
-    for case in ["lifecycle.json", "anchored-job.json"] {
+    for case in ["lifecycle", "anchored-job"] {
         let w = world();
         let (claims, job, mut stated) = held_as_the_case_states(&w, case).await;
         let members = stated.as_object_mut().expect("the params stated");

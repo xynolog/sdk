@@ -24,6 +24,7 @@
 //! names; every other is read whole.
 
 use super::{Channel, Recorded};
+use crate::protocol_data::{self, Case};
 use crate::required::read_as;
 use crate::types::{
     AnchoredTextAnswer, ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
@@ -31,7 +32,6 @@ use crate::types::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::path::{Path, PathBuf};
 
 /// A channel's payload read as the channel reads it and written back: the
 /// JSON written, or why it is refused. A frame's payload is read as the
@@ -280,27 +280,6 @@ fn without(value: &Value, written: &Value) -> Value {
     }
 }
 
-/// Each JSON file under `directory`, in order, onto `found`.
-fn files(directory: &Path, found: &mut Vec<PathBuf>) {
-    let entries = std::fs::read_dir(directory);
-    let entries = entries.unwrap_or_else(|error| panic!("{}: {error}", directory.display()));
-    let mut paths = Vec::new();
-    for entry in entries {
-        paths.push(entry.expect("a directory entry").path());
-    }
-    paths.sort();
-    for path in paths {
-        if path.is_dir() {
-            files(&path, found);
-        } else if path
-            .extension()
-            .is_some_and(|extension| extension == "json")
-        {
-            found.push(path);
-        }
-    }
-}
-
 /// What reading a payload the corpus states shows: `None` when it was read
 /// as it says, else the failure. `said` is what its step says a client does
 /// with it, when it is turned away.
@@ -341,33 +320,26 @@ fn failure(
     }
 }
 
-/// Every case file of the corpora: each JSON file under one of
-/// protocol/conformance's corpus directories.
-fn corpus_files() -> Vec<PathBuf> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let conformance = manifest.join("../../protocol/conformance");
-    let mut paths = Vec::new();
-    for part in ["sdk/wire", "sdk/live", "worker/cases"] {
-        files(&conformance.join(part), &mut paths);
-    }
-    paths
+/// Every case of the corpora: each of the sdk suite's (its wire and its
+/// live cases) and each of the worker suite's.
+fn corpus_cases() -> Vec<Case> {
+    let root = crate::protocol::root();
+    let sdk = protocol_data::sdk_suite(&root).expect("the sdk suite reads");
+    let worker = protocol_data::worker_suite(&root).expect("the worker suite reads");
+    sdk.into_iter().chain(worker).collect()
 }
 
 #[test]
 fn every_case_the_corpora_state_is_a_conformance_case() {
-    let paths = corpus_files();
+    let cases = corpus_cases();
     assert!(
-        !paths.is_empty(),
-        "the corpora hold no case: the walk reads the wrong place"
+        !cases.is_empty(),
+        "the corpora hold no case: the suites read the wrong place"
     );
     let mut failed = Vec::new();
-    for path in paths {
-        let shown = path.display();
-        let text = std::fs::read_to_string(&path);
-        let text = text.unwrap_or_else(|error| panic!("{shown}: {error}"));
-        let case = serde_json::from_str::<Value>(&text);
-        let case = case.unwrap_or_else(|error| panic!("{shown}: {error}"));
-        if let Err(said) = crate::required::read_as::<crate::types::ConformanceCase>(case) {
+    for case in cases {
+        let shown = case.name;
+        if let Err(said) = crate::required::read_as::<crate::types::ConformanceCase>(case.json) {
             failed.push(format!("{shown} is no ConformanceCase: {said}"));
         }
     }
@@ -384,12 +356,8 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     let mut held = 0;
     let mut recorded = 0;
     let mut turned_away = 0;
-    for path in corpus_files() {
-        let shown = path.display();
-        let text = std::fs::read_to_string(&path);
-        let text = text.unwrap_or_else(|error| panic!("{shown}: {error}"));
-        let written = serde_json::from_str::<Value>(&text);
-        let written = written.unwrap_or_else(|error| panic!("{shown}: {error}"));
+    for case in corpus_cases() {
+        let (shown, written) = (case.name, case.json);
         let case = serde_json::from_value::<ConformanceCase>(written.clone());
         let case = case.unwrap_or_else(|error| panic!("{shown}: {error}"));
         let steps = written["steps"].as_array();
@@ -423,19 +391,17 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     assert!(
         held >= 150 && recorded > 0 && turned_away > 0,
         "the corpus gave {held} payloads, {recorded} recorded, {turned_away} turned away: \
-         the walk reads the wrong thing"
+         the suites read the wrong thing"
     );
 }
 
-/// The value `case`, a path under protocol/conformance, binds to `name` in
-/// a `let` step, resolved as the suite resolves it.
-fn let_bound(case: &str, name: &str) -> Value {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let path = manifest.join("../../protocol/conformance").join(case);
-    let text = std::fs::read_to_string(&path);
-    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let written = serde_json::from_str::<Value>(&text);
-    let written = written.unwrap_or_else(|error| panic!("{case}: {error}"));
+/// The value the case of `suite` named `case` binds to `name` in a `let`
+/// step, resolved as the suite resolves it.
+fn let_bound(suite: Vec<Case>, case: &str, name: &str) -> Value {
+    let written = suite.into_iter().find(|held| held.name == case);
+    let written = written
+        .unwrap_or_else(|| panic!("the suite holds no {case}"))
+        .json;
     let steps = written["steps"].as_array();
     let steps = steps.unwrap_or_else(|| panic!("{case}: a case has steps"));
     let value = steps
@@ -457,7 +423,12 @@ fn written_back(value: &impl Serialize) -> Value {
 
 #[test]
 fn a_claimed_jobs_params_are_written_back_as_the_record_states_them() {
-    let job = let_bound("worker/cases/claim-on-start.json", "job");
+    let worker = protocol_data::worker_suite(&crate::protocol::root());
+    let job = let_bound(
+        worker.expect("the worker suite reads"),
+        "claim-on-start",
+        "job",
+    );
     let params = serde_json::from_value::<JobParams>(job["params"].clone());
     let params = params.expect("a job's params");
     let sent = Value::Object(params.rest);
@@ -471,7 +442,12 @@ fn a_claimed_jobs_params_are_written_back_as_the_record_states_them() {
 
 #[test]
 fn anchored_text_is_written_back_as_the_gateway_answers_it() {
-    let anchored = let_bound("sdk/wire/content-read.json", "anchored");
+    let sdk = protocol_data::sdk_suite(&crate::protocol::root());
+    let anchored = let_bound(
+        sdk.expect("the sdk suite reads"),
+        "content-read",
+        "anchored",
+    );
     let read: AnchoredTextAnswer = read_as(anchored.clone()).expect("anchored text");
     assert!(
         matches!(read, AnchoredTextAnswer::ExtractedText(_)),

@@ -5,6 +5,8 @@
 //! it is asked, and what the gateway says of a token. What the session says
 //! is read from its errors stream.
 
+mod protocol;
+
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_core::Stream;
@@ -21,6 +23,10 @@ use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{
     SessionError, SessionErrorCode, SessionSaid, SignInError, SignInErrorCode, TransportError,
     XynologError,
+};
+use xynolog::protocol_data::{
+    self, SessionCasesEnds, SessionCasesGatewayItem, SessionCasesIssuerItem, SessionCasesItemThen,
+    SessionCasesRefusalItem, SessionCasesRefused,
 };
 use xynolog::session::{
     OpenedSession, SessionSignals, SignInKept, XynologSession, XynologSessionConfig, kept_in,
@@ -636,34 +642,43 @@ async fn a_token_that_could_not_be_asked_about_is_kept_and_the_failure_is_said()
 /// What a row that ended signed out and kept what is stored comes to once
 /// the reconnect wait has passed: its `then`, stated of every such row and
 /// of no other.
-fn then(case: &Value) -> Option<&Value> {
-    let later = case.get("then");
-    let kept_with_no_token = case["ends"] == "signed-out" && case["kept"] == true;
+fn then(case: &SessionCasesRefusalItem) -> Option<&SessionCasesItemThen> {
+    let later = case.then.as_ref();
+    let kept_with_no_token = case.ends == SessionCasesEnds::SignedOut && case.kept;
     assert_eq!(
         later.is_some(),
         kept_with_no_token,
         "{}: `then` is stated of every row that kept what is stored with no token, and of no other",
-        case["why"]
+        case.why
     );
     later
 }
 
-/// The session stood as `later` states once the reconnect wait passed.
-fn then_ends_as_stated(why: &str, later: &Value, world: &World, session: &XynologSession) {
-    let ends = match (
+/// How the session stands: as the table names it.
+fn standing(session: &XynologSession) -> SessionCasesEnds {
+    match (
         session.token().borrow().is_some(),
         session.user().borrow().is_some(),
     ) {
-        (false, _) => "signed-out",
-        (true, false) => "unconfirmed",
-        (true, true) => "signed-in",
-    };
+        (false, _) => SessionCasesEnds::SignedOut,
+        (true, false) => SessionCasesEnds::Unconfirmed,
+        (true, true) => SessionCasesEnds::SignedIn,
+    }
+}
+
+/// The session stood as `later` states once the reconnect wait passed.
+fn then_ends_as_stated(
+    why: &str,
+    later: &SessionCasesItemThen,
+    world: &World,
+    session: &XynologSession,
+) {
+    let ends = standing(session);
     assert_eq!(
-        ends,
-        later["ends"].as_str().expect("ends"),
+        ends, later.ends,
         "{why}: how the session stood once the reconnect wait passed"
     );
-    if ends == "signed-in" {
+    if ends == SessionCasesEnds::SignedIn {
         assert_eq!(
             *session.user().borrow(),
             world.answered(),
@@ -676,41 +691,34 @@ fn then_ends_as_stated(why: &str, later: &Value, world: &World, session: &Xynolo
 /// protocol/specs/src/session/cases.json states it for every SDK (`refusal`).
 #[tokio::test(start_paused = true)]
 async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_states() {
-    let table: Value = serde_json::from_str(include_str!("../specs/session/cases.json"))
-        .expect("the table is JSON");
-    let cases = table["refusal"].as_array().expect("refusal cases");
+    let cases = protocol_data::session_cases(&protocol::root())
+        .expect("the table reads as its type")
+        .refusal;
     assert!(!cases.is_empty(), "the table has no refusal case");
-    let answer = |script: &Value, n: usize| -> String {
-        let script = script.as_array().expect("a script");
+    /// The `n`th answer of a script: its last, once it has no more.
+    fn answer<T: Copy>(script: &[T], n: usize) -> T {
         script[n.min(script.len() - 1)]
-            .as_str()
-            .expect("an answer")
-            .to_owned()
-    };
+    }
+    let count = |stated: i64| usize::try_from(stated).expect("a count");
 
-    for case in cases {
-        let why = case["why"].as_str().expect("why");
-        let count = |key: &str| case[key].as_u64().expect("a count") as usize;
-        let (asks, renewals) = (count("asks"), count("renewals"));
+    for case in &cases {
+        let why = case.why.as_str();
+        let (asks, renewals) = (count(case.asks), count(case.renewals));
         let later = then(case);
         let (answered_asks, answered_renewals) = later.map_or((asks, renewals), |later| {
-            (
-                later["asks"].as_u64().expect("a count") as usize,
-                later["renewals"].as_u64().expect("a count") as usize,
-            )
+            (count(later.asks), count(later.renewals))
         });
         // The session starts signed in: the gateway accepts the stored token.
         // Then the case's answers, and one more than it allows: of the
         // gateway, an answer that is no refusal; of the issuer, none.
         let validations = std::iter::once(Ok(alice()))
-            .chain(
-                (0..answered_asks).map(|n| match answer(&case["gateway"], n).as_str() {
-                    "accepts" => Ok(answering(n)),
-                    "refuses" => Err(unauthorized()),
-                    "unreachable" => Err(TransportError::of_status("HTTP 503", 503, None).into()),
-                    other => panic!("{why}: the gateway {other}"),
-                }),
-            )
+            .chain((0..answered_asks).map(|n| match answer(&case.gateway, n) {
+                SessionCasesGatewayItem::Accepts => Ok(answering(n)),
+                SessionCasesGatewayItem::Refuses => Err(unauthorized()),
+                SessionCasesGatewayItem::Unreachable => {
+                    Err(TransportError::of_status("HTTP 503", 503, None).into())
+                }
+            }))
             .chain([Err(TransportError::of_status(
                 "asked more than the case allows",
                 500,
@@ -718,11 +726,10 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
             )
             .into())]);
         let renewed_token = token(3600, 1);
-        let renewing = (0..answered_renewals).map(|n| match answer(&case["issuer"], n).as_str() {
-            "renews" => Ok(Some(renewed_token.clone())),
-            "refuses" => Err(refused_by_the_issuer()),
-            "unreachable" => Err(unanswered_by_the_issuer()),
-            other => panic!("{why}: the issuer {other}"),
+        let renewing = (0..answered_renewals).map(|n| match answer(&case.issuer, n) {
+            SessionCasesIssuerItem::Renews => Ok(Some(renewed_token.clone())),
+            SessionCasesIssuerItem::Refuses => Err(refused_by_the_issuer()),
+            SessionCasesIssuerItem::Unreachable => Err(unanswered_by_the_issuer()),
         });
         let started_on = token(3600, 0);
         let world = World::new()
@@ -740,10 +747,9 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
 
         // The gateway refused a token: its transport asks the session to
         // refresh, and tells it which.
-        let refused = match case["refused"].as_str().expect("refused") {
-            "held" => held_by(&session),
-            "replaced" => Some(token(3600, 2)),
-            other => panic!("{why}: a refused token the table calls {other}"),
+        let refused = match case.refused {
+            SessionCasesRefused::Held => held_by(&session),
+            SessionCasesRefused::Replaced => Some(token(3600, 2)),
         };
         let given = session.refresh(refused.as_deref()).await;
 
@@ -755,31 +761,24 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
         world.each_renewal_was_handed(Some(&started_on), why);
         assert_eq!(
             given.is_some(),
-            case["given"].as_bool().expect("given"),
+            case.given,
             "{why}: whether refresh gives a token"
         );
         if given.is_some() {
             assert_eq!(given, *session.token().borrow(), "{why}");
         }
-        let ends = match (
-            session.token().borrow().is_some(),
-            session.user().borrow().is_some(),
-        ) {
-            (false, _) => "signed-out",
-            (true, false) => "unconfirmed",
-            (true, true) => "signed-in",
-        };
-        assert_eq!(ends, case["ends"].as_str().expect("ends"), "{why}");
-        if ends == "signed-in" {
+        let ends = standing(&session);
+        assert_eq!(ends, case.ends, "{why}");
+        if ends == SessionCasesEnds::SignedIn {
             assert_eq!(
                 *session.user().borrow(),
                 world.answered(),
                 "{why}: who the gateway last said the token is"
             );
         }
-        let told: Vec<String> = case["told"]
-            .as_str()
-            .map(str::to_owned)
+        let told: Vec<String> = case
+            .told
+            .map(|told| told.as_str().to_owned())
             .into_iter()
             .collect();
         assert_eq!(world.auth_failed(), told, "{why}: why the session ended");
@@ -788,11 +787,11 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
             .iter()
             .map(|(code, _)| code.as_str())
             .collect();
-        let error: Vec<&str> = case["error"].as_str().into_iter().collect();
+        let error: Vec<&str> = case.error.as_deref().into_iter().collect();
         assert_eq!(reported, error, "{why}: the error reported");
         assert_eq!(
             world.has_stored(),
-            case["kept"].as_bool().expect("kept"),
+            case.kept,
             "{why}: whether a session is still stored"
         );
         if let Some(later) = later {
@@ -807,7 +806,7 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
             );
             world.each_renewal_was_handed(Some(&started_on), why);
             then_ends_as_stated(why, later, &world, &session);
-        } else if ends == "signed-out" {
+        } else if ends == SessionCasesEnds::SignedOut {
             tokio::time::sleep(Duration::from_secs(2 * 60 * 60)).await;
             assert_eq!(
                 (world.validated().len() - 1, world.renewed()),

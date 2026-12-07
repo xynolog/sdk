@@ -12,6 +12,8 @@
 //! method a case invokes and each member it reads has an adapter here, and a
 //! census holds the adapters to the table both ways.
 
+mod protocol;
+
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::any::Any;
@@ -27,6 +29,18 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{DelegationFailure, XynologError};
 use xynolog::prelude::*;
+use xynolog::protocol_data::{
+    self, ClientStateUnits, ClientStateUnitsAnswer, ClientStateUnitsAnswerSearch,
+    ClientStateUnitsAnswers, ClientStateUnitsBusDestroyed, ClientStateUnitsCasesItem,
+    ClientStateUnitsCorrelationId, ClientStateUnitsCorrelationIdObject, ClientStateUnitsDeliver,
+    ClientStateUnitsDispose, ClientStateUnitsEnded, ClientStateUnitsExpect,
+    ClientStateUnitsFixtures, ClientStateUnitsHeard, ClientStateUnitsHeardItem,
+    ClientStateUnitsInvoke, ClientStateUnitsMadeValue, ClientStateUnitsObject,
+    ClientStateUnitsPass, ClientStateUnitsQueueReply, ClientStateUnitsSay,
+    ClientStateUnitsSearched, ClientStateUnitsSentCount, ClientStateUnitsSentPayloads,
+    ClientStateUnitsStepsItem, ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString,
+    ClientStateUnitsTransport, ClientSurface, ClientTimingItemValue,
+};
 use xynolog::session::SessionSignals;
 use xynolog::state::{
     BeckonStateUnit, GatherStateUnit, HoverDwell, MarkStateUnit, MatchStateUnit, SearchPipeline,
@@ -48,19 +62,17 @@ use xynolog::types::{KbIdentityConflict, SessionEndReason};
 /// sets going to run to its end, as a paused clock lets it.
 const SETTLE_TURNS: usize = 200;
 
-static TABLE: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../specs/client/state-units.json"))
-        .expect("the state-unit table is JSON")
+static TABLE: LazyLock<ClientStateUnits> = LazyLock::new(|| {
+    protocol_data::client_state_units(&protocol::root())
+        .expect("the state-unit table reads as its type")
 });
 
-static NAMES: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../specs/client/surface.json"))
-        .expect("the names table is JSON")
+static NAMES: LazyLock<ClientSurface> = LazyLock::new(|| {
+    protocol_data::client_surface(&protocol::root()).expect("the names table reads as its type")
 });
 
-static TIMING: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../specs/client/timing.json"))
-        .expect("the timing table is JSON")
+static TIMING: LazyLock<protocol_data::ClientTiming> = LazyLock::new(|| {
+    protocol_data::client_timing(&protocol::root()).expect("the timing table reads as its type")
 });
 
 /// Let what is ready run, and what that makes ready, without moving the clock.
@@ -88,31 +100,30 @@ fn object<'a>(value: &'a Value, what: &str) -> Result<&'a Map<String, Value>, St
         .ok_or_else(|| format!("{what} is not an object: {value}"))
 }
 
-fn array<'a>(value: &'a Value, what: &str) -> Result<&'a [Value], String> {
-    value
-        .as_array()
-        .map(Vec::as_slice)
-        .ok_or_else(|| format!("{what} is not a list: {value}"))
-}
-
 fn field<'a>(members: &'a Map<String, Value>, name: &str) -> Result<&'a Value, String> {
     members
         .get(name)
         .ok_or_else(|| format!("no {name} is stated"))
 }
 
-fn strings(value: &Value, what: &str) -> Result<Vec<String>, String> {
-    array(value, what)?
-        .iter()
-        .map(|item| text(item, what).map(str::to_owned))
-        .collect()
+fn index(stated: i64, what: &str) -> Result<usize, String> {
+    usize::try_from(stated).map_err(|_| format!("{what} is not a whole number: {stated}"))
 }
 
-fn index(value: &Value, what: &str) -> Result<usize, String> {
-    value
-        .as_u64()
-        .and_then(|whole| usize::try_from(whole).ok())
-        .ok_or_else(|| format!("{what} is not a whole number: {value}"))
+/// What a member the case may leave out states, where the unit needs it.
+fn stated<'a>(member: &'a Option<String>, name: &str) -> Result<&'a str, String> {
+    member
+        .as_deref()
+        .ok_or_else(|| format!("no {name} is stated"))
+}
+
+fn parsed<T>(text: &str, name: &str) -> Result<T, String>
+where
+    T: FromStr,
+    T::Err: Display,
+{
+    text.parse()
+        .map_err(|not_one: T::Err| format!("{name}: {not_one}"))
 }
 
 fn id<T>(given: &Map<String, Value>, name: &str) -> Result<T, String>
@@ -120,28 +131,24 @@ where
     T: FromStr,
     T::Err: Display,
 {
-    text(field(given, name)?, name)?
-        .parse()
-        .map_err(|not_one: T::Err| format!("{name}: {not_one}"))
+    parsed(text(field(given, name)?, name)?, name)
 }
 
-fn cases() -> &'static [Value] {
-    TABLE
-        .get("cases")
-        .and_then(Value::as_array)
-        .expect("the table states its cases")
+fn cases() -> &'static [ClientStateUnitsCasesItem] {
+    &TABLE.cases
 }
 
-fn unit_of(case: &Value) -> &str {
-    case.get("unit")
-        .and_then(Value::as_str)
-        .expect("a case names its unit")
-}
-
+/// The table's fixture `name`. Each fixture is named here: one the table
+/// gains does not compile until it is listed.
 fn fixture(name: &str) -> Result<&'static Value, String> {
-    TABLE
-        .get("fixtures")
-        .and_then(|fixtures| fixtures.get(name))
+    let ClientStateUnitsFixtures {
+        context,
+        generation,
+    } = &TABLE.fixtures;
+    [("context", context), ("generation", generation)]
+        .into_iter()
+        .find(|(named, _)| *named == name)
+        .map(|(_, fixture)| fixture)
         .ok_or_else(|| format!("the table has no fixture {name}"))
 }
 
@@ -172,52 +179,61 @@ fn payload(value: &Value) -> Result<Map<String, Value>, String> {
     }
 }
 
-/// A duration's base, from the timing table that owns it.
-fn timing_ms(name: &str) -> Result<f64, String> {
-    TIMING
-        .get("timing")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .find(|entry| entry.get("name").and_then(Value::as_str) == Some(name))
-        .and_then(|entry| entry.get("value"))
-        .and_then(Value::as_f64)
-        .ok_or_else(|| format!("{name} is no duration of protocol/specs/src/client/timing.json"))
+/// A method's arguments, by name, each with its fixtures in place.
+fn arguments(args: &BTreeMap<String, Value>) -> Result<Map<String, Value>, String> {
+    args.iter()
+        .map(|(name, value)| Ok((name.clone(), resolved(value)?)))
+        .collect()
 }
 
-/// A duration as the table states it, in milliseconds.
-fn duration_ms(value: &Value) -> Result<f64, String> {
-    match value {
-        Value::Number(ms) => ms
-            .as_f64()
-            .ok_or_else(|| format!("{ms} is no number of milliseconds")),
-        Value::Object(stated) => {
-            let base = timing_ms(text(field(stated, "timing")?, "a timing")?)?;
-            let times = match stated.get("times") {
-                Some(times) => times
-                    .as_f64()
-                    .ok_or_else(|| format!("times is not a number: {times}"))?,
-                None => 1.0,
-            };
-            let plus = match stated.get("plusMs") {
-                Some(plus) => plus
-                    .as_f64()
-                    .ok_or_else(|| format!("plusMs is not a number: {plus}"))?,
-                None => 0.0,
-            };
-            Ok(base * times + plus)
-        }
-        other => Err(format!("a duration is milliseconds, or a timing: {other}")),
+/// A duration's base, from the timing table that owns it.
+fn timing_ms(name: &str) -> Result<f64, String> {
+    match TIMING.timing.iter().find(|entry| entry.name == name) {
+        Some(entry) => match entry.value {
+            ClientTimingItemValue::Integer(ms) => Ok(ms as f64),
+            ClientTimingItemValue::Object(_) => Err(format!("{name} is a budget, not a duration")),
+        },
+        None => Err(format!("{name} is no duration of the timing table")),
     }
 }
 
-fn duration(value: &Value) -> Result<Duration, String> {
+/// A duration as the table states it, in milliseconds.
+fn duration_ms(value: &ClientStateUnitsPass) -> Result<f64, String> {
+    match value {
+        ClientStateUnitsPass::Integer(ms) => Ok(*ms as f64),
+        ClientStateUnitsPass::Object(ClientStateUnitsObject {
+            timing,
+            times,
+            plus_ms,
+        }) => {
+            // A timing states no `times` where it is taken once, and no
+            // `plusMs` where nothing is added.
+            let base = timing_ms(timing)?;
+            Ok(base * times.unwrap_or(1.0) + plus_ms.map_or(0.0, |plus| plus as f64))
+        }
+    }
+}
+
+/// A duration an argument states.
+fn argued(value: &Value) -> Result<ClientStateUnitsPass, String> {
+    serde_json::from_value(value.clone())
+        .map_err(|wrong| format!("{value} is no duration: {wrong}"))
+}
+
+fn duration(value: &ClientStateUnitsPass) -> Result<Duration, String> {
     let ms = duration_ms(value)?;
     Duration::try_from_secs_f64(ms / 1000.0).map_err(|wrong| format!("{ms} ms: {wrong}"))
 }
 
+/// A whole number of milliseconds the table states.
+fn milliseconds(ms: i64) -> Result<Duration, String> {
+    u64::try_from(ms)
+        .map(Duration::from_millis)
+        .map_err(|_| format!("{ms} ms is no duration"))
+}
+
 /// A number of whole milliseconds a method takes.
-fn ms(value: &Value) -> Result<u64, String> {
+fn ms(value: &ClientStateUnitsPass) -> Result<u64, String> {
     let ms = duration_ms(value)?.round();
     if (0.0..=u64::MAX as f64).contains(&ms) {
         Ok(ms as u64)
@@ -229,7 +245,7 @@ fn ms(value: &Value) -> Result<u64, String> {
 }
 
 /// A duration a unit is made with, which it takes in whole milliseconds.
-fn whole_ms(value: &Value) -> Result<Duration, String> {
+fn whole_ms(value: &ClientStateUnitsPass) -> Result<Duration, String> {
     let ms = duration_ms(value)?.round();
     Duration::try_from_secs_f64(ms / 1000.0).map_err(|wrong| format!("{ms} ms: {wrong}"))
 }
@@ -362,7 +378,7 @@ impl Unit {
     }
 }
 
-type Make = fn(&Arc<XynologClient>, &Searches, &Map<String, Value>) -> Result<Unit, String>;
+type Make = fn(&Arc<XynologClient>, &Searches, &ClientStateUnitsMadeValue) -> Result<Unit, String>;
 
 /// How this SDK makes a unit, from the client and what the case makes
 /// it from.
@@ -373,15 +389,15 @@ struct Maker {
 
 fn search_pipeline(
     searches: &Searches,
-    made: &Map<String, Value>,
+    made: &ClientStateUnitsMadeValue,
 ) -> Result<SearchPipeline<String>, String> {
     // What a case leaves out is the pipeline's own.
     let mut options = SearchPipelineOptions::default();
-    if let Some(debounce) = made.get("debounceMs") {
-        options.debounce = whole_ms(debounce)?;
+    if let Some(debounce) = made.debounce_ms {
+        options.debounce = milliseconds(debounce)?;
     }
-    if let Some(query) = made.get("initialQuery") {
-        options.initial_query = text(query, "an initial query")?.to_owned();
+    if let Some(query) = &made.initial_query {
+        options.initial_query = query.clone();
     }
     Ok(SearchPipeline::new(
         searching(searches.asked.clone()),
@@ -400,14 +416,14 @@ fn makers() -> Vec<Maker> {
             make: |client, _, made| {
                 Ok(Unit::Beckon(BeckonStateUnit::new(
                     client.clone(),
-                    &id(made, "resourceId")?,
+                    &parsed(stated(&made.resource_id, "resourceId")?, "resourceId")?,
                 )))
             },
         },
         Maker {
             unit: "hoverDwell",
             make: |client, _, made| {
-                let delay = whole_ms(field(made, "delayMs")?)?;
+                let delay = whole_ms(made.delay_ms.as_ref().ok_or("no delayMs is stated")?)?;
                 let client = client.clone();
                 Ok(Unit::HoverDwell(HoverDwell::new(
                     move |annotation_id| {
@@ -425,7 +441,7 @@ fn makers() -> Vec<Maker> {
             make: |client, _, made| {
                 Ok(Unit::Gather(GatherStateUnit::new(
                     client.clone(),
-                    &id(made, "resourceId")?,
+                    &parsed(stated(&made.resource_id, "resourceId")?, "resourceId")?,
                 )))
             },
         },
@@ -438,7 +454,7 @@ fn makers() -> Vec<Maker> {
             make: |client, _, made| {
                 Ok(Unit::Yield(YieldStateUnit::new(
                     client.clone(),
-                    text(field(made, "locale")?, "a locale")?,
+                    stated(&made.locale, "locale")?,
                 )))
             },
         },
@@ -447,7 +463,7 @@ fn makers() -> Vec<Maker> {
             make: |client, _, made| {
                 Ok(Unit::Mark(MarkStateUnit::new(
                     client.clone(),
-                    &id(made, "resourceId")?,
+                    &parsed(stated(&made.resource_id, "resourceId")?, "resourceId")?,
                 )))
             },
         },
@@ -633,7 +649,10 @@ fn adapters() -> Vec<Adapter> {
                 let params: GenerationJobParams =
                     serde_json::from_value(field(args, "params")?.clone())
                         .map_err(|wrong| format!("params: {wrong}"))?;
-                let stall_deadline_ms = args.get("stallDeadlineMs").map(ms).transpose()?;
+                let stall_deadline_ms = args
+                    .get("stallDeadlineMs")
+                    .map(|stated| ms(&argued(stated)?))
+                    .transpose()?;
                 unit.as_yield()?.generate(params, stall_deadline_ms);
                 Ok(())
             },
@@ -978,14 +997,13 @@ fn response(value: &Value) -> Result<Option<Value>, String> {
 
 /// The transport a case states. Its stream carries what a client's does: the
 /// replies and the broadcasts, never the requests.
-fn transport_of(stated: &Value) -> Result<FaultyTransport, String> {
-    let stated = object(stated, "a transport")?;
-    let schedule = match stated.get("delayMs") {
-        Some(delay) => vec![FaultAction::Delay(duration(delay)?)],
+fn transport_of(stated: &ClientStateUnitsTransport) -> Result<FaultyTransport, String> {
+    let schedule = match stated.delay_ms {
+        Some(delay) => vec![FaultAction::Delay(milliseconds(delay)?)],
         None => Vec::new(),
     };
-    let transport = match text(field(stated, "answers")?, "transport.answers")? {
-        "never" => {
+    let transport = match stated.answers {
+        ClientStateUnitsAnswers::Never => {
             if !schedule.is_empty() {
                 return Err("a transport that never answers holds no reply".to_owned());
             }
@@ -993,18 +1011,17 @@ fn transport_of(stated: &Value) -> Result<FaultyTransport, String> {
                 Ok(None)
             })
         }
-        "refuses" => FaultyTransport::new(BRIDGED_CHANNELS, schedule),
-        "jobs" => FaultyTransport::answering(BRIDGED_CHANNELS, schedule, jobs),
-        other => return Err(format!("no transport answers {other}")),
-    };
-    if let Some(replies) = stated.get("replies") {
-        for (operation, responses) in object(replies, "transport.replies")? {
-            let responses = array(responses, "a reply's responses")?
-                .iter()
-                .map(response)
-                .collect::<Result<Vec<_>, _>>()?;
-            transport.queue_reply(operation, responses);
+        ClientStateUnitsAnswers::Refuses => FaultyTransport::new(BRIDGED_CHANNELS, schedule),
+        ClientStateUnitsAnswers::Jobs => {
+            FaultyTransport::answering(BRIDGED_CHANNELS, schedule, jobs)
         }
+    };
+    for (operation, responses) in stated.replies.iter().flatten() {
+        let responses = responses
+            .iter()
+            .map(response)
+            .collect::<Result<Vec<_>, _>>()?;
+        transport.queue_reply(operation, responses);
     }
     Ok(transport)
 }
@@ -1046,12 +1063,6 @@ struct World {
     told: usize,
 }
 
-fn correlation(step: &Map<String, Value>) -> Result<Option<String>, String> {
-    step.get("correlationId")
-        .map(|given| text(given, "a correlation id").map(str::to_owned))
-        .transpose()
-}
-
 impl World {
     fn unit(&self, name: &str) -> Result<&Unit, String> {
         self.units
@@ -1063,170 +1074,200 @@ impl World {
         (reader(&self.kind, member)?.read)(self.unit(name)?)
     }
 
-    async fn perform(&mut self, step: &Value) -> Result<(), String> {
-        if step.as_str() == Some("settle") {
-            settle().await;
-            return Ok(());
-        }
-        let step = object(step, "a step")?;
-        if let Some(channel) = step.get("say") {
-            self.client.bus().emit(
-                text(channel, "a channel")?,
-                payload(field(step, "payload")?)?,
-                Envelope {
-                    correlation_id: correlation(step)?,
-                    scope: None,
-                },
-            );
-        } else if let Some(channel) = step.get("deliver") {
-            self.transport.deliver(Frame {
-                bus_frame: BusFrame {
-                    channel: text(channel, "a channel")?.to_owned(),
-                    payload: payload(field(step, "payload")?)?,
-                    correlation_id: correlation(step)?,
-                    scope: None,
-                },
-                trace: None,
-                stream_id: None,
-            });
-        } else if let Some(channel) = step.get("answer") {
-            let asked = request_id(
-                &self.transport,
-                text(channel, "a request's channel")?,
-                index(field(step, "nth")?, "a request's place")?,
-            )?;
-            self.transport.deliver(Frame {
-                bus_frame: BusFrame {
-                    channel: text(field(step, "reply")?, "a reply's channel")?.to_owned(),
-                    payload: payload(field(step, "payload")?)?,
-                    correlation_id: asked,
-                    scope: None,
-                },
-                trace: None,
-                stream_id: None,
-            });
-        } else if let Some(operation) = step.get("queueReply") {
-            self.transport.queue_reply(
-                text(operation, "an operation")?,
-                [response(field(step, "response")?)?],
-            );
-        } else if let Some(method) = step.get("invoke") {
-            let method = text(method, "a method")?;
-            let unit = self.unit(text(field(step, "of")?, "a unit")?)?;
-            let args = payload(field(step, "args")?)?;
-            let adapter = adapter(&self.kind, method)?;
-            if let Some(unknown) = args
-                .keys()
-                .find(|name| !adapter.parameters.contains(&name.as_str()))
-            {
-                return Err(format!("{}.{method} takes no {unknown}", self.kind));
+    async fn perform(&mut self, step: &ClientStateUnitsStepsItem) -> Result<(), String> {
+        match step {
+            ClientStateUnitsStepsItem::String(ClientStateUnitsStepsItemString::Value) => {
+                settle().await;
             }
-            (adapter.call)(unit, &args)?;
-        } else if let Some(passed) = step.get("pass") {
-            // What is ready runs at the time it became ready, before the clock
-            // moves; what falls due runs to its end, each at its own time.
-            let passed = duration(passed)?;
-            settle().await;
-            tokio::time::sleep(passed).await;
-            settle().await;
-        } else if let Some(name) = step.get("dispose") {
-            self.unit(text(name, "a unit")?)?.dispose();
-        } else if let Some(nth) = step.get("answerSearch") {
-            let results = field(step, "results")?;
-            let results = if results.is_null() {
-                None
-            } else {
-                Some(strings(results, "an answer's results")?)
-            };
-            self.searches
-                .answer(index(nth, "a query's place")?, results)?;
-        } else if let Some(stated) = step.get("searched") {
-            let queries = self.searches.queries();
-            if queries != strings(stated, "searched")? {
-                return Err(format!("the search was asked {queries:?}"));
+            ClientStateUnitsStepsItem::Say(ClientStateUnitsSay {
+                say,
+                correlation_id,
+                payload: stated,
+            }) => {
+                self.client.bus().emit(
+                    say,
+                    payload(stated)?,
+                    Envelope {
+                        correlation_id: correlation_id.clone(),
+                        scope: None,
+                    },
+                );
             }
-        } else if let Some(expected) = step.get("expect") {
-            for (name, members) in object(expected, "expect")? {
-                for (member, value) in object(members, "a unit's members")? {
-                    let reading = self.read(name, member)?.reading;
-                    if !holds(value, &reading)? {
-                        return Err(format!(
-                            "{name}.{member} holds {}, not {value}",
-                            reading.written()
-                        ));
+            ClientStateUnitsStepsItem::Deliver(ClientStateUnitsDeliver {
+                deliver,
+                correlation_id,
+                payload: stated,
+            }) => {
+                self.transport.deliver(Frame {
+                    bus_frame: BusFrame {
+                        channel: deliver.clone(),
+                        payload: payload(stated)?,
+                        correlation_id: correlation_id.clone(),
+                        scope: None,
+                    },
+                    trace: None,
+                    stream_id: None,
+                });
+            }
+            ClientStateUnitsStepsItem::Answer(ClientStateUnitsAnswer {
+                answer,
+                nth,
+                reply,
+                payload: stated,
+            }) => {
+                let asked = request_id(&self.transport, answer, index(*nth, "a request's place")?)?;
+                self.transport.deliver(Frame {
+                    bus_frame: BusFrame {
+                        channel: reply.clone(),
+                        payload: payload(stated)?,
+                        correlation_id: asked,
+                        scope: None,
+                    },
+                    trace: None,
+                    stream_id: None,
+                });
+            }
+            ClientStateUnitsStepsItem::QueueReply(ClientStateUnitsQueueReply {
+                queue_reply,
+                response: stated,
+            }) => {
+                self.transport.queue_reply(queue_reply, [response(stated)?]);
+            }
+            ClientStateUnitsStepsItem::Invoke(ClientStateUnitsInvoke {
+                invoke: method,
+                of,
+                args,
+            }) => {
+                let unit = self.unit(of)?;
+                let args = arguments(args)?;
+                let adapter = adapter(&self.kind, method)?;
+                if let Some(unknown) = args
+                    .keys()
+                    .find(|name| !adapter.parameters.contains(&name.as_str()))
+                {
+                    return Err(format!("{}.{method} takes no {unknown}", self.kind));
+                }
+                (adapter.call)(unit, &args)?;
+            }
+            ClientStateUnitsStepsItem::Pass(ClientStateUnitsStepsItemPass { pass }) => {
+                // What is ready runs at the time it became ready, before the clock
+                // moves; what falls due runs to its end, each at its own time.
+                let passed = duration(pass)?;
+                settle().await;
+                tokio::time::sleep(passed).await;
+                settle().await;
+            }
+            ClientStateUnitsStepsItem::Dispose(ClientStateUnitsDispose { dispose }) => {
+                self.unit(dispose)?.dispose();
+            }
+            ClientStateUnitsStepsItem::AnswerSearch(ClientStateUnitsAnswerSearch {
+                answer_search,
+                results,
+            }) => {
+                self.searches
+                    .answer(index(*answer_search, "a query's place")?, results.clone())?;
+            }
+            ClientStateUnitsStepsItem::Searched(ClientStateUnitsSearched { searched }) => {
+                let queries = self.searches.queries();
+                if &queries != searched {
+                    return Err(format!("the search was asked {queries:?}"));
+                }
+            }
+            ClientStateUnitsStepsItem::Expect(ClientStateUnitsExpect { expect }) => {
+                for (name, members) in expect {
+                    for (member, value) in members {
+                        let reading = self.read(name, member)?.reading;
+                        if !holds(value, &reading)? {
+                            return Err(format!(
+                                "{name}.{member} holds {}, not {value}",
+                                reading.written()
+                            ));
+                        }
                     }
                 }
             }
-        } else if let Some(channel) = step.get("sent") {
-            let channel = text(channel, "a request's channel")?;
-            let sent: Vec<Value> = requests(&self.transport, channel)
-                .into_iter()
-                .map(|entry| Value::Object(entry.payload))
-                .collect();
-            if let Some(count) = step.get("count") {
-                let count = index(count, "a count")?;
-                if sent.len() != count {
-                    return Err(format!(
-                        "{} requests were sent on {channel}, not {count}",
-                        sent.len()
-                    ));
+            ClientStateUnitsStepsItem::SentCount(ClientStateUnitsSentCount { sent, count }) => {
+                let held = requests(&self.transport, sent).len();
+                let count = index(*count, "a count")?;
+                if held != count {
+                    return Err(format!("{held} requests were sent on {sent}, not {count}"));
                 }
-            } else {
-                let sent = Value::Array(sent);
-                if !matches(&resolved(field(step, "payloads")?)?, &sent) {
+            }
+            ClientStateUnitsStepsItem::SentPayloads(ClientStateUnitsSentPayloads {
+                sent: channel,
+                payloads,
+            }) => {
+                let sent = Value::Array(
+                    requests(&self.transport, channel)
+                        .into_iter()
+                        .map(|entry| Value::Object(entry.payload))
+                        .collect(),
+                );
+                let payloads = payloads
+                    .iter()
+                    .map(resolved)
+                    .collect::<Result<Vec<_>, _>>()?;
+                if !matches(&Value::Array(payloads), &sent) {
                     return Err(format!("sent on {channel}: {sent}"));
                 }
             }
-        } else if step.contains_key("nothingSent") {
-            let sent: Vec<String> = self
-                .transport
-                .request_log()
-                .into_iter()
-                .map(|entry| entry.channel)
-                .collect();
-            if !sent.is_empty() {
-                return Err(format!("requests were sent: {sent:?}"));
+            ClientStateUnitsStepsItem::NothingSent(_) => {
+                let sent: Vec<String> = self
+                    .transport
+                    .request_log()
+                    .into_iter()
+                    .map(|entry| entry.channel)
+                    .collect();
+                if !sent.is_empty() {
+                    return Err(format!("requests were sent: {sent:?}"));
+                }
             }
-        } else if let Some(stated) = step.get("heard") {
-            settle().await;
-            let frames = locked(&self.heard)[self.told..]
-                .iter()
-                .cloned()
-                .map(|heard| match heard {
-                    Ok(Ok(frame)) => Ok(frame),
-                    Ok(Err(refusal)) => Err(format!(
-                        "the listen channels' reader was given a refusal: {refusal:?}"
-                    )),
-                    Err(lagged) => Err(format!(
-                        "the listen channels' reader fell behind by {}",
-                        lagged.0
-                    )),
-                })
-                .collect::<Result<Vec<Frame>, String>>()?;
-            self.check_heard(array(stated, "heard")?, &frames)?;
-            self.told += frames.len();
-        } else if let Some(ended) = step.get("ended") {
-            for (name, members) in object(ended, "ended")? {
-                for member in strings(members, "ended")? {
-                    if !self.read(name, &member)?.ended {
-                        return Err(format!("{name}.{member} has not ended"));
+            ClientStateUnitsStepsItem::Heard(ClientStateUnitsHeard { heard: stated }) => {
+                settle().await;
+                let frames = locked(&self.heard)[self.told..]
+                    .iter()
+                    .cloned()
+                    .map(|heard| match heard {
+                        Ok(Ok(frame)) => Ok(frame),
+                        Ok(Err(refusal)) => Err(format!(
+                            "the listen channels' reader was given a refusal: {refusal:?}"
+                        )),
+                        Err(lagged) => Err(format!(
+                            "the listen channels' reader fell behind by {}",
+                            lagged.0
+                        )),
+                    })
+                    .collect::<Result<Vec<Frame>, String>>()?;
+                self.check_heard(stated, &frames)?;
+                self.told += frames.len();
+            }
+            ClientStateUnitsStepsItem::Ended(ClientStateUnitsEnded { ended }) => {
+                for (name, members) in ended {
+                    for member in members {
+                        if !self.read(name, member)?.ended {
+                            return Err(format!("{name}.{member} has not ended"));
+                        }
                     }
                 }
             }
-        } else if let Some(destroyed) = step.get("busDestroyed") {
-            let stated = destroyed.as_bool().ok_or("busDestroyed is true or false")?;
-            let destroyed = self.client.bus().destroyed();
-            if destroyed != stated {
-                let not = if destroyed { "" } else { " not" };
-                return Err(format!("the client's bus is{not} destroyed"));
+            ClientStateUnitsStepsItem::BusDestroyed(ClientStateUnitsBusDestroyed {
+                bus_destroyed: stated,
+            }) => {
+                let destroyed = self.client.bus().destroyed();
+                if destroyed != *stated {
+                    let not = if destroyed { "" } else { " not" };
+                    return Err(format!("the client's bus is{not} destroyed"));
+                }
             }
-        } else {
-            return Err("no step this runner performs".to_owned());
         }
         Ok(())
     }
 
-    fn check_heard(&self, stated: &[Value], frames: &[Frame]) -> Result<(), String> {
+    fn check_heard(
+        &self,
+        stated: &[ClientStateUnitsHeardItem],
+        frames: &[Frame],
+    ) -> Result<(), String> {
         let got = Value::Array(
             frames
                 .iter()
@@ -1243,21 +1284,15 @@ impl World {
             return Err(format!("heard {got}"));
         }
         for (wanted, frame) in stated.iter().zip(frames) {
-            let wanted = object(wanted, "a frame heard")?;
-            let expected_id = match wanted.get("correlationId") {
+            let expected_id = match &wanted.correlation_id {
                 None => None,
-                Some(Value::String(given)) => Some(given.clone()),
-                Some(named) => {
-                    let named = object(named, "a request's correlation id")?;
-                    request_id(
-                        &self.transport,
-                        text(field(named, "sent")?, "a request's channel")?,
-                        index(field(named, "nth")?, "a request's place")?,
-                    )?
-                }
+                Some(ClientStateUnitsCorrelationId::String(given)) => Some(given.clone()),
+                Some(ClientStateUnitsCorrelationId::Object(
+                    ClientStateUnitsCorrelationIdObject { sent, nth },
+                )) => request_id(&self.transport, sent, index(*nth, "a request's place")?)?,
             };
-            let payload = resolved(field(wanted, "payload")?)?;
-            if frame.bus_frame.channel != text(field(wanted, "channel")?, "a channel")?
+            let payload = resolved(&wanted.payload)?;
+            if frame.bus_frame.channel != wanted.channel
                 || !matches(&payload, &Value::Object(frame.bus_frame.payload.clone()))
                 || frame.bus_frame.correlation_id != expected_id
             {
@@ -1268,15 +1303,14 @@ impl World {
     }
 }
 
-async fn play(case: &Value) -> Result<(), String> {
-    let case = object(case, "a case")?;
-    let kind = text(field(case, "unit")?, "a case's unit")?.to_owned();
+async fn play(case: &ClientStateUnitsCasesItem) -> Result<(), String> {
+    let kind = case.unit.clone();
     let make = makers()
         .into_iter()
         .find(|maker| maker.unit == kind)
         .ok_or_else(|| format!("this runner makes no {kind}"))?
         .make;
-    let transport = transport_of(field(case, "transport")?)?;
+    let transport = transport_of(&case.transport)?;
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
         ..TestClientOptions::new(ClientTiming::default())
@@ -1284,15 +1318,10 @@ async fn play(case: &Value) -> Result<(), String> {
     .client;
     let searches = Searches::default();
     let mut units = BTreeMap::new();
-    for (name, given) in object(field(case, "made")?, "made")? {
-        let given = object(given, "what a unit is made from")?;
+    for (name, given) in &case.made {
         units.insert(name.clone(), make(&client, &searches, given)?);
     }
-    let listen = match case.get("listen") {
-        Some(listen) => strings(listen, "listen")?,
-        None => Vec::new(),
-    };
-    let channels: Vec<&str> = listen.iter().map(String::as_str).collect();
+    let channels: Vec<&str> = case.listen.iter().flatten().map(String::as_str).collect();
     let heard = Heard::default();
     // Taken now, before anything runs, so what is said from the moment the
     // units are made is heard.
@@ -1315,9 +1344,9 @@ async fn play(case: &Value) -> Result<(), String> {
         told: 0,
     };
     let mut outcome = Ok(());
-    for (at, step) in array(field(case, "steps")?, "steps")?.iter().enumerate() {
+    for (at, step) in case.steps.iter().enumerate() {
         if let Err(broken) = world.perform(step).await {
-            outcome = Err(format!("steps[{at}] {step}: {broken}"));
+            outcome = Err(format!("steps[{at}] {step:?}: {broken}"));
             break;
         }
     }
@@ -1341,7 +1370,7 @@ fn panic_message(panic: &(dyn Any + Send)) -> String {
 
 /// Play `case` on a runtime of its own, whose clock moves only when the case
 /// moves it.
-fn played(case: &Value) -> Result<(), String> {
+fn played(case: &ClientStateUnitsCasesItem) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .start_paused(true)
@@ -1356,31 +1385,21 @@ fn played(case: &Value) -> Result<(), String> {
 // ── The census ──────────────────────────────────────────────────────────
 
 /// Each step of each case this runner runs, with the unit its case is of.
-fn steps_run() -> Vec<(&'static str, &'static Map<String, Value>)> {
-    let mut steps = Vec::new();
-    for case in cases() {
-        let unit = unit_of(case);
-        let stated = case
-            .get("steps")
-            .and_then(Value::as_array)
-            .expect("a case states its steps");
-        steps.extend(
-            stated
-                .iter()
-                .filter_map(Value::as_object)
-                .map(|step| (unit, step)),
-        );
-    }
-    steps
+fn steps_run() -> Vec<(&'static str, &'static ClientStateUnitsStepsItem)> {
+    cases()
+        .iter()
+        .flat_map(|case| case.steps.iter().map(|step| (case.unit.as_str(), step)))
+        .collect()
 }
 
 fn invoked() -> BTreeSet<(String, String)> {
     steps_run()
         .into_iter()
-        .filter_map(|(unit, step)| {
-            step.get("invoke")
-                .and_then(Value::as_str)
-                .map(|method| (unit.to_owned(), method.to_owned()))
+        .filter_map(|(unit, step)| match step {
+            ClientStateUnitsStepsItem::Invoke(invoked) => {
+                Some((unit.to_owned(), invoked.invoke.clone()))
+            }
+            _ => None,
         })
         .collect()
 }
@@ -1388,24 +1407,26 @@ fn invoked() -> BTreeSet<(String, String)> {
 fn members_read() -> BTreeSet<(String, String)> {
     let mut read = BTreeSet::new();
     for (unit, step) in steps_run() {
-        if let Some(expected) = step.get("expect").and_then(Value::as_object) {
-            for members in expected.values().filter_map(Value::as_object) {
-                read.extend(
-                    members
-                        .keys()
-                        .map(|member| (unit.to_owned(), member.clone())),
-                );
+        match step {
+            ClientStateUnitsStepsItem::Expect(ClientStateUnitsExpect { expect }) => {
+                for members in expect.values() {
+                    read.extend(
+                        members
+                            .keys()
+                            .map(|member| (unit.to_owned(), member.clone())),
+                    );
+                }
             }
-        }
-        if let Some(ended) = step.get("ended").and_then(Value::as_object) {
-            for members in ended.values().filter_map(Value::as_array) {
-                read.extend(
-                    members
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .map(|member| (unit.to_owned(), member.to_owned())),
-                );
+            ClientStateUnitsStepsItem::Ended(ClientStateUnitsEnded { ended }) => {
+                for members in ended.values() {
+                    read.extend(
+                        members
+                            .iter()
+                            .map(|member| (unit.to_owned(), member.clone())),
+                    );
+                }
             }
+            _ => {}
         }
     }
     read
@@ -1418,24 +1439,18 @@ fn this_sdk_makes_each_unit_the_table_has_cases_of_and_no_other() {
     // A unit the table states no case of (the cache, whose behaviour its own
     // tables hold) needs no maker here.
     let made: BTreeSet<&str> = makers().iter().map(|maker| maker.unit).collect();
-    let cased: BTreeSet<&str> = cases().iter().map(unit_of).collect();
+    let cased: BTreeSet<&str> = cases().iter().map(|case| case.unit.as_str()).collect();
     assert_eq!(made, cased);
 }
 
 #[test]
 fn every_case_is_of_a_unit_the_names_table_has() {
     let named: BTreeSet<&str> = NAMES
-        .get("stateUnits")
-        .and_then(Value::as_array)
-        .expect("the names table names its state units")
+        .state_units
         .iter()
-        .map(|row| {
-            row.get("unit")
-                .and_then(Value::as_str)
-                .expect("a row names its unit")
-        })
+        .map(|row| row.unit.as_str())
         .collect();
-    let cased: BTreeSet<&str> = cases().iter().map(unit_of).collect();
+    let cased: BTreeSet<&str> = cases().iter().map(|case| case.unit.as_str()).collect();
     assert!(
         cased.is_subset(&named),
         "cases of units the names table has not: {:?}",
@@ -1466,13 +1481,9 @@ fn a_unit_does_what_its_case_says() {
     let failures: Vec<String> = cases()
         .iter()
         .filter_map(|case| {
-            played(case).err().map(|broken| {
-                let name = case
-                    .get("case")
-                    .and_then(Value::as_str)
-                    .expect("a case says what it is");
-                format!("{}: {name}: {broken}", unit_of(case))
-            })
+            played(case)
+                .err()
+                .map(|broken| format!("{}: {}: {broken}", case.unit, case.case))
         })
         .collect();
     assert!(
@@ -1488,16 +1499,12 @@ fn a_unit_does_what_its_case_says() {
 fn the_runner_fails_a_case_whose_check_is_wrong() {
     let mut told = cases()
         .iter()
-        .find(|case| unit_of(case) == "match")
+        .find(|case| case.unit == "match")
         .expect("a case of the match unit")
         .clone();
-    let steps = told
-        .get_mut("steps")
-        .and_then(Value::as_array_mut)
-        .expect("a case states its steps");
-    for step in steps {
-        if let Some(heard) = step.get_mut("heard") {
-            *heard = json!([]);
+    for step in &mut told.steps {
+        if let ClientStateUnitsStepsItem::Heard(heard) = step {
+            heard.heard = Vec::new();
         }
     }
     let broken = played(&told).expect_err("a case whose heard is wrong fails");

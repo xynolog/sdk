@@ -120,37 +120,29 @@ mod tests {
 
     #[test]
     fn every_annotation_of_the_table_has_the_id_the_table_says() {
-        let table: Value =
-            serde_json::from_str(include_str!("../../specs/annotations/id-cases.json"))
-                .expect("the table is JSON");
-        let cases = table["cases"].as_array().expect("cases");
-        assert!(!cases.is_empty());
+        let table = crate::protocol_data::annotations_id_cases(&crate::protocol::root())
+            .expect("the table reads as its type");
+        assert!(!table.cases.is_empty());
         // How many cases were also given as this crate's types: with a body,
         // and with none.
         let (mut with_a_body, mut with_none) = (0, 0);
-        for case in cases {
-            let why = case["why"].as_str().expect("why");
-            let stated = |member: &str| {
-                case[member]
-                    .as_str()
-                    .unwrap_or_else(|| panic!("{why}: no {member}"))
-            };
-            let body = case.get("body");
+        for case in &table.cases {
+            let why = &case.why;
             assert_eq!(
                 derived_id(
-                    stated("resourceId"),
-                    stated("motivation"),
-                    stated("anchor"),
-                    body
+                    &case.resource_id,
+                    case.motivation.as_str(),
+                    &case.anchor,
+                    case.body.as_ref()
                 ),
-                stated("id"),
+                case.id,
                 "{why}"
             );
 
             // A body is any JSON, and a builder is given one as this crate's
             // types. Where those state a case's body whole, the id made
             // from them is the case's too.
-            let typed: Option<AnnotationBodies> = match body {
+            let typed: Option<AnnotationBodies> = match &case.body {
                 None => None,
                 Some(body) => match serde_json::from_value(body.clone()) {
                     Ok(typed) if serde_json::to_value(&typed).ok().as_ref() == Some(body) => {
@@ -159,12 +151,13 @@ mod tests {
                     _ => continue,
                 },
             };
-            let resource: ResourceId = stated("resourceId").parse().expect("a resource's id");
+            let resource: ResourceId = case.resource_id.parse().expect("a resource's id");
             let motivation: Motivation =
-                serde_json::from_value(case["motivation"].clone()).expect("a motivation");
+                serde_json::from_value(Value::from(case.motivation.as_str()))
+                    .expect("a motivation");
             assert_eq!(
-                annotation_id(&resource, motivation, stated("anchor"), typed.as_ref()),
-                stated("id"),
+                annotation_id(&resource, motivation, &case.anchor, typed.as_ref()),
+                case.id.as_str(),
                 "{why}: given as this crate's types"
             );
             match typed {

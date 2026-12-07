@@ -26,8 +26,9 @@
 //! worker commits (`annotations`);
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
-//! runs work in it (`trace`); and a JSON number as every Xynolog SDK writes
-//! it (`json_number`). It does no HTTP and records no span:
+//! runs work in it (`trace`); a JSON number as every Xynolog SDK writes
+//! it (`json_number`); and Protocol's printed tree, laid over a checkout,
+//! read into these types (`protocol_data`). It does no HTTP and records no span:
 //! `xynolog-http-transport` carries it over a gateway.
 
 // No unsafe code, but on Windows the one call that gives the sign-in store's
@@ -67,6 +68,11 @@ pub mod media_types;
 pub mod namespaces;
 pub mod option_defaults;
 pub mod prelude;
+// Where this crate's own tests find Protocol's printed tree.
+#[cfg(test)]
+#[path = "../tests/protocol/mod.rs"]
+mod protocol;
+pub mod protocol_data;
 pub mod refresh;
 mod required;
 pub mod resources;

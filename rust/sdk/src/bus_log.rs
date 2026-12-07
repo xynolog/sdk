@@ -197,7 +197,9 @@ pub fn bus_log(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::protocol_data::BusLogCases;
     use serde_json::json;
+    use std::collections::BTreeMap;
     use std::sync::Once;
 
     /// The table's head with `op` and `channel` in it, read off the table.
@@ -248,26 +250,21 @@ mod tests {
 
     /// What a bus log shows of a payload is one table,
     /// protocol/specs/src/bus/log-cases.json, which every bus log runs.
-    fn table() -> Value {
-        serde_json::from_str(include_str!("../specs/bus/log-cases.json"))
-            .expect("the table is JSON")
+    fn table() -> BusLogCases {
+        crate::protocol_data::bus_log_cases(&crate::protocol::root())
+            .expect("the table reads as its type")
     }
 
-    /// The names the table lists.
-    fn names(table: &Value) -> Vec<&str> {
-        table["names"]
-            .as_array()
-            .expect("names")
-            .iter()
-            .map(|name| name.as_str().expect("a name"))
-            .collect()
+    /// A payload the table states, as the JSON object it is.
+    fn object(members: &BTreeMap<String, Value>) -> Value {
+        Value::Object(members.clone().into_iter().collect())
     }
 
     #[test]
     fn the_value_of_a_member_under_each_name_of_the_table_is_withheld() {
         let table = table();
         let mut shown = Vec::new();
-        for (at, name) in names(&table).into_iter().enumerate() {
+        for (at, name) in table.names.iter().enumerate() {
             let payload = json!({ (name): "a-credential", "beside": "shown" });
             let written = shown_of(&format!("name:{at}"), &payload);
             if written != json!({ (name): WITHHELD, "beside": "shown" }) {
@@ -279,24 +276,18 @@ mod tests {
 
     #[test]
     fn every_payload_of_the_table_is_shown_as_the_table_says() {
-        let table = table();
-        let cases = table["cases"].as_array().expect("cases");
+        let cases = table().cases;
         assert!(!cases.is_empty());
         let mut carrying = 0;
         let mut wrong = Vec::new();
         for (at, case) in cases.iter().enumerate() {
-            let why = case["why"].as_str().expect("why");
-            let stated = |member: &str| {
-                case.get(member)
-                    .unwrap_or_else(|| panic!("{why}: no {member}"))
-            };
-            let (payload, shown) = (stated("payload"), stated("shown"));
+            let why = &case.why;
             // The rule reads a name and no channel: a case's is its place in the table.
-            let written = shown_of(&format!("case:{at}"), payload);
-            if &written != shown {
+            let written = shown_of(&format!("case:{at}"), &object(&case.payload));
+            if written != object(&case.shown) {
                 wrong.push(format!("{why}: shown as {written}"));
             }
-            carrying += usize::from(payload != shown);
+            carrying += usize::from(case.payload != case.shown);
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
         assert!(

@@ -4,8 +4,11 @@
 //! read as them, and one without is refused, its data malformed. Each case's
 //! bytes are written as its text.
 
+mod protocol;
+
 use serde_json::{Value, json};
 use xynolog::json_number::to_string;
+use xynolog::protocol_data;
 use xynolog::read_as;
 use xynolog::types::{Binary, Fault, FrameRefusalReason, ResourceRepresentation};
 
@@ -19,17 +22,15 @@ fn bytes_of(hexadecimal: &str) -> Vec<u8> {
 
 #[test]
 fn binary_cases() {
-    let table: Value = serde_json::from_str(include_str!("../specs/json/binary-cases.json"))
-        .expect("the table is JSON");
-    let cases = table["cases"].as_array().expect("the table has cases");
-    assert!(!cases.is_empty(), "binary-cases.json states no case");
-    for case in cases {
-        let why = case["why"].as_str().expect("a case says why");
-        let text = case["text"].as_str().expect("a case states its text");
+    let table =
+        protocol_data::json_binary_cases(&protocol::root()).expect("the table reads as its type");
+    assert!(!table.cases.is_empty(), "binary-cases.json states no case");
+    for case in &table.cases {
+        let (why, text) = (&case.why, &case.text);
         let read = read_as::<ResourceRepresentation>(
             json!({"data": text, "contentType": "application/octet-stream"}),
         );
-        let Some(stated) = case["bytes"].as_str() else {
+        let Some(stated) = &case.bytes else {
             let malformed = Fault {
                 member: "data".to_owned(),
                 reason: FrameRefusalReason::Malformed,

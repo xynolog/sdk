@@ -18,11 +18,15 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use quick_clock::QuickClock;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::error::Error;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use xynolog::errors::SignInError;
+use xynolog::protocol_data::{
+    self, SignInStoreCasesDoes, SignInStoreCasesKept, SignInStoreCasesRenewalsItem,
+    SignInStoreCasesWhen,
+};
 use xynolog::session::{MemorySignIn, SignInKept, kept_in, person_key};
 use xynolog::sign_in_store::{FILE_NAME, SignInStore};
 use xynolog::storage::{InMemorySessionStorage, SessionStorage};
@@ -466,13 +470,8 @@ fn named(token: &str) -> String {
 /// Each access token a renewal row names, as a JWT of its own: it names who
 /// signed in and at which issuer, and expires an hour from now, or an hour
 /// ago when the row lists it in `expired`.
-fn minting(issuer: &Issuer, row: &Value) -> impl Fn(&str) -> String {
-    let expired: Vec<String> = row["expired"]
-        .as_array()
-        .expect("expired")
-        .iter()
-        .map(|name| name.as_str().expect("a name").to_owned())
-        .collect();
+fn minting(issuer: &Issuer, row: &SignInStoreCasesRenewalsItem) -> impl Fn(&str) -> String {
+    let expired = row.expired.clone();
     let at = issuer.origin.clone();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -498,14 +497,11 @@ fn minting(issuer: &Issuer, row: &Value) -> impl Fn(&str) -> String {
 fn stated_sign_in(
     issuer: &Issuer,
     token: &impl Fn(&str) -> String,
-    stated: &Value,
+    stated: &SignInStoreCasesKept,
 ) -> StoredSession {
     StoredSession {
-        access: AccessToken(token(stated["token"].as_str().expect("a token"))),
-        refresh: stated["refreshToken"]
-            .as_str()
-            .expect("a refresh token")
-            .to_owned(),
+        access: AccessToken(token(&stated.token)),
+        refresh: stated.refresh_token.clone(),
         client_id: "xynolog-cli".to_owned(),
         token_endpoint: issuer.token_endpoint(),
         revocation_endpoint: None,
@@ -517,7 +513,7 @@ fn stated_sign_in(
 /// made, the access token it gave, and what is kept after it.
 fn judged(
     issuer: &Issuer,
-    row: &Value,
+    row: &SignInStoreCasesRenewalsItem,
     given: Result<Option<String>, Box<dyn Error + Send + Sync>>,
     left: Option<StoredSession>,
 ) -> Vec<String> {
@@ -527,18 +523,14 @@ fn judged(
         .iter()
         .map(|form| form["refresh_token"].clone())
         .collect();
-    let spends: Vec<String> = row["spends"]
-        .as_str()
-        .map(str::to_owned)
-        .into_iter()
-        .collect();
+    let spends: Vec<String> = row.spends.iter().cloned().collect();
     if spent != spends {
         wrong.push(format!("grants were made with {spent:?}, want {spends:?}"));
     }
     match given {
         Ok(given) => {
             let given = given.as_deref().map(named);
-            let gives = row["gives"].as_str().map(str::to_owned);
+            let gives = row.gives.clone();
             if given != gives {
                 wrong.push(format!("gave {given:?}, want {gives:?}"));
             }
@@ -546,15 +538,10 @@ fn judged(
         Err(failed) => wrong.push(format!("the renewal failed: {failed}")),
     }
     let left = left.map(|left| (named(&left.access.0), left.refresh));
-    let leaves = row["leaves"].as_object().map(|leaves| {
-        (
-            leaves["token"].as_str().expect("a token").to_owned(),
-            leaves["refreshToken"]
-                .as_str()
-                .expect("a refresh token")
-                .to_owned(),
-        )
-    });
+    let leaves = row
+        .leaves
+        .as_ref()
+        .map(|leaves| (leaves.token.clone(), leaves.refresh_token.clone()));
     if left != leaves {
         wrong.push(format!("the store holds {left:?}, want {leaves:?}"));
     }
@@ -563,7 +550,7 @@ fn judged(
 
 /// What one renewal row comes to, over one sign-in kept: each way it is
 /// not the row's.
-async fn renewed_as_the_row_says(row: &Value, store: &str) -> Vec<String> {
+async fn renewed_as_the_row_says(row: &SignInStoreCasesRenewalsItem, store: &str) -> Vec<String> {
     let issuer = Issuer::start().await;
     let home = Home::new();
     // The renewer's sign-in, and another program's.
@@ -584,47 +571,49 @@ async fn renewed_as_the_row_says(row: &Value, store: &str) -> Vec<String> {
     };
     let token = minting(&issuer, row);
     another
-        .keep(stated_sign_in(&issuer, &token, &row["kept"]))
+        .keep(stated_sign_in(&issuer, &token, &row.kept))
         .await
         .expect("kept");
-    let meanwhile = &row["meanwhile"];
-    let act: Option<BoxFuture<'static, ()>> = match meanwhile["does"].as_str() {
-        None => None,
-        Some("renews") => {
-            let (another, theirs) = (
-                another.clone(),
-                stated_sign_in(&issuer, &token, &meanwhile["theirs"]),
-            );
-            Some(Box::pin(async move {
-                another.keep(theirs).await.expect("kept");
-            }))
-        }
-        Some("signs-out") => {
-            let another = another.clone();
-            Some(Box::pin(async move {
-                another.forget().await.expect("forgotten");
-            }))
-        }
-        Some(other) => panic!("another program {other}"),
-    };
-    let issues = &row["issues"];
+    // What another program does with its own sign-in kept, and when.
+    let act: Option<(SignInStoreCasesWhen, BoxFuture<'static, ()>)> =
+        row.meanwhile.as_ref().map(|meanwhile| {
+            let act: BoxFuture<'static, ()> = match meanwhile.does {
+                SignInStoreCasesDoes::Renews => {
+                    let theirs = meanwhile
+                        .theirs
+                        .as_ref()
+                        .expect("another program that renews keeps its own");
+                    let (another, theirs) =
+                        (another.clone(), stated_sign_in(&issuer, &token, theirs));
+                    Box::pin(async move {
+                        another.keep(theirs).await.expect("kept");
+                    })
+                }
+                SignInStoreCasesDoes::SignsOut => {
+                    let another = another.clone();
+                    Box::pin(async move {
+                        another.forget().await.expect("forgotten");
+                    })
+                }
+            };
+            (meanwhile.when, act)
+        });
     issuer.answers([granted(
-        &token(issues["token"].as_str().expect("a token")),
-        issues["refreshToken"].as_str(),
+        &token(&row.issues.token),
+        row.issues.refresh_token.as_deref(),
     )]);
-    let renewing: Arc<dyn SignInKept> = match (meanwhile["when"].as_str(), act) {
-        (_, None) => renewer.clone(),
-        (Some("before"), Some(act)) => {
+    let renewing: Arc<dyn SignInKept> = match act {
+        None => renewer.clone(),
+        Some((SignInStoreCasesWhen::Before, act)) => {
             act.await;
             renewer.clone()
         }
-        (Some("during"), Some(act)) => Arc::new(Meanwhile {
+        Some((SignInStoreCasesWhen::During, act)) => Arc::new(Meanwhile {
             renewer: renewer.clone(),
             act: Mutex::new(Some(act)),
         }),
-        (when, _) => panic!("another program acts {when:?}"),
     };
-    let holding = row["holding"].as_str().map(&token);
+    let holding = row.holding.as_deref().map(&token);
 
     let given = renew_kept(
         renewing.as_ref(),
@@ -641,33 +630,24 @@ async fn renewed_as_the_row_says(row: &Value, store: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn every_renewal_is_the_tables() {
-    let table: Value = serde_json::from_str(include_str!(
-        "../../../../protocol/specs/src/sign-in-store/cases.json"
-    ))
-    .expect("the table");
-    let rows = table["renewals"].as_array().expect("the renewals");
-    assert!(!rows.is_empty(), "the table has no renewals");
-    let members = HashSet::from([
-        "why",
-        "kept",
-        "holding",
-        "meanwhile",
-        "expired",
-        "issues",
-        "spends",
-        "leaves",
-        "gives",
-    ]);
+    let table = protocol_data::sign_in_store_cases(&crate::protocol::root())
+        .expect("the table reads as its type");
+    assert!(!table.renewals.is_empty(), "the table has no renewals");
     let mut wrong = Vec::new();
-    for row in rows {
-        let stated: HashSet<&str> = row
-            .as_object()
-            .expect("a row")
-            .keys()
-            .map(String::as_str)
-            .collect();
-        assert_eq!(stated, members, "{row}");
-        let why = row["why"].as_str().expect("why");
+    for row in &table.renewals {
+        // Each member a row states, named: one the table gains is not read
+        // here, and fails to compile until it is.
+        let SignInStoreCasesRenewalsItem {
+            why,
+            kept: _,
+            holding: _,
+            meanwhile: _,
+            expired: _,
+            issues: _,
+            spends: _,
+            leaves: _,
+            gives: _,
+        } = row;
         for store in ["SignInStore", "MemorySignIn", "kept_in"] {
             for failure in renewed_as_the_row_says(row, store).await {
                 wrong.push(format!("{store}, {why}: {failure}"));

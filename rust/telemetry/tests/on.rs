@@ -11,11 +11,14 @@ use opentelemetry::trace::{SpanId, SpanKind, TraceContextExt};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
-use serde_json::Value;
+use xynolog::protocol_data;
 use xynolog::telemetry::bus_recv;
 use xynolog::testing::examples::assert_readme_shows;
 use xynolog::trace::{active_trace, continued, continuing};
-use xynolog::types::TraceCarrier;
+use xynolog::types::{
+    SdkTelemetryTelemetry, ServiceTelemetryTelemetryMetricsItemInstrument,
+    ServiceTelemetryTelemetrySpansItemKind, TraceCarrier,
+};
 use xynolog_telemetry::{
     bus_emit, content_get, content_get_anchored_text, content_get_annotations, content_get_graph,
     content_put, in_span_now,
@@ -36,41 +39,35 @@ const SENDERS_TRACE: &str = "0af7651916cd43dd8448eb211c80319c";
 const SENDERS_SPAN: &str = "b7ad6b7169203331";
 const SCOPE: &str = "res-1";
 
-fn table() -> Value {
-    serde_json::from_str(include_str!("../specs/telemetry.json"))
-        .expect("the SDK telemetry table is JSON")
+#[path = "../../sdk/tests/protocol/mod.rs"]
+mod protocol;
+
+fn table() -> SdkTelemetryTelemetry {
+    protocol_data::sdk_telemetry_telemetry(&protocol::root())
+        .expect("the SDK telemetry table reads as its type")
 }
 
-fn rows<'a>(table: &'a Value, of: &str) -> &'a Vec<Value> {
-    table[of].as_array().expect("the table lists them")
-}
-
-/// Whether `name` is the row's: `{channel}` stands for any channel.
-fn named(row: &Value, name: &str) -> bool {
-    let pattern = row["name"].as_str().expect("a row has a name");
+/// Whether `name` is the row named `pattern`'s: `{channel}` stands for any
+/// channel.
+fn named(pattern: &str, name: &str) -> bool {
     match pattern.strip_suffix("{channel}") {
         Some(prefix) => name.starts_with(prefix),
         None => name == pattern,
     }
 }
 
-/// `keys` against a row: every attribute the row always carries, and none it
+/// `keys` against the attributes a row lists, each by its key and whether it
+/// is carried every time: every attribute the row always carries, and none it
 /// does not list.
-fn held_to(row: &Value, what: &str, keys: &[String]) {
-    let listed = row["attributes"]
-        .as_array()
-        .expect("a row lists attributes");
-    for attribute in listed {
-        let key = attribute["key"].as_str().expect("an attribute has a key");
-        if attribute.get("only").is_none() {
+fn held_to(listed: &[(&str, bool)], what: &str, keys: &[String]) {
+    for (key, always) in listed {
+        if *always {
             assert!(keys.iter().any(|k| k == key), "{what} carries no {key}");
         }
     }
     for key in keys {
         assert!(
-            listed
-                .iter()
-                .any(|attribute| attribute["key"] == key.as_str()),
+            listed.iter().any(|(listed, _)| listed == key),
             "{what} carries {key}, which its row does not list"
         );
     }
@@ -134,29 +131,35 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
 
     let table = table();
     let finished = spans.get_finished_spans().expect("the spans exported");
-    for row in rows(&table, "spans") {
-        let name = row["name"].as_str().expect("a row has a name");
+    for row in &table.spans {
+        let name = &row.name;
         let of_row: Vec<&SpanData> = finished
             .iter()
-            .filter(|span| named(row, &span.name))
+            .filter(|span| named(name, &span.name))
             .collect();
         assert!(!of_row.is_empty(), "no function here records {name}");
-        let kind = match row["kind"].as_str().expect("a span row has a kind") {
-            "producer" => SpanKind::Producer,
-            "consumer" => SpanKind::Consumer,
-            "client" => SpanKind::Client,
-            other => panic!("{name} is of kind {other}, which no function here records"),
+        let kind = match row.kind {
+            ServiceTelemetryTelemetrySpansItemKind::Producer => SpanKind::Producer,
+            ServiceTelemetryTelemetrySpansItemKind::Consumer => SpanKind::Consumer,
+            ServiceTelemetryTelemetrySpansItemKind::Client => SpanKind::Client,
+            other => panic!(
+                "{name} is of kind {}, which no function here records",
+                other.as_str()
+            ),
         };
+        let listed: Vec<(&str, bool)> = row
+            .attributes
+            .iter()
+            .map(|attribute| (attribute.key.as_str(), attribute.only.is_none()))
+            .collect();
         for span in of_row {
             assert_eq!(span.span_kind, kind, "{}", span.name);
-            held_to(row, &span.name, &keys(span));
+            held_to(&listed, &span.name, &keys(span));
         }
     }
     for span in &finished {
         assert!(
-            rows(&table, "spans")
-                .iter()
-                .any(|row| named(row, &span.name)),
+            table.spans.iter().any(|row| named(&row.name, &span.name)),
             "{} is no row of the table",
             span.name
         );
@@ -169,9 +172,18 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
         .scope_metrics()
         .flat_map(|scope| scope.metrics())
         .collect();
-    for row in rows(&table, "metrics") {
-        let name = row["name"].as_str().expect("a row has a name");
-        assert_eq!(row["instrument"], "counter", "{name}");
+    for row in &table.metrics {
+        let name = row.name.as_str();
+        assert_eq!(
+            row.instrument,
+            ServiceTelemetryTelemetryMetricsItemInstrument::Counter,
+            "{name}"
+        );
+        let listed: Vec<(&str, bool)> = row
+            .attributes
+            .iter()
+            .map(|attribute| (attribute.key.as_str(), attribute.only.is_none()))
+            .collect();
         let of_row: Vec<_> = counted
             .iter()
             .filter(|metric| metric.name() == name)
@@ -187,14 +199,12 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
         for point in points {
             assert_eq!(point.value(), 1, "{name}");
             let keys: Vec<String> = point.attributes().map(|a| a.key.to_string()).collect();
-            held_to(row, name, &keys);
+            held_to(&listed, name, &keys);
         }
     }
     for metric in &counted {
         assert!(
-            rows(&table, "metrics")
-                .iter()
-                .any(|row| row["name"] == metric.name()),
+            table.metrics.iter().any(|row| row.name == metric.name()),
             "{} is no row of the table",
             metric.name()
         );

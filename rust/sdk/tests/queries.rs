@@ -6,6 +6,8 @@
 //! behaviour, against a real gateway, is the live layer of
 //! protocol/conformance/sdk.
 
+mod protocol;
+
 use serde_json::{Map, Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -15,6 +17,7 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
+use xynolog::protocol_data::{self, SessionStored};
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{cache_key, last_event_id_key};
@@ -30,26 +33,23 @@ use xynolog::testing::{
 };
 use xynolog::timing::SAVE_DEBOUNCE;
 use xynolog::transport::{Frame, STREAM_BACKLOG};
-use xynolog::types::CacheState;
 use xynolog::types::ConnectionState;
 use xynolog::types::{BrowseResourcesRequest, MatchResourcesResponse, ResourceSearchFilters};
 use xynolog::types::{BusFrame, Envelope};
+use xynolog::types::{CacheState, ClientRefreshQueriesItem};
 
 const WINDOW: Duration = Duration::from_millis(100);
-
-const STORED: &str = include_str!("../specs/session/stored.json");
-const REFRESH: &str = include_str!("../specs/client/refresh.json");
 
 /// The key of the person the persisting clients here keep for.
 const PERSON: &str = "a-person-key";
 
-/// Where what `member` of session/stored.json names is kept for `kb` and
+fn stored() -> SessionStored {
+    protocol_data::session_stored(&protocol::root()).expect("the table reads as its type")
+}
+
+/// Where what a `prefix` of session/stored.json names is kept for `kb` and
 /// the person whose key is `person_key`.
-fn stored_key(member: &str, kb: &str, person_key: &str) -> String {
-    let stored: Value = serde_json::from_str(STORED).expect("stored.json is JSON");
-    let prefix = stored[member]["prefix"]
-        .as_str()
-        .unwrap_or_else(|| panic!("stored.json gives {member} no prefix"));
+fn stored_key(prefix: &str, kb: &str, person_key: &str) -> String {
     format!("{prefix}{kb}.{person_key}")
 }
 
@@ -819,10 +819,10 @@ fn keeping(storage: &Arc<ReachedAtEachWrite>) -> (Arc<XynologClient>, CoupledBoo
 async fn b17_b19_closing_takes_the_places_before_it_disposes_of_anything() {
     let documents = format!(
         "{}.{}",
-        stored_key("cacheKeyPrefix", "kb-1", PERSON),
+        stored_key(&stored().cache_key_prefix.prefix, "kb-1", PERSON),
         CacheQuery::Annotations.name()
     );
-    let places_key = stored_key("lastEventIdKeyPrefix", "kb-1", PERSON);
+    let places_key = stored_key(&stored().last_event_id_key_prefix.prefix, "kb-1", PERSON);
 
     let storage = Arc::new(ReachedAtEachWrite::default());
     let (client, places) = keeping(&storage);
@@ -891,7 +891,7 @@ fn updated_on_its_scope() -> Frame {
 #[tokio::test(start_paused = true)]
 async fn b17_a_place_whose_event_the_refresher_has_not_taken_is_not_written() {
     let documents = cache_key("kb-1", PERSON, CacheQuery::Resource);
-    let places_key = stored_key("lastEventIdKeyPrefix", "kb-1", PERSON);
+    let places_key = stored_key(&stored().last_event_id_key_prefix.prefix, "kb-1", PERSON);
     let storage = Arc::new(InMemorySessionStorage::new());
     let places = places_in(storage.clone());
     let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], answers(&[]));
@@ -922,7 +922,7 @@ async fn b17_a_place_whose_event_the_refresher_has_not_taken_is_not_written() {
 #[tokio::test(start_paused = true)]
 async fn b17_a_place_is_noted_once_the_refresher_has_taken_its_event_and_waits_for_its_fetch() {
     let entity_types = cache_key("kb-1", PERSON, CacheQuery::EntityTypes);
-    let places_key = stored_key("lastEventIdKeyPrefix", "kb-1", PERSON);
+    let places_key = stored_key(&stored().last_event_id_key_prefix.prefix, "kb-1", PERSON);
     let storage = Arc::new(InMemorySessionStorage::new());
     let places = places_in(storage.clone());
     // The resource's first ask is answered at once and its refetch half a
@@ -1591,17 +1591,17 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
     client.browse.engines().fresh().await.expect("the engines");
     client.close().await;
 
-    let refresh: Value = serde_json::from_str(REFRESH).expect("refresh.json is JSON");
-    let caches = stored_key("cacheKeyPrefix", "kb-1", PERSON);
-    let mut persisted: Vec<String> = refresh["queries"]
-        .as_array()
-        .expect("refresh.json states its queries")
+    let refresh =
+        protocol_data::client_refresh(&protocol::root()).expect("the table reads as its type");
+    let caches = stored_key(&stored().cache_key_prefix.prefix, "kb-1", PERSON);
+    let mut persisted: Vec<String> = refresh
+        .queries
         .iter()
-        .filter(|query| query["persisted"] == json!(true))
-        .map(|query| {
-            let name = query["name"].as_str().expect("a query has a name");
-            format!("{caches}.{name}")
+        .filter_map(|query| match query {
+            ClientRefreshQueriesItem::Asks(query) => query.persisted.map(|_| &query.name),
+            ClientRefreshQueriesItem::Reads(query) => query.persisted.map(|_| &query.name),
         })
+        .map(|name| format!("{caches}.{name}"))
         .collect();
     assert!(!persisted.is_empty(), "refresh.json persists no query");
     persisted.sort();

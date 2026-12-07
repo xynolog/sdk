@@ -538,6 +538,13 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+    use xynolog::protocol_data::{self, ClientTimingRecord};
+
+    /// The checkout's protocol directory, which the printed tree is laid over.
+    fn root() -> PathBuf {
+        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../protocol"))
+    }
 
     /// The rows a worker case may override are the table's to say: each row
     /// whose `record` is `transport`, and each whose `member` is one of
@@ -545,21 +552,21 @@ mod tests {
     /// other, so a row the table adds or moves fails here.
     #[test]
     fn the_driver_reads_exactly_the_timing_rows_the_table_lets_a_worker_case_override() {
-        let table: Value = serde_json::from_str(include_str!(
-            "../../../../../protocol/specs/src/client/timing.json"
-        ))
-        .expect("the timing table is JSON");
-        let rows = table["timing"]
-            .as_array()
-            .expect("the table lists its rows");
+        let table =
+            protocol_data::client_timing(&root()).expect("the timing table reads as its type");
         let mut wrong = Vec::new();
         let mut overridable = 0;
-        for row in rows {
-            let name = row["name"].as_str().expect("a row's name");
-            let stated = Arguments::from_iter([(name.to_owned(), row["value"].clone())]);
-            let may = row["record"] == "transport"
-                || row["member"]
-                    .as_str()
+        for row in &table.timing {
+            let name = row.name.as_str();
+            // As a case's `timing` states the row: its value, as JSON.
+            let stated = Arguments::from_iter([(
+                name.to_owned(),
+                serde_json::to_value(&row.value).expect("a row's value is JSON"),
+            )]);
+            let may = row.record == Some(ClientTimingRecord::Transport)
+                || row
+                    .member
+                    .as_deref()
                     .is_some_and(|member| member.starts_with("ClaimOptions."));
             let read = worker_row(
                 &mut TransportTiming::default(),

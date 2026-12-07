@@ -17,23 +17,15 @@
 //! it. So this run is also the check of the generated table, which is made
 //! from another implementation, against that one.
 
-use serde_json::Value;
+mod protocol;
+
 use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::media_types::{TextSource, text_source_of};
 use xynolog::prelude::*;
+use xynolog::protocol_data::{self, TextDecodeCasesCasesItem, TextEncodingCasesCasesItem};
 use xynolog::testing::{InMemoryContent, TestClientOptions, as_id, create_test_client};
 use xynolog::types::{Binary, ResourceRepresentation};
-
-fn table(text: &str) -> Value {
-    serde_json::from_str(text).expect("the table is JSON")
-}
-
-fn stated<'a>(case: &'a Value, key: &str) -> &'a str {
-    case[key]
-        .as_str()
-        .unwrap_or_else(|| panic!("a case states no {key}: {case}"))
-}
 
 /// Bytes written in hexadecimal, two digits to a byte.
 fn bytes_of(hexadecimal: &str) -> Vec<u8> {
@@ -103,31 +95,30 @@ fn none(faults: &[String]) {
 
 #[tokio::test(start_paused = true)]
 async fn a_resources_bytes_are_the_text_each_case_states() {
-    let table = table(include_str!("../specs/text/decode-cases.json"));
-    let cases = table["cases"].as_array().expect("cases");
+    let table =
+        protocol_data::text_decode_cases(&protocol::root()).expect("the table reads as its type");
+    let cases = table.cases;
     assert!(cases.len() >= 90, "the table has {} cases", cases.len());
     let (mut texts, mut charsets, mut media_types) = (0, 0, 0);
     let mut faults = Vec::new();
     for case in cases {
-        let why = stated(case, "why");
-        let content_type = stated(case, "contentType");
-        let answer = read(content_type, bytes_of(stated(case, "bytes"))).await;
-        let fault = match (case.get("text"), case.get("refused")) {
-            (Some(Value::String(text)), None) => {
+        let (why, fault) = match case {
+            TextDecodeCasesCasesItem::Text(case) => {
                 texts += 1;
-                is_text(answer, text)
+                let answer = read(&case.content_type, bytes_of(&case.bytes)).await;
+                (case.why, is_text(answer, &case.text))
             }
             // A refusal is of a charset where the media type is one whose
             // bytes are its text, and of the media type where it is not.
-            (None, Some(Value::String(label))) => {
-                if text_source_of(content_type) == TextSource::Decode {
+            TextDecodeCasesCasesItem::Refused(case) => {
+                if text_source_of(&case.content_type) == TextSource::Decode {
                     charsets += 1;
                 } else {
                     media_types += 1;
                 }
-                is_refused(answer, label)
+                let answer = read(&case.content_type, bytes_of(&case.bytes)).await;
+                (case.why, is_refused(answer, &case.refused))
             }
-            _ => panic!("a case states neither its text nor that it is refused, or both: {case}"),
         };
         faults.extend(fault.map(|fault| format!("{why}: {fault}")));
     }
@@ -140,40 +131,39 @@ async fn a_resources_bytes_are_the_text_each_case_states() {
 
 #[tokio::test(start_paused = true)]
 async fn every_label_of_the_standard_names_its_encoding_and_every_byte_is_its_character() {
-    let table = table(include_str!("../specs/text/encoding-cases.json"));
-    let cases = table["cases"].as_array().expect("cases");
+    let table =
+        protocol_data::text_encoding_cases(&protocol::root()).expect("the table reads as its type");
     let every_byte: Vec<u8> = (0..=255).collect();
     let (mut single_byte, mut probed, mut refusals) = (0, 0, 0);
     let mut faults = Vec::new();
-    for case in cases {
-        let encoding = stated(case, "encoding");
-        let labels = case["labels"].as_array().expect("labels");
+    for case in table.cases {
+        let (encoding, labels) = match &case {
+            TextEncodingCasesCasesItem::EveryByte(case) => (&case.encoding, &case.labels),
+            TextEncodingCasesCasesItem::Bytes(case) => (&case.encoding, &case.labels),
+            TextEncodingCasesCasesItem::Refused(case) => (&case.encoding, &case.labels),
+        };
         assert!(
-            labels.iter().any(|label| label == encoding),
+            labels.contains(encoding),
             "{encoding} is not among its own labels"
         );
         for label in labels {
-            let label = label.as_str().expect("a label is text");
             let content_type = format!("text/plain; charset={label}");
-            let fault = match (
-                case.get("everyByte"),
-                case.get("bytes"),
-                case.get("text"),
-                case.get("refused"),
-            ) {
-                (Some(Value::String(text)), None, None, None) => {
+            let fault = match &case {
+                TextEncodingCasesCasesItem::EveryByte(case) => {
                     single_byte += 1;
-                    is_text(read(&content_type, every_byte.clone()).await, text)
+                    is_text(
+                        read(&content_type, every_byte.clone()).await,
+                        &case.every_byte,
+                    )
                 }
-                (None, Some(Value::String(bytes)), Some(Value::String(text)), None) => {
+                TextEncodingCasesCasesItem::Bytes(case) => {
                     probed += 1;
-                    is_text(read(&content_type, bytes_of(bytes)).await, text)
+                    is_text(read(&content_type, bytes_of(&case.bytes)).await, &case.text)
                 }
-                (None, None, None, Some(Value::Bool(true))) => {
+                TextEncodingCasesCasesItem::Refused(_) => {
                     refusals += 1;
                     is_refused(read(&content_type, every_byte.clone()).await, label)
                 }
-                _ => panic!("a case is of no kind this runner knows: {case}"),
             };
             faults.extend(fault.map(|fault| format!("{encoding}, as {label}: {fault}")));
         }
