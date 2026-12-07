@@ -90,7 +90,9 @@ func begun(
 func trace(of context: SpanContext) -> TraceCarrier? {
   var fields: [String: String] = [:]
   W3CTraceContextPropagator().inject(spanContext: context, carrier: &fields, setter: Fields())
-  return fields["traceparent"].map { TraceCarrier(traceparent: $0, tracestate: fields["tracestate"]) }
+  return fields["traceparent"].map {
+    TraceCarrier(traceparent: $0, tracestate: fields["tracestate"])
+  }
 }
 
 /// A carrier of W3C trace context's fields by their names.
