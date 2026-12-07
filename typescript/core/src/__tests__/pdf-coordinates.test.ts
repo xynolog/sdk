@@ -46,10 +46,6 @@ describe('PDF viewrect FragmentSelector codec', () => {
     expect(parseFragmentSelector(createFragmentSelector(coord))).toEqual(coord);
   });
 
-  it('returns null for malformed viewrect numbers', () => {
-    expect(parseFragmentSelector('page=1&viewrect=1.2.3,4,5,6')).toBeNull();
-  });
-
   it('parseFragmentSelector returns null for invalid fragments', () => {
     fc.assert(
       fc.property(fc.string(), (randomString) => {

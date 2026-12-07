@@ -4,9 +4,7 @@ import type { ResourceId } from '@xynolog/core';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import type { Annotation, AnchorRect } from '@xynolog/core';
 import {
-  createRectangleSvg,
-  createCircleSvg,
-  createPolygonSvg,
+  createSvgSelector,
   scaleSvgToNative,
   parseSvgSelector,
   Point,
@@ -300,7 +298,10 @@ export function SvgDrawingCanvas({
             Math.pow(endPoint.x - startPoint.x, 2) +
               Math.pow(endPoint.y - startPoint.y, 2),
           );
-          displaySvg = createCircleSvg(startPoint, radius);
+          displaySvg = createSvgSelector({
+            type: 'circle',
+            data: { cx: startPoint.x, cy: startPoint.y, r: radius },
+          });
           break;
         }
 
@@ -317,13 +318,21 @@ export function SvgDrawingCanvas({
             { x: centerX, y: centerY + halfHeight }, // bottom
             { x: centerX - halfWidth, y: centerY }, // left
           ];
-          displaySvg = createPolygonSvg(points);
+          displaySvg = createSvgSelector({ type: 'polygon', data: { points } });
           break;
         }
 
         case 'rectangle':
         default:
-          displaySvg = createRectangleSvg(startPoint, endPoint);
+          displaySvg = createSvgSelector({
+            type: 'rect',
+            data: {
+              x: Math.min(startPoint.x, endPoint.x),
+              y: Math.min(startPoint.y, endPoint.y),
+              width: Math.abs(endPoint.x - startPoint.x),
+              height: Math.abs(endPoint.y - startPoint.y),
+            },
+          });
           break;
       }
 

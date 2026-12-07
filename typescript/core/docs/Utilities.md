@@ -230,54 +230,28 @@ console.log(anchor);
 
 ## SVG Utilities
 
-W3C-compliant SVG selector creation and parsing for image annotation.
+An image's SvgSelector: the region its markup draws and the markup written of
+a region, as Protocol's `annotations/region-cases.json` states them. A region
+is in the image's own pixels, from its top left.
 
-### Create Rectangle SVG
+### Write an SvgSelector
 
 ```typescript
-import { createRectangleSvg } from '@xynolog/core';
+import { createSvgSelector } from '@xynolog/core';
 
-const svg = createRectangleSvg(
-  { x: 10, y: 20 },  // Top-left corner
-  { x: 100, y: 80 }  // Bottom-right corner
-);
+const svg = createSvgSelector({
+  type: 'rect',
+  data: { x: 10, y: 20, width: 90, height: 60 },
+});
 
 console.log(svg);
 // Output: <svg xmlns="http://www.w3.org/2000/svg"><rect x="10" y="20" width="90" height="60"/></svg>
 ```
 
-### Create Polygon SVG
+A circle is `{ type: 'circle', data: { cx, cy, r } }`, and a polygon
+`{ type: 'polygon', data: { points } }`.
 
-```typescript
-import { createPolygonSvg } from '@xynolog/core';
-
-const svg = createPolygonSvg([
-  { x: 0, y: 0 },
-  { x: 100, y: 0 },
-  { x: 50, y: 100 }
-]);
-
-console.log(svg);
-// Output: <svg xmlns="http://www.w3.org/2000/svg"><polygon points="0,0 100,0 50,100"/></svg>
-```
-
-### Create Circle SVG
-
-```typescript
-import { createCircleSvg } from '@xynolog/core';
-
-const svg = createCircleSvg(
-  { x: 50, y: 50 },  // Center
-  30                 // Radius
-);
-
-console.log(svg);
-// Output: <svg xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="30"/></svg>
-```
-
-### Parse SVG Selector
-
-Extract shape type and data from SVG string:
+### Read an SvgSelector
 
 ```typescript
 import { parseSvgSelector } from '@xynolog/core';
@@ -288,6 +262,12 @@ const parsed = parseSvgSelector(svg);
 console.log(parsed);
 // Output: { type: 'rect', data: { x: 10, y: 20, width: 90, height: 60 } }
 ```
+
+The markup is read as SVG draws it: its first `rect`, `circle` or `polygon` is
+the region. `parseSvgSelector` returns null where there is none, or where that
+one draws nothing: a rect without a width and a height above 0, a circle
+without an `r` above 0, a polygon of fewer than three points, or a value that
+is no number.
 
 ### Scale SVG to Native Resolution
 

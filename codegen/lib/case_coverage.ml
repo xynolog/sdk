@@ -137,13 +137,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
     ( "annotations/region-cases.json",
       function
       | Typescript ->
-          Not_yet_reached
-            "TypeScript's core reads an SvgSelector and a FragmentSelector \
-             (parseSvgSelector, parseFragmentSelector) by matching substrings: \
-             rx is read as x, a missing width or r as 0, a rect is taken over \
-             a circle ahead of it, and page=0 and xpage=3 are read as pages. \
-             Its readers are to read each as the table states and run every \
-             case."
+          Run_by [ "typescript/core/src/__tests__/region-cases.test.ts" ]
       | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
           Absent
             "Drawing a selector's region is a viewer's; this SDK reads no \

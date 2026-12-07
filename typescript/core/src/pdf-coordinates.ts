@@ -24,26 +24,35 @@ export function createFragmentSelector(coord: PdfCoordinate): string {
   return `page=${coord.page}&viewrect=${coord.x},${coord.y},${coord.width},${coord.height}`;
 }
 
+const viewrectNumber = /^-?\d+(?:\.\d+)?$/;
+
 /**
- * Parse an RFC 3778 FragmentSelector value into PDF coordinates.
- * Returns null when the value is not a well-formed page + viewrect fragment.
+ * The page and the rectangle on it that an RFC 3778 FragmentSelector value
+ * finds, as protocol/specs/src/annotations/region-cases.json reads one:
+ * parameters separated by `&`, in any order, each found by its whole name;
+ * `page` a whole number in digits from 1, and `viewrect` exactly four numbers
+ * separated by commas. Null where it finds none.
  */
 export function parseFragmentSelector(fragment: string): PdfCoordinate | null {
-  const pageMatch = fragment.match(/page=(\d+)/);
-  if (!pageMatch) return null;
-
-  // Each coordinate: optional sign, integer part, optional fraction — tight enough
-  // to round-trip negatives and reject malformed numbers (e.g. "1.2.3").
-  const viewrectMatch = fragment.match(
-    /viewrect=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
-  );
-  if (!viewrectMatch) return null;
-
-  return {
-    page: parseInt(pageMatch[1], 10),
-    x: parseFloat(viewrectMatch[1]),
-    y: parseFloat(viewrectMatch[2]),
-    width: parseFloat(viewrectMatch[3]),
-    height: parseFloat(viewrectMatch[4]),
-  };
+  const parameters = new Map<string, string>();
+  for (const parameter of fragment.split('&')) {
+    const equals = parameter.indexOf('=');
+    if (equals === -1) continue;
+    const name = parameter.slice(0, equals);
+    if (!parameters.has(name))
+      parameters.set(name, parameter.slice(equals + 1));
+  }
+  const page = parameters.get('page');
+  const viewrect = parameters.get('viewrect')?.split(',');
+  if (page === undefined || !/^\d+$/.test(page) || Number(page) === 0) {
+    return null;
+  }
+  if (
+    viewrect?.length !== 4 ||
+    !viewrect.every((n) => viewrectNumber.test(n))
+  ) {
+    return null;
+  }
+  const [x, y, width, height] = viewrect.map(Number);
+  return { page: Number(page), x, y, width, height };
 }

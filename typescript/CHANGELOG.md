@@ -35,6 +35,10 @@ the coming release's, and gathers its changes as they land.
   not read as its table's model throws. Each schema is read by its `$id`,
   each OpenAPI document and each case of the sdk and worker suites as the
   JSON it is; `TABLES`, `SCHEMAS`, `SDK_SUITE` and `WORKER_SUITE` list them.
+- `createSvgSelector` and `SvgShape`: the markup of an image's SvgSelector
+  that finds a rect, a circle or a polygon, of any numbers, each written as
+  the shortest decimal that reads back as it, as Protocol's
+  `annotations/region-cases.json` writes one.
 
 ### Changed
 
@@ -84,14 +88,33 @@ the coming release's, and gathers its changes as they land.
   `annotationsRegionCases` reads the new table, `service-texts` gains
   `gatewayMessagesMessagesNotEmitted` and
   `gatewayMessagesMessagesEmitForbidden`, and `ChannelAttrs.writes`'s doc no
-  longer calls its domain the emittable set. `parseSvgSelector` and
-  `parseFragmentSelector` do not read as the table states yet, and no test
-  runs its cases. What the SDK sends does not change.
+  longer calls its domain the emittable set. What the SDK sends does not
+  change.
 - The SDK's tests read Protocol's tables, schemas and conformance cases
   through `@xynolog/core/protocol-data`, from the printed tree the test
   configuration names once, and the generated case-data modules under each
   package's `src/__tests__/cases/` are gone. A conformance case is named by
   its name in its suite, not its file.
+- `parseSvgSelector` reads an SvgSelector's markup as SVG draws it, as
+  `annotations/region-cases.json` states: the first rect, circle or polygon
+  in the markup, each attribute by its whole name, in either quote and with
+  white space around its `=`, and a missing `x`, `y`, `cx` or `cy` as 0. It
+  returns null for a shape SVG draws nothing of (a width, height or `r` that
+  is missing or not above 0, a polygon of fewer than three points) and for a
+  value that is no number. It read `rx` as `x`, a missing width as 0,
+  `"12abc"` as 12, and a rect before a circle that came first.
+- `parseFragmentSelector` reads a FragmentSelector's value as
+  `annotations/region-cases.json` states: each parameter by its whole name,
+  the first of one given twice, `page` a whole number from 1 and `viewrect`
+  exactly four numbers. It read `xpage=3` as page 3, accepted page 0, and
+  read a viewrect of five numbers by its first four.
+
+### Removed
+
+- `createRectangleSvg`, `createCircleSvg` and `createPolygonSvg`:
+  `createSvgSelector` writes each shape, of the numbers it is given. The
+  rectangle's took two corners, and wrote a width and height it subtracted,
+  so it could not write every rectangle exactly.
 
 ### Fixed
 

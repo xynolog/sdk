@@ -1,86 +1,73 @@
+/**
+ * What protocol/specs/src/annotations/region-cases.json does not state of an
+ * image's SvgSelector: that reading markup stays linear in its length, and
+ * that markup drawn on an image shown at one size scales to the image's own.
+ * The reading and writing themselves are held by region-cases.test.ts.
+ */
+
 import { describe, test, expect } from 'vitest';
 import {
-  createRectangleSvg,
-  createPolygonSvg,
-  createCircleSvg,
+  createSvgSelector,
   parseSvgSelector,
   scaleSvgToNative,
 } from '../svg-utils';
 
-describe('createRectangleSvg', () => {
-  test('creates SVG rect from two points', () => {
-    const svg = createRectangleSvg({ x: 10, y: 20 }, { x: 50, y: 80 });
-    expect(svg).toContain('<rect');
-    expect(svg).toContain('x="10"');
-    expect(svg).toContain('y="20"');
-    expect(svg).toContain('width="40"');
-    expect(svg).toContain('height="60"');
-    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
-  });
-
-  test('normalizes when start > end', () => {
-    const svg = createRectangleSvg({ x: 50, y: 80 }, { x: 10, y: 20 });
-    expect(svg).toContain('x="10"');
-    expect(svg).toContain('y="20"');
-  });
-});
-
-describe('createPolygonSvg', () => {
-  test('creates SVG polygon from points', () => {
-    const svg = createPolygonSvg([
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 50, y: 100 },
-    ]);
-    expect(svg).toContain('<polygon');
-    expect(svg).toContain('points="0,0 100,0 50,100"');
-  });
-
-  test('throws for fewer than 3 points', () => {
-    expect(() =>
-      createPolygonSvg([
-        { x: 0, y: 0 },
-        { x: 1, y: 1 },
-      ]),
-    ).toThrow('at least 3 points');
-  });
-});
-
-describe('createCircleSvg', () => {
-  test('creates SVG circle', () => {
-    const svg = createCircleSvg({ x: 50, y: 50 }, 25);
-    expect(svg).toContain('<circle');
-    expect(svg).toContain('cx="50"');
-    expect(svg).toContain('cy="50"');
-    expect(svg).toContain('r="25"');
-  });
-
-  test('throws for non-positive radius', () => {
-    expect(() => createCircleSvg({ x: 0, y: 0 }, 0)).toThrow(
-      'radius must be positive',
-    );
-    expect(() => createCircleSvg({ x: 0, y: 0 }, -5)).toThrow(
-      'radius must be positive',
-    );
-  });
-});
-
 describe('parseSvgSelector', () => {
-  test('parses rect', () => {
-    const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg"><rect x="10" y="20" width="30" height="40"/></svg>';
-    const result = parseSvgSelector(svg);
-    expect(result).toEqual({
-      type: 'rect',
-      data: { x: 10, y: 20, width: 30, height: 40 },
-    });
+  test('stays linear on an element that never closes', () => {
+    expect(parseSvgSelector(`<rect ${' '.repeat(100_000)}`)).toBeNull();
+    expect(parseSvgSelector(`<circle ${'\t'.repeat(100_000)}`)).toBeNull();
+    expect(parseSvgSelector('<rect '.repeat(20_000))).toBeNull();
+    expect(parseSvgSelector('<'.repeat(100_000))).toBeNull();
   });
 
-  test('parses polygon', () => {
-    const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg"><polygon points="0,0 100,0 50,100"/></svg>';
-    const result = parseSvgSelector(svg);
-    expect(result).toEqual({
+  test('stays linear on long runs of white space and commas in points', () => {
+    expect(
+      parseSvgSelector(`<polygon points="0${' '.repeat(100_000)},0 1,1 2,0"/>`),
+    ).toEqual({
+      type: 'polygon',
+      data: {
+        points: [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+          { x: 2, y: 0 },
+        ],
+      },
+    });
+    expect(
+      parseSvgSelector(`<polygon points="${'0 ,'.repeat(50_000)}"/>`),
+    ).toBeNull();
+  });
+});
+
+describe('scaleSvgToNative', () => {
+  test('scales a rect', () => {
+    const svg = createSvgSelector({
+      type: 'rect',
+      data: { x: 10, y: 20, width: 40, height: 40 },
+    });
+    expect(parseSvgSelector(scaleSvgToNative(svg, 100, 100, 200, 200))).toEqual(
+      {
+        type: 'rect',
+        data: { x: 20, y: 40, width: 80, height: 80 },
+      },
+    );
+  });
+
+  test('scales a circle, its radius by the lesser scale', () => {
+    const svg = createSvgSelector({
+      type: 'circle',
+      data: { cx: 50, cy: 50, r: 10 },
+    });
+    expect(parseSvgSelector(scaleSvgToNative(svg, 100, 100, 200, 300))).toEqual(
+      {
+        type: 'circle',
+        data: { cx: 100, cy: 150, r: 20 },
+      },
+    );
+  });
+
+  test('scales a polygon', () => {
+    const svg = createSvgSelector({
       type: 'polygon',
       data: {
         points: [
@@ -90,96 +77,21 @@ describe('parseSvgSelector', () => {
         ],
       },
     });
-  });
-
-  test('parses circle', () => {
-    const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="25"/></svg>';
-    const result = parseSvgSelector(svg);
-    expect(result).toEqual({ type: 'circle', data: { cx: 50, cy: 50, r: 25 } });
-  });
-
-  test('returns null for unknown shape', () => {
-    const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg"><text>Hello</text></svg>';
-    expect(parseSvgSelector(svg)).toBeNull();
-  });
-
-  test('reads the first self-closing element, past one that is not', () => {
-    const svg =
-      '<svg><rect x="1"></rect><rect x="5" y="6" width="7" height="8"/></svg>';
-    expect(parseSvgSelector(svg)).toEqual({
-      type: 'rect',
-      data: { x: 5, y: 6, width: 7, height: 8 },
-    });
-  });
-
-  test('takes any white space after the name', () => {
-    const svg = '<svg><circle\n\t  cx="1" cy="2" r="3"/></svg>';
-    expect(parseSvgSelector(svg)).toEqual({
-      type: 'circle',
-      data: { cx: 1, cy: 2, r: 3 },
-    });
-  });
-
-  test('refuses a name that only begins with the shape, and an element with no attributes', () => {
-    expect(
-      parseSvgSelector(
-        '<svg><rectangle x="1" y="2" width="3" height="4"/></svg>',
-      ),
-    ).toBeNull();
-    expect(parseSvgSelector('<svg><rect /></svg>')).toBeNull();
-  });
-
-  test('stays linear on an element that never closes', () => {
-    expect(parseSvgSelector(`<rect ${' '.repeat(100_000)}`)).toBeNull();
-    expect(parseSvgSelector(`<circle ${'\t'.repeat(100_000)}`)).toBeNull();
-    expect(parseSvgSelector('<rect '.repeat(20_000))).toBeNull();
-  });
-});
-
-describe('scaleSvgToNative', () => {
-  test('scales rect SVG', () => {
-    const svg = createRectangleSvg({ x: 10, y: 20 }, { x: 50, y: 60 });
-    const scaled = scaleSvgToNative(svg, 100, 100, 200, 200);
-    const parsed = parseSvgSelector(scaled);
-    expect(parsed).toEqual({
-      type: 'rect',
-      data: { x: 20, y: 40, width: 80, height: 80 },
-    });
-  });
-
-  test('scales circle SVG', () => {
-    const svg = createCircleSvg({ x: 50, y: 50 }, 10);
-    const scaled = scaleSvgToNative(svg, 100, 100, 200, 200);
-    const parsed = parseSvgSelector(scaled);
-    expect(parsed).toEqual({
-      type: 'circle',
-      data: { cx: 100, cy: 100, r: 20 },
-    });
-  });
-
-  test('scales polygon SVG', () => {
-    const svg = createPolygonSvg([
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 50, y: 100 },
-    ]);
-    const scaled = scaleSvgToNative(svg, 100, 100, 200, 200);
-    const parsed = parseSvgSelector(scaled);
-    expect(parsed).toEqual({
-      type: 'polygon',
-      data: {
-        points: [
-          { x: 0, y: 0 },
-          { x: 200, y: 0 },
-          { x: 100, y: 200 },
-        ],
+    expect(parseSvgSelector(scaleSvgToNative(svg, 100, 100, 200, 200))).toEqual(
+      {
+        type: 'polygon',
+        data: {
+          points: [
+            { x: 0, y: 0 },
+            { x: 200, y: 0 },
+            { x: 100, y: 200 },
+          ],
+        },
       },
-    });
+    );
   });
 
-  test('returns original for unparseable SVG', () => {
+  test('returns markup that draws no region as it is', () => {
     expect(scaleSvgToNative('<invalid>', 100, 100, 200, 200)).toBe('<invalid>');
   });
 });

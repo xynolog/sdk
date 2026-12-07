@@ -226,5 +226,5 @@ if (isObject(value) && isString(value.name)) {
 - **Media types** — `MEDIA_TYPES` capability registry keyed by the spec's `SupportedMediaType` enum (render / anchoring / text source / authorable per type), generated from `protocol/specs/src/media-types/registry.json`, with `capabilitiesOf`, `textSourceOf`, `yieldsGeometryOf`, `derivesTextOf`, `mediaTypeForExtension`, `baseMediaType`, …
 - **Text encoding** — `decodeWithCharset`
 - **Text context** — `extractContext`
-- **SVG** — `createRectangleSvg`, `parseSvgSelector`, `scaleSvgToNative`, …
+- **SVG** — `createSvgSelector`, `parseSvgSelector`, `scaleSvgToNative`
 - **IDs** — `uuidV4`
