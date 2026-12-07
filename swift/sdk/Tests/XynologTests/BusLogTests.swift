@@ -194,9 +194,14 @@ private func tracedBy(_ traceparent: String) throws -> String {
   return String(fields[1])
 }
 
+/// The trace the reads and the upload below are made in: a read or an upload made in none is asked
+/// in none, and written in none.
+private let askedIn = TraceCarrier(
+  traceparent: "00-8f3ca4ed0b1c2d3e4f5a6b7c8d9e0f1a-b7ad6b7169203331-00")
+
 /// Reads a resource's content whole, as a stream, and as its graph, annotations and anchored text,
-/// from a gateway in this process, and writes to standard error, beside the bus log's lines, the
-/// `traceparent` each read was asked under, in turn.
+/// from a gateway in this process, in `askedIn`, and writes to standard error, beside the bus log's
+/// lines, the `traceparent` each read was asked under, in turn.
 private func readContentEachWay() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
@@ -209,14 +214,16 @@ private func readContentEachWay() async throws {
       let transport = HttpTransport(
         baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
       defer { transport.dispose() }
-      _ = try await transport.getBinary(resource)
-      let streamed = try await transport.getBinaryStream(resource)
-      for try await _ in streamed.stream {}
-      // A read's line is written before it is asked, so what the gateway answers it does not
-      // matter here.
-      _ = try? await transport.getResourceGraph(resource)
-      _ = try? await transport.getAnnotations(resource)
-      _ = try? await transport.getAnchoredText(resource)
+      try await continuing(askedIn) {
+        _ = try await transport.getBinary(resource)
+        let streamed = try await transport.getBinaryStream(resource)
+        for try await _ in streamed.stream {}
+        // A read's line is written before it is asked, so what the gateway answers it does not
+        // matter here.
+        _ = try? await transport.getResourceGraph(resource)
+        _ = try? await transport.getAnnotations(resource)
+        _ = try? await transport.getAnchoredText(resource)
+      }
     })
   for traceparent in asked.withLock({ $0 }) {
     FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
@@ -243,6 +250,8 @@ private func readContentEachWay() async throws {
     #"{"anchoredText":true,"resourceId":"res-1"}"#,
   ]
   #expect(written.count == payloads.count && traces.count == payloads.count, "\(lines)")
+  let askedTrace = try tracedBy(askedIn.traceparent)
+  #expect(traces.allSatisfy { $0 == askedTrace }, "\(lines)")
   for ((line, trace), payload) in zip(zip(written, traces), payloads) {
     let parts = try tablesParts([BusPart.traceId.rawValue: trace])
     #expect(line == tablesHead(.get, "content") + parts + " " + payload, "\(lines)")
@@ -251,8 +260,8 @@ private func readContentEachWay() async throws {
 
 // ── An upload, in its span ──────────────────────────────────────────────
 
-/// Uploads a few bytes to a gateway in this process, then writes to standard error, beside the bus
-/// log's lines, the `traceparent` each sending of the upload was asked under.
+/// Uploads a few bytes to a gateway in this process, in `askedIn`, then writes to standard error,
+/// beside the bus log's lines, the `traceparent` each sending of the upload was asked under.
 private func uploadOnce() async throws {
   let asked = Mutex<[String]>([])
   try await httpServer(
@@ -264,11 +273,13 @@ private func uploadOnce() async throws {
       let transport = HttpTransport(
         baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
       defer { transport.dispose() }
-      _ = try await transport.putBinary(
-        PutBinaryRequest(
-          name: "A name", file: byteSourceOf(Data("what is uploaded".utf8)), format: "text/plain",
-          storageUri: "file://uploads/a-name.txt")
-      ).completed()
+      try await continuing(askedIn) {
+        _ = try await transport.putBinary(
+          PutBinaryRequest(
+            name: "A name", file: byteSourceOf(Data("what is uploaded".utf8)),
+            format: "text/plain", storageUri: "file://uploads/a-name.txt")
+        ).completed()
+      }
     })
   for traceparent in asked.withLock({ $0 }) {
     FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
@@ -289,7 +300,8 @@ private func uploadOnce() async throws {
   let traces = try lines.compactMap { line in
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
   }
-  #expect(written.count == 1 && traces.count == 1, "\(lines)")
+  #expect(traces == [try tracedBy(askedIn.traceparent)], "\(lines)")
+  #expect(written.count == 1, "\(lines)")
   let parts = try tablesParts([BusPart.traceId.rawValue: try #require(traces.first)])
   #expect(
     written.first == tablesHead(.put, "content") + parts
