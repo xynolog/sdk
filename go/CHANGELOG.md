@@ -42,7 +42,7 @@ the coming release's, and gathers its changes as they land.
 - `api.ConformanceDriverLineClaimed`'s `claimed` is now
   `api.ConformanceHeldJob`, not `api.HeldJobRecord`: a worker driver's claimed
   line carries the held job's `description` (protocol#184).
-- Protocol 37c902b (protocol#183, protocol#184): a wire case holds the
+- Protocol 92dff01 (protocol#183, protocol#184): a wire case holds the
   number each row of `json/number-cases.json` is written as, and a
   worker driver's claimed line carries the held job's description. The
   schema texts change with them. Nothing the SDK does changes.
