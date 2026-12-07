@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | protocol/specs/src/session/registry-errors-cases.json: a registry reads the errors of each session it activates,
+-- | The session registry-errors table: a registry reads the errors of each session it activates,
 -- from the first thing the session said, under a factory that reads none of them, and reads them to their end as it
 -- closes. The factory's sessions are HTTP sessions over the stage whose clients keep, so each says its own errors as
 -- a session does: for a write the storage it keeps in refuses, or a sign-in that cannot be read or cannot record the
@@ -15,10 +15,7 @@ import Control.Concurrent.STM
 import Control.Exception (bracket, onException, throwIO)
 import Control.Monad (forM_, unless, void, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON)
-import Data.Aeson.Key qualified as Key
-import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Text (Text)
@@ -26,7 +23,6 @@ import Data.Text qualified as Text
 import GatewayStage (newStage, registered, signInOf, stageHttp)
 import SessionCases (jwt)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Browse qualified as Browse
 import Xynolog.Cache qualified as Cache
@@ -39,6 +35,7 @@ import Xynolog.Internal.Browse qualified as BrowseState
 import Xynolog.Internal.Kept (personKey)
 import Xynolog.Internal.Transport (reportFailure)
 import Xynolog.Issuer qualified as Issuer
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry qualified as Browser
 import Xynolog.Registry.Factory qualified as Factory
 import Xynolog.Session qualified as Session
@@ -53,20 +50,6 @@ import Xynolog.Types
 
 failure :: Text -> String -> IO result
 failure why message = ioError (userError ("registry-errors case " ++ show why ++ ": " ++ message))
-
-field :: (FromJSON value) => Text -> Text -> Value -> IO value
-field why name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Just value | Success parsed <- fromJSON value -> pure parsed
-  _ -> failure why ("states no " ++ Text.unpack name ++ " of its kind")
-field why _ _ = failure why "is no object"
-
--- | A member a row may leave out.
-stated :: (FromJSON value) => Text -> Text -> Value -> IO (Maybe value)
-stated why name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Nothing -> pure Nothing
-  Just value | Success parsed <- fromJSON value -> pure (Just parsed)
-  Just _ -> failure why ("states a " ++ Text.unpack name ++ " of no kind the table names")
-stated why _ _ = failure why "is no object"
 
 fixture :: (FromJSON result) => Map.Map Text Value -> Text -> IO result
 fixture fixtures name = case Map.lookup name fixtures of
@@ -85,19 +68,16 @@ eventually time why what probe = do
 -- | One thing a session says: one of its own errors, or a failure of its transport with its message.
 data Saying = Own Code.SessionCode | Failing Code.TransportCode Text deriving (Eq)
 
-saying :: Text -> Value -> IO Saying
-saying why (Object said) = case (KM.lookup "own" said, KM.lookup "transport" said, KM.lookup "message" said) of
-  (Just (String code), Nothing, Nothing)
-    | KM.size said == 1 ->
-        maybe (failure why ("says " ++ show code ++ ", no code of the session group")) (pure . Own) (Code.parseSessionCode code)
-  (Nothing, Just (String code), Just (String message))
-    | KM.size said == 2 ->
-        maybe
-          (failure why ("says " ++ show code ++ ", no code of the transport group"))
-          (\parsed -> pure (Failing parsed message))
-          (Code.parseTransportCode code)
-  _ -> failure why ("says " ++ show (Object said) ++ ", which is neither an own error nor a failure of the transport")
-saying why other = failure why ("says " ++ show other ++ ", which is no object")
+saying :: Text -> ProtocolData.SessionRegistryErrorsCasesSaidItem -> IO Saying
+saying why (ProtocolData.SessionRegistryErrorsCasesSaidItemOwn said) =
+  let code = ProtocolData.sessionRegistryErrorsCasesOwnOwn said
+   in maybe (failure why ("says " ++ show code ++ ", no code of the session group")) (pure . Own) (Code.parseSessionCode code)
+saying why (ProtocolData.SessionRegistryErrorsCasesSaidItemTransport said) =
+  let code = ProtocolData.sessionRegistryErrorsCasesTransportTransport said
+   in maybe
+        (failure why ("says " ++ show code ++ ", no code of the transport group"))
+        (\parsed -> pure (Failing parsed (ProtocolData.sessionRegistryErrorsCasesTransportMessage said)))
+        (Code.parseTransportCode code)
 
 -- | The runner's hold on the sessions the factory builds.
 data Doubles = Doubles
@@ -260,17 +240,15 @@ overTheStage why doubles person opening body = do
       signals <- atomically (State.current (Browser.activeSignals browser)) >>= maybe (failure why "has an active session with no signals") pure
       body time browser reader said session signals
 
-runCase :: Map.Map Text Value -> Value -> IO ()
+runCase :: Map.Map Text Value -> ProtocolData.SessionRegistryErrorsCasesCasesItem -> IO ()
 runCase fixtures row = do
-  why <- field "a case" "why" row
-  while <- field why "while" row :: IO Text
-  said <- field why "said" row >>= mapM (saying why) :: IO [Saying]
-  expected <- field why "registryErrors" row :: IO [Text]
-  denied <- stated why "permissionDenied" row :: IO (Maybe Text)
-  (opening, active) <- case while of
-    "opening" -> pure (said, [])
-    "active" -> pure ([], said)
-    _ -> failure why ("says what it says while " ++ show while ++ ", which the table does not name")
+  let why = ProtocolData.sessionRegistryErrorsCasesCasesItemWhy row
+      expected = ProtocolData.sessionRegistryErrorsCasesCasesItemRegistryErrors row
+      denied = ProtocolData.sessionRegistryErrorsCasesCasesItemPermissionDenied row
+  said <- mapM (saying why) (ProtocolData.sessionRegistryErrorsCasesCasesItemSaid row)
+  let (opening, active) = case ProtocolData.sessionRegistryErrorsCasesCasesItemWhile row of
+        ProtocolData.SessionRegistryErrorsCasesWhileOpening -> (said, [])
+        ProtocolData.SessionRegistryErrorsCasesWhileActive -> ([], said)
   forM_ opening $ \first -> case first of
     Own code
       | code /= Code.SessionKeepFailed ->
@@ -324,11 +302,11 @@ runCase fixtures row = do
     readTVarIO (handed doubles) >>= \tokens -> agreeOn why "renewals the registry handed the session" tokens []
     deniedNow >>= \found -> agreeOn why "said through the signals as a refusal for lack of permission" found (Just <$> denied)
 
-runClosing :: Map.Map Text Value -> Value -> IO ()
+runClosing :: Map.Map Text Value -> ProtocolData.SessionRegistryErrorsCasesClosingItem -> IO ()
 runClosing fixtures row = do
-  why <- field "a closing case" "why" row
-  owed <- field why "owed" row :: IO Bool
-  expected <- field why "registryErrors" row :: IO [Text]
+  let why = ProtocolData.sessionRegistryErrorsCasesClosingItemWhy row
+      owed = ProtocolData.sessionRegistryErrorsCasesClosingItemOwed row
+      expected = ProtocolData.sessionRegistryErrorsCasesClosingItemRegistryErrors row
   person <- fixture fixtures "UserResponse"
   doubles <- newDoubles True
   overTheStage why doubles person [] $ \time browser reader registrySaid session _ -> do
@@ -415,12 +393,10 @@ runKeptForFirstReader = do
     agreeOn dropped "heard by a reader who came after the close" (map sessionErrorMessage afterClose) []
 
 registryErrorsCases :: FilePath -> Map.Map Text Value -> IO ()
-registryErrorsCases root fixtures = do
-  table <-
-    Bytes.readFile (root </> "protocol/specs/src/session/registry-errors-cases.json")
-      >>= either (ioError . userError) pure . eitherDecodeStrict'
-  cases <- field "the registry-errors table" "cases" table :: IO [Value]
-  closing <- field "the registry-errors table" "closing" table :: IO [Value]
+registryErrorsCases protocol fixtures = do
+  table <- ProtocolData.sessionRegistryErrorsCases protocol
+  let cases = ProtocolData.sessionRegistryErrorsCasesTableCases table
+      closing = ProtocolData.sessionRegistryErrorsCasesTableClosing table
   outcome <-
     timeout
       60000000

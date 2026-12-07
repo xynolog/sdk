@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | protocol/specs/src/session/persisted-cases.json: what a client keeps of one person in a storage, and when it is
+-- | The session persisted table: what a client keeps of one person in a storage, and when it is
 -- read, written and deleted.
 module PersistedCases (persistedCases) where
 
@@ -9,12 +9,9 @@ import Control.Concurrent.STM
 import Control.Exception (bracket, finally)
 import Control.Monad (forM, forM_, join, unless, void, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, object, parseJSON, toJSON, (.=))
-import Data.Aeson.Decoding.ByteString qualified as Tokens
-import Data.Aeson.Decoding.Tokens (TkArray (..), TkRecord (..), Tokens (..))
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, object, parseJSON, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.List (nub)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
@@ -28,7 +25,6 @@ import IssuerCases (route)
 import Network.HTTP.Client (defaultManagerSettings, noProxy)
 import SessionCases (jwt)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Browse qualified as Browse
 import Xynolog.Bus qualified as Bus
@@ -43,6 +39,7 @@ import Xynolog.Internal.Generated.CachePersistence (KeptQuery (..), keptQueryNam
 import Xynolog.Internal.Generated.Stored qualified as StoredKeys
 import Xynolog.Internal.Kept qualified as Kept
 import Xynolog.Issuer qualified as Issuer
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Registry qualified as Browser
 import Xynolog.Registry.Factory qualified as Factory
 import Xynolog.Retry (RetryOptions (..))
@@ -61,126 +58,85 @@ import Xynolog.Types
 failure :: Text -> String -> IO result
 failure why message = ioError (userError ("persisted case " ++ show why ++ ": " ++ message))
 
-field :: (FromJSON value) => Text -> Text -> Value -> IO value
-field why name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Just value | Success parsed <- fromJSON value -> pure parsed
-  _ -> failure why ("states no " ++ Text.unpack name ++ " of its kind")
-field why _ _ = failure why "is no object"
-
 fixture :: (FromJSON result) => Map.Map Text Value -> Text -> IO result
 fixture fixtures name = case Map.lookup name fixtures of
   Just value | Success parsed <- fromJSON value -> pure parsed
   _ -> ioError (userError ("no " ++ Text.unpack name ++ " fixture for the persisted cases"))
 
--- | A JSON value whose objects keep their members in the order its text states them.
-data InOrder = Members [(Text, InOrder)] | Items [InOrder] | Scalar
+-- | Keys and what each holds, as the table states them.
+storedPairs :: KM.KeyMap Text -> Map.Map Text Text
+storedPairs held = Map.fromList [(Key.toText key, value) | (key, value) <- KM.toList held]
 
-inOrder :: Tokens k String -> Either String (InOrder, k)
-inOrder (TkLit _ rest) = Right (Scalar, rest)
-inOrder (TkText _ rest) = Right (Scalar, rest)
-inOrder (TkNumber _ rest) = Right (Scalar, rest)
-inOrder (TkArrayOpen items) = (\(values, rest) -> (Items values, rest)) <$> itemsInOrder items
-inOrder (TkRecordOpen members) = (\(values, rest) -> (Members values, rest)) <$> membersInOrder members
-inOrder (TkErr problem) = Left problem
-
-itemsInOrder :: TkArray k String -> Either String ([InOrder], k)
-itemsInOrder (TkItem item) = do
-  (value, rest) <- inOrder item
-  (values, end) <- itemsInOrder rest
-  pure (value : values, end)
-itemsInOrder (TkArrayEnd rest) = Right ([], rest)
-itemsInOrder (TkArrayErr problem) = Left problem
-
-membersInOrder :: TkRecord k String -> Either String ([(Text, InOrder)], k)
-membersInOrder (TkPair key item) = do
-  (value, rest) <- inOrder item
-  (values, end) <- membersInOrder rest
-  pure ((Key.toText key, value) : values, end)
-membersInOrder (TkRecordEnd rest) = Right ([], rest)
-membersInOrder (TkRecordErr problem) = Left problem
-
-memberOf :: Text -> InOrder -> IO InOrder
-memberOf name (Members members) = maybe (failure "the table" ("states no " ++ Text.unpack name)) pure (lookup name members)
-memberOf name _ = failure "the table" ("holds " ++ Text.unpack name ++ " in what is no object")
-
--- | The table's `keys`: each row's persisted queries are the runner's, in refresh.json's order, and each key, the
--- stream's and every persisted query's, is the one the runner makes; and each person's key is the one their did makes.
-keysPart :: Bytes.ByteString -> Value -> IO Int
-keysPart text table = do
-  ordered <- either (failure "the table" . ("is not JSON: " ++)) (pure . fst) (inOrder (Tokens.bsToTokens text))
-  orderedRows <-
-    memberOf "keys" ordered >>= \rows -> case rows of
-      Items values -> pure values
-      _ -> failure "the table" "states keys that are no list"
-  rows <- field "the table" "keys" table :: IO [Value]
-  unless (length rows == length orderedRows && not (null rows)) (failure "the table" "states keys this runner did not read")
-  forM_ (zip rows orderedRows) $ \(row, orderedRow) -> do
-    why <- field "a keys row" "why" row
-    kbId <- field why "kbId" row
-    did <- field why "did" row
-    person <- field why "personKey" row
-    lastEventIdKey <- field why "lastEventIdKey" row
-    cacheKeys <- field why "cacheKeys" row :: IO (Map.Map Text Text)
-    names <-
-      memberOf "cacheKeys" orderedRow >>= \members -> case members of
-        Members values -> pure (map fst values)
-        _ -> failure why "states cache keys that are no object"
+-- | The table's `keys`: each row's persisted queries are the runner's, and each key, the stream's and every persisted
+-- query's, is the one the runner makes; and each person's key is the one their did makes.
+keysPart :: ProtocolData.SessionPersistedCasesTable -> IO Int
+keysPart table = do
+  let rows = ProtocolData.sessionPersistedCasesTableKeys table
+  when (null rows) (failure "the table" "states no keys")
+  forM_ rows $ \row -> do
+    let why = ProtocolData.sessionPersistedCasesKeysItemWhy row
+        kbId = ProtocolData.sessionPersistedCasesKeysItemKbId row
+        did = ProtocolData.sessionPersistedCasesKeysItemDid row
+        person = ProtocolData.sessionPersistedCasesKeysItemPersonKey row
+        cacheKeys = storedPairs (ProtocolData.sessionPersistedCasesKeysItemCacheKeys row)
     unless (Kept.personKey did == person) (failure why ("makes the person's key " ++ show (Kept.personKey did)))
-    unless (Kept.lastEventIdKey kbId person == lastEventIdKey) (failure why ("makes the places' key " ++ show (Kept.lastEventIdKey kbId person)))
+    unless
+      (Kept.lastEventIdKey kbId person == ProtocolData.sessionPersistedCasesKeysItemLastEventIdKey row)
+      (failure why ("makes the places' key " ++ show (Kept.lastEventIdKey kbId person)))
     let queries = [minBound .. maxBound] :: [KeptQuery]
-    unless (map keptQueryName queries == names) (failure why ("persists " ++ show (map keptQueryName queries) ++ ", not " ++ show names))
+    unless
+      (Set.fromList (map keptQueryName queries) == Map.keysSet cacheKeys)
+      (failure why ("persists " ++ show (map keptQueryName queries) ++ ", not " ++ show (Map.keys cacheKeys)))
     forM_ queries $ \query ->
       unless
         (Map.lookup (keptQueryName query) cacheKeys == Just (Kept.cacheKey kbId person query))
         (failure why ("makes the " ++ Text.unpack (keptQueryName query) ++ " key " ++ show (Kept.cacheKey kbId person query)))
-  people <- field "the table" "people" table :: IO (Map.Map Text (Map.Map Text Text))
-  forM_ (Map.toList people) $ \(name, person) -> case (Map.lookup "did" person, Map.lookup "personKey" person) of
-    (Just did, Just key) -> unless (Kept.personKey did == key) (failure name ("is keyed " ++ show (Kept.personKey did)))
-    _ -> failure name "is no did and key"
+  forM_ (KM.toList (ProtocolData.sessionPersistedCasesTablePeople table)) $ \(name, person) ->
+    let did = ProtocolData.sessionPersistedCasesPeopleValueDid person
+     in unless
+          (Kept.personKey did == ProtocolData.sessionPersistedCasesPeopleValuePersonKey person)
+          (failure (Key.toText name) ("is keyed " ++ show (Kept.personKey did)))
   pure (length rows)
 
 -- | The key of a person in the table's people.
-personOf :: Value -> Text -> IO Text
-personOf table name = do
-  people <- field "the table" "people" table :: IO (Map.Map Text (Map.Map Text Text))
-  maybe (failure "the table" ("names no person " ++ Text.unpack name)) pure (Map.lookup name people >>= Map.lookup "personKey")
+personOf :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Text
+personOf table name =
+  maybe
+    (failure "the table" ("names no person " ++ Text.unpack name))
+    (pure . ProtocolData.sessionPersistedCasesPeopleValuePersonKey)
+    (KM.lookup (Key.fromText name) (ProtocolData.sessionPersistedCasesTablePeople table))
 
 -- | The table's `keys` row of a knowledge base and a person.
-keyRowOf :: Value -> Text -> Text -> IO Value
-keyRowOf table kbId person = do
-  rows <- field "the table" "keys" table :: IO [Value]
-  found <- forM rows $ \row -> do
-    rowKb <- field "a keys row" "kbId" row
-    rowPerson <- field "a keys row" "personKey" row
-    pure [row | (rowKb, rowPerson) == (kbId :: Text, person)]
-  case concat found of
+keyRowOf :: ProtocolData.SessionPersistedCasesTable -> Text -> Text -> IO ProtocolData.SessionPersistedCasesKeysItem
+keyRowOf table kbId person =
+  case [ row
+       | row <- ProtocolData.sessionPersistedCasesTableKeys table,
+         (ProtocolData.sessionPersistedCasesKeysItemKbId row, ProtocolData.sessionPersistedCasesKeysItemPersonKey row) == (kbId, person)
+       ] of
     [row] -> pure row
     _ -> failure "the table" ("states the keys of " ++ Text.unpack person ++ " on " ++ Text.unpack kbId ++ " not once")
 
 -- | Every key the table's `keys` say is kept on a knowledge base for a person: the stream's places, and each
 -- persisted query's.
-keysOf :: Value -> Text -> Text -> IO [Text]
+keysOf :: ProtocolData.SessionPersistedCasesTable -> Text -> Text -> IO [Text]
 keysOf table kbId person = do
   row <- keyRowOf table kbId person
-  places <- field "a keys row" "lastEventIdKey" row
-  caches <- field "a keys row" "cacheKeys" row :: IO (Map.Map Text Text)
-  pure (places : Map.elems caches)
+  pure (ProtocolData.sessionPersistedCasesKeysItemLastEventIdKey row : KM.elems (ProtocolData.sessionPersistedCasesKeysItemCacheKeys row))
 
 -- | The key the table's `keys` say a persisted query is kept under on a knowledge base for a person.
-cacheKeyOf :: Value -> Text -> Text -> Text -> IO Text
+cacheKeyOf :: ProtocolData.SessionPersistedCasesTable -> Text -> Text -> Text -> IO Text
 cacheKeyOf table kbId person query = do
-  caches <- keyRowOf table kbId person >>= field "a keys row" "cacheKeys" :: IO (Map.Map Text Text)
-  maybe (failure "the table" ("keeps no " ++ Text.unpack query ++ " key")) pure (Map.lookup query caches)
+  caches <- ProtocolData.sessionPersistedCasesKeysItemCacheKeys <$> keyRowOf table kbId person
+  maybe (failure "the table" ("keeps no " ++ Text.unpack query ++ " key")) pure (KM.lookup (Key.fromText query) caches)
 
 -- | The table's `forgetStorage`, held once kb-a's client has closed to what the row `removes`: every key of the
 -- person on kb-a gone, or none, and every other key holding what it held.
-leftAsTheRowSays :: Text -> Value -> Text -> Storage.SessionStorage -> Text -> IO ()
+leftAsTheRowSays :: Text -> ProtocolData.SessionPersistedCasesTable -> ProtocolData.SessionPersistedCasesRemoves -> Storage.SessionStorage -> Text -> IO ()
 leftAsTheRowSays why table removes storage jo = do
-  seeded <- field "the table" "forgetStorage" table :: IO (Map.Map Text Text)
+  let seeded = storedPairs (ProtocolData.sessionPersistedCasesTableForgetStorage table)
   removed <- case removes of
-    "person" -> Set.fromList <$> keysOf table "kb-a" jo
-    "nothing" -> pure Set.empty
-    _ -> failure why ("removes " ++ show removes ++ ", which the table does not name")
+    ProtocolData.SessionPersistedCasesRemovesPerson -> Set.fromList <$> keysOf table "kb-a" jo
+    ProtocolData.SessionPersistedCasesRemovesNothing -> pure Set.empty
   forM_ (Set.toList removed) $ \key ->
     Storage.get storage key >>= \held ->
       unless (held == Nothing) (failure why (Text.unpack key ++ " holds " ++ show held))
@@ -205,14 +161,12 @@ knowledgeBase key = KnowledgeBase {knowledgeBaseDid = (either error userIdValue 
 -- sign-in, with kb-a and kb-b registered and kb-b active unless kb-a is open. The sessions are scripted, and one of
 -- kb-a whose stored sign-in names jo when it is made writes under jo's resource key as it closes, as a client kept for
 -- jo closing with a save pending could.
-forgottenByTheRegistry :: Map.Map Text Value -> Value -> Text -> Value -> IO ()
+forgottenByTheRegistry :: Map.Map Text Value -> ProtocolData.SessionPersistedCasesTable -> Text -> ProtocolData.SessionPersistedCasesForgetItem -> IO ()
 forgottenByTheRegistry fixtures table jo row = do
-  why <- field "a forget row" "why" row
-  by <- field why "by" row :: IO Text
-  signedIn <- field why "signedIn" row :: IO Text
-  open <- field why "open" row :: IO Bool
-  removes <- field why "removes" row :: IO Text
-  seeded <- field "the table" "forgetStorage" table :: IO (Map.Map Text Text)
+  let why = ProtocolData.sessionPersistedCasesForgetItemWhy row
+      by = ProtocolData.sessionPersistedCasesForgetItemBy row
+      open = ProtocolData.sessionPersistedCasesForgetItemOpen row
+      seeded = storedPairs (ProtocolData.sessionPersistedCasesTableForgetStorage table)
   time <- Time.newTime
   ids <- newTVarIO (0 :: Integer)
   let fresh = atomically (modifyTVar' ids (+ 1) >> readTVar ids)
@@ -247,11 +201,10 @@ forgottenByTheRegistry fixtures table jo row = do
   mapM_ (uncurry (Storage.set store)) (Map.toList seeded)
   Browser.saveKnowledgeBases store [knowledgeBase "kb-a", knowledgeBase "kb-b"]
   Storage.set store Browser.activeKey (if open then "kb-a" else "kb-b")
-  case signedIn of
-    "named" -> Browser.storeSession store "kb-a" (grantOf base 1 (Just jo))
-    "unnamed" -> Browser.storeSession store "kb-a" (grantOf base 1 Nothing)
-    "none" -> pure ()
-    _ -> failure why ("is signed in " ++ show signedIn ++ ", which the table does not name")
+  case ProtocolData.sessionPersistedCasesForgetItemSignedIn row of
+    ProtocolData.SessionPersistedCasesSignedInNamed -> Browser.storeSession store "kb-a" (grantOf base 1 (Just jo))
+    ProtocolData.SessionPersistedCasesSignedInUnnamed -> Browser.storeSession store "kb-a" (grantOf base 1 Nothing)
+    ProtocolData.SessionPersistedCasesSignedInNone -> pure ()
   Browser.storeSession store "kb-b" (grantOf base 2 Nothing)
   joResource <- cacheKeyOf table "kb-a" jo "resource"
   let Factory.SessionFactory opening revoking = Sessions.factory scripted
@@ -289,22 +242,24 @@ forgottenByTheRegistry fixtures table jo row = do
       (active == Just (if open then "kb-a" else "kb-b") && maybe False (const True) live)
       (failure why ("is active on " ++ show active ++ " with no session made"))
     case by of
-      "signOut" -> Browser.signOut browser "kb-a"
-      "removal" -> Browser.removeKb browser "kb-a"
-      "signIn" -> Browser.signIn browser "kb-a" renewed
-      _ -> failure why ("is forgotten by " ++ show by ++ ", which the registry does not do")
+      ProtocolData.SessionPersistedCasesBySignOut -> Browser.signOut browser "kb-a"
+      ProtocolData.SessionPersistedCasesByRemoval -> Browser.removeKb browser "kb-a"
+      ProtocolData.SessionPersistedCasesBySignIn -> Browser.signIn browser "kb-a" renewed
+      _ -> failure why ("is forgotten by " ++ show (ProtocolData.sessionPersistedCasesByText by) ++ ", which the registry does not do")
     Time.settle
-    leftAsTheRowSays why table removes store jo
-    when (by == "signIn") $
+    leftAsTheRowSays why table (ProtocolData.sessionPersistedCasesForgetItemRemoves row) store jo
+    when (by == ProtocolData.SessionPersistedCasesBySignIn) $
       Browser.storedSession store "kb-a" >>= \stored ->
         unless (stored == Just renewed) (failure why ("leaves kb-a signed in as " ++ show stored ++ ", not the new sign-in"))
 
-forgetPart :: Map.Map Text Value -> Value -> Text -> IO Int
+forgetPart :: Map.Map Text Value -> ProtocolData.SessionPersistedCasesTable -> Text -> IO Int
 forgetPart fixtures table jo = do
-  rows <- field "the table" "forget" table :: IO [Value]
-  forM_ rows $ \row -> do
-    by <- field "a forget row" "by" row :: IO Text
-    if by `elem` ["signOut", "removal", "signIn"] then forgottenByTheRegistry fixtures table jo row else forgottenByTheSession table jo row
+  let rows = ProtocolData.sessionPersistedCasesTableForget table
+      byTheRegistry = [ProtocolData.SessionPersistedCasesBySignOut, ProtocolData.SessionPersistedCasesByRemoval, ProtocolData.SessionPersistedCasesBySignIn]
+  forM_ rows $ \row ->
+    if ProtocolData.sessionPersistedCasesForgetItemBy row `elem` byTheRegistry
+      then forgottenByTheRegistry fixtures table jo row
+      else forgottenByTheSession table jo row
   pure (length rows)
 
 -- | Waits for probe, the controlled clock moved on by a reconnect's debounce at a time, a hundred times at most.
@@ -316,19 +271,13 @@ eventually time why what probe = do
 agreeOn :: (Eq value, Show value) => Text -> String -> value -> value -> IO ()
 agreeOn why what found tabled = unless (found == tabled) (failure why (what ++ ": " ++ show found ++ "; the table's is " ++ show tabled))
 
--- | A member a row may leave out.
-stated :: (FromJSON value) => Text -> Text -> Value -> IO (Maybe value)
-stated why name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Nothing -> pure Nothing
-  Just value | Success parsed <- fromJSON value -> pure (Just parsed)
-  Just _ -> failure why ("states a " ++ Text.unpack name ++ " of no kind the table names")
-stated why _ _ = failure why "is no object"
-
 -- | The did of a person in the table's people.
-didOf :: Value -> Text -> IO Text
-didOf table name = do
-  people <- field "the table" "people" table :: IO (Map.Map Text (Map.Map Text Text))
-  maybe (failure "the table" ("names no person " ++ Text.unpack name)) pure (Map.lookup name people >>= Map.lookup "did")
+didOf :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Text
+didOf table name =
+  maybe
+    (failure "the table" ("names no person " ++ Text.unpack name))
+    (pure . ProtocolData.sessionPersistedCasesPeopleValueDid)
+    (KM.lookup (Key.fromText name) (ProtocolData.sessionPersistedCasesTablePeople table))
 
 resourceNamed :: Text -> Text -> IO ResourceId
 resourceNamed why = either (failure why) pure . mkResourceId
@@ -387,41 +336,34 @@ holdsAsHeld why store key held = do
   kept <- lookup identity <$> Cache.load persister
   pure (fmap toJSON kept == Just (toJSON (held :: ResourceDescriptor)))
 
--- | The sign-in a crossTab or inProcess row changes the session's to: Nothing for the sign-in forgotten; otherwise the
--- person the new sign-in names, nobody for Nothing.
-changedTo :: Text -> Value -> IO (Maybe (Maybe Text))
-changedTo why row = do
-  stored <- field why "stored" row :: IO (Maybe (Map.Map Text (Maybe Text)))
-  traverse (\change -> maybe (failure why "states a sign-in with no personKey") pure (Map.lookup "personKey" change)) stored
-
 -- | A row of `forget` a session performs: kb-a's session, the registry's own over the stage, renewing its token and
 -- the issuer refusing, or finding its renewed token refused too. Its start forgets its sign-in.
-forgottenByTheSession :: Value -> Text -> Value -> IO ()
+forgottenByTheSession :: ProtocolData.SessionPersistedCasesTable -> Text -> ProtocolData.SessionPersistedCasesForgetItem -> IO ()
 forgottenByTheSession table jo row = do
-  why <- field "a forget row" "why" row
-  by <- field why "by" row :: IO Text
-  stored <- field why "stored" row :: IO Text
-  signedIn <- field why "signedIn" row :: IO Text
-  open <- field why "open" row :: IO Bool
-  removes <- field why "removes" row :: IO Text
-  unless (by `elem` ["expiry", "refusal"]) (failure why ("is forgotten by " ++ show by ++ ", which a session does not do"))
-  unless open (failure why ("is not open, and a session that is not open ends by no " ++ show by))
-  seeded <- field "the table" "forgetStorage" table :: IO (Map.Map Text Text)
-  whoAmI <- field "the table" "whoAmI" table :: IO Value
+  let why = ProtocolData.sessionPersistedCasesForgetItemWhy row
+      by = ProtocolData.sessionPersistedCasesForgetItemBy row
+      stored = ProtocolData.sessionPersistedCasesForgetItemStored row
+      named = show (ProtocolData.sessionPersistedCasesByText by)
+      seeded = storedPairs (ProtocolData.sessionPersistedCasesTableForgetStorage table)
+      whoAmI = ProtocolData.sessionPersistedCasesTableWhoAmI table
+  unless
+    (by `elem` [ProtocolData.SessionPersistedCasesByExpiry, ProtocolData.SessionPersistedCasesByRefusal])
+    (failure why ("is forgotten by " ++ named ++ ", which a session does not do"))
+  unless (ProtocolData.sessionPersistedCasesForgetItemOpen row) (failure why ("is not open, and a session that is not open ends by no " ++ named))
   access <- case stored of
-    "expired" -> pure (jwt (-60) 1)
-    "unexpired" -> pure (jwt 3600 1)
-    _ -> failure why ("stores a token " ++ show stored ++ ", which the table does not name")
-  person <- case signedIn of
-    "named" -> pure (Just jo)
-    "unnamed" -> pure Nothing
-    _ -> failure why ("is signed in " ++ show signedIn ++ ", which the table does not name")
+    Just ProtocolData.SessionPersistedCasesStoredExpired -> pure (jwt (-60) 1)
+    Just ProtocolData.SessionPersistedCasesStoredUnexpired -> pure (jwt 3600 1)
+    Nothing -> failure why "stores no token, which a session needs to forget its sign-in"
+  person <- case ProtocolData.sessionPersistedCasesForgetItemSignedIn row of
+    ProtocolData.SessionPersistedCasesSignedInNamed -> pure (Just jo)
+    ProtocolData.SessionPersistedCasesSignedInUnnamed -> pure Nothing
+    ProtocolData.SessionPersistedCasesSignedInNone -> failure why "is signed in to nothing, which a session needs to forget"
   let renewed = jwt 7200 2
   stage <- newStage
   atomically $ do
     writeTVar (stageWho stage) (Just whoAmI)
-    when (stored == "unexpired") (modifyTVar' (stageRefusesWho stage) (Set.insert access))
-    when (by == "refusal") $ do
+    when (stored == Just ProtocolData.SessionPersistedCasesStoredUnexpired) (modifyTVar' (stageRefusesWho stage) (Set.insert access))
+    when (by == ProtocolData.SessionPersistedCasesByRefusal) $ do
       writeTVar (stageGrants stage) [(renewed, "r2")]
       modifyTVar' (stageRefusesWho stage) (Set.insert renewed)
   time <- Time.newTime
@@ -431,7 +373,7 @@ forgottenByTheSession table jo row = do
   http <- stageHttp stage time
   bracket (Browser.newXynologBrowser (overTheStage store http)) Browser.dispose $ \_ ->
     eventually time why "kb-a's sign-in forgotten" ((== Nothing) <$> Browser.storedSession store "kb-a")
-  leftAsTheRowSays why table removes store jo
+  leftAsTheRowSays why table (ProtocolData.sessionPersistedCasesForgetItemRemoves row) store jo
   noStrays why stage
 
 -- | A storage that records each key read and written under it.
@@ -462,29 +404,26 @@ keptKeys seen =
 -- the gateway has answered, so what the client gives before then is read from the storage: `kept` is a client that
 -- read the person's resource key before the gateway answered, `fresh` one that read no key a person's things are
 -- kept under.
-startupPart :: Value -> Text -> IO Int
+startupPart :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Int
 startupPart table jo = do
-  rows <- field "the table" "startup" table :: IO [Value]
-  seeded <- field "the table" "startupStorage" table :: IO (Map.Map Text Text)
-  whoAmI <- field "the table" "whoAmI" table :: IO Value
+  let rows = ProtocolData.sessionPersistedCasesTableStartup table
+      seeded = storedPairs (ProtocolData.sessionPersistedCasesTableStartupStorage table)
+      whoAmI = ProtocolData.sessionPersistedCasesTableWhoAmI table
   resource <- cacheKeyOf table "kb-a" jo "resource"
   forM_ rows $ \row -> do
-    why <- field "a startup row" "why" row
-    signedIn <- field why "signedIn" row :: IO Text
-    gateway <- field why "gateway" row :: IO Text
-    first <- field why "first" row :: IO Text
-    andThen <- field why "then" row :: IO Text
-    recorded <- field why "recorded" row :: IO (Maybe Text)
-    place <- field why "place" row :: IO (Maybe Text)
-    untouched <- stated why "untouched" row :: IO (Maybe Bool)
-    person <- case signedIn of
-      "named" -> pure (Just jo)
-      "unnamed" -> pure Nothing
-      _ -> failure why ("is signed in " ++ show signedIn ++ ", which the table does not name")
-    says <- case gateway of
-      "names" -> pure (Just whoAmI)
-      "unreachable" -> pure Nothing
-      _ -> failure why ("has a gateway that " ++ show gateway ++ ", which the table does not name")
+    let why = ProtocolData.sessionPersistedCasesStartupItemWhy row
+        first = ProtocolData.sessionPersistedCasesStartupItemFirst row
+        andThen = ProtocolData.sessionPersistedCasesFirstText (ProtocolData.sessionPersistedCasesStartupItemThen row)
+        recorded = ProtocolData.sessionPersistedCasesStartupItemRecorded row
+        place = ProtocolData.sessionPersistedCasesStartupItemPlace row
+        untouched = ProtocolData.sessionPersistedCasesStartupItemUntouched row
+        says = case ProtocolData.sessionPersistedCasesStartupItemGateway row of
+          ProtocolData.SessionPersistedCasesGatewayNames -> Just whoAmI
+          ProtocolData.SessionPersistedCasesGatewayUnreachable -> Nothing
+    person <- case ProtocolData.sessionPersistedCasesStartupItemSignedIn row of
+      ProtocolData.SessionPersistedCasesSignedInNamed -> pure (Just jo)
+      ProtocolData.SessionPersistedCasesSignedInUnnamed -> pure Nothing
+      ProtocolData.SessionPersistedCasesSignedInNone -> failure why "is signed in to nothing, which a session needs to start"
     stage <- newStage
     atomically (writeTVar (stageWhoHeld stage) True >> writeTVar (stageWho stage) says)
     time <- Time.newTime
@@ -500,10 +439,10 @@ startupPart table jo = do
       session <- liveOver time why browser
       firstGiven <-
         if null readFirst
-          then pure "fresh"
+          then pure ProtocolData.SessionPersistedCasesFirstFresh
           else
             if resource `elem` readFirst
-              then pure "kept"
+              then pure ProtocolData.SessionPersistedCasesFirstKept
               else failure why ("read " ++ show readFirst ++ " before the gateway answered")
       agreeOn why "first" firstGiven first
       Browser.storedSession store "kb-a" >>= \signIn -> agreeOn why "recorded" (signIn >>= storedSessionPersonKey) recorded
@@ -526,15 +465,17 @@ startupPart table jo = do
 -- | The table's `crossTab`: kb-a's client, kept for jo and holding a value of res-1 it has not written, the save
 -- not yet due; another context of the storage writes kb-a's stored sign-in as the row says, and the registry
 -- closes.
-crossTabPart :: Value -> Text -> IO Int
+crossTabPart :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Int
 crossTabPart table jo = do
-  rows <- field "the table" "crossTab" table :: IO [Value]
-  whoAmI <- field "the table" "whoAmI" table :: IO Value
+  let rows = ProtocolData.sessionPersistedCasesTableCrossTab table
+      whoAmI = ProtocolData.sessionPersistedCasesTableWhoAmI table
   resource <- cacheKeyOf table "kb-a" jo "resource"
   forM_ rows $ \row -> do
-    why <- field "a crossTab row" "why" row
-    change <- changedTo why row
-    saved <- field why "saved" row :: IO Bool
+    -- The sign-in the row changes the session's to: Nothing for the sign-in forgotten; otherwise the person the new
+    -- sign-in names, nobody for Nothing.
+    let why = ProtocolData.sessionPersistedCasesCrossTabItemWhy row
+        change = ProtocolData.sessionPersistedCasesItemStoredPersonKey <$> ProtocolData.sessionPersistedCasesCrossTabItemStored row
+        saved = ProtocolData.sessionPersistedCasesCrossTabItemSaved row
     stage <- newStage
     atomically (writeTVar (stageWho stage) (Just whoAmI))
     time <- Time.newTime
@@ -563,15 +504,16 @@ crossTabPart table jo = do
 -- | The table's `inProcess`: a session made over a memory sign-in naming jo, keeping its caches in a storage of their
 -- own, its client holding a value of res-1 it has not written, the save not yet due; the sign-in is changed
 -- through the memory sign-in as the row says, and the session closes.
-inProcessPart :: Value -> Text -> IO Int
+inProcessPart :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Int
 inProcessPart table jo = do
-  rows <- field "the table" "inProcess" table :: IO [Value]
-  whoAmI <- field "the table" "whoAmI" table :: IO Value
+  let rows = ProtocolData.sessionPersistedCasesTableInProcess table
+      whoAmI = ProtocolData.sessionPersistedCasesTableWhoAmI table
   resource <- cacheKeyOf table "kb-a" jo "resource"
   forM_ rows $ \row -> do
-    why <- field "an inProcess row" "why" row
-    change <- changedTo why row
-    saved <- field why "saved" row :: IO Bool
+    -- The sign-in the row changes the session's to, as a crossTab row's.
+    let why = ProtocolData.sessionPersistedCasesInProcessItemWhy row
+        change = ProtocolData.sessionPersistedCasesInProcessItemStoredPersonKey <$> ProtocolData.sessionPersistedCasesInProcessItemStored row
+        saved = ProtocolData.sessionPersistedCasesInProcessItemSaved row
     stage <- newStage
     atomically (writeTVar (stageWho stage) (Just whoAmI))
     time <- Time.newTime
@@ -631,15 +573,15 @@ archived did serial =
 
 -- | The table's `resumeFrom`: kb-a's client, kept for jo, holds res-1's scope while the stream delivers each of a
 -- row's events on it, then holds res-2's too: the stream that names res-2 says where res-1's scope resumes.
-resumeFromPart :: Value -> Text -> IO Int
+resumeFromPart :: ProtocolData.SessionPersistedCasesTable -> Text -> IO Int
 resumeFromPart table jo = do
-  rows <- field "the table" "resumeFrom" table :: IO [Value]
-  whoAmI <- field "the table" "whoAmI" table :: IO Value
+  let rows = ProtocolData.sessionPersistedCasesTableResumeFrom table
+      whoAmI = ProtocolData.sessionPersistedCasesTableWhoAmI table
   joDid <- didOf table "jo"
   forM_ rows $ \row -> do
-    why <- field "a resumeFrom row" "why" row
-    frames <- field why "frames" row :: IO [Text]
-    resumes <- field why "resumes" row :: IO (Maybe Text)
+    let why = ProtocolData.sessionPersistedCasesResumeFromItemWhy row
+        frames = ProtocolData.sessionPersistedCasesResumeFromItemFrames row
+        resumes = ProtocolData.sessionPersistedCasesResumeFromItemResumes row
     stage <- newStage
     atomically (writeTVar (stageWho stage) (Just whoAmI))
     time <- Time.newTime
@@ -662,15 +604,14 @@ resumeFromPart table jo = do
   pure (length rows)
 
 persistedCases :: FilePath -> Map.Map Text Value -> IO ()
-persistedCases root fixtures = do
-  text <- Bytes.readFile (root </> "protocol/specs/src/session/persisted-cases.json")
-  table <- either (ioError . userError) pure (eitherDecodeStrict' text)
+persistedCases protocol fixtures = do
+  table <- ProtocolData.sessionPersistedCases protocol
   jo <- personOf table "jo"
   outcome <-
     timeout 60000000 $
       sum
         <$> sequence
-          [ keysPart text table,
+          [ keysPart table,
             forgetPart fixtures table jo,
             startupPart table jo,
             crossTabPart table jo,

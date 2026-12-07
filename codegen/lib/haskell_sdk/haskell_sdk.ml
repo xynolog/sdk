@@ -17,6 +17,8 @@ module Constants = Constants
 module Worker = Worker
 module Control = Control
 module Namespaces = Namespaces
+module Carried_tables = Carried_tables
+module Table_models = Table_models
 module H = Haskell_syntax
 
 let ( let* ) = Result.bind

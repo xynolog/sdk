@@ -11,35 +11,24 @@ module NumberCases (numberCases) where
 
 import Control.Exception (bracket, try)
 import Control.Monad (forM_, unless, when)
-import Data.Aeson (Value (..), eitherDecodeStrict')
-import Data.Aeson.Key qualified as Key
+import Data.Aeson (Value (..))
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
-import System.FilePath ((</>))
 import Xynolog.Channels (channelNames)
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), FrameRefusal (..), FrameRefusalReason (..), JobProgress (..))
 import Xynolog.WireJson (readJson, wireJson)
-
-readTable :: FilePath -> FilePath -> IO Value
-readTable root name = Bytes.readFile (root </> "protocol/specs/src" </> name) >>= either (ioError . userError) pure . eitherDecodeStrict'
-
-stated :: Text -> Value -> IO Text
-stated name (Object fields) = case KM.lookup (Key.fromText name) fields of
-  Just (String text) -> pure text
-  _ -> ioError (userError ("a number case states no " ++ Text.unpack name))
-stated _ _ = ioError (userError "a number case is not an object")
 
 -- | A JobProgress whose `percentage`, its one member, is the number given.
 progressOf :: Text -> Bytes.ByteString
@@ -115,16 +104,13 @@ emitPastTheGreatestDouble = do
     unless (handed == 0) (ioError (userError "an emit of 1e400 was handed to its carrier"))
 
 numberCases :: FilePath -> IO ()
-numberCases root = do
-  table <- readTable root "json/number-cases.json"
-  cases <- case table of
-    Object fields | Just (Array rows) <- KM.lookup "cases" fields -> pure (toList rows)
-    _ -> ioError (userError "json/number-cases.json states no cases")
+numberCases protocol = do
+  cases <- ProtocolData.jsonNumberCasesTableCases <$> ProtocolData.jsonNumberCases protocol
   when (null cases) (ioError (userError "json/number-cases.json states no cases"))
   forM_ cases $ \row -> do
-    why <- stated "why" row
-    asRead <- stated "read" row
-    written <- stated "written" row
+    let why = ProtocolData.jsonNumberCasesCasesItemWhy row
+        asRead = ProtocolData.jsonNumberCasesCasesItemRead row
+        written = ProtocolData.jsonNumberCasesCasesItemWritten row
     progress <- either (\problem -> ioError (userError (Text.unpack why ++ ": " ++ problem))) pure (readJson (progressOf asRead) :: Either String JobProgress)
     holds why asRead (wireJson progress) (progressOf written)
     frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf asRead <> "}") of

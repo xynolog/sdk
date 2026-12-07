@@ -13,13 +13,13 @@ import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, try)
 import Control.Monad (foldM, forM, forM_, unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
 import Data.Char (isHexDigit)
 import Data.Foldable (toList)
 import Data.IORef (readIORef)
+import Data.List (find)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -34,7 +34,6 @@ import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
 import OpenTelemetry.Trace.Sampler (alwaysOff)
 import Streaming.Prelude qualified as Stream
-import System.FilePath ((<.>), (</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
@@ -42,6 +41,8 @@ import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Transport qualified as Internal
+import Xynolog.ProtocolData (ClientClockCasesSubject (..))
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Testing.Transport qualified as Faulty
@@ -185,7 +186,7 @@ announceJob fixtures (Rig _ input _ _ _) = do
 
 -- | The held-job cases, a case file's names bound to what bound gives them.
 heldCases :: FilePath -> KM.KeyMap Value -> Map.Map Text Value -> IO ()
-heldCases root bound fixtures = do
+heldCases protocol bound fixtures = do
   result <-
     timeout
       15000000
@@ -200,7 +201,7 @@ heldCases root bound fixtures = do
           >> malformedParams fixtures
           >> freshTraces fixtures
           >> heldOverTheDouble fixtures
-          >> describedJobs root bound fixtures
+          >> describedJobs protocol bound fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
       )
@@ -573,7 +574,7 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
 
 -- | A job whose claim's reply carried no trace has one of its own all the same, begun afresh as the reply was read:
 -- what the SDK sends of it, the failure R3 makes and a stop's among them, is sent in that trace, which is the trace the
--- held job states and no other job's (WORKER-CONTRACT T1, conformance/worker/cases/job-trace-traceless.json).
+-- held job states and no other job's (WORKER-CONTRACT T1, the worker suite's job-trace-traceless case).
 -- A fresh trace is written unsampled.
 tracelessJobs :: Map.Map Text Value -> IO ()
 tracelessJobs fixtures = do
@@ -705,68 +706,72 @@ heldOverTheDouble fixtures = do
 -- with the job its backend hands over, and the held job describes the params
 -- that reply carried.
 describedJobs :: FilePath -> KM.KeyMap Value -> Map.Map Text Value -> IO ()
-describedJobs root bound fixtures = forM_ ["lifecycle", "anchored-job"] $ \caseName -> do
-  stated <- Bytes.readFile (root </> "protocol/conformance/worker/cases" </> caseName <.> "json") >>= either (ioError . userError) pure . eitherDecodeStrict'
-  steps <- case stated of
-    Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
-    _ -> ioError (userError (caseName ++ " states no steps"))
-  let field key (Object fields) = KM.lookup key fields
-      field _ _ = Nothing
-      resolve names value = case value of
-        Object fields
-          | Just (String key) <- KM.lookup "$var" fields -> KM.lookup (Key.fromText key) names
-          | otherwise -> Object <$> traverse (resolve names) fields
-        Array values -> Array <$> traverse (resolve names) values
-        _ -> Just value
-      bind names bindings = maybe (ioError (userError (caseName ++ " binds a name to a name it binds nowhere"))) (pure . (<> names)) (traverse (resolve names) bindings)
-  named <- foldM bind bound [bindings | step <- steps, Just (Object bindings) <- [field "let" step]]
-  handedOver <- case [payload | step <- steps, field "backend" step == Just (String "emit"), Just with <- [field "with" step], field "channel" with == Just (String (channelName JobClaimed)), Just payload <- [field "payload" with]] of
-    [payload] | Just (Object fields) <- resolve named payload -> pure fields
-    _ -> ioError (userError (caseName ++ " does not hand over one job"))
-  running <- maybe (ioError (userError (caseName ++ "'s reply carries no job"))) decode (KM.lookup "response" handedOver)
-  rig fixtures $ \rigValue@(Rig worker input _ _ _) -> do
-    reader <- async (Worker.next worker)
-    asked <- outgoing rigValue (channelName JobClaim)
-    Transport.receive input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload handedOver) Nothing)
-    received <- timeout 5000000 (wait reader)
-    described <- case received of
-      Just (Just (Worker.HeldMark job)) -> case Worker.description job of Worker.MarkDescription params -> pure (toJSON params)
-      Just (Just (Worker.HeldYield job)) -> case Worker.description job of Worker.YieldDescription params -> pure (toJSON params)
-      _ -> ioError (userError (caseName ++ "'s job was not handed over within 5 s"))
-    let sent = Object (jobParamsAdditionalProperties (jobRunningParams running))
-    require (caseName ++ ": the held job describes " ++ show described ++ ", and its reply carried " ++ show sent) (described == sent)
+describedJobs protocol bound fixtures = do
+  suite <- ProtocolData.workerSuite protocol
+  forM_ ["lifecycle", "anchored-job"] $ \caseName -> do
+    stated <- maybe (ioError (userError ("the worker suite has no " ++ caseName ++ " case"))) (pure . ProtocolData.corpusCaseJson) (find ((== T.pack caseName) . ProtocolData.corpusCaseName) suite)
+    steps <- case stated of
+      Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
+      _ -> ioError (userError (caseName ++ " states no steps"))
+    let field key (Object fields) = KM.lookup key fields
+        field _ _ = Nothing
+        resolve names value = case value of
+          Object fields
+            | Just (String key) <- KM.lookup "$var" fields -> KM.lookup (Key.fromText key) names
+            | otherwise -> Object <$> traverse (resolve names) fields
+          Array values -> Array <$> traverse (resolve names) values
+          _ -> Just value
+        bind names bindings = maybe (ioError (userError (caseName ++ " binds a name to a name it binds nowhere"))) (pure . (<> names)) (traverse (resolve names) bindings)
+    named <- foldM bind bound [bindings | step <- steps, Just (Object bindings) <- [field "let" step]]
+    handedOver <- case [payload | step <- steps, field "backend" step == Just (String "emit"), Just with <- [field "with" step], field "channel" with == Just (String (channelName JobClaimed)), Just payload <- [field "payload" with]] of
+      [payload] | Just (Object fields) <- resolve named payload -> pure fields
+      _ -> ioError (userError (caseName ++ " does not hand over one job"))
+    running <- maybe (ioError (userError (caseName ++ "'s reply carries no job"))) decode (KM.lookup "response" handedOver)
+    rig fixtures $ \rigValue@(Rig worker input _ _ _) -> do
+      reader <- async (Worker.next worker)
+      asked <- outgoing rigValue (channelName JobClaim)
+      Transport.receive input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload handedOver) Nothing)
+      received <- timeout 5000000 (wait reader)
+      described <- case received of
+        Just (Just (Worker.HeldMark job)) -> case Worker.description job of Worker.MarkDescription params -> pure (toJSON params)
+        Just (Just (Worker.HeldYield job)) -> case Worker.description job of Worker.YieldDescription params -> pure (toJSON params)
+        _ -> ioError (userError (caseName ++ "'s job was not handed over within 5 s"))
+      let sent = Object (jobParamsAdditionalProperties (jobRunningParams running))
+      require (caseName ++ ": the held job describes " ++ show described ++ ", and its reply carried " ++ show sent) (described == sent)
 
--- Public worker owner for the heldJobStall subjects of client/clock-cases.json.
-heldClockCases :: FilePath -> Map.Map Text Value -> IO [Text]
-heldClockCases root fixtures = clockCasesFor root ["heldJobStall"] $ \clock _ -> do
-  sent <- newTQueueIO
-  ids <- newTVarIO (0 :: Integer)
-  stalls <- newTVarIO 0
-  accepts <- fixture fixtures "JobFilter"
-  running <- record fixtures
-  progressValue <- fixture fixtures "JobProgress"
-  let options =
-        Bus.BusOptions
-          (Time.now clock)
-          (Time.waitUntil clock)
-          (atomically (modifyTVar' ids (+ 1) >> T.pack . show <$> readTVar ids))
-      send frame = atomically (writeTQueue sent frame) >> pure Nothing
-  (carrier, input) <- Transport.newTransport (Transport.TransportOptions "local://clock-worker" (Set.fromList channelNames) send (pure ()))
-  Transport.setState input Transport.ConnectionStateConnecting
-  Transport.setState input Transport.ConnectionStateOpen
-  worker <- Worker.newClaims carrier options Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [accepts], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing})
-  observer <- async (Worker.stalled worker (Stream.mapM_ (\_ -> atomically (modifyTVar' stalls (+ 1)))))
-  reader <- async (Worker.next worker)
-  asked <- atomically (readTQueue sent)
-  require "clock worker did not claim" (busFrameChannel asked == channelName JobClaim)
-  case encodePayload JobClaimed (JobClaimedResult running) of
-    Object fields -> Transport.receive input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload fields) Nothing)
-    _ -> ioError (userError "clock claim reply is not an object")
-  received <- wait reader
-  job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "clock worker did not receive its held job")
-  pure
-    ( Scenario
-        (Worker.progress job progressValue)
-        (readTVarIO stalls)
-        (cancel observer >> Worker.stop worker >> Transport.dispose carrier)
-    )
+-- Public worker owner for the heldJobStall subjects of the clock table.
+heldClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
+heldClockCases protocol fixtures = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectHeldJobStall] $ \clock _ -> do
+    sent <- newTQueueIO
+    ids <- newTVarIO (0 :: Integer)
+    stalls <- newTVarIO 0
+    accepts <- fixture fixtures "JobFilter"
+    running <- record fixtures
+    progressValue <- fixture fixtures "JobProgress"
+    let options =
+          Bus.BusOptions
+            (Time.now clock)
+            (Time.waitUntil clock)
+            (atomically (modifyTVar' ids (+ 1) >> T.pack . show <$> readTVar ids))
+        send frame = atomically (writeTQueue sent frame) >> pure Nothing
+    (carrier, input) <- Transport.newTransport (Transport.TransportOptions "local://clock-worker" (Set.fromList channelNames) send (pure ()))
+    Transport.setState input Transport.ConnectionStateConnecting
+    Transport.setState input Transport.ConnectionStateOpen
+    worker <- Worker.newClaims carrier options Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [accepts], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing})
+    observer <- async (Worker.stalled worker (Stream.mapM_ (\_ -> atomically (modifyTVar' stalls (+ 1)))))
+    reader <- async (Worker.next worker)
+    asked <- atomically (readTQueue sent)
+    require "clock worker did not claim" (busFrameChannel asked == channelName JobClaim)
+    case encodePayload JobClaimed (JobClaimedResult running) of
+      Object fields -> Transport.receive input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload fields) Nothing)
+      _ -> ioError (userError "clock claim reply is not an object")
+    received <- wait reader
+    job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "clock worker did not receive its held job")
+    pure
+      ( Scenario
+          (Worker.progress job progressValue)
+          (readTVarIO stalls)
+          (cancel observer >> Worker.stop worker >> Transport.dispose carrier)
+      )

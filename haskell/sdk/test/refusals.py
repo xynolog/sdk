@@ -77,51 +77,27 @@ z = eitherDecodeStrict' "{}" <> A.encode value
 if sorted(json_reads(SAMPLE)) != sorted(["eitherDecodeStrict'", "eitherDecodeStrict'", "A.eitherDecode", "Tokens.bsToTokens"]):
     raise AssertionError(f"the JSON census misreads its sample: {json_reads(SAMPLE)}")
 # Why a test reads JSON text itself: it is no text the SDK receives, and the SDK's reading of it is not what the test holds.
-_CASES = "Protocol's case tables and conformance cases, the test's fixtures"
 _STORED = "what the SDK stored, which the test holds to what it wrote"
 _SENT = "what the SDK sent the test's peer, which the test holds to what it wrote"
 _LOG = "a bus-log line the SDK wrote"
 _SHAPES = "the required-shape table the generator wrote into the SDK"
 # Each source that reads JSON text other than through Xynolog.Internal.ReadJson, how many times, and why. Nothing else may.
 JSON_READERS: dict[str, tuple[int, str]] = {
+    "internal/Xynolog/Internal/PrintedTree.hs": (1, "Protocol's printed tree, each of whose files Xynolog.ProtocolData reads as its type"),
     "internal/Xynolog/Internal/ReadJson.hs": (3, "the reader, and its scan's reading of a member's name"),
     "internal/Xynolog/Internal/Required.hs": (1, _SHAPES),
-    "test/ActorCases.hs": (1, _CASES),
-    "test/AnnotationCases.hs": (1, _CASES),
-    "test/AnswerCases.hs": (1, _CASES),
-    "test/BinaryCases.hs": (1, _CASES),
-    "test/BusCases.hs": (1, _CASES),
-    "test/BusLogCases.hs": (2, f"{_CASES}; {_LOG}"),
-    "test/CacheDocumentCases.hs": (2, f"{_CASES}; {_STORED}"),
-    "test/ClientAssertionCases.hs": (3, f"{_CASES}; the header and claims of an assertion the SDK signed"),
-    "test/ClockCases.hs": (1, _CASES),
-    "test/DeriveViewsCases.hs": (1, _CASES),
-    "test/FlowCases.hs": (1, _CASES),
-    "test/FrameCases.hs": (1, _CASES),
-    "test/GatewayCases.hs": (1, _CASES),
+    "test/BusLogCases.hs": (1, _LOG),
+    "test/CacheDocumentCases.hs": (1, _STORED),
+    "test/ClientAssertionCases.hs": (2, "the header and claims of an assertion the SDK signed"),
     "test/GatewayStage.hs": (1, _SENT),
-    "test/HeldCases.hs": (1, _CASES),
     "test/HttpCases.hs": (3, f"{_LOG}; the state the test's own peer reports"),
-    "test/IdentityCases.hs": (1, _CASES),
     "test/IssuerCases.hs": (2, f"{_STORED}; the claims of an assertion the SDK signed"),
-    "test/Main.hs": (3, _CASES),
-    "test/NumberCases.hs": (1, _CASES),
-    "test/OpenResourceCases.hs": (2, f"{_CASES}; {_STORED}"),
-    "test/PersistedCases.hs": (2, f"{_CASES}, and its tokens, for the order its rows are written in"),
+    "test/Main.hs": (2, "the required shapes and values the test writes as text, for the walker to read"),
+    "test/OpenResourceCases.hs": (1, _STORED),
     "test/PersistenceCases.hs": (1, _STORED),
-    "test/RefreshCases.hs": (1, _CASES),
-    "test/RegistryCases.hs": (1, _CASES),
-    "test/RegistryErrorsCases.hs": (1, _CASES),
-    "test/ResourceCases.hs": (1, _CASES),
-    "test/SessionCases.hs": (1, _CASES),
-    "test/ShapeCases.hs": (2, _CASES),
-    "test/SignInStoreCases.hs": (1, f"{_CASES}; {_STORED}"),
-    "test/StateUnitCases.hs": (1, _CASES),
-    "test/SurfaceCases.hs": (1, f"{_CASES}, and the SDK's public-API inventory"),
+    "test/SignInStoreCases.hs": (1, _STORED),
+    "test/SurfaceCases.hs": (1, "the SDK's public-API inventory"),
     "test/TableSamples.hs": (1, _SHAPES),
-    "test/TextCases.hs": (1, _CASES),
-    "test/TokenStorageCases.hs": (1, _CASES),
-    "test/WorkerCases.hs": (1, _CASES),
 }
 SOURCES = sorted(path for top in ("src", "internal", "conformance", "test", "generated") for path in Path(top).rglob("*.hs"))
 found = Counter(str(path) for path in SOURCES for _ in json_reads(path.read_text(encoding="utf-8")))

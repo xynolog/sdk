@@ -4,49 +4,93 @@ module AnnotationCases (annotationCases) where
 
 import Control.Exception (try)
 import Control.Monad (forM_, unless)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.ByteString qualified as Bytes
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
-import System.FilePath ((</>))
 import Xynolog.Annotations qualified as A
 import Xynolog.ErrorCodes (SpanRefusalCode (SpanRefusalSpanOutOfRange), spanRefusalCode)
 import Xynolog.Internal.Annotations.Id qualified as Id
 import Xynolog.Internal.Annotations.Pdf qualified as Pdf
 import Xynolog.Internal.Annotations.Spans (between, occurrencesOf)
+import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Types
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
-member :: Text -> Value -> Value
-member name (Object fields) = maybe (error ("missing annotation case member " ++ Text.unpack name)) id (KM.lookup (Key.fromText name) fields)
-member _ _ = error "annotation case is not an object"
-
-optional :: Text -> Value -> Value
-optional name (Object fields) = maybe Null id (KM.lookup (Key.fromText name) fields)
-optional _ _ = error "annotation case is not an object"
-
-array :: Value -> [Value]
-array (Array values) = toList values
-array _ = error "annotation cases are not an array"
-
 decode :: (FromJSON value) => Value -> IO value
 decode value = case fromJSON value of Error diagnostic -> ioError (userError (diagnostic ++ " in " ++ show value)); Success result -> pure result
 
-readTable :: FilePath -> String -> IO Value
-readTable root name = Bytes.readFile (root </> "protocol/specs/src" </> name) >>= either (ioError . userError) pure . eitherDecodeStrict'
+-- | A value of a table's own type, read as the SDK's type of the same JSON.
+asSdk :: (ToJSON stated, FromJSON value) => stated -> IO value
+asSdk = decode . toJSON
+
+-- | The members of a record of a table's, by name.
+membersOf :: (ToJSON stated) => stated -> [(Key.Key, Value)]
+membersOf stated = case toJSON stated of
+  Object fields -> KM.toList fields
+  _ -> []
+
+-- | A builder's row: what it builds from, the span it states, and either the
+-- annotation it builds, but its creation time, or the code it refuses with.
+data BuilderRow = BuilderRow
+  { builderContent :: IO A.Spanned,
+    builderResource :: Text,
+    builderMotivation :: ProtocolData.AnnotationsBuilderCasesMotivation,
+    builderGenerator :: ProtocolData.AnnotationsBuilderCasesGenerator,
+    builderBody :: Maybe Value,
+    builderSpan :: Value,
+    builderOutcome :: Either Text Value
+  }
+
+builderRow :: ProtocolData.AnnotationsBuilderCasesCasesItem -> BuilderRow
+builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemTextBuilt row) =
+  BuilderRow
+    (pure (A.TextContent (ProtocolData.annotationsBuilderCasesTextBuiltText row)))
+    (ProtocolData.annotationsBuilderCasesTextBuiltResourceId row)
+    (ProtocolData.annotationsBuilderCasesTextBuiltMotivation row)
+    (ProtocolData.annotationsBuilderCasesTextBuiltGenerator row)
+    (ProtocolData.annotationsBuilderCasesTextBuiltBody row)
+    (ProtocolData.annotationsBuilderCasesTextBuiltSpan row)
+    (Right (ProtocolData.annotationsBuilderCasesTextBuiltAnnotation row))
+builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemTextRefused row) =
+  BuilderRow
+    (pure (A.TextContent (ProtocolData.annotationsBuilderCasesTextRefusedText row)))
+    (ProtocolData.annotationsBuilderCasesTextRefusedResourceId row)
+    (ProtocolData.annotationsBuilderCasesTextRefusedMotivation row)
+    (ProtocolData.annotationsBuilderCasesTextRefusedGenerator row)
+    (ProtocolData.annotationsBuilderCasesTextRefusedBody row)
+    (toJSON (ProtocolData.annotationsBuilderCasesTextRefusedSpan row))
+    (Left (ProtocolData.annotationsBuilderCasesTextRefusedRefused row))
+builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemPdfBuilt row) =
+  BuilderRow
+    (A.PdfContent <$> decode (ProtocolData.annotationsBuilderCasesPdfBuiltAnchored row))
+    (ProtocolData.annotationsBuilderCasesPdfBuiltResourceId row)
+    (ProtocolData.annotationsBuilderCasesPdfBuiltMotivation row)
+    (ProtocolData.annotationsBuilderCasesPdfBuiltGenerator row)
+    (ProtocolData.annotationsBuilderCasesPdfBuiltBody row)
+    (ProtocolData.annotationsBuilderCasesPdfBuiltSpan row)
+    (Right (ProtocolData.annotationsBuilderCasesPdfBuiltAnnotation row))
+builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemPdfRefused row) =
+  BuilderRow
+    (A.PdfContent <$> decode (ProtocolData.annotationsBuilderCasesPdfRefusedAnchored row))
+    (ProtocolData.annotationsBuilderCasesPdfRefusedResourceId row)
+    (ProtocolData.annotationsBuilderCasesPdfRefusedMotivation row)
+    (ProtocolData.annotationsBuilderCasesPdfRefusedGenerator row)
+    (ProtocolData.annotationsBuilderCasesPdfRefusedBody row)
+    (toJSON (ProtocolData.annotationsBuilderCasesPdfRefusedSpan row))
+    (Left (ProtocolData.annotationsBuilderCasesPdfRefusedRefused row))
 
 annotationCases :: FilePath -> IO ()
-annotationCases root = do
-  readers <- readTable root "annotations/reader-cases.json"
-  forM_ (array (member "cases" readers)) $ \row -> do
-    annotation <- decode (member "annotation" row)
+annotationCases protocol = do
+  readers <- ProtocolData.annotationsReaderCases protocol
+  forM_ (ProtocolData.annotationsReaderCasesTableCases readers) $ \row -> do
+    annotation <- decode (ProtocolData.annotationsReaderCasesCasesItemAnnotation row)
     let body = annotationBody annotation
         target = annotationTarget annotation
         selector = A.targetSelector target
@@ -71,81 +115,74 @@ annotationCases root = do
               ("tagCategory", toJSON (A.tagCategory annotation)),
               ("tagSchemaId", toJSON (A.tagSchemaId annotation))
             ]
-    names <- decode (member "readers" readers)
-    require "reader runner does not cover the authority" (Map.keysSet actual == Map.keysSet (Map.fromList [(name, ()) | name <- names]))
-    case member "reads" row of
-      Object expected -> forM_ (KM.toList expected) $ \(name, value) ->
-        require ("annotation reader differs: " ++ show (name, row, Map.lookup (Key.toText name) actual)) (Map.lookup (Key.toText name) actual == Just value)
-      _ -> ioError (userError "annotation case declares no reads")
-  offsets <- readTable root "text/offset-cases.json"
-  forM_ (array (member "cases" offsets)) $ \row -> do
-    text <- decode (member "text" row)
-    count <- decode (member "codePoints" row)
-    require "text length does not count Unicode code points" (Text.length text == count)
-    forM_ (array (member "spans" row)) $ \spanCase -> do
-      exact <- decode (member "exact" spanCase)
-      occurrence <- decode (member "occurrence" spanCase)
-      start <- decode (member "start" spanCase)
-      end <- decode (member "end" spanCase)
-      let found = drop (occurrence - 1) (occurrencesOf text exact)
+    require "reader runner does not cover the authority" (Map.keysSet actual == Set.fromList (ProtocolData.annotationsReaderCasesTableReaders readers))
+    forM_ (membersOf (ProtocolData.annotationsReaderCasesCasesItemReads row)) $ \(name, value) ->
+      require ("annotation reader differs: " ++ show (name, row, Map.lookup (Key.toText name) actual)) (Map.lookup (Key.toText name) actual == Just value)
+  offsets <- ProtocolData.textOffsetCases protocol
+  forM_ (ProtocolData.textOffsetCasesTableCases offsets) $ \row -> do
+    let text = ProtocolData.textOffsetCasesCasesItemText row
+    require "text length does not count Unicode code points" (toInteger (Text.length text) == ProtocolData.textOffsetCasesCasesItemCodePoints row)
+    forM_ (ProtocolData.textOffsetCasesCasesItemSpans row) $ \spanCase -> do
+      let exact = ProtocolData.textOffsetCasesSpansItemExact spanCase
+          start = fromInteger (ProtocolData.textOffsetCasesSpansItemStart spanCase)
+          end = fromInteger (ProtocolData.textOffsetCasesSpansItemEnd spanCase)
+          found = drop (fromInteger (ProtocolData.textOffsetCasesSpansItemOccurrence spanCase) - 1) (occurrencesOf text exact)
       require "forward code-point offsets differ" (case found of first : _ -> first == start && first + Text.length exact == end; _ -> False)
       require "reverse code-point offsets differ" (between text start end == exact)
-  reconciliation <- readTable root "annotations/reconcile-cases.json"
-  forM_ (array (member "cases" reconciliation)) $ \row -> do
-    text <- decode (member "text" row)
-    quoted <- decode (member "quoted" row)
+  reconciliation <- ProtocolData.annotationsReconcileCases protocol
+  forM_ (ProtocolData.annotationsReconcileCasesTableCases reconciliation) $ \row -> do
+    let text = ProtocolData.annotationsReconcileCasesCasesItemText row
+        reconciled = toJSON (ProtocolData.annotationsReconcileCasesCasesItemReconciled row)
+    quoted <- decode (ProtocolData.annotationsReconcileCasesCasesItemQuoted row)
     let result = toJSON (A.reconcile text quoted)
         spanOnly (Object fields) = Object (foldr KM.delete fields ["anchorMethod", "matchQuality"])
         spanOnly absent = absent
-    require ("reconciled span differs: " ++ show (row, result)) (result == member "reconciled" row)
-    require ("reconciled span's TextSpan differs: " ++ show row) (toJSON (A.textSpanOf <$> A.reconcile text quoted) == spanOnly (member "reconciled" row))
-  identifiers <- readTable root "annotations/id-cases.json"
-  forM_ (array (member "cases" identifiers)) $ \row -> do
-    resource <- decode (member "resourceId" row)
-    motivation <- decode (member "motivation" row)
-    anchor <- decode (member "anchor" row)
-    let body = case optional "body" row of Null -> Nothing; value -> Just value
-    identity <- either (ioError . userError) pure (Id.annotationIdFor resource motivation anchor body)
-    require "annotation ID differs from canonical derivation" (toJSON identity == member "id" row)
-  pdf <- readTable root "annotations/pdf-locate-cases.json"
-  forM_ (array (member "cases" pdf)) $ \row -> do
-    anchored <- decode (member "anchored" row)
-    start <- decode (member "start" (member "span" row))
-    end <- decode (member "end" (member "span" row))
-    let (overlapping, rectangles) = Pdf.locate anchored start end
-    require ("PDF overlapping items differ: " ++ show row) (toJSON overlapping == member "overlapping" row)
-    require ("PDF rectangles differ: " ++ show (row, rectangles)) (toJSON rectangles == member "rects" row)
-    require ("PDF fragments differ: " ++ show (row, map Pdf.fragmentOf rectangles)) (toJSON (map Pdf.fragmentOf rectangles) == member "fragments" row)
-  builders <- readTable root "annotations/builder-cases.json"
+    require ("reconciled span differs: " ++ show (row, result)) (result == reconciled)
+    require ("reconciled span's TextSpan differs: " ++ show row) (toJSON (A.textSpanOf <$> A.reconcile text quoted) == spanOnly reconciled)
+  identifiers <- ProtocolData.annotationsIdCases protocol
+  forM_ (ProtocolData.annotationsIdCasesTableCases identifiers) $ \row -> do
+    resource <- decode (String (ProtocolData.annotationsIdCasesCasesItemResourceId row))
+    motivation <- asSdk (ProtocolData.annotationsIdCasesCasesItemMotivation row)
+    identity <- either (ioError . userError) pure (Id.annotationIdFor resource motivation (ProtocolData.annotationsIdCasesCasesItemAnchor row) (ProtocolData.annotationsIdCasesCasesItemBody row))
+    require "annotation ID differs from canonical derivation" (toJSON identity == String (ProtocolData.annotationsIdCasesCasesItemId row))
+  pdf <- ProtocolData.annotationsPdfLocateCases protocol
+  forM_ (ProtocolData.annotationsPdfLocateCasesTableCases pdf) $ \row -> do
+    anchored <- decode (ProtocolData.annotationsPdfLocateCasesCasesItemAnchored row)
+    let stated = ProtocolData.annotationsPdfLocateCasesCasesItemSpan row
+        (overlapping, rectangles) = Pdf.locate anchored (ProtocolData.annotationsPdfLocateCasesSpanStart stated) (ProtocolData.annotationsPdfLocateCasesSpanEnd stated)
+    require ("PDF overlapping items differ: " ++ show row) (toJSON overlapping == toJSON (ProtocolData.annotationsPdfLocateCasesCasesItemOverlapping row))
+    require ("PDF rectangles differ: " ++ show (row, rectangles)) (toJSON rectangles == toJSON (ProtocolData.annotationsPdfLocateCasesCasesItemRects row))
+    require ("PDF fragments differ: " ++ show (row, map Pdf.fragmentOf rectangles)) (map Pdf.fragmentOf rectangles == ProtocolData.annotationsPdfLocateCasesCasesItemFragments row)
+  builders <- ProtocolData.annotationsBuilderCases protocol
   let wall = pure (posixSecondsToUTCTime 1800000000)
-      compareBuilt row annotation = do
+      compareBuilt stated annotation = do
         require "builder omitted the caller's creation time" (annotationCreated annotation == "2027-01-15T08:00:00.000Z")
         case toJSON annotation of
-          Object fields -> require ("annotation builder differs: " ++ show (row, fields)) (Object (KM.delete "created" fields) == member "annotation" row)
+          Object fields -> require ("annotation builder differs: " ++ show (stated, fields)) (Object (KM.delete "created" fields) == stated)
           _ -> ioError (userError "annotation is not an object")
-  forM_ (array (member "cases" builders)) $ \row -> do
-    content <- case optional "text" row of String value -> pure (A.TextContent value); _ -> A.PdfContent <$> decode (member "anchored" row)
-    resource <- decode (member "resourceId" row)
-    motivation <- decode (member "motivation" row)
-    generator <- decode (member "generator" row)
-    body <- decode (optional "body" row)
+  forM_ (map builderRow (ProtocolData.annotationsBuilderCasesTableCases builders)) $ \row -> do
+    content <- builderContent row
+    resource <- decode (String (builderResource row))
+    motivation <- asSdk (builderMotivation row)
+    generator <- asSdk (builderGenerator row)
+    body <- asSdk (builderBody row)
     -- A span holds whole numbers, so one stated in fractions is no span: the
     -- refusal is the span type's, before any builder is called.
-    case fromJSON (member "span" row) of
+    case fromJSON (builderSpan row) of
       Error _ ->
         require
-          ("a span that is no span is refused as out of range: " ++ show row)
-          (optional "refused" row == String (spanRefusalCode SpanRefusalSpanOutOfRange))
+          ("a span that is no span is refused as out of range: " ++ show (builderSpan row))
+          (builderOutcome row == Left (spanRefusalCode SpanRefusalSpanOutOfRange))
       Success spanValue -> do
         result <- try (A.annotationOfSpan wall content spanValue resource motivation generator body) :: IO (Either A.SpanRefusedError Annotation)
-        case (optional "refused" row, result) of
-          (String code, Left refusal) -> require "span refusal differs" (spanRefusalCode (A.spanRefusedCode refusal) == code)
-          (Null, Right annotation) -> compareBuilt row annotation
-          _ -> ioError (userError ("annotation builder refused/accepted wrongly: " ++ show (row, result)))
-  forM_ (array (member "resources" builders)) $ \row -> do
-    resource <- decode (member "resourceId" row)
-    motivation <- decode (member "motivation" row)
-    generator <- decode (optional "generator" row)
-    body <- decode (optional "body" row)
-    A.annotationOfResource wall resource motivation generator body >>= compareBuilt row
+        case (builderOutcome row, result) of
+          (Left code, Left refusal) -> require "span refusal differs" (spanRefusalCode (A.spanRefusedCode refusal) == code)
+          (Right stated, Right annotation) -> compareBuilt stated annotation
+          _ -> ioError (userError ("annotation builder refused/accepted wrongly: " ++ show (builderSpan row, result)))
+  forM_ (ProtocolData.annotationsBuilderCasesTableResources builders) $ \row -> do
+    resource <- decode (String (ProtocolData.annotationsBuilderCasesResourcesItemResourceId row))
+    motivation <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemMotivation row)
+    generator <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemGenerator row)
+    body <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemBody row)
+    A.annotationOfResource wall resource motivation generator body >>= compareBuilt (ProtocolData.annotationsBuilderCasesResourcesItemAnnotation row)
   putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location and builder case"
