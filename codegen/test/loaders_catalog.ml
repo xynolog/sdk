@@ -1,0 +1,110 @@
+(* The typed loaders' catalog (Loaders.Catalog) of the pinned Protocol: each
+   item once, each by its path in the printed tree, and the files of the tree
+   every path among them. *)
+
+open Xynolog_codegen
+module Catalog = Loaders.Catalog
+
+let case name test = Alcotest.test_case name `Quick test
+
+let protocol =
+  match Pinned.protocol with
+  | Ok protocol -> protocol
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      exit 1
+
+let catalog = Catalog.of_protocol protocol
+let strings = Alcotest.(list string)
+let sorted = List.sort compare
+
+let repeated paths =
+  List.filter
+    (fun path -> List.length (List.filter (String.equal path) paths) > 1)
+    paths
+  |> List.sort_uniq compare
+
+let each_table_once () =
+  Alcotest.check strings "each table of the model, under specs/src"
+    (sorted
+       (List.map
+          (fun (model : Xynolog_protocol_model.Model.model) ->
+            "specs/src/" ^ model.path)
+          protocol.models.tables))
+    (sorted (List.map (fun (t : Catalog.table) -> t.path) catalog.tables));
+  Alcotest.check strings "no table twice" []
+    (repeated (List.map (fun (t : Catalog.table) -> t.path) catalog.tables));
+  Alcotest.check strings "the case tables, which Case_coverage names"
+    (sorted (List.map fst Case_coverage.tables))
+    (sorted
+       (List.filter_map
+          (fun (t : Catalog.table) ->
+            if Catalog.is_case_table t then Some t.model.path else None)
+          catalog.tables))
+
+let each_schema_by_its_id () =
+  Alcotest.(check int)
+    "each schema of the spec"
+    (List.length protocol.spec.schemas)
+    (List.length catalog.schemas);
+  Alcotest.check strings "no $id twice" []
+    (repeated (List.map (fun (s : Catalog.schema) -> s.id) catalog.schemas));
+  Alcotest.check strings "each $id names its file" []
+    (List.filter_map
+       (fun (s : Catalog.schema) ->
+         if s.id = Decode.base ^ Filename.basename s.path then None
+         else Some (s.path ^ " is " ^ s.id))
+       catalog.schemas)
+
+let each_case_in_one_suite () =
+  let cases =
+    List.concat_map
+      (fun (suite : Catalog.suite) ->
+        List.map (fun (c : Catalog.case) -> (suite.name, c)) suite.cases)
+      catalog.suites
+  in
+  Alcotest.check strings "the suites" [ "sdk"; "worker" ]
+    (List.map (fun (suite : Catalog.suite) -> suite.name) catalog.suites);
+  Alcotest.check strings "each case of the corpus"
+    (sorted (List.map Corpus.file protocol.cases))
+    (sorted (List.map (fun (_, (c : Catalog.case)) -> c.path) cases));
+  Alcotest.check strings "each under its suite's directory" []
+    (List.filter_map
+       (fun (suite, (c : Catalog.case)) ->
+         if String.starts_with ~prefix:("conformance/" ^ suite ^ "/") c.path
+         then None
+         else Some c.path)
+       cases);
+  Alcotest.check strings "no name twice in a suite" []
+    (repeated
+       (List.map
+          (fun (suite, (c : Catalog.case)) -> suite ^ " " ^ c.name)
+          cases))
+
+let every_path_a_file () =
+  let paths =
+    List.map (fun (t : Catalog.table) -> t.path) catalog.tables
+    @ List.map (fun (s : Catalog.schema) -> s.path) catalog.schemas
+    @ List.concat_map
+        (fun (d : Catalog.document) -> [ d.path; d.bundle ])
+        catalog.documents
+    @ List.concat_map
+        (fun (suite : Catalog.suite) ->
+          List.map (fun (c : Catalog.case) -> c.path) suite.cases)
+        catalog.suites
+  in
+  Alcotest.check strings "no file twice" [] (repeated catalog.files);
+  Alcotest.check strings "each item's path is a file of the tree" []
+    (List.filter (fun path -> not (List.mem path catalog.files)) paths)
+
+let () =
+  Alcotest.run "loaders_catalog"
+    [
+      ( "catalog",
+        [
+          case "each table once" each_table_once;
+          case "each schema by its $id" each_schema_by_its_id;
+          case "each case in one suite" each_case_in_one_suite;
+          case "every path a file of the tree" every_path_a_file;
+        ] );
+    ]

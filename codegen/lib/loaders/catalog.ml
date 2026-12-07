@@ -1,0 +1,109 @@
+(* What the typed loaders cover: everything Protocol prints that a test can
+   read, from the pinned model, each with its path in the printed tree. A
+   path is from Protocol's root, where sdk lays the tree over its protocol/
+   checkout and a product over its own: specs/src/retry/cases.json. Each
+   language's loader writer renders this; Printed_reads holds the SDKs' tests
+   to reading none of [files] but through their loader. *)
+
+module M = Xynolog_protocol_model.Model
+
+type table = {
+  path : string;
+  model : M.model;
+      (** The model Protocol's compiler derives from the table's schema: its
+          file under specs/src, its schema's, its name, and its declarations
+          (records, enums and variants), each after what it names, its own [t]
+          last. *)
+}
+
+type schema = { id : string; path : string }
+
+type document = {
+  path : string;  (** The document's own file. *)
+  bundle : string;  (** The document bundled as one file. *)
+}
+
+type case = { name : string; path : string }
+
+type suite = { name : string; cases : case list }
+(** A suite of the conformance corpus, by the directory its layers' cases are
+    under: sdk, worker. Its cases are in its layers' order, each layer's by
+    name. *)
+
+type t = {
+  tables : table list;
+  schemas : schema list;
+  documents : document list;
+  suites : suite list;
+  files : string list;
+      (** Every file of the printed tree: each JSON file of specs/src, each
+          document's bundle and each case of the corpus. *)
+}
+
+type item =
+  | Table of table
+  | Schema of schema
+  | Document of document
+  | Suite of suite
+
+let is_case_table (table : table) = Places.is_case_table table.model.path
+let in_specs file = Repository.specs ^ "/" ^ file
+
+(* The suite [layer]'s cases are of: the directory under conformance/ its
+   cases' directory is in. *)
+let suite_of layer =
+  match String.split_on_char '/' (Places.layer_directory layer) with
+  | _ :: suite :: _ -> suite
+  | _ -> invalid_arg (Places.layer_directory layer ^ " is under no suite")
+
+let id (protocol : Protocol.t) file =
+  match Protocol.json protocol file with
+  | `Assoc members -> (
+      match List.assoc_opt "$id" members with
+      | Some (`String id) -> id
+      | _ -> invalid_arg (file ^ " states no $id"))
+  | _ -> invalid_arg (file ^ " is no JSON Schema")
+
+let suites (cases : Corpus.case list) =
+  let layer_cases layer =
+    List.filter (fun (c : Corpus.case) -> c.layer = layer) cases
+    |> List.map (fun (c : Corpus.case) ->
+        ({ name = c.name; path = Corpus.file c } : case))
+    |> List.sort (fun (a : case) b -> String.compare a.name b.name)
+  in
+  List.fold_left
+    (fun names layer ->
+      if List.mem (suite_of layer) names then names
+      else names @ [ suite_of layer ])
+    [] Places.corpus
+  |> List.map (fun name ->
+      {
+        name;
+        cases =
+          List.concat_map layer_cases
+            (List.filter (fun layer -> suite_of layer = name) Places.corpus);
+      })
+
+let of_protocol (protocol : Protocol.t) =
+  let suites = suites protocol.cases in
+  {
+    tables =
+      List.map
+        (fun (model : M.model) -> { path = in_specs model.path; model })
+        protocol.models.tables;
+    schemas =
+      List.map
+        (fun (file, _) -> { id = id protocol file; path = in_specs file })
+        protocol.spec.schemas;
+    documents =
+      List.map
+        (fun (source, bundle) -> { path = in_specs source; bundle })
+        Bundle.documents;
+    suites;
+    files =
+      List.map (fun (file, _) -> in_specs file) protocol.printed
+      @ List.map snd Bundle.documents
+      @ List.concat_map
+          (fun (s : suite) -> List.map (fun (c : case) -> c.path) s.cases)
+          suites;
+  }
