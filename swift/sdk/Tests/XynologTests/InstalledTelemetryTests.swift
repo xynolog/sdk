@@ -31,7 +31,7 @@ private func jobTraceBegun(in trace: TraceCarrier?, under ambient: any Span) -> 
     let received = receivedSpan(
       channel: Operations.jobClaim.result.name, scope: nil, sentUnder: trace)
     defer { received.end() }
-    return deliveredTrace(received, sentUnder: trace) ?? freshTrace()
+    return deliveredTrace(received) ?? freshTrace()
   }
 }
 
