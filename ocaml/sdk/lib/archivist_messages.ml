@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/archivist/messages.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type boot_item = { name : string; situation : string; refusal : string }
 
@@ -12,6 +12,19 @@ let boot_item_json (r : boot_item) =
          Option.Some ("refusal", (fun s -> `String s) r.refusal);
        ])
 
+let boot_item_of_json : Yojson.Safe.t -> (boot_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "refusal" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_refusal = required string "refusal" members in
+      Ok
+        ({ name = v_name; situation = v_situation; refusal = v_refusal }
+          : boot_item)
+  | _ -> malformed ""
+
 type unsent_item = { name : string; situation : string; message : string }
 
 let unsent_item_json (r : unsent_item) =
@@ -22,6 +35,20 @@ let unsent_item_json (r : unsent_item) =
          Option.Some ("situation", (fun s -> `String s) r.situation);
          Option.Some ("message", (fun s -> `String s) r.message);
        ])
+
+let unsent_item_of_json : Yojson.Safe.t -> (unsent_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "message" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      Ok
+        ({ name = v_name; situation = v_situation; message = v_message }
+          : unsent_item)
+  | _ -> malformed ""
 
 type command_error_code =
   | Peer_unavailable
@@ -36,6 +63,13 @@ let command_error_code_value = function
   | (None_pending : command_error_code) -> "none-pending"
 
 let command_error_code_json v = `String (command_error_code_value v)
+
+let command_error_code_of_value = function
+  | "peer-unavailable" -> Some (Peer_unavailable : command_error_code)
+  | "not-found" -> Some (Not_found : command_error_code)
+  | "unauthorized" -> Some (Unauthorized : command_error_code)
+  | "none-pending" -> Some (None_pending : command_error_code)
+  | _ -> None
 
 type refusals_item = {
   name : string;
@@ -58,6 +92,32 @@ let refusals_item_json (r : refusals_item) =
          Option.Some ("message", (fun s -> `String s) r.message);
        ])
 
+let refusals_item_of_json :
+    Yojson.Safe.t -> (refusals_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "name"; "operations"; "code"; "situation"; "message" ] members
+      in
+      let* v_name = required string "name" members in
+      let* v_operations = required (list string) "operations" members in
+      let* v_code =
+        optional (enum command_error_code_of_value) "code" members
+      in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      Ok
+        ({
+           name = v_name;
+           operations = v_operations;
+           code = v_code;
+           situation = v_situation;
+           message = v_message;
+         }
+          : refusals_item)
+  | _ -> malformed ""
+
 type unauthorized = {
   status : int;
   error : string;
@@ -75,6 +135,26 @@ let unauthorized_json (r : unauthorized) =
          Option.Some ("absent", (fun s -> `String s) r.absent);
        ])
 
+let unauthorized_of_json :
+    Yojson.Safe.t -> (unauthorized, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "status"; "error"; "presented"; "absent" ] members in
+      let* v_status = required int "status" members in
+      let* v_error = required string "error" members in
+      let* v_presented = required string "presented" members in
+      let* v_absent = required string "absent" members in
+      Ok
+        ({
+           status = v_status;
+           error = v_error;
+           presented = v_presented;
+           absent = v_absent;
+         }
+          : unauthorized)
+  | _ -> malformed ""
+
 type method_ = Get | Put | Post
 
 let method__value = function
@@ -83,6 +163,12 @@ let method__value = function
   | (Post : method_) -> "POST"
 
 let method__json v = `String (method__value v)
+
+let method__of_value = function
+  | "GET" -> Some (Get : method_)
+  | "PUT" -> Some (Put : method_)
+  | "POST" -> Some (Post : method_)
+  | _ -> None
 
 type http_item = {
   name : string;
@@ -107,6 +193,35 @@ let http_item_json (r : http_item) =
          Option.Some ("error", (fun s -> `String s) r.error);
        ])
 
+let http_item_of_json : Yojson.Safe.t -> (http_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "name"; "method"; "route"; "status"; "code"; "situation"; "error" ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_method_ = required (enum method__of_value) "method" members in
+      let* v_route = required string "route" members in
+      let* v_status = required int "status" members in
+      let* v_code = optional string "code" members in
+      let* v_situation = required string "situation" members in
+      let* v_error = required string "error" members in
+      Ok
+        ({
+           name = v_name;
+           method_ = v_method_;
+           route = v_route;
+           status = v_status;
+           code = v_code;
+           situation = v_situation;
+           error = v_error;
+         }
+          : http_item)
+  | _ -> malformed ""
+
 type log_level = Error | Warn | Info | Http | Debug
 
 let log_level_value = function
@@ -117,6 +232,14 @@ let log_level_value = function
   | (Debug : log_level) -> "debug"
 
 let log_level_json v = `String (log_level_value v)
+
+let log_level_of_value = function
+  | "error" -> Some (Error : log_level)
+  | "warn" -> Some (Warn : log_level)
+  | "info" -> Some (Info : log_level)
+  | "http" -> Some (Http : log_level)
+  | "debug" -> Some (Debug : log_level)
+  | _ -> None
 
 type logged_item = {
   name : string;
@@ -140,6 +263,30 @@ let logged_item_json (r : logged_item) =
                `Assoc (List.map (fun (k, v) -> (k, (fun s -> `String s) v)) l))
                r.fields );
        ])
+
+let logged_item_of_json : Yojson.Safe.t -> (logged_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "name"; "level"; "situation"; "message"; "fields" ] members
+      in
+      let* v_name = required string "name" members in
+      let* v_level = required (enum log_level_of_value) "level" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      let* v_fields = required (assoc string) "fields" members in
+      Ok
+        ({
+           name = v_name;
+           level = v_level;
+           situation = v_situation;
+           message = v_message;
+           fields = v_fields;
+         }
+          : logged_item)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -169,6 +316,51 @@ let t_json (r : t) =
          Option.Some
            ("logged", (fun l -> `List (List.map logged_item_json l)) r.logged);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "$comment";
+            "boot";
+            "unsent";
+            "refusals";
+            "unauthorized";
+            "http";
+            "logged";
+          ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_boot = required (list (record boot_item_of_json)) "boot" members in
+      let* v_unsent =
+        required (list (record unsent_item_of_json)) "unsent" members
+      in
+      let* v_refusals =
+        required (list (record refusals_item_of_json)) "refusals" members
+      in
+      let* v_unauthorized =
+        required (record unauthorized_of_json) "unauthorized" members
+      in
+      let* v_http = required (list (record http_item_of_json)) "http" members in
+      let* v_logged =
+        required (list (record logged_item_of_json)) "logged" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           boot = v_boot;
+           unsent = v_unsent;
+           refusals = v_refusals;
+           unauthorized = v_unauthorized;
+           http = v_http;
+           logged = v_logged;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

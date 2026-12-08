@@ -2,9 +2,13 @@ open Xynolog
 
 let check = Alcotest.(check string)
 let json = Yojson.Safe.to_string
+let bus_log_cases = Protocol_data.bus_log_cases Protocol_root.root
+let kb_identity_cases = Protocol_data.kb_identity_cases Protocol_root.root
+let text_decode_cases = Protocol_data.text_decode_cases Protocol_root.root
+let text_encoding_cases = Protocol_data.text_encoding_cases Protocol_root.root
 
 (* Shared bus/log-cases.json. Exercise the emitted line, including nested redaction. *)
-let log (row : Protocol_cases.Bus_log_cases.cases_item) =
+let log (row : Xynolog.Protocol_data.Bus_log_cases.cases_item) =
   let channel = Option.value row.channel ~default:"test" in
   let prefix =
     Bus_log.head Service_tables.Service_telemetry_log_lines.Emit ~channel ^ " "
@@ -17,7 +21,7 @@ let log (row : Protocol_cases.Bus_log_cases.cases_item) =
 
 (* Shared kb-identity/cases.json. An SDK derives identity from a domain
    declared by the gateway, as distinct from reading the launcher's YAML. *)
-let kb (row : Protocol_cases.Kb_identity_cases.cases_item) =
+let kb (row : Xynolog.Protocol_data.Kb_identity_cases.cases_item) =
   match (row.domain, row.did, row.resource) with
   | Some domain, Some did, Some resource ->
       check "DID" did (Identity.knowledge_base_did domain);
@@ -27,20 +31,22 @@ let kb (row : Protocol_cases.Kb_identity_cases.cases_item) =
         (row.why ^ ": a row with a domain states its DID and audience")
 
 (* Shared principals/cases.json. *)
-let principal kind (row : Protocol_cases.Principals_cases.people_item) =
+let principal kind (row : Xynolog.Protocol_data.Principals_cases.people_item) =
   check row.why row.did
     (Identity.principal ~domain:row.domain ~kind row.subject)
 
 (* Shared media-types/cases.json. *)
-let clone (row : Protocol_cases.Media_types_cases.clone_format_item) =
+let clone (row : Xynolog.Protocol_data.Media_types_cases.clone_format_item) =
   check row.why row.format
     (Media_types.clone_format (Option.value row.source ~default:""))
 
-let filename (row : Protocol_cases.Media_types_cases.storage_file_name_item) =
+let filename
+    (row : Xynolog.Protocol_data.Media_types_cases.storage_file_name_item) =
   check row.why row.file_name
     (Media_types.storage_file_name ~name:row.name ~format:row.format)
 
-let text_source (row : Protocol_cases.Media_types_cases.text_source_item) =
+let text_source (row : Xynolog.Protocol_data.Media_types_cases.text_source_item)
+    =
   let source =
     match Media_types.text_source row.format with
     | Decode -> "decode"
@@ -69,7 +75,7 @@ let decode ~content_type data =
       `Assoc [ ("refused", `String name) ]
 
 (* Shared text/decode-cases.json. *)
-let decode_case (row : Protocol_cases.Text_decode_cases.cases_item) =
+let decode_case (row : Xynolog.Protocol_data.Text_decode_cases.cases_item) =
   let why, content_type, data, expected =
     match row with
     | Text { why; content_type; bytes = data; text } ->
@@ -80,7 +86,7 @@ let decode_case (row : Protocol_cases.Text_decode_cases.cases_item) =
   check why (json expected) (json (decode ~content_type (bytes data)))
 
 (* Shared text/encoding-cases.json. Exercise every spelling and every byte. *)
-let encoding (row : Protocol_cases.Text_encoding_cases.cases_item) =
+let encoding (row : Xynolog.Protocol_data.Text_encoding_cases.cases_item) =
   let labels =
     match row with
     | Every_byte { labels; _ } | Bytes { labels; _ } | Refused { labels; _ } ->
@@ -106,22 +112,28 @@ let cases name rows run =
     (fun row -> Alcotest.test_case (name row) `Quick (fun () -> run row))
     rows
 
-module Media = Protocol_cases.Media_types_cases
-module Principals = Protocol_cases.Principals_cases
+module Media = Xynolog.Protocol_data.Media_types_cases
+
+let media_types_cases =
+  Xynolog.Protocol_data.media_types_cases Protocol_root.root
+
+module Principals = Xynolog.Protocol_data.Principals_cases
+
+let principals_cases = Xynolog.Protocol_data.principals_cases Protocol_root.root
 
 let () =
   let kb_rows =
     List.filter
-      (fun (row : Protocol_cases.Kb_identity_cases.cases_item) ->
+      (fun (row : Xynolog.Protocol_data.Kb_identity_cases.cases_item) ->
         Option.is_some row.domain)
-      Protocol_cases.Kb_identity_cases.table.cases
+      kb_identity_cases.cases
   in
-  let decode_name : Protocol_cases.Text_decode_cases.cases_item -> string =
-    function
+  let decode_name : Xynolog.Protocol_data.Text_decode_cases.cases_item -> string
+      = function
     | Text { why; _ } | Refused { why; _ } -> why
   in
-  let encoding_name : Protocol_cases.Text_encoding_cases.cases_item -> string =
-    function
+  let encoding_name :
+      Xynolog.Protocol_data.Text_encoding_cases.cases_item -> string = function
     | Every_byte { encoding; _ }
     | Bytes { encoding; _ }
     | Refused { encoding; _ } ->
@@ -131,37 +143,35 @@ let () =
     [
       ( "bus logs",
         cases
-          (fun (row : Protocol_cases.Bus_log_cases.cases_item) -> row.why)
-          Protocol_cases.Bus_log_cases.table.cases log );
+          (fun (row : Xynolog.Protocol_data.Bus_log_cases.cases_item) ->
+            row.why)
+          bus_log_cases.cases log );
       ( "knowledge base identity",
         cases
-          (fun (row : Protocol_cases.Kb_identity_cases.cases_item) -> row.why)
+          (fun (row : Xynolog.Protocol_data.Kb_identity_cases.cases_item) ->
+            row.why)
           kb_rows kb );
       ( "clone formats",
         cases
           (fun (row : Media.clone_format_item) -> row.why)
-          Media.table.clone_format clone );
+          media_types_cases.clone_format clone );
       ( "storage filenames",
         cases
           (fun (row : Media.storage_file_name_item) -> row.why)
-          Media.table.storage_file_name filename );
+          media_types_cases.storage_file_name filename );
       ( "text sources",
         cases
           (fun (row : Media.text_source_item) -> row.why)
-          Media.table.text_source text_source );
+          media_types_cases.text_source text_source );
       ( "people",
         cases
           (fun (row : Principals.people_item) -> row.why)
-          Principals.table.people
+          principals_cases.people
           (principal Identity.Person) );
       ( "agents",
         cases
           (fun (row : Principals.people_item) -> row.why)
-          Principals.table.agents (principal Identity.Agent) );
-      ( "decode",
-        cases decode_name Protocol_cases.Text_decode_cases.table.cases
-          decode_case );
-      ( "encodings",
-        cases encoding_name Protocol_cases.Text_encoding_cases.table.cases
-          encoding );
+          principals_cases.agents (principal Identity.Agent) );
+      ("decode", cases decode_name text_decode_cases.cases decode_case);
+      ("encodings", cases encoding_name text_encoding_cases.cases encoding);
     ]

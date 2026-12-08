@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/librarian/followed.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type t = { comment : string; signals : string list }
 
@@ -12,6 +12,16 @@ let t_json (r : t) =
            ( "signals",
              (fun l -> `List (List.map (fun s -> `String s) l)) r.signals );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "signals" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_signals = required (list string) "signals" members in
+      Ok ({ comment = v_comment; signals = v_signals } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

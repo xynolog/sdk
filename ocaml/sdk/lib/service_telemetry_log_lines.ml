@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/service-telemetry/log-lines.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type services_item = Archivist | Dispatcher | Gateway
 
@@ -9,6 +9,12 @@ let services_item_value = function
   | (Gateway : services_item) -> "gateway"
 
 let services_item_json v = `String (services_item_value v)
+
+let services_item_of_value = function
+  | "archivist" -> Some (Archivist : services_item)
+  | "dispatcher" -> Some (Dispatcher : services_item)
+  | "gateway" -> Some (Gateway : services_item)
+  | _ -> None
 
 type json = {
   first : string list;
@@ -29,6 +35,25 @@ let json_json (r : json) =
          Option.Some ("last", (fun s -> `String s) r.last);
        ])
 
+let json_of_json : Yojson.Safe.t -> (json, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "first"; "requestId"; "trace"; "last" ] members in
+      let* v_first = required (list string) "first" members in
+      let* v_request_id = required string "requestId" members in
+      let* v_trace = required (list string) "trace" members in
+      let* v_last = required string "last" members in
+      Ok
+        ({
+           first = v_first;
+           request_id = v_request_id;
+           trace = v_trace;
+           last = v_last;
+         }
+          : json)
+  | _ -> malformed ""
+
 type logger = { services : services_item list; json : json; simple : string }
 
 let logger_json (r : logger) =
@@ -42,6 +67,19 @@ let logger_json (r : logger) =
          Option.Some ("simple", (fun s -> `String s) r.simple);
        ])
 
+let logger_of_json : Yojson.Safe.t -> (logger, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "services"; "json"; "simple" ] members in
+      let* v_services =
+        required (list (enum services_item_of_value)) "services" members
+      in
+      let* v_json = required (record json_of_json) "json" members in
+      let* v_simple = required string "simple" members in
+      Ok ({ services = v_services; json = v_json; simple = v_simple } : logger)
+  | _ -> malformed ""
+
 type parts_item = { part : string; text : string; characters : int option }
 
 let parts_item_json (r : parts_item) =
@@ -52,6 +90,19 @@ let parts_item_json (r : parts_item) =
          Option.Some ("text", (fun s -> `String s) r.text);
          Option.map (fun v -> ("characters", (fun n -> `Int n) v)) r.characters;
        ])
+
+let parts_item_of_json : Yojson.Safe.t -> (parts_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "part"; "text"; "characters" ] members in
+      let* v_part = required string "part" members in
+      let* v_text = required string "text" members in
+      let* v_characters = optional int "characters" members in
+      Ok
+        ({ part = v_part; text = v_text; characters = v_characters }
+          : parts_item)
+  | _ -> malformed ""
 
 type ops_item = Emit | Recv | Sse | Put | Get | Linger
 
@@ -64,6 +115,15 @@ let ops_item_value = function
   | (Linger : ops_item) -> "LINGER"
 
 let ops_item_json v = `String (ops_item_value v)
+
+let ops_item_of_value = function
+  | "EMIT" -> Some (Emit : ops_item)
+  | "RECV" -> Some (Recv : ops_item)
+  | "SSE" -> Some (Sse : ops_item)
+  | "PUT" -> Some (Put : ops_item)
+  | "GET" -> Some (Get : ops_item)
+  | "LINGER" -> Some (Linger : ops_item)
+  | _ -> None
 
 type bus = {
   line : string;
@@ -83,6 +143,27 @@ let bus_json (r : bus) =
          Option.Some ("lingerNote", (fun s -> `String s) r.linger_note);
        ])
 
+let bus_of_json : Yojson.Safe.t -> (bus, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "line"; "parts"; "ops"; "lingerNote" ] members in
+      let* v_line = required string "line" members in
+      let* v_parts =
+        required (list (record parts_item_of_json)) "parts" members
+      in
+      let* v_ops = required (list (enum ops_item_of_value)) "ops" members in
+      let* v_linger_note = required string "lingerNote" members in
+      Ok
+        ({
+           line = v_line;
+           parts = v_parts;
+           ops = v_ops;
+           linger_note = v_linger_note;
+         }
+          : bus)
+  | _ -> malformed ""
+
 type supervisor = { line : string; counted : string }
 
 let supervisor_json (r : supervisor) =
@@ -92,6 +173,16 @@ let supervisor_json (r : supervisor) =
          Option.Some ("line", (fun s -> `String s) r.line);
          Option.Some ("counted", (fun s -> `String s) r.counted);
        ])
+
+let supervisor_of_json : Yojson.Safe.t -> (supervisor, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "line"; "counted" ] members in
+      let* v_line = required string "line" members in
+      let* v_counted = required string "counted" members in
+      Ok ({ line = v_line; counted = v_counted } : supervisor)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -109,6 +200,27 @@ let t_json (r : t) =
          Option.Some ("bus", bus_json r.bus);
          Option.Some ("supervisor", supervisor_json r.supervisor);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "logger"; "bus"; "supervisor" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_logger = required (record logger_of_json) "logger" members in
+      let* v_bus = required (record bus_of_json) "bus" members in
+      let* v_supervisor =
+        required (record supervisor_of_json) "supervisor" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           logger = v_logger;
+           bus = v_bus;
+           supervisor = v_supervisor;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/jobs/budgets.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type job_type = Mark | Yield
 
@@ -8,6 +8,11 @@ let job_type_value = function
   | (Yield : job_type) -> "yield"
 
 let job_type_json v = `String (job_type_value v)
+
+let job_type_of_value = function
+  | "mark" -> Some (Mark : job_type)
+  | "yield" -> Some (Yield : job_type)
+  | _ -> None
 
 type budgets_item = { job_type : job_type; max_retries : int }
 
@@ -19,6 +24,17 @@ let budgets_item_json (r : budgets_item) =
          Option.Some ("maxRetries", (fun n -> `Int n) r.max_retries);
        ])
 
+let budgets_item_of_json :
+    Yojson.Safe.t -> (budgets_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "jobType"; "maxRetries" ] members in
+      let* v_job_type = required (enum job_type_of_value) "jobType" members in
+      let* v_max_retries = required int "maxRetries" members in
+      Ok ({ job_type = v_job_type; max_retries = v_max_retries } : budgets_item)
+  | _ -> malformed ""
+
 type t = { comment : string; budgets : budgets_item list }
 
 let t_json (r : t) =
@@ -29,6 +45,18 @@ let t_json (r : t) =
          Option.Some
            ("budgets", (fun l -> `List (List.map budgets_item_json l)) r.budgets);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "budgets" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_budgets =
+        required (list (record budgets_item_of_json)) "budgets" members
+      in
+      Ok ({ comment = v_comment; budgets = v_budgets } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

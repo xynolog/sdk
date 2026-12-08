@@ -292,22 +292,6 @@ let kotlin_reads_through_a_function_beside_a_value () =
     ]
     (refusals root [ Kotlin ])
 
-let a_test_names_the_case_data () =
-  let root =
-    checkout
-      [
-        ( "ocaml/sdk/test/retry.ml",
-          "(* Protocol_cases.Retry_cases's rows. *)\n\
-           let rows = Protocol_cases.Retry_cases.rows\n\
-           let more = Protocol_cases.Retry_cases_more.rows\n" );
-      ]
-  in
-  Alcotest.(check (list (triple string int string)))
-    "each line that names a module, outside prose"
-    [ ("ocaml/sdk/test/retry.ml", 2, "Protocol_cases.Retry_cases") ]
-    (Loaders.Printed_reads.naming ~root ~generated:[] Ocaml
-       [ "Protocol_cases.Retry_cases" ])
-
 let () =
   Alcotest.run "printed_reads"
     [
@@ -325,6 +309,4 @@ let () =
           case "Kotlin reads through a function beside a value"
             kotlin_reads_through_a_function_beside_a_value;
         ] );
-      ( "case data",
-        [ case "a test names its module" a_test_names_the_case_data ] );
     ]

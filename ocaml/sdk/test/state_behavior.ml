@@ -69,15 +69,21 @@ let rec substitute fixture = function
   | `List values -> `List (List.map (substitute fixture) values)
   | value -> value
 
-module Units = Protocol_cases.Client_state_units
-module Timing = Protocol_cases.Client_timing
+module Units = Xynolog.Protocol_data.Client_state_units
+
+let client_state_units =
+  Xynolog.Protocol_data.client_state_units Protocol_root.root
+
+module Timing = Xynolog.Protocol_data.Client_timing
+
+let client_timing = Xynolog.Protocol_data.client_timing Protocol_root.root
 
 (* A timing of client/timing.json that is a duration, in milliseconds. *)
 let duration name =
   match
     (List.find
        (fun (entry : Timing.timing_item) -> entry.name = name)
-       Timing.table.timing)
+       client_timing.timing)
       .value
   with
   | Integer milliseconds -> milliseconds
@@ -622,12 +628,12 @@ let run_case ~fixture (row : Units.cases_item) =
   Session.close session
 
 let () =
-  let fixture = Units.fixtures_json Units.table.fixtures in
+  let fixture = Units.fixtures_json client_state_units.fixtures in
   Alcotest.run "OCaml state units"
     [
       ( "shared",
         List.map
           (fun (row : Units.cases_item) ->
             Alcotest.test_case row.case `Quick (fun () -> run_case ~fixture row))
-          Units.table.cases );
+          client_state_units.cases );
     ]

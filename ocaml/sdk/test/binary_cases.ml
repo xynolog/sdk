@@ -3,7 +3,11 @@
    as the SDK decodes one, held to the table, and read as its record: a case
    with bytes is read as them, and one without is refused, its data
    malformed. Each case's bytes are written by the record as its text. *)
-module T = Protocol_cases.Json_binary_cases
+module T = Xynolog.Protocol_data.Json_binary_cases
+
+let json_binary_cases =
+  Xynolog.Protocol_data.json_binary_cases Protocol_root.root
+
 module Models = Xynolog.Models
 module Representation = Xynolog.Records.Resource_representation
 
@@ -66,7 +70,7 @@ let () =
         List.map
           (fun (row : T.cases_item) ->
             Alcotest.test_case row.why `Quick (read row))
-          T.table.cases );
+          json_binary_cases.cases );
       ( "written",
         List.filter_map
           (fun (row : T.cases_item) ->
@@ -74,5 +78,5 @@ let () =
               (fun hexadecimal ->
                 Alcotest.test_case row.why `Quick (written row hexadecimal))
               row.bytes)
-          T.table.cases );
+          json_binary_cases.cases );
     ]

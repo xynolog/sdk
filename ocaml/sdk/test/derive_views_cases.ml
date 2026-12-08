@@ -1,7 +1,11 @@
 (* Each case of Protocol's derive-views cases: the views read off a knowledge
    graph for its main resource, and for its focal annotation where a case
    states one, held to the views the case states. *)
-module T = Protocol_cases.Librarian_derive_views_cases
+module T = Xynolog.Protocol_data.Librarian_derive_views_cases
+
+let librarian_derive_views_cases =
+  Xynolog.Protocol_data.librarian_derive_views_cases Protocol_root.root
+
 module Models = Xynolog.Models
 module Identifiers = Xynolog.Identifiers
 module Views = Xynolog.Knowledge_graph_views
@@ -69,8 +73,8 @@ let views (row : T.cases_item) () =
 let focal (row : T.cases_item) = Option.is_some row.annotation
 
 let kinds () =
-  let focused = List.exists focal T.table.cases in
-  let unfocused = not (List.for_all focal T.table.cases) in
+  let focused = List.exists focal librarian_derive_views_cases.cases in
+  let unfocused = not (List.for_all focal librarian_derive_views_cases.cases) in
   Alcotest.(check bool) "a case with a focal annotation" true focused;
   Alcotest.(check bool) "a case without one" true unfocused
 
@@ -82,5 +86,5 @@ let () =
         List.map
           (fun (row : T.cases_item) ->
             Alcotest.test_case row.why `Quick (views row))
-          T.table.cases );
+          librarian_derive_views_cases.cases );
     ]

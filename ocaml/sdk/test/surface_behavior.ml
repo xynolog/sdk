@@ -58,9 +58,10 @@ type observation =
   | Bus of string * string option * Yojson.Safe.t
   | Http of string * string * string
 
-module Surface = Protocol_cases.Client_surface
+module Surface = Xynolog.Protocol_data.Client_surface
 
-let resolved = resolve (Surface.fixtures_json Surface.table.fixtures)
+let client_surface = Xynolog.Protocol_data.client_surface Protocol_root.root
+let resolved = resolve (Surface.fixtures_json client_surface.fixtures)
 
 (* Where a call is seen: on a channel of the bus, or as the HTTP request of
    the content or gateway operation it names. *)
@@ -535,7 +536,7 @@ let refusals () =
   let refusals =
     List.find
       (fun (m : Surface.modules_item) -> m.module_ = "refusals")
-      Surface.table.modules
+      client_surface.modules
   in
   let contains text part =
     let n = String.length text and m = String.length part in
@@ -594,7 +595,7 @@ let () =
                           tests ~name ~via:method_.via ~row)))
                 method_.cases)
             namespace.methods ))
-      Surface.table.namespaces
+      client_surface.namespaces
   in
   Alcotest.run "OCaml client surface"
     (("refusals", [ Alcotest.test_case "each member OCaml has" `Quick refusals ])

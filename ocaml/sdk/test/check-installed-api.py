@@ -40,6 +40,11 @@ let kept storage clock
     : (I.Resource_id.t, [ `TagSchema ] Xynolog.Models.t list) P.t =
   P.make ~storage ~key:"key" ~clock P.Resource_id
     (P.list (P.model Xynolog.Models.tag_schema))
+module D = Xynolog.Protocol_data
+let boot root : int list = (D.retry_rules root).boot.statuses
+let groups root = List.length (D.control_service_groups root).groups
+let kept : Xynolog.Control_service_groups.t = Xynolog.Control_service_groups.table
+let rules : Xynolog.Retry_rules.t = Xynolog.Retry_rules.table
 """,
     )
     if valid.returncode:

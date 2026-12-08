@@ -811,21 +811,3 @@ let refusals ~root ~tree ~generated registered =
       let sources, symbolic = sources ~root ~generated sdk in
       List.map refusal (sites tree (links tree sources symbolic) sources))
     registered
-
-(* Each line of a file under [sdk]'s directory but those [generated] names
-   that names one of [references], as a word, outside prose: its file, its
-   line and the reference. *)
-let naming ~root ~generated sdk references =
-  let sources, _ = sources ~root ~generated sdk in
-  List.concat_map
-    (fun source ->
-      List.init (Array.length source.lines) Fun.id
-      |> List.filter_map (fun index ->
-          let line = source.lines.(index) in
-          if source.prose.(index) then None
-          else
-            List.find_opt
-              (fun reference -> names_word line reference)
-              references
-            |> Option.map (fun reference -> (source.path, index + 1, reference))))
-    sources

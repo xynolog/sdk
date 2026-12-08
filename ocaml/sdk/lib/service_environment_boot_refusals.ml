@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/service-environment/boot-refusals.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type service_telemetry_telemetry_services_item =
   | Archivist
@@ -22,6 +22,17 @@ let service_telemetry_telemetry_services_item_value = function
 let service_telemetry_telemetry_services_item_json v =
   `String (service_telemetry_telemetry_services_item_value v)
 
+let service_telemetry_telemetry_services_item_of_value = function
+  | "archivist" -> Some (Archivist : service_telemetry_telemetry_services_item)
+  | "dispatcher" ->
+      Some (Dispatcher : service_telemetry_telemetry_services_item)
+  | "gateway" -> Some (Gateway : service_telemetry_telemetry_services_item)
+  | "librarian" -> Some (Librarian : service_telemetry_telemetry_services_item)
+  | "smelter" -> Some (Smelter : service_telemetry_telemetry_services_item)
+  | "weaver" -> Some (Weaver : service_telemetry_telemetry_services_item)
+  | "worker" -> Some (Worker : service_telemetry_telemetry_services_item)
+  | _ -> None
+
 type refusals_item = { name : string; situation : string; refusal : string }
 
 let refusals_item_json (r : refusals_item) =
@@ -33,6 +44,20 @@ let refusals_item_json (r : refusals_item) =
          Option.Some ("refusal", (fun s -> `String s) r.refusal);
        ])
 
+let refusals_item_of_json :
+    Yojson.Safe.t -> (refusals_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "refusal" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_refusal = required string "refusal" members in
+      Ok
+        ({ name = v_name; situation = v_situation; refusal = v_refusal }
+          : refusals_item)
+  | _ -> malformed ""
+
 type members_item = { name : string; situation : string; line : string }
 
 let members_item_json (r : members_item) =
@@ -43,6 +68,20 @@ let members_item_json (r : members_item) =
          Option.Some ("situation", (fun s -> `String s) r.situation);
          Option.Some ("line", (fun s -> `String s) r.line);
        ])
+
+let members_item_of_json :
+    Yojson.Safe.t -> (members_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "line" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_line = required string "line" members in
+      Ok
+        ({ name = v_name; situation = v_situation; line = v_line }
+          : members_item)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -71,6 +110,41 @@ let t_json (r : t) =
          Option.Some
            ("members", (fun l -> `List (List.map members_item_json l)) r.members);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "$comment"; "services"; "line"; "exitCode"; "refusals"; "members" ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_services =
+        required
+          (list (enum service_telemetry_telemetry_services_item_of_value))
+          "services" members
+      in
+      let* v_line = required string "line" members in
+      let* v_exit_code = required int "exitCode" members in
+      let* v_refusals =
+        required (list (record refusals_item_of_json)) "refusals" members
+      in
+      let* v_members =
+        required (list (record members_item_of_json)) "members" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           services = v_services;
+           line = v_line;
+           exit_code = v_exit_code;
+           refusals = v_refusals;
+           members = v_members;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

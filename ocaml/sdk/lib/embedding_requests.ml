@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/embedding/requests.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type providers_value = { texts_per_request : int; at_once : int }
 
@@ -10,6 +10,19 @@ let providers_value_json (r : providers_value) =
          Option.Some ("textsPerRequest", (fun n -> `Int n) r.texts_per_request);
          Option.Some ("atOnce", (fun n -> `Int n) r.at_once);
        ])
+
+let providers_value_of_json :
+    Yojson.Safe.t -> (providers_value, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "textsPerRequest"; "atOnce" ] members in
+      let* v_texts_per_request = required int "textsPerRequest" members in
+      let* v_at_once = required int "atOnce" members in
+      Ok
+        ({ texts_per_request = v_texts_per_request; at_once = v_at_once }
+          : providers_value)
+  | _ -> malformed ""
 
 type busy = { statuses : int list; again_after_seconds : int list }
 
@@ -25,6 +38,20 @@ let busy_json (r : busy) =
              (fun l -> `List (List.map (fun n -> `Int n) l))
                r.again_after_seconds );
        ])
+
+let busy_of_json : Yojson.Safe.t -> (busy, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "statuses"; "againAfterSeconds" ] members in
+      let* v_statuses = required (list int) "statuses" members in
+      let* v_again_after_seconds =
+        required (list int) "againAfterSeconds" members
+      in
+      Ok
+        ({ statuses = v_statuses; again_after_seconds = v_again_after_seconds }
+          : busy)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -48,6 +75,33 @@ let t_json (r : t) =
          Option.Some ("busy", busy_json r.busy);
          Option.Some ("startAgain", (fun n -> `Int n) r.start_again);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "$comment"; "providers"; "requestSeconds"; "busy"; "startAgain" ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_providers =
+        required (assoc (record providers_value_of_json)) "providers" members
+      in
+      let* v_request_seconds = required int "requestSeconds" members in
+      let* v_busy = required (record busy_of_json) "busy" members in
+      let* v_start_again = required int "startAgain" members in
+      Ok
+        ({
+           comment = v_comment;
+           providers = v_providers;
+           request_seconds = v_request_seconds;
+           busy = v_busy;
+           start_again = v_start_again;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

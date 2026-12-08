@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/archivist/default-entity-types.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type t = { comment : string; entity_types : string list }
 
@@ -13,6 +13,16 @@ let t_json (r : t) =
              (fun l -> `List (List.map (fun s -> `String s) l)) r.entity_types
            );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "entityTypes" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_entity_types = required (list string) "entityTypes" members in
+      Ok ({ comment = v_comment; entity_types = v_entity_types } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/graph/schema.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type resource = {
   label : string;
@@ -20,6 +20,20 @@ let resource_json (r : resource) =
              (fun l -> `List (List.map (fun s -> `String s) l)) r.lookups );
        ])
 
+let resource_of_json : Yojson.Safe.t -> (resource, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "label"; "row"; "key"; "lookups" ] members in
+      let* v_label = required string "label" members in
+      let* v_row = optional string "row" members in
+      let* v_key = required string "key" members in
+      let* v_lookups = required (list string) "lookups" members in
+      Ok
+        ({ label = v_label; row = v_row; key = v_key; lookups = v_lookups }
+          : resource)
+  | _ -> malformed ""
+
 type nodes = {
   resource : resource;
   annotation : resource;
@@ -35,6 +49,27 @@ let nodes_json (r : nodes) =
          Option.Some ("entityType", resource_json r.entity_type);
        ])
 
+let nodes_of_json : Yojson.Safe.t -> (nodes, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "resource"; "annotation"; "entityType" ] members in
+      let* v_resource = required (record resource_of_json) "resource" members in
+      let* v_annotation =
+        required (record resource_of_json) "annotation" members
+      in
+      let* v_entity_type =
+        required (record resource_of_json) "entityType" members
+      in
+      Ok
+        ({
+           resource = v_resource;
+           annotation = v_annotation;
+           entity_type = v_entity_type;
+         }
+          : nodes)
+  | _ -> malformed ""
+
 type belongs_to = { type_ : string; from : string; to_ : string; says : string }
 
 let belongs_to_json (r : belongs_to) =
@@ -46,6 +81,20 @@ let belongs_to_json (r : belongs_to) =
          Option.Some ("to", (fun s -> `String s) r.to_);
          Option.Some ("says", (fun s -> `String s) r.says);
        ])
+
+let belongs_to_of_json : Yojson.Safe.t -> (belongs_to, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "type"; "from"; "to"; "says" ] members in
+      let* v_type_ = required string "type" members in
+      let* v_from = required string "from" members in
+      let* v_to_ = required string "to" members in
+      let* v_says = required string "says" members in
+      Ok
+        ({ type_ = v_type_; from = v_from; to_ = v_to_; says = v_says }
+          : belongs_to)
+  | _ -> malformed ""
 
 type relationships = {
   belongs_to : belongs_to;
@@ -62,6 +111,30 @@ let relationships_json (r : relationships) =
          Option.Some ("taggedAs", belongs_to_json r.tagged_as);
        ])
 
+let relationships_of_json :
+    Yojson.Safe.t -> (relationships, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "belongsTo"; "references"; "taggedAs" ] members in
+      let* v_belongs_to =
+        required (record belongs_to_of_json) "belongsTo" members
+      in
+      let* v_references =
+        required (record belongs_to_of_json) "references" members
+      in
+      let* v_tagged_as =
+        required (record belongs_to_of_json) "taggedAs" members
+      in
+      Ok
+        ({
+           belongs_to = v_belongs_to;
+           references = v_references;
+           tagged_as = v_tagged_as;
+         }
+          : relationships)
+  | _ -> malformed ""
+
 type stub = { node : string; marker : string }
 
 let stub_json (r : stub) =
@@ -71,6 +144,16 @@ let stub_json (r : stub) =
          Option.Some ("node", (fun s -> `String s) r.node);
          Option.Some ("marker", (fun s -> `String s) r.marker);
        ])
+
+let stub_of_json : Yojson.Safe.t -> (stub, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "node"; "marker" ] members in
+      let* v_node = required string "node" members in
+      let* v_marker = required string "marker" members in
+      Ok ({ node = v_node; marker = v_marker } : stub)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -88,6 +171,27 @@ let t_json (r : t) =
          Option.Some ("relationships", relationships_json r.relationships);
          Option.Some ("stub", stub_json r.stub);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "nodes"; "relationships"; "stub" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_nodes = required (record nodes_of_json) "nodes" members in
+      let* v_relationships =
+        required (record relationships_of_json) "relationships" members
+      in
+      let* v_stub = required (record stub_of_json) "stub" members in
+      Ok
+        ({
+           comment = v_comment;
+           nodes = v_nodes;
+           relationships = v_relationships;
+           stub = v_stub;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

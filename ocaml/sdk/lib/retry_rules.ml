@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/retry/rules.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type boot = { statuses : int list }
 
@@ -12,6 +12,15 @@ let boot_json (r : boot) =
              (fun l -> `List (List.map (fun n -> `Int n) l)) r.statuses );
        ])
 
+let boot_of_json : Yojson.Safe.t -> (boot, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "statuses" ] members in
+      let* v_statuses = required (list int) "statuses" members in
+      Ok ({ statuses = v_statuses } : boot)
+  | _ -> malformed ""
+
 type job = { statuses : int list; status_from : int }
 
 let job_json (r : job) =
@@ -23,6 +32,16 @@ let job_json (r : job) =
              (fun l -> `List (List.map (fun n -> `Int n) l)) r.statuses );
          Option.Some ("statusFrom", (fun n -> `Int n) r.status_from);
        ])
+
+let job_of_json : Yojson.Safe.t -> (job, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "statuses"; "statusFrom" ] members in
+      let* v_statuses = required (list int) "statuses" members in
+      let* v_status_from = required int "statusFrom" members in
+      Ok ({ statuses = v_statuses; status_from = v_status_from } : job)
+  | _ -> malformed ""
 
 type transport = { statuses : int list; idempotent_methods : string list }
 
@@ -39,6 +58,20 @@ let transport_json (r : transport) =
                r.idempotent_methods );
        ])
 
+let transport_of_json : Yojson.Safe.t -> (transport, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "statuses"; "idempotentMethods" ] members in
+      let* v_statuses = required (list int) "statuses" members in
+      let* v_idempotent_methods =
+        required (list string) "idempotentMethods" members
+      in
+      Ok
+        ({ statuses = v_statuses; idempotent_methods = v_idempotent_methods }
+          : transport)
+  | _ -> malformed ""
+
 type refresh = { statuses : int list; status_from : int; no_response : bool }
 
 let refresh_json (r : refresh) =
@@ -52,6 +85,23 @@ let refresh_json (r : refresh) =
          Option.Some ("noResponse", (fun b -> `Bool b) r.no_response);
        ])
 
+let refresh_of_json : Yojson.Safe.t -> (refresh, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "statuses"; "statusFrom"; "noResponse" ] members in
+      let* v_statuses = required (list int) "statuses" members in
+      let* v_status_from = required int "statusFrom" members in
+      let* v_no_response = required bool "noResponse" members in
+      Ok
+        ({
+           statuses = v_statuses;
+           status_from = v_status_from;
+           no_response = v_no_response;
+         }
+          : refresh)
+  | _ -> malformed ""
+
 type follow = { codes : string list }
 
 let follow_json (r : follow) =
@@ -61,6 +111,15 @@ let follow_json (r : follow) =
          Option.Some
            ("codes", (fun l -> `List (List.map (fun s -> `String s) l)) r.codes);
        ])
+
+let follow_of_json : Yojson.Safe.t -> (follow, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "codes" ] members in
+      let* v_codes = required (list string) "codes" members in
+      Ok ({ codes = v_codes } : follow)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -82,6 +141,35 @@ let t_json (r : t) =
          Option.Some ("refresh", refresh_json r.refresh);
          Option.Some ("follow", follow_json r.follow);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "$comment"; "boot"; "job"; "transport"; "refresh"; "follow" ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_boot = required (record boot_of_json) "boot" members in
+      let* v_job = required (record job_of_json) "job" members in
+      let* v_transport =
+        required (record transport_of_json) "transport" members
+      in
+      let* v_refresh = required (record refresh_of_json) "refresh" members in
+      let* v_follow = required (record follow_of_json) "follow" members in
+      Ok
+        ({
+           comment = v_comment;
+           boot = v_boot;
+           job = v_job;
+           transport = v_transport;
+           refresh = v_refresh;
+           follow = v_follow;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

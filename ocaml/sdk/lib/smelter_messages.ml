@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/smelter/messages.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type refusals_item = {
   name : string;
@@ -18,6 +18,26 @@ let refusals_item_json (r : refusals_item) =
          Option.Some ("message", (fun s -> `String s) r.message);
        ])
 
+let refusals_item_of_json :
+    Yojson.Safe.t -> (refusals_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "operation"; "situation"; "message" ] members in
+      let* v_name = required string "name" members in
+      let* v_operation = required string "operation" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      Ok
+        ({
+           name = v_name;
+           operation = v_operation;
+           situation = v_situation;
+           message = v_message;
+         }
+          : refusals_item)
+  | _ -> malformed ""
+
 type log_level = Error | Warn | Info | Http | Debug
 
 let log_level_value = function
@@ -28,6 +48,14 @@ let log_level_value = function
   | (Debug : log_level) -> "debug"
 
 let log_level_json v = `String (log_level_value v)
+
+let log_level_of_value = function
+  | "error" -> Some (Error : log_level)
+  | "warn" -> Some (Warn : log_level)
+  | "info" -> Some (Info : log_level)
+  | "http" -> Some (Http : log_level)
+  | "debug" -> Some (Debug : log_level)
+  | _ -> None
 
 type logged_item = {
   name : string;
@@ -56,6 +84,34 @@ let logged_item_json (r : logged_item) =
              (fun l -> `List (List.map (fun s -> `String s) l)) r.carries );
        ])
 
+let logged_item_of_json : Yojson.Safe.t -> (logged_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "name"; "level"; "situation"; "message"; "fields"; "carries" ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_level = required (enum log_level_of_value) "level" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      let* v_fields = required (assoc string) "fields" members in
+      let* v_carries = required (list string) "carries" members in
+      Ok
+        ({
+           name = v_name;
+           level = v_level;
+           situation = v_situation;
+           message = v_message;
+           fields = v_fields;
+           carries = v_carries;
+         }
+          : logged_item)
+  | _ -> malformed ""
+
 type t = {
   comment : string;
   refusals : refusals_item list;
@@ -73,6 +129,21 @@ let t_json (r : t) =
          Option.Some
            ("logged", (fun l -> `List (List.map logged_item_json l)) r.logged);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "refusals"; "logged" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_refusals =
+        required (list (record refusals_item_of_json)) "refusals" members
+      in
+      let* v_logged =
+        required (list (record logged_item_of_json)) "logged" members
+      in
+      Ok ({ comment = v_comment; refusals = v_refusals; logged = v_logged } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

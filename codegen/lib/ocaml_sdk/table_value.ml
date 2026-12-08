@@ -1,8 +1,8 @@
-(* A table's rows as values of its model (Protocol's [Model]): its JSON,
-   which the reader has held to its schema, read again along the model's
-   declarations, so each writer writes a value of the type it declares and
-   reads no JSON itself. A value the model does not describe is refused, by
-   its JSON Pointer. *)
+(* A table the OCaml SDK carries ([Roots.carried_tables]) as a value of its
+   model (Protocol's [Model]): its JSON, which the reader has held to its
+   schema, read again along the model's declarations, so [Table_module]
+   writes a value of the types it declares and reads no JSON itself. A value
+   the model does not describe is refused, by its JSON Pointer. *)
 
 module M = Xynolog_protocol_model.Model
 

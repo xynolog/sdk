@@ -1,5 +1,5 @@
 (* A client hands on what it was sent: every payload the conformance corpus
-   (Protocol_cases.Conformance_corpus) states, read as its channel's payload
+   states, each case of its suites as Protocol_data reads it, read as its channel's payload
    and written back, is the JSON it was, and every case is a
    ConformanceCase. A frame's payload is read as its channel reads what it
    receives (Bus_registry.decode_received); a recorded event's payload, which
@@ -23,6 +23,19 @@
    whole. *)
 
 module B = Xynolog.Bus_registry
+
+(* Every case of the corpus, by its suite and its name. *)
+let corpus =
+  List.concat_map
+    (fun (suite, cases) ->
+      List.map
+        (fun ({ name; json } : Xynolog.Protocol_data.corpus_case) ->
+          (suite ^ " " ^ name, json))
+        cases)
+    [
+      ("sdk", Xynolog.Protocol_data.sdk_suite Protocol_root.root);
+      ("worker", Xynolog.Protocol_data.worker_suite Protocol_root.root);
+    ]
 
 (* The values the suite binds before every case begins. *)
 let bound =
@@ -206,8 +219,7 @@ let read_back (B.Channel channel) payload =
       | Error (B.Invalid_payload fault) -> Error (Xynolog.Refusals.said fault))
 
 let cases () =
-  if Protocol_cases.Conformance_corpus.cases = [] then
-    Alcotest.fail "the corpus states no case";
+  if corpus = [] then Alcotest.fail "the corpus states no case";
   List.iter
     (fun (file, case) ->
       match
@@ -216,7 +228,7 @@ let cases () =
       with
       | Ok _ -> ()
       | Error _ -> Alcotest.failf "%s is no ConformanceCase" file)
-    Protocol_cases.Conformance_corpus.cases
+    corpus
 
 let payloads () =
   let failed = ref []
@@ -273,7 +285,7 @@ let payloads () =
                     fail "%s %s: %s was written back as %s" file name shown
                       (Yojson.Safe.to_string back)))
         (frames file case))
-    Protocol_cases.Conformance_corpus.cases;
+    corpus;
   Alcotest.(check (list string))
     "every payload as it was read" [] (List.rev !failed);
   if !held < 150 || !recorded = 0 || !refused = 0 || !read_without = 0 then

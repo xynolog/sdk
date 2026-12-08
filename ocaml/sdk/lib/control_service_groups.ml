@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/control/service-groups.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type service_group =
   | Record
@@ -18,6 +18,15 @@ let service_group_value = function
   | (Telemetry : service_group) -> "telemetry"
 
 let service_group_json v = `String (service_group_value v)
+
+let service_group_of_value = function
+  | "record" -> Some (Record : service_group)
+  | "index" -> Some (Index : service_group)
+  | "issuer" -> Some (Issuer : service_group)
+  | "knowledge-workers" -> Some (Knowledge_workers : service_group)
+  | "providers" -> Some (Providers : service_group)
+  | "telemetry" -> Some (Telemetry : service_group)
+  | _ -> None
 
 type service_role =
   | Gateway
@@ -61,6 +70,27 @@ let service_role_value = function
 
 let service_role_json v = `String (service_role_value v)
 
+let service_role_of_value = function
+  | "gateway" -> Some (Gateway : service_role)
+  | "archivist" -> Some (Archivist : service_role)
+  | "dispatcher" -> Some (Dispatcher : service_role)
+  | "messaging" -> Some (Messaging : service_role)
+  | "librarian" -> Some (Librarian : service_role)
+  | "smelter" -> Some (Smelter : service_role)
+  | "weaver" -> Some (Weaver : service_role)
+  | "graph" -> Some (Graph : service_role)
+  | "vectors" -> Some (Vectors : service_role)
+  | "identity" -> Some (Identity : service_role)
+  | "identity-store" -> Some (Identity_store : service_role)
+  | "browser" -> Some (Browser : service_role)
+  | "worker" -> Some (Worker : service_role)
+  | "inference" -> Some (Inference : service_role)
+  | "embedding" -> Some (Embedding : service_role)
+  | "collector" -> Some (Collector : service_role)
+  | "traces" -> Some (Traces : service_role)
+  | "metrics" -> Some (Metrics : service_role)
+  | _ -> None
+
 type groups_item = { group : service_group; roles : service_role list }
 
 let groups_item_json (r : groups_item) =
@@ -72,6 +102,19 @@ let groups_item_json (r : groups_item) =
            ("roles", (fun l -> `List (List.map service_role_json l)) r.roles);
        ])
 
+let groups_item_of_json : Yojson.Safe.t -> (groups_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "group"; "roles" ] members in
+      let* v_group = required (enum service_group_of_value) "group" members in
+      let* v_roles =
+        required (list (enum service_role_of_value)) "roles" members
+      in
+      Ok ({ group = v_group; roles = v_roles } : groups_item)
+  | _ -> malformed ""
+
 type t = { comment : string; groups : groups_item list }
 
 let t_json (r : t) =
@@ -82,6 +125,18 @@ let t_json (r : t) =
          Option.Some
            ("groups", (fun l -> `List (List.map groups_item_json l)) r.groups);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "groups" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_groups =
+        required (list (record groups_item_of_json)) "groups" members
+      in
+      Ok ({ comment = v_comment; groups = v_groups } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({
