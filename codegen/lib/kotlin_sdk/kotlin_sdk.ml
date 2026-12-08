@@ -10,6 +10,7 @@ module Types = Types
 module Service_tables = Service_tables
 module Control = Control
 module Service_environment = Service_environment
+module Models = Models
 module K = Kotlin_syntax
 
 let ( let* ) = Result.bind

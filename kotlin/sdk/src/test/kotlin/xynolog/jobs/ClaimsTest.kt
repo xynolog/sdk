@@ -28,7 +28,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.elementNames
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -44,9 +43,10 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import xynolog.BOUND
 import xynolog.ClientTiming
+import xynolog.PROTOCOL
 import xynolog.Recording
-import xynolog.Spec
 import xynolog.Timings
 import xynolog.XynologClient
 import xynolog.channels.Channels
@@ -55,6 +55,7 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
 import xynolog.resolved
 import xynolog.telemetry.callersTrace
 import xynolog.telemetry.continuing
@@ -87,7 +88,6 @@ import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
 import xynolog.types.wireJson
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.seconds
 
 /** Every job: a mark job of each motivation, and a yield job. */
@@ -155,13 +155,13 @@ private fun assertSent(expected: List<JsonObject>, sent: List<JsonObject>) {
 
 /** Each job a worker case hands over, as its `claimed` step states it with the names bound before it: the case's file, the job's type and its params. */
 private fun claimedInWorkerCases(): List<Triple<String, String, JsonObject>> =
-    Spec.jsonFiles(Spec.conformance.resolve("worker/cases")).flatMap { file ->
-        val names = Spec.bound.toMutableMap()
-        Json.parseToJsonElement(file.readText()).jsonObject.getValue("steps").jsonArray.mapNotNull { step ->
+    ProtocolData.workerSuite(PROTOCOL).flatMap { case ->
+        val names = BOUND.toMutableMap()
+        case.json.jsonObject.getValue("steps").jsonArray.mapNotNull { step ->
             val stated = step.jsonObject
             (stated["let"] as? JsonObject)?.forEach { (name, bound) -> resolved(bound, names)?.let { names[name] = it } }
             val claimed = (stated["claimed"] as? JsonObject)?.let { resolved(it, names) as? JsonObject } ?: return@mapNotNull null
-            Triple(file.fileName.toString(), claimed.getValue("jobType").jsonPrimitive.content, claimed.getValue("params").jsonObject)
+            Triple("${case.name}.json", claimed.getValue("jobType").jsonPrimitive.content, claimed.getValue("params").jsonObject)
         }
     }
 

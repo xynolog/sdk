@@ -1144,6 +1144,26 @@ public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/Yi
 	public fun resource (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 }
 
+public final class xynolog/protocoldata/CorpusCase {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonElement;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)Lxynolog/protocoldata/CorpusCase;
+	public static synthetic fun copy$default (Lxynolog/protocoldata/CorpusCase;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;ILjava/lang/Object;)Lxynolog/protocoldata/CorpusCase;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/protocoldata/Table {
+	public final fun getName ()Ljava/lang/String;
+	public final fun json (Ljava/nio/file/Path;)Lkotlinx/serialization/json/JsonElement;
+	public final fun load (Ljava/nio/file/Path;)Ljava/lang/Object;
+	public final fun written (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class xynolog/registry/KeepingKt {
 	public static final fun clearStoredSession (Lxynolog/storage/SessionStorage;Ljava/lang/String;)V
 	public static final fun keptIn (Lxynolog/storage/SessionStorage;Ljava/lang/String;)Lxynolog/signin/SignInKept;

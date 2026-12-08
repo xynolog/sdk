@@ -5,25 +5,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
-import xynolog.codeOf
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.SessionSaid
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.http.tokenFor
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SessionRegistryErrorsCasesCasesItem
+import xynolog.protocoldata.SessionRegistryErrorsCasesSaidItem
+import xynolog.protocoldata.SessionRegistryErrorsCasesWhile
 import xynolog.session.OpenedSession
 import xynolog.session.SessionSignals
 import xynolog.session.XynologSession
@@ -35,22 +33,17 @@ import xynolog.types.StoredSession
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 
-private val table = Spec.read("session/registry-errors-cases.json").jsonObject
-
-private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
-
-private fun JsonObject.texts(name: String): List<String> = getValue(name).jsonArray.map { it.jsonPrimitive.content }
+private val table = ProtocolData.sessionRegistryErrorsCases(PROTOCOL)
 
 /** One thing a case's session says: one of its own errors, by its code, or a failure of its transport, by its code, with its message. */
-private fun saidAs(said: JsonObject): SessionSaid = when {
-    "own" in said -> SessionError(SessionErrorCode.entries.single { it.code == said.text("own") }, "said by the case", KB_A)
-    "transport" in said -> TransportError(TransportErrorCode.entries.single { it.code == said.text("transport") }, said.text("message"))
-    else -> throw AssertionError("$said is neither the session's own error nor its transport's failure")
+private fun saidAs(said: SessionRegistryErrorsCasesSaidItem): SessionSaid = when (said) {
+    is SessionRegistryErrorsCasesSaidItem.Own -> SessionError(SessionErrorCode.entries.single { it.code == said.value.own }, "said by the case", KB_A)
+    is SessionRegistryErrorsCasesSaidItem.Transport -> TransportError(TransportErrorCode.entries.single { it.code == said.value.transport }, said.value.message)
 }
 
 /** What a case's session says, in order. */
-private class Saying(case: JsonObject) {
-    private val said = case.getValue("said").jsonArray.map { saidAs(it.jsonObject) }
+private class Saying(case: SessionRegistryErrorsCasesCasesItem) {
+    private val said = case.said.map(::saidAs)
 
     /** The last of what is said: what the registry does with it is what a runner waits for. */
     val last: SessionSaid = said.last()
@@ -139,13 +132,12 @@ class RegistryErrorsCasesTest {
      * lack of permission was said through its signals, or not.
      */
     @TestFactory
-    fun whatASessionSaysIsReadAsTheTableSays(): List<DynamicTest> = table.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
+    fun whatASessionSaysIsReadAsTheTableSays(): List<DynamicTest> = table.cases.map { case ->
+        DynamicTest.dynamicTest(case.why) {
             runBlocking {
-                val opening = when (val phase = case.text("while")) {
-                    "opening" -> true
-                    "active" -> false
-                    else -> throw AssertionError("a case is said while $phase, which no case says")
+                val opening = when (case.`while`) {
+                    SessionRegistryErrorsCasesWhile.Opening -> true
+                    SessionRegistryErrorsCasesWhile.Active -> false
                 }
                 val saying = Saying(case)
                 val factory = Recording(saying, opening)
@@ -159,12 +151,13 @@ class RegistryErrorsCasesTest {
                     val signals = checkNotNull(browser.activeSignals.value)
                     if (!opening) saying.by(session, factory.transports.single())
                     val upToThen = waitedFor(saying.last, heard, signals)
-                    assertEquals(case.texts("registryErrors"), upToThen.map { it.code })
+                    assertEquals(case.registryErrors, upToThen.map { it.code })
                     // A renewal is made beside what reads the errors: one made wrongly is let run before it is looked for.
                     settle()
                     assertEquals(emptyList<String?>(), factory.handed.toList(), "the tokens a renewal was handed")
-                    if ("permissionDenied" in case) {
-                        assertEquals(PermissionDenied(case.text("permissionDenied")), signals.permissionDenied.value)
+                    val denied = case.permissionDenied
+                    if (denied != null) {
+                        assertEquals(PermissionDenied(denied), signals.permissionDenied.value)
                     } else {
                         assertNull(signals.permissionDenied.value, "a refusal for lack of permission said through the signals")
                     }
@@ -175,15 +168,15 @@ class RegistryErrorsCasesTest {
 
     /** The registry closes while its active session's client does or does not owe a save to a storage that refuses every write, and its errors, read to their end, hold what the case says. */
     @TestFactory
-    fun whatARegistrysCloseReadsIsTheTables(): List<DynamicTest> = table.getValue("closing").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
+    fun whatARegistrysCloseReadsIsTheTables(): List<DynamicTest> = table.closing.map { case ->
+        DynamicTest.dynamicTest(case.why) {
             runBlocking {
                 val world = World().with(kbOfA())
-                XynologBrowser(XynologBrowserConfig(world.storage, RefusedAsItCloses(world.factory.sessions, case.getValue("owed").jsonPrimitive.boolean))).use { browser ->
+                XynologBrowser(XynologBrowserConfig(world.storage, RefusedAsItCloses(world.factory.sessions, case.owed))).use { browser ->
                     live(browser)
                     val errors = browser.errors()
                     browser.close()
-                    assertEquals(case.texts("registryErrors"), soon { errors.toList() }.map { it.code })
+                    assertEquals(case.registryErrors, soon { errors.toList() }.map { it.code })
                 }
             }
         }
