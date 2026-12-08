@@ -310,13 +310,11 @@ export type { LocaleCode, LocaleInfo } from './locales';
 
 // SVG utilities
 export {
-  createRectangleSvg,
-  createPolygonSvg,
-  createCircleSvg,
+  createSvgSelector,
   parseSvgSelector,
   scaleSvgToNative,
 } from './svg-utils';
-export type { Point } from './svg-utils';
+export type { Point, SvgShape } from './svg-utils';
 
 // Text offsets, and the context of a span of a text
 export { textOffsets, type TextOffsets } from './text-offsets';
