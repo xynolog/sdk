@@ -1,7 +1,11 @@
 (* Shared cases from client/shape-cases.json: each case's value held to the
    schema it names, found by that name (Models.of_name), from the value
    itself, its first fault the one the case states, or none. *)
-module T = Protocol_cases.Client_shape_cases
+module T = Xynolog.Protocol_data.Client_shape_cases
+
+let client_shape_cases =
+  Xynolog.Protocol_data.client_shape_cases Protocol_root.root
+
 module M = Xynolog.Models
 
 let held schema value =
@@ -54,8 +58,11 @@ let why : T.cases_item -> string = function
 let coded =
   [
     ( "RequestFailureCode",
-      Protocol_cases.Client_types_request_failure_code_schema.schema );
-    ("ErrorData", Protocol_cases.Control_error_data_schema.schema);
+      Xynolog.Protocol_data.schema Protocol_root.root
+        "https://xynolog.org/protocol/RequestFailureCode.json" );
+    ( "ErrorData",
+      Xynolog.Protocol_data.schema Protocol_root.root
+        "https://xynolog.org/protocol/ErrorData.json" );
   ]
 
 (* What [schema] states is a code: each vocabulary it names, by its member,
@@ -127,18 +134,19 @@ let codes () =
                     held + 1
                 | _ -> held)
               held (coded_members stated))
-      0 T.table.cases
+      0 client_shape_cases.cases
   in
   if held = 0 then Alcotest.fail "no case's schema states x-xynolog-codes"
 
 let () =
-  if T.table.cases = [] then failwith "shape-cases.json states no case";
+  if client_shape_cases.cases = [] then
+    failwith "shape-cases.json states no case";
   Alcotest.run "shape cases"
     [
       ( "shapes",
         List.map
           (fun row -> Alcotest.test_case (why row) `Quick (case row))
-          T.table.cases );
+          client_shape_cases.cases );
       ( "read past",
         [
           Alcotest.test_case

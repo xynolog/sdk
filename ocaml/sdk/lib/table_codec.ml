@@ -84,6 +84,93 @@ let nullable read member = function
   | `Null -> Ok None
   | json -> Result.map Option.some (read member json)
 
+(* A value fixed to [expected], read by [read]. *)
+let constant expected read member json =
+  if Yojson.Safe.equal expected json then read member json else malformed member
+
+(* An object whose members are named by an enum's values, each read by
+   [read]: a name [of_string] refuses is malformed. *)
+let enum_assoc of_string read member json =
+  let* members = assoc read member json in
+  List.fold_right
+    (fun (name, value) rest ->
+      let* rest = rest in
+      match of_string name with
+      | Some key -> Ok ((key, value) :: rest)
+      | None -> malformed member)
+    members (Ok [])
+
+(* The JSON kind of [json], as a table's model names it (Protocol's
+   compiler's [Decode.kind]). *)
+let kind : Yojson.Safe.t -> string = function
+  | `Null -> "Null"
+  | `Bool _ -> "Bool"
+  | `Int _ | `Intlit _ -> "Int"
+  | `Float _ -> "Number"
+  | `String _ -> "String"
+  | `List _ -> "Array"
+  | `Assoc _ -> "Object"
+
+(* An object case of a union of a table's model: the members it requires
+   and states, those it fixes to a value, and its read. *)
+type 'a members = {
+  required : string list;
+  stated : string list;
+  fixed : (string * Yojson.Safe.t) list;
+  read : Yojson.Safe.t -> ('a, Fault.t) result;
+}
+
+(* A case of a union of a table's model: an object of its members, or a
+   value of the JSON kinds it names, with its read. *)
+type 'a case =
+  | Members of 'a members
+  | Kinds of string list * (Yojson.Safe.t -> ('a, Fault.t) result)
+
+(* A value of the union whose cases are [cases], as Protocol's compiler
+   reads one ([Decode.one_of]): an object as the case whose required and
+   fixed members it has, and, of several, the one that states each member it
+   has; any other value as the case of its kind. *)
+let one_of cases member json =
+  let objects =
+    List.filter_map (function Members m -> Some m | Kinds _ -> None) cases
+  in
+  match json with
+  | `Assoc fields when objects <> [] -> (
+      let has m =
+        List.for_all (fun name -> List.mem_assoc name fields) m.required
+        && List.for_all
+             (fun (name, value) ->
+               match List.assoc_opt name fields with
+               | Some found -> Yojson.Safe.equal found value
+               | None -> true)
+             m.fixed
+      in
+      let states m =
+        List.for_all (fun (name, _) -> List.mem name m.stated) fields
+      in
+      match List.filter has objects with
+      | [ m ] -> record m.read member json
+      | several -> (
+          match List.filter states several with
+          | [ m ] -> record m.read member json
+          | _ -> malformed member))
+  | json -> (
+      match
+        List.find_map
+          (function
+            | Kinds (kinds, read) when List.mem (kind json) kinds -> Some read
+            | Kinds _ | Members _ -> None)
+          cases
+      with
+      | Some read -> record read member json
+      | None -> malformed member)
+
+(* Refuses a member of an object that is none of [keys]. *)
+let only keys members =
+  match List.find_opt (fun (key, _) -> not (List.mem key keys)) members with
+  | Some (key, _) -> malformed key
+  | None -> Ok ()
+
 let required read member members =
   match List.assoc_opt member members with
   | None -> fault Enums.Frame_refusal_reason.Lacks member

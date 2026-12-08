@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/archivist/layout.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type tree = Root | State_home | Anchored_text_dir
 
@@ -9,6 +9,12 @@ let tree_value = function
   | (Anchored_text_dir : tree) -> "anchoredTextDir"
 
 let tree_json v = `String (tree_value v)
+
+let tree_of_value = function
+  | "root" -> Some (Root : tree)
+  | "stateHome" -> Some (State_home : tree)
+  | "anchoredTextDir" -> Some (Anchored_text_dir : tree)
+  | _ -> None
 
 type event_stream = { tree : tree; path : string }
 
@@ -20,6 +26,17 @@ let event_stream_json (r : event_stream) =
          Option.Some ("path", (fun s -> `String s) r.path);
        ])
 
+let event_stream_of_json :
+    Yojson.Safe.t -> (event_stream, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ tree = v_tree; path = v_path } : event_stream)
+  | _ -> malformed ""
+
 type system_stream = { tree : tree; path : string }
 
 let system_stream_json (r : system_stream) =
@@ -29,6 +46,17 @@ let system_stream_json (r : system_stream) =
          Option.Some ("tree", tree_json r.tree);
          Option.Some ("path", (fun s -> `String s) r.path);
        ])
+
+let system_stream_of_json :
+    Yojson.Safe.t -> (system_stream, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ tree = v_tree; path = v_path } : system_stream)
+  | _ -> malformed ""
 
 type event_file = { name : string; digits : int; first : int; max_events : int }
 
@@ -42,6 +70,25 @@ let event_file_json (r : event_file) =
          Option.Some ("maxEvents", (fun n -> `Int n) r.max_events);
        ])
 
+let event_file_of_json : Yojson.Safe.t -> (event_file, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "digits"; "first"; "maxEvents" ] members in
+      let* v_name = required string "name" members in
+      let* v_digits = required int "digits" members in
+      let* v_first = required int "first" members in
+      let* v_max_events = required int "maxEvents" members in
+      Ok
+        ({
+           name = v_name;
+           digits = v_digits;
+           first = v_first;
+           max_events = v_max_events;
+         }
+          : event_file)
+  | _ -> malformed ""
+
 type view = { tree : tree; path : string; schema : Yojson.Safe.t }
 
 let view_json (r : view) =
@@ -53,6 +100,17 @@ let view_json (r : view) =
          Option.Some ("schema", Fun.id r.schema);
        ])
 
+let view_of_json : Yojson.Safe.t -> (view, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path"; "schema" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      let* v_schema = required any "schema" members in
+      Ok ({ tree = v_tree; path = v_path; schema = v_schema } : view)
+  | _ -> malformed ""
+
 type files_item = { name : string; schema : Yojson.Safe.t }
 
 let files_item_json (r : files_item) =
@@ -62,6 +120,16 @@ let files_item_json (r : files_item) =
          Option.Some ("name", (fun s -> `String s) r.name);
          Option.Some ("schema", Fun.id r.schema);
        ])
+
+let files_item_of_json : Yojson.Safe.t -> (files_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "schema" ] members in
+      let* v_name = required string "name" members in
+      let* v_schema = required any "schema" members in
+      Ok ({ name = v_name; schema = v_schema } : files_item)
+  | _ -> malformed ""
 
 type system_projections = {
   tree : tree;
@@ -79,6 +147,21 @@ let system_projections_json (r : system_projections) =
            ("files", (fun l -> `List (List.map files_item_json l)) r.files);
        ])
 
+let system_projections_of_json :
+    Yojson.Safe.t -> (system_projections, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path"; "files" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      let* v_files =
+        required (list (record files_item_of_json)) "files" members
+      in
+      Ok
+        ({ tree = v_tree; path = v_path; files = v_files } : system_projections)
+  | _ -> malformed ""
+
 type storage_uri_index = { tree : tree; path : string; schema : Yojson.Safe.t }
 
 let storage_uri_index_json (r : storage_uri_index) =
@@ -89,6 +172,20 @@ let storage_uri_index_json (r : storage_uri_index) =
          Option.Some ("path", (fun s -> `String s) r.path);
          Option.Some ("schema", Fun.id r.schema);
        ])
+
+let storage_uri_index_of_json :
+    Yojson.Safe.t -> (storage_uri_index, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path"; "schema" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      let* v_schema = required any "schema" members in
+      Ok
+        ({ tree = v_tree; path = v_path; schema = v_schema }
+          : storage_uri_index)
+  | _ -> malformed ""
 
 type anchored_text_entry = {
   tree : tree;
@@ -105,6 +202,20 @@ let anchored_text_entry_json (r : anchored_text_entry) =
          Option.Some ("schema", Fun.id r.schema);
        ])
 
+let anchored_text_entry_of_json :
+    Yojson.Safe.t -> (anchored_text_entry, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path"; "schema" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      let* v_schema = required any "schema" members in
+      Ok
+        ({ tree = v_tree; path = v_path; schema = v_schema }
+          : anchored_text_entry)
+  | _ -> malformed ""
+
 type anchored_text_stamp = { tree : tree; path : string }
 
 let anchored_text_stamp_json (r : anchored_text_stamp) =
@@ -114,6 +225,17 @@ let anchored_text_stamp_json (r : anchored_text_stamp) =
          Option.Some ("tree", tree_json r.tree);
          Option.Some ("path", (fun s -> `String s) r.path);
        ])
+
+let anchored_text_stamp_of_json :
+    Yojson.Safe.t -> (anchored_text_stamp, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "tree"; "path" ] members in
+      let* v_tree = required (enum tree_of_value) "tree" members in
+      let* v_path = required string "path" members in
+      Ok ({ tree = v_tree; path = v_path } : anchored_text_stamp)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -147,6 +269,70 @@ let t_json (r : t) =
          Option.Some
            ("anchoredTextStamp", anchored_text_stamp_json r.anchored_text_stamp);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "$comment";
+            "eventStream";
+            "systemStream";
+            "eventFile";
+            "storedEvent";
+            "view";
+            "systemProjections";
+            "storageUriIndex";
+            "anchoredTextEntry";
+            "anchoredTextStamp";
+          ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_event_stream =
+        required (record event_stream_of_json) "eventStream" members
+      in
+      let* v_system_stream =
+        required (record system_stream_of_json) "systemStream" members
+      in
+      let* v_event_file =
+        required (record event_file_of_json) "eventFile" members
+      in
+      let* v_stored_event = required any "storedEvent" members in
+      let* v_view = required (record view_of_json) "view" members in
+      let* v_system_projections =
+        required (record system_projections_of_json) "systemProjections" members
+      in
+      let* v_storage_uri_index =
+        required (record storage_uri_index_of_json) "storageUriIndex" members
+      in
+      let* v_anchored_text_entry =
+        required
+          (record anchored_text_entry_of_json)
+          "anchoredTextEntry" members
+      in
+      let* v_anchored_text_stamp =
+        required
+          (record anchored_text_stamp_of_json)
+          "anchoredTextStamp" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           event_stream = v_event_stream;
+           system_stream = v_system_stream;
+           event_file = v_event_file;
+           stored_event = v_stored_event;
+           view = v_view;
+           system_projections = v_system_projections;
+           storage_uri_index = v_storage_uri_index;
+           anchored_text_entry = v_anchored_text_entry;
+           anchored_text_stamp = v_anchored_text_stamp;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

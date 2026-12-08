@@ -19,14 +19,43 @@ let check label expected actual =
     (Yojson.Safe.to_string (normalized expected))
     (Yojson.Safe.to_string (normalized actual))
 
-module Frames = Protocol_cases.Bus_frame_cases
-module Readers = Protocol_cases.Annotations_reader_cases
-module Resource_cases = Protocol_cases.Resources_reader_cases
-module Builders = Protocol_cases.Annotations_builder_cases
-module Ids = Protocol_cases.Annotations_id_cases
-module Reconcile = Protocol_cases.Annotations_reconcile_cases
-module Locate = Protocol_cases.Annotations_pdf_locate_cases
-module Job_retry = Protocol_cases.Jobs_retry_cases
+module Frames = Xynolog.Protocol_data.Bus_frame_cases
+
+let bus_frame_cases = Xynolog.Protocol_data.bus_frame_cases Protocol_root.root
+
+module Readers = Xynolog.Protocol_data.Annotations_reader_cases
+
+let annotations_reader_cases =
+  Xynolog.Protocol_data.annotations_reader_cases Protocol_root.root
+
+module Resource_cases = Xynolog.Protocol_data.Resources_reader_cases
+
+let resources_reader_cases =
+  Xynolog.Protocol_data.resources_reader_cases Protocol_root.root
+
+module Builders = Xynolog.Protocol_data.Annotations_builder_cases
+
+let annotations_builder_cases =
+  Xynolog.Protocol_data.annotations_builder_cases Protocol_root.root
+
+module Ids = Xynolog.Protocol_data.Annotations_id_cases
+
+let annotations_id_cases =
+  Xynolog.Protocol_data.annotations_id_cases Protocol_root.root
+
+module Reconcile = Xynolog.Protocol_data.Annotations_reconcile_cases
+
+let annotations_reconcile_cases =
+  Xynolog.Protocol_data.annotations_reconcile_cases Protocol_root.root
+
+module Locate = Xynolog.Protocol_data.Annotations_pdf_locate_cases
+
+let annotations_pdf_locate_cases =
+  Xynolog.Protocol_data.annotations_pdf_locate_cases Protocol_root.root
+
+module Job_retry = Xynolog.Protocol_data.Jobs_retry_cases
+
+let jobs_retry_cases = Xynolog.Protocol_data.jobs_retry_cases Protocol_root.root
 
 let request_routing ~request ~member source =
   let open Eio.Std in
@@ -176,7 +205,7 @@ let read_traced carrier =
     match
       List.find_map
         (function Frames.Delivered { frame; _ } -> Some frame | _ -> None)
-        Frames.table.cases
+        bus_frame_cases.cases
     with
     | Some frame -> frame
     | None -> Alcotest.fail "bus/frame-cases.json delivers no frame"
@@ -600,7 +629,7 @@ let () =
   Alcotest.run "OCaml reader helpers"
     [
       ( "frames",
-        cases Frames.table.cases
+        cases bus_frame_cases.cases
           (function
             | Frames.Delivered { why; _ }
             | Frame_refused { why; _ }
@@ -616,16 +645,16 @@ let () =
               heard_elsewhere;
           ] );
       ( "annotations",
-        cases Readers.table.cases
+        cases annotations_reader_cases.cases
           (fun (r : Readers.cases_item) -> r.why)
           annotation );
       ( "resources",
-        cases Resource_cases.table.cases
+        cases resources_reader_cases.cases
           (function
             | Resource_cases.Read { why; _ } | Refused { why; _ } -> why)
           resource );
       ( "span builders",
-        cases Builders.table.cases
+        cases annotations_builder_cases.cases
           (function
             | Builders.Text_built { why; _ }
             | Text_refused { why; _ }
@@ -634,19 +663,23 @@ let () =
                 why)
           span_builder );
       ( "resource builders",
-        cases Builders.table.resources
+        cases annotations_builder_cases.resources
           (fun (r : Builders.resources_item) -> r.why)
           resource_builder );
       ( "annotation ids",
-        cases Ids.table.cases (fun (r : Ids.cases_item) -> r.why) identity );
+        cases annotations_id_cases.cases
+          (fun (r : Ids.cases_item) -> r.why)
+          identity );
       ( "reconciliation",
-        cases Reconcile.table.cases
+        cases annotations_reconcile_cases.cases
           (fun (r : Reconcile.cases_item) -> r.why)
           reconcile );
       ( "PDF locations",
-        cases Locate.table.cases (fun (r : Locate.cases_item) -> r.why) pdf );
+        cases annotations_pdf_locate_cases.cases
+          (fun (r : Locate.cases_item) -> r.why)
+          pdf );
       ( "job retry",
-        cases Job_retry.table.cases
+        cases jobs_retry_cases.cases
           (fun (r : Job_retry.cases_item) -> r.why)
           retry );
     ]

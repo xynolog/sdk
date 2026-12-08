@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/gateway/response-headers.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type every_item = { name : string; value : string }
 
@@ -11,6 +11,16 @@ let every_item_json (r : every_item) =
          Option.Some ("value", (fun s -> `String s) r.value);
        ])
 
+let every_item_of_json : Yojson.Safe.t -> (every_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "value" ] members in
+      let* v_name = required string "name" members in
+      let* v_value = required string "value" members in
+      Ok ({ name = v_name; value = v_value } : every_item)
+  | _ -> malformed ""
+
 type headers_item = { name : string; value : string }
 
 let headers_item_json (r : headers_item) =
@@ -21,6 +31,17 @@ let headers_item_json (r : headers_item) =
          Option.Some ("value", (fun s -> `String s) r.value);
        ])
 
+let headers_item_of_json :
+    Yojson.Safe.t -> (headers_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "value" ] members in
+      let* v_name = required string "name" members in
+      let* v_value = required string "value" members in
+      Ok ({ name = v_name; value = v_value } : headers_item)
+  | _ -> malformed ""
+
 type echoes_item = { name : string; of_ : string }
 
 let echoes_item_json (r : echoes_item) =
@@ -30,6 +51,17 @@ let echoes_item_json (r : echoes_item) =
          Option.Some ("name", (fun s -> `String s) r.name);
          Option.Some ("of", (fun s -> `String s) r.of_);
        ])
+
+let echoes_item_of_json : Yojson.Safe.t -> (echoes_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "of" ] members in
+      let* v_name = required string "name" members in
+      let* v_of_ = required string "of" members in
+      Ok ({ name = v_name; of_ = v_of_ } : echoes_item)
+  | _ -> malformed ""
 
 type preflight = {
   status : int;
@@ -49,6 +81,29 @@ let preflight_json (r : preflight) =
            ("echoes", (fun l -> `List (List.map echoes_item_json l)) r.echoes);
          Option.Some ("vary", (fun s -> `String s) r.vary);
        ])
+
+let preflight_of_json : Yojson.Safe.t -> (preflight, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "status"; "headers"; "echoes"; "vary" ] members in
+      let* v_status = required int "status" members in
+      let* v_headers =
+        required (list (record headers_item_of_json)) "headers" members
+      in
+      let* v_echoes =
+        required (list (record echoes_item_of_json)) "echoes" members
+      in
+      let* v_vary = required string "vary" members in
+      Ok
+        ({
+           status = v_status;
+           headers = v_headers;
+           echoes = v_echoes;
+           vary = v_vary;
+         }
+          : preflight)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -71,6 +126,33 @@ let t_json (r : t) =
              (fun l -> `List (List.map (fun s -> `String s) l)) r.absent );
          Option.Some ("preflight", preflight_json r.preflight);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "$comment"; "every"; "requestId"; "absent"; "preflight" ] members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_every =
+        required (list (record every_item_of_json)) "every" members
+      in
+      let* v_request_id = required string "requestId" members in
+      let* v_absent = required (list string) "absent" members in
+      let* v_preflight =
+        required (record preflight_of_json) "preflight" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           every = v_every;
+           request_id = v_request_id;
+           absent = v_absent;
+           preflight = v_preflight;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

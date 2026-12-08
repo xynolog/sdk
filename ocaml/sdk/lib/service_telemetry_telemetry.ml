@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/service-telemetry/telemetry.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type services_item =
   | Archivist
@@ -21,6 +21,16 @@ let services_item_value = function
 
 let services_item_json v = `String (services_item_value v)
 
+let services_item_of_value = function
+  | "archivist" -> Some (Archivist : services_item)
+  | "dispatcher" -> Some (Dispatcher : services_item)
+  | "gateway" -> Some (Gateway : services_item)
+  | "librarian" -> Some (Librarian : services_item)
+  | "smelter" -> Some (Smelter : services_item)
+  | "weaver" -> Some (Weaver : services_item)
+  | "worker" -> Some (Worker : services_item)
+  | _ -> None
+
 type resource_item = {
   key : string;
   services : services_item list;
@@ -40,6 +50,28 @@ let resource_item_json (r : resource_item) =
          Option.map (fun v -> ("default", (fun s -> `String s) v)) r.default;
        ])
 
+let resource_item_of_json :
+    Yojson.Safe.t -> (resource_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "key"; "services"; "meaning"; "default" ] members in
+      let* v_key = required string "key" members in
+      let* v_services =
+        required (list (enum services_item_of_value)) "services" members
+      in
+      let* v_meaning = required string "meaning" members in
+      let* v_default = optional string "default" members in
+      Ok
+        ({
+           key = v_key;
+           services = v_services;
+           meaning = v_meaning;
+           default = v_default;
+         }
+          : resource_item)
+  | _ -> malformed ""
+
 type kind = Client | Consumer | Internal | Producer | Server
 
 let kind_value = function
@@ -51,6 +83,14 @@ let kind_value = function
 
 let kind_json v = `String (kind_value v)
 
+let kind_of_value = function
+  | "client" -> Some (Client : kind)
+  | "consumer" -> Some (Consumer : kind)
+  | "internal" -> Some (Internal : kind)
+  | "producer" -> Some (Producer : kind)
+  | "server" -> Some (Server : kind)
+  | _ -> None
+
 type when_ = Export | Traffic | Supervised | Fatal
 
 let when__value = function
@@ -61,11 +101,34 @@ let when__value = function
 
 let when__json v = `String (when__value v)
 
+let when__of_value = function
+  | "export" -> Some (Export : when_)
+  | "traffic" -> Some (Traffic : when_)
+  | "supervised" -> Some (Supervised : when_)
+  | "fatal" -> Some (Fatal : when_)
+  | _ -> None
+
 type values_item = String of string | Boolean of bool
 
 let values_item_json = function
   | (String v : values_item) -> (fun s -> `String s) v
   | (Boolean v : values_item) -> (fun b -> `Bool b) v
+
+let values_item_of_json : Yojson.Safe.t -> (values_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  one_of
+    [
+      Kinds
+        ( [ "String" ],
+          fun json ->
+            Result.map (fun v -> (String v : values_item)) (string "" json) );
+      Kinds
+        ( [ "Bool" ],
+          fun json ->
+            Result.map (fun v -> (Boolean v : values_item)) (bool "" json) );
+    ]
+    ""
 
 type attributes_item = {
   key : string;
@@ -84,6 +147,20 @@ let attributes_item_json (r : attributes_item) =
              ("values", (fun l -> `List (List.map values_item_json l)) v))
            r.values;
        ])
+
+let attributes_item_of_json :
+    Yojson.Safe.t -> (attributes_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "key"; "only"; "values" ] members in
+      let* v_key = required string "key" members in
+      let* v_only = optional string "only" members in
+      let* v_values =
+        optional (list (record values_item_of_json)) "values" members
+      in
+      Ok ({ key = v_key; only = v_only; values = v_values } : attributes_item)
+  | _ -> malformed ""
 
 type spans_item = {
   name : string;
@@ -110,6 +187,37 @@ let spans_item_json (r : spans_item) =
              (fun l -> `List (List.map attributes_item_json l)) r.attributes );
        ])
 
+let spans_item_of_json : Yojson.Safe.t -> (spans_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "name"; "services"; "kind"; "when"; "meaning"; "attributes" ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_services =
+        required (list (enum services_item_of_value)) "services" members
+      in
+      let* v_kind = required (enum kind_of_value) "kind" members in
+      let* v_when_ = required (enum when__of_value) "when" members in
+      let* v_meaning = required string "meaning" members in
+      let* v_attributes =
+        required (list (record attributes_item_of_json)) "attributes" members
+      in
+      Ok
+        ({
+           name = v_name;
+           services = v_services;
+           kind = v_kind;
+           when_ = v_when_;
+           meaning = v_meaning;
+           attributes = v_attributes;
+         }
+          : spans_item)
+  | _ -> malformed ""
+
 type instrument = Counter | Up_down_counter | Gauge | Histogram
 
 let instrument_value = function
@@ -120,6 +228,13 @@ let instrument_value = function
 
 let instrument_json v = `String (instrument_value v)
 
+let instrument_of_value = function
+  | "counter" -> Some (Counter : instrument)
+  | "up-down counter" -> Some (Up_down_counter : instrument)
+  | "gauge" -> Some (Gauge : instrument)
+  | "histogram" -> Some (Histogram : instrument)
+  | _ -> None
+
 type gateway_config_type = In_process | Nats
 
 let gateway_config_type_value = function
@@ -127,6 +242,11 @@ let gateway_config_type_value = function
   | (Nats : gateway_config_type) -> "nats"
 
 let gateway_config_type_json v = `String (gateway_config_type_value v)
+
+let gateway_config_type_of_value = function
+  | "in-process" -> Some (In_process : gateway_config_type)
+  | "nats" -> Some (Nats : gateway_config_type)
+  | _ -> None
 
 type metrics_item = {
   name : string;
@@ -157,6 +277,52 @@ let metrics_item_json (r : metrics_item) =
            ( "attributes",
              (fun l -> `List (List.map attributes_item_json l)) r.attributes );
        ])
+
+let metrics_item_of_json :
+    Yojson.Safe.t -> (metrics_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "name";
+            "services";
+            "instrument";
+            "when";
+            "planes";
+            "meaning";
+            "attributes";
+          ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_services =
+        required (list (enum services_item_of_value)) "services" members
+      in
+      let* v_instrument =
+        required (enum instrument_of_value) "instrument" members
+      in
+      let* v_when_ = required (enum when__of_value) "when" members in
+      let* v_planes =
+        optional (list (enum gateway_config_type_of_value)) "planes" members
+      in
+      let* v_meaning = required string "meaning" members in
+      let* v_attributes =
+        required (list (record attributes_item_of_json)) "attributes" members
+      in
+      Ok
+        ({
+           name = v_name;
+           services = v_services;
+           instrument = v_instrument;
+           when_ = v_when_;
+           planes = v_planes;
+           meaning = v_meaning;
+           attributes = v_attributes;
+         }
+          : metrics_item)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -189,6 +355,37 @@ let t_json (r : t) =
          Option.Some
            ("metrics", (fun l -> `List (List.map metrics_item_json l)) r.metrics);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "$comment"; "sdk"; "resource"; "spans"; "metrics" ] members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_sdk =
+        required (enum_assoc services_item_of_value (list string)) "sdk" members
+      in
+      let* v_resource =
+        required (list (record resource_item_of_json)) "resource" members
+      in
+      let* v_spans =
+        required (list (record spans_item_of_json)) "spans" members
+      in
+      let* v_metrics =
+        required (list (record metrics_item_of_json)) "metrics" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           sdk = v_sdk;
+           resource = v_resource;
+           spans = v_spans;
+           metrics = v_metrics;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

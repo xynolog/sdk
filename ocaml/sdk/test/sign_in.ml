@@ -293,7 +293,10 @@ let sign_in_census () =
       let written =
         Yojson.Safe.Util.to_assoc (field key (Yojson.Safe.from_file path))
       in
-      let schema = Protocol_cases.Sign_in_store_sign_in_schema.schema in
+      let schema =
+        Xynolog.Protocol_data.schema Protocol_root.root
+          "https://xynolog.org/protocol/SignIn.json"
+      in
       let names value =
         List.sort compare (List.map fst (Yojson.Safe.Util.to_assoc value))
       in
@@ -319,8 +322,15 @@ let sign_in_census () =
             (found (List.remove_assoc member written)))
         members)
 
-module Store_cases = Protocol_cases.Sign_in_store_cases
-module Assertion_cases = Protocol_cases.Session_client_assertion_cases
+module Store_cases = Xynolog.Protocol_data.Sign_in_store_cases
+
+let sign_in_store_cases =
+  Xynolog.Protocol_data.sign_in_store_cases Protocol_root.root
+
+module Assertion_cases = Xynolog.Protocol_data.Session_client_assertion_cases
+
+let session_client_assertion_cases =
+  Xynolog.Protocol_data.session_client_assertion_cases Protocol_root.root
 
 (* Shared rows from sign-in-store/cases.json. *)
 let paths () =
@@ -335,7 +345,7 @@ let paths () =
           ~xdg_state_home:row.xdg_state_home ~local_app_data:row.local_app_data
       in
       Alcotest.(check (option string)) row.why row.dir actual)
-    Store_cases.table.cases
+    sign_in_store_cases.cases
 
 (* Shared rows from sign-in-store/cases.json: the text the store is written
    as, or that a document it cannot read is never written over and never
@@ -386,7 +396,7 @@ let layout () =
               | _ -> false
               | exception Store.Invalid_store -> true))
   in
-  List.iter run Store_cases.table.layout
+  List.iter run sign_in_store_cases.layout
 
 (* Shared rows from sign-in-store/cases.json: a keep of a sign-in never
    writes over a document the store cannot read or write. *)
@@ -451,7 +461,7 @@ let keep_refused () =
   List.iter run
     (List.filter
        (fun (row : Store_cases.layout_item) -> Option.is_none row.written)
-       Store_cases.table.layout)
+       sign_in_store_cases.layout)
 
 let renewals () =
   Eio_mock.Backend.run_full @@ fun env ->
@@ -553,7 +563,7 @@ let renewals () =
              row.leaves)
           left)
   in
-  List.iter run Store_cases.table.renewals
+  List.iter run sign_in_store_cases.renewals
 
 (* Shared rows from session/client-assertion-cases.json. *)
 let rsa () =
@@ -566,7 +576,7 @@ let rsa () =
   let public =
     X509.Private_key.public (get (X509.Private_key.decode_pem pem))
   in
-  let vector = Assertion_cases.table in
+  let vector = session_client_assertion_cases in
   let thumbprint ({ e; n; _ } : Assertion_cases.jwk) = O.rsa_thumbprint ~e ~n in
   List.iter
     (fun (row : Assertion_cases.thumbprints_item) ->

@@ -6,7 +6,8 @@ let check condition reason = Alcotest.(check bool) reason true condition
 
 (* Every rule and the header table in retry/cases.json. *)
 let retry_rules () =
-  let module T = Protocol_cases.Retry_cases in
+  let module T = Protocol_data.Retry_cases in
+  let retry_cases = Protocol_data.retry_cases Protocol_root.root in
   List.iter
     (fun (row : T.rules_item) ->
       let why, rule, status, meth, keyed, code, retries =
@@ -28,13 +29,13 @@ let retry_rules () =
       Alcotest.(check bool)
         why retries
         (Retry.retryable rule ?status ?meth ?keyed ?code ()))
-    T.table.rules;
+    retry_cases.rules;
   List.iter
     (fun (row : T.retry_after_item) ->
       Alcotest.(check (option int))
         row.why row.ms
         (Option.bind row.header Retry.retry_after_ms))
-    T.table.retry_after
+    retry_cases.retry_after
 
 let mock_clock () =
   let mono = Eio_mock.Clock.Mono.make () in

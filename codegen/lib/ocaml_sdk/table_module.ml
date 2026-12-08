@@ -1,8 +1,14 @@
-(* A table's model and rows as an OCaml module of the SDK's tests: the types
-   Protocol's compiler derives (Model), named as its own [Tables] names them,
-   and [table], every row as a value of them. A JSON value is Yojson's. Every
-   named value is written with its type, so no label or constructor two
-   types share is ambiguous. *)
+(* A table's model as OCaml: the types Protocol's compiler derives (Model),
+   named as its own [Tables] names them, and for each declaration what
+   writes a value of it as the JSON its table holds ([<name>_json], and an
+   enum's [<name>_value], the string a constructor is) and what reads one
+   from that JSON ([<name>_of_json], through ocaml/sdk/lib/table_codec.ml,
+   and an enum's [<name>_of_value]). A JSON value is Yojson's. Every named
+   value is written with its type, so no label or constructor two types
+   share is ambiguous. The OCaml SDK carries each table of
+   [Roots.carried_tables] as a module of these and [table], its value
+   ([Table_value]); its loader, Protocol_data, declares every other table's
+   types so ([Loaders.Ocaml]). *)
 
 module M = Xynolog_protocol_model.Model
 module O = Ocaml_syntax
@@ -80,7 +86,7 @@ let rec json : Yojson.Safe.t -> Parsetree.expression = function
 
 let typed name value = Exp.constraint_ value (O.type_ name)
 
-let rec value : Walk.value -> Parsetree.expression = function
+let rec value : Table_value.value -> Parsetree.expression = function
   | String s -> O.string s
   | Int n -> O.int n
   | Float f -> float f
@@ -235,40 +241,189 @@ let serializer : M.decl -> Parsetree.structure_item list = function
                 cases));
       ]
 
-(* The module of [model], whose rows are [rows], at [path]. *)
+(* What reads a value from the JSON its table holds: [<name>_of_json] of a
+   record or a variant, and [<name>_of_value], the constructor an enum's
+   string is. Each reads through Table_codec, as Records' own [of_json]
+   does, so a fault names the member it is at. A record is refused a member
+   its model does not declare, as [Table_value] refuses one. A variant is read as
+   Protocol's compiler reads one ([Decode.one_of]): an object as the case
+   whose required and fixed members it has, and, of several, the one that
+   states each member it has; any other value as the case of its kind. *)
+let of_json_name name = name ^ "_of_json"
+let of_value_name name = name ^ "_of_value"
+
+let is_enum decls name =
+  List.exists
+    (function M.Enum (n, _) -> n = name | M.Record _ | M.Variant _ -> false)
+    decls
+
+(* [ty]'s reader, of a member and its JSON, with Table_codec open. *)
+let rec reader decls : M.ty -> Parsetree.expression = function
+  | String | Reference -> var "string"
+  | Int -> var "int"
+  | Float -> var "float"
+  | Bool -> var "bool"
+  | Json | Json_schema -> var "any"
+  | Constant c -> O.call "constant" [ json c; reader decls (constant_type c) ]
+  | List t -> O.call "list" [ reader decls t ]
+  | Map (String, v) -> O.call "assoc" [ reader decls v ]
+  | Map (Named k, v) when is_enum decls k ->
+      O.call "enum_assoc" [ var (of_value_name k); reader decls v ]
+  | Map _ -> invalid_arg "a map whose keys are no string and no enum"
+  | Nullable t -> O.call "nullable" [ reader decls t ]
+  | Named n when is_enum decls n -> O.call "enum" [ var (of_value_name n) ]
+  | Named n -> O.call "record" [ var (of_json_name n) ]
+
+(* Stdlib's result by its path, which a declaration named [result] hides. *)
+let read_type name =
+  O.arrow (O.type_ "Yojson.Safe.t")
+    (O.type_ "Stdlib.result" ~args:[ O.type_ name; O.type_ "Fault.t" ])
+
+let with_codec body = O.open_in "Table_codec" body
+let strings values = O.list (List.map O.string values)
+
+(* [payload]'s value as the case [c] of [name]. *)
+let as_case decls name (c : M.case) =
+  let read = O.apply (reader decls c.payload) [ O.string ""; var "json" ] in
+  O.fun_
+    [ O.Pattern.var "json" ]
+    (match c.payload with
+    | Constant _ ->
+        O.call "Result.map"
+          [ O.fun_ [ O.Pattern.any ] (typed name (O.construct c.name)); read ]
+    | _ ->
+        O.call "Result.map"
+          [
+            O.fun_
+              [ O.Pattern.var "v" ]
+              (typed name (O.construct c.name ~arg:(var "v")));
+            read;
+          ])
+
+let decoder decls : M.decl -> Parsetree.structure_item list = function
+  | Record (name, fields) ->
+      let present =
+        List.fold_right
+          (fun (f : M.field) body ->
+            O.let_star
+              (O.Pattern.var ("v_" ^ f.label))
+              (O.call
+                 (if f.required then "required" else "optional")
+                 [ reader decls f.ty; O.string f.key; var "members" ])
+              body)
+          fields
+          (O.construct "Ok"
+             ~arg:
+               (match fields with
+               | [] -> typed name O.unit
+               | fields ->
+                   typed name
+                     (O.record
+                        (List.map
+                           (fun (f : M.field) ->
+                             (f.label, var ("v_" ^ f.label)))
+                           fields))))
+      in
+      let stated =
+        O.let_star O.Pattern.unit
+          (O.call "only"
+             [
+               strings (List.map (fun (f : M.field) -> f.key) fields);
+               var "members";
+             ])
+          present
+      in
+      [
+        O.let_ (of_json_name name) ~type_:(read_type name)
+          (with_codec
+             (O.function_
+                [
+                  O.case
+                    (O.Pattern.variant "Assoc" ~arg:(O.Pattern.var "members"))
+                    stated;
+                  O.case O.Pattern.any (O.call "malformed" [ O.string "" ]);
+                ]));
+      ]
+  | Enum (name, cases) ->
+      [
+        O.let_ (of_value_name name)
+          (O.function_
+             (List.map
+                (fun (c, v) ->
+                  O.case (O.Pattern.string v)
+                    (O.some (typed name (O.construct c))))
+                cases
+             @ [ O.case O.Pattern.any O.none ]));
+      ]
+  | Variant (name, cases) ->
+      let case (c : M.case) =
+        match c.dispatch with
+        | Object { required; stated; fixed } ->
+            O.construct "Members"
+              ~arg:
+                (O.record
+                   [
+                     ("required", strings required);
+                     ("stated", strings stated);
+                     ( "fixed",
+                       O.list
+                         (List.map
+                            (fun (k, v) -> O.tuple [ O.string k; json v ])
+                            fixed) );
+                     ("read", as_case decls name c);
+                   ])
+        | Kind kinds ->
+            O.construct "Kinds"
+              ~arg:(O.tuple [ strings kinds; as_case decls name c ])
+      in
+      [
+        O.let_ (of_json_name name) ~type_:(read_type name)
+          (with_codec
+             (O.apply (var "one_of")
+                [ O.list (List.map case cases); O.string "" ]));
+      ]
+
+(* Each value [decls] declare, by its name, in their order. *)
+let values decls =
+  List.concat_map
+    (function
+      | M.Record (name, _) | M.Variant (name, _) ->
+          [ json_name name; of_json_name name ]
+      | M.Enum (name, _) ->
+          [ name ^ "_value"; json_name name; of_value_name name ])
+    decls
+
+(* [model]'s declarations, each with what writes and what reads it; or,
+   where two of the values they declare share a name, the refusal. *)
+let items (model : M.model) =
+  let declared = values model.decls in
+  match
+    List.sort_uniq String.compare
+      (List.filter
+         (fun name -> List.length (List.filter (( = ) name) declared) > 1)
+         declared)
+  with
+  | [] ->
+      Ok
+        (List.concat_map
+           (fun d -> (declaration d :: serializer d) @ decoder model.decls d)
+           model.decls)
+  | twice ->
+      Error
+        {
+          Decode.file = model.path;
+          pointer = "";
+          message =
+            "its model's declarations name the values "
+            ^ String.concat ", " twice ^ " twice";
+        }
+
+(* The module of [model], whose value is [rows], at [path]. *)
 let file ~path (model : M.model) rows =
-  O.implementation ~path
-    ~banner:(Banner.ocaml ~from_:("protocol/specs/src/" ^ model.path) __FILE__)
-    (List.concat_map (fun d -> declaration d :: serializer d) model.decls
-    @ [ O.let_ "table" ~type_:(O.type_ "t") (value rows) ])
-
-(* The schema at [file], as its JSON, [schema], at [path]. *)
-let schema ~path file json_value =
-  O.implementation ~path
-    ~banner:(Banner.ocaml ~from_:("protocol/specs/src/" ^ file) __FILE__)
-    [ O.let_ "schema" ~type_:(O.type_ "Yojson.Safe.t") (json json_value) ]
-
-(* The conformance corpus's [cases] (Places.corpus), at [path]: each case's
-   file, from Protocol's root, and its JSON as written. *)
-let corpus ~path (cases : Corpus.case list) =
-  O.implementation ~path
-    ~banner:
-      (Banner.ocaml
-         ~from_:
-           (String.concat ", "
-              (List.map
-                 (fun layer -> "protocol/" ^ Places.layer_directory layer)
-                 Places.corpus))
-         __FILE__)
-    [
-      O.let_ "cases"
-        ~type_:
-          (O.type_ "list"
-             ~args:
-               [ O.type_tuple [ O.type_ "string"; O.type_ "Yojson.Safe.t" ] ])
-        (O.list
-           (List.map
-              (fun (case : Corpus.case) ->
-                O.tuple [ O.string (Corpus.file case); json case.json ])
-              cases));
-    ]
+  Result.map
+    (fun items ->
+      O.implementation ~path
+        ~banner:
+          (Banner.ocaml ~from_:("protocol/specs/src/" ^ model.path) __FILE__)
+        (items @ [ O.let_ "table" ~type_:(O.type_ "t") (value rows) ]))
+    (items model)

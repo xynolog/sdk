@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/dispatcher/messages.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type command_error_code =
   | Peer_unavailable
@@ -14,6 +14,13 @@ let command_error_code_value = function
   | (None_pending : command_error_code) -> "none-pending"
 
 let command_error_code_json v = `String (command_error_code_value v)
+
+let command_error_code_of_value = function
+  | "peer-unavailable" -> Some (Peer_unavailable : command_error_code)
+  | "not-found" -> Some (Not_found : command_error_code)
+  | "unauthorized" -> Some (Unauthorized : command_error_code)
+  | "none-pending" -> Some (None_pending : command_error_code)
+  | _ -> None
 
 type refusals_item = {
   name : string;
@@ -34,6 +41,32 @@ let refusals_item_json (r : refusals_item) =
          Option.Some ("message", (fun s -> `String s) r.message);
        ])
 
+let refusals_item_of_json :
+    Yojson.Safe.t -> (refusals_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "name"; "operation"; "code"; "situation"; "message" ] members
+      in
+      let* v_name = required string "name" members in
+      let* v_operation = required string "operation" members in
+      let* v_code =
+        optional (enum command_error_code_of_value) "code" members
+      in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      Ok
+        ({
+           name = v_name;
+           operation = v_operation;
+           code = v_code;
+           situation = v_situation;
+           message = v_message;
+         }
+          : refusals_item)
+  | _ -> malformed ""
+
 type failure_class = Transient | Deterministic | Withheld
 
 let failure_class_value = function
@@ -42,6 +75,12 @@ let failure_class_value = function
   | (Withheld : failure_class) -> "withheld"
 
 let failure_class_json v = `String (failure_class_value v)
+
+let failure_class_of_value = function
+  | "transient" -> Some (Transient : failure_class)
+  | "deterministic" -> Some (Deterministic : failure_class)
+  | "withheld" -> Some (Withheld : failure_class)
+  | _ -> None
 
 type errors_item = {
   name : string;
@@ -60,6 +99,28 @@ let errors_item_json (r : errors_item) =
          Option.Some ("failureClass", failure_class_json r.failure_class);
        ])
 
+let errors_item_of_json : Yojson.Safe.t -> (errors_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "error"; "failureClass" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_error = required string "error" members in
+      let* v_failure_class =
+        required (enum failure_class_of_value) "failureClass" members
+      in
+      Ok
+        ({
+           name = v_name;
+           situation = v_situation;
+           error = v_error;
+           failure_class = v_failure_class;
+         }
+          : errors_item)
+  | _ -> malformed ""
+
 type t = {
   comment : string;
   refusals : refusals_item list;
@@ -77,6 +138,21 @@ let t_json (r : t) =
          Option.Some
            ("errors", (fun l -> `List (List.map errors_item_json l)) r.errors);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "refusals"; "errors" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_refusals =
+        required (list (record refusals_item_of_json)) "refusals" members
+      in
+      let* v_errors =
+        required (list (record errors_item_of_json)) "errors" members
+      in
+      Ok ({ comment = v_comment; refusals = v_refusals; errors = v_errors } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({
