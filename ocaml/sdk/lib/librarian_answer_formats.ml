@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/librarian/answer-formats.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type formats_item = { name : string; about : string; element : Yojson.Safe.t }
 
@@ -12,6 +12,19 @@ let formats_item_json (r : formats_item) =
          Option.Some ("element", Fun.id r.element);
        ])
 
+let formats_item_of_json :
+    Yojson.Safe.t -> (formats_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "about"; "element" ] members in
+      let* v_name = required string "name" members in
+      let* v_about = required string "about" members in
+      let* v_element = required any "element" members in
+      Ok
+        ({ name = v_name; about = v_about; element = v_element } : formats_item)
+  | _ -> malformed ""
+
 type t = { comment : string; formats : formats_item list }
 
 let t_json (r : t) =
@@ -22,6 +35,18 @@ let t_json (r : t) =
          Option.Some
            ("formats", (fun l -> `List (List.map formats_item_json l)) r.formats);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "formats" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_formats =
+        required (list (record formats_item_of_json)) "formats" members
+      in
+      Ok ({ comment = v_comment; formats = v_formats } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

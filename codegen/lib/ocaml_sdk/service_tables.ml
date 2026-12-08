@@ -1,12 +1,12 @@
 (* The tables the OCaml SDK carries ([Roots.carried_tables]): each as a module
    of its library (ocaml/sdk/lib/<model>.ml), the types Protocol's compiler
-   derives from its schema ([Places.schema_of], Model) and its value as them,
-   as the case-data group writes a table for the SDK's tests
-   ([Case_data.Ocaml]). The tables the services keep to
+   derives from its schema ([Places.schema_of], Model), what writes and reads
+   each, and its value as them ([Table_module]). The tables the services keep to
    ([Roots.service_tables]), which the applications built on the SDK read, are
    also in [Service_tables] (ocaml/sdk/lib/service_tables.ml), each by its
    module's name, which [Xynolog] gives the applications. The clients' own
-   ([Roots.client_tables]) are the SDK's alone. *)
+   ([Roots.client_tables]) [Xynolog] gives by their own modules' names, as
+   Protocol_data reads them as their types. *)
 
 module M = Xynolog_protocol_model.Model
 
@@ -20,11 +20,11 @@ let files (protocol : Protocol.t) =
         match List.find_opt (fun (m : M.model) -> m.path = path) models with
         | None -> Error (refusal path "is no table Protocol's compiler models")
         | Some model ->
-            Result.map
-              (Case_data.Ocaml.file
+            Result.bind
+              (Table_value.table model (Protocol.json protocol path))
+              (Table_module.file
                  ~path:("ocaml/sdk/lib/" ^ model.model_name ^ ".ml")
                  model)
-              (Case_data.Walk.table model (Protocol.json protocol path))
       in
       let written, refused =
         List.partition_map

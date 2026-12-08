@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/weaver/folded.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type t = { comment : string; events : string list }
 
@@ -12,6 +12,16 @@ let t_json (r : t) =
            ( "events",
              (fun l -> `List (List.map (fun s -> `String s) l)) r.events );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "events" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_events = required (list string) "events" members in
+      Ok ({ comment = v_comment; events = v_events } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

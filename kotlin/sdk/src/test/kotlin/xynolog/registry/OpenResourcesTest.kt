@@ -2,10 +2,6 @@ package xynolog.registry
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,8 +11,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SessionOpenResourceCasesKb
+import xynolog.protocoldata.SessionOpenResourceCasesResourcesValue
 import xynolog.storage.SessionStorage
 import xynolog.types.KbIdentityConflict
 import xynolog.types.KbReadVerdictConflict
@@ -28,10 +27,7 @@ import xynolog.types.TabCheckReady
 import xynolog.types.TabCheckUnknown
 import java.io.IOException
 
-private val openResourceCases = Spec.read("session/open-resource-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-
-/** The ids a case lists under `member`, compared as a set. */
-private fun JsonObject.idsAt(member: String): Set<String> = getValue(member).jsonArray.map { it.jsonPrimitive.content }.toSet()
+private val openResourceCases = ProtocolData.sessionOpenResourceCases(PROTOCOL).cases
 
 private fun conflict(browser: XynologBrowser): KbIdentityConflict? = browser.activeSignals.value?.kbIdentityConflict?.value
 
@@ -372,33 +368,34 @@ class OpenResourcesTest {
      */
     @TestFactory
     fun aSessionsArrivalChecksWhatIsOpenAsTheTableSays(): List<DynamicTest> = openResourceCases.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
+        DynamicTest.dynamicTest(case.why) {
             runBlocking {
                 val entry = kbOfA()
                 val world = World().with(entry)
-                world.opened(KB_A, *case.getValue("open").jsonArray.map { it.jsonPrimitive.content }.toTypedArray())
-                when (val kb = case.getValue("kb").jsonPrimitive.content) {
+                world.opened(KB_A, *case.open.toTypedArray())
+                when (case.kb) {
                     // The domain whose did is the entry's.
-                    "itself" -> world.factory.says(KB_A, description(entry.label, entry.did.removePrefix("did:web:")))
-                    "unanswered" -> Unit
-                    else -> throw AssertionError("the knowledge base answers $kb, which no case says")
+                    SessionOpenResourceCasesKb.Itself -> world.factory.says(KB_A, description(entry.label, entry.did.removePrefix("did:web:")))
+                    SessionOpenResourceCasesKb.Unanswered -> Unit
                 }
-                for ((id, answer) in case.getValue("resources").jsonObject) {
-                    when (val said = answer.jsonPrimitive.content) {
-                        "ready" -> Unit
-                        "gone" -> world.factory.behind.gone += id
-                        "unanswered" -> world.factory.behind.failing += id
-                        else -> throw AssertionError("$id is answered $said, which no case says")
+                for ((id, answer) in case.resources) {
+                    when (answer) {
+                        SessionOpenResourceCasesResourcesValue.Ready -> Unit
+                        SessionOpenResourceCasesResourcesValue.Gone -> world.factory.behind.gone += id
+                        SessionOpenResourceCasesResourcesValue.Unanswered -> world.factory.behind.failing += id
                     }
                 }
+                // The ids the case lists, each compared as a set.
+                val asked = case.asked.toSet()
+                val stillOpen = case.stillOpen.toSet()
                 world.browser().use { browser ->
                     live(browser)
-                    eventually("the resources the case names were asked about") { world.factory.askedAbout(KB_A).toSet() == case.idsAt("asked") }
-                    eventually("what is open is what the case says is still open") { shown(browser).toSet() == case.idsAt("stillOpen") }
+                    eventually("the resources the case names were asked about") { world.factory.askedAbout(KB_A).toSet() == asked }
+                    eventually("what is open is what the case says is still open") { shown(browser).toSet() == stillOpen }
                     // And no more is asked, and no more closes.
                     settle()
-                    assertEquals(case.idsAt("asked"), world.factory.askedAbout(KB_A).toSet())
-                    assertEquals(case.idsAt("stillOpen"), shown(browser).toSet())
+                    assertEquals(asked, world.factory.askedAbout(KB_A).toSet())
+                    assertEquals(stillOpen, shown(browser).toSet())
                 }
             }
         }

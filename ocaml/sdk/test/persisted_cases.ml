@@ -16,9 +16,14 @@
 open Eio.Std
 open Xynolog
 module R = Registry
-module T = Protocol_cases.Session_persisted_cases
-module Stored = Protocol_cases.Session_stored
+module T = Xynolog.Protocol_data.Session_persisted_cases
 
+let session_persisted_cases =
+  Xynolog.Protocol_data.session_persisted_cases Protocol_root.root
+
+module Stored = Xynolog.Protocol_data.Session_stored
+
+let session_stored = Xynolog.Protocol_data.session_stored Protocol_root.root
 let check = Alcotest.(check bool)
 
 let settle () =
@@ -43,7 +48,7 @@ let until ?mono what holds =
   in
   wait 200
 
-let jo = List.assoc "jo" T.table.people
+let jo = List.assoc "jo" session_persisted_cases.people
 
 let token claims =
   "header."
@@ -119,7 +124,7 @@ let key_row kb_id person_key =
     List.find_opt
       (fun (row : T.keys_item) ->
         row.kb_id = kb_id && row.person_key = person_key)
-      T.table.keys
+      session_persisted_cases.keys
   with
   | Some row -> row
   | None -> Alcotest.fail ("the table keeps no keys of " ^ person_key)
@@ -222,7 +227,7 @@ let gateway ~sw ~clock ~who_is =
   in
   { transport; connects; call }
 
-let names = (200, Yojson.Safe.to_string T.table.who_am_i)
+let names = (200, Yojson.Safe.to_string session_persisted_cases.who_am_i)
 
 (* An issuer that renews every sign-in it is asked to, or refuses each. *)
 let renews (_ : OAuth.request) =
@@ -315,7 +320,7 @@ let people () =
         (name ^ "'s key is the one their did makes")
         person.person_key
         (Storage_persister.person_key person.did))
-    T.table.people
+    session_persisted_cases.people
 
 (* A client kept for the person reads every persisted query's key and the
    stream's places as it is made, and no other kept key. *)
@@ -336,7 +341,7 @@ let keys_read (row : T.keys_item) () =
   let kb = knowledge_base row.kb_id in
   R.store_session storage row.kb_id
     (sign_in ~access:(unexpired 1) ~refresh:"refresh-1" (Some row.person_key));
-  let who = Yojson.Safe.Util.(to_assoc T.table.who_am_i) in
+  let who = Yojson.Safe.Util.(to_assoc session_persisted_cases.who_am_i) in
   let gateway =
     gateway ~sw ~clock ~who_is:(fun _ ->
         ( 200,
@@ -363,11 +368,11 @@ let keys_read (row : T.keys_item) () =
   Alcotest.(check (list string))
     (row.why ^ ": the persisted queries' keys read")
     (List.map snd row.cache_keys)
-    (under Stored.table.cache_key_prefix.prefix);
+    (under session_stored.cache_key_prefix.prefix);
   Alcotest.(check (list string))
     (row.why ^ ": the places' key read")
     [ row.last_event_id_key ]
-    (under Stored.table.last_event_id_key_prefix.prefix)
+    (under session_stored.last_event_id_key_prefix.prefix)
 
 (* ---- forget ---- *)
 
@@ -487,7 +492,7 @@ let forget (row : T.forget_item) () =
   let storage = Table_storage.make values in
   List.iter
     (fun (key, value) -> Storage.set storage key value)
-    T.table.forget_storage;
+    session_persisted_cases.forget_storage;
   store_signed_in storage row.signed_in
     (match row.stored with Some Expired -> expired | _ -> unexpired 1);
   R.save_knowledge_bases storage [ kb_a; kb_b ];
@@ -516,7 +521,7 @@ let forget (row : T.forget_item) () =
           (row.why ^ ": " ^ key)
           (Some value)
           (Hashtbl.find_opt values key))
-    T.table.forget_storage;
+    session_persisted_cases.forget_storage;
   check
     (row.why ^ ": kb-a's stored sign-in")
     true
@@ -536,7 +541,7 @@ let startup (row : T.startup_item) () =
   let storage = Table_storage.make values in
   List.iter
     (fun (key, value) -> Storage.set storage key value)
-    T.table.startup_storage;
+    session_persisted_cases.startup_storage;
   store_signed_in storage row.signed_in (unexpired 1);
   let answered, answer = Promise.create () in
   let gateway =
@@ -578,21 +583,22 @@ let startup (row : T.startup_item) () =
           (row.why ^ ": " ^ key)
           (Some value)
           (Hashtbl.find_opt values key))
-      T.table.startup_storage;
+      session_persisted_cases.startup_storage;
     let kept =
       Hashtbl.fold
         (fun key _ kept ->
           if
-            String.starts_with ~prefix:Stored.table.cache_key_prefix.prefix key
+            String.starts_with ~prefix:session_stored.cache_key_prefix.prefix
+              key
             || String.starts_with
-                 ~prefix:Stored.table.last_event_id_key_prefix.prefix key
+                 ~prefix:session_stored.last_event_id_key_prefix.prefix key
           then key :: kept
           else kept)
         values []
     in
     Alcotest.(check (list string))
       (row.why ^ ": no other kept key")
-      (List.sort compare (List.map fst T.table.startup_storage))
+      (List.sort compare (List.map fst session_persisted_cases.startup_storage))
       (List.sort compare kept))
 
 (* ---- crossTab and inProcess ---- *)
@@ -812,16 +818,21 @@ let () =
       List.map (fun row -> Alcotest.test_case (why row) `Quick (run row)) rows
     )
   in
-  Alcotest.run "protocol/specs/src/session/persisted-cases.json"
+  Alcotest.run "persisted cases"
     [
-      cases "keys" T.table.keys keys (fun row -> row.why);
+      cases "keys" session_persisted_cases.keys keys (fun row -> row.why);
       ("people", [ Alcotest.test_case "each person's key" `Quick people ]);
-      cases "keys read" T.table.keys keys_read (fun row -> row.why);
-      cases "forget" T.table.forget forget (fun row -> row.why);
-      cases "startup" T.table.startup startup (fun row -> row.why);
-      cases "crossTab" T.table.cross_tab cross_tab (fun row -> row.why);
-      cases "inProcess" T.table.in_process in_process (fun row -> row.why);
-      cases "resumeFrom" T.table.resume_from resume_from (fun row -> row.why);
+      cases "keys read" session_persisted_cases.keys keys_read (fun row ->
+          row.why);
+      cases "forget" session_persisted_cases.forget forget (fun row -> row.why);
+      cases "startup" session_persisted_cases.startup startup (fun row ->
+          row.why);
+      cases "crossTab" session_persisted_cases.cross_tab cross_tab (fun row ->
+          row.why);
+      cases "inProcess" session_persisted_cases.in_process in_process
+        (fun row -> row.why);
+      cases "resumeFrom" session_persisted_cases.resume_from resume_from
+        (fun row -> row.why);
       ( "refused write",
         [
           Alcotest.test_case "leaves the keeping and its forget working" `Quick

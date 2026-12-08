@@ -15,7 +15,6 @@ import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Streaming.Prelude qualified as Stream
-import System.Timeout (timeout)
 import Xynolog.Channels (Channel (BeckonHover), channelName)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.ProtocolData qualified as ProtocolData
@@ -64,7 +63,7 @@ flowCases protocol = do
   let rows = [row | row <- ProtocolData.clientStateUnitsTableCases table, ProtocolData.clientStateUnitsCasesItemUnit row `elem` ["hoverDwell", "search"]]
   require "shared flow cases are absent" (not (null rows))
   forM_ rows $ \row -> do
-    outcome <- timeout 10000000 $ do
+    Time.failingIfHung ("flow case " ++ show row) $ do
       time <- Time.newTime
       inputs <- maybe (ioError (userError "a flow case makes no unit")) pure (KM.lookup "unit" (ProtocolData.clientStateUnitsCasesItemMade row))
       let clock = RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
@@ -148,5 +147,4 @@ flowCases protocol = do
               Nothing -> ioError (userError "flow expectation names no unit")
             _ -> ioError (userError "unknown shared flow step")
           Time.settle
-    require ("flow case did not settle: " ++ show row) (outcome == Just ())
   putStrLn "PASS every shared hoverDwell and search state-unit case on the controlled clock"

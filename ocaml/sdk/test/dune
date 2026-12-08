@@ -9,6 +9,10 @@
  (libraries opentelemetry))
 
 (library
+ (name protocol_root)
+ (modules protocol_root))
+
+(library
  (name table_storage)
  (modules table_storage)
  (libraries xynolog))
@@ -61,22 +65,22 @@
 (test
  (name session_renewal)
  (modules session_renewal)
- (libraries table_storage protocol_cases xynolog eio.mock mtime base64 yojson alcotest))
+ (libraries table_storage protocol_root xynolog eio.mock mtime base64 yojson alcotest))
 
 (test
  (name worker_filters)
  (modules worker_filters)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_root xynolog yojson alcotest))
 
 (test
  (name binary_cases)
  (modules binary_cases)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_root xynolog yojson alcotest))
 
 (test
  (name number_cases)
  (modules number_cases)
- (libraries protocol_cases xynolog eio eio.mock yojson alcotest))
+ (libraries protocol_root xynolog eio eio.mock yojson alcotest))
 
 ; The store's names, as the SDK's private module generated from Protocol's
 ; table holds them.
@@ -85,13 +89,13 @@
 (test
  (name derive_views_cases)
  (modules derive_views_cases)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_root xynolog yojson alcotest))
 
 (test
  (name sign_in)
  (modules sign_in sign_in_store_names)
  (libraries
-  protocol_cases
+  protocol_root
   xynolog
   eio.mock
   ptime
@@ -113,32 +117,32 @@
 (test
  (name surface_behavior)
  (modules surface_behavior)
- (libraries protocol_cases xynolog served_body upload_request eio.mock yojson alcotest))
+ (libraries protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
  (name persisted_cases)
  (modules persisted_cases)
- (libraries table_storage protocol_cases xynolog eio.mock mtime yojson base64 alcotest))
+ (libraries table_storage protocol_root xynolog eio.mock mtime yojson base64 alcotest))
 
 (test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries table_storage protocol_cases recorded_tracer xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
+ (libraries table_storage protocol_root recorded_tracer xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
 
 (test
  (name state_behavior)
  (modules state_behavior)
- (libraries protocol_cases xynolog served_body eio.mock mtime yojson alcotest))
+ (libraries protocol_root xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
  (name answer_cases)
  (modules answer_cases)
- (libraries protocol_cases xynolog served_body eio.mock yojson alcotest))
+ (libraries protocol_root xynolog served_body eio.mock yojson alcotest))
 
 (test
  (name helper_behavior)
  (modules helper_behavior annotation_id)
- (libraries protocol_cases xynolog served_body eio.mock yojson alcotest base64 digestif zarith))
+ (libraries protocol_root xynolog served_body eio.mock yojson alcotest base64 digestif zarith))
 
 (rule
  (target annotation_id.ml)
@@ -148,17 +152,17 @@
 (test
  (name completion_behavior)
  (modules completion_behavior)
- (libraries table_storage protocol_cases xynolog eio.mock yojson alcotest mtime uri))
+ (libraries table_storage protocol_root xynolog eio.mock yojson alcotest mtime uri))
 
 (test
  (name closure_behavior)
  (modules closure_behavior)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_root xynolog yojson alcotest))
 
 (tests
  (names shape_cases corpus_payloads)
  (modules shape_cases corpus_payloads)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_root xynolog yojson alcotest))
 
 (test
  (name record_reader_behavior)
@@ -174,7 +178,7 @@
 (test
  (name cache_cases)
  (modules cache_cases)
- (libraries protocol_cases xynolog eio.mock mtime yojson alcotest))
+ (libraries protocol_root xynolog eio.mock mtime yojson alcotest))
 
 (test
  (name upload_behavior)
@@ -190,3 +194,8 @@
  (name service_texts)
  (modules service_texts service_text_rows)
  (libraries xynolog yojson alcotest))
+
+(test
+ (name protocol_data_reads)
+ (modules protocol_data_reads)
+ (libraries protocol_root xynolog yojson alcotest))

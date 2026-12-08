@@ -1,5 +1,8 @@
 (* Shared worker filter cases from jobs/filter-cases.json. *)
-module T = Protocol_cases.Jobs_filter_cases
+module T = Xynolog.Protocol_data.Jobs_filter_cases
+
+let jobs_filter_cases =
+  Xynolog.Protocol_data.jobs_filter_cases Protocol_root.root
 
 let () =
   List.iter
@@ -8,4 +11,4 @@ let () =
         row.why row.matches
         (Xynolog.Worker.accepts ~filters:(`List [ row.filter ])
            ~announcement:(T.job_json row.job)))
-    T.table.cases
+    jobs_filter_cases.cases

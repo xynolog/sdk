@@ -355,83 +355,96 @@ function thenable(checker: ts.TypeChecker, type: ts.Type): boolean {
 }
 
 describe('the TypeScript of the xynolog-worker skill', () => {
-  it('type-checks, each block a module of its own, against the built packages, and awaits only what is thenable', () => {
-    expect(FENCES.length, 'the skill shows TypeScript').toBeGreaterThan(0);
-    const { options, errors } = ts.convertCompilerOptionsFromJson(
-      {
-        strict: true,
-        target: 'es2022',
-        lib: ['es2022'],
-        module: 'nodenext',
-        moduleResolution: 'nodenext',
-        moduleDetection: 'force',
-        types: ['node'],
-        skipLibCheck: true,
-        noEmit: true,
-      },
-      PACKAGE,
-    );
-    expect(errors).toEqual([]);
-
-    // Each block is a file of the package's directory that only this program
-    // holds, so its imports resolve from there, as an installed package's do.
-    const blocks = new Map(
-      FENCES.map((fence) => [
-        join(PACKAGE, `xynolog-worker-skill.L${fence.line}.ts`),
-        fence,
-      ]),
-    );
-    const host = ts.createCompilerHost(options);
-    const { fileExists, readFile, getSourceFile } = host;
-    host.fileExists = (name) => blocks.has(name) || fileExists(name);
-    host.readFile = (name) => {
-      const block = blocks.get(name);
-      return block ? block.body : readFile(name);
-    };
-    host.getSourceFile = (name, languageVersionOrOptions, ...rest) => {
-      const block = blocks.get(name);
-      return block
-        ? ts.createSourceFile(name, block.body, languageVersionOrOptions, true)
-        : getSourceFile(name, languageVersionOrOptions, ...rest);
-    };
-    const program = ts.createProgram([...blocks.keys()], options, host);
-    const checker = program.getTypeChecker();
-
-    /** Where in the skill a position of a block is. Its body's first line is the line after its fence. */
-    const where = (file: ts.SourceFile, position: number): string => {
-      const block = blocks.get(file.fileName);
-      const { line } = file.getLineAndCharacterOfPosition(position);
-      return block
-        ? `${SKILL_PATH}:${block.line + line + 1}`
-        : `${file.fileName}:${line + 1}`;
-    };
-    const failures = ts
-      .getPreEmitDiagnostics(program)
-      .filter(
-        (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
-      )
-      .map(
-        (diagnostic) =>
-          `${diagnostic.file && diagnostic.start !== undefined ? where(diagnostic.file, diagnostic.start) : '(no position)'}  TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')}`,
+  // No deadline: the check is synchronous, so vitest's timer cannot fire
+  // while it runs, and a deadline only fails a check that already finished,
+  // by how loaded the host was. It takes about 0.6 s alone, 2 to 3 s beside
+  // three other runs of this suite on four CPUs, and 24 to 38 s beside eleven.
+  it(
+    'type-checks, each block a module of its own, against the built packages, and awaits only what is thenable',
+    { timeout: 0 },
+    () => {
+      expect(FENCES.length, 'the skill shows TypeScript').toBeGreaterThan(0);
+      const { options, errors } = ts.convertCompilerOptionsFromJson(
+        {
+          strict: true,
+          target: 'es2022',
+          lib: ['es2022'],
+          module: 'nodenext',
+          moduleResolution: 'nodenext',
+          moduleDetection: 'force',
+          types: ['node'],
+          skipLibCheck: true,
+          noEmit: true,
+        },
+        PACKAGE,
       );
-    for (const name of blocks.keys()) {
-      const file = program.getSourceFile(name);
-      if (!file) throw new Error(`${name} is not in the program`);
-      const visit = (node: ts.Node): void => {
-        if (
-          ts.isAwaitExpression(node) &&
-          !thenable(checker, checker.getTypeAtLocation(node.expression))
-        ) {
-          failures.push(
-            `${where(file, node.getStart(file))}  awaits ${checker.typeToString(checker.getTypeAtLocation(node.expression))}, which is not thenable`,
-          );
-        }
-        ts.forEachChild(node, visit);
+      expect(errors).toEqual([]);
+
+      // Each block is a file of the package's directory that only this program
+      // holds, so its imports resolve from there, as an installed package's do.
+      const blocks = new Map(
+        FENCES.map((fence) => [
+          join(PACKAGE, `xynolog-worker-skill.L${fence.line}.ts`),
+          fence,
+        ]),
+      );
+      const host = ts.createCompilerHost(options);
+      const { fileExists, readFile, getSourceFile } = host;
+      host.fileExists = (name) => blocks.has(name) || fileExists(name);
+      host.readFile = (name) => {
+        const block = blocks.get(name);
+        return block ? block.body : readFile(name);
       };
-      visit(file);
-    }
-    expect(failures).toEqual([]);
-  });
+      host.getSourceFile = (name, languageVersionOrOptions, ...rest) => {
+        const block = blocks.get(name);
+        return block
+          ? ts.createSourceFile(
+              name,
+              block.body,
+              languageVersionOrOptions,
+              true,
+            )
+          : getSourceFile(name, languageVersionOrOptions, ...rest);
+      };
+      const program = ts.createProgram([...blocks.keys()], options, host);
+      const checker = program.getTypeChecker();
+
+      /** Where in the skill a position of a block is. Its body's first line is the line after its fence. */
+      const where = (file: ts.SourceFile, position: number): string => {
+        const block = blocks.get(file.fileName);
+        const { line } = file.getLineAndCharacterOfPosition(position);
+        return block
+          ? `${SKILL_PATH}:${block.line + line + 1}`
+          : `${file.fileName}:${line + 1}`;
+      };
+      const failures = ts
+        .getPreEmitDiagnostics(program)
+        .filter(
+          (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
+        )
+        .map(
+          (diagnostic) =>
+            `${diagnostic.file && diagnostic.start !== undefined ? where(diagnostic.file, diagnostic.start) : '(no position)'}  TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')}`,
+        );
+      for (const name of blocks.keys()) {
+        const file = program.getSourceFile(name);
+        if (!file) throw new Error(`${name} is not in the program`);
+        const visit = (node: ts.Node): void => {
+          if (
+            ts.isAwaitExpression(node) &&
+            !thenable(checker, checker.getTypeAtLocation(node.expression))
+          ) {
+            failures.push(
+              `${where(file, node.getStart(file))}  awaits ${checker.typeToString(checker.getTypeAtLocation(node.expression))}, which is not thenable`,
+            );
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(file);
+      }
+      expect(failures).toEqual([]);
+    },
+  );
 });
 
 describe('the complete worker of the xynolog-worker skill', () => {

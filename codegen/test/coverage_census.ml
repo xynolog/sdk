@@ -3,13 +3,10 @@
    order; and for each table and SDK, either tests this checkout has under the
    SDK's directory that each read the table, or a reason. A test reads a
    table by the reference the SDK's loader writer gives it, where one is
-   registered (Loaders.writer), else by the module the case-data group
-   writes its rows to, where the group has a writer for the SDK, else by the
-   table's path; and every module the group writes is read by a file of its
-   SDK other than itself. For an SDK whose loader writer is registered, no
-   file under its directory but those the generator writes reads Protocol's
-   printed tree but through the loader (Loaders.Printed_reads), nor uses a
-   module the case-data group writes for it. A
+   registered (Loaders.writer), else by the table's path. For an SDK whose
+   loader writer is registered, no file under its directory but those the
+   generator writes reads Protocol's printed tree but through the loader
+   (Loaders.Printed_reads). A
    case table is a table of the model whose file name ends in cases.json
    (specs/README.md, "Case tables"). Surface_coverage names only items the pinned Protocol's
    client surface has, each once, with each SDK that lacks it once and a
@@ -73,7 +70,6 @@ let protocol =
   | Ok protocol -> protocol
 
 let spec = protocol.spec
-let derived = protocol.models
 let catalog = Loaders.Catalog.of_protocol protocol
 let registered = List.map fst Loaders.registered
 
@@ -84,20 +80,13 @@ let table_of file =
   |> Option.to_result ~none:"Protocol's compiler derives no model of it"
 
 (* What a test of [sdk] that reads [table] names: the reference the SDK's
-   registered loader writer gives the table, else the module the case-data
-   group writes the table's rows to, else, for an SDK neither has a writer
-   for, the table's path; or, for a table the model does not derive, a
-   refusal. *)
+   registered loader writer gives the table, else the table's path; or, for
+   a table the model does not derive, a refusal. *)
 let reads_by sdk table =
-  match (Loaders.writer sdk, Case_data.language sdk) with
-  | Some writer, _ ->
+  match Loaders.writer sdk with
+  | Some writer ->
       Result.map (fun t -> [ writer.reference (Table t) ]) (table_of table)
-  | None, Some language ->
-      Result.map
-        (fun (t : Loaders.Catalog.table) ->
-          [ language.reference t.model.model_name ])
-        (table_of table)
-  | None, None -> Ok [ table ]
+  | None -> Ok [ table ]
 
 let case_tables =
   List.filter
@@ -185,74 +174,6 @@ let coverage_refusals table sdk =
   | Case_coverage.Run_by tests ->
       test_refusals where sdk tests (reads_by sdk table)
 
-(* What a test of [sdk] that reads the schema [file] names: the reference
-   the SDK's registered loader writer gives it, else the module the
-   case-data group writes it to, else its path. *)
-let schema_read_by sdk file =
-  match (Loaders.writer sdk, Case_data.language sdk) with
-  | Some writer, _ -> (
-      match
-        List.find_opt
-          (fun (schema : Loaders.Catalog.schema) ->
-            schema.path = Loaders.Catalog.in_specs file)
-          catalog.schemas
-      with
-      | Some schema -> Ok [ writer.reference (Schema schema) ]
-      | None -> Error "the pinned Protocol has no such schema")
-  | None, Some language ->
-      Ok [ language.reference (Case_data.schema_module file) ]
-  | None, None -> Ok [ file ]
-
-(* What a test of [sdk] that reads the conformance corpus names: the
-   reference the SDK's registered loader writer gives each of its suites,
-   else the module the case-data group writes it to; or, for an SDK neither
-   has a writer of it for, a refusal. *)
-let corpus_read_by sdk =
-  match (Loaders.writer sdk, Case_data.language sdk) with
-  | Some writer, _ ->
-      Ok (List.map (fun suite -> writer.reference (Suite suite)) catalog.suites)
-  | None, Some { corpus = Some _; reference; _ } ->
-      Ok [ reference Case_data.corpus_module ]
-  | None, (None | Some { corpus = None; _ }) ->
-      Error "the case-data group has no writer of the corpus for it"
-
-let test_reads_refusals =
-  List.concat_map
-    (fun sdk ->
-      List.concat_map
-        (fun (read, tests) ->
-          let where =
-            Printf.sprintf "%s, %s" (Test_reads.name read)
-              (Coverage_sdk.name sdk)
-          in
-          match (read, tests) with
-          | _, [] -> [ where ^ ": Test_reads names no test" ]
-          | Test_reads.Table table, tests ->
-              test_refusals where sdk tests (reads_by sdk table)
-          | Schema file, tests ->
-              test_refusals where sdk tests (schema_read_by sdk file)
-          | Corpus, tests -> test_refusals where sdk tests (corpus_read_by sdk))
-        (Test_reads.reads sdk))
-    Coverage_sdk.all
-
-(* Each directory the case-data group writes to holds what it writes and
-   no other module: one it no longer writes is no test's. *)
-let stale_refusals =
-  let written = Case_data.paths derived in
-  List.sort_uniq compare (List.map Filename.dirname written)
-  |> List.concat_map (fun dir ->
-      Sys.readdir (Filename.concat root dir)
-      |> Array.to_list |> List.sort compare
-      |> List.filter_map (fun name ->
-          let path = Filename.concat dir name in
-          if name = "dune" || List.mem path written then None
-          else
-            Some
-              (Printf.sprintf
-                 "%s: the case-data group writes no such module, so no test \
-                  reads it"
-                 path)))
-
 (* The files the generator writes into the checkout, which are no SDK's
    hand-written reads. *)
 let generated () =
@@ -266,35 +187,13 @@ let generated () =
     Groups.sdk
 
 (* Each line of a file of an SDK whose loader writer is registered that
-   reads the printed tree but through the loader, or uses a module the
-   case-data group writes for the SDK. *)
+   reads the printed tree but through the loader. *)
 let loader_refusals =
   match registered with
   | [] -> []
   | registered ->
-      let generated = generated () in
-      let written = Case_data.paths derived in
-      Loaders.Printed_reads.refusals ~root ~tree:catalog.files ~generated
-        registered
-      @ List.concat_map
-          (fun sdk ->
-            match Case_data.language sdk with
-            | None -> []
-            | Some language ->
-                List.filter
-                  (String.starts_with ~prefix:(Coverage_sdk.name sdk ^ "/"))
-                  written
-                |> List.map (fun path ->
-                    language.reference
-                      (Filename.remove_extension (Filename.basename path)))
-                |> List.sort_uniq compare
-                |> Loaders.Printed_reads.naming ~root ~generated sdk
-                |> List.map (fun (file, line, reference) ->
-                    Printf.sprintf
-                      "%s:%d: uses the case-data literals (%s); read it \
-                       through the loader"
-                      file line reference))
-          registered
+      Loaders.Printed_reads.refusals ~root ~tree:catalog.files
+        ~generated:(generated ()) registered
 
 module Surface = Tables.Client_surface
 
@@ -443,22 +342,20 @@ let refusals =
   @ List.concat_map
       (fun table -> List.concat_map (coverage_refusals table) Coverage_sdk.all)
       (List.sort_uniq compare named)
-  @ test_reads_refusals @ stale_refusals @ loader_refusals @ surface_refusals
-  @ reader_refusals @ module_refusals
+  @ loader_refusals @ surface_refusals @ reader_refusals @ module_refusals
 
 let () =
   List.iter prerr_endline refusals;
   if refusals <> [] then exit 1;
   Printf.printf
     "PASS every case table is run by a named test or absent with a reason, in \
-     each SDK, every other file of Protocol a test reads is named with its \
-     tests, the case data is what case-data writes, each SDK whose loader \
-     writer is registered reads the printed tree only through its loader, and \
-     every surface item an SDK lacks is one Protocol has, with a reason, and \
-     every SDK declares every other member of the surface's modules: %d case \
-     tables, %d SDKs, %d surface items lacked; the loaders' catalog: %d tables \
-     (%d case tables), %d schemas, %d documents, %d cases of %d suites, %d \
-     files of the printed tree; %d loader writers registered\n"
+     each SDK, each SDK whose loader writer is registered reads the printed \
+     tree only through its loader, and every surface item an SDK lacks is one \
+     Protocol has, with a reason, and every SDK declares every other member of \
+     the surface's modules: %d case tables, %d SDKs, %d surface items lacked; \
+     the loaders' catalog: %d tables (%d case tables), %d schemas, %d \
+     documents, %d cases of %d suites, %d files of the printed tree; %d loader \
+     writers registered\n"
     (List.length case_tables)
     (List.length Coverage_sdk.all)
     (List.length Surface_coverage.lacking)

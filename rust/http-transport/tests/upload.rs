@@ -1080,7 +1080,14 @@ struct Stalling {
 
 impl Stalling {
     async fn start(first: usize) -> Stalling {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        // A receive buffer set before the gateway listens is each accepted
+        // connection's, and the kernel no longer grows it.
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket
+            .set_recv_buffer_size(GATEWAY_RECEIVE_BUFFER as u32)
+            .unwrap();
+        socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let listener = socket.listen(16).unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let began = Arc::new(Notify::new());
         let go_on = Arc::new(Notify::new());
@@ -1136,16 +1143,63 @@ impl Drop for Stalling {
     }
 }
 
-/// Large enough that the connection cannot take all of it while the
-/// gateway reads none: a sending is still reading it when it stalls.
+/// What `Stalling` asks the kernel to give each connection it accepts to
+/// receive into.
+const GATEWAY_RECEIVE_BUFFER: usize = 64 * 1024;
+
+/// How much of an upload's body `Stalling` reads before it stalls.
+const STALLED_AT: usize = 64 * 1024;
+
+/// Larger than all that can lie between a sending and a gateway that reads
+/// no more of it, so a sending is still reading it when it stalls, however
+/// slowly the host runs: hyper takes the next piece of a body only once its
+/// write buffer has room, so what is drawn ahead of the gateway is what the
+/// buffers on the way hold (`between_a_sending_and_a_stalled_gateway`).
 const STALLED_FILE: usize = 32 * 1024 * 1024;
+
+/// The most that can lie between a sending and a `Stalling` gateway that
+/// reads no more of it: the client's send buffer, which the kernel grows to
+/// at most the greatest `tcp_wmem` states; the gateway's receive buffer,
+/// which the kernel doubles; the `read` bytes the gateway has read; and a
+/// mebibyte for hyper's write buffer (at most 408 KiB, and 16 pieces, before
+/// it takes another), the piece on its way to it, and the file's read ahead.
+#[cfg(target_os = "linux")]
+fn between_a_sending_and_a_stalled_gateway(read: usize) -> usize {
+    let tcp_wmem = std::fs::read_to_string("/proc/sys/net/ipv4/tcp_wmem")
+        .expect("the kernel states its send buffers");
+    let greatest_send_buffer: usize = tcp_wmem
+        .split_whitespace()
+        .nth(2)
+        .and_then(|greatest| greatest.parse().ok())
+        .unwrap_or_else(|| panic!("tcp_wmem states no greatest size: {tcp_wmem}"));
+    greatest_send_buffer + 2 * GATEWAY_RECEIVE_BUFFER + read + 1024 * 1024
+}
+
+/// Where each of this process's openings of `path` is reading, by
+/// `/proc/self/fdinfo`.
+#[cfg(target_os = "linux")]
+fn read_to(path: &Path) -> Vec<u64> {
+    std::fs::read_dir("/proc/self/fd")
+        .expect("this process's open files are listed")
+        .filter_map(Result::ok)
+        .filter(|open| std::fs::read_link(open.path()).is_ok_and(|open| open == path))
+        .filter_map(|open| {
+            let info =
+                std::fs::read_to_string(Path::new("/proc/self/fdinfo").join(open.file_name()))
+                    .ok()?;
+            info.lines()
+                .find_map(|line| line.strip_prefix("pos:"))
+                .map(|pos| pos.trim().parse().expect("a file position is a number"))
+        })
+        .collect()
+}
 
 /// An upload cancelled while its connection is stalled mid-body, the
 /// gateway reading no more of it, releases its source's opening when it is
 /// cancelled, not when the connection lets the body go.
 #[tokio::test]
 async fn an_upload_cancelled_while_its_connection_is_stalled_releases_its_opening() {
-    let gateway = Stalling::start(64 * 1024).await;
+    let gateway = Stalling::start(STALLED_AT).await;
     let transport = transport(gateway.origin.clone(), None);
     let bytes = Bytes::from(vec![5u8; STALLED_FILE]);
     let (source, openings) = counted(Some(STALLED_FILE as u64), move || {
@@ -1192,7 +1246,7 @@ fn pieces_of(bytes: Bytes) -> impl futures::Stream<Item = Result<Bytes, Transpor
 #[tokio::test]
 async fn a_held_file_whose_size_changes_mid_send_fails_as_a_length_mismatch() {
     for (change, said) in [("truncated", "of the"), ("grown", "it gave more than the")] {
-        let gateway = Stalling::start(64 * 1024).await;
+        let gateway = Stalling::start(STALLED_AT).await;
         let transport = transport(gateway.origin.clone(), None);
         let file = Scratch::holding(&vec![5u8; STALLED_FILE]);
         let sending = tokio::spawn(IntoFuture::into_future(
@@ -1201,6 +1255,21 @@ async fn a_held_file_whose_size_changes_mid_send_fails_as_a_length_mismatch() {
         ));
 
         gateway.began.notified().await;
+        // The gateway has read the head, at most a line buffer's 8 KiB past
+        // it, and STALLED_AT of the body.
+        #[cfg(target_os = "linux")]
+        {
+            let between = between_a_sending_and_a_stalled_gateway(STALLED_AT + 8 * 1024);
+            assert!(
+                STALLED_FILE > between,
+                "{STALLED_FILE} bytes is no more than the {between} that can lie between a sending and its gateway"
+            );
+            let reading = read_to(&file.0);
+            assert!(
+                reading.len() == 1 && reading[0] < STALLED_FILE as u64,
+                "{change}: the sending is to be still reading the file, and reads it at {reading:?}"
+            );
+        }
         let changed = std::fs::OpenOptions::new()
             .append(true)
             .open(&file.0)
@@ -1228,7 +1297,8 @@ async fn a_held_file_whose_size_changes_mid_send_fails_as_a_length_mismatch() {
             "{change}: {}",
             failed.message
         );
-        tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
+        // The upload ended on its first sending's failure, which states
+        // that sending's length: nothing sends it again.
         assert_eq!(
             gateway.uploads.load(Ordering::SeqCst),
             1,
@@ -1243,7 +1313,7 @@ async fn a_held_file_whose_size_changes_mid_send_fails_as_a_length_mismatch() {
 /// what it opened.
 #[tokio::test]
 async fn an_upload_of_a_held_file_cancelled_mid_body_closes_what_it_opened() {
-    let gateway = Stalling::start(64 * 1024).await;
+    let gateway = Stalling::start(STALLED_AT).await;
     let transport = transport(gateway.origin.clone(), None);
     let file = Scratch::holding(&vec![5u8; STALLED_FILE]);
     let mut sending = Box::pin(IntoFuture::into_future(

@@ -20,6 +20,8 @@ module Control = Control
 module Held_job_members = Held_job_members
 module Namespace_types = Namespace_types
 module Client_timing = Client_timing
+module Table_value = Table_value
+module Table_module = Table_module
 
 let files ~root (protocol : Protocol.t) =
   let spec = protocol.spec in

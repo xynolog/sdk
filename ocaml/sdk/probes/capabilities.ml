@@ -98,10 +98,13 @@ let points text =
     [] text
   |> List.rev |> Array.of_list
 
+let text_offset_cases =
+  Xynolog.Protocol_data.text_offset_cases Protocol_root.root
+
 let unicode () =
   List.iter
     (fun ({ text; code_points = count; spans; _ } :
-           Protocol_cases.Text_offset_cases.cases_item) ->
+           Xynolog.Protocol_data.Text_offset_cases.cases_item) ->
       let scalars = points text in
       Alcotest.(check int)
         "shared code point count" count (Array.length scalars);
@@ -110,7 +113,7 @@ let unicode () =
       in
       List.iter
         (fun ({ exact; occurrence; start; end_ = finish } :
-               Protocol_cases.Text_offset_cases.spans_item) ->
+               Xynolog.Protocol_data.Text_offset_cases.spans_item) ->
           Alcotest.(check string)
             "shared scalar offsets select the exact UTF-8 bytes" exact
             (String.sub text (byte start) (byte finish - byte start));
@@ -129,7 +132,7 @@ let unicode () =
           Alcotest.(check int)
             "search returns the shared scalar start" start (find 0 0))
         spans)
-    Protocol_cases.Text_offset_cases.table.cases;
+    text_offset_cases.cases;
   let malformed =
     try
       ignore (points "\255");

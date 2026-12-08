@@ -26,10 +26,36 @@ let kb_target kb : Records.Kb_target.t =
     endpoint = registered.endpoint;
   }
 
-module Registry_cases = Protocol_cases.Session_registry_cases
-module Gateway_cases = Protocol_cases.Session_gateway_url_cases
-module Clock_cases = Protocol_cases.Client_clock_cases
-module Timing = Protocol_cases.Client_timing
+module Registry_cases = Xynolog.Protocol_data.Session_registry_cases
+
+let session_registry_cases =
+  Xynolog.Protocol_data.session_registry_cases Protocol_root.root
+
+module Gateway_cases = Xynolog.Protocol_data.Session_gateway_url_cases
+
+let session_gateway_url_cases =
+  Xynolog.Protocol_data.session_gateway_url_cases Protocol_root.root
+
+module Clock_cases = Xynolog.Protocol_data.Client_clock_cases
+
+let client_clock_cases =
+  Xynolog.Protocol_data.client_clock_cases Protocol_root.root
+
+module Timing = Xynolog.Protocol_data.Client_timing
+
+let client_timing = Xynolog.Protocol_data.client_timing Protocol_root.root
+let sdk_suite = Protocol_data.sdk_suite Protocol_root.root
+let worker_suite = Protocol_data.worker_suite Protocol_root.root
+
+(* The case [name] of the corpus's [suite]. *)
+let corpus_case suite name =
+  match
+    List.find_opt
+      (fun (case : Protocol_data.corpus_case) -> case.name = name)
+      suite
+  with
+  | Some case -> case.json
+  | None -> Alcotest.failf "the corpus has no case %s" name
 
 (* Shared origin and ordering rows from session/registry-cases.json. *)
 let shared () =
@@ -39,7 +65,7 @@ let shared () =
       Alcotest.(check bool)
         row.why row.same_place
         (R.same_place (read row.one) (read row.other)))
-    Registry_cases.table.cases;
+    session_registry_cases.cases;
   List.iter
     (fun (row : Registry_cases.open_resource_order_item) ->
       let open_resource value =
@@ -49,7 +75,7 @@ let shared () =
       Alcotest.(check (list string))
         row.why row.shown
         (List.map (fun (tab : Records.Open_resource.t) -> tab.id) shown))
-    Registry_cases.table.open_resource_order
+    session_registry_cases.open_resource_order
 
 (* Shared endpoint rows from session/gateway-url-cases.json. *)
 let gateway_urls () =
@@ -58,7 +84,7 @@ let gateway_urls () =
       Alcotest.(check (option string))
         row.why row.origin
         (Host_name.gateway_url (decode Models.http_endpoint row.endpoint)))
-    Gateway_cases.table.cases
+    session_gateway_url_cases.cases
 
 let discovery () =
   let parse = D.parse_discovery_document in
@@ -153,7 +179,7 @@ let controlled () =
     let value name =
       (List.find
          (fun (entry : Timing.timing_item) -> entry.name = name)
-         Timing.table.timing)
+         client_timing.timing)
         .value
     in
     match String.split_on_char '.' path with
@@ -659,7 +685,7 @@ let controlled () =
         row.steps;
       !cleanup ();
       settle ())
-    Clock_cases.table.cases
+    client_clock_cases.cases
 
 (* The issuer of a registry that is to ask it nothing. A revocation is made in
    the background and its failure is swallowed, so a sign-in a test forgets
@@ -1034,7 +1060,8 @@ let stored_session_census () =
     J.to_assoc (Yojson.Safe.from_string (Option.get (Storage.get storage key)))
   in
   census ~what:"a stored session"
-    Protocol_cases.Session_stored_session_schema.schema written (fun fields ->
+    (Protocol_data.schema Protocol_root.root
+       "https://xynolog.org/protocol/StoredSession.json") written (fun fields ->
       Storage.set storage key (Yojson.Safe.to_string (`Assoc fields));
       R.stored_session storage "kb-1" <> None)
 
@@ -1080,7 +1107,8 @@ let open_resource_census () =
     | _ -> Alcotest.fail "the open resource is not written as one object"
   in
   census ~what:"an open resource"
-    Protocol_cases.Session_open_resource_schema.schema written (fun fields ->
+    (Protocol_data.schema Protocol_root.root
+       "https://xynolog.org/protocol/OpenResource.json") written (fun fields ->
       Storage.set storage key
         (Yojson.Safe.to_string (`Assoc [ ("kb-1", `List [ `Assoc fields ]) ]));
       R.open_resources (over storage) ~kb_id:"kb-1" <> [])
@@ -1525,7 +1553,7 @@ let kept =
     (List.find
        (fun (entry : Timing.timing_item) ->
          entry.name = "errorsKeptForFirstReaderCount")
-       Timing.table.timing)
+       client_timing.timing)
       .value
   with
   | Integer count -> count
@@ -2318,60 +2346,56 @@ let worker_claims () =
   in
   let safe raw = Yojson.Safe.from_string (Yojson.Raw.to_string raw) in
   List.concat_map
-    (fun (file, case) ->
-      if not (String.starts_with ~prefix:"conformance/worker/cases/" file) then
-        []
-      else
-        let steps =
-          (Records.Conformance_case.of_model
-             (decode Models.conformance_case case))
-            .steps
-        in
-        let _, _, claims =
-          List.fold_left
-            (fun (names, reply, claims) (step : Records.Conformance_step.t) ->
-              match step with
-              | Let { let_ } ->
-                  ( List.map
-                      (fun (name, value) -> (name, resolved names (safe value)))
-                      let_
-                    @ names,
-                    reply,
-                    claims )
-              | Backend { backend = Emit; with_ = Some with_; _ }
-                when Option.map safe (List.assoc_opt "channel" with_)
-                     = Some (text "job:claimed") ->
-                  ( names,
-                    Option.map
-                      (fun payload -> resolved names (safe payload))
-                      (List.assoc_opt "payload" with_),
-                    claims )
-              | Backend { backend = Carry; with_ = Some with_; _ }
-                when Option.map
-                       (fun frame -> J.member "channel" (safe frame))
-                       (List.assoc_opt "frame" with_)
-                     = Some (text "job:claimed") ->
-                  ( names,
-                    Option.map
-                      (fun frame ->
-                        resolved names (J.member "payload" (safe frame)))
-                      (List.assoc_opt "frame" with_),
-                    claims )
-              | Claimed { claimed } -> (
-                  match reply with
-                  | Some payload ->
-                      ( names,
-                        None,
-                        (file, payload, resolved names (safe claimed)) :: claims
-                      )
-                  | None ->
-                      Alcotest.failf "%s: a job is held from no job:claimed"
-                        file)
-              | _ -> (names, reply, claims))
-            (suite, None, []) steps
-        in
-        List.rev claims)
-    Protocol_cases.Conformance_corpus.cases
+    (fun ({ name = file; json = case } : Protocol_data.corpus_case) ->
+      let steps =
+        (Records.Conformance_case.of_model
+           (decode Models.conformance_case case))
+          .steps
+      in
+      let _, _, claims =
+        List.fold_left
+          (fun (names, reply, claims) (step : Records.Conformance_step.t) ->
+            match step with
+            | Let { let_ } ->
+                ( List.map
+                    (fun (name, value) -> (name, resolved names (safe value)))
+                    let_
+                  @ names,
+                  reply,
+                  claims )
+            | Backend { backend = Emit; with_ = Some with_; _ }
+              when Option.map safe (List.assoc_opt "channel" with_)
+                   = Some (text "job:claimed") ->
+                ( names,
+                  Option.map
+                    (fun payload -> resolved names (safe payload))
+                    (List.assoc_opt "payload" with_),
+                  claims )
+            | Backend { backend = Carry; with_ = Some with_; _ }
+              when Option.map
+                     (fun frame -> J.member "channel" (safe frame))
+                     (List.assoc_opt "frame" with_)
+                   = Some (text "job:claimed") ->
+                ( names,
+                  Option.map
+                    (fun frame ->
+                      resolved names (J.member "payload" (safe frame)))
+                    (List.assoc_opt "frame" with_),
+                  claims )
+            | Claimed { claimed } -> (
+                match reply with
+                | Some payload ->
+                    ( names,
+                      None,
+                      (file, payload, resolved names (safe claimed)) :: claims
+                    )
+                | None ->
+                    Alcotest.failf "%s: a job is held from no job:claimed" file)
+            | _ -> (names, reply, claims))
+          (suite, None, []) steps
+      in
+      List.rev claims)
+    worker_suite
 
 (* WORKER-CONTRACT R3, surface.json's held job description: a held job gives
    its params as the worker read them, typed by its jobType, each member as
@@ -2427,7 +2451,7 @@ let claims_description () =
    written back, is the same bytes; and a whole float a record holds is
    written with no point. *)
 let numbers_written_back () =
-  let stated file name =
+  let stated suite file name =
     let rec bound = function
       | `Assoc [ ("$var", _) ] -> `String "r1"
       | `Assoc members ->
@@ -2435,11 +2459,7 @@ let numbers_written_back () =
       | `List values -> `List (List.map bound values)
       | value -> value
     in
-    let steps =
-      J.to_list
-        (J.member "steps"
-           (List.assoc file Protocol_cases.Conformance_corpus.cases))
-    in
+    let steps = J.to_list (J.member "steps" (corpus_case suite file)) in
     match
       List.find_map
         (fun step ->
@@ -2470,7 +2490,7 @@ let numbers_written_back () =
     in
     Yojson.Raw.to_string (sorted (Yojson.Raw.from_string json))
   in
-  let anchored = stated "conformance/sdk/wire/content-read.json" "anchored" in
+  let anchored = stated sdk_suite "content-read" "anchored" in
   Alcotest.(check string)
     "content-read's anchored text, ocrConfidence 91.5 among whole numbers"
     (by_name anchored)
@@ -2482,8 +2502,7 @@ let numbers_written_back () =
   let params =
     match
       J.member "params"
-        (Yojson.Safe.from_string
-           (stated "conformance/worker/cases/claim-on-start.json" "job"))
+        (Yojson.Safe.from_string (stated worker_suite "claim-on-start" "job"))
     with
     | `Assoc members ->
         Yojson.Safe.to_string (`Assoc (List.remove_assoc "resourceId" members))
@@ -2754,15 +2773,9 @@ let step_member file name members =
   | Some value -> case_value value
   | None -> Alcotest.failf "%s: a step has no %s" file name
 
-let wire_case file =
-  match
-    List.assoc_opt
-      ("conformance/sdk/wire/" ^ file)
-      Protocol_cases.Conformance_corpus.cases
-  with
-  | Some case ->
-      Records.Conformance_case.of_model (decode Models.conformance_case case)
-  | None -> Alcotest.failf "the corpus has no %s" file
+let wire_case name =
+  Records.Conformance_case.of_model
+    (decode Models.conformance_case (corpus_case sdk_suite name))
 
 (* A wire case's requests, read from the case as the corpus states it: each
    request's operation and payload, the reply the backend emits to it, and
@@ -2902,7 +2915,7 @@ let wire_request_case file () =
    and tracestate as it is delivered, and as each bus.recv span the client's
    Telemetry.t is handed for it carries them. *)
 let received_traceless () =
-  let member = step_member "telemetry.json" in
+  let member = step_member "telemetry" in
   let channel, payload =
     match
       List.find_map
@@ -2911,7 +2924,7 @@ let received_traceless () =
           | Backend { backend = Emit; with_ = Some with_; _ } ->
               Some (member "channel" with_, member "payload" with_)
           | _ -> None)
-        (wire_case "telemetry.json").steps
+        (wire_case "telemetry").steps
     with
     | Some (`String channel, payload) -> (channel, payload)
     | _ -> Alcotest.fail "telemetry.json: the backend emits no frame"
@@ -3021,7 +3034,10 @@ let received_dropped () =
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
    errors of each session it activates, from the first thing the session said,
    over a factory that builds a scripted session and reads none of them. *)
-module Errors_cases = Protocol_cases.Session_registry_errors_cases
+module Errors_cases = Xynolog.Protocol_data.Session_registry_errors_cases
+
+let session_registry_errors_cases =
+  Xynolog.Protocol_data.session_registry_errors_cases Protocol_root.root
 
 let errors_kb =
   decode Models.knowledge_base
@@ -4054,10 +4070,10 @@ let () =
             `Quick held_job_commands;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
-          Alcotest.test_case "wire/failure-codes.json" `Quick
-            (wire_request_case "failure-codes.json");
-          Alcotest.test_case "wire/job-cancel-outcomes.json" `Quick
-            (wire_request_case "job-cancel-outcomes.json");
+          Alcotest.test_case "the wire case failure-codes" `Quick
+            (wire_request_case "failure-codes");
+          Alcotest.test_case "the wire case job-cancel-outcomes" `Quick
+            (wire_request_case "job-cancel-outcomes");
         ] );
       ( "registry errors",
         List.map
@@ -4065,12 +4081,12 @@ let () =
             Alcotest.test_case
               (Errors_cases.while__value row.while_ ^ ": " ^ row.why)
               `Quick (registry_errors_case row))
-          Errors_cases.table.cases
+          session_registry_errors_cases.cases
         @ List.map
             (fun (row : Errors_cases.closing_item) ->
               Alcotest.test_case ("closing: " ^ row.why) `Quick
                 (registry_closing row))
-            Errors_cases.table.closing
+            session_registry_errors_cases.closing
         @ [
             Alcotest.test_case "a client's errors kept for the first reader"
               `Quick client_errors_kept;
@@ -4085,14 +4101,14 @@ let () =
         List.map
           (fun (row : Registry_cases.activations_item) ->
             Alcotest.test_case row.why `Quick (registry_activation row))
-          Registry_cases.table.activations );
+          session_registry_cases.activations );
       ( "registry forgets",
         List.map
           (fun (row : Registry_cases.forgets_item) ->
             Alcotest.test_case
               (Registry_cases.by_value row.by ^ ": " ^ row.why)
               `Quick (registry_forget row))
-          Registry_cases.table.forgets
+          session_registry_cases.forgets
         @ [
             Alcotest.test_case "revocation is a best effort in the background"
               `Quick registry_revocation_best_effort;
@@ -4101,15 +4117,15 @@ let () =
         List.map
           (fun (row : Registry_cases.written_elsewhere_item) ->
             Alcotest.test_case row.why `Quick (registry_written_elsewhere row))
-          Registry_cases.table.written_elsewhere
+          session_registry_cases.written_elsewhere
         @ List.map
             (fun (row : Registry_cases.open_written_elsewhere_item) ->
               Alcotest.test_case ("open: " ^ row.why) `Quick
                 (registry_open_written_elsewhere row))
-            Registry_cases.table.open_written_elsewhere
+            session_registry_cases.open_written_elsewhere
         @ List.map
             (fun (row : Registry_cases.viewed_written_elsewhere_item) ->
               Alcotest.test_case ("viewed: " ^ row.why) `Quick
                 (registry_viewed_written_elsewhere row))
-            Registry_cases.table.viewed_written_elsewhere );
+            session_registry_cases.viewed_written_elsewhere );
     ]

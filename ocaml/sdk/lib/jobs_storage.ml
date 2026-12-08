@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/jobs/storage.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type stream = { name : string; subject_root : string }
 
@@ -11,12 +11,31 @@ let stream_json (r : stream) =
          Option.Some ("subjectRoot", (fun s -> `String s) r.subject_root);
        ])
 
+let stream_of_json : Yojson.Safe.t -> (stream, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "subjectRoot" ] members in
+      let* v_name = required string "name" members in
+      let* v_subject_root = required string "subjectRoot" members in
+      Ok ({ name = v_name; subject_root = v_subject_root } : stream)
+  | _ -> malformed ""
+
 type consumer = { durable_name : string }
 
 let consumer_json (r : consumer) =
   `Assoc
     (List.filter_map Fun.id
        [ Option.Some ("durableName", (fun s -> `String s) r.durable_name) ])
+
+let consumer_of_json : Yojson.Safe.t -> (consumer, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "durableName" ] members in
+      let* v_durable_name = required string "durableName" members in
+      Ok ({ durable_name = v_durable_name } : consumer)
+  | _ -> malformed ""
 
 type bucket = { name : string; record : string }
 
@@ -27,6 +46,16 @@ let bucket_json (r : bucket) =
          Option.Some ("name", (fun s -> `String s) r.name);
          Option.Some ("record", (fun s -> `String s) r.record);
        ])
+
+let bucket_of_json : Yojson.Safe.t -> (bucket, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "record" ] members in
+      let* v_name = required string "name" members in
+      let* v_record = required string "record" members in
+      Ok ({ name = v_name; record = v_record } : bucket)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -44,6 +73,25 @@ let t_json (r : t) =
          Option.Some ("consumer", consumer_json r.consumer);
          Option.Some ("bucket", bucket_json r.bucket);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "stream"; "consumer"; "bucket" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_stream = required (record stream_of_json) "stream" members in
+      let* v_consumer = required (record consumer_of_json) "consumer" members in
+      let* v_bucket = required (record bucket_of_json) "bucket" members in
+      Ok
+        ({
+           comment = v_comment;
+           stream = v_stream;
+           consumer = v_consumer;
+           bucket = v_bucket;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

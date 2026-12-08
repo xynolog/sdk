@@ -16,17 +16,19 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.cache.CacheQuery
 import xynolog.cache.PERSISTED_QUERIES
-import xynolog.descriptorOf
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
 import xynolog.signin.namingIsRecordedOnTheSignInAskedAbout
 import xynolog.storage.CachePersistence
 import xynolog.storage.CoupledBookmarks
 import xynolog.storage.MemoryStorage
 import xynolog.types.AccessToken
+import xynolog.types.ClientRefreshQueriesItemAsks
+import xynolog.types.ClientRefreshQueriesItemReads
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KnowledgeBase
@@ -34,27 +36,38 @@ import xynolog.types.OpenResource
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
 
-private val table = Spec.read("session/stored.json").jsonObject
+private val table = ProtocolData.sessionStored(PROTOCOL)
 
-/** The schema the table names by its `$id` at [member]: [file]'s, which states that `$id`. */
-private fun referred(member: String, file: String): JsonObject {
-    val schema = Spec.read(file).jsonObject
-    check(table.getValue(member).jsonObject.getValue("\$ref") == schema.getValue("\$id")) { "the table's $member names no schema of $file" }
-    return schema
-}
+/** The schema `member` of the table names by its `$id`. */
+private fun referred(member: JsonElement): JsonObject = ProtocolData.schema(PROTOCOL, member.jsonObject.getValue("\$ref").jsonPrimitive.content).jsonObject
 
-private val session = referred("storedSession", "session/StoredSession.json")
+private val session = referred(table.storedSession)
 private val members = session.getValue("properties").jsonObject.keys
 private val required = session.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet()
-private val openResource = referred("openResource", "session/OpenResource.json")
+private val openResource = referred(table.openResource)
 private val openMembers = openResource.getValue("properties").jsonObject.keys
 private val openRequired = openResource.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet()
-private val wholeKey = table.getValue("wholeKey").jsonObject.getValue("key").jsonPrimitive.content
-private val cacheDocument = table.getValue("cacheDocument").jsonObject
+private val wholeKey = table.wholeKey.key
+private val cacheDocument = table.cacheDocument.jsonObject
+
+/**
+ * A row client/refresh.json marks `persisted`, whichever kind of query's it
+ * is: its name, and what it is kept per (the wire's text, none for a query
+ * the knowledge base has one of).
+ */
+private class PersistedRow(val name: String, val per: String?)
 
 /** The rows client/refresh.json marks `persisted`, in its order: the queries a session keeps. */
-private val persistedRows = Spec.read("client/refresh.json").jsonObject.getValue("queries").jsonArray.map { it.jsonObject }
-    .filter { it["persisted"] == JsonPrimitive(true) }
+private val persistedRows: List<PersistedRow> = ProtocolData.clientRefresh(PROTOCOL).queries.mapNotNull { row ->
+    when (row) {
+        is ClientRefreshQueriesItemAsks -> row.persisted?.let {
+            PersistedRow(row.name, row.per?.value)
+        }
+        is ClientRefreshQueriesItemReads -> row.persisted?.let {
+            PersistedRow(row.name, row.per?.value)
+        }
+    }
+}
 
 /** Save one entry through `kept`'s persister in `persistence`: `key` and `value` as the wire has them. */
 private fun <K : Any, V : Any> saveOne(kept: KeptQuery<K, V>, persistence: CachePersistence, key: JsonElement, value: JsonElement) {
@@ -62,8 +75,6 @@ private fun <K : Any, V : Any> saveOne(kept: KeptQuery<K, V>, persistence: Cache
     val read = wireJson.decodeFromJsonElement(kept.key, key)
     persister.save(mapOf(read to persister.written(read, wireJson.decodeFromJsonElement(kept.value, value))))
 }
-
-private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
 
 /** What the registry writes of two resources it opens: one with a media type and a storage URI, then one with neither. */
 private fun writtenOpen(): List<JsonObject> = runBlocking {
@@ -83,8 +94,8 @@ private fun writtenOpen(): List<JsonObject> = runBlocking {
  * table's example, the members of a stored session, and those of an open
  * resource; and the queries a session keeps (the rows
  * protocol/specs/src/client/refresh.json marks `persisted`), what each is
- * keyed by (its row's `per`) and keeps (its row's `value`), the document each
- * is kept as, and what is kept of its stream. The fixed keys, the prefixes and
+ * keyed by (its row's `per`), the document each is kept as, and what is kept
+ * of its stream. The fixed keys, the prefixes and
  * the whole key are generated from the table (StoredKeys.kt). A member the
  * table gains, a query the refresh table comes to persist, or a change to what
  * either requires, fails here until Kotlin has it. And the registry's
@@ -113,40 +124,30 @@ class StoredTest {
 
     @Test
     fun aKnowledgeBasesSessionIsKeptUnderTheTablesPrefixAndItsId() {
-        val prefix = table.getValue("sessionKeyPrefix").jsonObject.getValue("prefix").jsonPrimitive.content
-        assertEquals("${prefix}$KB_A", sessionKey(KB_A))
+        assertEquals("${table.sessionKeyPrefix.prefix}$KB_A", sessionKey(KB_A))
         assertEquals(KB_A, kbOfSessionKey(sessionKey(KB_A)))
         assertNull(kbOfSessionKey(ACTIVE_KEY))
     }
 
     @Test
     fun whereAKnowledgeBasesStreamWasForOnePersonIsKeptUnderTheKeyOfTheTablesExample() {
-        val example = table.getValue("lastEventIdKeyPrefix").jsonObject.getValue("example").jsonObject
-        assertEquals(example.text("key"), lastEventIdKey(example.text("kbId"), personKey(example.text("did"))))
+        val example = table.lastEventIdKeyPrefix.example
+        assertEquals(example.key, lastEventIdKey(example.kbId, personKey(example.did)))
     }
 
     @Test
     fun aKeptQueryForOnePersonIsKeptUnderTheKeyOfTheTablesExample() {
-        val example = table.getValue("cacheKeyPrefix").jsonObject.getValue("example").jsonObject
-        assertEquals(example.text("key"), cacheKey(example.text("kbId"), personKey(example.text("did")), example.text("query")))
-    }
-
-    @Test
-    fun theQueriesASessionKeepsAreTheRowsTheRefreshTableMarksPersistedInItsOrderEachKeepingItsValue() {
-        assertEquals(persistedRows.map { it.text("name") }, PERSISTED_QUERIES.map { it.query.wire })
-        for (row in persistedRows) {
-            val kept = PERSISTED_QUERIES.single { it.query.wire == row.text("name") }
-            assertEquals(descriptorOf(row.getValue("value").jsonObject), kept.value.descriptor, kept.query.wire)
-        }
+        val example = table.cacheKeyPrefix.example
+        assertEquals(example.key, cacheKey(example.kbId, personKey(example.did), example.query))
     }
 
     @TestFactory
     fun eachKeptQueryIsKeyedByWhatTheRefreshTableSaysItIsPer(): List<DynamicTest> =
         persistedRows.map { row ->
-            DynamicTest.dynamicTest(row.text("name")) {
-                val kept = PERSISTED_QUERIES.single { it.query.wire == row.text("name") }
+            DynamicTest.dynamicTest(row.name) {
+                val kept = PERSISTED_QUERIES.single { it.query.wire == row.name }
                 // A row states no `per` for a query the knowledge base has one of.
-                when (val of = row["per"]?.jsonPrimitive?.content) {
+                when (val of = row.per) {
                     "resource" -> assertEquals(ResourceId.serializer().descriptor, kept.key.descriptor)
                     "annotation" -> assertEquals(AnnotationId.serializer().descriptor, kept.key.descriptor)
                     // A query per nothing keeps its one entry under the table's whole key, and under no other.

@@ -7,7 +7,9 @@
    vocabulary's code, read and written as the code's text; one in place has
    no name to be written by, and is refused. A named source of bytes is a
    record of its length, when it is known, and what opens it afresh; one in
-   place has no name to be declared by, and is refused. *)
+   place has no name to be declared by, and is refused. Two types never share
+   a constructor: a union's, its name and its member's variant, that spells
+   another type's is refused. *)
 
 open Xynolog_codegen
 module M = Haskell_sdk.Models
@@ -59,6 +61,14 @@ let held = Author.schema ~type_:[ String ] ~format:Binary ~source:() ~held:() ()
 
 let several =
   Author.schema ~type_:[ String ] ~codes:[ "busRequest"; "transport" ] ()
+
+let text_or_integer =
+  Author.schema
+    ~one_of:
+      [
+        Author.schema ~type_:[ String ] (); Author.schema ~type_:[ Integer ] ();
+      ]
+    ()
 
 let () =
   Alcotest.run "haskell models"
@@ -296,5 +306,33 @@ let () =
               in
               if contains haskell "Show" then
                 Alcotest.failf "a Show in:\n%s" haskell);
+        ] );
+      ( "constructors",
+        [
+          refused "a union's constructor that a component's spells"
+            [
+              ("Foo", text_or_integer);
+              ( "FooText",
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("name", Author.schema ~type_:[ String ] ()) ]
+                  () );
+            ]
+            "FooText: the constructor of both";
+          refused "a union's constructor that a record in place spells"
+            [
+              ( "Foo",
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("bar", text_or_integer);
+                      ( "barText",
+                        Author.schema ~type_:[ Object ]
+                          ~properties:
+                            [ ("name", Author.schema ~type_:[ String ] ()) ]
+                          () );
+                    ]
+                  () );
+            ]
+            "FooBarText: the constructor of both";
         ] );
     ]

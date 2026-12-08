@@ -3,7 +3,7 @@
  (public_name xynolog)
  (private_modules
   lock
-  retry_rules
+  printed_tree
   annotation_id
   pattern
   record_reader

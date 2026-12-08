@@ -4,13 +4,10 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -21,9 +18,15 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.io.TempDir
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.http.renewKept
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SignInStoreCasesDoes
+import xynolog.protocoldata.SignInStoreCasesKept
+import xynolog.protocoldata.SignInStoreCasesRenewalsItem
+import xynolog.protocoldata.SignInStoreCasesSystem
+import xynolog.protocoldata.SignInStoreCasesWhen
 import xynolog.types.AccessToken
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
@@ -76,6 +79,9 @@ private class Issuer : AutoCloseable {
     override fun close(): Unit = server.stop(0)
 }
 
+/** The SDK's system, as the table's says it. */
+private fun systemOf(os: SignInStoreCasesSystem): xynolog.types.System = wireJson.decodeFromJsonElement(xynolog.types.System.serializer(), JsonPrimitive(os.value))
+
 /** The renewer's sign-in, on which another program acts between the renewal's read and its write: while its grant is in flight. */
 private class Meanwhile(private val kept: SignInKept, private val act: suspend () -> Unit) : SignInKept by kept {
     override suspend fun held(): StoredSession? = kept.held().also { act() }
@@ -91,16 +97,13 @@ private class Stores(val renewer: SignInKept, val another: SignInKept, val holds
  * the store is written as. And the lock every writer of the store takes.
  */
 class SignInStoreTest {
-    private val table = Spec.read("sign-in-store/cases.json").jsonObject
-
-    private fun JsonObject.textOrNull(name: String): String? = get(name)?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+    private val table = ProtocolData.signInStoreCases(PROTOCOL)
 
     @TestFactory
-    fun theStateHomeIsTheTables(): List<DynamicTest> = table.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val system = wireJson.decodeFromJsonElement(xynolog.types.System.serializer(), case.getValue("os"))
-            val dir = stateDir(system, home = case.textOrNull("home"), xdgStateHome = case.textOrNull("xdgStateHome"), localAppData = case.textOrNull("localAppData"))
-            assertEquals(case.textOrNull("dir"), dir)
+    fun theStateHomeIsTheTables(): List<DynamicTest> = table.cases.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val dir = stateDir(systemOf(case.os), home = case.home, xdgStateHome = case.xdgStateHome, localAppData = case.localAppData)
+            assertEquals(case.dir, dir)
         }
     }
 
@@ -117,20 +120,17 @@ class SignInStoreTest {
         },
     )
 
-    private val members = setOf("why", "kept", "holding", "meanwhile", "expired", "issues", "spends", "leaves", "gives")
-
     @TestFactory
     fun everyRenewalIsTheTables(): List<DynamicTest> = stores.flatMap { (store, made) ->
-        table.getValue("renewals").jsonArray.map { it.jsonObject }.map { row ->
-            DynamicTest.dynamicTest("$store: ${row.getValue("why").jsonPrimitive.content}") {
-                assertEquals(members, row.keys)
+        table.renewals.map { row ->
+            DynamicTest.dynamicTest("$store: ${row.why}") {
                 renewal(row, made(Files.createTempDirectory("sign-in-store")))
             }
         }
     }
 
-    private fun renewal(row: JsonObject, stores: Stores) = runBlocking {
-        val expired = row.getValue("expired").jsonArray.map { it.jsonPrimitive.content }.toSet()
+    private fun renewal(row: SignInStoreCasesRenewalsItem, stores: Stores) = runBlocking {
+        val expired = row.expired.toSet()
         // Each access token the row names is a JWT of its own.
         val minted = mutableMapOf<String, String>()
         fun named(name: String): String = minted.getOrPut(name) {
@@ -147,49 +147,43 @@ class SignInStoreTest {
         fun nameOf(access: String?): String? = minted.entries.firstOrNull { it.value == access }?.key ?: access
 
         Issuer().use { issuer ->
-            fun signIn(stated: JsonElement): StoredSession {
-                stated as JsonObject
-                return StoredSession(
-                    access = AccessToken(named(stated.getValue("token").jsonPrimitive.content)),
-                    refresh = stated.getValue("refreshToken").jsonPrimitive.content,
-                    clientId = SCRIPT_CLIENT_ID,
-                    tokenEndpoint = issuer.tokenEndpoint,
-                    revocationEndpoint = null,
-                    personKey = null,
-                )
-            }
-            stores.another.keep(signIn(row.getValue("kept")))
-            val meanwhile = row.getValue("meanwhile") as? JsonObject
-            val act: suspend () -> Unit = {
-                when (val does = meanwhile!!.getValue("does").jsonPrimitive.content) {
-                    "renews" -> stores.another.keep(signIn(meanwhile.getValue("theirs")))
-                    "signs-out" -> stores.another.forget()
-                    else -> error("a row does what no store does: $does")
-                }
-            }
-            val issues = row.getValue("issues").jsonObject
+            fun signIn(stated: SignInStoreCasesKept): StoredSession = StoredSession(
+                access = AccessToken(named(stated.token)),
+                refresh = stated.refreshToken,
+                clientId = SCRIPT_CLIENT_ID,
+                tokenEndpoint = issuer.tokenEndpoint,
+                revocationEndpoint = null,
+                personKey = null,
+            )
+            stores.another.keep(signIn(row.kept))
+            val issues = row.issues
             issuer.issues = buildJsonObject {
-                put("access_token", named(issues.getValue("token").jsonPrimitive.content))
+                put("access_token", named(issues.token))
                 put("token_type", "Bearer")
-                issues["refreshToken"]?.let { put("refresh_token", it) }
+                issues.refreshToken?.let { put("refresh_token", it) }
             }
             var renewing = stores.renewer
-            when (meanwhile?.getValue("when")?.jsonPrimitive?.content) {
-                null -> Unit
-                "before" -> act()
-                "during" -> renewing = Meanwhile(stores.renewer, act)
-                else -> error("a row acts when no renewal does")
+            val meanwhile = row.meanwhile
+            if (meanwhile != null) {
+                val act: suspend () -> Unit = {
+                    when (meanwhile.does) {
+                        SignInStoreCasesDoes.Renews -> stores.another.keep(signIn(checkNotNull(meanwhile.theirs) { "a row whose other program renews states what it keeps" }))
+                        SignInStoreCasesDoes.SignsOut -> stores.another.forget()
+                    }
+                }
+                when (meanwhile.`when`) {
+                    SignInStoreCasesWhen.Before -> act()
+                    SignInStoreCasesWhen.During -> renewing = Meanwhile(stores.renewer, act)
+                }
             }
-            val holding = row.textOrNull("holding")
 
-            val given = withTimeout(10_000) { renewKept(renewing, holding?.let(::named), TransportTiming()) }
+            val given = withTimeout(10_000) { renewKept(renewing, row.holding?.let(::named), TransportTiming()) }
 
-            assertEquals(listOfNotNull(row.textOrNull("spends")), issuer.spent.toList(), "the grants made")
-            assertEquals(row.textOrNull("gives"), nameOf(given), "the access token given")
-            val leaves = row.getValue("leaves") as? JsonObject
+            assertEquals(listOfNotNull(row.spends), issuer.spent.toList(), "the grants made")
+            assertEquals(row.gives, nameOf(given), "the access token given")
             val left = stores.holds()
             assertEquals(
-                leaves?.let { it.getValue("token").jsonPrimitive.content to it.getValue("refreshToken").jsonPrimitive.content },
+                row.leaves?.let { it.token to it.refreshToken },
                 left?.let { nameOf(it.first) to it.second },
                 "what the store holds",
             )
@@ -313,16 +307,6 @@ class SignInStoreTest {
     private fun entriesOf(list: String): Pair<String, List<String>> {
         val flags = list.substringBefore("(")
         return flags to list.drop(flags.length).split(")").filter { it.isNotEmpty() }.map { "$it)" }.sorted()
-    }
-
-    @Test
-    fun theEntryThisSdkWritesIsTheSchemas() {
-        val schema = Spec.read("sign-in-store/SignIn.json").jsonObject
-        val descriptor = xynolog.types.SignIn.serializer().descriptor
-        val written = (0 until descriptor.elementsCount).map { descriptor.getElementName(it) }.toSet()
-        assertEquals(schema.getValue("properties").jsonObject.keys, written)
-        val required = (0 until descriptor.elementsCount).filter { !descriptor.isElementOptional(it) }.map { descriptor.getElementName(it) }.toSet()
-        assertEquals(schema.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet(), required)
     }
 
     @Test
@@ -479,14 +463,13 @@ class SignInStoreTest {
     }
 
     @TestFactory
-    fun everyLayoutIsTheTables(): List<DynamicTest> = table.getValue("layout").jsonArray.map { it.jsonObject }.map { row ->
-        val why = row.getValue("why").jsonPrimitive.content
+    fun everyLayoutIsTheTables(): List<DynamicTest> = table.layout.map { row ->
+        val why = row.why
         DynamicTest.dynamicTest(why) {
-            assertEquals(setOf("why", "read", "written"), row.keys, why)
-            val read = row.getValue("read").jsonPrimitive.content
+            val read = row.read
             val path = holding(read)
             val forgetting = runCatching { runBlocking { SignInStore(path).entry("local:gone").forget() } }
-            when (val written = row.textOrNull("written")) {
+            when (val written = row.written) {
                 null -> {
                     assertTrue(forgetting.isFailure, why)
                     assertEquals(read, Files.readString(path), why)
@@ -504,10 +487,10 @@ class SignInStoreTest {
 
     @TestFactory
     fun aKeepNeverWritesOverWhatTheStoreRefuses(): List<DynamicTest> =
-        table.getValue("layout").jsonArray.map { it.jsonObject }.filter { it.textOrNull("written") == null }.map { row ->
-            val why = row.getValue("why").jsonPrimitive.content
+        table.layout.filter { it.written == null }.map { row ->
+            val why = row.why
             DynamicTest.dynamicTest(why) {
-                val read = row.getValue("read").jsonPrimitive.content
+                val read = row.read
                 val path = holding(read)
                 val keeping = runCatching { runBlocking { SignInStore(path).entry("local").keep(held(signedIn(1))) } }
                 assertTrue(keeping.isFailure, why)

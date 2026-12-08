@@ -1,16 +1,12 @@
 package xynolog.identity
 
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
+import xynolog.protocoldata.ProtocolData
 
 /**
  * How a knowledge base and its principals are named, held to the tables every
@@ -20,37 +16,36 @@ import xynolog.Spec
  * resource from. Reading the project file is its readers', not this SDK's.
  */
 class IdentityTest {
-    private val principals = Spec.read("principals/cases.json").jsonObject
-    private val knowledgeBases = Spec.read("kb-identity/cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-        .filter { it.getValue("domain") !is JsonNull }
+    private val principals = ProtocolData.principalsCases(PROTOCOL)
 
-    private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+    /** Each case that has a domain, with that domain. */
+    private val knowledgeBases = ProtocolData.kbIdentityCases(PROTOCOL).cases.mapNotNull { case -> case.domain?.let { case to it } }
 
     @TestFactory
-    fun aPersonIsNamedAsTheTableNamesOne(): List<DynamicTest> = principals.getValue("people").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
-            assertEquals(case.text("did"), personDid(case.text("domain"), case.text("subject")).value)
+    fun aPersonIsNamedAsTheTableNamesOne(): List<DynamicTest> = principals.people.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            assertEquals(case.did, personDid(case.domain, case.subject).value)
         }
     }
 
     @TestFactory
-    fun anAgentIsNamedAsTheTableNamesOne(): List<DynamicTest> = principals.getValue("agents").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
-            assertEquals(case.text("did"), agentDid(case.text("domain"), case.text("subject")).value)
+    fun anAgentIsNamedAsTheTableNamesOne(): List<DynamicTest> = principals.agents.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            assertEquals(case.did, agentDid(case.domain, case.subject).value)
         }
     }
 
     @TestFactory
-    fun aKnowledgeBaseIsNamedByItsDomain(): List<DynamicTest> = knowledgeBases.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
-            assertEquals(case.text("did"), kbDid(case.text("domain")).value)
-            assertEquals(case.text("resource"), kbResource(case.text("domain")))
+    fun aKnowledgeBaseIsNamedByItsDomain(): List<DynamicTest> = knowledgeBases.map { (case, domain) ->
+        DynamicTest.dynamicTest(case.why) {
+            assertEquals(case.did, kbDid(domain).value)
+            assertEquals(case.resource, kbResource(domain))
         }
     }
 
     @Test
     fun theTablesWereRead() {
-        assertTrue(listOf("people", "agents").all { principals.getValue(it).jsonArray.isNotEmpty() })
+        assertTrue(principals.people.isNotEmpty() && principals.agents.isNotEmpty())
         assertTrue(knowledgeBases.isNotEmpty())
     }
 }

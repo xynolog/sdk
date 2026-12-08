@@ -37,6 +37,19 @@ the coming release's, and gathers its changes as they land.
   (`Records.Conformance_held_job_description`): the job a worker driver's
   claimed line reports (protocol#184), every member of
   `Records.Held_job_record` and the held job's `description`.
+- `Protocol_data`, which reads Protocol's printed tree laid at a root, each
+  item as its type: a function for each table, `schema` by a schema's `$id`,
+  `openapi` and `archivist_openapi`, and `sdk_suite` and `worker_suite`, the
+  conformance corpus's cases by name; with `tables` and `schema_ids`, the
+  lists of what it reads. A table the SDK carries is read as its module's
+  `t`, one whose schema `Records` reads as that record, and any other as
+  the `t` of a module of `Protocol_data`'s own. The SDK's tests read every
+  table, schema and case of the corpus through it.
+- `Retry_rules` and `Control_service_groups`, the client tables
+  (`retry/rules.json` and `control/service-groups.json`), by their own
+  names, with a reader of each of their types (`t_of_json`), as every table
+  the SDK carries has. `Control_service_groups` was in the library but not
+  given by `Xynolog`, and `Retry_rules` was private.
 
 ### Changed
 

@@ -1,11 +1,20 @@
 (* Generated from protocol/specs/src/bus/reply-bounds.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type by = { by : string }
 
 let by_json (r : by) =
   `Assoc
     (List.filter_map Fun.id [ Option.Some ("by", (fun s -> `String s) r.by) ])
+
+let by_of_json : Yojson.Safe.t -> (by, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "by" ] members in
+      let* v_by = required string "by" members in
+      Ok ({ by = v_by } : by)
+  | _ -> malformed ""
 
 type grows = { grows : string }
 
@@ -14,11 +23,50 @@ let grows_json (r : grows) =
     (List.filter_map Fun.id
        [ Option.Some ("grows", (fun s -> `String s) r.grows) ])
 
+let grows_of_json : Yojson.Safe.t -> (grows, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "grows" ] members in
+      let* v_grows = required string "grows" members in
+      Ok ({ grows = v_grows } : grows)
+  | _ -> malformed ""
+
 type value_value = By of by | Grows of grows
 
 let value_value_json = function
   | (By v : value_value) -> by_json v
   | (Grows v : value_value) -> grows_json v
+
+let value_value_of_json : Yojson.Safe.t -> (value_value, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  one_of
+    [
+      Members
+        {
+          required = [ "by" ];
+          stated = [ "by" ];
+          fixed = [];
+          read =
+            (fun json ->
+              Result.map
+                (fun v -> (By v : value_value))
+                ((record by_of_json) "" json));
+        };
+      Members
+        {
+          required = [ "grows" ];
+          stated = [ "grows" ];
+          fixed = [];
+          read =
+            (fun json ->
+              Result.map
+                (fun v -> (Grows v : value_value))
+                ((record grows_of_json) "" json));
+        };
+    ]
+    ""
 
 type t = {
   comment : string;
@@ -44,6 +92,18 @@ let t_json (r : t) =
                     l))
                r.replies );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "replies" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_replies =
+        required (assoc (assoc (record value_value_of_json))) "replies" members
+      in
+      Ok ({ comment = v_comment; replies = v_replies } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

@@ -304,18 +304,6 @@ writes:
   `required`, `identifiers`, `timing`, `option-defaults`, `error-codes`,
   `cache-refresh`, `encodings`, `oauth-clients`, `telemetry`, `sign-in` and
   `media-types` groups each write the OCaml SDK's module of their own table.
-- `case-data`: each table an SDK's tests run or read, as typed values of the
-  model Protocol's compiler derives from its schema
-  (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
-  conformance corpus, for tests that walk it with no gateway, as each case's
-  file and JSON (the module `conformance_corpus`), in the SDK's test tree: the OCaml
-  SDK's `test/cases`, the `Protocol_cases` library. A
-  row the model does not describe is refused by its JSON
-  Pointer. It writes data alone: a test keeps its own loop, which says how a
-  row becomes a call on the SDK, so an SDK's tests read no file of Protocol,
-  and a change to a table's shape is a compile error in each SDK that runs
-  it. An SDK it has no writer for yet reads Protocol's tables where the
-  checkout holds them.
 - `swift-sdk`: the Swift SDK's `Generated/Models.swift`, a model of every
   component schema and the sign-in store's entry with the tables as typed
   values, and its tests' `Generated/TestBridge.swift`, a round trip through
@@ -482,10 +470,6 @@ names the SDKs the records speak of.
   runs none: absent, where the SDK has no counterpart of what the table
   states, or not yet reached, where it has one and does not run the table
   yet. A test named there runs every case of its table.
-- [`lib/test_reads.ml`](lib/test_reads.ml): the files of Protocol other
-  than its case tables that each SDK's tests read, tables, schemas and the
-  conformance corpus, which `case-data` writes for them too, each with the
-  tests that read it.
 - [`test/surface_coverage.ml`](test/surface_coverage.ml): each item of the
   client surface (`client/surface.json`) some SDK lacks, with each SDK that
   lacks it and why: absent, or not yet reached. An item it does not name is
@@ -496,11 +480,11 @@ whose file name ends in `cases.json` (`specs/README.md`, "Case tables"), and
 it names each of them and no other. Its SDKs are the Makefile's `LANGUAGES`,
 and the compiler holds every table to a coverage for each one. A named test
 is a file this checkout has under the SDK's directory, and it names the
-module `case-data` writes its table's rows to, or, for an SDK the group has
-no writer for, its table's path; so is each test `test_reads.ml` names, of
-the module its table or schema is written to. `case-data` writes a module
-for the tests named so and no other, so each module it writes is read,
-and each directory it writes holds no module it does not write.
+reference the SDK's loader writer gives its table (`Loaders.writer`), or,
+for an SDK with no loader writer registered, its table's path. For an SDK
+whose loader writer is registered, no file under its directory but those
+the generator writes reads Protocol's printed tree but through the loader
+(`Loaders.Printed_reads`): a test names no path of the tree.
 Every surface item named is one the
 surface has, named once, and each SDK lacking it once; that an SDK has an
 item named nowhere is its own surface test's to hold. The readers

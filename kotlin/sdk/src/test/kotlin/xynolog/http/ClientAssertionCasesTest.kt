@@ -1,15 +1,14 @@
 package xynolog.http
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SessionClientAssertionCasesClaims
+import xynolog.protocoldata.SessionClientAssertionCasesHeader
+import xynolog.protocoldata.SessionClientAssertionCasesJwk
+import xynolog.types.wireJson
 import java.math.BigInteger
 import java.util.Base64
 
@@ -22,39 +21,33 @@ import java.util.Base64
  * public half as an issuer checks it.
  */
 class ClientAssertionCasesTest {
-    private val table = Spec.read("session/client-assertion-cases.json").jsonObject
-
-    private fun rows(name: String) = table.getValue(name).jsonArray.map { it.jsonObject }
-
-    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.also { assertTrue(it.isString, "$name is not text") }.content
+    private val table = ProtocolData.sessionClientAssertionCases(PROTOCOL)
 
     /** A JWK member: the big-endian unsigned number its base64url spells. */
     private fun number(member: String) = BigInteger(1, Base64.getUrlDecoder().decode(member))
 
-    /** The modulus and public exponent of the row's key. */
-    private fun keyOf(row: JsonObject): Pair<BigInteger, BigInteger> {
-        val jwk = row.getValue("jwk").jsonObject
-        assertEquals("RSA", jwk.text("kty"), "${row.text("why")}: its key is not RSA")
-        return number(jwk.text("n")) to number(jwk.text("e"))
+    /** The modulus and public exponent of the key `why`'s row states. */
+    private fun keyOf(why: String, jwk: SessionClientAssertionCasesJwk): Pair<BigInteger, BigInteger> {
+        assertEquals("RSA", jwk.kty, "$why: its key is not RSA")
+        return number(jwk.n) to number(jwk.e)
     }
 
     @TestFactory
-    fun aKeyIsNamedByItsThumbprint(): List<DynamicTest> = rows("thumbprints").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) {
-            val (modulus, publicExponent) = keyOf(row)
-            assertEquals(row.text("thumbprint"), thumbprint(modulus, publicExponent))
+    fun aKeyIsNamedByItsThumbprint(): List<DynamicTest> = table.thumbprints.map { row ->
+        DynamicTest.dynamicTest(row.why) {
+            val (modulus, publicExponent) = keyOf(row.why, row.jwk)
+            assertEquals(row.thumbprint, thumbprint(modulus, publicExponent))
         }
     }
 
     @TestFactory
-    fun anAssertionCarriesTheHeaderAndClaimsTheTableStates(): List<DynamicTest> = rows("cases").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) {
-            val (modulus, publicExponent) = keyOf(row)
+    fun anAssertionCarriesTheHeaderAndClaimsTheTableStates(): List<DynamicTest> = table.cases.map { row ->
+        DynamicTest.dynamicTest(row.why) {
+            val (modulus, publicExponent) = keyOf(row.why, row.jwk)
             val header = assertionHeader(modulus, publicExponent)
-            assertEquals(row.getValue("header"), header) { "the header is $header" }
-            val issuedAt = row.getValue("issuedAt").jsonPrimitive.also { assertTrue(!it.isString, "issuedAt is not a number") }.long
-            val claims = assertionClaims(row.text("clientId"), row.text("tokenEndpoint"), issuedAt, row.text("jti"))
-            assertEquals(row.getValue("claims"), claims) { "the claims are $claims" }
+            assertEquals(wireJson.encodeToJsonElement(SessionClientAssertionCasesHeader.serializer(), row.header), header) { "the header is $header" }
+            val claims = assertionClaims(row.clientId, row.tokenEndpoint, row.issuedAt, row.jti)
+            assertEquals(wireJson.encodeToJsonElement(SessionClientAssertionCasesClaims.serializer(), row.claims), claims) { "the claims are $claims" }
         }
     }
 }

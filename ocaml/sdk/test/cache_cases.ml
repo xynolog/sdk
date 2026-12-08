@@ -4,12 +4,19 @@
 
 open Eio.Std
 open Xynolog
-module Cases = Protocol_cases.Session_cache_cases
-module Stored = Protocol_cases.Session_stored
+module Cases = Xynolog.Protocol_data.Session_cache_cases
+
+let session_cache_cases =
+  Xynolog.Protocol_data.session_cache_cases Protocol_root.root
+
+module Stored = Xynolog.Protocol_data.Session_stored
+
+let session_stored = Xynolog.Protocol_data.session_stored Protocol_root.root
+
 module J = Yojson.Safe.Util
 
 let check condition reason = Alcotest.(check bool) reason true condition
-let example = Stored.table.last_event_id_key_prefix.example
+let example = session_stored.last_event_id_key_prefix.example
 
 let persistence storage =
   {
@@ -70,7 +77,7 @@ let key_text : type key. key Storage_persister.key -> key -> string =
   match witness with
   | Resource_id -> Identifiers.Resource_id.to_string key
   | Annotation_id -> Identifiers.Annotation_id.to_string key
-  | Whole -> Stored.table.whole_key.key
+  | Whole -> session_stored.whole_key.key
 
 let key_of : type key. key Storage_persister.key -> string -> key =
  fun witness text ->
@@ -208,7 +215,7 @@ let refused_write row () =
           let entry =
             match J.member "resourceId" request with
             | `String id -> id
-            | _ -> Stored.table.whole_key.key
+            | _ -> session_stored.whole_key.key
           in
           (* A resource's answer also says the last of its events it reflects. *)
           let sequence =
@@ -303,7 +310,7 @@ let keys () =
        (persistence (Testing.shared_storage () |> Testing.storage_context))
     = example.key)
     "the places' key is the example's";
-  let cache = Stored.table.cache_key_prefix.example in
+  let cache = session_stored.cache_key_prefix.example in
   check
     (Storage_persister.cache_key
        {
@@ -327,17 +334,17 @@ let () =
       ( "cases",
         named
           (fun row -> name (Cases.cases_item_json row))
-          Cases.table.cases load );
+          session_cache_cases.cases load );
       ( "writes",
         named
           (fun row -> name (Cases.writes_item_json row))
-          Cases.table.writes write );
+          session_cache_cases.writes write );
       ( "refusedWrites",
         named
           (fun row -> name (Cases.refused_writes_item_json row))
-          Cases.table.refused_writes refused_write );
+          session_cache_cases.refused_writes refused_write );
       ( "places",
         named
           (fun (row : Cases.places_item) -> row.name)
-          Cases.table.places place );
+          session_cache_cases.places place );
     ]

@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/service-environment/variables.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type service_telemetry_telemetry_services_item =
   | Archivist
@@ -22,6 +22,17 @@ let service_telemetry_telemetry_services_item_value = function
 let service_telemetry_telemetry_services_item_json v =
   `String (service_telemetry_telemetry_services_item_value v)
 
+let service_telemetry_telemetry_services_item_of_value = function
+  | "archivist" -> Some (Archivist : service_telemetry_telemetry_services_item)
+  | "dispatcher" ->
+      Some (Dispatcher : service_telemetry_telemetry_services_item)
+  | "gateway" -> Some (Gateway : service_telemetry_telemetry_services_item)
+  | "librarian" -> Some (Librarian : service_telemetry_telemetry_services_item)
+  | "smelter" -> Some (Smelter : service_telemetry_telemetry_services_item)
+  | "weaver" -> Some (Weaver : service_telemetry_telemetry_services_item)
+  | "worker" -> Some (Worker : service_telemetry_telemetry_services_item)
+  | _ -> None
+
 type read_by = Service | Opentelemetry
 
 let read_by_value = function
@@ -29,6 +40,11 @@ let read_by_value = function
   | (Opentelemetry : read_by) -> "opentelemetry"
 
 let read_by_json v = `String (read_by_value v)
+
+let read_by_of_value = function
+  | "service" -> Some (Service : read_by)
+  | "opentelemetry" -> Some (Opentelemetry : read_by)
+  | _ -> None
 
 type provided_by = Launcher | Image | Operator
 
@@ -38,6 +54,12 @@ let provided_by_value = function
   | (Operator : provided_by) -> "operator"
 
 let provided_by_json v = `String (provided_by_value v)
+
+let provided_by_of_value = function
+  | "launcher" -> Some (Launcher : provided_by)
+  | "image" -> Some (Image : provided_by)
+  | "operator" -> Some (Operator : provided_by)
+  | _ -> None
 
 type variables_item = {
   name : string;
@@ -66,6 +88,50 @@ let variables_item_json (r : variables_item) =
          Option.Some ("effect", (fun s -> `String s) r.effect_);
        ])
 
+let variables_item_of_json :
+    Yojson.Safe.t -> (variables_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "name";
+            "services";
+            "readBy";
+            "sdk";
+            "providedBy";
+            "required";
+            "effect";
+          ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_services =
+        required
+          (list (enum service_telemetry_telemetry_services_item_of_value))
+          "services" members
+      in
+      let* v_read_by = required (enum read_by_of_value) "readBy" members in
+      let* v_sdk = required bool "sdk" members in
+      let* v_provided_by =
+        required (enum provided_by_of_value) "providedBy" members
+      in
+      let* v_required = required bool "required" members in
+      let* v_effect_ = required string "effect" members in
+      Ok
+        ({
+           name = v_name;
+           services = v_services;
+           read_by = v_read_by;
+           sdk = v_sdk;
+           provided_by = v_provided_by;
+           required = v_required;
+           effect_ = v_effect_;
+         }
+          : variables_item)
+  | _ -> malformed ""
+
 type t = { comment : string; variables : variables_item list }
 
 let t_json (r : t) =
@@ -77,6 +143,18 @@ let t_json (r : t) =
            ( "variables",
              (fun l -> `List (List.map variables_item_json l)) r.variables );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "$comment"; "variables" ] members in
+      let* v_comment = required string "$comment" members in
+      let* v_variables =
+        required (list (record variables_item_of_json)) "variables" members
+      in
+      Ok ({ comment = v_comment; variables = v_variables } : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

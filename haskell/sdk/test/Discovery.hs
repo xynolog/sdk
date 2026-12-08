@@ -6,6 +6,7 @@ import Control.Concurrent.Async (async, wait)
 import Control.Concurrent.STM
 import Control.Exception (AsyncException (UserInterrupt), throwIO, try)
 import Control.Monad (unless)
+import ControlledTime (failingIfHung)
 import Data.Aeson (Value (..), encode, toJSON)
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -13,7 +14,6 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Text.Encoding (decodeUtf8, decodeUtf8')
 import Streaming.Prelude qualified as Stream
 import System.IO.Error (doesNotExistErrorType, mkIOError)
-import System.Timeout (timeout)
 import Xynolog.Discovery qualified as D
 import Xynolog.Timing qualified as Timing
 import Xynolog.Types
@@ -36,8 +36,7 @@ require label value = unless value (ioError (userError label))
 
 discoveryCases :: DiscoveredKB -> DiscoveryDocument -> IO ()
 discoveryCases sample sampleDocument = do
-  result <- timeout 5000000 (cases sample sampleDocument)
-  require "discovery liveness deadline expired" (result == Just ())
+  failingIfHung "discovery" (cases sample sampleDocument)
   putStrLn "PASS whole-document discovery, duplicate-aware diffs and controlled polling"
 
 cases :: DiscoveredKB -> DiscoveryDocument -> IO ()

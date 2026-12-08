@@ -2,23 +2,22 @@ package xynolog.types
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.elementNames
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.BOUND
+import xynolog.PROTOCOL
 import xynolog.bus.readOf
 import xynolog.bus.said
+import xynolog.protocoldata.BusRegistryChannelsItem
+import xynolog.protocoldata.ProtocolData
 import xynolog.resolved
-import kotlin.io.path.readText
 
 /**
  * A client hands on what it was sent: every payload the three conformance
@@ -42,19 +41,14 @@ import kotlin.io.path.readText
  * payload is read whole.
  */
 class RoundTripTest {
-    private val corpora = listOf("sdk/wire", "sdk/live", "worker").map { Spec.conformance.resolve(it) }
-
     /** Each channel's payload schema, and where in a frame's payload a value of it is. */
     private val payloads: Map<String, Pair<String, (JsonElement) -> JsonElement?>> =
-        Spec.read("bus/registry.json").jsonObject.getValue("channels").jsonArray.mapNotNull { entry ->
-            val channel = entry.jsonObject
-            val name = channel.getValue("channel").jsonPrimitive.content
-            fun named(key: String) = channel.getValue(key).jsonPrimitive.content
-            when (channel.getValue("shape").jsonPrimitive.content) {
-                "schema" -> name to (named("schema") to { payload: JsonElement -> payload })
-                "storedEvent" -> name to (named("payload") to { payload: JsonElement -> payload })
-                "envelope" -> name to (named("schema") to { payload: JsonElement -> payload.jsonObject["response"] })
-                else -> null
+        ProtocolData.busRegistry(PROTOCOL).channels.mapNotNull { entry ->
+            when (entry) {
+                is BusRegistryChannelsItem.Schema -> entry.value.channel to (entry.value.schema to { payload: JsonElement -> payload })
+                is BusRegistryChannelsItem.StoredEvent -> entry.value.channel to (entry.value.payload to { payload: JsonElement -> payload })
+                is BusRegistryChannelsItem.Envelope -> entry.value.channel to (entry.value.schema to { payload: JsonElement -> payload.jsonObject["response"] })
+                is BusRegistryChannelsItem.Void, is BusRegistryChannelsItem.Empty -> null
             }
         }.toMap()
 
@@ -111,10 +105,10 @@ class RoundTripTest {
         var held = 0
         var marked = 0
         var numbers = 0
-        for (file in corpora.flatMap(Spec::jsonFiles)) {
-            val name = file.fileName.toString()
+        for (case in ProtocolData.sdkSuite(PROTOCOL) + ProtocolData.workerSuite(PROTOCOL)) {
+            val name = "${case.name}.json"
             val stated = mutableListOf<Stated>()
-            frames(Json.parseToJsonElement(file.readText()), Spec.bound.toMutableMap(), stated)
+            frames(case.json, BOUND.toMutableMap(), stated)
             for (frame in stated) {
                 val turnedAway = frame.turnedAway
                 val payload = payloads[frame.channel]

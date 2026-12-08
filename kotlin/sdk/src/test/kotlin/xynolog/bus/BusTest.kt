@@ -23,7 +23,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.channels.CHANNEL_NAMES
 import xynolog.channels.Channel
 import xynolog.channels.Channels
@@ -36,6 +36,8 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
+import xynolog.protocoldata.CorpusCase
+import xynolog.protocoldata.ProtocolData
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
 import xynolog.transport.Events
@@ -74,9 +76,11 @@ import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import kotlin.io.path.readText
 
 private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+/** The cases of the corpus's sdk suite `names` names, in that order. */
+private fun sdkCases(vararg names: String): List<CorpusCase> = ProtocolData.sdkSuite(PROTOCOL).let { suite -> names.map { name -> suite.single { it.name == name } } }
 
 /** The shape the table writes as the JSON `written`. */
 private fun shape(written: String): Shape = wireJson.decodeFromString(Shape.serializer(), written)
@@ -551,14 +555,14 @@ class BusTest {
     // driver's `request` runs it (conformance/sdk/wire: failure-codes, and job-cancel-outcomes, which only the harness
     // runs against the driver).
     @TestFactory
-    fun aRequestAnsweredOnTheBusSettlesAsTheWireCasesSay(): List<DynamicTest> = listOf("failure-codes", "job-cancel-outcomes").flatMap { name ->
-        val steps = wireJson.decodeFromString(ConformanceCase.serializer(), Spec.conformance.resolve("sdk/wire/$name.json").readText()).steps
+    fun aRequestAnsweredOnTheBusSettlesAsTheWireCasesSay(): List<DynamicTest> = sdkCases("failure-codes", "job-cancel-outcomes").flatMap { case ->
+        val steps = wireJson.decodeFromJsonElement(ConformanceCase.serializer(), case.json).steps
         steps.withIndex().filter { (_, step) -> step is ConformanceStepDriver && step.driver == "request" }.map { (at, step) ->
             val asked = step as ConformanceStepDriver
             val with = checkNotNull(asked.with)
             val answer = checkNotNull(steps.drop(at).filterIsInstance<ConformanceStepBackend>().first { it.backend == ConformanceStepBackendBackend.Emit }.with)
             val settles = steps.filterIsInstance<ConformanceStepSettles>().single { it.settles == asked.`as` }
-            DynamicTest.dynamicTest("$name ${asked.`as`}") {
+            DynamicTest.dynamicTest("${case.name} ${asked.`as`}") {
                 val operation = OPERATIONS.getValue(with.getValue("operation").jsonPrimitive.content)
                 val wire = Wire(replyChannelsFor(operation).toSet())
                 wire.answer = { sent -> wire.deliver(Frame(answer.getValue("channel").jsonPrimitive.content, bound(answer.getValue("payload")).jsonObject, sent.correlationId)) }

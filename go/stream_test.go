@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
@@ -92,10 +93,14 @@ func TestASlowListenerDelaysNoOther(t *testing.T) {
 	}
 }
 
-// stubGateway is a gateway that does what a test tells it to.
+// stubGateway is a gateway that does what a test tells it to, over the
+// in-memory network of httptest.NewTestServer, so a test can run in a
+// synctest bubble.
 type stubGateway struct {
 	*httptest.Server
-	mu sync.Mutex
+	// http is the client that reaches it.
+	http *http.Client
+	mu   sync.Mutex
 	// refusals is the statuses the next subscribes are refused with.
 	refusals []int
 	// unanswered is how many of the next subscribes are taken and never
@@ -110,7 +115,7 @@ type stubGateway struct {
 
 func newStubGateway(t *testing.T) *stubGateway {
 	g := &stubGateway{}
-	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	g.Server = httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/bus/subscribe":
 			_, _ = io.Copy(io.Discard, r.Body)
@@ -159,7 +164,7 @@ func newStubGateway(t *testing.T) *stubGateway {
 			http.NotFound(w, r)
 		}
 	}))
-	t.Cleanup(g.Close)
+	g.http = g.Client()
 	return g
 }
 
@@ -169,21 +174,19 @@ func (g *stubGateway) subscribes() int {
 	return g.arrived
 }
 
-// client is a transport to the stub, which cannot renew its token, and the
-// HTTP client it was made with.
-func (g *stubGateway) client() (*HTTPTransport, *http.Client) {
-	return transportTo(g.URL, NewVariable("a-token"), nil)
+// client is a transport to the stub, which cannot renew its token.
+func (g *stubGateway) client() *HTTPTransport {
+	return transportTo(g.URL, g.http, NewVariable("a-token"), nil)
 }
 
-// transportTo is a transport to the gateway at url that holds token and
-// renews it with refresher, with timing a test does not wait out, and the
-// HTTP client it was made with.
-func transportTo(url string, token *Variable[string], refresher TokenRefresher) (*HTTPTransport, *http.Client) {
+// transportTo is a transport to the gateway at url, over httpClient, that
+// holds token and renews it with refresher, with timing a test does not wait
+// out.
+func transportTo(url string, httpClient *http.Client, token *Variable[string], refresher TokenRefresher) *HTTPTransport {
 	quick := DefaultTransportTiming()
 	quick.Reconnect = 20 * time.Millisecond
 	quick.LazyRemove = 20 * time.Millisecond
 	quick.Linger = 20 * time.Millisecond
-	httpClient := &http.Client{Transport: &http.Transport{}}
 	return NewHTTPTransport(HTTPTransportConfig{
 		BaseURL:   url,
 		Token:     token,
@@ -191,7 +194,7 @@ func transportTo(url string, token *Variable[string], refresher TokenRefresher) 
 		Channels:  []bus.Channel{bus.BeckonFocus.Channel()},
 		HTTP:      httpClient,
 		Timing:    quick,
-	}), httpClient
+	})
 }
 
 // until waits, up to ten seconds, for probe to hold.
@@ -207,22 +210,24 @@ func until(t *testing.T, what string, probe func() bool) {
 }
 
 func TestAListenerTakenAfterTheFirstConnectWasRefusedStillHearsTheRefusal(t *testing.T) {
-	gateway := newStubGateway(t)
-	gateway.refusals = []int{http.StatusServiceUnavailable}
-	transport, _ := gateway.client()
-	defer transport.Close()
-	// The first connect is refused and the next opens, all before anything
-	// listens to the failures: the refusal is reported while no one listens.
-	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
-	if gateway.subscribes() != 2 {
-		t.Fatalf("%d subscribes arrived, want 2", gateway.subscribes())
-	}
+	synctest.Test(t, func(t *testing.T) {
+		gateway := newStubGateway(t)
+		gateway.refusals = []int{http.StatusServiceUnavailable}
+		transport := gateway.client()
+		defer transport.Close()
+		// The first connect is refused and the next opens, all before anything
+		// listens to the failures: the refusal is reported while no one listens.
+		until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
+		if gateway.subscribes() != 2 {
+			t.Fatalf("%d subscribes arrived, want 2", gateway.subscribes())
+		}
 
-	refused := firstFailure(t, transport)
-	status, stated := refused.Status()
-	if refused.Code != api.TransportErrorCodeUnavailable || !stated || status != http.StatusServiceUnavailable {
-		t.Errorf("the refusal is heard as %q, %d (%v)", refused.Code, status, stated)
-	}
+		refused := firstFailure(t, transport)
+		status, stated := refused.Status()
+		if refused.Code != api.TransportErrorCodeUnavailable || !stated || status != http.StatusServiceUnavailable {
+			t.Errorf("the refusal is heard as %q, %d (%v)", refused.Code, status, stated)
+		}
+	})
 }
 
 // firstFailure is the first failure the transport reports, within five
@@ -248,39 +253,43 @@ func firstFailure(t *testing.T, transport *HTTPTransport) *TransportError {
 // A refused open is reported in the gateway's own words, when its body
 // states them.
 func TestARefusedOpenIsReportedInTheGatewaysWords(t *testing.T) {
-	gateway := newStubGateway(t)
-	gateway.refusals = []int{http.StatusServiceUnavailable}
-	transport, _ := gateway.client()
-	defer transport.Close()
-	if refused := firstFailure(t, transport); refused.Message != "SSE connect failed: 503: refused" {
-		t.Errorf("the refusal says %q", refused.Message)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		gateway := newStubGateway(t)
+		gateway.refusals = []int{http.StatusServiceUnavailable}
+		transport := gateway.client()
+		defer transport.Close()
+		if refused := firstFailure(t, transport); refused.Message != "SSE connect failed: 503: refused" {
+			t.Errorf("the refusal says %q", refused.Message)
+		}
+	})
 }
 
 // A refused open whose body is begun and never finished is reported once
 // HttpRequestTimeout has passed, with none of the gateway's words, and the
 // stream is opened again.
 func TestARefusalWhoseBodyNeverEndsIsReportedAtTheRequestDeadline(t *testing.T) {
-	gateway := newStubGateway(t)
-	gateway.unfinished = 1
-	quick := DefaultTransportTiming()
-	quick.Reconnect = 20 * time.Millisecond
-	quick.HttpRequestTimeout = 200 * time.Millisecond
-	transport := NewHTTPTransport(HTTPTransportConfig{
-		BaseURL:  gateway.URL,
-		Token:    NewVariable("a-token"),
-		Channels: []bus.Channel{bus.BeckonFocus.Channel()},
-		HTTP:     &http.Client{Transport: &http.Transport{}},
-		Timing:   quick,
-	})
-	defer transport.Close()
-	refused := firstFailure(t, transport)
-	status, stated := refused.Status()
-	if refused.Message != "SSE connect failed: 503" || !stated || status != http.StatusServiceUnavailable {
-		t.Errorf("the refusal is heard as %q, %d (%v)", refused.Message, status, stated)
-	}
-	until(t, "the stream to open on the subscribe after the refused one", func() bool {
-		return transport.State().Value() == api.ConnectionStateOpen
+	synctest.Test(t, func(t *testing.T) {
+		gateway := newStubGateway(t)
+		gateway.unfinished = 1
+		quick := DefaultTransportTiming()
+		quick.Reconnect = 20 * time.Millisecond
+		quick.HttpRequestTimeout = 200 * time.Millisecond
+		transport := NewHTTPTransport(HTTPTransportConfig{
+			BaseURL:  gateway.URL,
+			Token:    NewVariable("a-token"),
+			Channels: []bus.Channel{bus.BeckonFocus.Channel()},
+			HTTP:     gateway.http,
+			Timing:   quick,
+		})
+		defer transport.Close()
+		refused := firstFailure(t, transport)
+		status, stated := refused.Status()
+		if refused.Message != "SSE connect failed: 503" || !stated || status != http.StatusServiceUnavailable {
+			t.Errorf("the refusal is heard as %q, %d (%v)", refused.Message, status, stated)
+		}
+		until(t, "the stream to open on the subscribe after the refused one", func() bool {
+			return transport.State().Value() == api.ConnectionStateOpen
+		})
 	})
 }
 
@@ -288,62 +297,66 @@ func TestARefusalWhoseBodyNeverEndsIsReportedAtTheRequestDeadline(t *testing.T) 
 // StreamOpenTimeout has passed, and the stream is opened again on the
 // backoff, as after any open that failed.
 func TestAnOpenTheGatewayNeverAnswersFailsAtItsDeadlineAndIsMadeAgain(t *testing.T) {
-	gateway := newStubGateway(t)
-	gateway.unanswered = 1
-	quick := DefaultTransportTiming()
-	quick.Reconnect = 20 * time.Millisecond
-	quick.StreamOpenTimeout = 200 * time.Millisecond
-	transport := NewHTTPTransport(HTTPTransportConfig{
-		BaseURL:  gateway.URL,
-		Token:    NewVariable("a-token"),
-		Channels: []bus.Channel{bus.BeckonFocus.Channel()},
-		HTTP:     &http.Client{Transport: &http.Transport{}},
-		Timing:   quick,
+	synctest.Test(t, func(t *testing.T) {
+		gateway := newStubGateway(t)
+		gateway.unanswered = 1
+		quick := DefaultTransportTiming()
+		quick.Reconnect = 20 * time.Millisecond
+		quick.StreamOpenTimeout = 200 * time.Millisecond
+		transport := NewHTTPTransport(HTTPTransportConfig{
+			BaseURL:  gateway.URL,
+			Token:    NewVariable("a-token"),
+			Channels: []bus.Channel{bus.BeckonFocus.Channel()},
+			HTTP:     gateway.http,
+			Timing:   quick,
+		})
+		defer transport.Close()
+		started := time.Now()
+		until(t, "the stream to open on the subscribe after the unanswered one", func() bool {
+			return transport.State().Value() == api.ConnectionStateOpen
+		})
+		if waited := time.Since(started); waited < quick.StreamOpenTimeout {
+			t.Errorf("the stream opened %v after it started, before the unanswered open's deadline", waited)
+		}
+		if gateway.subscribes() != 2 {
+			t.Errorf("%d subscribes arrived, want 2", gateway.subscribes())
+		}
 	})
-	defer transport.Close()
-	started := time.Now()
-	until(t, "the stream to open on the subscribe after the unanswered one", func() bool {
-		return transport.State().Value() == api.ConnectionStateOpen
-	})
-	if waited := time.Since(started); waited < quick.StreamOpenTimeout {
-		t.Errorf("the stream opened %v after it started, before the unanswered open's deadline", waited)
-	}
-	if gateway.subscribes() != 2 {
-		t.Errorf("%d subscribes arrived, want 2", gateway.subscribes())
-	}
 }
 
 func TestNothingTheTransportStartedOutlivesClose(t *testing.T) {
-	gateway := newStubGateway(t)
-	before := runtime.NumGoroutine()
-	transport, httpClient := gateway.client()
-	frames, err := transport.Frames(context.Background(), bus.BeckonFocus.Channel())
-	if err != nil {
-		t.Fatal(err)
-	}
-	listening := make(chan struct{})
-	go func() {
-		defer close(listening)
-		for range frames {
+	synctest.Test(t, func(t *testing.T) {
+		gateway := newStubGateway(t)
+		before := runtime.NumGoroutine()
+		transport := gateway.client()
+		frames, err := transport.Frames(context.Background(), bus.BeckonFocus.Channel())
+		if err != nil {
+			t.Fatal(err)
 		}
-	}()
-	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
-	// A handoff: a second connection opens beside the first, which lingers.
-	release := transport.SubscribeToResource(mustResource(t, "res-1"))
-	until(t, "the handoff's connect", func() bool { return gateway.subscribes() == 2 })
-	release()
+		listening := make(chan struct{})
+		go func() {
+			defer close(listening)
+			for range frames {
+			}
+		}()
+		until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
+		// A handoff: a second connection opens beside the first, which lingers.
+		release := transport.SubscribeToResource(mustResource(t, "res-1"))
+		until(t, "the handoff's connect", func() bool { return gateway.subscribes() == 2 })
+		release()
 
-	transport.Close()
-	select {
-	case <-listening:
-	case <-time.After(5 * time.Second):
-		t.Fatal("a listener's sequence did not end when the transport closed")
-	}
-	if transport.State().Value() != api.ConnectionStateClosed {
-		t.Errorf("the state is %s after Close", transport.State().Value())
-	}
-	httpClient.CloseIdleConnections()
-	until(t, "every goroutine the transport started to end", func() bool { return runtime.NumGoroutine() <= before })
+		transport.Close()
+		select {
+		case <-listening:
+		case <-time.After(5 * time.Second):
+			t.Fatal("a listener's sequence did not end when the transport closed")
+		}
+		if transport.State().Value() != api.ConnectionStateClosed {
+			t.Errorf("the state is %s after Close", transport.State().Value())
+		}
+		gateway.http.CloseIdleConnections()
+		until(t, "every goroutine the transport started to end", func() bool { return runtime.NumGoroutine() <= before })
+	})
 }
 
 // A line that names no channel names no reader: it is told to the failure
@@ -421,13 +434,15 @@ func mustResource(t *testing.T, text string) api.ResourceId {
 }
 
 func TestAChannelTheStreamCannotDeliverIsRefusedAsUnsubscribed(t *testing.T) {
-	transport, _ := newStubGateway(t).client()
-	defer transport.Close()
-	_, err := transport.Frames(context.Background(), bus.BeckonHover.Channel())
-	var refused *BusRequestError
-	if !errors.As(err, &refused) || refused.Code != api.BusRequestErrorCodeUnsubscribed {
-		t.Errorf("a channel the stream does not carry is refused with %v", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		transport := newStubGateway(t).client()
+		defer transport.Close()
+		_, err := transport.Frames(context.Background(), bus.BeckonHover.Channel())
+		var refused *BusRequestError
+		if !errors.As(err, &refused) || refused.Code != api.BusRequestErrorCodeUnsubscribed {
+			t.Errorf("a channel the stream does not carry is refused with %v", err)
+		}
+	})
 }
 
 const tokenSent, tokenRenewed = "token-1", "token-2"
@@ -624,7 +639,7 @@ func TestAnAcceptedEmitWhoseBodyIsNoBusEmitAcceptedHasNoCount(t *testing.T) {
 				}
 			}))
 			defer gateway.Close()
-			transport, _ := transportTo(gateway.URL, NewVariable(signedToken(1)), nil)
+			transport := transportTo(gateway.URL, gateway.Client(), NewVariable(signedToken(1)), nil)
 			defer transport.Close()
 
 			count, counted, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{})
@@ -641,7 +656,7 @@ func TestAnAcceptedEmitWhoseBodyIsNoBusEmitAcceptedHasNoCount(t *testing.T) {
 func TestARefusedEmitTellsItsRefresherTheTokenItSent(t *testing.T) {
 	gateway := newRenewedMeanwhile(t, "/bus/emit")
 	refresher := &renewedRefresher{token: gateway.token}
-	transport, _ := transportTo(gateway.URL, gateway.token, refresher)
+	transport := transportTo(gateway.URL, gateway.Client(), gateway.token, refresher)
 	defer transport.Close()
 
 	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{}); err != nil {
@@ -664,7 +679,7 @@ func TestARefusedEmitTellsItsRefresherTheTokenItSent(t *testing.T) {
 func TestARefusedConnectTellsItsRefresherTheTokenItSent(t *testing.T) {
 	gateway := newRenewedMeanwhile(t, "/bus/subscribe")
 	refresher := &renewedRefresher{token: gateway.token}
-	transport, _ := transportTo(gateway.URL, gateway.token, refresher)
+	transport := transportTo(gateway.URL, gateway.Client(), gateway.token, refresher)
 	defer transport.Close()
 
 	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })

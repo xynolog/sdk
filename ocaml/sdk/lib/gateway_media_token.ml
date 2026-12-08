@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/gateway/media-token.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type header = { alg : string; typ : string }
 
@@ -11,6 +11,16 @@ let header_json (r : header) =
          Option.Some ("typ", (fun s -> `String s) r.typ);
        ])
 
+let header_of_json : Yojson.Safe.t -> (header, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "alg"; "typ" ] members in
+      let* v_alg = required (constant (`String "HS256") string) "alg" members in
+      let* v_typ = required (constant (`String "JWT") string) "typ" members in
+      Ok ({ alg = v_alg; typ = v_typ } : header)
+  | _ -> malformed ""
+
 type claims = { purpose : string; iss : string; sub : string }
 
 let claims_json (r : claims) =
@@ -21,6 +31,23 @@ let claims_json (r : claims) =
          Option.Some ("iss", (fun s -> `String s) r.iss);
          Option.Some ("sub", (fun s -> `String s) r.sub);
        ])
+
+let claims_of_json : Yojson.Safe.t -> (claims, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "purpose"; "iss"; "sub" ] members in
+      let* v_purpose =
+        required (constant (`String "media") string) "purpose" members
+      in
+      let* v_iss =
+        required (constant (`String "{domain}") string) "iss" members
+      in
+      let* v_sub =
+        required (constant (`String "{resourceId}") string) "sub" members
+      in
+      Ok ({ purpose = v_purpose; iss = v_iss; sub = v_sub } : claims)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -38,6 +65,27 @@ let t_json (r : t) =
          Option.Some ("claims", claims_json r.claims);
          Option.Some ("lifetimeSeconds", (fun n -> `Int n) r.lifetime_seconds);
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only [ "$comment"; "header"; "claims"; "lifetimeSeconds" ] members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_header = required (record header_of_json) "header" members in
+      let* v_claims = required (record claims_of_json) "claims" members in
+      let* v_lifetime_seconds = required int "lifetimeSeconds" members in
+      Ok
+        ({
+           comment = v_comment;
+           header = v_header;
+           claims = v_claims;
+           lifetime_seconds = v_lifetime_seconds;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({

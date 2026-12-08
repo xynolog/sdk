@@ -11,7 +11,11 @@
    it in. So is a number past every finite float, as 1e400, whose nearest
    float is infinite (protocol#155); a frame on the stream that holds one is
    refused, as bus/frame-cases.json states. *)
-module T = Protocol_cases.Json_number_cases
+module T = Xynolog.Protocol_data.Json_number_cases
+
+let json_number_cases =
+  Xynolog.Protocol_data.json_number_cases Protocol_root.root
+
 module Models = Xynolog.Models
 module Anchor_rect = Xynolog.Records.Anchor_rect
 module Lines = Xynolog.Service_tables.Service_telemetry_log_lines
@@ -236,17 +240,18 @@ let bare_words () =
     [ "NaN"; "Infinity"; "-Infinity" ]
 
 let () =
-  if T.table.cases = [] then failwith "number-cases.json states no case";
+  if json_number_cases.cases = [] then
+    failwith "number-cases.json states no case";
   Alcotest.run "number cases"
     [
       ( "numbers",
         List.map
           (fun row -> Alcotest.test_case row.T.why `Quick (case row))
-          T.table.cases );
+          json_number_cases.cases );
       ( "carried numbers",
         List.map
           (fun row -> Alcotest.test_case row.T.why `Quick (carried row))
-          T.table.cases );
+          json_number_cases.cases );
       ( "non-finite",
         [
           Alcotest.test_case "a named member" `Quick (refused progress);

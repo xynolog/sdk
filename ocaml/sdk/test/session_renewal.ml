@@ -11,7 +11,9 @@ let settle () =
     Fiber.yield ()
   done
 
-module C = Protocol_cases.Session_cases
+module C = Xynolog.Protocol_data.Session_cases
+
+let session_cases = Xynolog.Protocol_data.session_cases Protocol_root.root
 
 (* Shared cases from session/cases.json. *)
 let table () =
@@ -28,13 +30,13 @@ let table () =
       Alcotest.(check (option (float 0.)))
         case.why (seconds case.delay)
         (Session.refresh_delay ~now:(float_of_int case.now) jwt))
-    C.table.refresh_schedule;
+    session_cases.refresh_schedule;
   List.iter
     (fun (case : C.token_expiry_item) ->
       Alcotest.(check (option (float 0.)))
         case.why (seconds case.exp)
         (Session.token_expiry case.token))
-    C.table.token_expiry
+    session_cases.token_expiry
 
 let proactive () =
   Eio_mock.Backend.run @@ fun () ->
@@ -679,7 +681,7 @@ let startup =
                  (fun ({ asks; renewals; ends } : C.then_) ->
                    (asks, renewals, ends))
                  row.then_)))
-    C.table.startup
+    session_cases.startup
 
 let refusal =
   List.map
@@ -695,7 +697,7 @@ let refusal =
                  (fun ({ asks; renewals; ends } : C.item_then) ->
                    (asks, renewals, ends))
                  row.then_)))
-    C.table.refusal
+    session_cases.refusal
 
 let () =
   Alcotest.run "session renewal"

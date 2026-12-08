@@ -1,11 +1,14 @@
 (* Every case of Protocol's bus/answer-cases.json, its rows as
-   Protocol_cases.Bus_answer_cases holds them: what Bus.answer sends for one
+   Protocol_data.bus_answer_cases reads them: what Bus.answer sends for one
    request of an operation, the frame its transport carried read by Bus.heard
    as the operation's request channel's. *)
 
 open Eio.Std
 open Xynolog
-module Cases = Protocol_cases.Bus_answer_cases
+module Cases = Xynolog.Protocol_data.Bus_answer_cases
+
+let bus_answer_cases = Xynolog.Protocol_data.bus_answer_cases Protocol_root.root
+
 module J = Yojson.Safe.Util
 
 (* An error of OCaml's own, which Printexc says as its message. *)
@@ -146,5 +149,5 @@ let () =
           (fun (row : Cases.cases_item) ->
             Alcotest.test_case row.why `Quick (fun () ->
                 Eio_mock.Backend.run (fun () -> answered row)))
-          Cases.table.cases );
+          bus_answer_cases.cases );
     ]

@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/worker/messages.json; do not edit.
-   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
 type own_boot_refusal = { name : string; situation : string; refusal : string }
 
@@ -11,6 +11,20 @@ let own_boot_refusal_json (r : own_boot_refusal) =
          Option.Some ("situation", (fun s -> `String s) r.situation);
          Option.Some ("refusal", (fun s -> `String s) r.refusal);
        ])
+
+let own_boot_refusal_of_json :
+    Yojson.Safe.t -> (own_boot_refusal, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "refusal" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_refusal = required string "refusal" members in
+      Ok
+        ({ name = v_name; situation = v_situation; refusal = v_refusal }
+          : own_boot_refusal)
+  | _ -> malformed ""
 
 type shared_boot_refusal = {
   name : string;
@@ -27,6 +41,24 @@ let shared_boot_refusal_json (r : shared_boot_refusal) =
          Option.Some ("bootRefusal", (fun s -> `String s) r.boot_refusal);
        ])
 
+let shared_boot_refusal_of_json :
+    Yojson.Safe.t -> (shared_boot_refusal, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "bootRefusal" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_boot_refusal = required string "bootRefusal" members in
+      Ok
+        ({
+           name = v_name;
+           situation = v_situation;
+           boot_refusal = v_boot_refusal;
+         }
+          : shared_boot_refusal)
+  | _ -> malformed ""
+
 type boot_item =
   | Own_boot_refusal of own_boot_refusal
   | Shared_boot_refusal of shared_boot_refusal
@@ -34,6 +66,35 @@ type boot_item =
 let boot_item_json = function
   | (Own_boot_refusal v : boot_item) -> own_boot_refusal_json v
   | (Shared_boot_refusal v : boot_item) -> shared_boot_refusal_json v
+
+let boot_item_of_json : Yojson.Safe.t -> (boot_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  one_of
+    [
+      Members
+        {
+          required = [ "name"; "situation"; "refusal" ];
+          stated = [ "name"; "situation"; "refusal" ];
+          fixed = [];
+          read =
+            (fun json ->
+              Result.map
+                (fun v -> (Own_boot_refusal v : boot_item))
+                ((record own_boot_refusal_of_json) "" json));
+        };
+      Members
+        {
+          required = [ "name"; "situation"; "bootRefusal" ];
+          stated = [ "name"; "situation"; "bootRefusal" ];
+          fixed = [];
+          read =
+            (fun json ->
+              Result.map
+                (fun v -> (Shared_boot_refusal v : boot_item))
+                ((record shared_boot_refusal_of_json) "" json));
+        };
+    ]
+    ""
 
 type reasons_item = { name : string; situation : string; line : string }
 
@@ -46,6 +107,20 @@ let reasons_item_json (r : reasons_item) =
          Option.Some ("line", (fun s -> `String s) r.line);
        ])
 
+let reasons_item_of_json :
+    Yojson.Safe.t -> (reasons_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "line" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_line = required string "line" members in
+      Ok
+        ({ name = v_name; situation = v_situation; line = v_line }
+          : reasons_item)
+  | _ -> malformed ""
+
 type job = { mark : string; yield : string }
 
 let job_json (r : job) =
@@ -55,6 +130,16 @@ let job_json (r : job) =
          Option.Some ("mark", (fun s -> `String s) r.mark);
          Option.Some ("yield", (fun s -> `String s) r.yield);
        ])
+
+let job_of_json : Yojson.Safe.t -> (job, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "mark"; "yield" ] members in
+      let* v_mark = required string "mark" members in
+      let* v_yield = required string "yield" members in
+      Ok ({ mark = v_mark; yield = v_yield } : job)
+  | _ -> malformed ""
 
 type errors_item = { name : string; situation : string; error : string }
 
@@ -67,6 +152,20 @@ let errors_item_json (r : errors_item) =
          Option.Some ("error", (fun s -> `String s) r.error);
        ])
 
+let errors_item_of_json : Yojson.Safe.t -> (errors_item, Fault.t) Stdlib.result
+    =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "error" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_error = required string "error" members in
+      Ok
+        ({ name = v_name; situation = v_situation; error = v_error }
+          : errors_item)
+  | _ -> malformed ""
+
 type details_item = { name : string; situation : string; detail : string }
 
 let details_item_json (r : details_item) =
@@ -77,6 +176,20 @@ let details_item_json (r : details_item) =
          Option.Some ("situation", (fun s -> `String s) r.situation);
          Option.Some ("detail", (fun s -> `String s) r.detail);
        ])
+
+let details_item_of_json :
+    Yojson.Safe.t -> (details_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "detail" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_detail = required string "detail" members in
+      Ok
+        ({ name = v_name; situation = v_situation; detail = v_detail }
+          : details_item)
+  | _ -> malformed ""
 
 type waits_item = { name : string; situation : string; said : string }
 
@@ -89,6 +202,18 @@ let waits_item_json (r : waits_item) =
          Option.Some ("said", (fun s -> `String s) r.said);
        ])
 
+let waits_item_of_json : Yojson.Safe.t -> (waits_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "said" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_said = required string "said" members in
+      Ok
+        ({ name = v_name; situation = v_situation; said = v_said } : waits_item)
+  | _ -> malformed ""
+
 type log_level = Error | Warn | Info | Http | Debug
 
 let log_level_value = function
@@ -99,6 +224,14 @@ let log_level_value = function
   | (Debug : log_level) -> "debug"
 
 let log_level_json v = `String (log_level_value v)
+
+let log_level_of_value = function
+  | "error" -> Some (Error : log_level)
+  | "warn" -> Some (Warn : log_level)
+  | "info" -> Some (Info : log_level)
+  | "http" -> Some (Http : log_level)
+  | "debug" -> Some (Debug : log_level)
+  | _ -> None
 
 type smelter_messages_logged_item = {
   name : string;
@@ -126,6 +259,34 @@ let smelter_messages_logged_item_json (r : smelter_messages_logged_item) =
            ( "carries",
              (fun l -> `List (List.map (fun s -> `String s) l)) r.carries );
        ])
+
+let smelter_messages_logged_item_of_json :
+    Yojson.Safe.t -> (smelter_messages_logged_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [ "name"; "level"; "situation"; "message"; "fields"; "carries" ]
+          members
+      in
+      let* v_name = required string "name" members in
+      let* v_level = required (enum log_level_of_value) "level" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      let* v_fields = required (assoc string) "fields" members in
+      let* v_carries = required (list string) "carries" members in
+      Ok
+        ({
+           name = v_name;
+           level = v_level;
+           situation = v_situation;
+           message = v_message;
+           fields = v_fields;
+           carries = v_carries;
+         }
+          : smelter_messages_logged_item)
+  | _ -> malformed ""
 
 type t = {
   comment : string;
@@ -159,6 +320,58 @@ let t_json (r : t) =
              (fun l -> `List (List.map smelter_messages_logged_item_json l))
                r.logged );
        ])
+
+let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "$comment";
+            "boot";
+            "reasons";
+            "job";
+            "errors";
+            "details";
+            "waits";
+            "logged";
+          ]
+          members
+      in
+      let* v_comment = required string "$comment" members in
+      let* v_boot = required (list (record boot_item_of_json)) "boot" members in
+      let* v_reasons =
+        required (list (record reasons_item_of_json)) "reasons" members
+      in
+      let* v_job = required (record job_of_json) "job" members in
+      let* v_errors =
+        required (list (record errors_item_of_json)) "errors" members
+      in
+      let* v_details =
+        required (list (record details_item_of_json)) "details" members
+      in
+      let* v_waits =
+        required (list (record waits_item_of_json)) "waits" members
+      in
+      let* v_logged =
+        required
+          (list (record smelter_messages_logged_item_of_json))
+          "logged" members
+      in
+      Ok
+        ({
+           comment = v_comment;
+           boot = v_boot;
+           reasons = v_reasons;
+           job = v_job;
+           errors = v_errors;
+           details = v_details;
+           waits = v_waits;
+           logged = v_logged;
+         }
+          : t)
+  | _ -> malformed ""
 
 let table : t =
   ({
