@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.protocoldata.ProtocolData`: Protocol's printed tree, read from
+  the root a test names. Each of Protocol's tables reads, strictly, as
+  `xynolog.types`' type of it where the SDK has one, else as a type of
+  `xynolog.protocoldata`'s own written from the table's model, each oneOf a
+  sealed interface with a case for each member. `schema(root, id)` reads a
+  schema by its `$id`; `openapi`, `archivistOpenapi`, `sdkSuite` and
+  `workerSuite` read the OpenAPI documents and the conformance corpus's
+  suites as their JSON; `TABLES` and `SCHEMA_IDS` list what it has. A file
+  missing from the tree, or one that does not read as its type, throws.
+  This SDK's tests read Protocol through it alone, and a product's tests
+  can too.
 - `xynolog.librarian.deriveViews`: the flat views of a knowledge graph's main
   resource, read off a `KnowledgeGraph` as the generated
   `KnowledgeGraphViews`: its `connections`, its `citedBy` and `citedByCount`,

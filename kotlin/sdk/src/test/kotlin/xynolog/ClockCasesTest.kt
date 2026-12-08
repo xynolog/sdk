@@ -21,12 +21,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 import okhttp3.Request
@@ -60,6 +55,14 @@ import xynolog.jobs.running
 import xynolog.live.KbWorld
 import xynolog.live.RESOURCE
 import xynolog.live.event
+import xynolog.protocoldata.ClientClockCasesCasesItem
+import xynolog.protocoldata.ClientClockCasesCounted
+import xynolog.protocoldata.ClientClockCasesGiven
+import xynolog.protocoldata.ClientClockCasesItemStepsItem
+import xynolog.protocoldata.ClientClockCasesPassPass
+import xynolog.protocoldata.ClientClockCasesStepsItem
+import xynolog.protocoldata.ClientClockCasesSubject
+import xynolog.protocoldata.ProtocolData
 import xynolog.session.TARGET
 import xynolog.session.XynologSession
 import xynolog.session.alice
@@ -88,10 +91,7 @@ import java.net.ConnectException
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
-private val TABLE: JsonObject = Spec.read("client/clock-cases.json").jsonObject
-private val CASES: List<JsonObject> = TABLE.getValue("cases").jsonArray.map { it.jsonObject }
-
-private fun JsonElement.text(): String = jsonPrimitive.content
+private val CASES: List<ClientClockCasesCasesItem> = ProtocolData.clientClockCases(PROTOCOL).cases
 
 // ── Durations ───────────────────────────────────────────────────────────
 
@@ -107,12 +107,14 @@ private fun timingMs(name: String): Long {
 }
 
 /** A duration as the table states it: milliseconds, or a timing scaled by `times` and moved by `plusMs`, a whole number of milliseconds either way. */
-private fun durationMs(value: JsonElement): Long {
-    if (value is JsonPrimitive) return value.long
-    val stated = value.jsonObject
-    val scaled = timingMs(stated.getValue("timing").text()) * (stated["times"]?.jsonPrimitive?.double ?: 1.0) + (stated["plusMs"]?.jsonPrimitive?.long ?: 0)
-    if (scaled != Math.floor(scaled)) throw AssertionError("$value is not a whole number of milliseconds")
-    return scaled.toLong()
+private fun durationMs(value: ClientClockCasesPassPass): Long = when (value) {
+    is ClientClockCasesPassPass.Integer -> value.value
+    is ClientClockCasesPassPass.Object -> {
+        val stated = value.value
+        val scaled = timingMs(stated.timing) * (stated.times ?: 1.0) + (stated.plusMs ?: 0)
+        if (scaled != Math.floor(scaled)) throw AssertionError("$stated is not a whole number of milliseconds")
+        scaled.toLong()
+    }
 }
 
 // ── Where a case is played ──────────────────────────────────────────────
@@ -209,32 +211,32 @@ private class Gateway(
     )
 }
 
-private fun retryAfter(given: JsonObject): Long? = given["retryAfterSeconds"]?.jsonPrimitive?.long
+private fun retryAfter(given: ClientClockCasesGiven?): Long? = given?.retryAfterSeconds
 
-private suspend fun refusedStream(given: JsonObject, bench: Bench): Subject {
+private suspend fun refusedStream(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.REFUSES, retryAfter(given), emptySet())
     gateway.transport(bench)
     return Subject({ gateway.asked(SUBSCRIBE) }, null)
 }
 
-private suspend fun unansweredStream(given: JsonObject, bench: Bench): Subject {
+private suspend fun unansweredStream(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.NEVER, null, emptySet())
     gateway.transport(bench)
     return Subject({ gateway.asked(SUBSCRIBE) }, null)
 }
 
-private suspend fun degradedStream(given: JsonObject, bench: Bench): Subject {
+private suspend fun degradedStream(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val transport = Gateway(Streams.REFUSES, retryAfter(given), emptySet()).transport(bench)
     return Subject(tally(bench, transport.state) { it == ConnectionState.Degraded }, null)
 }
 
-private suspend fun scopeTaken(given: JsonObject, bench: Bench): Subject {
+private suspend fun scopeTaken(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.HOLDS, null, emptySet())
     val transport = gateway.transport(bench)
     return Subject({ gateway.asked(SUBSCRIBE) }, { bench.held(transport.subscribeToResource(RESOURCE)) })
 }
 
-private suspend fun scopeLetGo(given: JsonObject, bench: Bench): Subject {
+private suspend fun scopeLetGo(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.HOLDS, null, emptySet())
     val transport = gateway.transport(bench)
     bench.test.runCurrent()
@@ -243,13 +245,13 @@ private suspend fun scopeLetGo(given: JsonObject, bench: Bench): Subject {
     return Subject({ gateway.asked(SUBSCRIBE) }, { hold.close() })
 }
 
-private suspend fun handoffLinger(given: JsonObject, bench: Bench): Subject {
+private suspend fun handoffLinger(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.HOLDS, null, emptySet())
     val transport = gateway.transport(bench)
     return Subject({ gateway.closed }, { bench.held(transport.subscribeToResource(RESOURCE)) })
 }
 
-private suspend fun unansweredRequest(given: JsonObject, bench: Bench): Subject {
+private suspend fun unansweredRequest(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val transport = Gateway(Streams.HOLDS, null, setOf(HEALTH)).transport(bench)
     val asked = bench.work.async { transport.healthCheck() }
     return Subject(
@@ -266,7 +268,7 @@ private suspend fun unansweredRequest(given: JsonObject, bench: Bench): Subject 
     )
 }
 
-private suspend fun unansweredEmit(given: JsonObject, bench: Bench): Subject {
+private suspend fun unansweredEmit(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val gateway = Gateway(Streams.HOLDS, null, setOf(EMIT))
     val transport = gateway.transport(bench)
     // Its attempts are cut, with the subject's work, before the transport closes.
@@ -275,14 +277,14 @@ private suspend fun unansweredEmit(given: JsonObject, bench: Bench): Subject {
 }
 
 /** A bus request of a resource's events, made as the case begins, over a gateway that holds its stream open and refuses every emit. */
-private fun refusedRequest(given: JsonObject, bench: Bench): Pair<Gateway, Deferred<JsonObject>> {
+private fun refusedRequest(given: ClientClockCasesGiven?, bench: Bench): Pair<Gateway, Deferred<JsonObject>> {
     val gateway = Gateway(Streams.HOLDS, retryAfter(given), emptySet(), refused = setOf(EMIT))
     val transport = gateway.transport(bench)
     val payload = JsonObject(mapOf("resourceId" to JsonPrimitive(RESOURCE.value)))
     return gateway to bench.work.async { request(transport, Operations.BROWSE_EVENTS_REQUESTED, payload, ClientTiming().busRequestTimeoutMs, bench.clock) }
 }
 
-private suspend fun refusedBusRequest(given: JsonObject, bench: Bench): Subject {
+private suspend fun refusedBusRequest(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val (gateway, asked) = refusedRequest(given, bench)
     return Subject(
         {
@@ -294,7 +296,7 @@ private suspend fun refusedBusRequest(given: JsonObject, bench: Bench): Subject 
     )
 }
 
-private suspend fun timedOutBusRequest(given: JsonObject, bench: Bench): Subject {
+private suspend fun timedOutBusRequest(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val (_, asked) = refusedRequest(given, bench)
     return Subject(
         {
@@ -364,16 +366,16 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
     }
 }
 
-private suspend fun deviceGrant(given: JsonObject, bench: Bench): Subject {
-    val issuer = Issuer(given["intervalSeconds"]?.jsonPrimitive?.long, given.getValue("answers").jsonArray.map { it.text() })
+private suspend fun deviceGrant(given: ClientClockCasesGiven?, bench: Bench): Subject {
+    val issuer = Issuer(given?.intervalSeconds, checkNotNull(given?.answers) { "a device grant's case states what its issuer answers" })
     bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), network(issuer::answer), bench.clock) {} }
     return Subject({ issuer.tokenAsks }, null)
 }
 
 // ── A session ───────────────────────────────────────────────────────────
 
-private suspend fun renewal(given: JsonObject, bench: Bench): Subject {
-    val lifetime = given.getValue("lifetimeSeconds").jsonPrimitive.long
+private suspend fun renewal(given: ClientClockCasesGiven?, bench: Bench): Subject {
+    val lifetime = checkNotNull(given?.lifetimeSeconds) { "a renewal's case states its tokens' lifetime" }
     var renewals = 0
     val gateway = Recording()
     val client = bench.held(XynologClient(gateway, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
@@ -453,19 +455,19 @@ private fun agentSignIn(servers: AgentServers, bench: Bench): Subject {
     )
 }
 
-private fun status(given: JsonObject): Int = given.getValue("status").jsonPrimitive.int
+private fun status(given: ClientClockCasesGiven?): Int = checkNotNull(given?.status) { "the case states the status it is answered with" }.toInt()
 
-private suspend fun refusedAgentSignIn(given: JsonObject, bench: Bench): Subject = agentSignIn(AgentServers(null, status(given), false), bench)
+private suspend fun refusedAgentSignIn(given: ClientClockCasesGiven?, bench: Bench): Subject = agentSignIn(AgentServers(null, status(given), false), bench)
 
-private suspend fun unreachableAgentSignIn(given: JsonObject, bench: Bench): Subject = agentSignIn(AgentServers(null, null, true), bench)
+private suspend fun unreachableAgentSignIn(given: ClientClockCasesGiven?, bench: Bench): Subject = agentSignIn(AgentServers(null, null, true), bench)
 
-private suspend fun refusedAgentGrant(given: JsonObject, bench: Bench): Subject = agentSignIn(AgentServers(status(given), null, false), bench)
+private suspend fun refusedAgentGrant(given: ClientClockCasesGiven?, bench: Bench): Subject = agentSignIn(AgentServers(status(given), null, false), bench)
 
 // ── A worker's claims ───────────────────────────────────────────────────
 
 private val MARK_JOBS: List<JobFilter> = wireJson.decodeFromString(ListSerializer(serializer<JobFilter>()), """[{"jobType":"mark","params":{"motivation":"highlighting"}}]""")
 
-private suspend fun heldJobStall(given: JsonObject, bench: Bench): Subject {
+private suspend fun heldJobStall(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val dispatcher = Respond { operation, payload -> if (operation == "job:claim") running("job-1") else REFUSE_UNSCRIPTED.respond(operation, payload) }
     val transport = bench.held(FaultyTransport(JOB_CLAIM_CHANNELS, emptyList(), dispatcher, bench.context))
     val gateway = Recording()
@@ -494,7 +496,7 @@ private class LauncherDocument : DiscoveryTransport {
     }
 }
 
-private suspend fun discovery(given: JsonObject, bench: Bench): Subject {
+private suspend fun discovery(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val document = LauncherDocument()
     val changes = bench.held(subscribeDiscovery(document, Timings.DISCOVERY_INTERVAL_MS))
     bench.work.launch { changes.collect {} }
@@ -503,7 +505,7 @@ private suspend fun discovery(given: JsonObject, bench: Bench): Subject {
 
 // ── A client's queries and caches ───────────────────────────────────────
 
-private suspend fun invalidationWindow(given: JsonObject, bench: Bench): Subject {
+private suspend fun invalidationWindow(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val world = KbWorld(bench.context, bench.clock, ClientTiming().invalidationWindowMs)
     bench.held(AutoCloseable { world.close() })
     world.watch(world.client.browse.events(RESOURCE))
@@ -523,7 +525,7 @@ private class Saves : CachePersister<String, Int> {
     }
 }
 
-private suspend fun saveDebounce(given: JsonObject, bench: Bench): Subject {
+private suspend fun saveDebounce(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val saves = Saves()
     val cache = bench.held(Cache<String, Int>({ key -> throw AssertionError("a cache that is only written fetched $key") }, saves, bench.context))
     var changes = 0
@@ -542,7 +544,7 @@ private val JOB_RUNNING: JsonElement =
 private val PROGRESSED: JsonObject =
     Json.parseToJsonElement("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}""").jsonObject
 
-private suspend fun jobFollower(given: JsonObject, bench: Bench): Subject {
+private suspend fun jobFollower(given: ClientClockCasesGiven?, bench: Bench): Subject {
     // A job queue with one job, `job-1`, which it creates when asked and says is running whenever it is asked.
     val queue = Respond { operation, payload ->
         when (operation) {
@@ -567,12 +569,12 @@ private fun jobPolled(bench: Bench): Pair<FaultyTransport, Deferred<JobStatusRes
     return transport to bench.work.async { client.job.pollUntilComplete(JobId("job-1")) }
 }
 
-private suspend fun jobPoll(given: JsonObject, bench: Bench): Subject {
+private suspend fun jobPoll(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val (transport, _) = jobPolled(bench)
     return Subject({ transport.requestLog.count { it.channel == "job:status-requested" } }, null)
 }
 
-private suspend fun jobPollTimeout(given: JsonObject, bench: Bench): Subject {
+private suspend fun jobPollTimeout(given: ClientClockCasesGiven?, bench: Bench): Subject {
     val (_, polling) = jobPolled(bench)
     return Subject(
         {
@@ -589,64 +591,65 @@ private suspend fun jobPollTimeout(given: JsonObject, bench: Bench): Subject {
 }
 
 /** How this SDK builds each subject the table names. */
-private val SUBJECTS: Map<String, suspend (JsonObject, Bench) -> Subject> = mapOf(
-    "refusedStream" to ::refusedStream,
-    "unansweredStream" to ::unansweredStream,
-    "degradedStream" to ::degradedStream,
-    "scopeTaken" to ::scopeTaken,
-    "scopeLetGo" to ::scopeLetGo,
-    "handoffLinger" to ::handoffLinger,
-    "renewal" to ::renewal,
-    "deviceGrant" to ::deviceGrant,
-    "heldJobStall" to ::heldJobStall,
-    "discovery" to ::discovery,
-    "invalidationWindow" to ::invalidationWindow,
-    "saveDebounce" to ::saveDebounce,
-    "jobFollower" to ::jobFollower,
-    "unansweredRequest" to ::unansweredRequest,
-    "unansweredEmit" to ::unansweredEmit,
-    "refusedBusRequest" to ::refusedBusRequest,
-    "timedOutBusRequest" to ::timedOutBusRequest,
-    "jobPoll" to ::jobPoll,
-    "jobPollTimeout" to ::jobPollTimeout,
-    "refusedAgentSignIn" to ::refusedAgentSignIn,
-    "unreachableAgentSignIn" to ::unreachableAgentSignIn,
-    "refusedAgentGrant" to ::refusedAgentGrant,
+private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGiven?, Bench) -> Subject> = mapOf(
+    ClientClockCasesSubject.RefusedStream to ::refusedStream,
+    ClientClockCasesSubject.UnansweredStream to ::unansweredStream,
+    ClientClockCasesSubject.DegradedStream to ::degradedStream,
+    ClientClockCasesSubject.ScopeTaken to ::scopeTaken,
+    ClientClockCasesSubject.ScopeLetGo to ::scopeLetGo,
+    ClientClockCasesSubject.HandoffLinger to ::handoffLinger,
+    ClientClockCasesSubject.Renewal to ::renewal,
+    ClientClockCasesSubject.DeviceGrant to ::deviceGrant,
+    ClientClockCasesSubject.HeldJobStall to ::heldJobStall,
+    ClientClockCasesSubject.Discovery to ::discovery,
+    ClientClockCasesSubject.InvalidationWindow to ::invalidationWindow,
+    ClientClockCasesSubject.SaveDebounce to ::saveDebounce,
+    ClientClockCasesSubject.JobFollower to ::jobFollower,
+    ClientClockCasesSubject.UnansweredRequest to ::unansweredRequest,
+    ClientClockCasesSubject.UnansweredEmit to ::unansweredEmit,
+    ClientClockCasesSubject.RefusedBusRequest to ::refusedBusRequest,
+    ClientClockCasesSubject.TimedOutBusRequest to ::timedOutBusRequest,
+    ClientClockCasesSubject.JobPoll to ::jobPoll,
+    ClientClockCasesSubject.JobPollTimeout to ::jobPollTimeout,
+    ClientClockCasesSubject.RefusedAgentSignIn to ::refusedAgentSignIn,
+    ClientClockCasesSubject.UnreachableAgentSignIn to ::unreachableAgentSignIn,
+    ClientClockCasesSubject.RefusedAgentGrant to ::refusedAgentGrant,
 )
 
 // ── A case, played ──────────────────────────────────────────────────────
 
-private fun perform(bench: Bench, subject: Subject, step: JsonElement) {
+private fun perform(bench: Bench, subject: Subject, step: ClientClockCasesStepsItem) {
     val test = bench.test
-    when {
-        step is JsonPrimitive && step.content == "settle" -> test.runCurrent()
-        step is JsonPrimitive && step.content == "act" -> {
-            val act = subject.act ?: throw AssertionError("the subject has no action")
-            val acting = bench.work.async { act() }
-            test.runCurrent()
-            if (!acting.isCompleted) throw AssertionError("the action did not end without the clock moving")
-            acting.getCompleted()
+    when (step) {
+        is ClientClockCasesStepsItem.String -> when (step.value) {
+            ClientClockCasesItemStepsItem.Settle -> test.runCurrent()
+            ClientClockCasesItemStepsItem.Act -> {
+                val act = subject.act ?: throw AssertionError("the subject has no action")
+                val acting = bench.work.async { act() }
+                test.runCurrent()
+                if (!acting.isCompleted) throw AssertionError("the action did not end without the clock moving")
+                acting.getCompleted()
+            }
         }
-        step is JsonObject && "pass" in step -> {
+        is ClientClockCasesStepsItem.Pass -> {
             test.runCurrent()
-            test.advanceTimeBy(durationMs(step.getValue("pass")))
+            test.advanceTimeBy(durationMs(step.value.pass))
             test.runCurrent()
         }
-        step is JsonObject && "counted" in step -> {
+        is ClientClockCasesStepsItem.Counted -> {
             test.runCurrent()
-            val expected = step.getValue("counted").jsonPrimitive.int
+            val expected = step.value.counted
             val counted = subject.counted()
-            if (counted != expected) throw AssertionError("counted $counted, not $expected")
+            if (counted.toLong() != expected) throw AssertionError("counted $counted, not $expected")
         }
-        else -> throw AssertionError("no step this runner performs")
     }
 }
 
-private fun play(case: JsonObject) = runTest {
+private fun play(case: ClientClockCasesCasesItem) = runTest {
     val bench = Bench(this)
     try {
-        val subject = SUBJECTS.getValue(case.getValue("subject").text())(case["given"]?.jsonObject ?: JsonObject(emptyMap()), bench)
-        for ((at, step) in case.getValue("steps").jsonArray.withIndex()) {
+        val subject = SUBJECTS.getValue(case.subject)(case.given, bench)
+        for ((at, step) in case.steps.withIndex()) {
             try {
                 perform(bench, subject, step)
             } catch (broken: AssertionError) {
@@ -666,20 +669,19 @@ private fun play(case: JsonObject) = runTest {
 class ClockCasesTest {
     @Test
     fun thisRunnerBuildsEverySubjectTheTableNamesAndNoOther() {
-        assertEquals(CASES.map { it.getValue("subject").text() }.toSet(), SUBJECTS.keys)
+        assertEquals(CASES.map { it.subject }.toSet(), SUBJECTS.keys)
     }
 
     @TestFactory
     fun aWaitEndsWhenItsCaseSays(): List<DynamicTest> =
-        CASES.map { case -> DynamicTest.dynamicTest("${case.getValue("subject").text()}: ${case.getValue("case").text()}") { play(case) } }
+        CASES.map { case -> DynamicTest.dynamicTest("${case.subject.value}: ${case.case}") { play(case) } }
 
     @Test
     fun theRunnerFailsACaseWhoseWaitEndsAMillisecondEarly() {
-        val case = CASES.first { it.getValue("subject").text() == "refusedStream" }
-        val steps = case.getValue("steps").jsonArray
+        val case = CASES.first { it.subject == ClientClockCasesSubject.RefusedStream }
         // The last millisecond of the first wait: the case is told the stream was opened again in it.
-        assertEquals(JsonObject(mapOf("counted" to JsonPrimitive(1))), steps[2])
-        val told = JsonObject(case + ("steps" to JsonArray(steps.toMutableList().also { it[2] = JsonObject(mapOf("counted" to JsonPrimitive(2))) })))
+        assertEquals(ClientClockCasesStepsItem.Counted(ClientClockCasesCounted(1)), case.steps[2])
+        val told = case.copy(steps = case.steps.toMutableList().also { it[2] = ClientClockCasesStepsItem.Counted(ClientClockCasesCounted(2)) })
         val broken = assertThrows<AssertionError> { play(told) }
         assertEquals(true, broken.message?.startsWith("steps[2] "), broken.message)
     }

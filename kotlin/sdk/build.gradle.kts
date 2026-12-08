@@ -21,12 +21,15 @@ kotlin {
         allWarningsAsErrors = true
     }
     // The dump holds the API written by hand: the protocol's types are the
-    // spec's, generated from it, and a change to the spec changes them.
+    // spec's, generated from it, and a change to the spec changes them. So are
+    // the types xynolog.protocoldata reads Protocol's tables as, each written
+    // from its table's model: each is @Generated, and so is what is within one
+    // (a case of a variant, and a type's companion), whose name is the type's.
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters {
             exclude {
-                byNames.addAll("xynolog.types.**", "xynolog.identifiers.**")
+                byNames.addAll("xynolog.types.**", "xynolog.identifiers.**", "xynolog.protocoldata.*.**")
                 annotatedWith.add("xynolog.Generated")
             }
         }
@@ -210,10 +213,8 @@ abstract class Census : DefaultTask() {
             "fromJava/java/xynolog/NamespacesTest.java" to (1 to own),
             "fromJava/java/xynolog/StateUnitsTest.java" to (1 to own),
             "fromJava/java/xynolog/readme/ReadmeTest.java" to (1 to own),
-            "test/kotlin/xynolog/Spec.kt" to (1 to cases),
             "test/kotlin/xynolog/annotations/AnnotationIdsTest.kt" to (2 to own),
-            "test/kotlin/xynolog/bus/BusTest.kt" to (5 to "$cases, and the shapes and texts its rows state"),
-            "test/kotlin/xynolog/conformance/WorkerTimingTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/bus/BusTest.kt" to (4 to "the shapes and texts its rows state"),
             "test/kotlin/xynolog/http/AuthorizationTest.kt" to (1 to stored),
             "test/kotlin/xynolog/http/BusLogTransportTest.kt" to (1 to "a bus-log line the SDK wrote"),
             "test/kotlin/xynolog/http/KeyCredentialTest.kt" to (1 to "the header and claims of an assertion the SDK signed"),
@@ -222,8 +223,7 @@ abstract class Census : DefaultTask() {
             "test/kotlin/xynolog/http/SignInTest.kt" to (2 to sent),
             "test/kotlin/xynolog/http/StreamGateway.kt" to (1 to sent),
             "test/kotlin/xynolog/identifiers/KindsTest.kt" to (1 to own),
-            "test/kotlin/xynolog/jobs/ClaimsTest.kt" to (1 to cases),
-            "test/kotlin/xynolog/jobs/JobTablesTest.kt" to (4 to "$cases, the values its rows state written into the test's own text"),
+            "test/kotlin/xynolog/jobs/JobTablesTest.kt" to (4 to own),
             "test/kotlin/xynolog/live/Knowing.kt" to (1 to own),
             "test/kotlin/xynolog/live/LiveQueriesTest.kt" to (1 to stored),
             "test/kotlin/xynolog/namespaces/FollowTest.kt" to (1 to own),
@@ -235,13 +235,11 @@ abstract class Census : DefaultTask() {
             "test/kotlin/xynolog/storage/CacheCasesTest.kt" to (2 to stored),
             "test/kotlin/xynolog/storage/StorageTest.kt" to (2 to stored),
             "test/kotlin/xynolog/types/BinaryCasesTest.kt" to (1 to "a payload the SDK wrote"),
-            "test/kotlin/xynolog/types/ClientTypesRoundTripTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/types/ClientTypesRoundTripTest.kt" to (1 to own),
             "test/kotlin/xynolog/types/ConstantsTest.kt" to (3 to "a constant's wire value the SDK wrote, and one it is not"),
             "test/kotlin/xynolog/types/OptionalMemberTest.kt" to (2 to own),
-            "test/kotlin/xynolog/types/RoundTripTest.kt" to (1 to cases),
             "test/kotlin/xynolog/types/TypesTest.kt" to (1 to own),
             "test/kotlin/xynolog/types/UnionsTest.kt" to (2 to own),
-            "test/kotlin/xynolog/types/WireNumberTest.kt" to (1 to cases),
         ).mapValues { (_, stated) -> stated.first }
         val decoder = Regex("""\b(?:parseToJsonElement|decodeFromString|decodeFromStream|decodeFromSource|decodeFromBufferedSource|decodeToSequence)\b""")
         val literal = Regex("""\b(?:parseToJsonElement\(|decodeFromString\((?:[^,()"]++|\((?:[^()]++|\([^()]*+\))*+\))*+, ?)(?:"{3}[^$"]*+(?:"{1,2}[^$"]++)*+"{3}|"(?:[^"\\$]++|\\.)*+") ?,? ?\)""")
