@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Xynolog.Annotations;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Types;
 using Xunit;
 using static Xynolog.Annotations.AnnotationTools;
@@ -14,49 +14,54 @@ public sealed partial class TransportTests
     [Fact]
     public void AnnotationReadersRunTheSharedCases()
     {
-        using var table = ReadSpec("annotations/reader-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        var table = ProtocolData.AnnotationsReaderCases(ProtocolTree.Root);
+        foreach (var row in table.Cases)
         {
-            var annotation = Required<Annotation>(row.GetProperty("annotation"));
+            var annotation = Required<Annotation>(row.Annotation);
             var selector = TargetSelector(annotation.Target);
-            var actual = JsonSerializer.SerializeToElement(new
+            var reads = row.Reads;
+            var agreed = new (string Reader, bool Agrees)[]
             {
-                bodySource = BodySource(annotation.Body),
-                isBodyResolved = IsBodyResolved(annotation.Body),
-                targetSource = TargetSource(annotation.Target),
-                targetSelector = selector,
-                isHighlight = IsHighlight(annotation),
-                isReference = IsReference(annotation),
-                isAssessment = IsAssessment(annotation),
-                isComment = IsComment(annotation),
-                isTag = IsTag(annotation),
-                commentText = CommentText(annotation),
-                isStubReference = IsStubReference(annotation),
-                isResolvedReference = IsResolvedReference(annotation),
-                exactText = ExactText(selector),
-                annotationExactText = AnnotationExactText(annotation),
-                textQuoteSelector = TextQuoteSelector(selector),
-                entityTypes = EntityTypes(annotation),
-                tagCategory = TagCategory(annotation),
-                tagSchemaId = TagSchemaId(annotation),
-            });
-            Assert.Equal(table.RootElement.GetProperty("readers").EnumerateArray().Select(value => value.GetString()).Order(),
-                actual.EnumerateObject().Select(property => property.Name).Order());
-            foreach (var property in row.GetProperty("reads").EnumerateObject())
-                Assert.True(JsonElement.DeepEquals(property.Value, actual.GetProperty(property.Name)), Text(row, "why") + ": " + property.Name);
+                ("bodySource", reads.BodySource == BodySource(annotation.Body)?.Value),
+                ("isBodyResolved", reads.IsBodyResolved == IsBodyResolved(annotation.Body)),
+                ("targetSource", reads.TargetSource == TargetSource(annotation.Target).Value),
+                ("targetSelector", AnnotationReadAs(reads.TargetSelector, selector)),
+                ("isHighlight", reads.IsHighlight == IsHighlight(annotation)),
+                ("isReference", reads.IsReference == IsReference(annotation)),
+                ("isAssessment", reads.IsAssessment == IsAssessment(annotation)),
+                ("isComment", reads.IsComment == IsComment(annotation)),
+                ("isTag", reads.IsTag == IsTag(annotation)),
+                ("commentText", reads.CommentText == CommentText(annotation)),
+                ("isStubReference", reads.IsStubReference == IsStubReference(annotation)),
+                ("isResolvedReference", reads.IsResolvedReference == IsResolvedReference(annotation)),
+                ("exactText", reads.ExactText == ExactText(selector)),
+                ("annotationExactText", reads.AnnotationExactText == AnnotationExactText(annotation)),
+                ("textQuoteSelector", AnnotationReadAs(reads.TextQuoteSelector, TextQuoteSelector(selector))),
+                ("entityTypes", reads.EntityTypes.SequenceEqual(EntityTypes(annotation))),
+                ("tagCategory", reads.TagCategory == TagCategory(annotation)),
+                ("tagSchemaId", reads.TagSchemaId == TagSchemaId(annotation)),
+            };
+            Assert.Equal(table.Readers.Order(), agreed.Select(reader => reader.Reader).Order());
+            foreach (var (reader, agrees) in agreed)
+                Assert.True(agrees, row.Why + ": " + reader);
         }
     }
+
+    // What a reader reads, as the table states it, and as the SDK reads it: none, or the same JSON.
+    private static bool AnnotationReadAs<T>(JsonElement? stated, T? read) where T : class =>
+        stated is { } json ? read is not null && JsonElement.DeepEquals(json, JsonSerializer.SerializeToElement(read)) : read is null;
+
+    // A value the table states in a type of its own, as the SDK reads that value.
+    private static T AnnotationAsTheSdkReads<T>(object stated) =>
+        JsonSerializer.SerializeToElement(stated, stated.GetType()).Deserialize<T>() is T read ? read : throw new InvalidOperationException("Missing " + typeof(T).Name);
 
     [Fact]
     public void AnnotationIdsRunTheSharedCases()
     {
-        using var table = ReadSpec("annotations/id-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.AnnotationsIdCases(ProtocolTree.Root).Cases)
         {
-            var id = AnnotationIdentity.Derive(row.GetProperty("resourceId").Deserialize<ResourceId>(),
-                row.GetProperty("motivation").Deserialize<Motivation>(), Text(row, "anchor"),
-                row.TryGetProperty("body", out var body) ? body : null);
-            Assert.Equal(Text(row, "id"), id.Value);
+            var id = AnnotationIdentity.Derive(ResourceId.Parse(row.ResourceId), AnnotationAsTheSdkReads<Motivation>(row.Motivation), row.Anchor, row.Body);
+            Assert.Equal(row.Id, id.Value);
         }
     }
 
@@ -65,79 +70,95 @@ public sealed partial class TransportTests
     [InlineData("resources")]
     public void AnnotationBuildersRunTheSharedCases(string section)
     {
-        using var table = ReadSpec("annotations/builder-cases.json");
+        var table = ProtocolData.AnnotationsBuilderCases(ProtocolTree.Root);
         var clock = new TestClock();
-        foreach (var row in table.RootElement.GetProperty(section).EnumerateArray())
+        if (section == "resources")
         {
-            var resource = row.GetProperty("resourceId").Deserialize<ResourceId>();
-            var motivation = row.GetProperty("motivation").Deserialize<Motivation>();
-            var generator = row.TryGetProperty("generator", out var agent) ? Required<Agent>(agent) : null;
-            var body = row.TryGetProperty("body", out var bodies) ? Required<AnnotationBodies>(bodies) : null;
-            if (section == "resources")
+            foreach (var row in table.Resources)
             {
-                ExpectAnnotation(AnnotationOfResource(new OfResource(resource, motivation, generator, body), clock), row, clock);
-                continue;
+                var generator = row.Generator is { } agent ? AnnotationAsTheSdkReads<Agent>(agent) : null;
+                var input = new OfResource(ResourceId.Parse(row.ResourceId), AnnotationAsTheSdkReads<Motivation>(row.Motivation), generator, Bodies(row.Body));
+                ExpectAnnotation(AnnotationOfResource(input, clock), row.Annotation, row.Why, clock);
             }
+            return;
+        }
 
-            var source = row.TryGetProperty("text", out var plain)
-                ? (Spanned)new Spanned.Text(plain.GetString() ?? throw new InvalidOperationException("Missing source text"))
-                : new Spanned.Anchored(Required<AnchoredText>(row.GetProperty("anchored")));
+        Assert.Equal("cases", section);
+        foreach (var row in table.Cases)
+        {
+            switch (row)
+            {
+                case AnnotationsBuilderCasesCasesItem.TextBuilt(var built):
+                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, built.Generator, Required<TextSpan>(built.Span), new Spanned.Text(built.Text), built.Body), clock),
+                        built.Annotation, built.Why, clock);
+                    break;
+                case AnnotationsBuilderCasesCasesItem.PdfBuilt(var built):
+                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, built.Generator, Required<TextSpan>(built.Span), new Spanned.Anchored(Required<AnchoredText>(built.Anchored)), built.Body), clock),
+                        built.Annotation, built.Why, clock);
+                    break;
+                case AnnotationsBuilderCasesCasesItem.TextRefused(var refused):
+                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Generator, refused.Span, new Spanned.Text(refused.Text), refused.Body, refused.Refused);
+                    break;
+                case AnnotationsBuilderCasesCasesItem.PdfRefused(var refused):
+                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Generator, refused.Span, new Spanned.Anchored(Required<AnchoredText>(refused.Anchored)), refused.Body, refused.Refused);
+                    break;
+            }
+        }
+
+        void ExpectRefused(string resource, AnnotationsBuilderCasesMotivation motivation, AnnotationsBuilderCasesGenerator generator, AnnotationsBuilderCasesSpan stated, Spanned source, JsonElement? body, string code)
+        {
             TextSpan span;
-            try { span = Required<TextSpan>(row.GetProperty("span")); }
+            try { span = AnnotationAsTheSdkReads<TextSpan>(stated); }
             catch (JsonException)
             {
                 // TextSpan's offsets are whole and not negative, so a fraction or a negative offset is refused as it is read,
                 // before any builder is called: that refusal is the table's refusal of a span out of range.
-                Assert.Equal("span-out-of-range", Text(row, "refused"));
-                continue;
+                Assert.Equal("span-out-of-range", code);
+                return;
             }
-
-            var input = new OfSpan(resource, motivation, generator ?? throw new InvalidOperationException("Missing generator"), span, source, body);
-            if (row.TryGetProperty("refused", out var code))
-            {
-                var error = Assert.Throws<SpanRefusedError>(() => AnnotationOfSpan(input, clock));
-                Assert.Equal(code.GetString(), error.Code);
-            }
-            else ExpectAnnotation(AnnotationOfSpan(input, clock), row, clock);
+            var input = Input(resource, motivation, generator, span, source, body);
+            Assert.Equal(code, Assert.Throws<SpanRefusedError>(() => AnnotationOfSpan(input, clock)).Code);
         }
 
-        static void ExpectAnnotation(Annotation annotation, JsonElement row, TimeProvider clock)
+        static OfSpan Input(string resource, AnnotationsBuilderCasesMotivation motivation, AnnotationsBuilderCasesGenerator generator, TextSpan span, Spanned source, JsonElement? body) =>
+            new(ResourceId.Parse(resource), AnnotationAsTheSdkReads<Motivation>(motivation), AnnotationAsTheSdkReads<Agent>(generator), span, source, Bodies(body));
+
+        static AnnotationBodies? Bodies(JsonElement? body) => body is { } stated ? Required<AnnotationBodies>(stated) : null;
+
+        static void ExpectAnnotation(Annotation annotation, JsonElement expected, string why, TimeProvider clock)
         {
             Assert.Equal(clock.GetUtcNow(), DateTimeOffset.Parse(annotation.Created, CultureInfo.InvariantCulture));
             var actual = JsonSerializer.SerializeToNode(annotation)?.AsObject() ?? throw new InvalidOperationException("No annotation");
             Assert.True(actual.Remove("created"));
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("annotation"), JsonSerializer.SerializeToElement(actual)),
-                Text(row, "why") + ": " + actual.ToJsonString());
+            Assert.True(JsonElement.DeepEquals(expected, JsonSerializer.SerializeToElement(actual)), why + ": " + actual.ToJsonString());
         }
     }
 
     [Fact]
     public void QuoteRecoveryRunsTheSharedCases()
     {
-        using var table = ReadSpec("annotations/reconcile-cases.json");
         var methods = new HashSet<string>();
         var qualities = new HashSet<string>();
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.AnnotationsReconcileCases(ProtocolTree.Root).Cases)
         {
-            var result = Reconcile(Text(row, "text"), Required<QuotedText>(row.GetProperty("quoted")));
-            var expected = row.GetProperty("reconciled");
-            if (expected.ValueKind == JsonValueKind.Null)
+            var result = Reconcile(row.Text, Required<QuotedText>(row.Quoted));
+            if (row.Reconciled is not { } expected)
             {
                 Assert.Null(result);
                 continue;
             }
             Assert.NotNull(result);
             Assert.Equal(Required<ReconciledSpan>(expected), result);
-            Assert.True(JsonElement.DeepEquals(expected, JsonSerializer.SerializeToElement(result)), Text(row, "why"));
-            methods.Add(Text(expected, "anchorMethod"));
+            Assert.True(JsonElement.DeepEquals(expected, JsonSerializer.SerializeToElement(result)), row.Why);
+            methods.Add(AnnotationMember(expected, "anchorMethod"));
             if (expected.TryGetProperty("matchQuality", out var quality))
                 qualities.Add(quality.GetString() ?? throw new InvalidOperationException("Missing quality"));
 
             // A reconciled span is one the builder takes as it is.
             var built = AnnotationOfSpan(new OfSpan(ResourceId.Parse("res-1"), Motivation.Highlighting,
-                new Agent.AgentSoftware(new AgentSoftware { Provider = "ollama", Model = "gemma3" }), result, new Spanned.Text(Text(row, "text"))));
+                new Agent.AgentSoftware(new AgentSoftware { Provider = "ollama", Model = "gemma3" }), result, new Spanned.Text(row.Text)));
             var quote = TextQuoteSelector(TargetSelector(built.Target)) ?? throw new InvalidOperationException("No quote selector");
-            Assert.Equal(Text(expected, "exact"), quote.Exact);
+            Assert.Equal(AnnotationMember(expected, "exact"), quote.Exact);
             Assert.Equal(expected.TryGetProperty("prefix", out var prefix) ? prefix.GetString() : null, quote.Prefix);
             Assert.Equal(expected.TryGetProperty("suffix", out var suffix) ? suffix.GetString() : null, quote.Suffix);
         }
@@ -145,38 +166,40 @@ public sealed partial class TransportTests
         Assert.Equal(Enum.GetNames<MatchQuality>().Select(JsonNamingPolicy.KebabCaseLower.ConvertName).Order(), qualities.Order());
     }
 
+    // A text member of a value the table states as JSON.
+    private static string AnnotationMember(JsonElement value, string name) =>
+        value.GetProperty(name).GetString() ?? throw new InvalidOperationException("Missing " + name);
+
     [Fact]
     public void PdfLocationRunsTheSharedCases()
     {
-        using var table = ReadSpec("annotations/pdf-locate-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.AnnotationsPdfLocateCases(ProtocolTree.Root).Cases)
         {
-            var span = row.GetProperty("span");
-            var (items, rectangles) = PdfLocation.Locate(Required<AnchoredText>(row.GetProperty("anchored")),
-                span.GetProperty("start").GetInt32(), span.GetProperty("end").GetInt32());
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("overlapping"), JsonSerializer.SerializeToElement(items)), Text(row, "why"));
-            Assert.True(JsonElement.DeepEquals(row.GetProperty("rects"), JsonSerializer.SerializeToElement(rectangles)), Text(row, "why"));
-            Assert.Equal(Required<string[]>(row.GetProperty("fragments")), rectangles.Select(PdfLocation.Fragment));
+            var (items, rectangles) = PdfLocation.Locate(Required<AnchoredText>(row.Anchored), row.Span.Start, row.Span.End);
+            var overlapping = JsonSerializer.SerializeToElement(items).EnumerateArray().ToArray();
+            Assert.True(row.Overlapping.Count == overlapping.Length && row.Overlapping.Zip(overlapping).All(item => JsonElement.DeepEquals(item.First, item.Second)), row.Why);
+            Assert.Equal(row.Rects.Select(rect => (rect.Page, rect.X, rect.Y, rect.Width, rect.Height)),
+                rectangles.Select(rect => (rect.Page, rect.X, rect.Y, rect.Width, rect.Height)));
+            Assert.Equal(row.Fragments, rectangles.Select(PdfLocation.Fragment));
         }
     }
 
     [Fact]
     public void TextOffsetsRunTheSharedCasesInBothDirections()
     {
-        using var table = ReadSpec("text/offset-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.TextOffsetCases(ProtocolTree.Root).Cases)
         {
-            var text = new ScalarText(Text(row, "text"));
-            Assert.Equal(row.GetProperty("codePoints").GetInt32(), text.Length);
-            foreach (var span in row.GetProperty("spans").EnumerateArray())
+            var text = new ScalarText(row.Text);
+            Assert.Equal(row.CodePoints, text.Length);
+            foreach (var span in row.Spans)
             {
-                var quote = new ScalarText(Text(span, "exact"));
-                var found = text.Places(quote).ElementAt(span.GetProperty("occurrence").GetInt32() - 1);
-                var start = span.GetProperty("start").GetInt32();
-                var end = span.GetProperty("end").GetInt32();
+                var quote = new ScalarText(span.Exact);
+                var found = text.Places(quote).ElementAt(checked((int)span.Occurrence) - 1);
+                var start = checked((int)span.Start);
+                var end = checked((int)span.End);
                 Assert.Equal(start, found);
                 Assert.Equal(end, found + quote.Length);
-                Assert.Equal(Text(span, "exact"), text.Slice(start, end));
+                Assert.Equal(span.Exact, text.Slice(start, end));
             }
         }
     }

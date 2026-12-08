@@ -1,12 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Authorization;
-using Xynolog.Discovery;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.SignIn;
 using Xynolog.Storage;
@@ -22,34 +21,37 @@ public sealed partial class TransportTests
     [Fact]
     public void RegistryStorageKeysAndSessionShapeFollowTheirTable()
     {
-        using var table = ReadSpec("session/stored.json");
+        var table = ProtocolData.SessionStored(ProtocolTree.Root);
         var key = RegistryStorage.SessionKey("kb-1");
-        Assert.Equal(Text(table.RootElement.GetProperty("sessionKeyPrefix"), "prefix") + "kb-1", key);
+        Assert.Equal(table.SessionKeyPrefix.Prefix + "kb-1", key);
         Assert.Equal("kb-1", RegistryStorage.KbOfSessionKey(key));
         Assert.Null(RegistryStorage.KbOfSessionKey("unrelated"));
-        var lastEventIdPrefix = table.RootElement.GetProperty("lastEventIdKeyPrefix");
-        var lastEventIdExample = lastEventIdPrefix.GetProperty("example");
-        var lastEventIdKey = RegistryStorage.LastEventIdKey(Text(lastEventIdExample, "kbId"), PersonKeyOf(lastEventIdExample));
-        Assert.Equal(Text(lastEventIdExample, "key"), lastEventIdKey);
-        Assert.StartsWith(Text(lastEventIdPrefix, "prefix"), lastEventIdKey, StringComparison.Ordinal);
-        var cachePrefix = table.RootElement.GetProperty("cacheKeyPrefix");
-        var cacheExample = cachePrefix.GetProperty("example");
-        var cacheKey = RegistryStorage.CacheKey(Text(cacheExample, "kbId"), PersonKeyOf(cacheExample), Text(cacheExample, "query"));
-        Assert.Equal(Text(cacheExample, "key"), cacheKey);
-        Assert.StartsWith(Text(cachePrefix, "prefix"), cacheKey, StringComparison.Ordinal);
+        var lastEventIdPrefix = table.LastEventIdKeyPrefix;
+        var lastEventIdExample = lastEventIdPrefix.Example;
+        var lastEventIdKey = RegistryStorage.LastEventIdKey(lastEventIdExample.KbId, PersonKeyOf(lastEventIdExample.Did));
+        Assert.Equal(lastEventIdExample.Key, lastEventIdKey);
+        Assert.StartsWith(lastEventIdPrefix.Prefix, lastEventIdKey, StringComparison.Ordinal);
+        var cachePrefix = table.CacheKeyPrefix;
+        var cacheExample = cachePrefix.Example;
+        var cacheKey = RegistryStorage.CacheKey(cacheExample.KbId, PersonKeyOf(cacheExample.Did), cacheExample.Query);
+        Assert.Equal(cacheExample.Key, cacheKey);
+        Assert.StartsWith(cachePrefix.Prefix, cacheKey, StringComparison.Ordinal);
         // The one kept list: the queries client/refresh.json marks persisted.
-        using var refresh = ReadSpec("client/refresh.json");
-        var persisted = refresh.RootElement.GetProperty("queries").EnumerateArray()
-            .Where(row => row.TryGetProperty("persisted", out var marked) && marked.GetBoolean()).Select(row => Text(row, "name")).ToArray();
+        var persisted = ProtocolData.ClientRefresh(ProtocolTree.Root).Queries
+            .Select(row => row switch
+            {
+                ClientRefreshQueriesItem.Asks asks => (asks.Value.Name, Persisted: asks.Value.Persisted is not null),
+                ClientRefreshQueriesItem.Reads reads => (reads.Value.Name, Persisted: reads.Value.Persisted is not null),
+            })
+            .Where(row => row.Persisted).Select(row => row.Name).ToArray();
         Assert.Equal(persisted, LiveQueries.PersistedQueries);
-        var document = table.RootElement.GetProperty("cacheDocument");
+        var document = table.CacheDocument;
         Assert.Equal(new[] { "version", "entries" }, document.GetProperty("required").EnumerateArray().Select(member => Assert.IsType<string>(member.GetString())));
         var store = new MemoryStorage();
-        var session = RegistryTokens() with { RevocationEndpoint = "https://issuer.test/revoke", PersonKey = PersonKeyOf(cacheExample) };
+        var session = RegistryTokens() with { RevocationEndpoint = "https://issuer.test/revoke", PersonKey = PersonKeyOf(cacheExample.Did) };
         RegistryStorage.StoreSession(store, "kb-1", session);
         Assert.Equal(session, RegistryStorage.StoredSession(store, "kb-1"));
-        using var referred = ReadReferred(table.RootElement.GetProperty("storedSession"));
-        var schema = referred.RootElement;
+        var schema = ProtocolData.Schema(ProtocolTree.Root, Text(table.StoredSession, "$ref"));
         var text = Assert.IsType<string>(store.Get(key));
         using var stored = JsonDocument.Parse(text);
         Assert.Equal(schema.GetProperty("properties").EnumerateObject().Select(member => member.Name).Order(),
@@ -62,7 +64,7 @@ public sealed partial class TransportTests
             Assert.Null(RegistryStorage.StoredSession(store, "kb-1"));
         }
 
-        static string PersonKeyOf(JsonElement example) => RegistryStorage.PersonKey(UserId.Parse(Text(example, "did")));
+        static string PersonKeyOf(string did) => RegistryStorage.PersonKey(UserId.Parse(did));
     }
 
     [Theory]
@@ -127,31 +129,27 @@ public sealed partial class TransportTests
     [Fact]
     public void OnePlaceFollowsItsTable()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var cases = ProtocolData.SessionRegistryCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(cases);
         foreach (var row in cases)
         {
-            var one = Required<KbEndpoint>(row.GetProperty("one"));
-            var other = Required<KbEndpoint>(row.GetProperty("other"));
-            var same = row.GetProperty("samePlace").GetBoolean();
-            Assert.True(XynologBrowser.SamePlace(one, other) == same, Text(row, "why"));
-            Assert.True(XynologBrowser.SamePlace(other, one) == same, Text(row, "why") + ", the other way round");
+            var one = Required<KbEndpoint>(row.One);
+            var other = Required<KbEndpoint>(row.Other);
+            Assert.True(XynologBrowser.SamePlace(one, other) == row.SamePlace, row.Why);
+            Assert.True(XynologBrowser.SamePlace(other, one) == row.SamePlace, row.Why + ", the other way round");
         }
     }
 
     [Fact]
     public void OpenResourcesAreShownInTheOrderOfTheirTable()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var cases = table.RootElement.GetProperty("openResourceOrder").EnumerateArray().ToArray();
+        var cases = ProtocolData.SessionRegistryCases(ProtocolTree.Root).OpenResourceOrder;
         Assert.NotEmpty(cases);
         foreach (var row in cases)
         {
-            var open = Assert.IsType<OpenResource[]>(RegistryStorage.Read<OpenResource[]>(row.GetProperty("open").GetRawText()));
-            var shown = row.GetProperty("shown").EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
+            var open = Assert.IsType<OpenResource[]>(RegistryStorage.Read<OpenResource[]>("[" + string.Join(",", row.Open.Select(tab => tab.GetRawText())) + "]"));
             var sorted = OpenResources.SortOpenResources(open).Select(tab => tab.Id.Value).ToArray();
-            Assert.True(shown.SequenceEqual(sorted), Text(row, "why") + ": shown " + string.Join(", ", sorted));
+            Assert.True(row.Shown.SequenceEqual(sorted), row.Why + ": shown " + string.Join(", ", sorted));
         }
     }
 
@@ -161,21 +159,20 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AnActivationIsAsItsTableStates()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var rows = table.RootElement.GetProperty("activations").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryCases(ProtocolTree.Root).Activations;
         Assert.NotEmpty(rows);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
+            var why = row.Why;
             var store = new MemoryStorage();
-            var registered = row.GetProperty("registered").EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
+            var registered = row.Registered;
             RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
             var factory = new RegistryFactory((options, _) => Task.FromResult(OpenRegistrySession(options.Kb)));
             await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
-            await browser.SetActiveKbAsync(row.GetProperty("active").GetString(), deadline.Token);
-            var activates = Text(row, "activates");
-            if (row.GetProperty("refused").GetBoolean())
+            await browser.SetActiveKbAsync(row.Active, deadline.Token);
+            var activates = row.Activates;
+            if (row.Refused)
             {
                 var refused = await Assert.ThrowsAsync<UnknownKbError>(() => browser.SetActiveKbAsync(activates, deadline.Token));
                 Assert.True(refused.KbId == activates, why + ": the refusal names " + refused.KbId);
@@ -184,7 +181,7 @@ public sealed partial class TransportTests
                 Assert.True(RegistryStorage.StoredSession(store, activates) is null, why + ": the refused sign-in was kept");
             }
             else await browser.SetActiveKbAsync(activates, deadline.Token);
-            var after = row.GetProperty("activeAfter").GetString();
+            var after = row.ActiveAfter;
             Assert.True(browser.State.ActiveKbId == after, why + ": " + browser.State.ActiveKbId + " is active after");
             Assert.True(store.Get(RegistryStorage.ActiveKey) == after, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
             Assert.True(registered.SequenceEqual(browser.State.Kbs.Select(kb => kb.Id)), why + ": the entries changed");
@@ -197,53 +194,47 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ForgettingIsAsItsTableStates()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var rows = table.RootElement.GetProperty("forgets").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryCases(ProtocolTree.Root).Forgets;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
-            var by = Text(row, "by");
-            var forgets = Text(row, "forgets");
-            var registered = Ids(row.GetProperty("registered")).ToArray();
-            var stored = Ids(row.GetProperty("stored")).ToArray();
+            var why = row.Why;
+            var forgets = row.Forgets;
+            var registered = row.Registered;
+            var stored = row.Stored;
             var store = new MemoryStorage();
             RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
             foreach (var id in stored) RegistryStorage.StoreSession(store, id, RegistryTokens() with { Refresh = id });
-            if (row.GetProperty("active").GetString() is { } active) store.Set(RegistryStorage.ActiveKey, active);
+            if (row.Active is { } active) store.Set(RegistryStorage.ActiveKey, active);
             var revoked = new ConcurrentQueue<string>();
             var factory = new RevokingFactory((options, _) => Task.FromResult(OpenRegistrySession(options.Kb)), stored => revoked.Enqueue(stored.Refresh));
             await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            Func<Task> forget = by switch
+            Func<Task> forget = row.By switch
             {
-                "signOut" => () => browser.SignOutAsync(forgets, deadline.Token),
-                "removal" => () => browser.RemoveKbAsync(forgets, deadline.Token),
-                _ => throw new InvalidOperationException(why + ": no way to forget by " + by),
+                SessionRegistryCasesBy.SignOut => () => browser.SignOutAsync(forgets, deadline.Token),
+                SessionRegistryCasesBy.Removal => () => browser.RemoveKbAsync(forgets, deadline.Token),
             };
-            var refused = row.GetProperty("refused").GetBoolean();
-            if (refused)
+            if (row.Refused)
             {
                 var refusal = await Assert.ThrowsAsync<UnknownKbError>(forget);
                 Assert.True(refusal.KbId == forgets, why + ": the refusal names " + refusal.KbId);
             }
             else await forget();
-            var registeredAfter = Ids(row.GetProperty("registeredAfter")).ToArray();
+            var registeredAfter = row.RegisteredAfter;
             Assert.True(registeredAfter.SequenceEqual(browser.State.Kbs.Select(kb => kb.Id)), why + ": the registry holds " + string.Join(", ", browser.State.Kbs.Select(kb => kb.Id)));
             Assert.True(registeredAfter.SequenceEqual(RegistryStorage.LoadKnowledgeBases(store).Select(kb => kb.Id)), why + ": the entries kept changed");
             var storedAfter = registered.Concat(stored).Append(forgets).Distinct()
                 .Where(id => store.Get(RegistryStorage.SessionKey(id)) is not null).Order(StringComparer.Ordinal).ToArray();
-            Assert.True(Ids(row.GetProperty("storedAfter")).SequenceEqual(storedAfter), why + ": sign-ins are stored for " + string.Join(", ", storedAfter));
-            var activeAfter = row.GetProperty("activeAfter").GetString();
+            Assert.True(row.StoredAfter.SequenceEqual(storedAfter), why + ": sign-ins are stored for " + string.Join(", ", storedAfter));
+            var activeAfter = row.ActiveAfter;
             Assert.True(browser.State.ActiveKbId == activeAfter, why + ": " + browser.State.ActiveKbId + " is active after");
             Assert.True(store.Get(RegistryStorage.ActiveKey) == activeAfter, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
             await browser.DisposeAsync();
             // Each sign-in the row forgets, by a sign-out as by a removal, is revoked; no other is.
-            var forgotten = stored.Except(Ids(row.GetProperty("storedAfter"))).Order(StringComparer.Ordinal);
+            var forgotten = stored.Except(row.StoredAfter).Order(StringComparer.Ordinal);
             Assert.True(forgotten.SequenceEqual(revoked.Order(StringComparer.Ordinal)), why + ": revoked " + string.Join(", ", revoked));
         }
-
-        static IEnumerable<string> Ids(JsonElement ids) => ids.EnumerateArray().Select(id => Assert.IsType<string>(id.GetString()));
     }
 
     /// <summary>The sign-in a registry forgets, by a sign-out or a removal, is revoked at the issuer that issued it, at its
@@ -300,18 +291,17 @@ public sealed partial class TransportTests
     [Fact]
     public async Task WhatAnotherContextWritesIsFollowedAsItsTableStates()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var rows = table.RootElement.GetProperty("writtenElsewhere").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryCases(ProtocolTree.Root).WrittenElsewhere;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
-            var registered = IdsOf(row, "registered");
-            var stored = IdsOf(row, "stored");
-            var active = row.GetProperty("active").GetString();
-            var registeredThen = IdsOf(row, "registeredThen");
-            var storedThen = IdsOf(row, "storedThen");
-            var activeThen = row.GetProperty("activeThen").GetString();
+            var why = row.Why;
+            var registered = row.Registered;
+            var stored = row.Stored;
+            var active = row.Active;
+            var registeredThen = row.RegisteredThen;
+            var storedThen = row.StoredThen;
+            var activeThen = row.ActiveThen;
             var store = new SharedStorage();
             var there = store.Context();
             RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
@@ -339,12 +329,12 @@ public sealed partial class TransportTests
             if (!registeredThen.SequenceEqual(registered))
                 there.Set(RegistryStorage.KnowledgeBasesKey, RegistryStorage.Write(registeredThen.Select(id => RegistryKb(id, id + ".test")).ToArray()));
             if (activeThen != active) WriteElsewhere(there, RegistryStorage.ActiveKey, activeThen);
-            foreach (var id in IdsOf(row, "rewritten"))
+            foreach (var id in row.Rewritten)
                 there.Set(RegistryStorage.SessionKey(id), RegistryStorage.Write(RegistryTokens() with { Refresh = id + " anew" }));
 
-            var registeredAfter = IdsOf(row, "registeredAfter");
-            var activeAfter = row.GetProperty("activeAfter").GetString();
-            var sessionAfter = row.GetProperty("sessionAfter").GetBoolean();
+            var registeredAfter = row.RegisteredAfter;
+            var activeAfter = row.ActiveAfter;
+            var sessionAfter = row.SessionAfter;
             var after = await SettledAsync(browser, there, registeredThen, state => !state.SessionActivating &&
                 registeredAfter.SequenceEqual(state.Kbs.Select(kb => kb.Id)) && state.ActiveKbId == activeAfter &&
                 (state.ActiveSession is not null) == sessionAfter, why, deadline.Token);
@@ -360,13 +350,12 @@ public sealed partial class TransportTests
     [Fact]
     public async Task WhatIsOpenWrittenElsewhereIsShownAsItsTableStates()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var rows = table.RootElement.GetProperty("openWrittenElsewhere").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryCases(ProtocolTree.Root).OpenWrittenElsewhere;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
-            var open = row.GetProperty("open");
+            var why = row.Why;
+            var open = row.Open;
             var store = SignedInTo(RegistryStorage.OpenResourcesByKbKey, open);
             var there = store.Context();
             await using var browser = new XynologBrowser(new XynologBrowserConfig(store, CheckingFactory()));
@@ -374,12 +363,12 @@ public sealed partial class TransportTests
             await browser.SetActiveKbAsync("kb-a", deadline.Token);
             // The check of what is open has ended once each resource has the name its knowledge base gives it, its id: it
             // writes what is open no more.
-            var opened = open.EnumerateArray().Select(resource => Text(resource, "id")).ToArray();
+            var opened = open.Select(resource => Text(resource, "id")).ToArray();
             await ReachedAsync(browser, state => opened.SequenceEqual(state.OpenResources.Select(tab => tab.Name)), why, deadline.Token);
 
-            WriteElsewhere(there, RegistryStorage.OpenResourcesByKbKey, row.GetProperty("written").GetString());
+            WriteElsewhere(there, RegistryStorage.OpenResourcesByKbKey, row.Written);
 
-            var shown = IdsOf(row, "shown");
+            var shown = row.Shown;
             var after = await SettledAsync(browser, there, ["kb-a"], _ => true, why, deadline.Token);
             var showing = after.OpenResources.Select(tab => tab.Id.Value).ToArray();
             Assert.True(shown.SequenceEqual(showing), why + ": the registry shows " + string.Join(", ", showing));
@@ -391,42 +380,38 @@ public sealed partial class TransportTests
     [Fact]
     public async Task WhatWasViewedWrittenElsewhereIsHeldAsItsTableStates()
     {
-        using var table = ReadSpec("session/registry-cases.json");
-        var rows = table.RootElement.GetProperty("viewedWrittenElsewhere").EnumerateArray().ToArray();
+        var rows = ProtocolData.SessionRegistryCases(ProtocolTree.Root).ViewedWrittenElsewhere;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
-            var store = SignedInTo(RegistryStorage.LastViewedResourceByKbKey, row.GetProperty("viewed"));
+            var why = row.Why;
+            var store = SignedInTo(RegistryStorage.LastViewedResourceByKbKey, row.Viewed);
             var there = store.Context();
             await using var browser = new XynologBrowser(new XynologBrowserConfig(store, CheckingFactory()));
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await browser.SetActiveKbAsync("kb-a", deadline.Token);
-            Assert.True(browser.State.LastViewedResource?.Value == Text(row, "viewed"), why + ": " + browser.State.LastViewedResource + " is held before");
+            Assert.True(browser.State.LastViewedResource?.Value == row.Viewed, why + ": " + browser.State.LastViewedResource + " is held before");
             // The check of the knowledge base has ended once its read is recorded: it writes the knowledge bases no more,
             // so their settling is the other context's, after what it wrote last viewed.
             await ReachedAsync(browser, state => state.Kbs.Any(kb => kb.Id == "kb-a" && kb.LastRead is not null), why, deadline.Token);
 
-            WriteElsewhere(there, RegistryStorage.LastViewedResourceByKbKey, row.GetProperty("written").GetString());
+            WriteElsewhere(there, RegistryStorage.LastViewedResourceByKbKey, row.Written);
 
             var after = await SettledAsync(browser, there, ["kb-a"], _ => true, why, deadline.Token);
-            var viewedAfter = row.GetProperty("viewedAfter").GetString();
+            var viewedAfter = row.ViewedAfter;
             Assert.True(after.LastViewedResource?.Value == viewedAfter, why + ": " + after.LastViewedResource + " is held as last viewed");
         }
     }
 
-    private static string[] IdsOf(JsonElement row, string member) =>
-        row.GetProperty(member).EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
-
     /// <summary>Storage holding kb-a registered, signed in to and active, and <paramref name="key"/> holding
     /// <paramref name="kept"/> for it.</summary>
-    private static SharedStorage SignedInTo(string key, JsonElement kept)
+    private static SharedStorage SignedInTo<T>(string key, T kept)
     {
         var store = new SharedStorage();
         RegistryStorage.SaveKnowledgeBases(store, [RegistryKb("kb-a", "kb-a.test")]);
         RegistryStorage.StoreSession(store, "kb-a", RegistryTokens());
         store.Set(RegistryStorage.ActiveKey, "kb-a");
-        store.Set(key, RegistryStorage.Write(new Dictionary<string, JsonElement> { ["kb-a"] = kept }));
+        store.Set(key, RegistryStorage.Write(new Dictionary<string, T> { ["kb-a"] = kept }));
         return store;
     }
 
@@ -434,8 +419,12 @@ public sealed partial class TransportTests
     /// id.</summary>
     private static RegistryFactory CheckingFactory()
     {
-        var answers = JsonSerializer.SerializeToElement(new { kb = "itself", resources = new Dictionary<string, string> { ["res-a"] = "ready", ["res-b"] = "ready" } });
-        return new RegistryFactory((options, _) => Task.FromResult(OpenCaseSession(options.Kb, answers, new ConcurrentDictionary<string, bool>())));
+        var resources = new Dictionary<string, SessionOpenResourceCasesResourcesValue>
+        {
+            ["res-a"] = SessionOpenResourceCasesResourcesValue.Ready,
+            ["res-b"] = SessionOpenResourceCasesResourcesValue.Ready,
+        };
+        return new RegistryFactory((options, _) => Task.FromResult(OpenCaseSession(options.Kb, SessionOpenResourceCasesKb.Itself, resources, new ConcurrentDictionary<string, bool>())));
     }
 
     /// <summary>Another context writing <paramref name="written"/> under <paramref name="key"/>, or deleting it for
@@ -452,7 +441,7 @@ public sealed partial class TransportTests
     /// <paramref name="reached"/> says. The registry handles the keys it follows in the order they were written, so by
     /// then it has handled all that came before, and a row that changes nothing cannot pass before it is heard.
     /// </summary>
-    private static async Task<BrowserState> SettledAsync(XynologBrowser browser, SharedStorage there, string[] registered,
+    private static async Task<BrowserState> SettledAsync(XynologBrowser browser, SharedStorage there, IReadOnlyList<string> registered,
         Func<BrowserState, bool> reached, string why, CancellationToken deadline)
     {
         var settled = Required<KbEndpoint>(JsonSerializer.SerializeToElement(new { kind = "http", protocol = "https", host = "settled.test", port = 443 }));
@@ -474,11 +463,8 @@ public sealed partial class TransportTests
             + " active, " + (held.ActiveSession is null ? "no" : "a") + " session" + (held.SessionActivating ? " being opened" : ""));
     }
 
-    public static IEnumerable<object[]> OpenResourceCases()
-    {
-        using var table = ReadSpec("session/open-resource-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray()) yield return [Text(row, "why")];
-    }
+    public static IEnumerable<object[]> OpenResourceCases() =>
+        ProtocolData.SessionOpenResourceCases(ProtocolTree.Root).Cases.Select(row => new object[] { row.Why });
 
     /// <summary>
     /// A registry over a knowledge base that answers as the case says, with the case's resources open in it before its
@@ -488,22 +474,21 @@ public sealed partial class TransportTests
     [MemberData(nameof(OpenResourceCases))]
     public async Task OpenResourcesAreCheckedOnActivationAsTheirCaseSays(string why)
     {
-        using var table = ReadSpec("session/open-resource-cases.json");
-        var row = table.RootElement.GetProperty("cases").EnumerateArray().Single(entry => Text(entry, "why") == why).Clone();
+        var row = ProtocolData.SessionOpenResourceCases(ProtocolTree.Root).Cases.Single(entry => entry.Why == why);
         var store = new MemoryStorage();
         var kb = RegistryKb("checked", "checked.test");
         RegistryStorage.SaveKnowledgeBases(store, [kb]);
         store.Set(RegistryStorage.OpenResourcesByKbKey, RegistryStorage.Write(new Dictionary<string, OpenResource[]>
         {
-            [kb.Id] = Ids(row.GetProperty("open")).Select((id, order) => new OpenResource { Id = ResourceId.Parse(id), Name = id, OpenedAt = 0, Order = order }).ToArray(),
+            [kb.Id] = row.Open.Select((id, order) => new OpenResource { Id = ResourceId.Parse(id), Name = id, OpenedAt = 0, Order = order }).ToArray(),
         }));
         var asked = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
-        var factory = new RegistryFactory((options, _) => Task.FromResult(OpenCaseSession(options.Kb, row, asked)));
+        var factory = new RegistryFactory((options, _) => Task.FromResult(OpenCaseSession(options.Kb, row.Kb, row.Resources, asked)));
         await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await browser.SetActiveKbAsync(kb.Id, deadline.Token);
-        var expectedAsked = Ids(row.GetProperty("asked")).ToHashSet(StringComparer.Ordinal);
-        var stillOpen = Ids(row.GetProperty("stillOpen")).ToHashSet(StringComparer.Ordinal);
+        var expectedAsked = row.Asked.ToHashSet(StringComparer.Ordinal);
+        var stillOpen = row.StillOpen.ToHashSet(StringComparer.Ordinal);
         bool Checked(BrowserState state) => expectedAsked.SetEquals(asked.Keys) && stillOpen.SetEquals(state.OpenResources.Select(tab => tab.Id.Value));
         try
         {
@@ -513,48 +498,47 @@ public sealed partial class TransportTests
         catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
         Assert.Fail(why + ": the registry asked for " + string.Join(", ", asked.Keys.Order(StringComparer.Ordinal)) + ", and "
             + string.Join(", ", browser.State.OpenResources.Select(tab => tab.Id.Value).Order(StringComparer.Ordinal)) + " stayed open");
-
-        static string[] Ids(JsonElement ids) => ids.EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
     }
 
     /// <summary>
-    /// A session with <paramref name="kb"/> that answers as <paramref name="row"/> says: asked to describe itself, as its
-    /// entry (`itself`) or not at all (`unanswered`); asked for a resource, with its description (`ready`), as gone
-    /// (`gone`, bus.not-found) or not at all (`unanswered`). A request left unanswered fails at its short timeout. Each
-    /// resource asked for is noted in <paramref name="asked"/>.
+    /// A session with <paramref name="kb"/> that answers as an open-resource case says: asked to describe itself, as its
+    /// entry (`itself`) or not at all (`unanswered`), as <paramref name="answers"/> says; asked for a resource, as
+    /// <paramref name="resources"/> says, with its description (`ready`), as gone (`gone`, bus.not-found) or not at all
+    /// (`unanswered`). A request left unanswered fails at its short timeout. Each resource asked for is noted in
+    /// <paramref name="asked"/>.
     /// </summary>
-    private static OpenedSession OpenCaseSession(KnowledgeBase kb, JsonElement row, ConcurrentDictionary<string, bool> asked)
+    private static OpenedSession OpenCaseSession(KnowledgeBase kb, SessionOpenResourceCasesKb answers,
+        IReadOnlyDictionary<string, SessionOpenResourceCasesResourcesValue> resources, ConcurrentDictionary<string, bool> asked)
     {
         var server = new Handler();
         var http = new HttpClient(server);
-        var resources = row.GetProperty("resources");
         server.Answer = sent =>
         {
             if (Text(sent, "channel") == BusOperations.BrowseKbRequested.Request.Name)
             {
-                switch (Text(row, "kb"))
+                switch (answers)
                 {
-                    case "itself":
+                    case SessionOpenResourceCasesKb.Itself:
                         Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
                             new { response = new { domain = kb.Did["did:web:".Length..], name = kb.Label } });
                         return;
-                    case "unanswered": return;
+                    case SessionOpenResourceCasesKb.Unanswered: return;
                     case var answer: throw new InvalidOperationException("No knowledge base answers " + answer);
                 }
             }
             Assert.Equal(BusOperations.BrowseResourceRequested.Request.Name, Text(sent, "channel"));
             var id = Text(sent.GetProperty("payload"), "resourceId");
             asked[id] = true;
-            switch (Text(resources, id))
+            switch (resources[id])
             {
-                case "ready":
+                case SessionOpenResourceCasesResourcesValue.Ready:
                     Reply(server, sent, BusOperations.BrowseResourceRequested.Result.Name,
                         new { response = new { resource = Described(id, id), lastSequence = 1 } });
                     return;
-                case "gone":
+                case SessionOpenResourceCasesResourcesValue.Gone:
                     Reply(server, sent, BusOperations.BrowseResourceRequested.Failure.Name, new { message = id + " is gone", code = "not-found" });
                     return;
-                case "unanswered": return;
+                case SessionOpenResourceCasesResourcesValue.Unanswered: return;
                 case var answer: throw new InvalidOperationException("No resource answers " + answer);
             }
         };
@@ -570,9 +554,7 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AnOpenResourceIsKeptAsTheStoredTableStatesIt()
     {
-        using var table = ReadSpec("session/stored.json");
-        using var referred = ReadReferred(table.RootElement.GetProperty("openResource"));
-        var schema = referred.RootElement;
+        var schema = ProtocolData.Schema(ProtocolTree.Root, Text(ProtocolData.SessionStored(ProtocolTree.Root).OpenResource, "$ref"));
         static string[] Members(JsonElement value) => value.EnumerateObject().Select(member => member.Name).Order().ToArray();
         var required = schema.GetProperty("required").EnumerateArray().Select(name => Assert.IsType<string>(name.GetString())).Order().ToArray();
         var store = new MemoryStorage();

@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Xynolog.Protocol;
 using Xynolog.Session;
 using Xunit;
 
@@ -9,12 +9,11 @@ public sealed class IdentityTests
     [Fact]
     public void EveryDeclaredKnowledgeBaseDomainProducesItsDidAndResource()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs/kb-identity/cases.json")));
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.KbIdentityCases(ProtocolTree.Root).Cases)
         {
-            if (row.GetProperty("domain").GetString() is not string domain) continue;
-            Assert.Equal(row.GetProperty("did").GetString(), Identity.KbDid(domain).ToString());
-            Assert.Equal(row.GetProperty("resource").GetString(), Identity.KbResource(domain));
+            if (row.Domain is not string domain) continue;
+            Assert.Equal(row.Did, Identity.KbDid(domain).ToString());
+            Assert.Equal(row.Resource, Identity.KbResource(domain));
         }
     }
 
@@ -23,13 +22,11 @@ public sealed class IdentityTests
     [InlineData("agents")]
     public void EveryPrincipalCaseRuns(string group)
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs/principals/cases.json")));
-        foreach (var row in table.RootElement.GetProperty(group).EnumerateArray())
+        var table = ProtocolData.PrincipalsCases(ProtocolTree.Root);
+        foreach (var row in group == "people" ? table.People : table.Agents)
         {
-            var domain = row.GetProperty("domain").GetString() ?? throw new InvalidOperationException("Missing domain");
-            var subject = row.GetProperty("subject").GetString() ?? throw new InvalidOperationException("Missing subject");
-            var did = group == "people" ? Identity.PersonDid(domain, subject) : Identity.AgentDid(domain, subject);
-            Assert.Equal(row.GetProperty("did").GetString(), did.ToString());
+            var did = group == "people" ? Identity.PersonDid(row.Domain, row.Subject) : Identity.AgentDid(row.Domain, row.Subject);
+            Assert.Equal(row.Did, did.ToString());
         }
     }
 }

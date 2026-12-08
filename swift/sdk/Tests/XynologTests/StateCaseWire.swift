@@ -46,10 +46,10 @@ final class StateCaseWire: Sendable {
     } else if reply == descriptor.result {
       result = .success(payload)
     } else {
-      throw SpecFailure.shape("Invalid reply \(reply) to \(channel)")
+      throw ShapeFailure.shape("Invalid reply \(reply) to \(channel)")
     }
     guard let request = script.withLock({ $0.waiting[channel]?.dropFirst(nth).first }) else {
-      throw SpecFailure.shape("No request \(nth) was sent on \(channel)")
+      throw ShapeFailure.shape("No request \(nth) was sent on \(channel)")
     }
     let correlation = stateCaseCorrelation(channel, nth)
     let frames = bus.listen([reply])
@@ -126,7 +126,7 @@ final class StateCaseWire: Sendable {
 
   private func requiredOperation(_ name: String) throws -> WireOperation {
     guard let descriptor = wireOperations[name] else {
-      throw SpecFailure.shape("Unknown operation \(name)")
+      throw ShapeFailure.shape("Unknown operation \(name)")
     }
     return descriptor
   }

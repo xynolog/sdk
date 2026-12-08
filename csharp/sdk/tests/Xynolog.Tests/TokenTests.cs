@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Xynolog.Protocol;
 using Xynolog.Session;
 using Xunit;
 
@@ -9,23 +10,17 @@ public sealed class TokenTests
     [Fact]
     public void EveryTokenExpiryCaseRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/session/cases.json")));
-        foreach (var row in table.RootElement.GetProperty("tokenExpiry").EnumerateArray())
-        {
-            var expected = row.GetProperty("exp");
-            Assert.Equal(expected.ValueKind == JsonValueKind.Null ? null : (double?)expected.GetDouble(), Tokens.TokenExpiry(row.GetProperty("token").GetString() ?? throw new InvalidOperationException("No token")));
-        }
+        foreach (var row in ProtocolData.SessionCases(ProtocolTree.Root).TokenExpiry)
+            Assert.Equal((double?)row.Exp, Tokens.TokenExpiry(row.Token));
     }
 
     [Fact]
     public void EveryRefreshScheduleCaseRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/session/cases.json")));
-        foreach (var row in table.RootElement.GetProperty("refreshSchedule").EnumerateArray())
+        foreach (var row in ProtocolData.SessionCases(ProtocolTree.Root).RefreshSchedule)
         {
-            var token = row.TryGetProperty("token", out var stated) ? stated.GetString() : Jwt(row.GetProperty("claims"));
-            var delay = row.GetProperty("delay");
-            Assert.Equal(delay.ValueKind == JsonValueKind.Null ? null : (double?)delay.GetDouble(), Tokens.RefreshDelay(token ?? throw new InvalidOperationException("No token"), row.GetProperty("now").GetDouble()));
+            var token = row.Token ?? Jwt(row.Claims ?? throw new InvalidOperationException(row.Why + ": no token and no claims"));
+            Assert.Equal((double?)row.Delay, Tokens.RefreshDelay(token, row.Now));
         }
     }
 

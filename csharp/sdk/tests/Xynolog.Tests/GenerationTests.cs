@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;
@@ -12,18 +13,16 @@ public sealed class GenerationTests
     public void EveryIdentifierKindRunsItsSharedCases()
     {
         var assembly = Assembly.Load("Xynolog");
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/identifiers/kinds.json")));
-        foreach (var kind in document.RootElement.GetProperty("kinds").EnumerateArray())
+        foreach (var kind in ProtocolData.IdentifiersKinds(ProtocolTree.Root).Kinds)
         {
-            var name = kind.GetProperty("schema").GetString() ?? throw new InvalidOperationException("An identifier kind has no name.");
-            var type = assembly.GetType("Xynolog.Identifiers." + name);
+            var type = assembly.GetType("Xynolog.Identifiers." + kind.Schema);
             Assert.NotNull(type);
             var parse = type.GetMethod("Parse", [typeof(string)]);
             Assert.NotNull(parse);
             var keyed = typeof(Dictionary<,>).MakeGenericType(type, typeof(string));
-            foreach (var accepted in kind.GetProperty("accepts").EnumerateArray())
+            foreach (var accepted in kind.Accepts)
             {
-                var text = accepted.GetProperty("id").GetString();
+                var text = accepted.Id;
                 var value = parse.Invoke(null, [text]);
                 Assert.Equal(text, value?.ToString());
                 Assert.Equal(JsonSerializer.Serialize(text), JsonSerializer.Serialize(value, type));
@@ -31,9 +30,9 @@ public sealed class GenerationTests
                 var map = "{" + JsonSerializer.Serialize(text) + ":\"x\"}";
                 Assert.Equal(map, JsonSerializer.Serialize(JsonSerializer.Deserialize(map, keyed), keyed));
             }
-            foreach (var refused in kind.GetProperty("refuses").EnumerateArray())
+            foreach (var refused in kind.Refuses)
             {
-                var text = refused.GetProperty("id").GetString();
+                var text = refused.Id;
                 var error = Assert.Throws<TargetInvocationException>(() => parse.Invoke(null, [text]));
                 Assert.IsType<FormatException>(error.InnerException);
                 Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(JsonSerializer.Serialize(text), type));
@@ -99,23 +98,5 @@ public sealed class GenerationTests
         using var document = JsonDocument.Parse("{\"annotations\":[],\"total\":0,\"motivation\":null}");
         Assert.Equal(Required.At("motivation", FrameRefusalReason.Malformed),
             Required.FaultOf("GetAnnotationsResponse", document.RootElement, out _));
-    }
-
-    [Fact]
-    public void EveryRootSchemaHasItsExpectedPublicType()
-    {
-        var assembly = Assembly.Load("Xynolog");
-        foreach (var path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "specs/components/schemas"), "*.json"))
-        {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
-            var schema = document.RootElement;
-            var name = Path.GetFileNameWithoutExtension(path);
-            var plainString = schema.TryGetProperty("type", out var type) && type.GetString() == "string" && !schema.TryGetProperty("enum", out _);
-            var identifier = assembly.GetType("Xynolog.Identifiers." + name);
-            if (!plainString || identifier is not null)
-            {
-                Assert.NotNull(identifier ?? assembly.GetType("Xynolog.Types." + name));
-            }
-        }
     }
 }

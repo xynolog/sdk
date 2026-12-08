@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Xynolog.Errors;
+using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;
@@ -14,35 +15,38 @@ public sealed partial class TransportTests
     [Fact]
     public void ShapesRunTheSharedCases()
     {
-        using var table = ReadSpec("client/shape-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        var cases = ProtocolData.ClientShapeCases(ProtocolTree.Root).Cases;
         Assert.NotEmpty(cases);
         foreach (var row in cases)
         {
-            var why = Text(row, "why");
-            var schema = Text(row, "schema");
-            var value = row.GetProperty("value");
-            var expected = row.TryGetProperty("refused", out var refused) && refused.GetBoolean()
-                ? At(Text(row, "member"), row.GetProperty("reason").Deserialize<FrameRefusalReason>())
-                : null;
+            (string why, string schema, JsonElement value, Fault? expected) = row switch
+            {
+                ClientShapeCasesCasesItem.ShapeAccepted accepted => (accepted.Value.Why, accepted.Value.Schema, accepted.Value.Value, null),
+                ClientShapeCasesCasesItem.ShapeRefused refused => (refused.Value.Why, refused.Value.Schema, refused.Value.Value, At(refused.Value.Member, Reason(refused.Value.Reason))),
+            };
             var fault = FaultOf(schema, value, out _);
             Assert.True(fault == expected, why + ": " + value.GetRawText() + " as " + schema + " has the fault " + fault?.Said() + ", not " + expected?.Said());
         }
     }
+
+    // The table's reason, a word of FrameRefusalReason, as the SDK's type of it.
+    private static FrameRefusalReason Reason(ClientShapeCasesFrameRefusalReason reason) =>
+        JsonSerializer.SerializeToElement(reason).Deserialize<FrameRefusalReason>();
 
     // Each case's text that its schema states is a code (x-xynolog-codes) is one of the codes CodeVocabularies gives the
     // vocabularies the keyword names, unless the case refuses it there.
     [Fact]
     public void ShapesHoldEachCodeToTheVocabulariesItsSchemaNames()
     {
-        using var table = ReadSpec("client/shape-cases.json");
         var held = 0;
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.ClientShapeCases(ProtocolTree.Root).Cases)
         {
-            var why = Text(row, "why");
-            var value = row.GetProperty("value");
-            var refusedAt = row.TryGetProperty("refused", out var refused) && refused.GetBoolean() ? Text(row, "member") : null;
-            foreach (var (member, names) in CodedMembers(Text(row, "schema")))
+            (string why, string schema, JsonElement value, string? refusedAt) = row switch
+            {
+                ClientShapeCasesCasesItem.ShapeAccepted accepted => (accepted.Value.Why, accepted.Value.Schema, accepted.Value.Value, null),
+                ClientShapeCasesCasesItem.ShapeRefused refused => (refused.Value.Why, refused.Value.Schema, refused.Value.Value, refused.Value.Member),
+            };
+            foreach (var (member, names) in CodedMembers(schema))
             {
                 var at = member.Length == 0
                     ? value
@@ -58,14 +62,13 @@ public sealed partial class TransportTests
         Assert.True(held > 0, "no case's schema states x-xynolog-codes");
     }
 
-    // What the schema of that name, its file under specs, states is a code (x-xynolog-codes): each vocabulary it names, by its
-    // member, which is empty for the value itself.
+    // What the schema of that name, the stem of its $id, states is a code (x-xynolog-codes): each vocabulary it names, by
+    // its member, which is empty for the value itself.
     private static List<(string Member, string[] Names)> CodedMembers(string schema)
     {
-        var file = Directory.EnumerateFiles(Path.Join(AppContext.BaseDirectory, "specs"), schema + ".json", SearchOption.AllDirectories).Single();
-        using var stated = JsonDocument.Parse(File.ReadAllText(file));
-        var members = new List<(string Member, JsonElement Schema)> { ("", stated.RootElement) };
-        if (stated.RootElement.TryGetProperty("properties", out var properties))
+        var stated = ProtocolData.Schema(ProtocolTree.Root, ProtocolData.SchemaIds.Single(id => id.EndsWith("/" + schema + ".json", StringComparison.Ordinal)));
+        var members = new List<(string Member, JsonElement Schema)> { ("", stated) };
+        if (stated.TryGetProperty("properties", out var properties))
             members.AddRange(properties.EnumerateObject().Select(property => (property.Name, property.Value)));
         return members
             .Where(m => m.Schema.ValueKind == JsonValueKind.Object && m.Schema.TryGetProperty("x-xynolog-codes", out _))

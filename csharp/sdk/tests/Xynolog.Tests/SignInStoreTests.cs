@@ -18,59 +18,57 @@ public sealed class SignInStoreTests
     [InlineData(true)]
     public async Task EveryRenewalRaceRuns(bool disk)
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
         var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
         var clock = new FakeTimeProvider(DateTimeOffset.FromUnixTimeSeconds(2000000000));
         try
         {
-            foreach (var row in table.RootElement.GetProperty("renewals").EnumerateArray())
+            foreach (var row in ProtocolData.SignInStoreCases(ProtocolTree.Root).Renewals)
             {
-                var expired = row.GetProperty("expired").EnumerateArray().Select(value => value.GetString()).ToHashSet();
-                string? Access(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : TokenTests.Jwt(new
+                var expired = row.Expired.ToHashSet();
+                string? Access(string? name) => name is null ? null : TokenTests.Jwt(new
                 {
                     iss = "https://issuer.example",
                     email = "alice@example.com",
-                    name = value.GetString(),
-                    exp = clock.GetUtcNow().ToUnixTimeSeconds() + (expired.Contains(value.GetString()) ? -3600 : 3600),
+                    name,
+                    exp = clock.GetUtcNow().ToUnixTimeSeconds() + (expired.Contains(name) ? -3600 : 3600),
                 });
-                StoredSession Stored(JsonElement value) => new()
+                StoredSession Stored(SignInStoreCasesKept value) => new()
                 {
-                    Access = new AccessToken(Access(value.GetProperty("token")) ?? throw new InvalidOperationException("Missing token")),
-                    Refresh = value.GetProperty("refreshToken").GetString() ?? throw new InvalidOperationException("Missing refresh"),
+                    Access = new AccessToken(Access(value.Token) ?? throw new InvalidOperationException("Missing token")),
+                    Refresh = value.RefreshToken,
                     ClientId = SignInPolicy.ScriptClientId,
                     TokenEndpoint = "https://issuer.example/token",
                 };
                 ISignInKept kept = disk ? new SignInStore(directory).Entry("stack") : new MemorySignIn();
-                await kept.KeepAsync(Stored(row.GetProperty("kept")));
-                var meanwhile = row.GetProperty("meanwhile");
-                async Task OtherAsync(string when)
+                await kept.KeepAsync(Stored(row.Kept));
+                async Task OtherAsync(SignInStoreCasesWhen when)
                 {
-                    if (meanwhile.ValueKind == JsonValueKind.Null || meanwhile.GetProperty("when").GetString() != when) return;
-                    if (meanwhile.GetProperty("does").GetString() == "signs-out") await kept.ForgetAsync();
-                    else await kept.KeepAsync(Stored(meanwhile.GetProperty("theirs")));
+                    if (row.Meanwhile is not { } meanwhile || meanwhile.When != when) return;
+                    switch (meanwhile.Does)
+                    {
+                        case SignInStoreCasesDoes.SignsOut: await kept.ForgetAsync(); break;
+                        case SignInStoreCasesDoes.Renews: await kept.KeepAsync(Stored(meanwhile.Theirs ?? throw new InvalidOperationException(row.Why + ": the other renews to no sign-in"))); break;
+                    }
                 }
-                await OtherAsync("before");
+                await OtherAsync(SignInStoreCasesWhen.Before);
                 var grants = 0;
                 string? spent = null;
-                var given = await KeptRenewal.RenewAsync(kept, Access(row.GetProperty("holding")), async (read, cancellation) =>
+                var given = await KeptRenewal.RenewAsync(kept, Access(row.Holding), async (read, cancellation) =>
                 {
                     cancellation.ThrowIfCancellationRequested();
                     grants++;
                     spent = read.Refresh;
-                    await OtherAsync("during");
-                    var issues = row.GetProperty("issues");
+                    await OtherAsync(SignInStoreCasesWhen.During);
                     return new IssuedTokens
                     {
-                        Access = Access(issues.GetProperty("token")) ?? throw new InvalidOperationException("Missing issued token"),
-                        Refresh = issues.TryGetProperty("refreshToken", out var refresh) ? refresh.GetString() ?? throw new InvalidOperationException("Null refresh token") : read.Refresh,
+                        Access = Access(row.Issues.Token) ?? throw new InvalidOperationException("Missing issued token"),
+                        Refresh = row.Issues.RefreshToken ?? read.Refresh,
                     };
                 }, clock);
-                var expectedSpent = row.GetProperty("spends");
-                Assert.Equal(expectedSpent.ValueKind == JsonValueKind.Null ? null : expectedSpent.GetString(), spent);
-                Assert.Equal(expectedSpent.ValueKind == JsonValueKind.Null ? 0 : 1, grants);
-                Assert.Equal(Access(row.GetProperty("gives")), given);
-                var leaves = row.GetProperty("leaves");
-                Assert.Equal(leaves.ValueKind == JsonValueKind.Null ? null : Stored(leaves), await kept.HeldAsync());
+                Assert.Equal(row.Spends, spent);
+                Assert.Equal(row.Spends is null ? 0 : 1, grants);
+                Assert.Equal(Access(row.Gives), given);
+                Assert.Equal(row.Leaves is { } leaves ? Stored(leaves) : null, await kept.HeldAsync());
             }
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
@@ -118,13 +116,11 @@ public sealed class SignInStoreTests
     [Fact]
     public async Task EveryLayoutRowRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
         var failures = new List<string>();
-        foreach (var row in table.RootElement.GetProperty("layout").EnumerateArray())
+        foreach (var row in ProtocolData.SignInStoreCases(ProtocolTree.Root).Layout)
         {
-            var why = row.GetProperty("why").GetString();
-            var read = Encoding.UTF8.GetBytes(row.GetProperty("read").GetString() ?? throw new InvalidOperationException("Missing read"));
-            var written = row.GetProperty("written");
+            var why = row.Why;
+            var read = Encoding.UTF8.GetBytes(row.Read);
             var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
             try
             {
@@ -136,7 +132,7 @@ public sealed class SignInStoreTests
                 try { await store.Entry("local:gone").ForgetAsync(); }
                 catch (Exception exception) { refused = exception; }
                 var after = await File.ReadAllBytesAsync(store.FilePath);
-                if (written.ValueKind == JsonValueKind.Null)
+                if (row.Written is not { } written)
                 {
                     if (refused is null) failures.Add(why + ": the forget succeeded");
                     if (!after.SequenceEqual(read)) failures.Add(why + ": " + ProtocolTables.StoreFileName + " is now " + Encoding.UTF8.GetString(after));
@@ -147,7 +143,7 @@ public sealed class SignInStoreTests
                     if (unread is null) failures.Add(why + ": the read succeeded");
                 }
                 else if (refused is not null) failures.Add(why + ": the forget failed: " + refused.Message);
-                else if (!after.SequenceEqual(Encoding.UTF8.GetBytes(written.GetString() ?? throw new InvalidOperationException("Missing written"))))
+                else if (!after.SequenceEqual(Encoding.UTF8.GetBytes(written)))
                     failures.Add(why + ": " + ProtocolTables.StoreFileName + " is " + Encoding.UTF8.GetString(after));
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
@@ -158,7 +154,6 @@ public sealed class SignInStoreTests
     [Fact]
     public async Task AKeepNeverWritesOverAFileTheLayoutRefuses()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
         var signIn = new StoredSession
         {
             Access = new AccessToken(TokenTests.Jwt(new { iss = "https://issuer.example", email = "alice@example.com", exp = 2000000000 })),
@@ -167,10 +162,10 @@ public sealed class SignInStoreTests
             TokenEndpoint = "https://issuer.example/token",
         };
         var failures = new List<string>();
-        foreach (var row in table.RootElement.GetProperty("layout").EnumerateArray().Where(row => row.GetProperty("written").ValueKind == JsonValueKind.Null))
+        foreach (var row in ProtocolData.SignInStoreCases(ProtocolTree.Root).Layout.Where(row => row.Written is null))
         {
-            var why = row.GetProperty("why").GetString();
-            var read = Encoding.UTF8.GetBytes(row.GetProperty("read").GetString() ?? throw new InvalidOperationException("Missing read"));
+            var why = row.Why;
+            var read = Encoding.UTF8.GetBytes(row.Read);
             var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
             try
             {
@@ -315,11 +310,10 @@ public sealed class SignInStoreTests
     [Fact]
     public void EveryStateDirectoryCaseRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.SignInStoreCases(ProtocolTree.Root).Cases)
         {
-            string? Value(string name) => row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-            Assert.Equal(Value("dir"), SignInStore.StateDirectory(row.GetProperty("os").Deserialize<global::Xynolog.Types.System>(), Value("home"), Value("xdgStateHome"), Value("localAppData")));
+            var os = JsonSerializer.SerializeToElement(row.Os).Deserialize<global::Xynolog.Types.System>();
+            Assert.Equal(row.Dir, SignInStore.StateDirectory(os, row.Home, row.XdgStateHome, row.LocalAppData));
         }
     }
 }

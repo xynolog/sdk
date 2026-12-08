@@ -7,20 +7,9 @@ import Testing
 // the table every SDK's readers run. Each resource is held to the table of what its schema
 // requires before it is decoded: a refused case is refused there, for the fault it states.
 
-private let readMembers: Set<String> = [
-  "why", "resource", "entityTypes", "primaryRepresentation", "primaryMediaType",
-]
-private let refusedMembers: Set<String> = ["why", "resource", "refused", "member", "reason"]
-
-private func readerCases() throws -> [[String: JSONValue]] {
-  try required(Spec.read("resources/reader-cases.json").object, "cases").array.map { try $0.object }
-}
-
-private func statedFault(_ row: [String: JSONValue]) throws -> Fault {
-  let reason = try required(row, "reason").text
-  return Fault(
-    member: try required(row, "member").text,
-    reason: try #require(FrameRefusalReason(rawValue: reason), "no reason is \(reason)"))
+/// The fault a refused case states.
+private func statedFault(_ row: ProtocolData.ResourcesReaderCasesRefused) throws -> Fault {
+  Fault(member: row.member, reason: try decoded(FrameRefusalReason.self, encoded(row.reason)))
 }
 
 @Test func everyReaderGivesWhatTheTableSaysAndEveryRefusedResourceHasItsStatedFault() throws {
@@ -28,29 +17,25 @@ private func statedFault(_ row: [String: JSONValue]) throws -> Fault {
   var several = 0
   var none = 0
   var reasons: Set<FrameRefusalReason> = []
-  for row in try readerCases() {
-    let why = try required(row, "why").text
-    let resource = try required(row, "resource")
-    if row["refused"] == .bool(true) {
-      #expect(Set(row.keys) == refusedMembers, "\(why)")
+  for row in try ProtocolData.resourcesReaderCases(Checkout.tree).cases {
+    switch row {
+    case .refused(let row):
       let fault = try statedFault(row)
       reasons.insert(fault.reason)
-      #expect(faultOf("ResourceDescriptor", resource) == fault, "\(why)")
-      continue
+      #expect(faultOf("ResourceDescriptor", row.resource) == fault, "\(row.why)")
+    case .read(let row):
+      #expect(faultOf("ResourceDescriptor", row.resource) == nil, "\(row.why)")
+      let descriptor = try decoded(ResourceDescriptor.self, row.resource)
+      switch descriptor.representations {
+      case .representation: one += 1
+      case .list(let listed): if listed.isEmpty { none += 1 } else { several += 1 }
+      }
+      #expect(
+        try primaryRepresentation(descriptor).map(encoded) == row.primaryRepresentation,
+        "\(row.why)")
+      #expect(primaryMediaType(descriptor) == row.primaryMediaType, "\(row.why)")
+      #expect(resourceEntityTypes(descriptor) == row.entityTypes, "\(row.why)")
     }
-    #expect(Set(row.keys).isSubset(of: readMembers), "\(why)")
-    #expect(faultOf("ResourceDescriptor", resource) == nil, "\(why)")
-    let descriptor = try decoded(ResourceDescriptor.self, resource)
-    switch descriptor.representations {
-    case .representation: one += 1
-    case .list(let listed): if listed.isEmpty { none += 1 } else { several += 1 }
-    }
-    #expect(
-      try primaryRepresentation(descriptor).map(encoded) == row["primaryRepresentation"], "\(why)")
-    #expect(primaryMediaType(descriptor).map(JSONValue.string) == row["primaryMediaType"], "\(why)")
-    #expect(
-      JSONValue.array(resourceEntityTypes(descriptor).map(JSONValue.string))
-        == (try required(row, "entityTypes")), "\(why)")
   }
   #expect(one > 0 && several > 0 && none > 0)
   #expect(reasons == [.lacks, .malformed])
@@ -59,10 +44,10 @@ private func statedFault(_ row: [String: JSONValue]) throws -> Fault {
 @Test func aReplyWhoseResourceLacksAMemberIsRefusedForThatFaultInEverySDKsWords() async throws {
   // A member a resource lacks is one Swift's decoder cannot make a ResourceDescriptor without, so a
   // reply carrying it is refused as it is decoded, and named by the walk.
-  for row in try readerCases() where row["refused"] == .bool(true) {
+  for case .refused(let row) in try ProtocolData.resourcesReaderCases(Checkout.tree).cases {
     let fault = try statedFault(row)
     guard fault.reason == .lacks else { continue }
-    let resource = try required(row, "resource")
+    let resource = row.resource
     let probe = ProbeTransport(channels: bridgedChannels)
     probe.handle { _, _ in
       ["response": .object(["resource": resource, "lastSequence": .number(1)])]
@@ -71,7 +56,7 @@ private func statedFault(_ row: [String: JSONValue]) throws -> Fault {
       _ = try await Bus(probe, timing: ClientTiming()).request(
         Operations.browseResourceRequested,
         BrowseResourceRequest(resourceId: ResourceId("res-refused")))
-      Issue.record("\(try required(row, "why").text): the reply was read")
+      Issue.record("\(row.why): the reply was read")
     } catch let error as TransportError {
       #expect(error.reason == .error)
       #expect(

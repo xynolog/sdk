@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Errors;
-using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
 using Xynolog.Registry;
@@ -26,40 +25,36 @@ namespace Xynolog.Tests;
 // one, its sign-in held apart from the storage its client keeps in.
 public sealed partial class TransportTests
 {
-    private const string PersistedCases = "session/persisted-cases.json";
     private const string CaseKb = "kb-a";
     private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(Timings.SaveDebounceMs);
 
     [Fact]
     public void PersistedKeysFollowTheirCases()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        foreach (var person in root.GetProperty("people").EnumerateObject())
-            Assert.True(Text(person.Value, "personKey") == RegistryStorage.PersonKey(UserId.Parse(Text(person.Value, "did"))), person.Name);
-        var rows = root.GetProperty("keys").EnumerateArray().ToArray();
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        foreach (var (name, person) in root.People)
+            Assert.True(person.PersonKey == RegistryStorage.PersonKey(UserId.Parse(person.Did)), name);
+        var rows = root.Keys;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
-            var kbId = Text(row, "kbId");
-            var personKey = RegistryStorage.PersonKey(UserId.Parse(Text(row, "did")));
-            Assert.True(Text(row, "personKey") == personKey, why + ": the person's key is " + personKey);
-            Assert.True(Text(row, "lastEventIdKey") == RegistryStorage.LastEventIdKey(kbId, personKey), why + ": the stream's places");
-            var cacheKeys = row.GetProperty("cacheKeys").EnumerateObject().ToArray();
-            Assert.True(cacheKeys.Select(key => key.Name).SequenceEqual(LiveQueries.PersistedQueries),
+            var why = row.Why;
+            var kbId = row.KbId;
+            var personKey = RegistryStorage.PersonKey(UserId.Parse(row.Did));
+            Assert.True(row.PersonKey == personKey, why + ": the person's key is " + personKey);
+            Assert.True(row.LastEventIdKey == RegistryStorage.LastEventIdKey(kbId, personKey), why + ": the stream's places");
+            Assert.True(row.CacheKeys.Keys.SequenceEqual(LiveQueries.PersistedQueries),
                 why + ": the client persists " + string.Join(", ", LiveQueries.PersistedQueries));
-            foreach (var key in cacheKeys)
-                Assert.True(key.Value.GetString() == RegistryStorage.CacheKey(kbId, personKey, key.Name), why + ": " + key.Name);
+            foreach (var (query, key) in row.CacheKeys)
+                Assert.True(key == RegistryStorage.CacheKey(kbId, personKey, query), why + ": " + query);
         }
     }
 
     [Fact]
     public async Task ForgettingASignInDeletesWhatIsKeptForThePersonItNames()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var rows = root.GetProperty("forget").EnumerateArray().ToArray();
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var rows = root.Forget;
         Assert.NotEmpty(rows);
         foreach (var row in rows) await ForgetCaseAsync(root, row);
     }
@@ -67,9 +62,8 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASessionKeepsForItsPersonOnceTheGatewayNamesThem()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var rows = root.GetProperty("startup").EnumerateArray().ToArray();
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var rows = root.Startup;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
@@ -81,20 +75,19 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASignInChangedElsewhereKeepsOnlyARenewalsWrites()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
-        var rows = root.GetProperty("crossTab").EnumerateArray().ToArray();
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
+        var rows = root.CrossTab;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
+            var why = row.Why;
             var clock = new TestClock();
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var storage = new ExternallyWritableStorage();
             RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
-            using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+            using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
             gateway.Name(true);
             using var signals = new SessionSignals();
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -104,37 +97,35 @@ public sealed partial class TransportTests
             {
                 Assert.Equal("fresh", (await opened.Client.Browse.Resource(ResourceId.Parse("res-1")).FreshAsync(deadline.Token)).Name);
                 Assert.True(storage.Get(joResource) is null, why + ": the client has not yet written what it holds");
-                var stored = row.GetProperty("stored");
-                storage.WriteFromElsewhere(RegistryStorage.SessionKey(CaseKb), stored.ValueKind == JsonValueKind.Null ? null :
+                storage.WriteFromElsewhere(RegistryStorage.SessionKey(CaseKb), row.Stored is not { } stored ? null :
                     RegistryStorage.Write(RegistryTokens() with
                     {
                         Access = new AccessToken(TokenTests.Jwt(new { exp = now + 5400 })),
                         Refresh = "refresh written elsewhere",
-                        PersonKey = NullableText(stored, "personKey"),
+                        PersonKey = stored.PersonKey,
                     }));
             }
             finally { await opened.DisposeAsync(); }
-            Assert.True(HoldsFresh(storage.Get(joResource), "res-1") == row.GetProperty("saved").GetBoolean(), why);
+            Assert.True(HoldsFresh(storage.Get(joResource), "res-1") == row.Saved, why);
         }
     }
 
     [Fact]
     public async Task ASignInChangedThroughWhatHoldsItKeepsOnlyARenewalsWrites()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
-        var rows = root.GetProperty("inProcess").EnumerateArray().ToArray();
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
+        var rows = root.InProcess;
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
-            var why = Text(row, "why");
+            var why = row.Why;
             var clock = new TestClock();
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var storage = new MemoryStorage();
             var holder = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
-            using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+            using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
             gateway.Name(true);
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await using (var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), holder, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
@@ -144,10 +135,9 @@ public sealed partial class TransportTests
                 await session.ReadyAsync(deadline.Token);
                 Assert.Equal("fresh", (await session.Client.Browse.Resource(ResourceId.Parse("res-1")).FreshAsync(deadline.Token)).Name);
                 Assert.True(storage.Get(joResource) is null, why + ": the client has not yet written what it holds");
-                var stored = row.GetProperty("stored");
                 var access = TokenTests.Jwt(new { exp = now + 5400 });
-                if (stored.ValueKind == JsonValueKind.Null) await holder.ForgetAsync(deadline.Token);
-                else if (NullableText(stored, "personKey") == jo)
+                if (row.Stored is not { } stored) await holder.ForgetAsync(deadline.Token);
+                else if (stored.PersonKey == jo)
                 {
                     var read = await holder.HeldAsync(deadline.Token) ?? throw new InvalidOperationException(why + ": nothing is held to renew");
                     Assert.True(await holder.RenewedAsync(read, access, "refresh renewed through the holder", deadline.Token) == access,
@@ -159,11 +149,11 @@ public sealed partial class TransportTests
                     {
                         Access = new AccessToken(access),
                         Refresh = "refresh kept through the holder",
-                        PersonKey = NullableText(stored, "personKey"),
+                        PersonKey = stored.PersonKey,
                     }, deadline.Token);
                 }
             }
-            Assert.True(HoldsFresh(storage.Get(joResource), "res-1") == row.GetProperty("saved").GetBoolean(), why);
+            Assert.True(HoldsFresh(storage.Get(joResource), "res-1") == row.Saved, why);
         }
     }
 
@@ -173,10 +163,9 @@ public sealed partial class TransportTests
     [InlineData("none")]
     public async Task KeepingANewSignInForgetsWhatWasKeptForThePersonTheReplacedOneNamed(string signedIn)
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var seeded = Seeded(root, "forgetStorage");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var seeded = root.ForgetStorage;
         var storage = new MemoryStorage();
         foreach (var (key, value) in seeded) storage.Set(key, value);
         var replaced = signedIn switch
@@ -199,18 +188,17 @@ public sealed partial class TransportTests
     [Fact]
     public async Task NoSaveLandsAfterTheSessionForgetsItsSignIn()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
         var joKeys = PersonKeysRow(root, CaseKb, jo);
-        var joResource = Text(joKeys.GetProperty("cacheKeys"), "resource");
+        var joResource = joKeys.CacheKeys["resource"];
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var renewed = TokenTests.Jwt(new { exp = now + 7200 });
         using var storage = new HeldWriteStorage(joResource);
         RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(access), PersonKey = jo });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), renewed);
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), renewed);
         gateway.Name(true);
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -249,15 +237,14 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASignInThatCannotBeReadAsTheClientSavesEndsItsKeepingAndTellsTheSessionOnce()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
         var joKeys = PersonKeysRow(root, CaseKb, jo);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var storage = new UnreadableSignInStorage(RegistryStorage.SessionKey(CaseKb));
         RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -293,16 +280,15 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AttachingWritesNothingAndTheNextChangeWritesTheWholeDocument()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var storage = new MemoryStorage();
         RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(access) });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await new HttpSessionFactory(new ClientTiming(), new TransportTiming(), gateway.Http, clock)
@@ -336,15 +322,14 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASessionFromAKeptSignInKeepsItsPersistedQueriesInTheStorageItIsGiven()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var signIn = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) });
         var storage = new MemoryStorage();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var kb = RegistryKb(CaseKb, "kb-a.test");
@@ -366,21 +351,19 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASessionFromASignInThatNamesItsPersonHoldsWhatIsKeptForThemFromTheStart()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var row = root.GetProperty("startup").EnumerateArray().Single(each => Text(each, "signedIn") == "named");
-        var why = Text(row, "why");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var row = root.Startup.Single(each => each.SignedIn == SessionPersistedCasesSignedIn.Named);
+        var why = row.Why;
         var storage = new MemoryStorage();
-        foreach (var entry in root.GetProperty("startupStorage").EnumerateObject())
-            storage.Set(entry.Name, entry.Value.GetString() ?? throw new InvalidOperationException("Nothing kept under " + entry.Name));
+        foreach (var (key, value) in root.StartupStorage) storage.Set(key, value);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var holder = new MemorySignIn(RegistryTokens() with
         {
             Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })),
-            PersonKey = Text(root.GetProperty("people").GetProperty("jo"), "personKey"),
+            PersonKey = root.People["jo"].PersonKey,
         });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(false);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), holder, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
@@ -388,7 +371,7 @@ public sealed partial class TransportTests
         var session = Assert.IsType<XynologSession>(opened.Session);
         await session.ReadyAsync(deadline.Token);
         await using var first = session.Client.Browse.Resource(ResourceId.Parse("res-2")).GetAsyncEnumerator(deadline.Token);
-        Assert.True(await KeptOrFreshAsync(first) == Text(row, "first"), why + ": res-2, asked first");
+        Assert.True(await KeptOrFreshAsync(first) == PersistedWord(row.First), why + ": res-2, asked first");
     }
 
     // A session only uses its client, so it never ends it: whoever made the client and the session ends both, as ending
@@ -396,11 +379,10 @@ public sealed partial class TransportTests
     [Fact]
     public async Task DisposingASessionLeavesItsClientOpen()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
@@ -423,15 +405,14 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASignInItsKeeperCannotReadAsTheClientSavesEndsItsKeepingAndTellsTheSessionsErrorsOnce()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
         var joKeys = PersonKeysRow(root, CaseKb, jo);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var signIn = new SignInUnreadableOnceTold(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }));
         var storage = new MemoryStorage();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var kb = RegistryKb(CaseKb, "kb-a.test");
@@ -471,14 +452,13 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AClosingSaveThatCannotReadItsSignInIsSaidOnTheSessionsErrorsBeforeTheyEnd()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var joKeys = PersonKeysRow(root, CaseKb, Text(root.GetProperty("people").GetProperty("jo"), "personKey"));
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var joKeys = PersonKeysRow(root, CaseKb, root.People["jo"].PersonKey);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var signIn = new SignInReadLateOnceTold(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }));
         var storage = new MemoryStorage();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), signIn, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
@@ -519,14 +499,13 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ASignInThatCannotRecordWhoTheGatewayNamedIsSaidOnTheSessionsErrorsOnceAndTheSessionGoesOn()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var signIn = new SignInThatCannotRecord(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(access) }));
         var storage = new MemoryStorage();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), signIn, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
@@ -555,11 +534,10 @@ public sealed partial class TransportTests
     [Fact]
     public async Task ATransportFailureIsSaidOnTheSessionsErrorsOnce()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
@@ -600,12 +578,11 @@ public sealed partial class TransportTests
     [InlineData(false)]
     public async Task ASignInThatCannotBeReadAtTheStartReachesWhoeverMakesTheSession(bool keeps)
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var signIn = new SignInUnreadableAfter(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), reads: 0);
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         IOException? thrown = null;
@@ -624,14 +601,13 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AWriteTheStorageRefusesIsSaidOnTheSessionsErrorsOnceAndItsSaveStaysOwed()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var storage = new RefusingStorage(joResource, refusals: 1);
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
@@ -662,14 +638,13 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AClosingWriteTheStorageRefusesIsSaidOnTheSessionsErrorsOnceBeforeTheyEnd()
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
-        var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var jo = root.People["jo"].PersonKey;
+        var joResource = PersonKeysRow(root, CaseKb, jo).CacheKeys["resource"];
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var storage = new RefusingStorage(joResource, refusals: int.MaxValue);
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
@@ -702,13 +677,12 @@ public sealed partial class TransportTests
     [InlineData(false)]
     public async Task ASessionOverAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(bool? validate)
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var signIn = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(access) });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var kb = Target(RegistryKb(CaseKb, "kb-a.test"));
@@ -731,18 +705,16 @@ public sealed partial class TransportTests
     [InlineData("unnamed")]
     public async Task ASessionToldNotToAskKeepsForThePersonItsSignInNamesAndForNobodyElse(string signedIn)
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var row = root.GetProperty("startup").EnumerateArray().First(each => Text(each, "signedIn") == signedIn);
-        var why = Text(row, "why");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var row = root.Startup.First(each => PersistedWord(each.SignedIn) == signedIn);
+        var why = row.Why;
         var storage = new MemoryStorage();
-        foreach (var entry in root.GetProperty("startupStorage").EnumerateObject())
-            storage.Set(entry.Name, entry.Value.GetString() ?? throw new InvalidOperationException("Nothing kept under " + entry.Name));
+        foreach (var (key, value) in root.StartupStorage) storage.Set(key, value);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var named = signedIn == "named" ? Text(root.GetProperty("people").GetProperty("jo"), "personKey") : null;
+        var named = signedIn == "named" ? root.People["jo"].PersonKey : null;
         var holder = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = named });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), holder, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
@@ -750,7 +722,7 @@ public sealed partial class TransportTests
         var session = Assert.IsType<XynologSession>(opened.Session);
         await session.ReadyAsync(deadline.Token);
         await using var first = session.Client.Browse.Resource(ResourceId.Parse("res-2")).GetAsyncEnumerator(deadline.Token);
-        Assert.True(await KeptOrFreshAsync(first) == Text(row, "first"), why + ": res-2, asked first");
+        Assert.True(await KeptOrFreshAsync(first) == PersistedWord(row.First), why + ": res-2, asked first");
         Assert.True(gateway.Asks == 0, why + ": the gateway was asked who the token is " + gateway.Asks + " times");
         Assert.True((await holder.HeldAsync(deadline.Token))?.PersonKey == named, why + ": the sign-in names someone else now");
     }
@@ -778,8 +750,7 @@ public sealed partial class TransportTests
 
     public static IEnumerable<object[]> ResumeFromCases()
     {
-        using var table = ReadSpec(PersistedCases);
-        foreach (var row in table.RootElement.GetProperty("resumeFrom").EnumerateArray()) yield return [Text(row, "why")];
+        foreach (var row in ProtocolData.SessionPersistedCases(ProtocolTree.Root).ResumeFrom) yield return [row.Why];
     }
 
     // `resumeFrom`: kb-a's client, kept for jo, holds res-1; the stream delivers the row's frames on res-1's scope, and
@@ -788,14 +759,13 @@ public sealed partial class TransportTests
     [MemberData(nameof(ResumeFromCases))]
     public async Task AScopeResumesFromItsLastPersistedEventId(string why)
     {
-        using var table = ReadSpec(PersistedCases);
-        var root = table.RootElement;
-        var row = root.GetProperty("resumeFrom").EnumerateArray().Single(entry => Text(entry, "why") == why);
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
+        var root = ProtocolData.SessionPersistedCases(ProtocolTree.Root);
+        var row = root.ResumeFrom.Single(entry => entry.Why == why);
+        var jo = root.People["jo"].PersonKey;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var storage = new MemoryStorage();
         RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -809,9 +779,8 @@ public sealed partial class TransportTests
             Assert.True(await PlaceAsync(gateway.Server, "res-1", deadline.Token) is null, why + ": nothing is kept for res-1's scope before");
             await using (var heard = client.Transport.Frames(BusChannels.MarkArchived.Name, deadline.Token).GetAsyncEnumerator())
             {
-                foreach (var frame in row.GetProperty("frames").EnumerateArray())
+                foreach (var id in row.Frames)
                 {
-                    var id = frame.GetString() ?? throw new InvalidOperationException(why + ": a frame names no id");
                     var arrived = heard.MoveNextAsync().AsTask();
                     gateway.Server.Stream.Push("event: bus-event\nid: " + id + "\ndata: {\"channel\":\"" + BusChannels.MarkArchived.Name +
                         "\",\"scope\":\"res-1\",\"payload\":{}}\n\n");
@@ -821,7 +790,7 @@ public sealed partial class TransportTests
             }
             await using var other = client.Browse.Resource(ResourceId.Parse("res-2")).GetAsyncEnumerator(deadline.Token);
             Assert.Equal("fresh", await KeptOrFreshAsync(other));
-            Assert.True(await PlaceAsync(gateway.Server, "res-1", deadline.Token) == NullableText(row, "resumes"), why);
+            Assert.True(await PlaceAsync(gateway.Server, "res-1", deadline.Token) == row.Resumes, why);
         }
         finally { await opened.DisposeAsync(); }
     }
@@ -833,50 +802,44 @@ public sealed partial class TransportTests
         while (!condition()) await Task.Delay(1, cancellation);
     }
 
-    private static async Task ForgetCaseAsync(JsonElement root, JsonElement row)
+    private static async Task ForgetCaseAsync(SessionPersistedCasesTable root, SessionPersistedCasesForgetItem row)
     {
-        var by = Text(row, "by");
-        var why = by + ": " + Text(row, "why");
-        var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
+        var why = PersistedWord(row.By) + ": " + row.Why;
+        var jo = root.People["jo"].PersonKey;
         var joKeys = PersonKeysRow(root, CaseKb, jo);
-        var seeded = Seeded(root, "forgetStorage");
-        string[] removed = Text(row, "removes") switch
+        var seeded = root.ForgetStorage;
+        string[] removed = row.Removes switch
         {
-            "person" => PersonKeys(joKeys),
-            "nothing" => [],
-            var stated => throw new InvalidOperationException(why + ": forgetting removes no " + stated),
+            SessionPersistedCasesRemoves.Person => PersonKeys(joKeys),
+            SessionPersistedCasesRemoves.Nothing => [],
         };
         var storage = new ExternallyWritableStorage();
         foreach (var (key, value) in seeded) storage.Set(key, value);
-        var signedIn = Text(row, "signedIn") switch
+        var signedIn = row.SignedIn switch
         {
-            "named" => RegistryTokens() with { PersonKey = jo },
-            "unnamed" => RegistryTokens(),
-            "none" => null,
-            var stated => throw new InvalidOperationException(why + ": no sign-in is " + stated),
+            SessionPersistedCasesSignedIn.Named => RegistryTokens() with { PersonKey = jo },
+            SessionPersistedCasesSignedIn.Unnamed => RegistryTokens(),
+            SessionPersistedCasesSignedIn.None => null,
         };
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        switch (by)
+        await (row.By switch
         {
-            case "signOut" or "removal" or "signIn":
-                await RegistryForgetsAsync(storage, signedIn, row, jo, Text(joKeys.GetProperty("cacheKeys"), "resource"), why, deadline.Token);
-                break;
-            case "expiry" or "refusal":
-                await SessionForgetsAsync(root, storage, signedIn ?? throw new InvalidOperationException(why + ": a session needs a sign-in"),
-                    row, why, deadline.Token);
-                break;
-            default: throw new InvalidOperationException(why + ": no sign-in is forgotten by " + by);
-        }
+            SessionPersistedCasesBy.SignOut or SessionPersistedCasesBy.Removal or SessionPersistedCasesBy.SignIn =>
+                RegistryForgetsAsync(storage, signedIn, row, jo, joKeys.CacheKeys["resource"], why, deadline.Token),
+            SessionPersistedCasesBy.Expiry or SessionPersistedCasesBy.Refusal =>
+                SessionForgetsAsync(root, storage, signedIn ?? throw new InvalidOperationException(why + ": a session needs a sign-in"),
+                    row, why, deadline.Token),
+        });
         foreach (var (key, value) in seeded)
             Assert.True(storage.Get(key) == (removed.Contains(key) ? null : value), why + ": " + key + " holds " + (storage.Get(key) ?? "nothing"));
-        if (by == "signIn") Assert.True(RegistryStorage.StoredSession(storage, CaseKb) == SigningIn(), why + ": the stored sign-in is the new one");
+        if (row.By == SessionPersistedCasesBy.SignIn) Assert.True(RegistryStorage.StoredSession(storage, CaseKb) == SigningIn(), why + ": the stored sign-in is the new one");
     }
 
     // A stand-in client of kb-a opened while its sign-in names jo writes under jo's resource key as it closes.
-    private static async Task RegistryForgetsAsync(ExternallyWritableStorage storage, StoredSession? signedIn, JsonElement row,
+    private static async Task RegistryForgetsAsync(ExternallyWritableStorage storage, StoredSession? signedIn, SessionPersistedCasesForgetItem row,
         string jo, string joResource, string why, CancellationToken cancellation)
     {
-        var open = row.GetProperty("open").GetBoolean();
+        var open = row.Open;
         var forgetting = RegistryKb(CaseKb, "kb-a.test");
         var standing = RegistryKb("kb-b", "kb-b.test");
         RegistryStorage.SaveKnowledgeBases(storage, [forgetting, standing]);
@@ -889,46 +852,47 @@ public sealed partial class TransportTests
         await using var browser = new XynologBrowser(new XynologBrowserConfig(storage, factory));
         await browser.SetActiveKbAsync(active.Id, cancellation);
         Assert.True(browser.State.ActiveSession is not null, why + ": " + active.Id + " is open");
-        await (Text(row, "by") switch
+        await (row.By switch
         {
-            "signOut" => browser.SignOutAsync(forgetting.Id, cancellation),
-            "removal" => browser.RemoveKbAsync(forgetting.Id, cancellation),
-            "signIn" => browser.SignInAsync(forgetting.Id, SigningIn(), cancellation),
-            var by => throw new InvalidOperationException(why + ": the registry forgets no sign-in by " + by),
+            SessionPersistedCasesBy.SignOut => browser.SignOutAsync(forgetting.Id, cancellation),
+            SessionPersistedCasesBy.Removal => browser.RemoveKbAsync(forgetting.Id, cancellation),
+            SessionPersistedCasesBy.SignIn => browser.SignInAsync(forgetting.Id, SigningIn(), cancellation),
+            SessionPersistedCasesBy.Expiry or SessionPersistedCasesBy.Refusal =>
+                throw new InvalidOperationException(why + ": the registry forgets no sign-in by " + PersistedWord(row.By)),
         });
     }
 
     /// <summary>A new sign-in: other tokens, and no person until its gateway names them.</summary>
     private static StoredSession SigningIn() => RegistryTokens() with { Access = new AccessToken("new access"), Refresh = "new refresh" };
 
-    private static async Task SessionForgetsAsync(JsonElement root, ExternallyWritableStorage storage, StoredSession signedIn, JsonElement row,
-        string why, CancellationToken cancellation)
+    private static async Task SessionForgetsAsync(SessionPersistedCasesTable root, ExternallyWritableStorage storage, StoredSession signedIn,
+        SessionPersistedCasesForgetItem row, string why, CancellationToken cancellation)
     {
-        Assert.True(row.GetProperty("open").GetBoolean(), why + ": a session that ends is the open one");
-        var by = Text(row, "by");
+        Assert.True(row.Open, why + ": a session that ends is the open one");
+        var by = row.By;
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var stored = Text(row, "stored");
+        var stored = row.Stored;
         var access = TokenTests.Jwt(new
         {
             exp = stored switch
             {
-                "expired" => now - 60,
-                "unexpired" => now + 3600,
-                var stated => throw new InvalidOperationException(why + ": no token is " + stated),
+                SessionPersistedCasesStored.Expired => now - 60,
+                SessionPersistedCasesStored.Unexpired => now + 3600,
+                null => throw new InvalidOperationException(why + ": a session that ends states its stored token"),
             },
         });
         RegistryStorage.StoreSession(storage, CaseKb, signedIn with { Access = new AccessToken(access) });
         var renewed = TokenTests.Jwt(new { exp = now + 7200 });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), renewed);
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), renewed);
         gateway.Name(true);
-        if (by == "expiry") gateway.RefuseRenewal();
+        if (by == SessionPersistedCasesBy.Expiry) gateway.RefuseRenewal();
         using var signals = new SessionSignals();
         var opened = await new HttpSessionFactory(new ClientTiming(), new TransportTiming(), gateway.Http, clock)
             .OpenAsync(new SessionFactoryOptions(RegistryKb(CaseKb, "kb-a.test"), storage, signals), cancellation);
         try
         {
-            if (stored == "unexpired")
+            if (stored == SessionPersistedCasesStored.Unexpired)
             {
                 // The debounce never fires on this clock, so the value waits for the client's close to be written.
                 Assert.Equal("fresh", (await opened.Client.Browse.Resource(ResourceId.Parse("res-1")).FreshAsync(cancellation)).Name);
@@ -936,7 +900,7 @@ public sealed partial class TransportTests
                 gateway.Refuse(renewed);
                 await Assert.ThrowsAsync<TransportError>(() => opened.Client.Transport.GetStatusAsync(cancellation));
                 var session = opened.Session ?? throw new InvalidOperationException("The registry's session holds no sign-in.");
-                Assert.True(await EndedAsync(session, signals, cancellation) == (by == "refusal" ? SessionEndReason.Refused : SessionEndReason.Expired), why + ": how the session ended");
+                Assert.True(await EndedAsync(session, signals, cancellation) == (by == SessionPersistedCasesBy.Refusal ? SessionEndReason.Refused : SessionEndReason.Expired), why + ": how the session ended");
             }
             Assert.True(RegistryStorage.StoredSession(storage, CaseKb) is null, why + ": the session forgot its sign-in");
         }
@@ -952,29 +916,27 @@ public sealed partial class TransportTests
         throw new InvalidOperationException("The session's errors ended before its signals were told it ended.");
     }
 
-    private static async Task StartupCaseAsync(JsonElement root, JsonElement row, bool namedLate)
+    private static async Task StartupCaseAsync(SessionPersistedCasesTable root, SessionPersistedCasesStartupItem row, bool namedLate)
     {
-        var why = Text(row, "why") + (namedLate ? ", the gateway answering after the client is first asked" : ", the gateway answering as the session starts");
-        var names = Text(row, "gateway") switch
+        var why = row.Why + (namedLate ? ", the gateway answering after the client is first asked" : ", the gateway answering as the session starts");
+        var names = row.Gateway switch
         {
-            "names" => true,
-            "unreachable" => false,
-            var other => throw new InvalidOperationException(why + ": no gateway " + other),
+            SessionPersistedCasesGateway.Names => true,
+            SessionPersistedCasesGateway.Unreachable => false,
         };
-        var kept = root.GetProperty("startupStorage").EnumerateObject()
-            .ToDictionary(entry => entry.Name, entry => entry.Value.GetString() ?? throw new InvalidOperationException("Nothing kept under " + entry.Name));
+        var kept = root.StartupStorage;
         var storage = new ExternallyWritableStorage();
         foreach (var (key, value) in kept) storage.Set(key, value);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var signedIn = RegistryTokens() with { Access = new AccessToken(access) };
-        RegistryStorage.StoreSession(storage, CaseKb, Text(row, "signedIn") switch
+        RegistryStorage.StoreSession(storage, CaseKb, row.SignedIn switch
         {
-            "named" => signedIn with { PersonKey = Text(root.GetProperty("people").GetProperty("jo"), "personKey") },
-            "unnamed" => signedIn,
-            var other => throw new InvalidOperationException(why + ": no sign-in is " + other),
+            SessionPersistedCasesSignedIn.Named => signedIn with { PersonKey = root.People["jo"].PersonKey },
+            SessionPersistedCasesSignedIn.Unnamed => signedIn,
+            SessionPersistedCasesSignedIn.None => throw new InvalidOperationException(why + ": a startup row signs in"),
         });
-        using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
+        using var gateway = new PersonGateway(root.WhoAmI.GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(names && !namedLate);
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -986,40 +948,35 @@ public sealed partial class TransportTests
             if (namedLate)
             {
                 await using (var first = client.Browse.Resource(ResourceId.Parse("res-2")).GetAsyncEnumerator(deadline.Token))
-                    Assert.True(await KeptOrFreshAsync(first) == Text(row, "first"), why + ": res-2, asked first");
+                    Assert.True(await KeptOrFreshAsync(first) == PersistedWord(row.First), why + ": res-2, asked first");
                 gateway.Name(names);
                 gateway.Refuse(access);
                 // A refused request is sent again only once its renewal's ask who the token is has been answered.
                 await client.Transport.GetStatusAsync(deadline.Token);
             }
-            Assert.True(RegistryStorage.StoredSession(storage, CaseKb)?.PersonKey == NullableText(row, "recorded"), why + ": the person recorded");
+            Assert.True(RegistryStorage.StoredSession(storage, CaseKb)?.PersonKey == row.Recorded, why + ": the person recorded");
             await using var then = client.Browse.Resource(ResourceId.Parse("res-1")).GetAsyncEnumerator(deadline.Token);
-            Assert.True(await KeptOrFreshAsync(then) == Text(row, "then"), why + ": res-1, asked then");
-            Assert.True(await PlaceAsync(gateway.Server, "res-1", deadline.Token) == NullableText(row, "place"), why + ": res-1's place");
+            Assert.True(await KeptOrFreshAsync(then) == PersistedWord(row.Then), why + ": res-1, asked then");
+            Assert.True(await PlaceAsync(gateway.Server, "res-1", deadline.Token) == row.Place, why + ": res-1's place");
         }
         finally { await opened.DisposeAsync(); }
-        if (!row.TryGetProperty("untouched", out var untouched) || !untouched.GetBoolean()) return;
+        if (row.Untouched is not true) return;
         foreach (var (key, value) in kept) Assert.True(storage.Get(key) == value, why + ": " + key + " holds what it held");
-        using var stored = ReadSpec("session/stored.json");
-        string[] prefixes = [Text(stored.RootElement.GetProperty("cacheKeyPrefix"), "prefix"), Text(stored.RootElement.GetProperty("lastEventIdKeyPrefix"), "prefix")];
+        var stored = ProtocolData.SessionStored(ProtocolTree.Root);
+        string[] prefixes = [stored.CacheKeyPrefix.Prefix, stored.LastEventIdKeyPrefix.Prefix];
         var under = storage.Keys().Where(key => prefixes.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal))).ToHashSet(StringComparer.Ordinal);
         Assert.True(under.SetEquals(kept.Keys), why + ": nothing else is kept, but " + string.Join(", ", under.Except(kept.Keys)));
     }
 
-    private static JsonElement PersonKeysRow(JsonElement root, string kbId, string personKey) =>
-        root.GetProperty("keys").EnumerateArray().Single(row => Text(row, "kbId") == kbId && Text(row, "personKey") == personKey);
+    private static SessionPersistedCasesKeysItem PersonKeysRow(SessionPersistedCasesTable root, string kbId, string personKey) =>
+        root.Keys.Single(row => row.KbId == kbId && row.PersonKey == personKey);
 
     /// <summary>Every key a keys row names: the stream's places and each persisted query's.</summary>
-    private static string[] PersonKeys(JsonElement keysRow) =>
-        [Text(keysRow, "lastEventIdKey"), .. keysRow.GetProperty("cacheKeys").EnumerateObject()
-            .Select(key => key.Value.GetString() ?? throw new InvalidOperationException("No key for " + key.Name))];
+    private static string[] PersonKeys(SessionPersistedCasesKeysItem keysRow) => [keysRow.LastEventIdKey, .. keysRow.CacheKeys.Values];
 
-    private static Dictionary<string, string> Seeded(JsonElement root, string part) =>
-        root.GetProperty(part).EnumerateObject()
-            .ToDictionary(entry => entry.Name, entry => entry.Value.GetString() ?? throw new InvalidOperationException("Nothing kept under " + entry.Name));
-
-    private static string? NullableText(JsonElement row, string name) =>
-        row.GetProperty(name).ValueKind == JsonValueKind.Null ? null : Text(row, name);
+    /// <summary>A word of the table's vocabulary, as the table writes it.</summary>
+    private static string PersistedWord<T>(T word) where T : struct, Enum =>
+        JsonSerializer.SerializeToElement(word).GetString() ?? throw new InvalidOperationException(word + " is written as no text");
 
     private static async Task<string> KeptOrFreshAsync(IAsyncEnumerator<CacheState<ResourceDescriptor>> states)
     {

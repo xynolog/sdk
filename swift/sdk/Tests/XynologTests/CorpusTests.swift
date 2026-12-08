@@ -19,7 +19,7 @@ func resolvedInCase(_ value: JSONValue, names: [String: JSONValue]) throws -> JS
         switch value {
         case .string(let part): text += part
         case .number(let number): text += numberText(number)
-        default: throw SpecFailure.shape("join contains a non-scalar")
+        default: throw ShapeFailure.shape("join contains a non-scalar")
         }
       }
       return .string(text)
@@ -127,7 +127,7 @@ private enum Written {
     var reader = WrittenReader(bytes: Array(data))
     self = try reader.value()
     reader.skipSpace()
-    guard reader.at == reader.bytes.count else { throw SpecFailure.shape("JSON after a value") }
+    guard reader.at == reader.bytes.count else { throw ShapeFailure.shape("JSON after a value") }
   }
 }
 /// Reads a JSON text as it is written.
@@ -140,7 +140,7 @@ private struct WrittenReader {
   }
   mutating func value() throws -> Written {
     skipSpace()
-    guard at < bytes.count else { throw SpecFailure.shape("JSON ended before a value") }
+    guard at < bytes.count else { throw ShapeFailure.shape("JSON ended before a value") }
     switch bytes[at] {
     case UInt8(ascii: "{"):
       at += 1
@@ -186,7 +186,7 @@ private struct WrittenReader {
     default:
       let start = at
       while at < bytes.count, Array("-+.eE0123456789".utf8).contains(bytes[at]) { at += 1 }
-      guard at > start else { throw SpecFailure.shape("no JSON value at \(start)") }
+      guard at > start else { throw ShapeFailure.shape("no JSON value at \(start)") }
       return .number(String(decoding: bytes[start..<at], as: UTF8.self))
     }
   }
@@ -202,14 +202,14 @@ private struct WrittenReader {
   }
   private mutating func literal(_ word: String, _ value: Written) throws -> Written {
     for byte in word.utf8 {
-      guard at < bytes.count, bytes[at] == byte else { throw SpecFailure.shape("not \(word)") }
+      guard at < bytes.count, bytes[at] == byte else { throw ShapeFailure.shape("not \(word)") }
       at += 1
     }
     return value
   }
   private mutating func expect(_ mark: Character) throws {
     guard at < bytes.count, let ascii = mark.asciiValue, bytes[at] == ascii else {
-      throw SpecFailure.shape("no \(mark) at \(at)")
+      throw ShapeFailure.shape("no \(mark) at \(at)")
     }
     at += 1
   }
@@ -238,43 +238,37 @@ private func writtenAsRead(_ read: JSONValue, _ written: Written) -> Bool {
 /// as a bus leaves it out before it reads a payload.
 private func unstamped(_ value: JSONValue, _ schema: String) throws -> JSONValue {
   guard let shape = requiredSchemas[schema] else {
-    throw SpecFailure.shape("\(schema) is no schema of the table")
+    throw ShapeFailure.shape("\(schema) is no schema of the table")
   }
   guard case .object(let members) = value else { return value }
   return .object(members.filter { !$0.key.hasPrefix("_") || shape.members?[$0.key] != nil })
 }
 
 @Test func corpusPayloadsRoundTripThroughGeneratedModels() throws {
-  let channels = try required(Spec.read("bus/registry.json").object, "channels").array
   var payloads: [String: (String, Bool)] = [:]
-  for raw in channels {
-    let row = try raw.object
-    let name = try required(row, "channel").text
-    let shape = try required(row, "shape").text
-    switch shape {
-    case "schema", "envelope":
-      payloads[name] = (try required(row, "schema").text, shape == "envelope")
-    case "storedEvent": payloads[name] = (try required(row, "payload").text, false)
-    case "empty", "void": break
-    default: throw SpecFailure.shape("unknown channel shape \(shape)")
+  for row in try ProtocolData.busRegistry(Checkout.tree).channels {
+    switch row {
+    case .schema(let channel): payloads[channel.channel] = (channel.schema, false)
+    case .envelope(let channel): payloads[channel.channel] = (channel.schema, true)
+    case .storedEvent(let channel): payloads[channel.channel] = (channel.payload, false)
+    case .empty, .void: break
     }
   }
   var held = 0
   var turnedAway = 0
-  for directory in [
-    "protocol/conformance/sdk/wire", "protocol/conformance/sdk/live", "protocol/conformance/worker",
+  for suite in [
+    try ProtocolData.sdkSuite(Checkout.tree), try ProtocolData.workerSuite(Checkout.tree),
   ] {
-    for file in try Spec.jsonFiles(directory) {
-      let value = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: file))
+    for corpusCase in suite {
       var names = Dictionary(
         uniqueKeysWithValues: ["r1", "r2", "r3", "a1", "a2"].map { ($0, JSONValue.string($0)) })
       for name in ["client", "participant"] {
         names[name] = .string("did:web:example.org:users:" + name)
       }
       var found: [Found] = []
-      try frames(value, names: &names, found: &found)
+      try frames(corpusCase.json, names: &names, found: &found)
       for frame in found {
-        let stated = "\(file.lastPathComponent) \(frame.channel)"
+        let stated = "\(corpusCase.name) \(frame.channel)"
         guard let (schema, enveloped) = payloads[frame.channel] else {
           if frame.reading != .whole {
             Issue.record("\(stated): a payload turned away on a channel with no payload")

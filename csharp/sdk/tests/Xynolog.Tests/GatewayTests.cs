@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Xynolog.Http;
 using Xynolog.Errors;
+using Xynolog.Protocol;
 using Xynolog.Session;
 using Xynolog.Types;
 using Xunit;
@@ -17,14 +18,12 @@ public sealed class GatewayTests
     [Fact]
     public void EveryGatewayOriginCaseRuns()
     {
-        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/session/gateway-url-cases.json")));
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.SessionGatewayUrlCases(ProtocolTree.Root).Cases)
         {
-            var endpoint = row.GetProperty("endpoint").Deserialize<HttpEndpoint>() ?? throw new InvalidOperationException("No endpoint");
-            var refused = row.GetProperty("origin").ValueKind == JsonValueKind.Null;
-            Assert.Equal(!refused, Gateway.IsValidHostname(endpoint.Host));
-            if (refused) Assert.Throws<SignInError>(() => Gateway.Origin(endpoint));
-            else Assert.Equal(row.GetProperty("origin").GetString(), Gateway.Origin(endpoint));
+            var endpoint = row.Endpoint.Deserialize<HttpEndpoint>() ?? throw new InvalidOperationException("No endpoint");
+            Assert.Equal(row.Origin is not null, Gateway.IsValidHostname(endpoint.Host));
+            if (row.Origin is { } origin) Assert.Equal(origin, Gateway.Origin(endpoint));
+            else Assert.Throws<SignInError>(() => Gateway.Origin(endpoint));
         }
     }
 

@@ -20,6 +20,22 @@ extension KeyedDecodingContainer where Key == WireKey {
     contains(WireKey(name)) ? try decode(T.self, forKey: WireKey(name)) : nil
   }
 
+  /// A member the schema requires and fixes to `value`: refused unless it is stated as that value.
+  func fixed<T: Decodable & Equatable>(_ name: String, _ value: T) throws {
+    guard try decode(T.self, forKey: WireKey(name)) == value else {
+      throw DecodingError.dataCorruptedError(
+        forKey: WireKey(name), in: self, debugDescription: "\(name) is not \(value)")
+    }
+  }
+
+  /// Whether a member the schema fixes to `value`, and may leave out, is stated: refused where it is
+  /// stated as another value.
+  func statesFixed<T: Decodable & Equatable>(_ name: String, _ value: T) throws -> Bool {
+    guard contains(WireKey(name)) else { return false }
+    try fixed(name, value)
+    return true
+  }
+
   /// Refuses a member that is none of `names`, the members of `model`.
   func refuseUnknown(_ names: Set<String>, in model: String) throws {
     if let key = allKeys.first(where: { !names.contains($0.stringValue) }) {

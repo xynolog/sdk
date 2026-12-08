@@ -38,21 +38,18 @@ public sealed partial class TransportTests
     [Fact]
     public void JobFiltersAnswerTheSharedCases()
     {
-        using var table = ReadSpec("jobs/filter-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
-            Assert.Equal(row.GetProperty("matches").GetBoolean(),
-                WorkerRules.JobMatchesFilter(row.GetProperty("filter"), row.GetProperty("job")));
+        // The rule matches a job as the JSON it is: the case's job, all texts, written as the table's type of it holds it.
+        foreach (var row in ProtocolData.JobsFilterCases(ProtocolTree.Root).Cases)
+            Assert.Equal(row.Matches, WorkerRules.JobMatchesFilter(row.Filter, JsonSerializer.SerializeToElement(row.Job)));
     }
 
     [Fact]
     public void WorkerRetriesAnswerTheSharedCases()
     {
-        using var table = ReadSpec("jobs/retry-cases.json");
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var row in ProtocolData.JobsRetryCases(ProtocolTree.Root).Cases)
         {
-            var failureClass = row.TryGetProperty("failureClass", out var kind) ? kind.Deserialize<FailureClass>() : (FailureClass?)null;
-            Assert.Equal(row.GetProperty("retries").GetBoolean(),
-                WorkerRules.WillRetryAfter(row.GetProperty("retryCount").GetInt64(), row.GetProperty("maxRetries").GetInt64(), failureClass));
+            var failureClass = row.FailureClass is { } kind ? JsonSerializer.SerializeToElement(kind).Deserialize<FailureClass>() : (FailureClass?)null;
+            Assert.Equal(row.Retries, WorkerRules.WillRetryAfter(row.RetryCount, row.MaxRetries, failureClass));
         }
     }
 
@@ -65,16 +62,16 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        var row = SurfaceMethod("job", "claim");
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        var row = SurfaceStated("job", "claim");
+        foreach (var example in row.Cases)
         {
-            var filters = Required<JobFilter[]>(example.GetProperty("args").GetProperty("options").GetProperty("accepts"));
+            var filters = Required<JobFilter[]>(example.Args.GetProperty("options").GetProperty("accepts"));
             var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
             Assert.False(server.Emits.Reader.TryPeek(out _));
             var next = worker.NextAsync(deadline.Token);
             var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(Text(row.GetProperty("via"), "request"), Text(claim, "channel"));
-            Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), claim.GetProperty("payload")));
+            Assert.Equal(SurfaceRequest(row), Text(claim, "channel"));
+            Assert.True(JsonElement.DeepEquals(example.Sends, claim.GetProperty("payload")));
 
             var stop = worker.StopAsync();
             Assert.False(stop.IsCompleted);
@@ -300,11 +297,11 @@ public sealed partial class TransportTests
     // verb, so whoever holds it reads them there. Each case's job is claimed, and its description is the params the
     // case's claimed step states, without what the dispatcher adds: the members JobParams declares.
     [Theory]
-    [InlineData("lifecycle.json")]
-    [InlineData("anchored-job.json")]
+    [InlineData("lifecycle")]
+    [InlineData("anchored-job")]
     public async Task AHeldJobGivesItsParamsAsItsVerbsDescription(string name)
     {
-        var corpus = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus/worker/cases", name)))
+        var corpus = JsonNode.Parse(ProtocolData.WorkerSuite(ProtocolTree.Root).Single(found => found.Name == name).Json.GetRawText())
             ?? throw new InvalidOperationException(name + " is null");
         var names = new Dictionary<string, JsonNode?>(StringComparer.Ordinal)
         {
@@ -425,8 +422,8 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        var example = SurfaceMethod("job", "claim").GetProperty("cases")[0];
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = Required<JobFilter[]>(example.GetProperty("sends").GetProperty("accepts")) });
+        var example = SurfaceStated("job", "claim").Cases[0];
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = Required<JobFilter[]>(example.Sends.GetProperty("accepts")) });
         var next = worker.NextAsync(deadline.Token);
         var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
 
@@ -641,11 +638,8 @@ public sealed partial class TransportTests
     private static JsonObject Members<T>(T value) => JsonSerializer.SerializeToNode(value)?.AsObject()
         ?? throw new InvalidOperationException(typeof(T).Name + " is null.");
 
-    private static Annotation ReaderCaseAnnotation()
-    {
-        using var examples = ReadSpec("annotations/reader-cases.json");
-        return Required<Annotation>(examples.RootElement.GetProperty("cases")[0].GetProperty("annotation"));
-    }
+    private static Annotation ReaderCaseAnnotation() =>
+        Required<Annotation>(ProtocolData.AnnotationsReaderCases(ProtocolTree.Root).Cases[0].Annotation);
 
     /// <summary>A gathered context focused on <paramref name="annotation"/>.</summary>
     private static GatheredContext FocusedOn(Annotation annotation) => GenerationParameters().Context with

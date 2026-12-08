@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Xunit;
 using Xynolog.Discovery;
+using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog.Tests;
@@ -21,9 +22,12 @@ public sealed partial class TransportTests
     [Fact]
     public void DiscoveryIntervalIsTheSharedOne()
     {
-        using var timings = ReadSpec("client/timing.json");
-        Assert.Equal(timings.RootElement.GetProperty("timing").EnumerateArray().Single(row => Text(row, "name") == "discoveryIntervalMs")
-            .GetProperty("value").GetInt32(), LauncherDiscovery.DiscoveryInterval.TotalMilliseconds);
+        var interval = ProtocolData.ClientTiming(ProtocolTree.Root).Timing.Single(row => row.Name == "discoveryIntervalMs").Value switch
+        {
+            ClientTimingItemValue.Integer(var ms) => ms,
+            ClientTimingItemValue.Object(var budget) => throw new InvalidOperationException("discoveryIntervalMs is a retry budget: " + budget),
+        };
+        Assert.Equal(interval, LauncherDiscovery.DiscoveryInterval.TotalMilliseconds);
         Assert.Empty(Assert.IsType<DiscoveryState.DiscoveryManaged>(LauncherDiscovery.ParseDiscoveryDocument("""{"version":1,"kbs":[]}""")).Value.Kbs);
     }
 

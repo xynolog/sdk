@@ -9,6 +9,7 @@
 module Models = Models
 module Spec_values = Spec_values
 module Table_decls = Table_decls
+module Table_models = Table_models
 module Test_bridge = Test_bridge
 module S = Swift_syntax
 module D = Definitions

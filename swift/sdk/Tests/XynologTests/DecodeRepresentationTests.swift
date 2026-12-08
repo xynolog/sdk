@@ -23,33 +23,42 @@ private func checkDecode(
 }
 
 @Test func decodesResourceBytesByTheSharedContentTypeAndBOMCases() throws {
-  let table = try Spec.read("text/decode-cases.json").object
-  for raw in try required(table, "cases").array {
-    let row = try raw.object
-    try checkDecode(
-      dataFromHex(required(row, "bytes").text),
-      contentType: required(row, "contentType").text,
-      expected: row["text"]?.text, refused: row["refused"]?.text)
+  for row in try ProtocolData.textDecodeCases(Checkout.tree).cases {
+    switch row {
+    case .text(let row):
+      try checkDecode(
+        dataFromHex(row.bytes), contentType: row.contentType, expected: row.text, refused: nil)
+    case .refused(let row):
+      try checkDecode(
+        dataFromHex(row.bytes), contentType: row.contentType, expected: nil, refused: row.refused)
+    }
   }
 }
 
 @Test func decodesEverySharedEncodingLabelAndSingleByteMapping() throws {
-  let table = try Spec.read("text/encoding-cases.json").object
-  for raw in try required(table, "cases").array {
-    let row = try raw.object
-    let refuses = row["refused"] == .bool(true)
-    let everyByte = try row["everyByte"]?.text
-    let expected = try everyByte ?? row["text"]?.text
+  for row in try ProtocolData.textEncodingCases(Checkout.tree).cases {
+    let labels: [String]
     let bytes: Data
-    if everyByte != nil {
+    let expected: String?
+    let refuses: Bool
+    switch row {
+    case .everyByte(let row):
+      labels = row.labels
       bytes = Data(UInt8.min...UInt8.max)
-    } else if refuses {
+      expected = row.everyByte
+      refuses = false
+    case .bytes(let row):
+      labels = row.labels
+      bytes = try dataFromHex(row.bytes)
+      expected = row.text
+      refuses = false
+    case .refused(let row):
+      labels = row.labels
       bytes = Data([0xEF, 0xBB, 0xBF, 0x61])
-    } else {
-      bytes = try dataFromHex(required(row, "bytes").text)
+      expected = nil
+      refuses = true
     }
-    for value in try required(row, "labels").array {
-      let label = try value.text
+    for label in labels {
       try checkDecode(
         bytes, contentType: "text/plain; charset=\" \(label.uppercased())\t\"",
         expected: expected, refused: refuses ? label.uppercased() : nil)

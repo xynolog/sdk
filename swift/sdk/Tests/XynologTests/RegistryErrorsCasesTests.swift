@@ -12,10 +12,6 @@ import XynologTesting
 // this process, whose client keeps in a storage that refuses every write once the registry closes
 // (closeARegistry).
 
-private func registryErrorsTable() throws -> [String: JSONValue] {
-  try Spec.read("session/registry-errors-cases.json").object
-}
-
 /// One thing a case's session says on its errors.
 private enum Said: Sendable {
   /// One of its own errors, by its code.
@@ -23,21 +19,13 @@ private enum Said: Sendable {
   /// A failure of its transport, by its code, with its message.
   case transport(TransportErrorCode, message: String)
 
-  init(_ value: JSONValue) throws {
-    let said = try value.object
-    if let own = said["own"] {
-      let text = try own.text
-      guard let code = SessionErrorCode(rawValue: text) else {
-        throw SpecFailure.shape("\(text) is no code of a session's own errors")
-      }
-      self = .own(code)
-      return
+  init(_ said: ProtocolData.SessionRegistryErrorsCasesSaidItem) throws {
+    switch said {
+    case .own(let said): self = .own(try decoded(SessionErrorCode.self, encoded(said.own)))
+    case .transport(let said):
+      self = .transport(
+        try decoded(TransportErrorCode.self, encoded(said.transport)), message: said.message)
     }
-    let text = try required(said, "transport").text
-    guard let code = TransportErrorCode(rawValue: text) else {
-      throw SpecFailure.shape("\(text) is no code of a transport's failures")
-    }
-    self = .transport(code, message: try required(said, "message").text)
   }
 
   var own: SessionErrorCode? {
@@ -110,7 +98,7 @@ private final class SayingSessions: SessionFactory {
 private func saidUntilTheLastIsRead(
   _ said: [Said], errors: Events<SessionError>, signals: SessionSignals
 ) async throws -> [String] {
-  guard let last = said.last else { throw SpecFailure.shape("the session says nothing") }
+  guard let last = said.last else { throw ShapeFailure.shape("the session says nothing") }
   switch last {
   case .own(let code):
     let count = said.filter { $0.own == code }.count
@@ -121,13 +109,13 @@ private func saidUntilTheLastIsRead(
       if error.reason == code { heard += 1 }
       if heard == count { return codes }
     }
-    throw SpecFailure.shape("the registry's errors ended before \(code.rawValue) was said")
+    throw ShapeFailure.shape("the registry's errors ended before \(code.rawValue) was said")
   case .transport(.forbidden, let message):
     guard await signals.permissionDenied.contains(where: { $0?.detail == message }) else {
-      throw SpecFailure.shape("the refusal \(message) was never said through the signals")
+      throw ShapeFailure.shape("the refusal \(message) was never said through the signals")
     }
   case .transport(let code, _):
-    throw SpecFailure.shape("the registry does nothing with \(code.rawValue) to wait for")
+    throw ShapeFailure.shape("the registry does nothing with \(code.rawValue) to wait for")
   }
   // What the registry said before then is what it has given `errors`: ended, they give it all.
   errors.dispose()
@@ -137,23 +125,21 @@ private func saidUntilTheLastIsRead(
 }
 
 @Test func aRegistryReadsEachSessionsErrorsAsTheRegistryErrorsCasesSay() async throws {
-  let cases = try required(registryErrorsTable(), "cases").array
-  #expect(!cases.isEmpty, "session/registry-errors-cases.json holds cases")
+  let cases = try ProtocolData.sessionRegistryErrorsCases(Checkout.tree).cases
+  #expect(!cases.isEmpty, "the registry errors cases hold cases")
   let hour = Date().timeIntervalSince1970 + 3600
   let held = try jwt(.object(["exp": .number(hour), "name": .string("held")]))
   let renewal = try jwt(.object(["exp": .number(hour), "name": .string("renewal")]))
-  for value in cases {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let said = try required(row, "said").array.map(Said.init)
-    let phase = try required(row, "while").text
-    guard phase == "opening" || phase == "active" else {
-      throw SpecFailure.shape("\(why): while \(phase)")
+  for row in cases {
+    let why = row.why
+    let said = try row.said.map(Said.init)
+    let opening: [Said]
+    switch row.`while` {
+    case .opening: opening = said
+    case .active: opening = []
     }
-    let registryErrors = try required(row, "registryErrors").array.map { try $0.text }
-    let permissionDenied = try row["permissionDenied"].map { try $0.text }
 
-    let sessions = SayingSessions(opening: phase == "opening" ? said : [], renewal: renewal)
+    let sessions = SayingSessions(opening: opening, renewal: renewal)
     let browser = try await newXynologBrowser(
       XynologBrowserConfig(storage: MemorySessionStorage(), sessionFactory: sessions))
     let errors = browser.errors()
@@ -167,17 +153,17 @@ private func saidUntilTheLastIsRead(
             tokenEndpoint: "issuer")))
       let opened = try #require(browser.activeSession.value, "\(why): no session is active")
       let signals = try #require(browser.activeSignals.value, "\(why): no session is active")
-      if phase == "active" {
+      if row.`while` == .active {
         for one in said { try one.say(on: opened) }
       }
       let codes = try await withinTestDeadline {
         try await saidUntilTheLastIsRead(said, errors: errors, signals: signals)
       }
-      #expect(codes == registryErrors, "\(why)")
+      #expect(codes == row.registryErrors, "\(why)")
       #expect(
         sessions.renewalsHanded.isEmpty,
         "\(why): the registry renewed the session, handing \(sessions.renewalsHanded)")
-      if let permissionDenied {
+      if let permissionDenied = row.permissionDenied {
         #expect(signals.permissionDenied.value?.detail == permissionDenied, "\(why)")
       } else {
         #expect(
@@ -194,17 +180,13 @@ private func saidUntilTheLastIsRead(
 }
 
 @Test func aRegistrysCloseReadsItsActiveSessionsErrorsAsTheRegistryErrorsCasesSay() async throws {
-  let rows = try required(registryErrorsTable(), "closing").array
-  #expect(!rows.isEmpty, "session/registry-errors-cases.json holds closing cases")
-  for value in rows {
-    let row = try value.object
-    let why = try required(row, "why").text
-    guard case .bool(let owed) = try required(row, "owed") else {
-      throw SpecFailure.shape("\(why): owed is neither true nor false")
-    }
-    let registryErrors = try required(row, "registryErrors").array.map { try $0.text }
+  let rows = try ProtocolData.sessionRegistryErrorsCases(Checkout.tree).closing
+  #expect(!rows.isEmpty, "the registry errors cases hold closing cases")
+  for row in rows {
+    let why = row.why
+    let registryErrors = row.registryErrors
     // What its close raises is no case's to say.
-    try await closeARegistry(owingASave: owed) { _, said in
+    try await closeARegistry(owingASave: row.owed) { _, said in
       #expect(said.map(\.code) == registryErrors, "\(why): \(said)")
     }
   }
@@ -364,7 +346,7 @@ private func signedInAndRead(_ browser: XynologBrowser) async throws -> String {
   ).kb.id
   try await withinTestDeadline {
     for await bases in browser.knowledgeBases where bases.first?.lastRead != nil { return }
-    throw SpecFailure.shape("the knowledge base was never read")
+    throw ShapeFailure.shape("the knowledge base was never read")
   }
   return kbId
 }
@@ -382,7 +364,7 @@ private func signedInOnce() async throws -> (RefusingKeys, String) {
 private func firstSaid(_ errors: Events<SessionError>) async throws -> SessionError {
   try await withinTestDeadline {
     for try await error in errors { return error }
-    throw SpecFailure.shape("the registry's errors ended with nothing said")
+    throw ShapeFailure.shape("the registry's errors ended with nothing said")
   }
 }
 
@@ -471,7 +453,7 @@ private func firstSaid(_ errors: Events<SessionError>) async throws -> SessionEr
   }
   let refused = try await withinTestDeadline { () async throws -> String in
     for await key in storage.refusals { return key }
-    throw SpecFailure.shape("the storage refused nothing")
+    throw ShapeFailure.shape("the storage refused nothing")
   }
   #expect(refused == knowledgeBasesKey)
   let raised: (any Error)?

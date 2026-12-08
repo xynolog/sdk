@@ -5,20 +5,20 @@ import Testing
 @testable import Xynolog
 
 // Cases of protocol/conformance that the sdk CI never runs against the drivers, read here from
-// their files and run against the SDK itself.
+// their suites by name and run against the SDK itself.
 
 /// A conformance case: its steps, and what its `let`s bind, with the names the harness binds
 /// before it starts (each resource, and the person signed in).
-private struct ConformanceCaseFile {
+private struct BoundCase {
   let steps: [[String: JSONValue]]
   let names: [String: JSONValue]
 
-  init(_ path: String) throws {
-    let value = try JSONDecoder().decode(
-      JSONValue.self,
-      from: Data(
-        contentsOf: Spec.repository.appendingPathComponent("protocol/conformance/" + path)))
-    steps = try required(value.object, "steps").array.map { try $0.object }
+  /// The case of `suite` named `name`.
+  init(_ name: String, of suite: [ProtocolData.CorpusCase]) throws {
+    guard let stated = suite.first(where: { $0.name == name }) else {
+      throw ShapeFailure.shape("the suite has no case \(name)")
+    }
+    steps = try required(stated.json.object, "steps").array.map { try $0.object }
     var names: [String: JSONValue] = [
       "r1": .string("r1"), "r2": .string("r2"),
       "client": .string("did:web:example.org:users:client"),
@@ -32,7 +32,7 @@ private struct ConformanceCaseFile {
   }
 
   func bound(_ name: String) throws -> JSONValue {
-    guard let value = names[name] else { throw SpecFailure.shape("the case binds no \(name)") }
+    guard let value = names[name] else { throw ShapeFailure.shape("the case binds no \(name)") }
     return value
   }
 
@@ -66,9 +66,9 @@ private func nonePending() -> BusRequestError {
 /// The params of the job the case binds as `job`, read as `Params` without what the dispatcher
 /// adds to them (`JobParams`' own members).
 private func theirParams<Params: Decodable>(
-  _ type: Params.Type, _ file: ConformanceCaseFile, _ job: String
+  _ type: Params.Type, _ boundCase: BoundCase, _ job: String
 ) throws -> Params {
-  let params = try decoded(JobParams.self, required(file.bound(job).object, "params"))
+  let params = try decoded(JobParams.self, required(boundCase.bound(job).object, "params"))
   return try decoded(type, .object(params.rest))
 }
 
@@ -81,7 +81,7 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
 // annotation names it on its start, its progress and the progress record it carries, and its
 // settling.
 @Test func anAnchoredJobNamesItsAnnotationOnEachLifecycleMessageAsItsCaseSays() async throws {
-  let anchored = try ConformanceCaseFile("worker/cases/anchored-job.json")
+  let anchored = try BoundCase("anchored-job", of: ProtocolData.workerSuite(Checkout.tree))
   let reply = JSONValue.object(["response": try anchored.bound("job")])
   let probe = ProbeTransport(channels: jobClaimChannels)
   let answered = Watched(false)
@@ -129,7 +129,8 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
 // sends, the SDK's own failure for params that are not its job type's among them, is in that one
 // trace, which is no other job's and not the trace of what the worker's code was doing.
 @Test func aJobHandedOverInNoTraceSendsEachMessageInAFreshTraceOfItsOwn() async throws {
-  let traceless = try ConformanceCaseFile("worker/cases/job-trace-traceless.json")
+  let traceless = try BoundCase(
+    "job-trace-traceless", of: ProtocolData.workerSuite(Checkout.tree))
   let replies = try ["untitled", "job2"].map {
     JSONValue.object(["response": try traceless.bound($0)])
   }
@@ -187,7 +188,7 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
 // not act on resolves with `cancelled: false`; one its store failed, answered with a message and
 // no code, is rejected as errors/codes.json's busRequest says of a failure that states none.
 @Test func eachCancelOutcomeSettlesAsItsCaseSays() throws {
-  let outcomes = try ConformanceCaseFile("sdk/wire/job-cancel-outcomes.json")
+  let outcomes = try BoundCase("job-cancel-outcomes", of: ProtocolData.sdkSuite(Checkout.tree))
   let descriptor = try #require(wireOperations[Operations.jobCancelRequested.request.name])
   var answer: (channel: String, payload: [String: JSONValue])?
   var settled = 0

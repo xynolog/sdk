@@ -15,32 +15,25 @@ import Testing
 // refused.
 
 @Test func everyNumberIsWrittenAsItsCaseStates() throws {
-  let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
-  #expect(!cases.isEmpty, "number-cases.json states no case")
-  for value in cases {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let read = try required(row, "read").text
-    let written = try required(row, "written").text
+  let cases = try ProtocolData.jsonNumberCases(Checkout.tree).cases
+  #expect(!cases.isEmpty, "the number table states no case")
+  for row in cases {
     let model = try readJSON(
-      KnowledgeIndexSpecLibrarianSearch.self, from: Data("{\"semanticFloor\":\(read)}".utf8))
+      KnowledgeIndexSpecLibrarianSearch.self, from: Data("{\"semanticFloor\":\(row.read)}".utf8))
     #expect(
-      String(decoding: try wireJSON(model), as: UTF8.self) == "{\"semanticFloor\":\(written)}",
-      "\(why)")
+      String(decoding: try wireJSON(model), as: UTF8.self)
+        == "{\"semanticFloor\":\(row.written)}",
+      "\(row.why)")
   }
 }
 
 @Test func everyNumberAnOpenExtensionCarriesIsWrittenAsItsCaseStates() throws {
-  let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
-  for value in cases {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let read = try required(row, "read").text
-    let written = try required(row, "written").text
+  for row in try ProtocolData.jsonNumberCases(Checkout.tree).cases {
     let generator = try readJSON(
-      AgentSoftware.self, from: Data("{\"@type\":\"Software\",\"carried\":\(read)}".utf8))
+      AgentSoftware.self,
+      from: Data("{\"@type\":\"Software\",\"carried\":\(row.read)}".utf8))
     let text = String(decoding: try wireJSON(generator), as: UTF8.self)
-    #expect(memberText("carried", in: text) == written, "\(why)")
+    #expect(memberText("carried", in: text) == row.written, "\(row.why)")
   }
 }
 
@@ -52,19 +45,14 @@ private func memberText(_ name: String, in text: String) -> String? {
 }
 
 @Test func everyNumberAStoredValueOrABusLogLineHoldsIsWrittenAsItsCaseStates() throws {
-  let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
-  for value in cases {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let read = try required(row, "read").text
-    let written = try required(row, "written").text
-    let held = try readJSON(JSONValue.self, from: Data("[\(read)]".utf8))
-    #expect(try storedText(held) == "[\(written)]", "\(why)")
+  for row in try ProtocolData.jsonNumberCases(Checkout.tree).cases {
+    let held = try readJSON(JSONValue.self, from: Data("[\(row.read)]".utf8))
+    #expect(try storedText(held) == "[\(row.written)]", "\(row.why)")
     #expect(
       BusLog.text(
         .emit, channel: "mark:create-request", payload: ["held": held], scope: nil,
-        correlationID: nil, traceparent: nil)?.hasSuffix(" {\"held\":[\(written)]}") == true,
-      "\(why)")
+        correlationID: nil, traceparent: nil)?.hasSuffix(" {\"held\":[\(row.written)]}") == true,
+      "\(row.why)")
   }
 }
 

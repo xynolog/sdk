@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Errors;
 using Xynolog.Http;
+using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;
@@ -29,100 +30,127 @@ public sealed partial class TransportTests
 
     public static TheoryData<string> FrameCases()
     {
-        using var table = ReadSpec("bus/frame-cases.json");
         var cases = new TheoryData<string>();
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray()) cases.Add(Text(row, "why"));
+        foreach (var row in ProtocolData.BusFrameCases(ProtocolTree.Root).Cases) cases.Add(FrameCasesWhy(row));
         return cases;
     }
 
     [Fact]
     public void TheFrameTableHasAFrameOfEachKind()
     {
-        using var table = ReadSpec("bus/frame-cases.json");
-        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
-        var refused = cases.Where(row => row.TryGetProperty("refused", out _)).ToArray();
-        Assert.NotEqual(cases.Length, refused.Length);
-        Assert.Equal(["lacks", "malformed"], refused.Select(row => Text(row, "reason")).Distinct().Order(StringComparer.Ordinal));
-        Assert.Equal(["failure-report", "readers"], refused.Select(row => Text(row, "told")).Distinct().Order(StringComparer.Ordinal));
-        Assert.Equal(["as it came", "none"], refused.Select(row => Text(row, "payload")).Distinct().Order(StringComparer.Ordinal));
-        Assert.Equal(["fails", "waits"], refused.Where(row => row.TryGetProperty("request", out _))
-            .Select(row => Text(row, "request")).Distinct().Order(StringComparer.Ordinal));
+        var cases = ProtocolData.BusFrameCases(ProtocolTree.Root).Cases;
+        var refused = cases.Select(FrameCasesRefusalOf).OfType<FrameCasesRefusal>().ToArray();
+        Assert.NotEqual(cases.Count, refused.Length);
+        Assert.Equal([BusFrameCasesFrameRefusalReason.Lacks, BusFrameCasesFrameRefusalReason.Malformed], refused.Select(row => row.Reason).Distinct().Order());
+        Assert.Equal([BusFrameCasesTold.Readers, BusFrameCasesTold.FailureReport], refused.Select(row => row.Told).Distinct().Order());
+        Assert.Equal([BusFrameCasesPayload.AsItCame, BusFrameCasesPayload.None], refused.Select(row => row.Payload).Distinct().Order());
+        Assert.Equal([BusFrameCasesRequest.Fails, BusFrameCasesRequest.Waits], refused.Select(row => row.Request).OfType<BusFrameCasesRequest>().Distinct().Order());
     }
 
     [Theory]
     [MemberData(nameof(FrameCases))]
     public async Task TheStreamReaderHoldsEachFrameToBusFrame(string why)
     {
-        using var table = ReadSpec("bus/frame-cases.json");
-        var stated = table.RootElement.GetProperty("cases").EnumerateArray().Single(row => Text(row, "why") == why);
+        var table = ProtocolData.BusFrameCases(ProtocolTree.Root);
+        var stated = table.Cases.Single(row => FrameCasesWhy(row) == why);
         using var server = new Handler();
         using var http = new HttpClient(server);
-        var replies = BusOperations.BrowseResourceRequested;
-        var gathered = BusOperations.GatherRequested;
         using var transport = new HttpTransport("http://unit.test", "token",
             NamedChannels(table), new TransportTiming(), httpClient: http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-
-        if (!stated.TryGetProperty("refused", out _))
+        await (stated switch
         {
-            Assert.Equal(["frame", "why"], stated.EnumerateObject().Select(member => member.Name).Where(name => name != "read").Order(StringComparer.Ordinal));
-            var frame = stated.GetProperty("frame");
-            var deliveredOn = Text(frame, "channel");
-            var wire = new Bus(transport, new ClientTiming());
-            await using var delivered = new Reading<Carried>(transport.Frames(deliveredOn, deadline.Token));
-            // A failure's channel is read by type: what its reader reads is the case's `read`, or the frame's payload.
-            await using var byType = deliveredOn == replies.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(replies.Failure, cancellation: deadline.Token)))
-                : deliveredOn == gathered.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(gathered.Failure, cancellation: deadline.Token)))
-                : null;
-            await using var failures = new Reading<TransportError>(transport.Errors(deadline.Token));
-            Carry(server, "e-1", JsonSerializer.Serialize(frame));
-            Carry(server, "e-2", NamesNoChannel);
-            var received = Assert.IsType<ReceivedBusFrame>(await delivered.NextAsync());
-            Assert.True(JsonElement.DeepEquals(frame, Written(received.Frame)), "it is delivered as " + JsonSerializer.Serialize(Written(received.Frame)));
-            if (byType is null)
-            {
-                Assert.False(stated.TryGetProperty("read", out _), "it states what is read of " + deliveredOn + ", which this runner reads by no type");
-            }
-            else
-            {
-                var readByType = await byType.NextAsync();
-                Assert.True(JsonElement.DeepEquals(stated.TryGetProperty("read", out var stating) ? stating : frame.GetProperty("payload"), readByType),
-                    "its typed reader reads " + readByType.GetRawText());
-            }
-            AssertToldNoFrame(Xynolog.Serialization.Required.Undecoded, await failures.NextAsync());
-            return;
-        }
+            BusFrameCasesCasesItem.Delivered { Value: var delivered } => FrameCasesDeliveredAsync(server, transport, delivered, deadline.Token),
+            BusFrameCasesCasesItem.FrameRefused or BusFrameCasesCasesItem.LineRefused =>
+                FrameCasesRefusedAsync(server, transport, FrameCasesRefusalOf(stated) ?? throw new InvalidOperationException(why + " is refused, and states no refusal."), deadline.Token),
+        });
+    }
 
-        var line = stated.TryGetProperty("data", out var data) ? data.GetString() : null;
+    /// <summary>A case's <c>why</c>, which names it.</summary>
+    private static string FrameCasesWhy(BusFrameCasesCasesItem row) => row switch
+    {
+        BusFrameCasesCasesItem.Delivered { Value: var delivered } => delivered.Why,
+        BusFrameCasesCasesItem.FrameRefused { Value: var refused } => refused.Why,
+        BusFrameCasesCasesItem.LineRefused { Value: var refused } => refused.Why,
+    };
+
+    /// <summary>What a refused case states of its refusal, whether it states a frame or a line: none of a delivered one.
+    /// A line's refusal carries no payload.</summary>
+    private sealed record FrameCasesRefusal(JsonElement? Frame, string? Line, string Member, BusFrameCasesFrameRefusalReason Reason,
+        BusFrameCasesTold Told, BusFrameCasesPayload Payload, string? CorrelationId, BusFrameCasesRequest? Request);
+
+    private static FrameCasesRefusal? FrameCasesRefusalOf(BusFrameCasesCasesItem row) => row switch
+    {
+        BusFrameCasesCasesItem.Delivered => null,
+        BusFrameCasesCasesItem.FrameRefused { Value: var refused } =>
+            new(refused.Frame, null, refused.Member, refused.Reason, refused.Told, refused.Payload, refused.CorrelationId, refused.Request),
+        BusFrameCasesCasesItem.LineRefused { Value: var refused } =>
+            new(null, refused.Data, refused.Member, refused.Reason, refused.Told, BusFrameCasesPayload.None, refused.CorrelationId, refused.Request),
+    };
+
+    /// <summary>A delivered case: its frame is delivered as it came, and what a typed reader of its channel reads is the
+    /// case's <c>read</c>, or the frame's payload.</summary>
+    private static async Task FrameCasesDeliveredAsync(Handler server, HttpTransport transport, BusFrameCasesDelivered stated, CancellationToken cancellation)
+    {
+        var replies = BusOperations.BrowseResourceRequested;
+        var gathered = BusOperations.GatherRequested;
+        var frame = JsonSerializer.SerializeToElement(stated.Frame);
+        var deliveredOn = stated.Frame.Channel;
+        var wire = new Bus(transport, new ClientTiming());
+        await using var delivered = new Reading<Carried>(transport.Frames(deliveredOn, cancellation));
+        // A failure's channel is read by type: what its reader reads is the case's `read`, or the frame's payload.
+        await using var byType = deliveredOn == replies.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(replies.Failure, cancellation: cancellation)))
+            : deliveredOn == gathered.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(gathered.Failure, cancellation: cancellation)))
+            : null;
+        await using var failures = new Reading<TransportError>(transport.Errors(cancellation));
+        Carry(server, "e-1", frame.GetRawText());
+        Carry(server, "e-2", NamesNoChannel);
+        var received = Assert.IsType<ReceivedBusFrame>(await delivered.NextAsync());
+        Assert.True(JsonElement.DeepEquals(frame, Written(received.Frame)), "it is delivered as " + JsonSerializer.Serialize(Written(received.Frame)));
+        if (byType is null)
+        {
+            Assert.True(stated.Read is null, "it states what is read of " + deliveredOn + ", which this runner reads by no type");
+        }
+        else
+        {
+            var readByType = await byType.NextAsync();
+            Assert.True(JsonElement.DeepEquals(stated.Read ?? stated.Frame.Payload, readByType), "its typed reader reads " + readByType.GetRawText());
+        }
+        AssertToldNoFrame(Xynolog.Serialization.Required.Undecoded, await failures.NextAsync());
+    }
+
+    /// <summary>A refused case: its frame or line is refused for the fault it states, told to whom it states, with the
+    /// payload it states, and a request awaiting its reply fails or waits as it states.</summary>
+    private static async Task FrameCasesRefusedAsync(Handler server, HttpTransport transport, FrameCasesRefusal stated, CancellationToken cancellation)
+    {
+        var replies = BusOperations.BrowseResourceRequested;
+        var line = stated.Line;
         // A line stated as `data` names its channel and correlation id as a frame does, unless it is no JSON object.
-        var framed = line is null ? JsonNode.Parse(stated.GetProperty("frame").GetRawText()) : MembersOf(line);
-        Assert.Equal(new[] { "member", "payload", "reason", "refused", "told", "why", line is null ? "frame" : "data" }.Order(StringComparer.Ordinal),
-            stated.EnumerateObject().Select(member => member.Name).Where(name => name is not ("correlationId" or "request")).Order(StringComparer.Ordinal));
-        var fault = Xynolog.Serialization.Required.At(Text(stated, "member"), stated.GetProperty("reason").Deserialize<FrameRefusalReason>());
+        var framed = stated.Frame is { } frameStated ? JsonNode.Parse(frameStated.GetRawText()) : MembersOf(line ?? throw new InvalidOperationException("A case carries a frame or a line."));
+        var fault = Xynolog.Serialization.Required.At(stated.Member, FrameCasesReason(stated.Reason));
         var named = framed?["channel"] is JsonValue channelHeld && channelHeld.TryGetValue<string>(out var channelNamed) ? channelNamed : null;
         // A reply's channels are read by type as beckon:focus is: every other case told to its readers is on beckon:focus.
         var channel = named == replies.Result.Name || named == replies.Failure.Name ? named : BusChannels.BeckonFocus.Name;
         var replied = channel != BusChannels.BeckonFocus.Name;
-        var correlation = stated.TryGetProperty("correlationId", out var carriedId) ? carriedId.GetString() : null;
+        var correlation = stated.CorrelationId;
         // The payload the case's refusal carries, as its `payload` states it.
-        var payload = Text(stated, "payload") switch
+        var payload = stated.Payload switch
         {
-            "as it came" => line is null && stated.GetProperty("frame").TryGetProperty("payload", out var framePayload)
+            BusFrameCasesPayload.AsItCame => stated.Frame is { ValueKind: JsonValueKind.Object } frame && frame.TryGetProperty("payload", out var framePayload)
                 ? JsonNode.Parse(framePayload.GetRawText())
                 : throw new InvalidOperationException("Its refusal carries its frame's payload as it came, and the case states no frame's payload."),
-            "none" => null,
-            var other => throw new InvalidOperationException("a payload the table does not give: " + other),
+            BusFrameCasesPayload.None => null,
         };
 
         // A request's case awaits the reply its runner's request names: this one's requests choose their own ids, so its
         // line carries the request's id in place of the table's.
-        using var asking = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+        using var asking = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Task<JsonElement?>? request = null;
-        if (stated.TryGetProperty("request", out _))
+        if (stated.Request is not null)
         {
             request = transport.RequestAsync(replies.Request.Name, JsonSerializer.SerializeToElement(new { resourceId = "res-1" }), new ClientTiming().BusRequestTimeoutMs, asking.Token);
-            var (sent, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+            var (sent, _) = await server.Emits.Reader.ReadAsync(cancellation);
             var asked = Text(sent, "correlationId");
             if (framed?["correlationId"] is JsonValue held && held.TryGetValue<string>(out var id) && id == AwaitedReply)
                 framed["correlationId"] = asked;
@@ -132,12 +160,12 @@ public sealed partial class TransportTests
         }
 
         var bus = new Bus(transport, new ClientTiming());
-        await using var carried = new Reading<Carried>(transport.Frames(channel, deadline.Token));
-        await using var typed = new Reading<Heard<BeckonFocusEvent>>(bus.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
-        await using var typedReply = channel == replies.Result.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Result, cancellation: deadline.Token)))
-            : channel == replies.Failure.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Failure, cancellation: deadline.Token)))
+        await using var carried = new Reading<Carried>(transport.Frames(channel, cancellation));
+        await using var typed = new Reading<Heard<BeckonFocusEvent>>(bus.Frames(BusChannels.BeckonFocus, cancellation: cancellation));
+        await using var typedReply = channel == replies.Result.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Result, cancellation: cancellation)))
+            : channel == replies.Failure.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Failure, cancellation: cancellation)))
             : null;
-        await using var told = new Reading<TransportError>(transport.Errors(deadline.Token));
+        await using var told = new Reading<TransportError>(transport.Errors(cancellation));
         Carry(server, "e-1", line ?? framed?.ToJsonString() ?? throw new InvalidOperationException("A case carries a frame or a line."));
         Carry(server, "e-2", NamesNoChannel);
         Carry(server, "e-3", FrameAfter);
@@ -145,9 +173,9 @@ public sealed partial class TransportTests
         var read = await typed.BeforeAsync(heard => heard is Heard<BeckonFocusEvent>.Delivered { Frame.Payload.ResourceId.Value: "after" });
         // A reply's channel carries nothing but the case's line, and the frame after it is on another.
         List<Carried> came = replied ? [await carried.NextAsync()] : await carried.BeforeAsync(IsTheFrameAfter);
-        switch (Text(stated, "told"))
+        switch (stated.Told)
         {
-            case "readers":
+            case BusFrameCasesTold.Readers:
                 var frame = framed ?? throw new InvalidOperationException("A case told to its readers names them.");
                 var refusal = typedReply is null
                     ? Assert.IsType<Heard<BeckonFocusEvent>.Refused>(Assert.Single(read)).Refusal
@@ -159,7 +187,7 @@ public sealed partial class TransportTests
                 Assert.Equal(correlation, refusal.CorrelationId);
                 // A frame BusFrame allows whose payload is not its channel's is its typed reader's to refuse: the transport
                 // delivers it. A line stated as `data` is the stream's to refuse, as is a frame BusFrame does not allow.
-                if (line is null && Xynolog.Serialization.Required.FaultOf("BusFrame", stated.GetProperty("frame"), out _) is null)
+                if (stated.Frame is { } busFrame && Xynolog.Serialization.Required.FaultOf("BusFrame", busFrame, out _) is null)
                 {
                     var delivered = Assert.IsType<ReceivedBusFrame>(Assert.Single(came)).Frame.Payload;
                     Assert.True(JsonNode.DeepEquals(frame["payload"], JsonNode.Parse(delivered.GetRawText())));
@@ -170,7 +198,7 @@ public sealed partial class TransportTests
                 }
                 AssertToldNoFrame(Xynolog.Serialization.Required.Undecoded, await told.NextAsync());
                 break;
-            case "failure-report":
+            case BusFrameCasesTold.FailureReport:
                 Assert.Null(payload);
                 Assert.Empty(came);
                 Assert.Empty(read);
@@ -182,15 +210,15 @@ public sealed partial class TransportTests
         }
 
         if (request is null) return;
-        switch (Text(stated, "request"))
+        switch (stated.Request)
         {
-            case "fails":
-                var failure = await Assert.ThrowsAsync<TransportError>(() => request.WaitAsync(deadline.Token));
+            case BusFrameCasesRequest.Fails:
+                var failure = await Assert.ThrowsAsync<TransportError>(() => request.WaitAsync(cancellation));
                 Assert.Equal(TransportErrorCode.Error, failure.Code);
                 Assert.Equal("a frame on " + channel + " is not that channel's: " + fault.Said(), failure.Message);
                 break;
-            case "waits":
-                Assert.NotSame(request, await Task.WhenAny(request, Task.Delay(TimeSpan.FromMilliseconds(100), deadline.Token)));
+            case BusFrameCasesRequest.Waits:
+                Assert.NotSame(request, await Task.WhenAny(request, Task.Delay(TimeSpan.FromMilliseconds(100), cancellation)));
                 asking.Cancel();
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
                 break;
@@ -198,6 +226,10 @@ public sealed partial class TransportTests
                 throw new InvalidOperationException("a request the table does not give: " + outcome);
         }
     }
+
+    /// <summary>The table's reason, a word of FrameRefusalReason, as the SDK's type of it.</summary>
+    private static FrameRefusalReason FrameCasesReason(BusFrameCasesFrameRefusalReason reason) =>
+        JsonSerializer.SerializeToElement(reason).Deserialize<FrameRefusalReason>();
 
     /// <summary>What a typed reader reads of each frame's payload, written as the wire states it.</summary>
     private static async IAsyncEnumerable<JsonElement> PayloadsRead<T>(IAsyncEnumerable<Heard<T>> heard,
@@ -224,11 +256,17 @@ public sealed partial class TransportTests
     }
 
     /// <summary>Each channel the table's frames and lines name, once: the channels the transport subscribes to.</summary>
-    private static string[] NamedChannels(JsonDocument table) =>
-        table.RootElement.GetProperty("cases").EnumerateArray()
-            .Select(row => row.TryGetProperty("frame", out var frame) ? JsonNode.Parse(frame.GetRawText()) as JsonObject : MembersOf(Text(row, "data")))
-            .Select(members => members?["channel"] is JsonValue held && held.TryGetValue<string>(out var channel) ? channel : null)
-            .OfType<string>().Distinct().ToArray();
+    private static string[] NamedChannels(BusFrameCasesTable table) =>
+        table.Cases.Select(row => row switch
+        {
+            BusFrameCasesCasesItem.Delivered { Value: var delivered } => delivered.Frame.Channel,
+            BusFrameCasesCasesItem.FrameRefused { Value: var refused } => FrameCasesChannel(JsonNode.Parse(refused.Frame.GetRawText()) as JsonObject),
+            BusFrameCasesCasesItem.LineRefused { Value: var refused } => FrameCasesChannel(MembersOf(refused.Data)),
+        }).OfType<string>().Distinct().ToArray();
+
+    /// <summary>The channel <paramref name="members"/> names, if it names one by a text.</summary>
+    private static string? FrameCasesChannel(JsonObject? members) =>
+        members?["channel"] is JsonValue held && held.TryGetValue<string>(out var channel) ? channel : null;
 
     private static bool IsTheFrameAfter(Carried carried) =>
         carried is ReceivedBusFrame received && received.Frame.Payload.TryGetProperty("resourceId", out var resource)

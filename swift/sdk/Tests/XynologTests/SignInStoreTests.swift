@@ -11,32 +11,25 @@ import Testing
 #endif
 
 @Test func stateHomeRunsEverySharedCase() throws {
-  for value in try required(Spec.read("sign-in-store/cases.json").object, "cases").array {
-    let row = try value.object
-    func text(_ key: String) -> String? {
-      if case .string(let value) = row[key] { value } else { nil }
-    }
-    let system = try decoded(System.self, try required(row, "os"))
-    let actual =
-      stateDir(
-        system: system, home: text("home"), xdgStateHome: text("xdgStateHome"),
-        localAppData: text("localAppData")
-      ).map(JSONValue.string) ?? .null
-    #expect(actual == (try required(row, "dir")))
+  for row in try ProtocolData.signInStoreCases(Checkout.tree).cases {
+    let system = try decoded(System.self, encoded(row.os))
+    let actual = stateDir(
+      system: system, home: row.home, xdgStateHome: row.xdgStateHome,
+      localAppData: row.localAppData)
+    #expect(actual == row.dir, "\(row.why)")
   }
 }
 @Test func everyStoreRunsEveryRenewalRace() async throws {
-  let rows = try required(Spec.read("sign-in-store/cases.json").object, "renewals").array
+  let rows = try ProtocolData.signInStoreCases(Checkout.tree).renewals
   for disk in [false, true] {
-    for value in rows {
-      let row = try value.object
+    for row in rows {
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? FileManager.default.removeItem(at: root) }
       let store: any SignInKept =
         disk
         ? SignInStore(path: root.appendingPathComponent(signInFileName)).entry("local:test")
         : MemorySignIn()
-      let expired = try Set(required(row, "expired").array.map { try $0.text })
+      let expired = Set(row.expired)
       let now = Date().timeIntervalSince1970
       func access(_ name: String) throws -> String {
         try jwt(
@@ -45,39 +38,24 @@ import Testing
             "exp": .number(now + (expired.contains(name) ? -3600 : 3600)),
           ]))
       }
-      func held(_ value: JSONValue) throws -> StoredSession {
-        let entry = try value.object
-        return try StoredSession(
-          access: AccessToken(access(required(entry, "token").text)),
-          refresh: required(entry, "refreshToken").text, clientId: scriptClientID,
-          tokenEndpoint: "http://issuer/token")
+      func held(_ entry: ProtocolData.SignInStoreCasesKept) throws -> StoredSession {
+        try StoredSession(
+          access: AccessToken(access(entry.token)), refresh: entry.refreshToken,
+          clientId: scriptClientID, tokenEndpoint: "http://issuer/token")
       }
-      let initial = try held(required(row, "kept"))
+      let initial = try held(row.kept)
       try await store.keep(initial)
-      let meantime = row["meanwhile"]
-      let before: Bool
-      if case .object(let event) = meantime {
-        before = event["when"] == .string("before")
-      } else {
-        before = false
-      }
-      let replacement: StoredSession?
-      if case .object(let event) = meantime, let theirs = event["theirs"] {
-        replacement = try held(theirs)
-      } else {
-        replacement = nil
-      }
+      let before = row.meanwhile?.when == .before
+      let replacement = try row.meanwhile?.theirs.map(held)
       func alter() async throws {
         if let replacement { try await store.keep(replacement) } else { try await store.forget() }
       }
       if before { try await alter() }
-      let issued = try required(row, "issues").object
-      let nextAccess = try access(required(issued, "token").text)
-      let nextRefresh = try issued["refreshToken"].map { try $0.text }
+      let nextAccess = try access(row.issues.token)
+      let nextRefresh = row.issues.refreshToken
       let spent = Mutex<[String]>([])
-      let holding: String? =
-        if case .string(let name) = row["holding"] { try access(name) } else { nil }
-      let during = meantime != .null && !before
+      let holding = try row.holding.map(access)
+      let during = row.meanwhile != nil && !before
       let given = try await renewKept(store, holding: holding) { read in
         spent.withLock { $0.append(read.refresh) }
         if during {
@@ -85,19 +63,16 @@ import Testing
         }
         return IssuedTokens(access: nextAccess, refresh: nextRefresh ?? read.refresh)
       }
-      let spends: [String] =
-        if case .string(let expected) = row["spends"] { [expected] } else { [] }
+      let spends: [String] = if let spends = row.spends { [spends] } else { [] }
       #expect(spent.withLock { $0 } == spends)
-      let expectedGiven: String? =
-        if case .string(let expected) = row["gives"] { try access(expected) } else { nil }
-      #expect(given == expectedGiven)
+      #expect(given == (try row.gives.map(access)))
       let left = try await store.held()
-      if row["leaves"] == .null {
-        #expect(left == nil)
-      } else {
-        let expected = try held(required(row, "leaves"))
+      if let leaves = row.leaves {
+        let expected = try held(leaves)
         #expect(left?.access == expected.access)
         #expect(left?.refresh == expected.refresh)
+      } else {
+        #expect(left == nil)
       }
     }
   }
@@ -146,10 +121,7 @@ import Testing
   #expect(try store.read()["future"] == .array([.null, .bool(true)]))
 }
 @Test func diskStoreRunsEveryLayoutRow() async throws {
-  for value in try required(Spec.read("sign-in-store/cases.json").object, "layout").array {
-    let row = try value.object
-    let why = try required(row, "why").text
-    let read = try required(row, "read").text
+  for row in try ProtocolData.signInStoreCases(Checkout.tree).layout {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     try FileManager.default.createDirectory(
@@ -157,21 +129,19 @@ import Testing
     let path = root.appendingPathComponent(signInFileName)
     #expect(
       FileManager.default.createFile(
-        atPath: path.path, contents: Data(read.utf8), attributes: [.posixPermissions: 0o600]))
+        atPath: path.path, contents: Data(row.read.utf8), attributes: [.posixPermissions: 0o600]))
     let entry = SignInStore(path: path).entry("local:gone")
-    switch try required(row, "written") {
-    case .string(let written):
+    if let written = row.written {
       try await entry.forget()
-      #expect(try Data(contentsOf: path) == Data(written.utf8), "\(why)")
-    case .null:
-      await #expect(throws: (any Error).self, "\(why)") { try await entry.forget() }
-      #expect(try Data(contentsOf: path) == Data(read.utf8), "\(why)")
-      await #expect(throws: (any Error).self, "\(why)") { try await entry.held() }
-    default: throw SpecFailure.shape("expected text or null")
+      #expect(try Data(contentsOf: path) == Data(written.utf8), "\(row.why)")
+    } else {
+      await #expect(throws: (any Error).self, "\(row.why)") { try await entry.forget() }
+      #expect(try Data(contentsOf: path) == Data(row.read.utf8), "\(row.why)")
+      await #expect(throws: (any Error).self, "\(row.why)") { try await entry.held() }
     }
     #expect(
       try Set(FileManager.default.contentsOfDirectory(atPath: root.path))
-        == [signInFileName, signInLockName], "\(why)")
+        == [signInFileName, signInLockName], "\(row.why)")
   }
 }
 @Test func diskStoreRefusesAKeepOverEveryLayoutRowItCannotWrite() async throws {
@@ -179,11 +149,8 @@ import Testing
   let signIn = StoredSession(
     access: AccessToken(token), refresh: "refresh", clientId: scriptClientID,
     tokenEndpoint: "http://issuer/token")
-  for value in try required(Spec.read("sign-in-store/cases.json").object, "layout").array {
-    let row = try value.object
-    guard try required(row, "written") == .null else { continue }
-    let why = try required(row, "why").text
-    let read = try required(row, "read").text
+  for row in try ProtocolData.signInStoreCases(Checkout.tree).layout {
+    guard row.written == nil else { continue }
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     try FileManager.default.createDirectory(
@@ -191,13 +158,13 @@ import Testing
     let path = root.appendingPathComponent(signInFileName)
     #expect(
       FileManager.default.createFile(
-        atPath: path.path, contents: Data(read.utf8), attributes: [.posixPermissions: 0o600]))
+        atPath: path.path, contents: Data(row.read.utf8), attributes: [.posixPermissions: 0o600]))
     let entry = SignInStore(path: path).entry("local:test")
-    await #expect(throws: (any Error).self, "\(why)") { try await entry.keep(signIn) }
-    #expect(try Data(contentsOf: path) == Data(read.utf8), "\(why)")
+    await #expect(throws: (any Error).self, "\(row.why)") { try await entry.keep(signIn) }
+    #expect(try Data(contentsOf: path) == Data(row.read.utf8), "\(row.why)")
     #expect(
       try Set(FileManager.default.contentsOfDirectory(atPath: root.path))
-        == [signInFileName, signInLockName], "\(why)")
+        == [signInFileName, signInLockName], "\(row.why)")
   }
 }
 #if os(Linux)

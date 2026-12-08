@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
+using Xynolog.Protocol;
 using Xynolog.State;
 using Xynolog.Types;
 using Xunit;
@@ -11,26 +12,20 @@ namespace Xynolog.Tests;
 
 public sealed partial class TransportTests
 {
-    private const string StateTable = "client/state-units.json";
     private static readonly JsonSerializerOptions StateJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static IEnumerable<object[]> StateUnitCases()
-    {
-        using var table = ReadSpec(StateTable);
-        foreach (var row in table.RootElement.GetProperty("cases").EnumerateArray())
-            yield return [Text(row, "unit"), Text(row, "case")];
-    }
+    public static IEnumerable<object[]> StateUnitCases() =>
+        ProtocolData.ClientStateUnits(ProtocolTree.Root).Cases.Select(row => new object[] { row.Unit, row.Case });
 
     [Theory]
     [MemberData(nameof(StateUnitCases))]
     public async Task RunsTheSharedStateUnitCase(string unit, string name)
     {
-        using var table = ReadSpec(StateTable);
-        var fixtures = table.RootElement.GetProperty("fixtures");
-        var row = table.RootElement.GetProperty("cases").EnumerateArray().Single(row => Text(row, "unit") == unit && Text(row, "case") == name);
+        var table = ProtocolData.ClientStateUnits(ProtocolTree.Root);
+        var row = table.Cases.Single(row => row.Unit == unit && row.Case == name);
         await CaseContext.PlayAsync(async context =>
         {
-            using (var player = new StateCasePlayer(row, fixtures, context)) await player.RunAsync();
+            using (var player = new StateCasePlayer(row, table.Fixtures, context)) await player.RunAsync();
             await context.DrainAsync();
         });
     }
@@ -56,8 +51,8 @@ public sealed partial class TransportTests
 
     private sealed class StateCasePlayer : IDisposable
     {
-        private readonly JsonElement row;
-        private readonly JsonElement fixtures;
+        private readonly ClientStateUnitsCasesItem row;
+        private readonly ClientStateUnitsFixtures fixtures;
         private readonly StateCaseClock clock = new(DateTimeOffset.UnixEpoch);
         private readonly Handler gateway = new();
         private readonly HttpClient http;
@@ -70,20 +65,19 @@ public sealed partial class TransportTests
         private readonly EventBus.Subscription listening;
         private readonly CancellationTokenSource lifetime = new();
         private readonly CaseContext context;
-        private readonly string answers;
+        private readonly ClientStateUnitsAnswers answers;
         private readonly TimeSpan delay;
 
-        internal StateCasePlayer(JsonElement row, JsonElement fixtures, CaseContext context)
+        internal StateCasePlayer(ClientStateUnitsCasesItem row, ClientStateUnitsFixtures fixtures, CaseContext context)
         {
             this.context = context;
             this.row = row;
             this.fixtures = fixtures;
-            var transport = row.GetProperty("transport");
-            answers = Text(transport, "answers");
-            delay = transport.TryGetProperty("delayMs", out var wait) ? Duration(wait) : TimeSpan.Zero;
-            if (transport.TryGetProperty("replies", out var queued))
-                foreach (var operation in queued.EnumerateObject())
-                    foreach (var response in operation.Value.EnumerateArray()) QueueReply(operation.Name, Resolve(response));
+            answers = row.Transport.Answers;
+            delay = row.Transport.DelayMs is { } wait ? TimeSpan.FromMilliseconds(wait) : TimeSpan.Zero;
+            if (row.Transport.Replies is { } queued)
+                foreach (var (operation, responses) in queued)
+                    foreach (var response in responses) QueueReply(operation, Resolve(response));
             gateway.Answer = request =>
             {
                 requests.Enqueue(request);
@@ -91,17 +85,16 @@ public sealed partial class TransportTests
             };
             http = new HttpClient(gateway);
             client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, timeProvider: clock);
-            listening = client.Bus.Listen(row.TryGetProperty("listen", out var channels)
-                ? channels.EnumerateArray().Select(TextValue).ToArray() : []);
+            listening = client.Bus.Listen(row.Listen is { } channels ? [.. channels] : []);
         }
 
         internal async Task RunAsync()
         {
             await OpenAsync(client.Transport);
-            foreach (var item in row.GetProperty("made").EnumerateObject())
-                units.Add(item.Name, Make(Text(row, "unit"), item.Value));
+            foreach (var (name, options) in row.Made)
+                units.Add(name, Make(row.Unit, options));
             var index = 0;
-            foreach (var step in row.GetProperty("steps").EnumerateArray())
+            foreach (var step in row.Steps)
             {
                 try { await StepAsync(step); }
                 catch (Exception error) { throw new InvalidOperationException($"Step {index} {step}", error); }
@@ -110,16 +103,16 @@ public sealed partial class TransportTests
             await SettleAsync();
         }
 
-        private IStateUnit Make(string name, JsonElement options) => name switch
+        private IStateUnit Make(string name, ClientStateUnitsMadeValue options) => name switch
         {
             "match" => new MatchStateUnit(client),
-            "beckon" => new BeckonStateUnit(client, Read<ResourceId>(options, "resourceId")),
-            "hoverDwell" => new HoverDwell(client.Beckon.Hover, Duration(options.GetProperty("delayMs")), clock),
-            "search" => new SearchPipeline<string>(Search, options.TryGetProperty("debounceMs", out var debounce) ? Duration(debounce) : null,
-                options.TryGetProperty("initialQuery", out var query) ? TextValue(query) : "", clock),
-            "gather" => new GatherStateUnit(client, Read<ResourceId>(options, "resourceId")),
-            "yield" => new YieldStateUnit(client, Text(options, "locale")),
-            "mark" => new MarkStateUnit(client, Read<ResourceId>(options, "resourceId")),
+            "beckon" => new BeckonStateUnit(client, ResourceId.Parse(options.ResourceId ?? throw new InvalidOperationException("Missing resourceId"))),
+            "hoverDwell" => new HoverDwell(client.Beckon.Hover, Duration(options.DelayMs ?? throw new InvalidOperationException("Missing delayMs")), clock),
+            "search" => new SearchPipeline<string>(Search, options.DebounceMs is { } debounce ? TimeSpan.FromMilliseconds(debounce) : null,
+                options.InitialQuery ?? "", clock),
+            "gather" => new GatherStateUnit(client, ResourceId.Parse(options.ResourceId ?? throw new InvalidOperationException("Missing resourceId"))),
+            "yield" => new YieldStateUnit(client, options.Locale ?? throw new InvalidOperationException("Missing locale")),
+            "mark" => new MarkStateUnit(client, ResourceId.Parse(options.ResourceId ?? throw new InvalidOperationException("Missing resourceId"))),
             "sessionSignals" => new SessionSignals(),
             _ => throw new InvalidOperationException("Unknown unit " + name),
         };
@@ -145,20 +138,20 @@ public sealed partial class TransportTests
         private async Task AnswerAsync(JsonElement request)
         {
             if (delay != TimeSpan.Zero) await Task.Delay(delay, clock, lifetime.Token);
-            var name = Text(request, "channel");
+            var name = Member(request, "channel");
             var operation = BusRegistry.Operation(name);
             if (replies.TryGetValue(name, out var queued) && queued.TryDequeue(out var response))
             {
                 if (response.ValueKind != JsonValueKind.Null) Reply(gateway, request, operation.Result, new { response });
                 return;
             }
-            if (answers == "never") return;
-            if (answers == "jobs" && name == BusOperations.JobCreate.Request.Name)
+            if (answers == ClientStateUnitsAnswers.Never) return;
+            if (answers == ClientStateUnitsAnswers.Jobs && name == BusOperations.JobCreate.Request.Name)
             {
                 Reply(gateway, request, operation.Result, new { response = new { jobId = "job-1" } });
                 return;
             }
-            if (answers == "jobs" && name == BusOperations.JobStatusRequested.Request.Name)
+            if (answers == ClientStateUnitsAnswers.Jobs && name == BusOperations.JobStatusRequested.Request.Name)
             {
                 Reply(gateway, request, operation.Result,
                     new { response = new { jobId = "job-1", type = "mark", status = "running", userId = "did:web:example.org:users:alice", created = "2026-10-01T00:00:00.000Z" } });
@@ -167,80 +160,79 @@ public sealed partial class TransportTests
             Reply(gateway, request, operation.Failure, new { message = "Unscripted " + name });
         }
 
-        private async Task StepAsync(JsonElement step)
+        private async Task StepAsync(ClientStateUnitsStepsItem step)
         {
-            if (step.ValueKind == JsonValueKind.String && TextValue(step) == "settle") { await SettleAsync(); return; }
-            var action = step.EnumerateObject().First();
-            var correlation = step.TryGetProperty("correlationId", out var id) ? id.GetString() : null;
-            switch (action.Name)
+            switch (step)
             {
-                case "say":
-                case "deliver":
-                    var frame = new BusFrame { Channel = TextValue(action.Value), Payload = Resolve(step.GetProperty("payload")), CorrelationId = correlation };
-                    if (action.Name == "say") client.Bus.Receive(new ReceivedBusFrame(frame, default));
-                    else gateway.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(frame) + "\n\n");
-                    break;
-                case "answer":
-                    var nth = step.GetProperty("nth").GetInt32();
-                    var asked = await SentAsync(TextValue(action.Value));
-                    Assert.True(asked.Length > nth, $"Request {nth} on {TextValue(action.Value)} was not sent");
-                    Reply(gateway, asked[nth], Text(step, "reply"), Resolve(step.GetProperty("payload")));
-                    break;
-                case "queueReply": QueueReply(TextValue(action.Value), Resolve(step.GetProperty("response"))); break;
-                case "invoke":
-                    Invoke(units[Text(step, "of")], TextValue(action.Value),
-                        step.TryGetProperty("args", out var args) ? Resolve(args) : JsonSerializer.SerializeToElement(new { }));
-                    break;
-                case "pass":
+                case ClientStateUnitsStepsItem.String:
                     await SettleAsync();
-                    var target = clock.GetTimestamp() + Duration(action.Value).Ticks;
+                    break;
+                case ClientStateUnitsStepsItem.Say(var say):
+                    client.Bus.Receive(new ReceivedBusFrame(new BusFrame { Channel = say.Say, Payload = Resolve(say.Payload), CorrelationId = say.CorrelationId }, default));
+                    break;
+                case ClientStateUnitsStepsItem.Deliver(var deliver):
+                    var frame = new BusFrame { Channel = deliver.Deliver, Payload = Resolve(deliver.Payload), CorrelationId = deliver.CorrelationId };
+                    gateway.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(frame) + "\n\n");
+                    break;
+                case ClientStateUnitsStepsItem.Answer(var answer):
+                    var nth = checked((int)answer.Nth);
+                    var asked = await SentAsync(answer.Answer);
+                    Assert.True(asked.Length > nth, $"Request {nth} on {answer.Answer} was not sent");
+                    Reply(gateway, asked[nth], answer.Reply, Resolve(answer.Payload));
+                    break;
+                case ClientStateUnitsStepsItem.QueueReply(var queued): QueueReply(queued.QueueReply, Resolve(queued.Response)); break;
+                case ClientStateUnitsStepsItem.Invoke(var invoke):
+                    Invoke(units[invoke.Of], invoke.Invoke, invoke.Args.ToDictionary(arg => arg.Key, arg => Resolve(arg.Value)));
+                    break;
+                case ClientStateUnitsStepsItem.Pass(var pass):
+                    await SettleAsync();
+                    var target = clock.GetTimestamp() + Duration(pass.Pass).Ticks;
                     while (clock.FireNext(target)) await SettleAsync();
                     await SettleAsync();
                     break;
-                case "dispose": units[TextValue(action.Value)].Dispose(); break;
-                case "answerSearch":
-                    var results = step.GetProperty("results").Deserialize<string[]>();
-                    Assert.True(searches.ToArray()[action.Value.GetInt32()].Answers.Writer.TryWrite(results));
+                case ClientStateUnitsStepsItem.Dispose(var disposed): units[disposed.Dispose].Dispose(); break;
+                case ClientStateUnitsStepsItem.AnswerSearch(var answered):
+                    Assert.True(searches.ToArray()[checked((int)answered.AnswerSearch)].Answers.Writer.TryWrite(answered.Results));
                     break;
-                case "searched": Assert.Equal(action.Value.EnumerateArray().Select(TextValue), searches.Select(search => search.Query)); break;
-                case "expect":
-                    foreach (var subject in action.Value.EnumerateObject())
-                        foreach (var member in subject.Value.EnumerateObject())
-                            CheckValue(Resolve(member.Value), ValueOf(Watch(units[subject.Name], member.Name)), $"{subject.Name}.{member.Name}");
+                case ClientStateUnitsStepsItem.Searched(var searched): Assert.Equal(searched.Searched, searches.Select(search => search.Query)); break;
+                case ClientStateUnitsStepsItem.Expect(var expect):
+                    foreach (var (subject, members) in expect.Expect)
+                        foreach (var (member, value) in members)
+                            CheckValue(Resolve(value), ValueOf(Watch(units[subject], member)), $"{subject}.{member}");
                     break;
-                case "sent":
-                    var sent = await SentAsync(TextValue(action.Value));
-                    if (step.TryGetProperty("count", out var count)) Assert.Equal(count.GetInt32(), sent.Length);
-                    else CheckValue(Resolve(step.GetProperty("payloads")), sent.Select(request => request.GetProperty("payload")).ToArray(), "sent payloads");
+                case ClientStateUnitsStepsItem.SentCount(var counted):
+                    Assert.Equal(counted.Count, (await SentAsync(counted.Sent)).Length);
                     break;
-                case "nothingSent": Assert.Empty(requests); break;
-                case "heard":
+                case ClientStateUnitsStepsItem.SentPayloads(var sent):
+                    CheckValue(JsonSerializer.SerializeToElement(sent.Payloads.Select(Resolve)), (await SentAsync(sent.Sent)).Select(request => request.GetProperty("payload")).ToArray(), "sent payloads");
+                    break;
+                case ClientStateUnitsStepsItem.NothingSent: Assert.Empty(requests); break;
+                case ClientStateUnitsStepsItem.Heard(var heard):
                     await SettleAsync();
                     var seen = new List<BusFrame>();
-                    while (listening.Reader.TryRead(out var heard)) seen.Add(Assert.IsType<ReceivedBusFrame>(heard).Frame);
-                    var wanted = action.Value.EnumerateArray().ToArray();
-                    Assert.True(seen.Count == wanted.Length, "Heard " + JsonSerializer.Serialize(seen));
-                    foreach (var (expected, actual) in wanted.Zip(seen))
+                    while (listening.Reader.TryRead(out var received)) seen.Add(Assert.IsType<ReceivedBusFrame>(received).Frame);
+                    Assert.True(seen.Count == heard.Heard.Count, "Heard " + JsonSerializer.Serialize(seen));
+                    foreach (var (expected, actual) in heard.Heard.Zip(seen))
                     {
-                        Assert.Equal(Text(expected, "channel"), actual.Channel);
-                        CheckValue(Resolve(expected.GetProperty("payload")), actual.Payload, "heard payload");
-                        string? expectedId = null;
-                        if (expected.TryGetProperty("correlationId", out var expectedCorrelation))
-                            expectedId = expectedCorrelation.ValueKind == JsonValueKind.Object
-                                ? Text(Request(Text(expectedCorrelation, "sent"), expectedCorrelation.GetProperty("nth").GetInt32()), "correlationId")
-                                : expectedCorrelation.GetString();
+                        Assert.Equal(expected.Channel, actual.Channel);
+                        CheckValue(Resolve(expected.Payload), actual.Payload, "heard payload");
+                        var expectedId = expected.CorrelationId switch
+                        {
+                            null => null,
+                            ClientStateUnitsCorrelationId.String(var id) => id,
+                            ClientStateUnitsCorrelationId.Object(var request) => Member(Request(request.Sent, checked((int)request.Nth)), "correlationId"),
+                        };
                         Assert.Equal(expectedId, actual.CorrelationId);
                     }
                     break;
-                case "ended":
-                    foreach (var subject in action.Value.EnumerateObject())
-                        foreach (var member in subject.Value.EnumerateArray())
-                            await EndedAsync(Watch(units[subject.Name], TextValue(member)));
+                case ClientStateUnitsStepsItem.Ended(var ended):
+                    foreach (var (subject, members) in ended.Ended)
+                        foreach (var member in members)
+                            await EndedAsync(Watch(units[subject], member));
                     break;
-                case "busDestroyed":
-                    using (var probe = client.Bus.Listen([])) Assert.Equal(action.Value.GetBoolean(), probe.Reader.Completion.IsCompleted);
+                case ClientStateUnitsStepsItem.BusDestroyed(var destroyed):
+                    using (var probe = client.Bus.Listen([])) Assert.Equal(destroyed.BusDestroyed, probe.Reader.Completion.IsCompleted);
                     break;
-                default: throw new InvalidOperationException("Unknown step " + action.Name);
             }
         }
 
@@ -265,11 +257,11 @@ public sealed partial class TransportTests
         private async Task<JsonElement[]> SentAsync(string operation)
         {
             await SettleAsync();
-            return requests.Where(request => Text(request, "channel") == operation).ToArray();
+            return requests.Where(request => Member(request, "channel") == operation).ToArray();
         }
 
         private JsonElement Request(string name, int nth) =>
-            requests.Where(request => Text(request, "channel") == name).ElementAt(nth);
+            requests.Where(request => Member(request, "channel") == name).ElementAt(nth);
 
         /// <summary>Reads <paramref name="watch"/> to its end, which must come once what the case has made ready has run.</summary>
         private async Task EndedAsync(object watch)
@@ -295,27 +287,27 @@ public sealed partial class TransportTests
         private static object? ValueOf(object watch) =>
             (watch.GetType().GetProperty("Value") ?? throw new InvalidOperationException("No current value.")).GetValue(watch);
 
-        private static void Invoke(IStateUnit unit, string method, JsonElement args)
+        private static void Invoke(IStateUnit unit, string method, IReadOnlyDictionary<string, JsonElement> args)
         {
             switch (unit, method)
             {
                 case (BeckonStateUnit one, "focus"): one.Focus(Read<AnnotationId>(args, "annotationId")); break;
                 case (HoverDwell one, "enter"): one.Enter(Read<AnnotationId>(args, "annotationId")); break;
                 case (HoverDwell one, "leave"): one.Leave(); break;
-                case (SearchPipeline<string> one, "setQuery"): one.SetQuery(Text(args, "value")); break;
+                case (SearchPipeline<string> one, "setQuery"): one.SetQuery(TextValue(args["value"])); break;
                 case (GatherStateUnit one, "gatherAnnotation"):
                     one.GatherAnnotation(Read<AnnotationId>(args, "annotationId"),
-                    args.TryGetProperty("options", out _) ? Read<GatherAnnotationOptions>(args, "options") : null); break;
+                    args.ContainsKey("options") ? Read<GatherAnnotationOptions>(args, "options") : null); break;
                 case (GatherStateUnit one, "gatherResource"): one.GatherResource(Read<ResourceId>(args, "resourceId")); break;
                 case (YieldStateUnit one, "generate"):
                     one.Generate(Read<GenerationJobParams>(args, "params"),
-                    args.TryGetProperty("stallDeadlineMs", out var stall) ? (int)Duration(stall).TotalMilliseconds : null); break;
+                    args.ContainsKey("stallDeadlineMs") ? (int)Duration(Read<ClientStateUnitsPass>(args, "stallDeadlineMs")).TotalMilliseconds : null); break;
                 case (YieldStateUnit one, "dismissProgress"): one.DismissProgress(); break;
                 case (MarkStateUnit one, "requestDelegate"): one.RequestDelegate(Read<MarkJobParams>(args, "params")); break;
                 case (MarkStateUnit one, "cancelPending"): one.CancelPending(); break;
                 case (MarkStateUnit one, "dismissProgress"): one.DismissProgress(); break;
                 case (SessionSignals one, "notifySessionEnded"): one.NotifySessionEnded(Read<SessionEndReason>(args, "reason")); break;
-                case (SessionSignals one, "notifyPermissionDenied"): one.NotifyPermissionDenied(args.GetProperty("detail").GetString()); break;
+                case (SessionSignals one, "notifyPermissionDenied"): one.NotifyPermissionDenied(args["detail"].GetString()); break;
                 case (SessionSignals one, "notifyKbIdentityConflict"): one.NotifyKbIdentityConflict(Read<KbIdentityConflict>(args, "conflict")); break;
                 case (SessionSignals one, "acknowledgeSessionEnded"): one.AcknowledgeSessionEnded(); break;
                 case (SessionSignals one, "acknowledgePermissionDenied"): one.AcknowledgePermissionDenied(); break;
@@ -328,18 +320,24 @@ public sealed partial class TransportTests
         {
             if (value.ValueKind == JsonValueKind.Array) return JsonSerializer.SerializeToElement(value.EnumerateArray().Select(Resolve));
             if (value.ValueKind != JsonValueKind.Object) return value;
-            if (value.TryGetProperty("$fixture", out var fixture)) return Resolve(fixtures.GetProperty(TextValue(fixture)));
+            if (value.TryGetProperty("$fixture", out var fixture)) return Resolve(Fixture(TextValue(fixture)));
             return JsonSerializer.SerializeToElement(value.EnumerateObject().ToDictionary(field => field.Name, field => Resolve(field.Value)));
         }
 
-        private static TimeSpan Duration(JsonElement duration)
+        /// <summary>The fixture the table names <paramref name="name"/>.</summary>
+        private JsonElement Fixture(string name) => name switch
         {
-            if (duration.ValueKind == JsonValueKind.Number) return TimeSpan.FromMilliseconds(duration.GetInt64());
-            var basis = ProtocolTiming.Of(Text(duration, "timing")).GetDouble();
-            var scale = duration.TryGetProperty("times", out var times) ? times.GetDouble() : 1;
-            var extra = duration.TryGetProperty("plusMs", out var plus) ? plus.GetDouble() : 0;
-            return TimeSpan.FromMilliseconds(Math.Round(basis * scale, MidpointRounding.AwayFromZero) + extra);
-        }
+            "context" => fixtures.Context,
+            "generation" => fixtures.Generation,
+            _ => throw new InvalidOperationException("No fixture " + name),
+        };
+
+        private static TimeSpan Duration(ClientStateUnitsPass duration) => duration switch
+        {
+            ClientStateUnitsPass.Integer(var ms) => TimeSpan.FromMilliseconds(ms),
+            ClientStateUnitsPass.Object(var timed) => TimeSpan.FromMilliseconds(
+                Math.Round(ProtocolTiming.Of(timed.Timing).GetDouble() * (timed.Times ?? 1), MidpointRounding.AwayFromZero) + (timed.PlusMs ?? 0)),
+        };
 
         private static void CheckValue(JsonElement expected, object? value, string label)
         {
@@ -366,10 +364,12 @@ public sealed partial class TransportTests
             expected.ValueKind == JsonValueKind.Object && actual.ValueKind == JsonValueKind.Object &&
             expected.EnumerateObject().All(field => actual.TryGetProperty(field.Name, out var value) && Matches(field.Value, value));
 
-        private static T Read<T>(JsonElement row, string name) => row.GetProperty(name).Deserialize<T>(StateJson)
+        private static T Read<T>(IReadOnlyDictionary<string, JsonElement> args, string name) => args[name].Deserialize<T>(StateJson)
             ?? throw new InvalidOperationException("Missing " + name);
 
         private static string TextValue(JsonElement value) => value.GetString() ?? throw new InvalidOperationException("Missing string value.");
+
+        private static string Member(JsonElement value, string name) => TextValue(value.GetProperty(name));
 
         public void Dispose()
         {

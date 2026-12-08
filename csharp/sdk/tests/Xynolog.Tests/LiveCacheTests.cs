@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,6 +8,7 @@ using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Http;
 using Xynolog.Namespaces;
+using Xynolog.Protocol;
 using Xynolog.Registry;
 using Xynolog.Storage;
 using Xynolog.Types;
@@ -38,13 +38,13 @@ public sealed partial class TransportTests
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
-        var row = SurfaceMethod(space, method);
+        var row = SurfaceStated(space, method);
         var resource = ResourceId.Parse("res-1");
-        var annotation = Required<Annotation>(ReadAnnotationExample());
+        var annotation = Required<Annotation>(ProtocolData.AnnotationsReaderCases(ProtocolTree.Root).Cases[0].Annotation);
 
-        async Task<T> VerifyAsync<T, TReply>(Func<Cached<T>> query, string replyChannel, TReply reply, JsonElement example)
+        async Task<T> VerifyAsync<T, TReply>(Func<Cached<T>> query, string replyChannel, TReply reply, ClientSurfaceCasesItem example)
         {
-            var expectedRequest = Text(row.GetProperty("via"), "request");
+            var expectedRequest = SurfaceRequest(row);
             server.Answer = sent =>
             {
                 var request = Text(sent, "channel");
@@ -67,9 +67,9 @@ public sealed partial class TransportTests
             return value;
         }
 
-        foreach (var example in row.GetProperty("cases").EnumerateArray())
+        foreach (var example in row.Cases)
         {
-            var args = example.GetProperty("args");
+            var args = example.Args;
             switch (space, method)
             {
                 case ("browse", "resource"):
@@ -88,7 +88,7 @@ public sealed partial class TransportTests
                     var httpReads = 0;
                     server.Other = (request, _) =>
                     {
-                        Assert.Equal("/resources/" + Text(example.GetProperty("sends"), "resourceId") + "/annotations", request.RequestUri?.AbsolutePath);
+                        Assert.Equal("/resources/" + Text(example.Sends, "resourceId") + "/annotations", request.RequestUri?.AbsolutePath);
                         httpReads++;
                         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                         {
@@ -143,13 +143,6 @@ public sealed partial class TransportTests
             }
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
-
-
-        static JsonElement ReadAnnotationExample()
-        {
-            using var reader = ReadSpec("annotations/reader-cases.json");
-            return reader.RootElement.GetProperty("cases")[0].GetProperty("annotation").Clone();
-        }
     }
 
     // A census of client/refresh.json's rows against what the live cache reads of them: a member or a named slot
@@ -192,18 +185,22 @@ public sealed partial class TransportTests
             ["tagSchemas"] = nameof(LiveQueries.TagSchemas),
             ["engines"] = nameof(LiveQueries.Engines),
         };
-        using var table = ReadSpec("client/refresh.json");
-        var rows = table.RootElement.GetProperty("queries").EnumerateArray().ToArray();
-        Assert.Equal(rows.Select(row => Text(row, "name")).Order(StringComparer.Ordinal), held.Keys.Order(StringComparer.Ordinal));
-        foreach (var row in rows)
+        var rows = ProtocolData.ClientRefresh(ProtocolTree.Root).Queries.Select(Named).ToArray();
+        Assert.Equal(rows.Select(row => row.Name).Order(StringComparer.Ordinal), held.Keys.Order(StringComparer.Ordinal));
+        foreach (var (name, named) in rows)
         {
-            var name = Text(row, "name");
             var query = typeof(LiveQueries).GetProperty(held[name], BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The live queries have no " + held[name]);
             var value = query.PropertyType.GetGenericArguments()[^1];
-            var named = Text(row.GetProperty("value"), "$ref");
             Assert.True(GeneratedType(named) == value, name + " holds " + value + ", and its row names " + named);
         }
+
+        // A query's name, and the reference its value names.
+        static (string Name, string Ref) Named(ClientRefreshQueriesItem row) => row switch
+        {
+            ClientRefreshQueriesItem.Asks(var asks) => (asks.Name, asks.Value.Ref),
+            ClientRefreshQueriesItem.Reads(var reads) => (reads.Name, reads.Value.Ref),
+        };
 
         // The generated type of a component, or of the member within one that the reference's pointer names.
         static Type GeneratedType(string reference)
@@ -230,7 +227,7 @@ public sealed partial class TransportTests
     [Fact]
     public async Task AWrittenAnnotationKeepsTheListsTotal()
     {
-        var corpus = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus/sdk/live/body-updated-appends.json")))
+        var corpus = JsonObject.Create(ProtocolData.SdkSuite(ProtocolTree.Root).Single(c => c.Name == "body-updated-appends").Json)
             ?? throw new InvalidOperationException("The case is null");
         var names = new Dictionary<string, JsonNode?>(StringComparer.Ordinal) { ["r1"] = "r1", ["a1"] = "a1", ["a2"] = "a2" };
         JsonNode? Resolved(JsonNode? node) => node switch

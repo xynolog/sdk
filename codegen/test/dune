@@ -243,6 +243,11 @@
  (libraries xynolog_codegen xynolog-protocol.model pinned alcotest))
 
 (test
+ (name swift_loaders)
+ (modules swift_loaders)
+ (libraries xynolog_codegen pinned alcotest))
+
+(test
  (name typescript_loaders)
  (modules typescript_loaders)
  (libraries xynolog_codegen pinned alcotest))
@@ -251,6 +256,11 @@
  (name kotlin_loaders)
  (modules kotlin_loaders)
  (libraries xynolog_codegen pinned alcotest))
+
+(test
+ (name csharp_loaders)
+ (modules csharp_loaders)
+ (libraries xynolog_codegen pinned xynolog-protocol.schema alcotest))
 
 (test
  (name protocol_paths)
