@@ -1,20 +1,32 @@
 package xynolog.namespaces
 
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.cache.Cache
 import xynolog.descriptorOf
+import xynolog.protocoldata.ProtocolData
+import xynolog.types.ClientRefreshQueriesItem
+import xynolog.types.ClientRefreshQueriesItemAsks
+import xynolog.types.ClientRefreshQueriesItemAsksValue
+import xynolog.types.ClientRefreshQueriesItemReads
+import xynolog.types.ClientRefreshQueriesItemReadsValue
+import xynolog.types.wireJson
 import java.lang.reflect.ParameterizedType
 
-private val queries = Spec.read("client/refresh.json").jsonObject.getValue("queries").jsonArray.map { it.jsonObject }
+private val queries = ProtocolData.clientRefresh(PROTOCOL).queries
+
+/** A query's name, and its row's `value`: the `$ref` that says what its cache holds. */
+private fun namedValue(row: ClientRefreshQueriesItem): Pair<String, JsonObject> = when (row) {
+    is ClientRefreshQueriesItemAsks -> row.name to wireJson.encodeToJsonElement(ClientRefreshQueriesItemAsksValue.serializer(), row.value).jsonObject
+    is ClientRefreshQueriesItemReads -> row.name to wireJson.encodeToJsonElement(ClientRefreshQueriesItemReadsValue.serializer(), row.value).jsonObject
+}
 
 /** What Live's cache of the query named `query` holds for a key, as Kotlin decodes it: the cache's value type. */
 private fun heldBy(query: String): SerialDescriptor {
@@ -34,9 +46,9 @@ private fun heldBy(query: String): SerialDescriptor {
 class QueryValuesTest {
     @TestFactory
     fun eachQuerysCacheHoldsWhatItsRowSaysItsValueIs(): List<DynamicTest> = queries.map { row ->
-        val query = row.getValue("name").jsonPrimitive.content
+        val (query, value) = namedValue(row)
         DynamicTest.dynamicTest(query) {
-            assertEquals(descriptorOf(row.getValue("value").jsonObject), heldBy(query), query)
+            assertEquals(descriptorOf(value), heldBy(query), query)
         }
     }
 }

@@ -1,10 +1,8 @@
 package xynolog.conformance
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -12,11 +10,14 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
+import xynolog.protocoldata.ClientTimingItemValue
+import xynolog.protocoldata.ClientTimingRecord
+import xynolog.protocoldata.ClientTimingTimingItem
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.ClaimOptions
 import xynolog.types.wireJson
-import kotlin.io.path.readText
 
 /**
  * The worker driver's split of a case's timing (`Stated.workerTiming`, which
@@ -28,14 +29,11 @@ import kotlin.io.path.readText
  * any other row is the suite's mistake.
  */
 class WorkerTimingTest {
-    private val rows: Map<String, JsonObject> =
-        Spec.read("client/timing.json").jsonObject.getValue("timing").jsonArray.associate { it.jsonObject.let { row -> row.text("name")!! to row } }
+    private val rows: Map<String, ClientTimingTimingItem> = ProtocolData.clientTiming(PROTOCOL).timing.associateBy { it.name }
 
-    private fun JsonObject.text(name: String): String? = this[name]?.jsonPrimitive?.content
+    private fun ClientTimingTimingItem.isTransports(): Boolean = record == ClientTimingRecord.Transport
 
-    private fun JsonObject.isTransports(): Boolean = text("record") == "transport"
-
-    private fun JsonObject.isClaims(): Boolean = text("member")?.startsWith("ClaimOptions.") == true
+    private fun ClientTimingTimingItem.isClaims(): Boolean = member?.startsWith("ClaimOptions.") == true
 
     /** Every timing a value states, wherever in it. */
     private fun timings(value: JsonElement): List<JsonObject> = when (value) {
@@ -46,7 +44,7 @@ class WorkerTimingTest {
 
     /** Each worker case's timings, by its file's name. */
     private val overridden: List<Pair<String, JsonObject>> =
-        Spec.jsonFiles(Spec.conformance.resolve("worker/cases")).flatMap { file -> timings(Json.parseToJsonElement(file.readText())).map { file.fileName.toString() to it } }
+        ProtocolData.workerSuite(PROTOCOL).flatMap { case -> timings(case.json).map { "${case.name}.json" to it } }
 
     /** What `transport` holds for the row `name`, as its getter gives it. */
     private fun held(transport: TransportTiming, name: String): Any? =
@@ -58,7 +56,7 @@ class WorkerTimingTest {
         val claims = mutableSetOf<String>()
         for ((file, timing) in overridden) {
             for (name in timing.keys) {
-                val row = checkNotNull(rows[name]) { "$file overrides $name, which client/timing.json has no row of" }
+                val row = checkNotNull(rows[name]) { "$file overrides $name, which the timing table has no row of" }
                 assertTrue(row.isTransports() || row.isClaims(), "$file overrides $name, a row a worker does not read")
             }
             val split = Stated.workerTiming(timing)
@@ -81,7 +79,7 @@ class WorkerTimingTest {
     fun everyRowAWorkerReadsIsTakenAndEveryOtherIsRefused() {
         var refusedClients = 0
         for ((name, row) in rows) {
-            val stated = JsonObject(mapOf(name to row.getValue("value")))
+            val stated = JsonObject(mapOf(name to wireJson.encodeToJsonElement(ClientTimingItemValue.serializer(), row.value)))
             when {
                 row.isTransports() -> {
                     val split = Stated.workerTiming(stated)
@@ -91,10 +89,10 @@ class WorkerTimingTest {
                 row.isClaims() -> assertEquals(stated, Stated.workerTiming(stated).claimWaits, name)
                 else -> {
                     assertThrows(Misuse::class.java, { Stated.workerTiming(stated) }, "$name is no row a worker reads, and was taken")
-                    if (row.text("record") == "client") refusedClients += 1
+                    if (row.record == ClientTimingRecord.Client) refusedClients += 1
                 }
             }
         }
-        assertTrue(refusedClients > 0, "client/timing.json states no row of the client's record: no client row was refused")
+        assertTrue(refusedClients > 0, "the timing table states no row of the client's record: no client row was refused")
     }
 }
