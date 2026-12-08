@@ -29,7 +29,7 @@ func TestTheChallengeIsTheOneRFC7636GivesForItsVerifier(t *testing.T) {
 func gatewayEndpoint(t *testing.T, s *stack) api.HttpEndpoint {
 	t.Helper()
 	var endpoint api.HttpEndpoint
-	if err := gatewayTarget(t, "kb-a", s.gateway.URL).Endpoint.As(&endpoint); err != nil {
+	if err := gatewayTarget(t, "kb-a", s.gatewayURL).Endpoint.As(&endpoint); err != nil {
 		t.Fatal(err)
 	}
 	return endpoint
@@ -65,7 +65,7 @@ func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *tes
 	s := newStack(t)
 	storage := NewMemoryStorage()
 
-	address, err := BeginAuthorization(context.Background(), issuerOf(), api.BeginAuthorizationOptions{
+	address, err := BeginAuthorization(context.Background(), issuerOver(s.http), api.BeginAuthorizationOptions{
 		Target:       gatewayEndpoint(t, s),
 		RedirectUri:  redirectURI,
 		KbId:         new("kb-a"),
@@ -80,7 +80,7 @@ func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *tes
 	if !ok {
 		t.Fatal("no sign-in is pending")
 	}
-	if !strings.HasPrefix(address, s.issuer.URL+"/authorize?") {
+	if !strings.HasPrefix(address, s.issuerURL+"/authorize?") {
 		t.Errorf("the person is sent to %s", address)
 	}
 	want := map[string]string{
@@ -95,7 +95,7 @@ func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *tes
 	if got := queryOf(t, address); !reflect.DeepEqual(got, want) {
 		t.Errorf("the address asks %v", got)
 	}
-	if record.Target != gatewayEndpoint(t, s) || record.Issuer.Token != s.issuer.URL+"/token" || record.KbId == nil || *record.KbId != "kb-a" || record.ExpectedDid == nil || *record.ExpectedDid != "did:web:example.org:kb-a" || record.ExpectedName == nil || *record.ExpectedName != "KB A" {
+	if record.Target != gatewayEndpoint(t, s) || record.Issuer.Token != s.issuerURL+"/token" || record.KbId == nil || *record.KbId != "kb-a" || record.ExpectedDid == nil || *record.ExpectedDid != "did:web:example.org:kb-a" || record.ExpectedName == nil || *record.ExpectedName != "KB A" {
 		t.Errorf("the pending sign-in is %+v", record)
 	}
 	// Neither is guessable, and neither is the other.
@@ -107,7 +107,7 @@ func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *tes
 // begun is a sign-in begun at the stand-in, as its storage remembers it.
 func begun(t *testing.T, s *stack, storage SessionStorage) api.PendingAuthorization {
 	t.Helper()
-	if _, err := BeginAuthorization(context.Background(), issuerOf(), api.BeginAuthorizationOptions{Target: gatewayEndpoint(t, s), RedirectUri: redirectURI}, storage); err != nil {
+	if _, err := BeginAuthorization(context.Background(), issuerOver(s.http), api.BeginAuthorizationOptions{Target: gatewayEndpoint(t, s), RedirectUri: redirectURI}, storage); err != nil {
 		t.Fatal(err)
 	}
 	record, ok := pendingIn(t, storage)
@@ -148,7 +148,7 @@ func TestCompletingASignInExchangesTheCodeWithItsVerifierOnce(t *testing.T) {
 	forms := granting(s, "an-access-token", "a-refresh-token")
 	callback := redirectURI + "?state=" + record.State + "&code=the-code"
 
-	completed, tokens, err := CompleteAuthorization(context.Background(), issuerOf(), callback, storage)
+	completed, tokens, err := CompleteAuthorization(context.Background(), issuerOver(s.http), callback, storage)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestCompletingASignInExchangesTheCodeWithItsVerifierOnce(t *testing.T) {
 	if _, ok := storage.Get(PendingAuthorizationKey); ok {
 		t.Error("the sign-in is still pending")
 	}
-	_, _, err = CompleteAuthorization(context.Background(), issuerOf(), callback, storage)
+	_, _, err = CompleteAuthorization(context.Background(), issuerOver(s.http), callback, storage)
 	var refused *SignInError
 	if !errors.As(err, &refused) || refused.Code != api.SignInErrorCodeNoPending {
 		t.Errorf("a callback replayed: %v", err)
@@ -190,7 +190,7 @@ func TestAResponseThatIsNotThePendingSignInsIsRefusedAndNothingIsExchanged(t *te
 		"error=server_error":                                       api.SignInErrorCodeExchange,
 	} {
 		begun(t, s, storage)
-		_, _, err := CompleteAuthorization(context.Background(), issuerOf(), redirectURI+"?"+response, storage)
+		_, _, err := CompleteAuthorization(context.Background(), issuerOver(s.http), redirectURI+"?"+response, storage)
 		var refused *SignInError
 		if !errors.As(err, &refused) || refused.Code != want {
 			t.Errorf("%s: %v", response, err)
@@ -208,7 +208,7 @@ func TestADeniedSignInSaysWhatTheIssuerSaid(t *testing.T) {
 	s := newStack(t)
 	storage := NewMemoryStorage()
 	begun(t, s, storage)
-	_, _, err := CompleteAuthorization(context.Background(), issuerOf(), redirectURI+"?error=access_denied&error_description=The+person+said+no", storage)
+	_, _, err := CompleteAuthorization(context.Background(), issuerOver(s.http), redirectURI+"?error=access_denied&error_description=The+person+said+no", storage)
 	if err == nil || err.Error() != "The person said no" {
 		t.Errorf("a denial says %v", err)
 	}
@@ -223,7 +223,7 @@ func TestATokenEndpointThatIssuesNoRefreshTokenIsRefused(t *testing.T) {
 			writeJSON(w, http.StatusOK, map[string]any{"access_token": "an-access-token", "token_type": "Bearer", "expires_in": 3600})
 		}
 	})
-	_, _, err := CompleteAuthorization(context.Background(), issuerOf(), redirectURI+"?state="+record.State+"&code=the-code", storage)
+	_, _, err := CompleteAuthorization(context.Background(), issuerOver(s.http), redirectURI+"?state="+record.State+"&code=the-code", storage)
 	var refused *SignInError
 	if !errors.As(err, &refused) || refused.Code != api.SignInErrorCodeExchange {
 		t.Errorf("a grant with no refresh token: %v", err)

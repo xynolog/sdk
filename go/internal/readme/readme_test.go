@@ -26,6 +26,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
@@ -342,96 +343,106 @@ func TestAPerson(t *testing.T) {
 }
 
 func TestAFirstProgram(t *testing.T) {
-	made := testClient(t, jobTiming())
-	made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`), json.RawMessage(`{"jobId":"job-2"}`))
-	made.Transport.QueueReply(jobStatus,
-		completed("job-1", "mark", `{"found":3,"persisted":3}`),
-		completed("job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false}`))
-	made.Transport.QueueReply(bus.GatherResourceRequested.Request().Channel(), json.RawMessage(
-		`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"test-content-1","name":"Attention Is All You Need","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`))
+	synctest.Test(t, func(t *testing.T) {
+		made := testClient(t, jobTiming())
+		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`), json.RawMessage(`{"jobId":"job-2"}`))
+		made.Transport.QueueReply(jobStatus,
+			completed("job-1", "mark", `{"found":3,"persisted":3}`),
+			completed("job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false}`))
+		made.Transport.QueueReply(bus.GatherResourceRequested.Request().Channel(), json.RawMessage(
+			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"test-content-1","name":"Attention Is All You Need","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`))
 
-	summary, ok, err := readme.Summarize(within(t), made.Client, []byte("%PDF-1.7"))
-	if err != nil || !ok || summary.String() != "res-summary" {
-		t.Fatalf("the summary is %q (%v, %v)", summary, ok, err)
-	}
+		summary, ok, err := readme.Summarize(within(t), made.Client, []byte("%PDF-1.7"))
+		if err != nil || !ok || summary.String() != "res-summary" {
+			t.Fatalf("the summary is %q (%v, %v)", summary, ok, err)
+		}
+	})
 }
 
 func TestTheClient(t *testing.T) {
-	made := testClient(t, jobTiming())
-	made.Transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
-	made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
-	made.Transport.QueueReply(jobStatus, completed("job-1", "mark", `{"found":1,"persisted":1}`))
-	made.Transport.Counted(2)
-	resource := idOf(t, "res-1")
-	made.Content.Seed(resource, api.ResourceRepresentation{Data: []byte("Some notes.\n"), ContentType: "text/plain; charset=utf-8"})
-	annotation, err := api.ParseAnnotationId("ann-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := readme.Annotate(within(t), made.Client, resource, annotation); err != nil {
-		t.Fatal(err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		made := testClient(t, jobTiming())
+		made.Transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
+		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
+		made.Transport.QueueReply(jobStatus, completed("job-1", "mark", `{"found":1,"persisted":1}`))
+		made.Transport.Counted(2)
+		resource := idOf(t, "res-1")
+		made.Content.Seed(resource, api.ResourceRepresentation{Data: []byte("Some notes.\n"), ContentType: "text/plain; charset=utf-8"})
+		annotation, err := api.ParseAnnotationId("ann-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := readme.Annotate(within(t), made.Client, resource, annotation); err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 func TestLiveQueries(t *testing.T) {
-	made := testClient(t, xynolog.DefaultClientTiming())
-	resource := idOf(t, "res-1")
-	made.Content.SeedAnnotations(resource, api.GetAnnotationsResponse{Annotations: []api.Annotation{}, Total: 0})
-	watching, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer stop()
-	readme.Watch(watching, made.Client, resource)
-	if !slices.ContainsFunc(made.Content.Calls(), func(call xynologtest.ContentCall) bool { return call.Operation == "getAnnotations" }) {
-		t.Fatalf("the annotations were never asked for: %v", made.Content.Calls())
-	}
-	if holds := made.Transport.Holds(resource); holds != 0 {
-		t.Fatalf("the watch left %d holds on the resource's scope", holds)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		made := testClient(t, xynolog.DefaultClientTiming())
+		resource := idOf(t, "res-1")
+		made.Content.SeedAnnotations(resource, api.GetAnnotationsResponse{Annotations: []api.Annotation{}, Total: 0})
+		watching, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		defer stop()
+		readme.Watch(watching, made.Client, resource)
+		if !slices.ContainsFunc(made.Content.Calls(), func(call xynologtest.ContentCall) bool { return call.Operation == "getAnnotations" }) {
+			t.Fatalf("the annotations were never asked for: %v", made.Content.Calls())
+		}
+		if holds := made.Transport.Holds(resource); holds != 0 {
+			t.Fatalf("the watch left %d holds on the resource's scope", holds)
+		}
+	})
 }
 
 func TestStateUnits(t *testing.T) {
-	made := testClient(t, xynolog.DefaultClientTiming())
-	beckon := state.NewBeckonStateUnit(made.Client, idOf(t, "res-1"))
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		readme.ShowHover(context.Background(), beckon)
-	}()
-	annotation, err := api.ParseAnnotationId("ann-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := made.Client.Beckon.Hover(&annotation); err != nil {
-		t.Fatal(err)
-	}
-	beckon.Close()
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("closing the unit did not end what it handed out")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		made := testClient(t, xynolog.DefaultClientTiming())
+		beckon := state.NewBeckonStateUnit(made.Client, idOf(t, "res-1"))
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			readme.ShowHover(context.Background(), beckon)
+		}()
+		annotation, err := api.ParseAnnotationId("ann-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := made.Client.Beckon.Hover(&annotation); err != nil {
+			t.Fatal(err)
+		}
+		beckon.Close()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatal("closing the unit did not end what it handed out")
+		}
+	})
 }
 
 func TestAWorker(t *testing.T) {
-	// A worker's stream names what its claims need, as the agent's does.
-	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{
-		Transport: xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels}),
-		Timing:    xynolog.DefaultClientTiming(),
-	})
-	t.Cleanup(func() {
-		made.Client.Close()
-		made.Transport.Close()
-	})
-	made.Transport.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
-		if operation == bus.JobClaim.Request().Channel() {
-			return json.RawMessage(`{"code":"unauthorized","message":"This account cannot claim jobs"}`)
+	synctest.Test(t, func(t *testing.T) {
+		// A worker's stream names what its claims need, as the agent's does.
+		made := xynologtest.NewTestClient(xynologtest.TestClientConfig{
+			Transport: xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels}),
+			Timing:    xynolog.DefaultClientTiming(),
+		})
+		t.Cleanup(func() {
+			made.Client.Close()
+			made.Transport.Close()
+		})
+		made.Transport.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
+			if operation == bus.JobClaim.Request().Channel() {
+				return json.RawMessage(`{"code":"unauthorized","message":"This account cannot claim jobs"}`)
+			}
+			return nil
+		})
+		err := readme.Run(within(t), made.Client)
+		var refused *api.ClaimRefusal
+		if !errors.As(err, &refused) || refused.Code == nil || *refused.Code != api.BusRequestErrorCodeUnauthorized {
+			t.Fatalf("the worker stopped with %v", err)
 		}
-		return nil
 	})
-	err := readme.Run(within(t), made.Client)
-	var refused *api.ClaimRefusal
-	if !errors.As(err, &refused) || refused.Code == nil || *refused.Code != api.BusRequestErrorCodeUnauthorized {
-		t.Fatalf("the worker stopped with %v", err)
-	}
 }
 
 func TestTesting(t *testing.T) {
@@ -446,17 +457,19 @@ func TestTheBus(t *testing.T) {
 }
 
 func TestContent(t *testing.T) {
-	gateway := &xynologtest.StubGateway{}
-	var user api.UserResponse
-	if err := json.Unmarshal([]byte(alice), &user); err != nil {
-		t.Fatal(err)
-	}
-	gateway.CurrentUser(user)
-	gateway.Health(api.HealthResponse{Status: "operational", Message: "Xynolog is running", Version: "0.7.0", Timestamp: "2026-10-26T00:00:00.000Z"})
-	created, err := readme.Store(within(t), xynologtest.NewInMemoryContent(), gateway, []byte("# A page\n"))
-	if err != nil || created.IsZero() {
-		t.Fatalf("stored as %q (%v)", created, err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		gateway := &xynologtest.StubGateway{}
+		var user api.UserResponse
+		if err := json.Unmarshal([]byte(alice), &user); err != nil {
+			t.Fatal(err)
+		}
+		gateway.CurrentUser(user)
+		gateway.Health(api.HealthResponse{Status: "operational", Message: "Xynolog is running", Version: "0.7.0", Timestamp: "2026-10-26T00:00:00.000Z"})
+		created, err := readme.Store(within(t), xynologtest.NewInMemoryContent(), gateway, []byte("# A page\n"))
+		if err != nil || created.IsZero() {
+			t.Fatalf("stored as %q (%v)", created, err)
+		}
+	})
 }
 
 func TestIds(t *testing.T) {

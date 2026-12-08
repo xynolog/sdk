@@ -501,7 +501,7 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 					return "eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(claims) + ".c2ln"
 				}
 				signIn := func(row protocoldata.SignInStoreCasesKept) api.StoredSession {
-					return api.StoredSession{Access: api.AccessToken(token(row.Token)), Refresh: row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuer.URL + "/token"}
+					return api.StoredSession{Access: api.AccessToken(token(row.Token)), Refresh: row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuerURL + "/token"}
 				}
 				if err := another.Keep(ctx, signIn(c.Kept)); err != nil {
 					t.Fatal(err)
@@ -554,7 +554,7 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 					holding = token(*c.Holding)
 				}
 
-				given, err := issuerOf().RenewKept(ctx, renewer, holding)
+				given, err := issuerOver(s.http).RenewKept(ctx, renewer, holding)
 				if err != nil {
 					t.Fatal(err)
 				}
