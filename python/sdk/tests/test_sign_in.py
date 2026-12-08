@@ -16,7 +16,7 @@ from urllib.parse import parse_qs
 
 import httpx
 import pytest
-from aio import Heard, StillLoop, hurried, pass_time, run, run_still, settle, soon, turns, until
+from aio import Heard, StillLoop, hurried, pass_time, run, run_still, soon, turns, until, waited_out, waiting_past
 from gateway_server import NOT_FOUND, Answer, Asked, GatewayServer, Recording
 from issuer import (
     ALICE,
@@ -68,7 +68,15 @@ from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.stored import KEPT_QUERIES
 from xynolog.testing import create_test_client
-from xynolog.timing import DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, ClientTiming, TransportTiming
+from xynolog.timing import (
+    DEVICE_POLL_MS,
+    DEVICE_SLOW_DOWN_MS,
+    MAX_RECONNECT_MS,
+    MIN_REFRESH_DELAY_MS,
+    REFRESH_RETRY,
+    ClientTiming,
+    TransportTiming,
+)
 from xynolog.types import (
     AccessToken,
     CacheStatePending,
@@ -941,15 +949,14 @@ def test_an_agent_renews_its_token_when_it_is_due_and_keeps_the_one_it_has_when_
                 gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
             ) as agent:
                 first = agent.token.value
-                # Half its life: not before.
+                # Half its life: not before. The renewal waits on the still clock, which only the scenario moves.
+                await until(lambda: still().next_due() is not None)
                 await pass_time(140)
-                await settle()
                 assert len(gateway.of("POST", TOKEN)) == 1
                 await pass_time(12)
                 await soon(gateway.arrived("POST", TOKEN, 2))
-                await settle()
+                await until(lambda: agent.token.value not in (None, first))
                 second = agent.token.value
-                assert second not in (None, first)
 
                 # A refused grant is final for this renewal: the token is left as it is, and nothing is said.
                 gateway.scripted[("POST", TOKEN)] = [Answer(status=401)]
@@ -968,14 +975,15 @@ def test_an_agent_renews_its_token_when_it_is_due_and_keeps_the_one_it_has_when_
                     tried.append(loop.time())
                     await reached(agent.token, lambda held_token: held_token != second)
 
-                await hurried(renewed())
+                # The renewal is due within the token's quarter minute, and each wait inside its budget is shorter.
+                await waited_out(renewed(), longest=15)
                 assert len(gateway.of("POST", TOKEN)) == asked + 3
                 # Inside the one renewal's budget, and not a schedule's floor apart.
                 assert loop.time() - tried[0] < MIN_REFRESH_DELAY_MS / 1000
                 # A renewal is the issuer's alone: the gateway was asked who the agent is once.
                 assert len(gateway.of("GET", ME)) == 1
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_refusals_of_an_agents_token_while_it_is_renewed_are_answered_by_that_one_renewal() -> None:
@@ -1025,19 +1033,22 @@ def test_an_agents_due_renewal_tried_again_renews_nothing_once_a_refusal_has_ren
             ) as agent:
                 # Due, and the issuer is out: the renewal is to be tried again inside its budget.
                 # The clock passes the time it is due in one step, and no further: the wait before the next attempt is not over.
+                await until(lambda: still().next_due() is not None)
                 await pass_time(140)
                 await pass_time(10, step=10)
                 await soon(gateway.arrived("POST", TOKEN, 2))
-                await settle()
+                # The refusal is in: the renewal waits out its first backoff, which is shorter than its request's deadline.
+                await until(lambda: (still().next_due() or math.inf) - still().time() <= REFRESH_RETRY.initial_delay_ms / 1000)
                 # A request refused before it is tried again renews the token.
                 assert await soon(agent.refresh(first)) == second
-                # Tried again, the due renewal finds the token it was for replaced, and asks the issuer nothing.
+                # Tried again, the due renewal finds the token it was for replaced, and asks the issuer nothing: it
+                # comes to rest on the new token's schedule, with no request's deadline before it.
                 await pass_time(1, step=0.1)
-                await settle()
+                await waiting_past(TransportTiming().http_request_timeout_ms / 1000)
                 assert len(gateway.of("POST", TOKEN)) == 3
                 assert agent.token.value == second
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_an_agent_that_closes_while_its_token_is_renewed_gives_the_refusal_no_token_and_renews_nothing_after() -> None:
@@ -1063,10 +1074,10 @@ def test_an_agent_that_closes_while_its_token_is_renewed_gives_the_refusal_no_to
 
             # The close ended the renewal: the refusal is given no token, rather than a cancellation it never had.
             assert await soon(refusing) is None
-            # The answer that comes later is not taken, and a closed agent gives no token, whatever was refused, and
-            # asks the issuer for nothing.
+            # The answer that comes later is not taken: the close ended every task of the agent's, so none is left to
+            # take it. A closed agent gives no token, whatever was refused, and asks the issuer for nothing.
             granting.set()
-            await settle()
+            await turns()
             assert agent.token.value == second
             assert await agent.refresh(second) is None
             assert await agent.refresh(first) is None
@@ -1318,6 +1329,8 @@ class InMemory(SignInKept):
 
     def __init__(self, sign_in: StoredSession) -> None:
         self._kept: Final = MemorySignIn(sign_in)
+        self.renewals = 0
+        """How many renewals it has been told of."""
 
     @override
     async def held(self) -> StoredSession | None:
@@ -1329,7 +1342,9 @@ class InMemory(SignInKept):
 
     @override
     async def renewed(self, read: StoredSession, access: str, refresh: str) -> str | None:
-        return await self._kept.renewed(read, access, refresh)
+        kept = await self._kept.renewed(read, access, refresh)
+        self.renewals += 1
+        return kept
 
     @override
     async def record_person_key(self, access: str, person_key: str) -> bool:
@@ -1387,8 +1402,8 @@ def test_renewals_asked_for_together_spend_one_refresh_token() -> None:
             holding = asyncio.create_task(held_open())
             await soon(gateway.arrived("GET", ME))
             await soon(gateway.arrived("POST", "/bus/subscribe"))
-            await settle()
-            # Both are waiting on a renewal, and the issuer has been asked for none yet.
+            # A refusal is in, and its renewal reads the kept sign-in, which holds it. The issuer has been asked for none yet.
+            await until(lambda: kept.reads == 2)
             assert gateway.of("POST", TOKEN) == []
             kept.release.set()
 
@@ -1422,7 +1437,7 @@ def test_a_renewal_runs_to_its_end_when_the_request_that_asked_for_it_stops_wait
 
                 kept.release.set()
                 await soon(gateway.arrived("POST", TOKEN))
-                await settle()
+                await until(lambda: kept.renewals == 1)
                 # The refresh token that was spent bought a sign-in that is kept.
                 assert await kept.held() == held(gateway, second, "refresh-2")
 
@@ -1466,7 +1481,7 @@ def test_a_session_that_closes_while_its_sign_in_is_renewed_gives_the_refusal_no
 
             # The close gives the refusal no token at once, and waits for the renewal: the refresh token it spent is not lost.
             assert await soon(refusing) is None
-            await settle()
+            await turns()
             assert not holding.done()
             granting.set()
             await soon(holding)
@@ -1699,12 +1714,14 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
                     assert not client.persistence_settled
 
                     # The slow answer comes, and its cache keeps it: every kept cache is at rest, and the place rides that write.
+                    await until(lambda: len(unanswered) == 1)
                     (asked,) = unanswered
                     answer: JsonObject = {"response": {"entityTypes": ["Person"]}}
+                    answered = client.transport.frames("browse:entity-types-result")
                     gateway.send(
                         None, {"channel": "browse:entity-types-result", "payload": answer, "correlationId": asked["correlationId"]}
                     )
-                    await settle()
+                    await soon(anext(answered))
                     await pass_time(0.2, step=0.01)
                     assert kept_under(cache_key("kb", ALICE_KEY, "entityTypes")) is not None
                     assert kept_under(last_event_id_key("kb", ALICE_KEY)) == {"res-1": "p-res-1-7"}

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 import pytest
-from aio import hurried, run, settle, soon
+from aio import hurried, run, soon, turns, until
 from checkout import PACKAGE, PROTOCOL, ROOT
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -90,13 +90,15 @@ def python_blocks(markdown: str) -> list[str]:
     return re.findall(r"^```python\n(.*?)^```$", markdown, re.DOTALL | re.MULTILINE)
 
 
-async def until(what: str, seen: Callable[[], bool]) -> None:
-    """Wait, a second at most, for `seen` to hold."""
-    for _ in range(200):
-        if seen():
-            return
-        await asyncio.sleep(0.005)
-    raise AssertionError(f"{what} did not happen")
+def printing(capsys: pytest.CaptureFixture[str]) -> Callable[[], list[str]]:
+    """What has been printed, every line of it: each call takes in what was printed since the one before."""
+    lines: list[str] = []
+
+    def printed() -> list[str]:
+        lines.extend(capsys.readouterr().out.splitlines())
+        return lines
+
+    return printed
 
 
 def test_every_python_block_of_the_readme_is_a_program_here_word_for_word_and_every_program_is_shown() -> None:
@@ -135,6 +137,8 @@ def test_the_kinds_of_id_says_what_its_comments_say(capsys: pytest.CaptureFixtur
 
 
 def test_the_bus_reads_a_resource_then_its_frames_and_says_the_code_of_a_request_that_fails(capsys: pytest.CaptureFixture[str]) -> None:
+    printed = printing(capsys)
+
     async def scenario() -> None:
         async with GatewayServer() as gateway:
 
@@ -152,11 +156,9 @@ def test_the_bus_reads_a_resource_then_its_frames_and_says_the_code_of_a_request
             reading = asyncio.ensure_future(the_bus.read(gateway.origin, "a-token", RESOURCE))
             # Its scope is on the stream: a second subscription, the first with a scope.
             await soon(gateway.streams(2))
-            await settle()
             assert gateway.of("POST", "/bus/subscribe")[0].headers["authorization"] == "Bearer a-token"
             gateway.send("p-res-1-1", {"channel": "mark:added", "payload": recorded("mark:added", "res-1"), "scope": "res-1"})
-            await settle()
-            await settle()
+            await until(lambda: "res-1 mark:added" in printed())
             # It reads frames for as long as it is left to.
             assert not reading.done()
             reading.cancel()
@@ -165,7 +167,7 @@ def test_the_bus_reads_a_resource_then_its_frames_and_says_the_code_of_a_request
             await soon(the_bus.read(gateway.origin, "a-token", ResourceId("res-2")))
 
     run(scenario())
-    assert capsys.readouterr().out.splitlines() == ["A resource", "res-1 mark:added", "bus.not-found"]
+    assert printed() == ["A resource", "res-1 mark:added", "bus.not-found"]
 
 
 def test_content_stores_a_page_reads_it_back_and_asks_the_gateway_who_it_is(capsys: pytest.CaptureFixture[str]) -> None:
@@ -223,7 +225,7 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
         made = create_test_client(timing=ClientTiming(), transport=silent())
 
         async def asked(operation: str, count: int) -> Frame:
-            await until(f"request {count} of {operation}", lambda: len(asked_for(made.transport, operation)) == count)
+            await until(lambda: len(asked_for(made.transport, operation)) == count)
             return asked_for(made.transport, operation)[-1]
 
         async with made.client as client:
@@ -232,7 +234,7 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
             linking = await asked("job:create", 1)
             answer(made.transport, linking, {"jobId": "job-1"})
             # Nothing is gathered until the model has finished marking.
-            await settle()
+            await turns()
             assert asked_for(made.transport, "gather:resource-requested") == []
             linked: JsonObject = {"found": 3, "persisted": 3}
             made.transport.deliver(completion("job-1", "mark", linked))
@@ -287,7 +289,7 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
         made.content.seed(RESOURCE, ResourceRepresentation(data=b"some text", content_type="text/plain"))
         async with made.client as client:
             annotating = asyncio.ensure_future(the_client.annotate(client, RESOURCE, ANNOTATION))
-            await until("the job's creation", lambda: any(asked.channel == "job:create" for asked in made.transport.request_log))
+            await until(lambda: any(asked.channel == "job:create" for asked in made.transport.request_log))
             made.transport.deliver(Frame(channel="job:report-progress", payload=progress))
             made.transport.deliver(Frame(channel="job:complete", payload=complete))
             clicked = client.bus.frames_on("browse:click")
@@ -329,39 +331,42 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
 
 
 def test_live_queries_shows_each_state_of_a_watched_query_until_its_client_closes(capsys: pytest.CaptureFixture[str]) -> None:
-    async def watched(content: InMemoryContent) -> None:
+    async def watched(content: InMemoryContent) -> list[str]:
+        printed = printing(capsys)
         made = create_test_client(timing=ClientTiming(), content=content)
         async with made.client as client:
             watching = asyncio.ensure_future(live_queries.watch(client, RESOURCE))
-            await until("the query's read", lambda: len(content.calls) >= 1)
-            await settle()
+            # The query's read has been answered, and its answer shown.
+            await until(lambda: len(content.calls) >= 1 and len(printed()) == 2)
             assert made.transport.holds(RESOURCE) == 1
             assert not watching.done()
         # Its client closed: the states ended, and so did the watching.
         await soon(watching)
         assert made.transport.scopes == []
         await made.transport.close()
+        return printed()
 
-    run(watched(knowing_content()))
-    assert capsys.readouterr().out.splitlines() == ["asking", "1 annotations"]
+    assert run(watched(knowing_content())) == ["asking", "1 annotations"]
 
     # Nothing is stored for the resource: its annotations are not found.
-    run(watched(InMemoryContent()))
     # A failure is a state: the watcher lived through it, to the client's end.
-    assert capsys.readouterr().out.splitlines() == ["asking", "failed: not-found"]
+    assert run(watched(InMemoryContent())) == ["asking", "failed: not-found"]
 
 
 def test_state_units_shows_what_is_hovered_as_it_changes_until_the_unit_is_disposed(capsys: pytest.CaptureFixture[str]) -> None:
+    printed = printing(capsys)
+
     async def watched() -> None:
         made = create_test_client(timing=ClientTiming())
         async with made.client as client:
             beckon = BeckonStateUnit(client, RESOURCE)
             watching = asyncio.ensure_future(state_units.show_hover(beckon))
-            await settle()
+            # Each change is shown before the next is made: a watcher is given the latest state, not each it missed.
+            await until(lambda: printed() == ["nothing hovered"])
             client.beckon.hover(ANNOTATION)
-            await settle()
+            await until(lambda: printed()[-1] == "hovering ann-1")
             client.beckon.hover(None)
-            await settle()
+            await until(lambda: len(printed()) == 3)
             assert not watching.done()
             beckon.dispose()
             # Its states ended, and so did the watching.
@@ -369,7 +374,7 @@ def test_state_units_shows_what_is_hovered_as_it_changes_until_the_unit_is_dispo
         await made.transport.close()
 
     run(watched())
-    assert capsys.readouterr().out.splitlines() == ["nothing hovered", "hovering ann-1", "nothing hovered"]
+    assert printed() == ["nothing hovered", "hovering ann-1", "nothing hovered"]
 
 
 def test_an_agent_opens_its_stream_as_its_account_with_the_token_its_issuer_granted(capsys: pytest.CaptureFixture[str]) -> None:
@@ -394,6 +399,7 @@ def test_an_agent_opens_its_stream_as_its_account_with_the_token_its_issuer_gran
 def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight_it_built_says_the_job_s_lifecycle_and_claims_again(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    printed = printing(capsys)
     # The resource's first line is the span of the first case of the id table: the id it states is the highlight's.
     stated = protocol_data.annotations_id_cases(PROTOCOL).cases[0]
     assert (stated.resource_id, stated.motivation, stated.anchor) == ("res-1", "highlighting", "0:12:Ada Lovelace")
@@ -449,9 +455,8 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             def said() -> list[str]:
                 return [str(emit["channel"]) for emit in gateway.emits]
 
-            # Settling the job is an idle moment, and so the next claim: the one that is refused.
-            await until("the worker's second claim", lambda: said().count("job:claim") == 2)
-            await settle()
+            # Settling the job is an idle moment, and so the next claim: the one that is refused, and says so.
+            await until(lambda: said().count("job:claim") == 2 and len(printed()) == 2)
             assert said() == [
                 "principal:profile",
                 "job:claim",
@@ -507,7 +512,7 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             assert said().count("job:fail") == 0
 
     run(scenario())
-    assert capsys.readouterr().out.splitlines() == [f"working as {did}", "claim refused: the queue is being moved"]
+    assert printed() == [f"working as {did}", "claim refused: the queue is being moved"]
 
 
 def test_a_person_signs_in_by_the_device_grant_once_and_is_that_person_from_then_on(

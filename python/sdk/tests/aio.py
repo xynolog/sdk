@@ -173,6 +173,50 @@ async def settle() -> None:
     await asyncio.sleep(0.03)
 
 
+def _still() -> StillLoop:
+    loop = asyncio.get_running_loop()
+    assert isinstance(loop, StillLoop), "the scenario is not run by `run_still`"
+    return loop
+
+
+def _waits_within(loop: StillLoop, seconds: float) -> bool:
+    due = loop.next_due()
+    return due is not None and due - loop.time() <= seconds
+
+
+async def waited_out[T](wanted: Awaitable[T], *, longest: float) -> T:
+    """`wanted`, with the still clock moved to the end of each wait it comes to, and no further.
+
+    A wait is the loop's next timer, once one falls due within `longest`
+    seconds. A request in flight waits on its deadline, which `longest` is to
+    be shorter than: the clock is never moved while an answer is on its way.
+    """
+    loop = _still()
+    task = asyncio.ensure_future(wanted)
+    try:
+        while True:
+            await until(lambda: task.done() or _waits_within(loop, longest))
+            if task.done():
+                return task.result()
+            due = loop.next_due()
+            assert due is not None
+            loop.move_to(due)
+            await turns()
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+async def waiting_past(seconds: float) -> None:
+    """Until the still clock's next timer falls due more than `seconds` from now, or none waits.
+
+    With `seconds` a request's deadline, nothing waits on an answer: what was
+    sent has been answered, and what the answers set going has come to rest.
+    """
+    loop = _still()
+    await until(lambda: not _waits_within(loop, seconds))
+
+
 async def hurried[T](wanted: Awaitable[T]) -> T:
     """`wanted`, with the loop's clock moved ahead for as long as it is awaited: what it would wait out, it waits out at once.
 
