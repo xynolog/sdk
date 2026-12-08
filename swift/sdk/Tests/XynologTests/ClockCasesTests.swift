@@ -136,7 +136,20 @@ private final class Ledger: Sendable {
   }
   private let route: @Sendable (Asked) -> Reply?
   private let heard = Mutex(Heard())
+  /// The local ports of the connections the case's client made, each taken as the client sets the
+  /// connection up, before it writes a byte on it.
+  private let clientPorts = Mutex<Set<Int>>([])
   init(_ route: @escaping @Sendable (Asked) -> Reply?) { self.route = route }
+
+  func clientConnected(from port: Int) { clientPorts.withLock { _ = $0.insert(port) } }
+  /// Whether a connection from `port` is the case's client's. Asked once a connection has sent
+  /// something, so after its client has said so. Every test of the process opens and closes
+  /// servers on loopback, so a port this network holds may be one another test's client still
+  /// tries: a connection from there is no request of the case's, and the network counts none of it.
+  func fromClient(_ port: Int?) -> Bool {
+    guard let port else { return false }
+    return clientPorts.withLock { $0.contains(port) }
+  }
 
   func answer(path: String, origin: String) -> Reply {
     let nth = heard.withLock { heard in
@@ -229,7 +242,12 @@ private final class Answering: ChannelInboundHandler {
   init(_ ledger: Ledger) { self.ledger = ledger }
   func channelRead(context: ChannelHandlerContext, data: NIOAny) {
     switch unwrapInboundIn(data) {
-    case .head(let head): self.head = head
+    case .head(let head):
+      guard ledger.fromClient(context.remoteAddress?.port) else {
+        context.close(promise: nil)
+        return
+      }
+      self.head = head
     case .body: break
     case .end:
       guard let head, let host = head.headers.first(name: "Host") else { return }
@@ -293,9 +311,18 @@ private struct Loopback: Sendable {
     guard let port = server.localAddress?.port else {
       throw ClockCaseFailure("The loopback network has no port")
     }
+    let http = HTTPClient(
+      eventLoopGroup: MultiThreadedEventLoopGroup.singleton,
+      configuration: HTTPClient.Configuration(http1_1ConnectionDebugInitializer: { channel in
+        guard let port = channel.localAddress?.port else {
+          return channel.eventLoop.makeFailedFuture(
+            ClockCaseFailure("A connection of the case's client has no local port"))
+        }
+        ledger.clientConnected(from: port)
+        return channel.eventLoop.makeSucceededVoidFuture()
+      }))
     return Loopback(
-      base: "http://127.0.0.1:\(port)", port: port,
-      http: HTTPClient(eventLoopGroupProvider: .singleton), server: server, ledger: ledger,
+      base: "http://127.0.0.1:\(port)", port: port, http: http, server: server, ledger: ledger,
       waits: waits)
   }
   /// What the network owes the client, or nil once it owes nothing.
@@ -639,7 +666,8 @@ private let namingPath = GatewayRoute.getCurrentUser.path
 /// fails as the request arrives.
 private let connectionPath = "connection"
 
-/// Fails each connection as its request arrives: counts it, then closes it unanswered. Closing it
+/// Fails each connection as its request arrives: counts it, when it is the case's client's, then
+/// closes it unanswered. Closing it
 /// as it is accepted instead lets the close reach AsyncHTTPClient before its pool has set the
 /// connection up, which the pool takes for a connection never made and makes again for the same
 /// request (retryConnectionEstablishment), so one request would be counted as two tries.
@@ -648,7 +676,7 @@ private final class Unreachable: ChannelInboundHandler {
   private let ledger: Ledger
   init(_ ledger: Ledger) { self.ledger = ledger }
   func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-    ledger.failedConnection()
+    if ledger.fromClient(context.remoteAddress?.port) { ledger.failedConnection() }
     context.close(promise: nil)
   }
 }
@@ -1199,6 +1227,60 @@ private func play(
   // case has run: the longest any could take to come.
   for (name, executor) in ended {
     #expect(executor.late == 0, "\(name) — jobs made ready after the case ended")
+  }
+}
+
+/// How a network met a request from a client that is not the case's.
+private enum StrangerMet: Sendable { case answered, closed }
+
+private final class Stranger: ChannelInboundHandler {
+  typealias InboundIn = ByteBuffer
+  private let met: EventLoopPromise<StrangerMet>
+  init(_ met: EventLoopPromise<StrangerMet>) { self.met = met }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    met.succeed(.answered)
+    context.close(promise: nil)
+  }
+  func channelInactive(context: ChannelHandlerContext) {
+    met.succeed(.closed)
+    context.fireChannelInactive()
+  }
+}
+
+/// Sends a request to `port` on loopback from a client that is not the case's, as another test's
+/// client might once the port is the case's: how the network met it, answering it or closing it
+/// unanswered, whichever it did first.
+private func asStranger(_ port: Int, path: String) async throws -> StrangerMet {
+  let eventLoop = MultiThreadedEventLoopGroup.singleton.next()
+  let met = eventLoop.makePromise(of: StrangerMet.self)
+  let stranger = try await ClientBootstrap(group: eventLoop)
+    .channelInitializer { channel in
+      channel.eventLoop.makeCompletedFuture {
+        try channel.pipeline.syncOperations.addHandler(Stranger(met))
+      }
+    }
+    .connect(host: "127.0.0.1", port: port).get()
+  try await stranger.writeAndFlush(
+    ByteBuffer(string: "GET \(path) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\n\r\n")
+  ).get()
+  return try await met.futureResult.get()
+}
+
+@Test func aCasesNetworkCountsNoRequestOfAnotherClient() async throws {
+  try await NetworkWaits.$bound.withValue(NetworkWaits()) {
+    let ledger = Ledger { _ in .json(200, [:], .object([:])) }
+    let loopback = try await Loopback.open(ledger)
+    let unreachable = try await unreachableGateway(ledger)
+    guard let unreachablePort = URL(string: unreachable.base)?.port else {
+      throw ClockCaseFailure("The unreachable gateway's base names no port")
+    }
+    #expect(try await asStranger(loopback.port, path: namingPath) == .closed)
+    #expect(try await asStranger(unreachablePort, path: namingPath) == .closed)
+    #expect(ledger.asked(namingPath) == 0)
+    #expect(ledger.asked(connectionPath) == 0)
+    #expect(loopback.owed() == nil)
+    try await unreachable.server.close().get()
+    try await loopback.close()
   }
 }
 
