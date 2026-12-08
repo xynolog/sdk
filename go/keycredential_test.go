@@ -137,7 +137,7 @@ func pkcs8PEM(t *testing.T, key any) string {
 func TestEachGrantCarriesAnAssertionSignedForItAloneAndNoSecret(t *testing.T) {
 	table := readAssertionTable(t)
 	issuer := newKeyIssuer(t, http.StatusOK)
-	service := NewServiceToken(KeyCredential{Issuer: issuer.URL, ClientID: keyClient, PrivateKey: testKey()}, issuerOf())
+	service := NewServiceToken(KeyCredential{Issuer: issuer.URL, ClientID: keyClient, PrivateKey: testKey()}, issuerOver(issuer.Client()))
 
 	if got, err := service.Authorization(context.Background()); err != nil || got != "Bearer "+signedToken(1) {
 		t.Fatalf("the first grant gave %q, %v", got, err)
@@ -193,7 +193,7 @@ func TestEachGrantCarriesAnAssertionSignedForItAloneAndNoSecret(t *testing.T) {
 
 func TestAnAssertionAnotherKeySignedIsNotThisAccounts(t *testing.T) {
 	issuer := newKeyIssuer(t, http.StatusOK)
-	service := NewServiceToken(KeyCredential{Issuer: issuer.URL, ClientID: keyClient, PrivateKey: testKey()}, issuerOf())
+	service := NewServiceToken(KeyCredential{Issuer: issuer.URL, ClientID: keyClient, PrivateKey: testKey()}, issuerOver(issuer.Client()))
 	if _, err := service.Authorization(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestAKeyCredentialNeverShowsItsKeyAndARefusedGrantNeverShowsItsAssertion(t 
 		}
 	}
 
-	_, err := NewServiceToken(credential, issuerOf()).Authorization(context.Background())
+	_, err := NewServiceToken(credential, issuerOver(issuer.Client())).Authorization(context.Background())
 	var failed *SignInError
 	if !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeExchange {
 		t.Fatalf("a refused grant failed as %v", err)

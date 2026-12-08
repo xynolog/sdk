@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
@@ -25,10 +26,15 @@ import (
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
-// stack is a stand-in gateway and the issuer it trusts. Each handler of the
-// issuer is the test's to set; what is not set is not found.
+// stack is a stand-in gateway and the issuer it trusts, at origins of their
+// own on httptest.NewTestServer's in-memory network, so a test can run in a
+// synctest bubble. Each handler of the issuer is the test's to set; what is
+// not set is not found.
 type stack struct {
-	gateway, issuer *httptest.Server
+	// gatewayURL and issuerURL are their origins, and http the client that
+	// reaches both.
+	gatewayURL, issuerURL string
+	http                  *http.Client
 
 	mu      sync.Mutex
 	token   func(w http.ResponseWriter, r *http.Request)
@@ -47,8 +53,8 @@ type stack struct {
 
 func newStack(t *testing.T) *stack {
 	t.Helper()
-	s := &stack{accepts: func(string) bool { return true }}
-	s.issuer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	s := &stack{gatewayURL: "http://gateway.test:4000", issuerURL: "http://issuer.test:4001", accepts: func(string) bool { return true }}
+	issuer := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		handler := map[string]func(http.ResponseWriter, *http.Request){"/token": s.token, "/device": s.device, "/revoke": s.revoke}[r.URL.Path]
 		if r.URL.Path == "/token" {
@@ -58,20 +64,19 @@ func newStack(t *testing.T) *stack {
 		switch {
 		case r.URL.Path == "/.well-known/openid-configuration":
 			writeJSON(w, http.StatusOK, map[string]any{
-				"issuer": s.issuer.URL, "authorization_endpoint": s.issuer.URL + "/authorize", "token_endpoint": s.issuer.URL + "/token",
-				"device_authorization_endpoint": s.issuer.URL + "/device", "revocation_endpoint": s.issuer.URL + "/revoke",
+				"issuer": s.issuerURL, "authorization_endpoint": s.issuerURL + "/authorize", "token_endpoint": s.issuerURL + "/token",
+				"device_authorization_endpoint": s.issuerURL + "/device", "revocation_endpoint": s.issuerURL + "/revoke",
 			})
 		case handler != nil:
 			handler(w, r)
 		default:
 			http.NotFound(w, r)
 		}
-	}))
-	t.Cleanup(s.issuer.Close)
-	s.gateway = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	})
+	gateway := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/.well-known/oauth-protected-resource":
-			writeJSON(w, http.StatusOK, map[string]any{"resource": "https://kb.example", "authorization_servers": []string{s.issuer.URL}, "bearer_methods_supported": []string{"header"}})
+			writeJSON(w, http.StatusOK, map[string]any{"resource": "https://kb.example", "authorization_servers": []string{s.issuerURL}, "bearer_methods_supported": []string{"header"}})
 		case "/api/users/me":
 			token := r.Header.Get("Authorization")[len("Bearer "):]
 			s.mu.Lock()
@@ -105,8 +110,18 @@ func newStack(t *testing.T) *stack {
 		default:
 			http.NotFound(w, r)
 		}
-	}))
-	t.Cleanup(s.gateway.Close)
+	})
+	s.http = httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch "http://" + r.Host {
+		case s.issuerURL:
+			issuer(w, r)
+		case s.gatewayURL:
+			gateway(w, r)
+		default:
+			t.Errorf("a request of %s, which is neither the gateway nor the issuer", r.Host)
+			http.NotFound(w, r)
+		}
+	})).Client()
 	return s
 }
 
@@ -136,7 +151,8 @@ func quickTiming() TransportTiming {
 	return quick
 }
 
-func issuerOf() Issuer { return Issuer{HTTP: &http.Client{}, Timing: quickTiming()} }
+// issuerOver is an issuer reached over client.
+func issuerOver(client *http.Client) Issuer { return Issuer{HTTP: client, Timing: quickTiming()} }
 
 // issuing answers a token request with a rotated pair, named by n.
 func issuing(n int) func(http.ResponseWriter, *http.Request) {
@@ -147,11 +163,11 @@ func issuing(n int) func(http.ResponseWriter, *http.Request) {
 
 func TestTheIssuerIsTheOneTheKnowledgeBaseNames(t *testing.T) {
 	s := newStack(t)
-	endpoints, err := issuerOf().Discover(context.Background(), s.gateway.URL)
+	endpoints, err := issuerOver(s.http).Discover(context.Background(), s.gatewayURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if endpoints.Issuer != s.issuer.URL || endpoints.Token != s.issuer.URL+"/token" || endpoints.Device == nil || *endpoints.Device != s.issuer.URL+"/device" || endpoints.Revocation == nil || *endpoints.Revocation != s.issuer.URL+"/revoke" {
+	if endpoints.Issuer != s.issuerURL || endpoints.Token != s.issuerURL+"/token" || endpoints.Device == nil || *endpoints.Device != s.issuerURL+"/device" || endpoints.Revocation == nil || *endpoints.Revocation != s.issuerURL+"/revoke" {
 		t.Errorf("found %+v", endpoints)
 	}
 }
@@ -160,7 +176,7 @@ func TestAKnowledgeBaseThatNamesNoIssuerHasNowhereToSignIn(t *testing.T) {
 	gateway := httptest.NewServer(http.NotFoundHandler())
 	defer gateway.Close()
 	var failed *SignInError
-	if _, err := issuerOf().Discover(context.Background(), gateway.URL); !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeNoIssuer {
+	if _, err := issuerOver(gateway.Client()).Discover(context.Background(), gateway.URL); !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeNoIssuer {
 		t.Errorf("got %v, want no-issuer", err)
 	}
 }
@@ -192,18 +208,18 @@ func TestADeviceSignInIsKeptOnceThePersonApproves(t *testing.T) {
 	})
 	store := NewSignInStore(filepath.Join(t.TempDir(), SignInFile))
 	var shown api.DeviceCode
-	endpoints, err := SignInWithDevice(context.Background(), issuerOf(), s.gateway.URL, store.Entry("local"), func(code api.DeviceCode) { shown = code })
+	endpoints, err := SignInWithDevice(context.Background(), issuerOver(s.http), s.gatewayURL, store.Entry("local"), func(code api.DeviceCode) { shown = code })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if shown.UserCode != "ABCD-EFGH" || shown.ExpiresIn != 60 || shown.VerificationUriComplete != nil {
 		t.Errorf("shown %+v", shown)
 	}
-	if endpoints.Token != s.issuer.URL+"/token" {
+	if endpoints.Token != s.issuerURL+"/token" {
 		t.Errorf("signed in at %+v", endpoints)
 	}
 	signIn, ok, err := store.SignIn("local")
-	if err != nil || !ok || signIn.RefreshToken != "refresh-1" || signIn.TokenEndpoint != s.issuer.URL+"/token" || signIn.RevocationEndpoint != s.issuer.URL+"/revoke" {
+	if err != nil || !ok || signIn.RefreshToken != "refresh-1" || signIn.TokenEndpoint != s.issuerURL+"/token" || signIn.RevocationEndpoint != s.issuerURL+"/revoke" {
 		t.Errorf("kept %+v (%v, %v)", signIn, ok, err)
 	}
 }
@@ -218,12 +234,12 @@ func TestADeviceSignInTheIssuerDeniesIsDenied(t *testing.T) {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "access_denied"})
 		}
 	})
-	endpoints, err := issuerOf().Discover(context.Background(), s.gateway.URL)
+	endpoints, err := issuerOver(s.http).Discover(context.Background(), s.gatewayURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var failed *SignInError
-	_, err = issuerOf().SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) {})
+	_, err = issuerOver(s.http).SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) {})
 	if !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeDenied {
 		t.Errorf("got %v, want denied", err)
 	}
@@ -240,13 +256,13 @@ func TestADeviceAuthorizationAnswerWithNoLifetimeIsRefused(t *testing.T) {
 		}
 		s.token = issuing(1)
 	})
-	endpoints, err := issuerOf().Discover(context.Background(), s.gateway.URL)
+	endpoints, err := issuerOver(s.http).Discover(context.Background(), s.gatewayURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	shown := 0
 	var failed *SignInError
-	_, err = issuerOf().SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) { shown++ })
+	_, err = issuerOver(s.http).SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) { shown++ })
 	if !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeExchange {
 		t.Fatalf("got %v, want exchange", err)
 	}
@@ -271,13 +287,13 @@ func TestADeviceAuthorizationAnswerWithALifetimeInFractionsOfASecondIsRefused(t 
 		}
 		s.token = issuing(1)
 	})
-	endpoints, err := issuerOf().Discover(context.Background(), s.gateway.URL)
+	endpoints, err := issuerOver(s.http).Discover(context.Background(), s.gatewayURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	shown := 0
 	var failed *SignInError
-	_, err = issuerOf().SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) { shown++ })
+	_, err = issuerOver(s.http).SignInWithDeviceGrant(context.Background(), endpoints, func(api.DeviceCode) { shown++ })
 	if !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeExchange {
 		t.Fatalf("got %v, want exchange", err)
 	}
@@ -294,7 +310,7 @@ func keptAt(t *testing.T, s *stack, n int) (*SignInStore, SignInKept) {
 	store := NewSignInStore(filepath.Join(t.TempDir(), SignInFile))
 	entry := store.Entry("local")
 	held := heldFor(n)
-	held.TokenEndpoint, held.RevocationEndpoint = s.issuer.URL+"/token", optional.Text(s.issuer.URL+"/revoke")
+	held.TokenEndpoint, held.RevocationEndpoint = s.issuerURL+"/token", optional.Text(s.issuerURL+"/revoke")
 	if err := entry.Keep(context.Background(), held); err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +332,7 @@ func TestARenewalIsTriedAgainOnlyWhenTheIssuerSaysNotNow(t *testing.T) {
 		}
 	})
 	store, entry := keptAt(t, s, 1)
-	renewed, err := issuerOf().RenewKept(context.Background(), entry, signedToken(1))
+	renewed, err := issuerOver(s.http).RenewKept(context.Background(), entry, signedToken(1))
 	if err != nil || renewed != signedToken(2) {
 		t.Fatalf("renewed: %v", err)
 	}
@@ -331,7 +347,7 @@ func TestARenewalIsTriedAgainOnlyWhenTheIssuerSaysNotNow(t *testing.T) {
 		}
 	})
 	var failed *SignInError
-	_, err = issuerOf().RenewKept(context.Background(), entry, signedToken(2))
+	_, err = issuerOver(s.http).RenewKept(context.Background(), entry, signedToken(2))
 	if !errors.As(err, &failed) || failed.Code != api.SignInErrorCodeExchange {
 		t.Fatalf("got %v, want a refused exchange", err)
 	}
@@ -344,69 +360,71 @@ func TestARenewalIsTriedAgainOnlyWhenTheIssuerSaysNotNow(t *testing.T) {
 // it at the issuer and keeps the rotation, and the gateway accepts the new
 // one.
 func TestAResumedSessionRenewsARefusedTokenAndKeepsTheRotation(t *testing.T) {
-	s := newStack(t)
-	s.set(func() {
-		s.token = issuing(2)
-		s.accepts = func(token string) bool { return token == signedToken(2) }
-	})
-	store, entry := keptAt(t, s, 1)
-	token := NewVariable("")
-	// The session's client, over a wire nothing is sent on.
-	wire := newWorkerWire()
-	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
-	session, err := ResumeSession(context.Background(), ResumeConfig{
-		Kb: gatewayTarget(t, "local", s.gateway.URL), Client: client, Kept: entry, Token: token,
-		HTTP: &http.Client{}, Timing: quickTiming(),
-	})
-	if err != nil {
-		client.Close()
-		wire.Close()
-		t.Fatal(err)
-	}
-	errs := session.Errors()
-	var said []string
-	heard := make(chan struct{})
-	go func() {
-		defer close(heard)
-		for failure := range errs {
-			var own *SessionError
-			if errors.As(failure, &own) {
-				said = append(said, fmt.Sprintf("%s: %s", own.Code, own.Message))
-			}
+	synctest.Test(t, func(t *testing.T) {
+		s := newStack(t)
+		s.set(func() {
+			s.token = issuing(2)
+			s.accepts = func(token string) bool { return token == signedToken(2) }
+		})
+		store, entry := keptAt(t, s, 1)
+		token := NewVariable("")
+		// The session's client, over a wire nothing is sent on.
+		wire := newWorkerWire()
+		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
+		session, err := ResumeSession(context.Background(), ResumeConfig{
+			Kb: gatewayTarget(t, "local", s.gatewayURL), Client: client, Kept: entry, Token: token,
+			HTTP: s.http, Timing: quickTiming(),
+		})
+		if err != nil {
+			client.Close()
+			wire.Close()
+			t.Fatal(err)
 		}
-	}()
-	closed := sync.OnceFunc(func() {
-		client.Close()
-		session.Close()
-		wire.Close()
+		errs := session.Errors()
+		var said []string
+		heard := make(chan struct{})
+		go func() {
+			defer close(heard)
+			for failure := range errs {
+				var own *SessionError
+				if errors.As(failure, &own) {
+					said = append(said, fmt.Sprintf("%s: %s", own.Code, own.Message))
+				}
+			}
+		}()
+		closed := sync.OnceFunc(func() {
+			client.Close()
+			session.Close()
+			wire.Close()
+		})
+		defer closed()
+		ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := session.Ready(ready); err != nil {
+			t.Fatal(err)
+		}
+		if token.Value() != signedToken(2) {
+			t.Error("the session does not hold the renewed token")
+		}
+		if user := session.User().Value(); user == nil || user.Email == nil || *user.Email != "a@example.com" {
+			t.Errorf("the session says it is %+v", user)
+		}
+		if signIn, _, _ := store.SignIn("local"); signIn.RefreshToken != "refresh-2" {
+			t.Errorf("the rotation was not kept: %+v", signIn)
+		}
+		if grants := s.grantsMade(); grants != 1 {
+			t.Errorf("%d grants, want one", grants)
+		}
+		closed()
+		select {
+		case <-heard:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the session's errors stream did not end once the session was closed")
+		}
+		if len(said) != 0 {
+			t.Errorf("the session said %v on its errors stream", said)
+		}
 	})
-	defer closed()
-	ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := session.Ready(ready); err != nil {
-		t.Fatal(err)
-	}
-	if token.Value() != signedToken(2) {
-		t.Error("the session does not hold the renewed token")
-	}
-	if user := session.User().Value(); user == nil || user.Email == nil || *user.Email != "a@example.com" {
-		t.Errorf("the session says it is %+v", user)
-	}
-	if signIn, _, _ := store.SignIn("local"); signIn.RefreshToken != "refresh-2" {
-		t.Errorf("the rotation was not kept: %+v", signIn)
-	}
-	if grants := s.grantsMade(); grants != 1 {
-		t.Errorf("%d grants, want one", grants)
-	}
-	closed()
-	select {
-	case <-heard:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the session's errors stream did not end once the session was closed")
-	}
-	if len(said) != 0 {
-		t.Errorf("the session said %v on its errors stream", said)
-	}
 }
 
 // The session closes while a refusal's renewal of the kept sign-in is under
@@ -416,93 +434,95 @@ func TestAResumedSessionRenewsARefusedTokenAndKeepsTheRotation(t *testing.T) {
 // A refusal once the session is closed is given none, whatever token it
 // names, and asks the issuer nothing.
 func TestASessionClosedWhileItsSignInIsRenewedGivesTheRefusalNoTokenAndKeepsTheRotation(t *testing.T) {
-	s := newStack(t)
-	arrived, release := make(chan struct{}), make(chan struct{})
-	arrive, released := sync.OnceFunc(func() { close(arrived) }), sync.OnceFunc(func() { close(release) })
-	defer released()
-	s.set(func() {
-		s.token = func(w http.ResponseWriter, r *http.Request) {
-			arrive()
-			<-release
-			issuing(2)(w, r)
+	synctest.Test(t, func(t *testing.T) {
+		s := newStack(t)
+		arrived, release := make(chan struct{}), make(chan struct{})
+		arrive, released := sync.OnceFunc(func() { close(arrived) }), sync.OnceFunc(func() { close(release) })
+		defer released()
+		s.set(func() {
+			s.token = func(w http.ResponseWriter, r *http.Request) {
+				arrive()
+				<-release
+				issuing(2)(w, r)
+			}
+		})
+		store, entry := keptAt(t, s, 1)
+		token := NewVariable("")
+		// The session's client, over a wire nothing is sent on.
+		wire := newWorkerWire()
+		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
+		defer func() {
+			client.Close()
+			wire.Close()
+		}()
+		var mu sync.Mutex
+		var ended []api.SessionEndReason
+		session, err := ResumeSession(context.Background(), ResumeConfig{
+			Kb: gatewayTarget(t, "local", s.gatewayURL), Client: client, Kept: entry, Token: token,
+			HTTP: s.http, Timing: quickTiming(),
+			OnAuthFailed: func(reason api.SessionEndReason) {
+				mu.Lock()
+				defer mu.Unlock()
+				ended = append(ended, reason)
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := session.Ready(ready); err != nil {
+			t.Fatal(err)
+		}
+		given := make(chan bool, 1)
+		go func() {
+			renewed, ok := session.Refresh(context.Background(), signedToken(1))
+			given <- ok || renewed != ""
+		}()
+		<-arrived
+		closed := make(chan struct{})
+		go func() {
+			session.Close()
+			close(closed)
+		}()
+		select {
+		case tokenGiven := <-given:
+			if tokenGiven {
+				t.Error("the refusal waiting on the renewal was given a token")
+			}
+		case <-time.After(time.Second):
+			t.Fatal("the refusal waiting on the renewal was not answered at the close")
+		}
+		settledFor()
+		select {
+		case <-closed:
+			t.Error("the close returned before the renewal under way had finished")
+		default:
+		}
+		released()
+		select {
+		case <-closed:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the close did not return once the renewal had finished")
+		}
+		if signIn, _, _ := store.SignIn("local"); signIn.RefreshToken != "refresh-2" {
+			t.Errorf("the rotation the renewal brought was not kept: %+v", signIn)
+		}
+		if token.Value() != signedToken(1) {
+			t.Error("the closed session took the token its renewal brought")
+		}
+		// The token it holds, and one it does not.
+		for _, refused := range []string{signedToken(1), signedToken(0)} {
+			if renewed, ok := session.Refresh(context.Background(), refused); ok || renewed != "" {
+				t.Error("a refusal once the session is closed was given a token")
+			}
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if grants := s.grantsMade(); grants != 1 || len(ended) != 0 {
+			t.Errorf("%d grants, want one; the session ended as %v, want not at all", grants, ended)
 		}
 	})
-	store, entry := keptAt(t, s, 1)
-	token := NewVariable("")
-	// The session's client, over a wire nothing is sent on.
-	wire := newWorkerWire()
-	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
-	defer func() {
-		client.Close()
-		wire.Close()
-	}()
-	var mu sync.Mutex
-	var ended []api.SessionEndReason
-	session, err := ResumeSession(context.Background(), ResumeConfig{
-		Kb: gatewayTarget(t, "local", s.gateway.URL), Client: client, Kept: entry, Token: token,
-		HTTP: &http.Client{}, Timing: quickTiming(),
-		OnAuthFailed: func(reason api.SessionEndReason) {
-			mu.Lock()
-			defer mu.Unlock()
-			ended = append(ended, reason)
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := session.Ready(ready); err != nil {
-		t.Fatal(err)
-	}
-	given := make(chan bool, 1)
-	go func() {
-		renewed, ok := session.Refresh(context.Background(), signedToken(1))
-		given <- ok || renewed != ""
-	}()
-	<-arrived
-	closed := make(chan struct{})
-	go func() {
-		session.Close()
-		close(closed)
-	}()
-	select {
-	case tokenGiven := <-given:
-		if tokenGiven {
-			t.Error("the refusal waiting on the renewal was given a token")
-		}
-	case <-time.After(time.Second):
-		t.Fatal("the refusal waiting on the renewal was not answered at the close")
-	}
-	settledFor()
-	select {
-	case <-closed:
-		t.Error("the close returned before the renewal under way had finished")
-	default:
-	}
-	released()
-	select {
-	case <-closed:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the close did not return once the renewal had finished")
-	}
-	if signIn, _, _ := store.SignIn("local"); signIn.RefreshToken != "refresh-2" {
-		t.Errorf("the rotation the renewal brought was not kept: %+v", signIn)
-	}
-	if token.Value() != signedToken(1) {
-		t.Error("the closed session took the token its renewal brought")
-	}
-	// The token it holds, and one it does not.
-	for _, refused := range []string{signedToken(1), signedToken(0)} {
-		if renewed, ok := session.Refresh(context.Background(), refused); ok || renewed != "" {
-			t.Error("a refusal once the session is closed was given a token")
-		}
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if grants := s.grantsMade(); grants != 1 || len(ended) != 0 {
-		t.Errorf("%d grants, want one; the session ended as %v, want not at all", grants, ended)
-	}
 }
 
 // The gateway refuses a kept token that has not expired, and its renewal gets
@@ -511,80 +531,82 @@ func TestASessionClosedWhileItsSignInIsRenewedGivesTheRefusalNoTokenAndKeepsTheR
 // would give back the kept token, which the gateway has refused, and the
 // session would end as if the issuer had issued it.
 func TestARenewalOnTheBackoffIsHandedTheTokenWhoseRenewalGotNoAnswer(t *testing.T) {
-	s := newStack(t)
-	quick := quickTiming()
-	quick.Reconnect = 20 * time.Millisecond
-	s.set(func() {
-		s.token = func(w http.ResponseWriter, r *http.Request) {
-			// Every attempt of the first renewal finds the issuer down.
-			if s.grantsMade() <= timing.RefreshRetry.Attempts {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
+	synctest.Test(t, func(t *testing.T) {
+		s := newStack(t)
+		quick := quickTiming()
+		quick.Reconnect = 20 * time.Millisecond
+		s.set(func() {
+			s.token = func(w http.ResponseWriter, r *http.Request) {
+				// Every attempt of the first renewal finds the issuer down.
+				if s.grantsMade() <= timing.RefreshRetry.Attempts {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				issuing(2)(w, r)
 			}
-			issuing(2)(w, r)
+			s.accepts = func(token string) bool { return token == signedToken(2) }
+		})
+		_, entry := keptAt(t, s, 1)
+		token := NewVariable("")
+		wire := newWorkerWire()
+		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
+		session, err := ResumeSession(context.Background(), ResumeConfig{
+			Kb: gatewayTarget(t, "local", s.gatewayURL), Client: client, Kept: entry, Token: token,
+			HTTP: s.http, Timing: quick,
+		})
+		if err != nil {
+			client.Close()
+			wire.Close()
+			t.Fatal(err)
 		}
-		s.accepts = func(token string) bool { return token == signedToken(2) }
-	})
-	_, entry := keptAt(t, s, 1)
-	token := NewVariable("")
-	wire := newWorkerWire()
-	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
-	session, err := ResumeSession(context.Background(), ResumeConfig{
-		Kb: gatewayTarget(t, "local", s.gateway.URL), Client: client, Kept: entry, Token: token,
-		HTTP: &http.Client{}, Timing: quick,
-	})
-	if err != nil {
-		client.Close()
-		wire.Close()
-		t.Fatal(err)
-	}
-	errs := session.Errors()
-	var said []api.SessionErrorCode
-	heard := make(chan struct{})
-	go func() {
-		defer close(heard)
-		for failure := range errs {
-			var own *SessionError
-			if errors.As(failure, &own) {
-				said = append(said, own.Code)
+		errs := session.Errors()
+		var said []api.SessionErrorCode
+		heard := make(chan struct{})
+		go func() {
+			defer close(heard)
+			for failure := range errs {
+				var own *SessionError
+				if errors.As(failure, &own) {
+					said = append(said, own.Code)
+				}
 			}
-		}
-	}()
-	closed := sync.OnceFunc(func() {
-		client.Close()
-		session.Close()
-		wire.Close()
-	})
-	defer closed()
+		}()
+		closed := sync.OnceFunc(func() {
+			client.Close()
+			session.Close()
+			wire.Close()
+		})
+		defer closed()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	for user := range session.User().Changes(ctx) {
-		if user != nil {
-			break
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		for user := range session.User().Changes(ctx) {
+			if user != nil {
+				break
+			}
 		}
-	}
-	if token.Value() != signedToken(2) || session.User().Value() == nil {
-		t.Fatal("the session was not renewed on the backoff, and signed in")
-	}
-	s.mu.Lock()
-	asked := slices.Clone(s.asked)
-	s.mu.Unlock()
-	if !slices.Equal(asked, []string{signedToken(1), signedToken(2)}) {
-		t.Errorf("the gateway was asked about %d tokens, want the one it refused and then the one the issuer granted", len(asked))
-	}
-	if _, held, err := entry.Held(ctx); err != nil || !held {
-		t.Errorf("the sign-in is kept: %v (%v)", held, err)
-	}
-	closed()
-	select {
-	case <-heard:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the session's errors stream did not end once the session was closed")
-	}
-	if !slices.Equal(said, []api.SessionErrorCode{api.SessionErrorCodeRefreshExhausted}) {
-		t.Errorf("the session said %v on its errors stream, want the one %s", said, api.SessionErrorCodeRefreshExhausted)
-	}
+		if token.Value() != signedToken(2) || session.User().Value() == nil {
+			t.Fatal("the session was not renewed on the backoff, and signed in")
+		}
+		s.mu.Lock()
+		asked := slices.Clone(s.asked)
+		s.mu.Unlock()
+		if !slices.Equal(asked, []string{signedToken(1), signedToken(2)}) {
+			t.Errorf("the gateway was asked about %d tokens, want the one it refused and then the one the issuer granted", len(asked))
+		}
+		if _, held, err := entry.Held(ctx); err != nil || !held {
+			t.Errorf("the sign-in is kept: %v (%v)", held, err)
+		}
+		closed()
+		select {
+		case <-heard:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the session's errors stream did not end once the session was closed")
+		}
+		if !slices.Equal(said, []api.SessionErrorCode{api.SessionErrorCodeRefreshExhausted}) {
+			t.Errorf("the session said %v on its errors stream, want the one %s", said, api.SessionErrorCodeRefreshExhausted)
+		}
+	})
 }
 
 // What the session's schedule does when a wait runs out: a wait for a token
@@ -593,58 +615,60 @@ func TestARenewalOnTheBackoffIsHandedTheTokenWhoseRenewalGotNoAnswer(t *testing.
 // the renewal is handed that token. The race that brings a wait to run out
 // for a token since replaced is not run here: this is the step it comes to.
 func TestAWaitThatRanOutForATokenSinceReplacedRenewsNothing(t *testing.T) {
-	kept := &MemorySignIn{}
-	if err := kept.Keep(context.Background(), heldFor(1)); err != nil {
-		t.Fatal(err)
-	}
-	var mu sync.Mutex
-	var handed []string
-	token := NewVariable("")
-	wire := newWorkerWire()
-	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
-	session, err := StartSession(context.Background(), SessionConfig{
-		Kb: api.KbTarget{Id: "local"}, Client: client, Token: token, Kept: kept,
-		Refresh: func(_ context.Context, renewing string) (string, error) {
-			mu.Lock()
-			defer mu.Unlock()
-			handed = append(handed, renewing)
-			return signedToken(len(handed) + 1), nil
-		},
-		Timing: quickTiming(),
+	synctest.Test(t, func(t *testing.T) {
+		kept := &MemorySignIn{}
+		if err := kept.Keep(context.Background(), heldFor(1)); err != nil {
+			t.Fatal(err)
+		}
+		var mu sync.Mutex
+		var handed []string
+		token := NewVariable("")
+		wire := newWorkerWire()
+		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
+		session, err := StartSession(context.Background(), SessionConfig{
+			Kb: api.KbTarget{Id: "local"}, Client: client, Token: token, Kept: kept,
+			Refresh: func(_ context.Context, renewing string) (string, error) {
+				mu.Lock()
+				defer mu.Unlock()
+				handed = append(handed, renewing)
+				return signedToken(len(handed) + 1), nil
+			},
+			Timing: quickTiming(),
+		})
+		if err != nil {
+			client.Close()
+			wire.Close()
+			t.Fatal(err)
+		}
+		defer func() {
+			client.Close()
+			session.Close()
+			wire.Close()
+		}()
+		ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := session.Ready(ready); err != nil {
+			t.Fatal(err)
+		}
+		if renewed, ok := session.Refresh(context.Background(), signedToken(1)); !ok || renewed != signedToken(2) {
+			t.Fatal("the refusal of the kept token was not answered by its renewal")
+		}
+
+		session.renewDue(signedToken(1))
+		mu.Lock()
+		stale := slices.Clone(handed)
+		mu.Unlock()
+		if !slices.Equal(stale, []string{signedToken(1)}) || token.Value() != signedToken(2) {
+			t.Errorf("a wait for the token the refusal renewed renewed %d times in all, want once: the refusal's", len(stale))
+		}
+
+		session.renewDue(signedToken(2))
+		mu.Lock()
+		defer mu.Unlock()
+		if !slices.Equal(handed, []string{signedToken(1), signedToken(2)}) || token.Value() != signedToken(3) {
+			t.Errorf("a wait for the token held renewed %d times in all, want twice, the second handed the token that fell due", len(handed))
+		}
 	})
-	if err != nil {
-		client.Close()
-		wire.Close()
-		t.Fatal(err)
-	}
-	defer func() {
-		client.Close()
-		session.Close()
-		wire.Close()
-	}()
-	ready, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := session.Ready(ready); err != nil {
-		t.Fatal(err)
-	}
-	if renewed, ok := session.Refresh(context.Background(), signedToken(1)); !ok || renewed != signedToken(2) {
-		t.Fatal("the refusal of the kept token was not answered by its renewal")
-	}
-
-	session.renewDue(signedToken(1))
-	mu.Lock()
-	stale := slices.Clone(handed)
-	mu.Unlock()
-	if !slices.Equal(stale, []string{signedToken(1)}) || token.Value() != signedToken(2) {
-		t.Errorf("a wait for the token the refusal renewed renewed %d times in all, want once: the refusal's", len(stale))
-	}
-
-	session.renewDue(signedToken(2))
-	mu.Lock()
-	defer mu.Unlock()
-	if !slices.Equal(handed, []string{signedToken(1), signedToken(2)}) || token.Value() != signedToken(3) {
-		t.Errorf("a wait for the token held renewed %d times in all, want twice, the second handed the token that fell due", len(handed))
-	}
 }
 
 // A session opened over a kept sign-in asks the gateway who its token is,
@@ -659,30 +683,32 @@ func TestASessionFromAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(t *testing.T) {
 		{"told not to", new(false), 0},
 	} {
 		t.Run(row.why, func(t *testing.T) {
-			s := newStack(t)
-			_, entry := keptAt(t, s, 1)
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
-				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: &http.Client{},
-				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(), Validate: row.validate,
+			synctest.Test(t, func(t *testing.T) {
+				s := newStack(t)
+				_, entry := keptAt(t, s, 1)
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
+					Kb: gatewayTarget(t, "local", s.gatewayURL), Kept: entry, HTTP: s.http,
+					ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(), Validate: row.validate,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer end()
+				s.mu.Lock()
+				asked := len(s.asked)
+				s.mu.Unlock()
+				if asked != row.asks {
+					t.Errorf("the gateway was asked %d times, want %d", asked, row.asks)
+				}
+				if knows := session.User().Value() != nil; knows != (row.asks == 1) {
+					t.Errorf("the session knows who is signed in: %v", knows)
+				}
+				if session.Token().Value() != signedToken(1) {
+					t.Error("the session does not hold the kept token")
+				}
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer end()
-			s.mu.Lock()
-			asked := len(s.asked)
-			s.mu.Unlock()
-			if asked != row.asks {
-				t.Errorf("the gateway was asked %d times, want %d", asked, row.asks)
-			}
-			if knows := session.User().Value() != nil; knows != (row.asks == 1) {
-				t.Errorf("the session knows who is signed in: %v", knows)
-			}
-			if session.Token().Value() != signedToken(1) {
-				t.Error("the session does not hold the kept token")
-			}
 		})
 	}
 }
@@ -707,35 +733,37 @@ func TestASessionsAskOfWhoItsTokenIsIsSentOnceMoreOnlyWhenItGotNoAnswer(t *testi
 		{"unanswered once, then answered with a 503", 1, 1, 2, false},
 	} {
 		t.Run(row.why, func(t *testing.T) {
-			s := newStack(t)
-			s.set(func() { s.unanswered, s.unavailable = row.unanswered, row.unavailable })
-			_, entry := keptAt(t, s, 1)
-			client := &http.Client{Transport: &http.Transport{}}
-			warm, err := client.Get(s.gateway.URL + "/.well-known/oauth-protected-resource")
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, _ = io.Copy(io.Discard, warm.Body)
-			_ = warm.Body.Close()
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
-				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: client,
-				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(),
+			synctest.Test(t, func(t *testing.T) {
+				s := newStack(t)
+				s.set(func() { s.unanswered, s.unavailable = row.unanswered, row.unavailable })
+				_, entry := keptAt(t, s, 1)
+				client := s.http
+				warm, err := client.Get(s.gatewayURL + "/.well-known/oauth-protected-resource")
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, _ = io.Copy(io.Discard, warm.Body)
+				_ = warm.Body.Close()
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
+					Kb: gatewayTarget(t, "local", s.gatewayURL), Kept: entry, HTTP: client,
+					ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(),
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer end()
+				s.mu.Lock()
+				asked := len(s.asked)
+				s.mu.Unlock()
+				if asked != row.asks {
+					t.Errorf("the gateway was sent %d requests, want %d", asked, row.asks)
+				}
+				if knows := session.User().Value() != nil; knows != row.knows {
+					t.Errorf("the session knows who is signed in: %v, want %v", knows, row.knows)
+				}
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer end()
-			s.mu.Lock()
-			asked := len(s.asked)
-			s.mu.Unlock()
-			if asked != row.asks {
-				t.Errorf("the gateway was sent %d requests, want %d", asked, row.asks)
-			}
-			if knows := session.User().Value() != nil; knows != row.knows {
-				t.Errorf("the session knows who is signed in: %v, want %v", knows, row.knows)
-			}
 		})
 	}
 }
@@ -752,7 +780,7 @@ func TestSigningOutForgetsTheSignInWhateverTheIssuerAnswers(t *testing.T) {
 		}
 	})
 	store, entry := keptAt(t, s, 1)
-	told, err := SignOut(context.Background(), issuerOf(), entry)
+	told, err := SignOut(context.Background(), issuerOver(s.http), entry)
 	if err != nil || !told || revoked != "refresh-1" {
 		t.Errorf("signed out: told %v, revoked %q (%v)", told, revoked, err)
 	}
@@ -764,7 +792,7 @@ func TestSigningOutForgetsTheSignInWhateverTheIssuerAnswers(t *testing.T) {
 		s.revoke = func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) }
 	})
 	store, entry = keptAt(t, s, 2)
-	told, err = SignOut(context.Background(), issuerOf(), entry)
+	told, err = SignOut(context.Background(), issuerOver(s.http), entry)
 	if err != nil || told {
 		t.Errorf("an issuer that could not be told was told (%v)", err)
 	}

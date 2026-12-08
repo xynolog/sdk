@@ -130,7 +130,7 @@ func TestAPendingSignInIsReadAsTheTableRequiresIt(t *testing.T) {
 	s := newStack(t)
 	granting(s, "an-access-token", "a-refresh-token")
 	begun := NewMemoryStorage()
-	if _, err := BeginAuthorization(context.Background(), issuerOf(), api.BeginAuthorizationOptions{
+	if _, err := BeginAuthorization(context.Background(), issuerOver(s.http), api.BeginAuthorizationOptions{
 		Target: gatewayEndpoint(t, s), RedirectUri: redirectURI, KbId: new("kb-a"), ExpectedDid: new("did:web:example.org:kb-a"), ExpectedName: new("KB A"),
 	}, begun); err != nil {
 		t.Fatal(err)
@@ -159,7 +159,7 @@ func TestAPendingSignInIsReadAsTheTableRequiresIt(t *testing.T) {
 				if err := storage.Set(PendingAuthorizationKey, without(t, whole, way)); err != nil {
 					t.Fatal(err)
 				}
-				_, _, err := CompleteAuthorization(context.Background(), issuerOf(), callback, storage)
+				_, _, err := CompleteAuthorization(context.Background(), issuerOver(s.http), callback, storage)
 				if _, still := storage.Get(PendingAuthorizationKey); still {
 					t.Error("the sign-in is still pending")
 				}
