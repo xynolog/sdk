@@ -732,6 +732,228 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `rect` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesRect: Codable, Sendable, Hashable {
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["x", "y", "width", "height"], in: "ProtocolData.AnnotationsRegionCasesRect")
+      self.x = try c.value("x")
+      self.y = try c.value("y")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.x, as: "x")
+      try c.encode(self.y, as: "y")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `circle` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesCircle: Codable, Sendable, Hashable {
+    public let cx: Double
+    public let cy: Double
+    public let r: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["cx", "cy", "r"], in: "ProtocolData.AnnotationsRegionCasesCircle")
+      self.cx = try c.value("cx")
+      self.cy = try c.value("cy")
+      self.r = try c.value("r")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.cx, as: "cx")
+      try c.encode(self.cy, as: "cy")
+      try c.encode(self.r, as: "r")
+    }
+  }
+  /// `points_item` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesPointsItem: Codable, Sendable, Hashable {
+    public let x: Double
+    public let y: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["x", "y"], in: "ProtocolData.AnnotationsRegionCasesPointsItem")
+      self.x = try c.value("x")
+      self.y = try c.value("y")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.x, as: "x")
+      try c.encode(self.y, as: "y")
+    }
+  }
+  /// `polygon` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesPolygon: Codable, Sendable, Hashable {
+    public let points: [AnnotationsRegionCasesPointsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["points"], in: "ProtocolData.AnnotationsRegionCasesPolygon")
+      self.points = try c.value("points")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.points, as: "points")
+    }
+  }
+  /// `shape` of the model `annotations_region_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum AnnotationsRegionCasesShape: Codable, Sendable, Hashable {
+    case rect(AnnotationsRegionCasesRect)
+    case circle(AnnotationsRegionCasesCircle)
+    case polygon(AnnotationsRegionCasesPolygon)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["x", "y", "width", "height"],
+          allowed: ["x", "y", "width", "height"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["cx", "cy", "r"], allowed: ["cx", "cy", "r"], fixed: [],
+          values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["points"], allowed: ["points"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.AnnotationsRegionCasesShape", members: Self.members,
+        variants: [
+          ("rect", { decoder in try Self.rect(AnnotationsRegionCasesRect(from: decoder)) }),
+          ("circle", { decoder in try Self.circle(AnnotationsRegionCasesCircle(from: decoder)) }),
+          (
+            "polygon", { decoder in try Self.polygon(AnnotationsRegionCasesPolygon(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .rect(let value): try value.encode(to: encoder)
+      case .circle(let value): try value.encode(to: encoder)
+      case .polygon(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `shapes_item` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesShapesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let svg: String
+    public let shape: AnnotationsRegionCasesShape?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "svg", "shape"], in: "ProtocolData.AnnotationsRegionCasesShapesItem")
+      self.why = try c.value("why")
+      self.svg = try c.value("svg")
+      self.shape = try c.value("shape")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.svg, as: "svg")
+      try c.encode(self.shape, as: "shape")
+    }
+  }
+  /// `written_item` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesWrittenItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let shape: AnnotationsRegionCasesShape
+    public let svg: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "shape", "svg"], in: "ProtocolData.AnnotationsRegionCasesWrittenItem")
+      self.why = try c.value("why")
+      self.shape = try c.value("shape")
+      self.svg = try c.value("svg")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.shape, as: "shape")
+      try c.encode(self.svg, as: "svg")
+    }
+  }
+  /// `pdf_coordinate` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesPdfCoordinate: Codable, Sendable, Hashable {
+    public let page: Int
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["page", "x", "y", "width", "height"],
+        in: "ProtocolData.AnnotationsRegionCasesPdfCoordinate")
+      self.page = try c.value("page")
+      self.x = try c.value("x")
+      self.y = try c.value("y")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.page, as: "page")
+      try c.encode(self.x, as: "x")
+      try c.encode(self.y, as: "y")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `fragments_item` of the model `annotations_region_cases`.
+  public struct AnnotationsRegionCasesFragmentsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let fragment: String
+    public let region: AnnotationsRegionCasesPdfCoordinate?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "fragment", "region"], in: "ProtocolData.AnnotationsRegionCasesFragmentsItem")
+      self.why = try c.value("why")
+      self.fragment = try c.value("fragment")
+      self.region = try c.value("region")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.fragment, as: "fragment")
+      try c.encode(self.region, as: "region")
+    }
+  }
+  /// The table, as its schema's model `annotations_region_cases` states it.
+  public struct AnnotationsRegionCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let shapes: [AnnotationsRegionCasesShapesItem]
+    public let written: [AnnotationsRegionCasesWrittenItem]
+    public let fragments: [AnnotationsRegionCasesFragmentsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "shapes", "written", "fragments"],
+        in: "ProtocolData.AnnotationsRegionCasesTable")
+      self.comment = try c.value("$comment")
+      self.shapes = try c.value("shapes")
+      self.written = try c.value("written")
+      self.fragments = try c.value("fragments")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.shapes, as: "shapes")
+      try c.encode(self.written, as: "written")
+      try c.encode(self.fragments, as: "fragments")
+    }
+  }
   /// `cases_item` of the model `archivist_shard_cases`.
   public struct ArchivistShardCasesCasesItem: Codable, Sendable, Hashable {
     public let why: String
@@ -1858,6 +2080,48 @@ extension ProtocolData {
       try c.encode(self.reads, as: "reads")
     }
   }
+  /// `roles_item` of the model `bus_registry`.
+  public struct BusRegistryRolesItem: Codable, Sendable, Hashable {
+    public let role: String
+    public let channels: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["role", "channels"], in: "ProtocolData.BusRegistryRolesItem")
+      self.role = try c.value("role")
+      self.channels = try c.value("channels")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.role, as: "role")
+      try c.encode(self.channels, as: "channels")
+    }
+  }
+  /// `may_emit` of the model `bus_registry`.
+  public struct BusRegistryMayEmit: Codable, Sendable, Hashable {
+    public let doc: [BusRegistryEventNameItem]
+    public let anyone: [String]
+    public let roles: [BusRegistryRolesItem]
+    public let nobody: [String]
+    public let replies: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["doc", "anyone", "roles", "nobody", "replies"], in: "ProtocolData.BusRegistryMayEmit")
+      self.doc = try c.value("doc")
+      self.anyone = try c.value("anyone")
+      self.roles = try c.value("roles")
+      self.nobody = try c.value("nobody")
+      self.replies = try c.value("replies")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.doc, as: "doc")
+      try c.encode(self.anyone, as: "anyone")
+      try c.encode(self.roles, as: "roles")
+      try c.encode(self.nobody, as: "nobody")
+      try c.encode(self.replies, as: "replies")
+    }
+  }
   /// `trace` of the model `bus_registry`.
   public struct BusRegistryTrace: Codable, Sendable, Hashable {
     public let meaning: String
@@ -1904,6 +2168,7 @@ extension ProtocolData {
     public let kind: BusRegistryKind
     public let audience: BusRegistryAudience
     public let effect: BusRegistryEffect
+    public let mayEmit: BusRegistryMayEmit
     public let trace: BusRegistryTrace
     public let stamps: BusRegistryStamps
     public init(from decoder: any Decoder) throws {
@@ -1911,7 +2176,7 @@ extension ProtocolData {
       try c.refuseUnknown(
         [
           "$comment", "channelOrder", "channels", "operations", "docs", "inProcess", "kind",
-          "audience", "effect", "trace", "stamps",
+          "audience", "effect", "mayEmit", "trace", "stamps",
         ], in: "ProtocolData.BusRegistryTable")
       self.comment = try c.value("$comment")
       self.channelOrder = try c.value("channelOrder")
@@ -1922,6 +2187,7 @@ extension ProtocolData {
       self.kind = try c.value("kind")
       self.audience = try c.value("audience")
       self.effect = try c.value("effect")
+      self.mayEmit = try c.value("mayEmit")
       self.trace = try c.value("trace")
       self.stamps = try c.value("stamps")
     }
@@ -1936,6 +2202,7 @@ extension ProtocolData {
       try c.encode(self.kind, as: "kind")
       try c.encode(self.audience, as: "audience")
       try c.encode(self.effect, as: "effect")
+      try c.encode(self.mayEmit, as: "mayEmit")
       try c.encode(self.trace, as: "trace")
       try c.encode(self.stamps, as: "stamps")
     }

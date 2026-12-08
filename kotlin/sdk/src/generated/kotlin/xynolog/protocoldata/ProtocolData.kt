@@ -31,6 +31,10 @@ public object ProtocolData {
     @JvmStatic
     public fun annotationsReconcileCases(root: Path): AnnotationsReconcileCasesTable = readTable(root, "specs/src/annotations/reconcile-cases.json", AnnotationsReconcileCasesTable.serializer())
 
+    /** specs/src/annotations/region-cases.json of the tree laid at `root`, read as `AnnotationsRegionCasesTable`. */
+    @JvmStatic
+    public fun annotationsRegionCases(root: Path): AnnotationsRegionCasesTable = readTable(root, "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer())
+
     /** specs/src/archivist/default-entity-types.json of the tree laid at `root`, read as `ArchivistDefaultEntityTypes`. */
     @JvmStatic
     public fun archivistDefaultEntityTypes(root: Path): xynolog.types.ArchivistDefaultEntityTypes = readTable(root, "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer())
@@ -457,6 +461,7 @@ public object ProtocolData {
             Table("annotationsPdfLocateCases", "specs/src/annotations/pdf-locate-cases.json", AnnotationsPdfLocateCasesTable.serializer()),
             Table("annotationsReaderCases", "specs/src/annotations/reader-cases.json", AnnotationsReaderCasesTable.serializer()),
             Table("annotationsReconcileCases", "specs/src/annotations/reconcile-cases.json", AnnotationsReconcileCasesTable.serializer()),
+            Table("annotationsRegionCases", "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer()),
             Table("archivistDefaultEntityTypes", "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer()),
             Table("archivistLayout", "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer()),
             Table("archivistMessages", "specs/src/archivist/messages.json", xynolog.types.ArchivistMessages.serializer()),
@@ -577,6 +582,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
             "https://xynolog.org/protocol/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
+            "https://xynolog.org/protocol/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
             "https://xynolog.org/protocol/AnchoredTextEntries.json",
             "https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -1218,6 +1224,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json" to "specs/src/annotations/AnnotationsPdfLocateCases.json",
             "https://xynolog.org/protocol/AnnotationsReaderCases.json" to "specs/src/annotations/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json" to "specs/src/annotations/AnnotationsReconcileCases.json",
+            "https://xynolog.org/protocol/AnnotationsRegionCases.json" to "specs/src/annotations/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" to "specs/src/archivist/AnchoredTextDeclinedEntry.json",
             "https://xynolog.org/protocol/AnchoredTextEntries.json" to "specs/src/archivist/AnchoredTextEntries.json",
             "https://xynolog.org/protocol/AnchoredTextEntry.json" to "specs/src/archivist/AnchoredTextEntry.json",

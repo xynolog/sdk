@@ -167,7 +167,7 @@
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
     "lib/gateway_http.ml": "6450f31ec1dddebbc313cd30b13d06e5eef57c3f34ac2d430e45f20f07f1a313",
     "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
-    "lib/gateway_messages.ml": "d4f03fff1e40b819788fc9e56f59aa7b09162c55ba32bd3fda5a6cf5b1a24df4",
+    "lib/gateway_messages.ml": "e178307771d0a65b3c182a79a38efe31f0abb470c0b5678177c1dd5bdbcb2034",
     "lib/gateway_response_headers.ml": "17abf0b5b549be974a592cd0e8d0fb23edcbb7a4443cf6c3a80e0d574d3b6152",
     "lib/gather.ml": "4175cb229d315ef8450d960159748fccae41611d5c6a59dc3e84f5c84688b7d1",
     "lib/gather_state.ml": "fb240d010377e1e2164a3560ced62a4fce56af2f05769b65a012b25f713a1234",
@@ -225,7 +225,7 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/printed_tree.ml": "b9633e56045586aa54a12fb359457567330d79823cc2867544e65be2cf87e13d",
-    "lib/protocol_data.ml": "9ead4c88665e008853b743ff49758c6cbcda41af563aaf6812e6c33ca3e11895",
+    "lib/protocol_data.ml": "f5d0492d9a3d48de9635b7a25544e05864980b28cc0d5dc596ba044bdacc894b",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "88c699af95a6beea0e417f42779131f0aa2d4163baa10c213a1781c21703895d",
@@ -249,7 +249,7 @@
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
     "lib/schema_shapes.ml": "1946dc3a8d4cd5535c70bab4cf411c4e4629479dd155388f7a736c6b6ddbcb67",
-    "lib/schema_texts.ml": "ef9167adbfef52401d11b908b2a12e0b8d68901cc2fd6f2023476d01502dce03",
+    "lib/schema_texts.ml": "27a719a9559ae4cbe83a72ccae87400f7a3e240f1dcdbd071dcc96ba42c997c8",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -262,7 +262,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "9db181cc7cea7ecbc0f264d3d8588c047b942d3148133f2586be805908a6c1ef",
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
-    "lib/service_texts.ml": "9172cd61b9f088e03c9ffcc617049dfa8a3973178e983815f88a854fc928145f",
+    "lib/service_texts.ml": "061fb5f334345ffd066b8e1117e90f06d2c74ca7784fbfdb43fd5e40d3b9e5a2",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "bcb7204497bee5af0b1dc3642e09c211dfcd2f82dbb3b7165cbb3b3a2f5925e7",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -46986,6 +46986,239 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases",
+      "declaration": "module Annotations_region_cases :\n  sig\n    type rect = { x : float; y : float; width : float; height : float; }\n    val rect_json :\n      rect -> [> `Assoc of (string * [> `Float of float ]) list ]\n    val rect_of_json : Yojson.Safe.t -> (rect, Xynolog__.Fault.t) result\n    type circle = { cx : float; cy : float; r : float; }\n    val circle_json :\n      circle -> [> `Assoc of (string * [> `Float of float ]) list ]\n    val circle_of_json : Yojson.Safe.t -> (circle, Xynolog__.Fault.t) result\n    type points_item = { x : float; y : float; }\n    val points_item_json :\n      points_item -> [> `Assoc of (string * [> `Float of float ]) list ]\n    val points_item_of_json :\n      Yojson.Safe.t -> (points_item, Xynolog__.Fault.t) result\n    type polygon = { points : points_item list; }\n    val polygon_json :\n      polygon ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `Float of float ]) list ] list ])\n           list ]\n    val polygon_of_json :\n      Yojson.Safe.t -> (polygon, Xynolog__.Fault.t) result\n    type shape = Rect of rect | Circle of circle | Polygon of polygon\n    val shape_json :\n      shape ->\n      [> `Assoc of\n           (string *\n            [> `Float of float\n             | `List of\n                 [> `Assoc of (string * [> `Float of float ]) list ] list ])\n           list ]\n    val shape_of_json : Yojson.Safe.t -> (shape, Xynolog__.Fault.t) result\n    type shapes_item = { why : string; svg : string; shape : shape option; }\n    val shapes_item_json :\n      shapes_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float\n                   | `List of\n                       [> `Assoc of (string * [> `Float of float ]) list ]\n                       list ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val shapes_item_of_json :\n      Yojson.Safe.t -> (shapes_item, Xynolog__.Fault.t) result\n    type written_item = { why : string; shape : shape; svg : string; }\n    val written_item_json :\n      written_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float\n                   | `List of\n                       [> `Assoc of (string * [> `Float of float ]) list ]\n                       list ])\n                 list\n             | `String of string ])\n           list ]\n    val written_item_of_json :\n      Yojson.Safe.t -> (written_item, Xynolog__.Fault.t) result\n    type pdf_coordinate = {\n      page : int;\n      x : float;\n      y : float;\n      width : float;\n      height : float;\n    }\n    val pdf_coordinate_json :\n      pdf_coordinate ->\n      [> `Assoc of (string * [> `Float of float | `Int of int ]) list ]\n    val pdf_coordinate_of_json :\n      Yojson.Safe.t -> (pdf_coordinate, Xynolog__.Fault.t) result\n    type fragments_item = {\n      why : string;\n      fragment : string;\n      region : pdf_coordinate option;\n    }\n    val fragments_item_json :\n      fragments_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Float of float | `Int of int ]) list\n             | `Null\n             | `String of string ])\n           list ]\n    val fragments_item_of_json :\n      Yojson.Safe.t -> (fragments_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      shapes : shapes_item list;\n      written : written_item list;\n      fragments : fragments_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `List of\n                                  [> `Assoc of\n                                       (string * [> `Float of float ]) list ]\n                                  list ])\n                            list\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.rect",
+      "declaration": "type rect = { x : float; y : float; width : float; height : float; }",
+      "representation": "record",
+      "fields": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.rect_json",
+      "declaration": "val rect_json : rect -> [> `Assoc of (string * [> `Float of float ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.rect_of_json",
+      "declaration": "val rect_of_json : Yojson.Safe.t -> (rect, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.circle",
+      "declaration": "type circle = { cx : float; cy : float; r : float; }",
+      "representation": "record",
+      "fields": [
+        "cx",
+        "cy",
+        "r"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.circle_json",
+      "declaration": "val circle_json :\n  circle -> [> `Assoc of (string * [> `Float of float ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.circle_of_json",
+      "declaration": "val circle_of_json : Yojson.Safe.t -> (circle, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.points_item",
+      "declaration": "type points_item = { x : float; y : float; }",
+      "representation": "record",
+      "fields": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.points_item_json",
+      "declaration": "val points_item_json :\n  points_item -> [> `Assoc of (string * [> `Float of float ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.points_item_of_json",
+      "declaration": "val points_item_of_json :\n  Yojson.Safe.t -> (points_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.polygon",
+      "declaration": "type polygon = { points : points_item list; }",
+      "representation": "record",
+      "fields": [
+        "points"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.polygon_json",
+      "declaration": "val polygon_json :\n  polygon ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `Assoc of (string * [> `Float of float ]) list ] list\n        ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.polygon_of_json",
+      "declaration": "val polygon_of_json : Yojson.Safe.t -> (polygon, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shape",
+      "declaration": "type shape = Rect of rect | Circle of circle | Polygon of polygon",
+      "representation": "variant",
+      "constructors": [
+        "Rect",
+        "Circle",
+        "Polygon"
+      ],
+      "variants": [
+        {
+          "name": "Rect",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Circle",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Polygon",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shape_json",
+      "declaration": "val shape_json :\n  shape ->\n  [> `Assoc of\n       (string *\n        [> `Float of float\n         | `List of [> `Assoc of (string * [> `Float of float ]) list ] list\n        ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shape_of_json",
+      "declaration": "val shape_of_json : Yojson.Safe.t -> (shape, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shapes_item",
+      "declaration": "type shapes_item = { why : string; svg : string; shape : shape option; }",
+      "representation": "record",
+      "fields": [
+        "why",
+        "svg",
+        "shape"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shapes_item_json",
+      "declaration": "val shapes_item_json :\n  shapes_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `Float of float\n               | `List of\n                   [> `Assoc of (string * [> `Float of float ]) list ] list ])\n             list\n         | `Null\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.shapes_item_of_json",
+      "declaration": "val shapes_item_of_json :\n  Yojson.Safe.t -> (shapes_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.written_item",
+      "declaration": "type written_item = { why : string; shape : shape; svg : string; }",
+      "representation": "record",
+      "fields": [
+        "why",
+        "shape",
+        "svg"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.written_item_json",
+      "declaration": "val written_item_json :\n  written_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `Float of float\n               | `List of\n                   [> `Assoc of (string * [> `Float of float ]) list ] list ])\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.written_item_of_json",
+      "declaration": "val written_item_of_json :\n  Yojson.Safe.t -> (written_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.pdf_coordinate",
+      "declaration": "type pdf_coordinate = {\n  page : int;\n  x : float;\n  y : float;\n  width : float;\n  height : float;\n}",
+      "representation": "record",
+      "fields": [
+        "page",
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.pdf_coordinate_json",
+      "declaration": "val pdf_coordinate_json :\n  pdf_coordinate ->\n  [> `Assoc of (string * [> `Float of float | `Int of int ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.pdf_coordinate_of_json",
+      "declaration": "val pdf_coordinate_of_json :\n  Yojson.Safe.t -> (pdf_coordinate, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.fragments_item",
+      "declaration": "type fragments_item = {\n  why : string;\n  fragment : string;\n  region : pdf_coordinate option;\n}",
+      "representation": "record",
+      "fields": [
+        "why",
+        "fragment",
+        "region"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.fragments_item_json",
+      "declaration": "val fragments_item_json :\n  fragments_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `Float of float | `Int of int ]) list\n         | `Null\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.fragments_item_of_json",
+      "declaration": "val fragments_item_of_json :\n  Yojson.Safe.t -> (fragments_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.t",
+      "declaration": "type t = {\n  comment : string;\n  shapes : shapes_item list;\n  written : written_item list;\n  fragments : fragments_item list;\n}",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "shapes",
+        "written",
+        "fragments"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of\n                        (string *\n                         [> `Float of float\n                          | `Int of int\n                          | `List of\n                              [> `Assoc of\n                                   (string * [> `Float of float ]) list ]\n                              list ])\n                        list\n                    | `Null\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_region_cases.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Protocol_data.Archivist_shard_cases",
       "declaration": "module Archivist_shard_cases :\n  sig\n    type cases_item = { why : string; key : string; shard : string; }\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `String of string ]) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
@@ -47988,7 +48221,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Bus_registry",
-      "declaration": "module Bus_registry :\n  sig\n    type channel_order = { event_map : string list; schemas : string list; }\n    val channel_order_json :\n      channel_order ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val channel_order_of_json :\n      Yojson.Safe.t -> (channel_order, Xynolog__.Fault.t) result\n    type section = { section : string; }\n    val section_json :\n      section -> [> `Assoc of (string * [> `String of string ]) list ]\n    val section_of_json :\n      Yojson.Safe.t -> (section, Xynolog__.Fault.t) result\n    type object_ = { items : string list; }\n    val object__json :\n      object_ ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type event_name_item = String of string | Object of object_\n    val event_name_item_json :\n      event_name_item ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n       | `String of string ]\n    val event_name_item_of_json :\n      Yojson.Safe.t -> (event_name_item, Xynolog__.Fault.t) result\n    type comment = { comment : event_name_item list; }\n    val comment_json :\n      comment ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val comment_of_json :\n      Yojson.Safe.t -> (comment, Xynolog__.Fault.t) result\n    type doc = { doc : event_name_item list; }\n    val doc_json :\n      doc ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val doc_of_json : Yojson.Safe.t -> (doc, Xynolog__.Fault.t) result\n    type lead_item =\n        String\n      | Section of section\n      | Comment of comment\n      | Doc of doc\n    val lead_item_json :\n      lead_item ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list\n       | `String of string ]\n    val lead_item_of_json :\n      Yojson.Safe.t -> (lead_item, Xynolog__.Fault.t) result\n    type docs = { lead : lead_item list; trailing : string; }\n    val docs_json :\n      docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `List of [> `String of string ] list ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val docs_of_json : Yojson.Safe.t -> (docs, Xynolog__.Fault.t) result\n    type schema = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val schema_json :\n      schema ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val schema_of_json : Yojson.Safe.t -> (schema, Xynolog__.Fault.t) result\n    type envelope = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val envelope_json :\n      envelope ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val envelope_of_json :\n      Yojson.Safe.t -> (envelope, Xynolog__.Fault.t) result\n    type stored_event = {\n      channel : string;\n      shape : string;\n      event : string;\n      payload : string;\n      enriched : bool option;\n      system : bool option;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val stored_event_json :\n      stored_event ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val stored_event_of_json :\n      Yojson.Safe.t -> (stored_event, Xynolog__.Fault.t) result\n    type void = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val void_json :\n      void ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val void_of_json : Yojson.Safe.t -> (void, Xynolog__.Fault.t) result\n    type empty = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val empty_json :\n      empty ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val empty_of_json : Yojson.Safe.t -> (empty, Xynolog__.Fault.t) result\n    type channels_item =\n        Schema of schema\n      | Envelope of envelope\n      | Stored_event of stored_event\n      | Void of void\n      | Empty of empty\n    val channels_item_json :\n      channels_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val channels_item_of_json :\n      Yojson.Safe.t -> (channels_item, Xynolog__.Fault.t) result\n    type service_telemetry_telemetry_services_item =\n        Archivist\n      | Dispatcher\n      | Gateway\n      | Librarian\n      | Smelter\n      | Weaver\n      | Worker\n    val service_telemetry_telemetry_services_item_value :\n      service_telemetry_telemetry_services_item -> string\n    val service_telemetry_telemetry_services_item_json :\n      service_telemetry_telemetry_services_item -> [> `String of string ]\n    val service_telemetry_telemetry_services_item_of_value :\n      string -> service_telemetry_telemetry_services_item option\n    type operations_item = {\n      request : string;\n      result : string;\n      failure : string;\n      answered_by : service_telemetry_telemetry_services_item;\n      docs : docs;\n    }\n    val operations_item_json :\n      operations_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val operations_item_of_json :\n      Yojson.Safe.t -> (operations_item, Xynolog__.Fault.t) result\n    type bus_registry_docs = {\n      event_name : event_name_item list;\n      enriched_events : event_name_item list;\n      channel_schemas : event_name_item list;\n      emittable_channel : event_name_item list;\n    }\n    val bus_registry_docs_json :\n      bus_registry_docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val bus_registry_docs_of_json :\n      Yojson.Safe.t -> (bus_registry_docs, Xynolog__.Fault.t) result\n    type in_process = { doc : event_name_item list; channels : string list; }\n    val in_process_json :\n      in_process ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val in_process_of_json :\n      Yojson.Safe.t -> (in_process, Xynolog__.Fault.t) result\n    type kind = {\n      doc : event_name_item list;\n      command : string list;\n      event : string list;\n    }\n    val kind_json :\n      kind ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val kind_of_json : Yojson.Safe.t -> (kind, Xynolog__.Fault.t) result\n    type audience = {\n      doc : event_name_item list;\n      everyone : string list;\n      scoped : string list;\n      declared : string list;\n    }\n    val audience_json :\n      audience ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val audience_of_json :\n      Yojson.Safe.t -> (audience, Xynolog__.Fault.t) result\n    type effect_ = {\n      doc : event_name_item list;\n      writes : string list;\n      reads : string list;\n    }\n    val effect__json :\n      effect_ ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val effect__of_json :\n      Yojson.Safe.t -> (effect_, Xynolog__.Fault.t) result\n    type trace = { meaning : string; field : string; }\n    val trace_json :\n      trace -> [> `Assoc of (string * [> `String of string ]) list ]\n    val trace_of_json : Yojson.Safe.t -> (trace, Xynolog__.Fault.t) result\n    type stamps = { meaning : string; emitter : string; roles : string; }\n    val stamps_json :\n      stamps -> [> `Assoc of (string * [> `String of string ]) list ]\n    val stamps_of_json : Yojson.Safe.t -> (stamps, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      channel_order : channel_order;\n      channels : channels_item list;\n      operations : operations_item list;\n      docs : bus_registry_docs;\n      in_process : in_process;\n      kind : kind;\n      audience : audience;\n      effect_ : effect_;\n      trace : trace;\n      stamps : stamps;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of [> `String of string ] list ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `Assoc of\n                                                  (string *\n                                                   [> `List of\n                                                        [> `String of string\n                                                        ] list ])\n                                                  list\n                                              | `String of string ]\n                                             list\n                                         | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `Bool of bool\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Bus_registry :\n  sig\n    type channel_order = { event_map : string list; schemas : string list; }\n    val channel_order_json :\n      channel_order ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val channel_order_of_json :\n      Yojson.Safe.t -> (channel_order, Xynolog__.Fault.t) result\n    type section = { section : string; }\n    val section_json :\n      section -> [> `Assoc of (string * [> `String of string ]) list ]\n    val section_of_json :\n      Yojson.Safe.t -> (section, Xynolog__.Fault.t) result\n    type object_ = { items : string list; }\n    val object__json :\n      object_ ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type event_name_item = String of string | Object of object_\n    val event_name_item_json :\n      event_name_item ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n       | `String of string ]\n    val event_name_item_of_json :\n      Yojson.Safe.t -> (event_name_item, Xynolog__.Fault.t) result\n    type comment = { comment : event_name_item list; }\n    val comment_json :\n      comment ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val comment_of_json :\n      Yojson.Safe.t -> (comment, Xynolog__.Fault.t) result\n    type doc = { doc : event_name_item list; }\n    val doc_json :\n      doc ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val doc_of_json : Yojson.Safe.t -> (doc, Xynolog__.Fault.t) result\n    type lead_item =\n        String\n      | Section of section\n      | Comment of comment\n      | Doc of doc\n    val lead_item_json :\n      lead_item ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list\n       | `String of string ]\n    val lead_item_of_json :\n      Yojson.Safe.t -> (lead_item, Xynolog__.Fault.t) result\n    type docs = { lead : lead_item list; trailing : string; }\n    val docs_json :\n      docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `List of [> `String of string ] list ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val docs_of_json : Yojson.Safe.t -> (docs, Xynolog__.Fault.t) result\n    type schema = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val schema_json :\n      schema ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val schema_of_json : Yojson.Safe.t -> (schema, Xynolog__.Fault.t) result\n    type envelope = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val envelope_json :\n      envelope ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val envelope_of_json :\n      Yojson.Safe.t -> (envelope, Xynolog__.Fault.t) result\n    type stored_event = {\n      channel : string;\n      shape : string;\n      event : string;\n      payload : string;\n      enriched : bool option;\n      system : bool option;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val stored_event_json :\n      stored_event ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val stored_event_of_json :\n      Yojson.Safe.t -> (stored_event, Xynolog__.Fault.t) result\n    type void = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val void_json :\n      void ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val void_of_json : Yojson.Safe.t -> (void, Xynolog__.Fault.t) result\n    type empty = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val empty_json :\n      empty ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val empty_of_json : Yojson.Safe.t -> (empty, Xynolog__.Fault.t) result\n    type channels_item =\n        Schema of schema\n      | Envelope of envelope\n      | Stored_event of stored_event\n      | Void of void\n      | Empty of empty\n    val channels_item_json :\n      channels_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val channels_item_of_json :\n      Yojson.Safe.t -> (channels_item, Xynolog__.Fault.t) result\n    type service_telemetry_telemetry_services_item =\n        Archivist\n      | Dispatcher\n      | Gateway\n      | Librarian\n      | Smelter\n      | Weaver\n      | Worker\n    val service_telemetry_telemetry_services_item_value :\n      service_telemetry_telemetry_services_item -> string\n    val service_telemetry_telemetry_services_item_json :\n      service_telemetry_telemetry_services_item -> [> `String of string ]\n    val service_telemetry_telemetry_services_item_of_value :\n      string -> service_telemetry_telemetry_services_item option\n    type operations_item = {\n      request : string;\n      result : string;\n      failure : string;\n      answered_by : service_telemetry_telemetry_services_item;\n      docs : docs;\n    }\n    val operations_item_json :\n      operations_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val operations_item_of_json :\n      Yojson.Safe.t -> (operations_item, Xynolog__.Fault.t) result\n    type bus_registry_docs = {\n      event_name : event_name_item list;\n      enriched_events : event_name_item list;\n      channel_schemas : event_name_item list;\n      emittable_channel : event_name_item list;\n    }\n    val bus_registry_docs_json :\n      bus_registry_docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val bus_registry_docs_of_json :\n      Yojson.Safe.t -> (bus_registry_docs, Xynolog__.Fault.t) result\n    type in_process = { doc : event_name_item list; channels : string list; }\n    val in_process_json :\n      in_process ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val in_process_of_json :\n      Yojson.Safe.t -> (in_process, Xynolog__.Fault.t) result\n    type kind = {\n      doc : event_name_item list;\n      command : string list;\n      event : string list;\n    }\n    val kind_json :\n      kind ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val kind_of_json : Yojson.Safe.t -> (kind, Xynolog__.Fault.t) result\n    type audience = {\n      doc : event_name_item list;\n      everyone : string list;\n      scoped : string list;\n      declared : string list;\n    }\n    val audience_json :\n      audience ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val audience_of_json :\n      Yojson.Safe.t -> (audience, Xynolog__.Fault.t) result\n    type effect_ = {\n      doc : event_name_item list;\n      writes : string list;\n      reads : string list;\n    }\n    val effect__json :\n      effect_ ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val effect__of_json :\n      Yojson.Safe.t -> (effect_, Xynolog__.Fault.t) result\n    type roles_item = { role : string; channels : string list; }\n    val roles_item_json :\n      roles_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val roles_item_of_json :\n      Yojson.Safe.t -> (roles_item, Xynolog__.Fault.t) result\n    type may_emit = {\n      doc : event_name_item list;\n      anyone : string list;\n      roles : roles_item list;\n      nobody : string list;\n      replies : string;\n    }\n    val may_emit_json :\n      may_emit ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of [> `String of string ] list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val may_emit_of_json :\n      Yojson.Safe.t -> (may_emit, Xynolog__.Fault.t) result\n    type trace = { meaning : string; field : string; }\n    val trace_json :\n      trace -> [> `Assoc of (string * [> `String of string ]) list ]\n    val trace_of_json : Yojson.Safe.t -> (trace, Xynolog__.Fault.t) result\n    type stamps = { meaning : string; emitter : string; roles : string; }\n    val stamps_json :\n      stamps -> [> `Assoc of (string * [> `String of string ]) list ]\n    val stamps_of_json : Yojson.Safe.t -> (stamps, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      channel_order : channel_order;\n      channels : channels_item list;\n      operations : operations_item list;\n      docs : bus_registry_docs;\n      in_process : in_process;\n      kind : kind;\n      audience : audience;\n      effect_ : effect_;\n      may_emit : may_emit;\n      trace : trace;\n      stamps : stamps;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of [> `String of string ] list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `Assoc of\n                                                  (string *\n                                                   [> `List of\n                                                        [> `String of string\n                                                        ] list ])\n                                                  list\n                                              | `String of string ]\n                                             list\n                                         | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `Bool of bool\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -48551,6 +48784,49 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Protocol_data.Bus_registry.roles_item",
+      "declaration": "type roles_item = { role : string; channels : string list; }",
+      "representation": "record",
+      "fields": [
+        "role",
+        "channels"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.roles_item_json",
+      "declaration": "val roles_item_json :\n  roles_item ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `String of string ] list | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.roles_item_of_json",
+      "declaration": "val roles_item_of_json :\n  Yojson.Safe.t -> (roles_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Bus_registry.may_emit",
+      "declaration": "type may_emit = {\n  doc : event_name_item list;\n  anyone : string list;\n  roles : roles_item list;\n  nobody : string list;\n  replies : string;\n}",
+      "representation": "record",
+      "fields": [
+        "doc",
+        "anyone",
+        "roles",
+        "nobody",
+        "replies"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.may_emit_json",
+      "declaration": "val may_emit_json :\n  may_emit ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `List of [> `String of string ] list\n                    | `String of string ])\n                  list\n              | `String of string ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.may_emit_of_json",
+      "declaration": "val may_emit_of_json : Yojson.Safe.t -> (may_emit, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Protocol_data.Bus_registry.trace",
       "declaration": "type trace = { meaning : string; field : string; }",
       "representation": "record",
@@ -48593,7 +48869,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Bus_registry.t",
-      "declaration": "type t = {\n  comment : string;\n  channel_order : channel_order;\n  channels : channels_item list;\n  operations : operations_item list;\n  docs : bus_registry_docs;\n  in_process : in_process;\n  kind : kind;\n  audience : audience;\n  effect_ : effect_;\n  trace : trace;\n  stamps : stamps;\n}",
+      "declaration": "type t = {\n  comment : string;\n  channel_order : channel_order;\n  channels : channels_item list;\n  operations : operations_item list;\n  docs : bus_registry_docs;\n  in_process : in_process;\n  kind : kind;\n  audience : audience;\n  effect_ : effect_;\n  may_emit : may_emit;\n  trace : trace;\n  stamps : stamps;\n}",
       "representation": "record",
       "fields": [
         "comment",
@@ -48605,6 +48881,7 @@
         "kind",
         "audience",
         "effect_",
+        "may_emit",
         "trace",
         "stamps"
       ]
@@ -48612,7 +48889,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Protocol_data.Bus_registry.t_json",
-      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `List of\n                   [> `Assoc of\n                        (string * [> `List of [> `String of string ] list ])\n                        list\n                    | `String of string ]\n                   list\n               | `String of string ])\n             list\n         | `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of\n                        (string *\n                         [> `List of\n                              [> `Assoc of\n                                   (string *\n                                    [> `List of\n                                         [> `Assoc of\n                                              (string *\n                                               [> `List of\n                                                    [> `String of string ]\n                                                    list ])\n                                              list\n                                          | `String of string ]\n                                         list\n                                     | `String of string ])\n                                   list\n                               | `String of string ]\n                              list\n                          | `String of string ])\n                        list\n                    | `Bool of bool\n                    | `Null\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `List of\n                   [> `Assoc of\n                        (string *\n                         [> `List of [> `String of string ] list\n                          | `String of string ])\n                        list\n                    | `String of string ]\n                   list\n               | `String of string ])\n             list\n         | `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of\n                        (string *\n                         [> `List of\n                              [> `Assoc of\n                                   (string *\n                                    [> `List of\n                                         [> `Assoc of\n                                              (string *\n                                               [> `List of\n                                                    [> `String of string ]\n                                                    list ])\n                                              list\n                                          | `String of string ]\n                                         list\n                                     | `String of string ])\n                                   list\n                               | `String of string ]\n                              list\n                          | `String of string ])\n                        list\n                    | `Bool of bool\n                    | `Null\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
@@ -65144,6 +65421,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Protocol_data.annotations_region_cases",
+      "declaration": "val annotations_region_cases : string -> Annotations_region_cases.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Protocol_data.archivist_default_entity_types",
       "declaration": "val archivist_default_entity_types :\n  string -> Xynolog__.Archivist_default_entity_types.t"
     },
@@ -66093,6 +66375,16 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.gateway_messages_messages_unknown_channel",
       "declaration": "val gateway_messages_messages_unknown_channel : channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_not_emitted",
+      "declaration": "val gateway_messages_messages_not_emitted : channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_emit_forbidden",
+      "declaration": "val gateway_messages_messages_emit_forbidden :\n  role:string -> channel:string -> string"
     },
     {
       "kind": "value",

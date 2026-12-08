@@ -227,55 +227,61 @@ public static class ServiceTexts
     /// <summary>An emit on a channel the bus registry does not register: `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/8/error.</summary>
     public static string GatewayMessagesMessagesUnknownChannel(string channel) => global::System.String.Concat("Unknown channel: ", channel);
 
-    /// <summary>An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `&lt;the member's JSON Pointer, or root&gt;: &lt;the refusal&gt;`, joined by `; `. protocol/specs/src/gateway/messages.json, /messages/9/error.</summary>
+    /// <summary>An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/9/error.</summary>
+    public static string GatewayMessagesMessagesNotEmitted(string channel) => global::System.String.Concat(channel, " is not emitted through the gateway");
+
+    /// <summary>An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role. protocol/specs/src/gateway/messages.json, /messages/10/error.</summary>
+    public static string GatewayMessagesMessagesEmitForbidden(string role, string channel) => global::System.String.Concat("Only a principal holding ", role, " may emit ", channel);
+
+    /// <summary>An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `&lt;the member's JSON Pointer, or root&gt;: &lt;the refusal&gt;`, joined by `; `. protocol/specs/src/gateway/messages.json, /messages/11/error.</summary>
     public static string GatewayMessagesMessagesInvalidPayload(string channel, string problems) => global::System.String.Concat("Invalid payload for ", channel, ": ", problems);
 
-    /// <summary>An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/10/error.</summary>
+    /// <summary>An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/12/error.</summary>
     public static string GatewayMessagesMessagesCorrelationWithoutClient(string channel) => global::System.String.Concat("clientId is required to emit ", channel, " with a correlationId");
 
-    /// <summary>A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/11/error.</summary>
+    /// <summary>A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/13/error.</summary>
     public static string GatewayMessagesMessagesNoSubscription() => "At least one global channel or scoped entry is required";
 
-    /// <summary>A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/12/error.</summary>
+    /// <summary>A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/14/error.</summary>
     public static string GatewayMessagesMessagesDuplicateScope(string scope) => global::System.String.Concat("duplicate scope \"", scope, "\" in matrix");
 
-    /// <summary>A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/13/error.</summary>
+    /// <summary>A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/15/error.</summary>
     public static string GatewayMessagesMessagesNotFound() => "Not found";
 
-    /// <summary>A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/14/error.</summary>
+    /// <summary>A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/16/error.</summary>
     public static string GatewayMessagesMessagesResourceNotFound() => "Resource not found";
 
-    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/15/error.</summary>
+    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
     public static string GatewayMessagesMessagesRepresentationNotFound() => "Resource representation not found";
 
-    /// <summary>An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/16/error.</summary>
+    /// <summary>An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/18/error.</summary>
     public static string GatewayMessagesMessagesCorrelationClaimed(string correlationId) => global::System.String.Concat("correlationId ", correlationId, " is already claimed");
 
-    /// <summary>A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
+    /// <summary>A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/19/error.</summary>
     public static string GatewayMessagesMessagesTooLarge(string maxBodyBytes) => global::System.String.Concat("The body is larger than ", maxBodyBytes, " bytes, this operation's maxBodyBytes");
 
-    /// <summary>An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/18/error.</summary>
+    /// <summary>An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/20/error.</summary>
     public static string GatewayMessagesMessagesIdempotencyKeyReused() => "This Idempotency-Key was first sent with another body";
 
-    /// <summary>An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/19/error.</summary>
+    /// <summary>An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/21/error.</summary>
     public static string GatewayMessagesMessagesEmitRate() => "This principal's emits have used its bucket";
 
-    /// <summary>A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/20/error.</summary>
+    /// <summary>A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/22/error.</summary>
     public static string GatewayMessagesMessagesUnansweredRequests(string max) => global::System.String.Concat("client has ", max, " unanswered requests; retry when one settles");
 
-    /// <summary>A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/21/error.</summary>
+    /// <summary>A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/23/error.</summary>
     public static string GatewayMessagesMessagesStreams() => "This principal holds as many streams as it may";
 
-    /// <summary>A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/22/error.</summary>
+    /// <summary>A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/24/error.</summary>
     public static string GatewayMessagesMessagesInternal() => "Internal server error";
 
-    /// <summary>A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/23/error.</summary>
+    /// <summary>A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/25/error.</summary>
     public static string GatewayMessagesMessagesContentStoreUnavailable() => "Content store unavailable";
 
-    /// <summary>An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/24/error.</summary>
+    /// <summary>An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/26/error.</summary>
     public static string GatewayMessagesMessagesPlaneUnavailable() => "The signal plane is unavailable: its broker is not connected";
 
-    /// <summary>A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/25/error.</summary>
+    /// <summary>A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/27/error.</summary>
     public static string GatewayMessagesMessagesCapacity() => "The gateway holds as many queued bytes as it can";
 
     /// <summary>A request on the bus that no subscriber answers: `{channel}` is the request's channel. Its payload carries no stamp. protocol/specs/src/gateway/messages.json, /failures/0/message.</summary>

@@ -91,6 +91,16 @@ __all__ = [
     "AnnotationsReaderCasesTable",
     "AnnotationsReconcileCasesCasesItem",
     "AnnotationsReconcileCasesTable",
+    "AnnotationsRegionCasesCircle",
+    "AnnotationsRegionCasesFragmentsItem",
+    "AnnotationsRegionCasesPdfCoordinate",
+    "AnnotationsRegionCasesPointsItem",
+    "AnnotationsRegionCasesPolygon",
+    "AnnotationsRegionCasesRect",
+    "AnnotationsRegionCasesShape",
+    "AnnotationsRegionCasesShapesItem",
+    "AnnotationsRegionCasesTable",
+    "AnnotationsRegionCasesWrittenItem",
     "ArchivistShardCasesCasesItem",
     "ArchivistShardCasesTable",
     "BusAnswerCasesAnswers",
@@ -134,8 +144,10 @@ __all__ = [
     "BusRegistryInProcess",
     "BusRegistryKind",
     "BusRegistryLeadItem",
+    "BusRegistryMayEmit",
     "BusRegistryObject",
     "BusRegistryOperationsItem",
+    "BusRegistryRolesItem",
     "BusRegistrySchema",
     "BusRegistrySection",
     "BusRegistryServiceTelemetryTelemetryServicesItem",
@@ -789,6 +801,7 @@ __all__ = [
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
+    "annotations_region_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -1105,6 +1118,64 @@ class AnnotationsReconcileCasesCasesItem(WireModel, frozen=True, extra="forbid")
 class AnnotationsReconcileCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[AnnotationsReconcileCasesCasesItem]
+
+
+class AnnotationsRegionCasesRect(WireModel, frozen=True, extra="forbid"):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class AnnotationsRegionCasesCircle(WireModel, frozen=True, extra="forbid"):
+    cx: float
+    cy: float
+    r: float
+
+
+class AnnotationsRegionCasesPointsItem(WireModel, frozen=True, extra="forbid"):
+    x: float
+    y: float
+
+
+class AnnotationsRegionCasesPolygon(WireModel, frozen=True, extra="forbid"):
+    points: list[AnnotationsRegionCasesPointsItem]
+
+
+type AnnotationsRegionCasesShape = AnnotationsRegionCasesRect | AnnotationsRegionCasesCircle | AnnotationsRegionCasesPolygon
+
+
+class AnnotationsRegionCasesShapesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    svg: str
+    shape: AnnotationsRegionCasesShape | None
+
+
+class AnnotationsRegionCasesWrittenItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    shape: AnnotationsRegionCasesShape
+    svg: str
+
+
+class AnnotationsRegionCasesPdfCoordinate(WireModel, frozen=True, extra="forbid"):
+    page: int
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class AnnotationsRegionCasesFragmentsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    fragment: str
+    region: AnnotationsRegionCasesPdfCoordinate | None
+
+
+class AnnotationsRegionCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    shapes: list[AnnotationsRegionCasesShapesItem]
+    written: list[AnnotationsRegionCasesWrittenItem]
+    fragments: list[AnnotationsRegionCasesFragmentsItem]
 
 
 class ArchivistShardCasesCasesItem(WireModel, frozen=True, extra="forbid"):
@@ -1424,6 +1495,19 @@ class BusRegistryEffect(WireModel, frozen=True, extra="forbid"):
     reads: list[str]
 
 
+class BusRegistryRolesItem(WireModel, frozen=True, extra="forbid"):
+    role: str
+    channels: list[str]
+
+
+class BusRegistryMayEmit(WireModel, frozen=True, extra="forbid"):
+    doc: list[BusRegistryEventNameItem]
+    anyone: list[str]
+    roles: list[BusRegistryRolesItem]
+    nobody: list[str]
+    replies: str
+
+
 class BusRegistryTrace(WireModel, frozen=True, extra="forbid"):
     meaning: str
     field: str
@@ -1445,6 +1529,7 @@ class BusRegistryTable(WireModel, frozen=True, extra="forbid"):
     kind: BusRegistryKind
     audience: BusRegistryAudience
     effect: BusRegistryEffect
+    may_emit: Annotated[BusRegistryMayEmit, Field(alias="mayEmit")]
     trace: BusRegistryTrace
     stamps: BusRegistryStamps
 
@@ -5277,6 +5362,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json": "specs/src/annotations/AnnotationsPdfLocateCases.json",
         "https://xynolog.org/protocol/AnnotationsReaderCases.json": "specs/src/annotations/AnnotationsReaderCases.json",
         "https://xynolog.org/protocol/AnnotationsReconcileCases.json": "specs/src/annotations/AnnotationsReconcileCases.json",
+        "https://xynolog.org/protocol/AnnotationsRegionCases.json": "specs/src/annotations/AnnotationsRegionCases.json",
         "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json": "specs/src/archivist/AnchoredTextDeclinedEntry.json",
         "https://xynolog.org/protocol/AnchoredTextEntries.json": "specs/src/archivist/AnchoredTextEntries.json",
         "https://xynolog.org/protocol/AnchoredTextEntry.json": "specs/src/archivist/AnchoredTextEntry.json",
@@ -6076,6 +6162,11 @@ def annotations_reconcile_cases(root: Path) -> AnnotationsReconcileCasesTable:
     return read_model(root, "specs/src/annotations/reconcile-cases.json", AnnotationsReconcileCasesTable)
 
 
+def annotations_region_cases(root: Path) -> AnnotationsRegionCasesTable:
+    """`annotations/region-cases.json`, read as `AnnotationsRegionCasesTable`."""
+    return read_model(root, "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable)
+
+
 def archivist_default_entity_types(root: Path) -> ArchivistDefaultEntityTypes:
     """`archivist/default-entity-types.json`, read as `ArchivistDefaultEntityTypes`."""
     return read_model(root, "specs/src/archivist/default-entity-types.json", ArchivistDefaultEntityTypes)
@@ -6628,6 +6719,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_pdf_locate_cases": annotations_pdf_locate_cases,
         "annotations_reader_cases": annotations_reader_cases,
         "annotations_reconcile_cases": annotations_reconcile_cases,
+        "annotations_region_cases": annotations_region_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,
         "archivist_messages": archivist_messages,

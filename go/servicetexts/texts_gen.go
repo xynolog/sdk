@@ -572,8 +572,26 @@ func GatewayMessagesMessagesUnknownChannel(channel string) string {
 	return "Unknown channel: " + channel
 }
 
+// GatewayMessagesMessagesNotEmitted fills
+// protocol/specs/src/gateway/messages.json, /messages/9/error. An emit on a
+// channel no principal may emit through the gateway: one that never leaves a
+// process, or one the gateway publishes itself (the bus registry's
+// `mayEmit`). `{channel}` is the one it named.
+func GatewayMessagesMessagesNotEmitted(channel string) string {
+	return channel + " is not emitted through the gateway"
+}
+
+// GatewayMessagesMessagesEmitForbidden fills
+// protocol/specs/src/gateway/messages.json, /messages/10/error. An emit on a
+// channel only a principal holding a role may emit, by one whose token does
+// not carry it (the bus registry's `mayEmit`): `{channel}` is the channel,
+// and `{role}` the role.
+func GatewayMessagesMessagesEmitForbidden(role string, channel string) string {
+	return "Only a principal holding " + role + " may emit " + channel
+}
+
 // GatewayMessagesMessagesInvalidPayload fills
-// protocol/specs/src/gateway/messages.json, /messages/9/error. An emit whose
+// protocol/specs/src/gateway/messages.json, /messages/11/error. An emit whose
 // payload its channel's schema refuses: `{channel}` is the channel, and
 // `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the
 // refusal>`, joined by `; `.
@@ -582,35 +600,35 @@ func GatewayMessagesMessagesInvalidPayload(channel string, problems string) stri
 }
 
 // GatewayMessagesMessagesCorrelationWithoutClient fills
-// protocol/specs/src/gateway/messages.json, /messages/10/error. An emit that
+// protocol/specs/src/gateway/messages.json, /messages/12/error. An emit that
 // carries a `correlationId` and no `clientId`: `{channel}` is its channel.
 func GatewayMessagesMessagesCorrelationWithoutClient(channel string) string {
 	return "clientId is required to emit " + channel + " with a correlationId"
 }
 
 // GatewayMessagesMessagesNoSubscription fills
-// protocol/specs/src/gateway/messages.json, /messages/11/error. A
+// protocol/specs/src/gateway/messages.json, /messages/13/error. A
 // subscription with no global channel and no scoped entry.
 func GatewayMessagesMessagesNoSubscription() string {
 	return "At least one global channel or scoped entry is required"
 }
 
 // GatewayMessagesMessagesDuplicateScope fills
-// protocol/specs/src/gateway/messages.json, /messages/12/error. A
+// protocol/specs/src/gateway/messages.json, /messages/14/error. A
 // subscription whose `scoped` names one scope twice: `{scope}` is that scope.
 func GatewayMessagesMessagesDuplicateScope(scope string) string {
 	return "duplicate scope \"" + scope + "\" in matrix"
 }
 
 // GatewayMessagesMessagesNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/13/error. A path the
+// protocol/specs/src/gateway/messages.json, /messages/15/error. A path the
 // gateway does not serve, or a method a path it serves does not take.
 func GatewayMessagesMessagesNotFound() string {
 	return "Not found"
 }
 
 // GatewayMessagesMessagesResourceNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/14/error. A resource
+// protocol/specs/src/gateway/messages.json, /messages/16/error. A resource
 // the knowledge base does not hold: an `{id}` that is no ResourceId, one the
 // Archivist holds no view of, or one whose bytes the Archivist answers it
 // does not hold the resource of.
@@ -619,7 +637,7 @@ func GatewayMessagesMessagesResourceNotFound() string {
 }
 
 // GatewayMessagesMessagesRepresentationNotFound fills
-// protocol/specs/src/gateway/messages.json, /messages/15/error. A resource
+// protocol/specs/src/gateway/messages.json, /messages/17/error. A resource
 // the knowledge base holds, whose bytes the Archivist answers it does not
 // hold.
 func GatewayMessagesMessagesRepresentationNotFound() string {
@@ -627,35 +645,35 @@ func GatewayMessagesMessagesRepresentationNotFound() string {
 }
 
 // GatewayMessagesMessagesCorrelationClaimed fills
-// protocol/specs/src/gateway/messages.json, /messages/16/error. An emit whose
+// protocol/specs/src/gateway/messages.json, /messages/18/error. An emit whose
 // `correlationId` another client has claimed: `{correlationId}` is it.
 func GatewayMessagesMessagesCorrelationClaimed(correlationId string) string {
 	return "correlationId " + correlationId + " is already claimed"
 }
 
 // GatewayMessagesMessagesTooLarge fills
-// protocol/specs/src/gateway/messages.json, /messages/17/error. A body larger
+// protocol/specs/src/gateway/messages.json, /messages/19/error. A body larger
 // than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
 func GatewayMessagesMessagesTooLarge(maxBodyBytes string) string {
 	return "The body is larger than " + maxBodyBytes + " bytes, this operation's maxBodyBytes"
 }
 
 // GatewayMessagesMessagesIdempotencyKeyReused fills
-// protocol/specs/src/gateway/messages.json, /messages/18/error. An emit sent
+// protocol/specs/src/gateway/messages.json, /messages/20/error. An emit sent
 // again under its `Idempotency-Key` with another body.
 func GatewayMessagesMessagesIdempotencyKeyReused() string {
 	return "This Idempotency-Key was first sent with another body"
 }
 
 // GatewayMessagesMessagesEmitRate fills
-// protocol/specs/src/gateway/messages.json, /messages/19/error. An emit past
+// protocol/specs/src/gateway/messages.json, /messages/21/error. An emit past
 // its principal's emit-rate bucket.
 func GatewayMessagesMessagesEmitRate() string {
 	return "This principal's emits have used its bucket"
 }
 
 // GatewayMessagesMessagesUnansweredRequests fills
-// protocol/specs/src/gateway/messages.json, /messages/20/error. A request on
+// protocol/specs/src/gateway/messages.json, /messages/22/error. A request on
 // the bus past its client's unanswered requests: `{max}` is the most it may
 // hold.
 func GatewayMessagesMessagesUnansweredRequests(max string) string {
@@ -663,21 +681,21 @@ func GatewayMessagesMessagesUnansweredRequests(max string) string {
 }
 
 // GatewayMessagesMessagesStreams fills
-// protocol/specs/src/gateway/messages.json, /messages/21/error. A
+// protocol/specs/src/gateway/messages.json, /messages/23/error. A
 // subscription past the streams its principal may hold.
 func GatewayMessagesMessagesStreams() string {
 	return "This principal holds as many streams as it may"
 }
 
 // GatewayMessagesMessagesInternal fills
-// protocol/specs/src/gateway/messages.json, /messages/22/error. A fault of
+// protocol/specs/src/gateway/messages.json, /messages/24/error. A fault of
 // the gateway's own; its log says what.
 func GatewayMessagesMessagesInternal() string {
 	return "Internal server error"
 }
 
 // GatewayMessagesMessagesContentStoreUnavailable fills
-// protocol/specs/src/gateway/messages.json, /messages/23/error. A read or an
+// protocol/specs/src/gateway/messages.json, /messages/25/error. A read or an
 // upload the Archivist did not answer as its API states: it could not be
 // reached, it did not answer in time, it refused the gateway, or it answered
 // what its API does not; or the gateway could not get its own service token
@@ -687,7 +705,7 @@ func GatewayMessagesMessagesContentStoreUnavailable() string {
 }
 
 // GatewayMessagesMessagesPlaneUnavailable fills
-// protocol/specs/src/gateway/messages.json, /messages/24/error. An emit, or
+// protocol/specs/src/gateway/messages.json, /messages/26/error. An emit, or
 // anything that reads or writes a table the replicas share, while the signal
 // plane's broker is not connected.
 func GatewayMessagesMessagesPlaneUnavailable() string {
@@ -695,7 +713,7 @@ func GatewayMessagesMessagesPlaneUnavailable() string {
 }
 
 // GatewayMessagesMessagesCapacity fills
-// protocol/specs/src/gateway/messages.json, /messages/25/error. A
+// protocol/specs/src/gateway/messages.json, /messages/27/error. A
 // subscription past the queued bytes the gateway can hold.
 func GatewayMessagesMessagesCapacity() string {
 	return "The gateway holds as many queued bytes as it can"

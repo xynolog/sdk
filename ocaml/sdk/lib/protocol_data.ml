@@ -1312,6 +1312,319 @@ module Annotations_reconcile_cases = struct
     | _ -> malformed ""
 end
 
+module Annotations_region_cases = struct
+  type rect = { x : float; y : float; width : float; height : float }
+
+  let rect_json (r : rect) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("x", (fun f -> `Float f) r.x);
+           Option.Some ("y", (fun f -> `Float f) r.y);
+           Option.Some ("width", (fun f -> `Float f) r.width);
+           Option.Some ("height", (fun f -> `Float f) r.height);
+         ])
+
+  let rect_of_json : Yojson.Safe.t -> (rect, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "x"; "y"; "width"; "height" ] members in
+        let* v_x = required float "x" members in
+        let* v_y = required float "y" members in
+        let* v_width = required float "width" members in
+        let* v_height = required float "height" members in
+        Ok ({ x = v_x; y = v_y; width = v_width; height = v_height } : rect)
+    | _ -> malformed ""
+
+  type circle = { cx : float; cy : float; r : float }
+
+  let circle_json (r : circle) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("cx", (fun f -> `Float f) r.cx);
+           Option.Some ("cy", (fun f -> `Float f) r.cy);
+           Option.Some ("r", (fun f -> `Float f) r.r);
+         ])
+
+  let circle_of_json : Yojson.Safe.t -> (circle, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "cx"; "cy"; "r" ] members in
+        let* v_cx = required float "cx" members in
+        let* v_cy = required float "cy" members in
+        let* v_r = required float "r" members in
+        Ok ({ cx = v_cx; cy = v_cy; r = v_r } : circle)
+    | _ -> malformed ""
+
+  type points_item = { x : float; y : float }
+
+  let points_item_json (r : points_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("x", (fun f -> `Float f) r.x);
+           Option.Some ("y", (fun f -> `Float f) r.y);
+         ])
+
+  let points_item_of_json :
+      Yojson.Safe.t -> (points_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "x"; "y" ] members in
+        let* v_x = required float "x" members in
+        let* v_y = required float "y" members in
+        Ok ({ x = v_x; y = v_y } : points_item)
+    | _ -> malformed ""
+
+  type polygon = { points : points_item list }
+
+  let polygon_json (r : polygon) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ("points", (fun l -> `List (List.map points_item_json l)) r.points);
+         ])
+
+  let polygon_of_json : Yojson.Safe.t -> (polygon, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "points" ] members in
+        let* v_points =
+          required (list (record points_item_of_json)) "points" members
+        in
+        Ok ({ points = v_points } : polygon)
+    | _ -> malformed ""
+
+  type shape = Rect of rect | Circle of circle | Polygon of polygon
+
+  let shape_json = function
+    | (Rect v : shape) -> rect_json v
+    | (Circle v : shape) -> circle_json v
+    | (Polygon v : shape) -> polygon_json v
+
+  let shape_of_json : Yojson.Safe.t -> (shape, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "x"; "y"; "width"; "height" ];
+            stated = [ "x"; "y"; "width"; "height" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Rect v : shape))
+                  ((record rect_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "cx"; "cy"; "r" ];
+            stated = [ "cx"; "cy"; "r" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Circle v : shape))
+                  ((record circle_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "points" ];
+            stated = [ "points" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Polygon v : shape))
+                  ((record polygon_of_json) "" json));
+          };
+      ]
+      ""
+
+  type shapes_item = { why : string; svg : string; shape : shape option }
+
+  let shapes_item_json (r : shapes_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("svg", (fun s -> `String s) r.svg);
+           Option.Some
+             ( "shape",
+               (function Option.None -> `Null | Option.Some v -> shape_json v)
+                 r.shape );
+         ])
+
+  let shapes_item_of_json :
+      Yojson.Safe.t -> (shapes_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "svg"; "shape" ] members in
+        let* v_why = required string "why" members in
+        let* v_svg = required string "svg" members in
+        let* v_shape =
+          required (nullable (record shape_of_json)) "shape" members
+        in
+        Ok ({ why = v_why; svg = v_svg; shape = v_shape } : shapes_item)
+    | _ -> malformed ""
+
+  type written_item = { why : string; shape : shape; svg : string }
+
+  let written_item_json (r : written_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("shape", shape_json r.shape);
+           Option.Some ("svg", (fun s -> `String s) r.svg);
+         ])
+
+  let written_item_of_json :
+      Yojson.Safe.t -> (written_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "shape"; "svg" ] members in
+        let* v_why = required string "why" members in
+        let* v_shape = required (record shape_of_json) "shape" members in
+        let* v_svg = required string "svg" members in
+        Ok ({ why = v_why; shape = v_shape; svg = v_svg } : written_item)
+    | _ -> malformed ""
+
+  type pdf_coordinate = {
+    page : int;
+    x : float;
+    y : float;
+    width : float;
+    height : float;
+  }
+
+  let pdf_coordinate_json (r : pdf_coordinate) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("page", (fun n -> `Int n) r.page);
+           Option.Some ("x", (fun f -> `Float f) r.x);
+           Option.Some ("y", (fun f -> `Float f) r.y);
+           Option.Some ("width", (fun f -> `Float f) r.width);
+           Option.Some ("height", (fun f -> `Float f) r.height);
+         ])
+
+  let pdf_coordinate_of_json :
+      Yojson.Safe.t -> (pdf_coordinate, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "page"; "x"; "y"; "width"; "height" ] members in
+        let* v_page = required int "page" members in
+        let* v_x = required float "x" members in
+        let* v_y = required float "y" members in
+        let* v_width = required float "width" members in
+        let* v_height = required float "height" members in
+        Ok
+          ({
+             page = v_page;
+             x = v_x;
+             y = v_y;
+             width = v_width;
+             height = v_height;
+           }
+            : pdf_coordinate)
+    | _ -> malformed ""
+
+  type fragments_item = {
+    why : string;
+    fragment : string;
+    region : pdf_coordinate option;
+  }
+
+  let fragments_item_json (r : fragments_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("fragment", (fun s -> `String s) r.fragment);
+           Option.Some
+             ( "region",
+               (function
+                 | Option.None -> `Null | Option.Some v -> pdf_coordinate_json v)
+                 r.region );
+         ])
+
+  let fragments_item_of_json :
+      Yojson.Safe.t -> (fragments_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "fragment"; "region" ] members in
+        let* v_why = required string "why" members in
+        let* v_fragment = required string "fragment" members in
+        let* v_region =
+          required (nullable (record pdf_coordinate_of_json)) "region" members
+        in
+        Ok
+          ({ why = v_why; fragment = v_fragment; region = v_region }
+            : fragments_item)
+    | _ -> malformed ""
+
+  type t = {
+    comment : string;
+    shapes : shapes_item list;
+    written : written_item list;
+    fragments : fragments_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("shapes", (fun l -> `List (List.map shapes_item_json l)) r.shapes);
+           Option.Some
+             ( "written",
+               (fun l -> `List (List.map written_item_json l)) r.written );
+           Option.Some
+             ( "fragments",
+               (fun l -> `List (List.map fragments_item_json l)) r.fragments );
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "$comment"; "shapes"; "written"; "fragments" ] members
+        in
+        let* v_comment = required string "$comment" members in
+        let* v_shapes =
+          required (list (record shapes_item_of_json)) "shapes" members
+        in
+        let* v_written =
+          required (list (record written_item_of_json)) "written" members
+        in
+        let* v_fragments =
+          required (list (record fragments_item_of_json)) "fragments" members
+        in
+        Ok
+          ({
+             comment = v_comment;
+             shapes = v_shapes;
+             written = v_written;
+             fragments = v_fragments;
+           }
+            : t)
+    | _ -> malformed ""
+end
+
 module Archivist_shard_cases = struct
   type cases_item = { why : string; key : string; shard : string }
 
@@ -3281,6 +3594,81 @@ module Bus_registry = struct
         Ok ({ doc = v_doc; writes = v_writes; reads = v_reads } : effect_)
     | _ -> malformed ""
 
+  type roles_item = { role : string; channels : string list }
+
+  let roles_item_json (r : roles_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("role", (fun s -> `String s) r.role);
+           Option.Some
+             ( "channels",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.channels );
+         ])
+
+  let roles_item_of_json : Yojson.Safe.t -> (roles_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "role"; "channels" ] members in
+        let* v_role = required string "role" members in
+        let* v_channels = required (list string) "channels" members in
+        Ok ({ role = v_role; channels = v_channels } : roles_item)
+    | _ -> malformed ""
+
+  type may_emit = {
+    doc : event_name_item list;
+    anyone : string list;
+    roles : roles_item list;
+    nobody : string list;
+    replies : string;
+  }
+
+  let may_emit_json (r : may_emit) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ("doc", (fun l -> `List (List.map event_name_item_json l)) r.doc);
+           Option.Some
+             ( "anyone",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.anyone );
+           Option.Some
+             ("roles", (fun l -> `List (List.map roles_item_json l)) r.roles);
+           Option.Some
+             ( "nobody",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.nobody );
+           Option.Some ("replies", (fun s -> `String s) r.replies);
+         ])
+
+  let may_emit_of_json : Yojson.Safe.t -> (may_emit, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "doc"; "anyone"; "roles"; "nobody"; "replies" ] members
+        in
+        let* v_doc =
+          required (list (record event_name_item_of_json)) "doc" members
+        in
+        let* v_anyone = required (list string) "anyone" members in
+        let* v_roles =
+          required (list (record roles_item_of_json)) "roles" members
+        in
+        let* v_nobody = required (list string) "nobody" members in
+        let* v_replies = required string "replies" members in
+        Ok
+          ({
+             doc = v_doc;
+             anyone = v_anyone;
+             roles = v_roles;
+             nobody = v_nobody;
+             replies = v_replies;
+           }
+            : may_emit)
+    | _ -> malformed ""
+
   type trace = { meaning : string; field : string }
 
   let trace_json (r : trace) =
@@ -3335,6 +3723,7 @@ module Bus_registry = struct
     kind : kind;
     audience : audience;
     effect_ : effect_;
+    may_emit : may_emit;
     trace : trace;
     stamps : stamps;
   }
@@ -3357,6 +3746,7 @@ module Bus_registry = struct
            Option.Some ("kind", kind_json r.kind);
            Option.Some ("audience", audience_json r.audience);
            Option.Some ("effect", effect__json r.effect_);
+           Option.Some ("mayEmit", may_emit_json r.may_emit);
            Option.Some ("trace", trace_json r.trace);
            Option.Some ("stamps", stamps_json r.stamps);
          ])
@@ -3377,6 +3767,7 @@ module Bus_registry = struct
               "kind";
               "audience";
               "effect";
+              "mayEmit";
               "trace";
               "stamps";
             ]
@@ -3403,6 +3794,9 @@ module Bus_registry = struct
           required (record audience_of_json) "audience" members
         in
         let* v_effect_ = required (record effect__of_json) "effect" members in
+        let* v_may_emit =
+          required (record may_emit_of_json) "mayEmit" members
+        in
         let* v_trace = required (record trace_of_json) "trace" members in
         let* v_stamps = required (record stamps_of_json) "stamps" members in
         Ok
@@ -3416,6 +3810,7 @@ module Bus_registry = struct
              kind = v_kind;
              audience = v_audience;
              effect_ = v_effect_;
+             may_emit = v_may_emit;
              trace = v_trace;
              stamps = v_stamps;
            }
@@ -27698,6 +28093,10 @@ let annotations_reconcile_cases root =
   Printed_tree.decoded root "specs/src/annotations/reconcile-cases.json"
     Annotations_reconcile_cases.t_of_json
 
+let annotations_region_cases root =
+  Printed_tree.decoded root "specs/src/annotations/region-cases.json"
+    Annotations_region_cases.t_of_json
+
 let archivist_default_entity_types root =
   Printed_tree.decoded root "specs/src/archivist/default-entity-types.json"
     Archivist_default_entity_types.t_of_json
@@ -28173,6 +28572,15 @@ let tables : table list =
       stated =
         (fun root ->
           Printed_tree.json root "specs/src/annotations/reconcile-cases.json");
+    };
+    {
+      path = "specs/src/annotations/region-cases.json";
+      read =
+        (fun root ->
+          Annotations_region_cases.t_json (annotations_region_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/annotations/region-cases.json");
     };
     {
       path = "specs/src/archivist/default-entity-types.json";
@@ -28998,6 +29406,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json";
     "https://xynolog.org/protocol/AnnotationsReaderCases.json";
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json";
+    "https://xynolog.org/protocol/AnnotationsRegionCases.json";
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json";
     "https://xynolog.org/protocol/AnchoredTextEntries.json";
     "https://xynolog.org/protocol/AnchoredTextEntry.json";
@@ -29648,6 +30057,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsReaderCases.json"
     | "https://xynolog.org/protocol/AnnotationsReconcileCases.json" ->
         "specs/src/annotations/AnnotationsReconcileCases.json"
+    | "https://xynolog.org/protocol/AnnotationsRegionCases.json" ->
+        "specs/src/annotations/AnnotationsRegionCases.json"
     | "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" ->
         "specs/src/archivist/AnchoredTextDeclinedEntry.json"
     | "https://xynolog.org/protocol/AnchoredTextEntries.json" ->

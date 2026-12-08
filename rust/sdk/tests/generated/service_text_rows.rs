@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 154] {
+pub fn rows() -> [Row; 156] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -501,105 +501,117 @@ pub fn rows() -> [Row; 154] {
             filled: gateway_messages_messages_unknown_channel("{channel}"),
         },
         Row {
-            function: "gateway_messages_messages_invalid_payload",
+            function: "gateway_messages_messages_not_emitted",
             table: "gateway/messages.json",
             place: &["messages", "9", "error"],
+            filled: gateway_messages_messages_not_emitted("{channel}"),
+        },
+        Row {
+            function: "gateway_messages_messages_emit_forbidden",
+            table: "gateway/messages.json",
+            place: &["messages", "10", "error"],
+            filled: gateway_messages_messages_emit_forbidden("{role}", "{channel}"),
+        },
+        Row {
+            function: "gateway_messages_messages_invalid_payload",
+            table: "gateway/messages.json",
+            place: &["messages", "11", "error"],
             filled: gateway_messages_messages_invalid_payload("{channel}", "{problems}"),
         },
         Row {
             function: "gateway_messages_messages_correlation_without_client",
             table: "gateway/messages.json",
-            place: &["messages", "10", "error"],
+            place: &["messages", "12", "error"],
             filled: gateway_messages_messages_correlation_without_client("{channel}"),
         },
         Row {
             function: "gateway_messages_messages_no_subscription",
             table: "gateway/messages.json",
-            place: &["messages", "11", "error"],
+            place: &["messages", "13", "error"],
             filled: gateway_messages_messages_no_subscription(),
         },
         Row {
             function: "gateway_messages_messages_duplicate_scope",
             table: "gateway/messages.json",
-            place: &["messages", "12", "error"],
+            place: &["messages", "14", "error"],
             filled: gateway_messages_messages_duplicate_scope("{scope}"),
         },
         Row {
             function: "gateway_messages_messages_not_found",
             table: "gateway/messages.json",
-            place: &["messages", "13", "error"],
+            place: &["messages", "15", "error"],
             filled: gateway_messages_messages_not_found(),
         },
         Row {
             function: "gateway_messages_messages_resource_not_found",
             table: "gateway/messages.json",
-            place: &["messages", "14", "error"],
+            place: &["messages", "16", "error"],
             filled: gateway_messages_messages_resource_not_found(),
         },
         Row {
             function: "gateway_messages_messages_representation_not_found",
             table: "gateway/messages.json",
-            place: &["messages", "15", "error"],
+            place: &["messages", "17", "error"],
             filled: gateway_messages_messages_representation_not_found(),
         },
         Row {
             function: "gateway_messages_messages_correlation_claimed",
             table: "gateway/messages.json",
-            place: &["messages", "16", "error"],
+            place: &["messages", "18", "error"],
             filled: gateway_messages_messages_correlation_claimed("{correlationId}"),
         },
         Row {
             function: "gateway_messages_messages_too_large",
             table: "gateway/messages.json",
-            place: &["messages", "17", "error"],
+            place: &["messages", "19", "error"],
             filled: gateway_messages_messages_too_large("{maxBodyBytes}"),
         },
         Row {
             function: "gateway_messages_messages_idempotency_key_reused",
             table: "gateway/messages.json",
-            place: &["messages", "18", "error"],
+            place: &["messages", "20", "error"],
             filled: gateway_messages_messages_idempotency_key_reused(),
         },
         Row {
             function: "gateway_messages_messages_emit_rate",
             table: "gateway/messages.json",
-            place: &["messages", "19", "error"],
+            place: &["messages", "21", "error"],
             filled: gateway_messages_messages_emit_rate(),
         },
         Row {
             function: "gateway_messages_messages_unanswered_requests",
             table: "gateway/messages.json",
-            place: &["messages", "20", "error"],
+            place: &["messages", "22", "error"],
             filled: gateway_messages_messages_unanswered_requests("{max}"),
         },
         Row {
             function: "gateway_messages_messages_streams",
             table: "gateway/messages.json",
-            place: &["messages", "21", "error"],
+            place: &["messages", "23", "error"],
             filled: gateway_messages_messages_streams(),
         },
         Row {
             function: "gateway_messages_messages_internal",
             table: "gateway/messages.json",
-            place: &["messages", "22", "error"],
+            place: &["messages", "24", "error"],
             filled: gateway_messages_messages_internal(),
         },
         Row {
             function: "gateway_messages_messages_content_store_unavailable",
             table: "gateway/messages.json",
-            place: &["messages", "23", "error"],
+            place: &["messages", "25", "error"],
             filled: gateway_messages_messages_content_store_unavailable(),
         },
         Row {
             function: "gateway_messages_messages_plane_unavailable",
             table: "gateway/messages.json",
-            place: &["messages", "24", "error"],
+            place: &["messages", "26", "error"],
             filled: gateway_messages_messages_plane_unavailable(),
         },
         Row {
             function: "gateway_messages_messages_capacity",
             table: "gateway/messages.json",
-            place: &["messages", "25", "error"],
+            place: &["messages", "27", "error"],
             filled: gateway_messages_messages_capacity(),
         },
         Row {

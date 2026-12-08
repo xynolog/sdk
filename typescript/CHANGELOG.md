@@ -75,6 +75,18 @@ the coming release's, and gathers its changes as they land.
   with SIGPIPE ignored, so a write to a peer that has closed fails in the
   fiber that made it, and no longer ends the case unfinished. Nothing the
   SDK does changes.
+- Protocol a1ea887 (protocol#194, protocol#195): the bus registry states who
+  may emit each channel through the gateway (`mayEmit`), and the gateway
+  answers 403 to an emit by a principal without the role and 400 to one on a
+  channel no principal emits; and `annotations/region-cases.json` states how
+  an SvgSelector's markup and a FragmentSelector's value are read.
+  `@xynolog/core/protocol-data`'s `BusRegistryTable` gains `mayEmit`,
+  `annotationsRegionCases` reads the new table, `service-texts` gains
+  `gatewayMessagesMessagesNotEmitted` and
+  `gatewayMessagesMessagesEmitForbidden`, and `ChannelAttrs.writes`'s doc no
+  longer calls its domain the emittable set. `parseSvgSelector` and
+  `parseFragmentSelector` do not read as the table states yet, and no test
+  runs its cases. What the SDK sends does not change.
 - The SDK's tests read Protocol's tables, schemas and conformance cases
   through `@xynolog/core/protocol-data`, from the printed tree the test
   configuration names once, and the generated case-data modules under each

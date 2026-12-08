@@ -301,6 +301,92 @@ type AnnotationsReconcileCases struct {
 	Cases   []AnnotationsReconcileCasesCasesItem `json:"cases"`
 }
 
+// AnnotationsRegionCasesRect is rect of AnnotationsRegionCases's model.
+type AnnotationsRegionCasesRect struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AnnotationsRegionCasesCircle is circle of AnnotationsRegionCases's model.
+type AnnotationsRegionCasesCircle struct {
+	Cx float64 `json:"cx"`
+	Cy float64 `json:"cy"`
+	R  float64 `json:"r"`
+}
+
+// AnnotationsRegionCasesPointsItem is points_item of AnnotationsRegionCases's
+// model.
+type AnnotationsRegionCasesPointsItem struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// AnnotationsRegionCasesPolygon is polygon of AnnotationsRegionCases's model.
+type AnnotationsRegionCasesPolygon struct {
+	Points []AnnotationsRegionCasesPointsItem `json:"points"`
+}
+
+// AnnotationsRegionCasesShape is shape of AnnotationsRegionCases's model: one
+// of its members, the field of the one it is set.
+type AnnotationsRegionCasesShape struct {
+	Rect    *AnnotationsRegionCasesRect
+	Circle  *AnnotationsRegionCasesCircle
+	Polygon *AnnotationsRegionCasesPolygon
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *AnnotationsRegionCasesShape) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"x", "y", "width", "height"}, Stated: []string{"x", "y", "width", "height"}, Into: &v.Rect},
+		{Kind: protocoltable.Object, Required: []string{"cx", "cy", "r"}, Stated: []string{"cx", "cy", "r"}, Into: &v.Circle},
+		{Kind: protocoltable.Object, Required: []string{"points"}, Stated: []string{"points"}, Into: &v.Polygon},
+	})
+}
+
+// AnnotationsRegionCasesShapesItem is shapes_item of AnnotationsRegionCases's
+// model.
+type AnnotationsRegionCasesShapesItem struct {
+	Why   string                       `json:"why"`
+	Svg   string                       `json:"svg"`
+	Shape *AnnotationsRegionCasesShape `json:"shape"`
+}
+
+// AnnotationsRegionCasesWrittenItem is written_item of
+// AnnotationsRegionCases's model.
+type AnnotationsRegionCasesWrittenItem struct {
+	Why   string                      `json:"why"`
+	Shape AnnotationsRegionCasesShape `json:"shape"`
+	Svg   string                      `json:"svg"`
+}
+
+// AnnotationsRegionCasesPdfCoordinate is pdf_coordinate of
+// AnnotationsRegionCases's model.
+type AnnotationsRegionCasesPdfCoordinate struct {
+	Page   int     `json:"page"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AnnotationsRegionCasesFragmentsItem is fragments_item of
+// AnnotationsRegionCases's model.
+type AnnotationsRegionCasesFragmentsItem struct {
+	Why      string                               `json:"why"`
+	Fragment string                               `json:"fragment"`
+	Region   *AnnotationsRegionCasesPdfCoordinate `json:"region"`
+}
+
+// AnnotationsRegionCases is the table, as its schema's model states it.
+type AnnotationsRegionCases struct {
+	Comment   string                                `json:"$comment"`
+	Shapes    []AnnotationsRegionCasesShapesItem    `json:"shapes"`
+	Written   []AnnotationsRegionCasesWrittenItem   `json:"written"`
+	Fragments []AnnotationsRegionCasesFragmentsItem `json:"fragments"`
+}
+
 // ArchivistShardCasesCasesItem is cases_item of ArchivistShardCases's model.
 type ArchivistShardCasesCasesItem struct {
 	Why   string `json:"why"`
@@ -839,6 +925,21 @@ type BusRegistryEffect struct {
 	Reads  []string                   `json:"reads"`
 }
 
+// BusRegistryRolesItem is roles_item of BusRegistry's model.
+type BusRegistryRolesItem struct {
+	Role     string   `json:"role"`
+	Channels []string `json:"channels"`
+}
+
+// BusRegistryMayEmit is may_emit of BusRegistry's model.
+type BusRegistryMayEmit struct {
+	Doc     []BusRegistryEventNameItem `json:"doc"`
+	Anyone  []string                   `json:"anyone"`
+	Roles   []BusRegistryRolesItem     `json:"roles"`
+	Nobody  []string                   `json:"nobody"`
+	Replies string                     `json:"replies"`
+}
+
 // BusRegistryTrace is trace of BusRegistry's model.
 type BusRegistryTrace struct {
 	Meaning string `json:"meaning"`
@@ -863,6 +964,7 @@ type BusRegistry struct {
 	Kind         BusRegistryKind             `json:"kind"`
 	Audience     BusRegistryAudience         `json:"audience"`
 	Effect       BusRegistryEffect           `json:"effect"`
+	MayEmit      BusRegistryMayEmit          `json:"mayEmit"`
 	Trace        BusRegistryTrace            `json:"trace"`
 	Stamps       BusRegistryStamps           `json:"stamps"`
 }

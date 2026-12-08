@@ -792,12 +792,34 @@ let rows : row list =
           ~channel:"{channel}";
     };
     {
-      function_ = "gateway_messages_messages_invalid_payload";
+      function_ = "gateway_messages_messages_not_emitted";
       table = "gateway/messages.json";
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
       place = [ "messages"; "9"; "error" ];
+      filled =
+        Xynolog.Service_texts.gateway_messages_messages_not_emitted
+          ~channel:"{channel}";
+    };
+    {
+      function_ = "gateway_messages_messages_emit_forbidden";
+      table = "gateway/messages.json";
+      json =
+        Xynolog.Service_tables.Gateway_messages.t_json
+          Xynolog.Service_tables.Gateway_messages.table;
+      place = [ "messages"; "10"; "error" ];
+      filled =
+        Xynolog.Service_texts.gateway_messages_messages_emit_forbidden
+          ~role:"{role}" ~channel:"{channel}";
+    };
+    {
+      function_ = "gateway_messages_messages_invalid_payload";
+      table = "gateway/messages.json";
+      json =
+        Xynolog.Service_tables.Gateway_messages.t_json
+          Xynolog.Service_tables.Gateway_messages.table;
+      place = [ "messages"; "11"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_invalid_payload
           ~channel:"{channel}" ~problems:"{problems}";
@@ -808,7 +830,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "10"; "error" ];
+      place = [ "messages"; "12"; "error" ];
       filled =
         Xynolog.Service_texts
         .gateway_messages_messages_correlation_without_client
@@ -820,7 +842,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "11"; "error" ];
+      place = [ "messages"; "13"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_no_subscription ();
     };
@@ -830,7 +852,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "12"; "error" ];
+      place = [ "messages"; "14"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_duplicate_scope
           ~scope:"{scope}";
@@ -841,7 +863,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "13"; "error" ];
+      place = [ "messages"; "15"; "error" ];
       filled = Xynolog.Service_texts.gateway_messages_messages_not_found ();
     };
     {
@@ -850,7 +872,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "14"; "error" ];
+      place = [ "messages"; "16"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_resource_not_found ();
     };
@@ -860,7 +882,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "15"; "error" ];
+      place = [ "messages"; "17"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_representation_not_found
           ();
@@ -871,7 +893,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "16"; "error" ];
+      place = [ "messages"; "18"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_correlation_claimed
           ~correlation_id:"{correlationId}";
@@ -882,7 +904,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "17"; "error" ];
+      place = [ "messages"; "19"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_too_large
           ~max_body_bytes:"{maxBodyBytes}";
@@ -893,7 +915,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "18"; "error" ];
+      place = [ "messages"; "20"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_idempotency_key_reused
           ();
@@ -904,7 +926,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "19"; "error" ];
+      place = [ "messages"; "21"; "error" ];
       filled = Xynolog.Service_texts.gateway_messages_messages_emit_rate ();
     };
     {
@@ -913,7 +935,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "20"; "error" ];
+      place = [ "messages"; "22"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_unanswered_requests
           ~max:"{max}";
@@ -924,7 +946,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "21"; "error" ];
+      place = [ "messages"; "23"; "error" ];
       filled = Xynolog.Service_texts.gateway_messages_messages_streams ();
     };
     {
@@ -933,7 +955,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "22"; "error" ];
+      place = [ "messages"; "24"; "error" ];
       filled = Xynolog.Service_texts.gateway_messages_messages_internal ();
     };
     {
@@ -942,7 +964,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "23"; "error" ];
+      place = [ "messages"; "25"; "error" ];
       filled =
         Xynolog.Service_texts
         .gateway_messages_messages_content_store_unavailable ();
@@ -953,7 +975,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "24"; "error" ];
+      place = [ "messages"; "26"; "error" ];
       filled =
         Xynolog.Service_texts.gateway_messages_messages_plane_unavailable ();
     };
@@ -963,7 +985,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Gateway_messages.t_json
           Xynolog.Service_tables.Gateway_messages.table;
-      place = [ "messages"; "25"; "error" ];
+      place = [ "messages"; "27"; "error" ];
       filled = Xynolog.Service_texts.gateway_messages_messages_capacity ();
     };
     {

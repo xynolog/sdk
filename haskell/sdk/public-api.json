@@ -617,9 +617,9 @@
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
     "generated/Xynolog/McpTools.hs": "7efbdb6e729b14a62374a899e841ff397baadfe9473d5f5f43e6b62afeef91be",
-    "generated/Xynolog/ProtocolData.hs": "efa57b98fa59f8e73dadc09b8b87d9d42890eecb9a83689762c82ba2d915e305",
-    "generated/Xynolog/SchemaTexts.hs": "9ce5f44282c119be00110a08727692d635771458bf481e6177176cadcf294534",
-    "generated/Xynolog/ServiceTexts.hs": "75ea1dc3eddd2d630e7a91764a6aa8aca3560422eb87a957bfb26e17a73f045b",
+    "generated/Xynolog/ProtocolData.hs": "70e188fffd5785aa12b22d379e8d209bcd7acb6dd057c7a9bd4e3ffad62ecef8",
+    "generated/Xynolog/SchemaTexts.hs": "fcbeec5ff258442b4c6726be4167c875991b369f592cbc512e0c13a4af3b7125",
+    "generated/Xynolog/ServiceTexts.hs": "e28ce9af1420bc5022d957cd92f92157ef4ecbad1aa785e265e7f0a320c354ab",
     "internal/Xynolog/Internal/Annotations/Id.hs": "657d5080241e31a0ea7c2f04a1be46d4841137967bf51e7f0b1a17924eb9ea91",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
     "internal/Xynolog/Internal/Annotations/Spans.hs": "d048dd396f39b4e623d4178f83797135b3c6d1b5498aad27316885773981d820",
@@ -715,7 +715,7 @@
     "src/Xynolog/Retry.hs": "fbf4dda71b99dd6476b15f030981b1341593a89c6f0a59f55faa4767fb51b14d",
     "src/Xynolog/Running.hs": "a4be3104795d2ceb80a50b15573fe99ce7227355e44a9364a5f562acf79c6bce",
     "src/Xynolog/ServiceEnvironment.hs": "6744664ed27f8277cccebc9f4f2e8cb3bc8ae9b24cc9a851bb2dda01c7c3c5af",
-    "src/Xynolog/ServiceTables.hs": "f1912933f1af63bd5fc004cbe8b9758665e6969ed55b11490635ab0b25ecc05d",
+    "src/Xynolog/ServiceTables.hs": "cd76dfb4c6e3e7a77ce483aab1d7408fee27937ab18c2a40117c1cde1c353867",
     "src/Xynolog/ServiceToken.hs": "8988d4ca2c986b73958309a8bf5cea376d98ca1c12072f0bd07205c0e3d5dae2",
     "src/Xynolog/Session.hs": "8e76b9cea4e50dd9bc87e6dba2d6a4f7289a89826c44cc2321661c49b8fb0e1c",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
@@ -2361,6 +2361,46 @@
           "definition": "data Xynolog.ProtocolData.AnnotationsReconcileCasesTable = ...",
           "kind": "*"
         },
+        "AnnotationsRegionCasesCircle": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesCircle = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesFragmentsItem": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesPdfCoordinate": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesPointsItem": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesPolygon": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesPolygon = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesRect": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesRect = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesShape": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesShape = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesShapesItem": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesTable": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesTable = ...",
+          "kind": "*"
+        },
+        "AnnotationsRegionCasesWrittenItem": {
+          "definition": "data Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem = ...",
+          "kind": "*"
+        },
         "ArchivistShardCasesCasesItem": {
           "definition": "data Xynolog.ProtocolData.ArchivistShardCasesCasesItem = ...",
           "kind": "*"
@@ -2533,12 +2573,20 @@
           "definition": "data Xynolog.ProtocolData.BusRegistryLeadItem = ...",
           "kind": "*"
         },
+        "BusRegistryMayEmit": {
+          "definition": "data Xynolog.ProtocolData.BusRegistryMayEmit = ...",
+          "kind": "*"
+        },
         "BusRegistryObject": {
           "definition": "data Xynolog.ProtocolData.BusRegistryObject = ...",
           "kind": "*"
         },
         "BusRegistryOperationsItem": {
           "definition": "data Xynolog.ProtocolData.BusRegistryOperationsItem = ...",
+          "kind": "*"
+        },
+        "BusRegistryRolesItem": {
+          "definition": "data Xynolog.ProtocolData.BusRegistryRolesItem = ...",
           "kind": "*"
         },
         "BusRegistrySchema": {
@@ -5156,6 +5204,18 @@
         "AnnotationsReaderCasesTable": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> [Xynolog.ProtocolData.AnnotationsReaderCasesCasesItem] -> Xynolog.ProtocolData.AnnotationsReaderCasesTable",
         "AnnotationsReconcileCasesCasesItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.AnnotationsReconcileCasesCasesItem",
         "AnnotationsReconcileCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.AnnotationsReconcileCasesCasesItem] -> Xynolog.ProtocolData.AnnotationsReconcileCasesTable",
+        "AnnotationsRegionCasesCircle": "Data.Scientific.Scientific -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Xynolog.ProtocolData.AnnotationsRegionCasesCircle",
+        "AnnotationsRegionCasesFragmentsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem",
+        "AnnotationsRegionCasesPdfCoordinate": "Integer -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate",
+        "AnnotationsRegionCasesPointsItem": "Data.Scientific.Scientific -> Data.Scientific.Scientific -> Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem",
+        "AnnotationsRegionCasesPolygon": "[Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem] -> Xynolog.ProtocolData.AnnotationsRegionCasesPolygon",
+        "AnnotationsRegionCasesRect": "Data.Scientific.Scientific -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Data.Scientific.Scientific -> Xynolog.ProtocolData.AnnotationsRegionCasesRect",
+        "AnnotationsRegionCasesShapeCircle": "Xynolog.ProtocolData.AnnotationsRegionCasesCircle -> Xynolog.ProtocolData.AnnotationsRegionCasesShape",
+        "AnnotationsRegionCasesShapePolygon": "Xynolog.ProtocolData.AnnotationsRegionCasesPolygon -> Xynolog.ProtocolData.AnnotationsRegionCasesShape",
+        "AnnotationsRegionCasesShapeRect": "Xynolog.ProtocolData.AnnotationsRegionCasesRect -> Xynolog.ProtocolData.AnnotationsRegionCasesShape",
+        "AnnotationsRegionCasesShapesItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.AnnotationsRegionCasesShape -> Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem",
+        "AnnotationsRegionCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem] -> [Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem] -> [Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem] -> Xynolog.ProtocolData.AnnotationsRegionCasesTable",
+        "AnnotationsRegionCasesWrittenItem": "Data.Text.Internal.Text -> Xynolog.ProtocolData.AnnotationsRegionCasesShape -> Data.Text.Internal.Text -> Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem",
         "ArchivistShardCasesCasesItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.ArchivistShardCasesCasesItem",
         "ArchivistShardCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.ArchivistShardCasesCasesItem] -> Xynolog.ProtocolData.ArchivistShardCasesTable",
         "BusAnswerCasesAnswers": "Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.BusAnswerCasesAnswers",
@@ -5257,8 +5317,10 @@
         "BusRegistryLeadItemDoc": "Xynolog.ProtocolData.BusRegistryDoc -> Xynolog.ProtocolData.BusRegistryLeadItem",
         "BusRegistryLeadItemSection": "Xynolog.ProtocolData.BusRegistrySection -> Xynolog.ProtocolData.BusRegistryLeadItem",
         "BusRegistryLeadItemString": "Xynolog.ProtocolData.BusRegistryLeadItem",
+        "BusRegistryMayEmit": "[Xynolog.ProtocolData.BusRegistryEventNameItem] -> [Data.Text.Internal.Text] -> [Xynolog.ProtocolData.BusRegistryRolesItem] -> [Data.Text.Internal.Text] -> Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryMayEmit",
         "BusRegistryObject": "[Data.Text.Internal.Text] -> Xynolog.ProtocolData.BusRegistryObject",
         "BusRegistryOperationsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryServiceTelemetryTelemetryServicesItem -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryOperationsItem",
+        "BusRegistryRolesItem": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.ProtocolData.BusRegistryRolesItem",
         "BusRegistrySchema": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistrySchema",
         "BusRegistrySection": "Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistrySection",
         "BusRegistryServiceTelemetryTelemetryServicesItemArchivist": "Xynolog.ProtocolData.BusRegistryServiceTelemetryTelemetryServicesItem",
@@ -5270,7 +5332,7 @@
         "BusRegistryServiceTelemetryTelemetryServicesItemWorker": "Xynolog.ProtocolData.BusRegistryServiceTelemetryTelemetryServicesItem",
         "BusRegistryStamps": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryStamps",
         "BusRegistryStoredEvent": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Bool -> Bool -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryStoredEvent",
-        "BusRegistryTable": "Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryChannelOrder -> [Xynolog.ProtocolData.BusRegistryChannelsItem] -> [Xynolog.ProtocolData.BusRegistryOperationsItem] -> Xynolog.ProtocolData.BusRegistryBusRegistryDocs -> Xynolog.ProtocolData.BusRegistryInProcess -> Xynolog.ProtocolData.BusRegistryKind -> Xynolog.ProtocolData.BusRegistryAudience -> Xynolog.ProtocolData.BusRegistryEffect -> Xynolog.ProtocolData.BusRegistryTrace -> Xynolog.ProtocolData.BusRegistryStamps -> Xynolog.ProtocolData.BusRegistryTable",
+        "BusRegistryTable": "Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryChannelOrder -> [Xynolog.ProtocolData.BusRegistryChannelsItem] -> [Xynolog.ProtocolData.BusRegistryOperationsItem] -> Xynolog.ProtocolData.BusRegistryBusRegistryDocs -> Xynolog.ProtocolData.BusRegistryInProcess -> Xynolog.ProtocolData.BusRegistryKind -> Xynolog.ProtocolData.BusRegistryAudience -> Xynolog.ProtocolData.BusRegistryEffect -> Xynolog.ProtocolData.BusRegistryMayEmit -> Xynolog.ProtocolData.BusRegistryTrace -> Xynolog.ProtocolData.BusRegistryStamps -> Xynolog.ProtocolData.BusRegistryTable",
         "BusRegistryTrace": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryTrace",
         "BusRegistryVoid": "Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryDocs -> Xynolog.ProtocolData.BusRegistryVoid",
         "ClientClockCasesCasesItem": "Xynolog.ProtocolData.ClientClockCasesSubject -> Data.Text.Internal.Text -> [Xynolog.ProtocolData.ClientClockCasesStepsItem] -> Maybe Xynolog.ProtocolData.ClientClockCasesGiven -> Xynolog.ProtocolData.ClientClockCasesCasesItem",
@@ -6328,6 +6390,35 @@
         "annotationsReconcileCasesCasesItemWhy": "Xynolog.ProtocolData.AnnotationsReconcileCasesCasesItem -> Data.Text.Internal.Text",
         "annotationsReconcileCasesTableCases": "Xynolog.ProtocolData.AnnotationsReconcileCasesTable -> [Xynolog.ProtocolData.AnnotationsReconcileCasesCasesItem]",
         "annotationsReconcileCasesTableComment": "Xynolog.ProtocolData.AnnotationsReconcileCasesTable -> Data.Text.Internal.Text",
+        "annotationsRegionCases": "FilePath -> IO Xynolog.ProtocolData.AnnotationsRegionCasesTable",
+        "annotationsRegionCasesCircleCx": "Xynolog.ProtocolData.AnnotationsRegionCasesCircle -> Data.Scientific.Scientific",
+        "annotationsRegionCasesCircleCy": "Xynolog.ProtocolData.AnnotationsRegionCasesCircle -> Data.Scientific.Scientific",
+        "annotationsRegionCasesCircleR": "Xynolog.ProtocolData.AnnotationsRegionCasesCircle -> Data.Scientific.Scientific",
+        "annotationsRegionCasesFragmentsItemFragment": "Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem -> Data.Text.Internal.Text",
+        "annotationsRegionCasesFragmentsItemRegion": "Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem -> Maybe Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate",
+        "annotationsRegionCasesFragmentsItemWhy": "Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem -> Data.Text.Internal.Text",
+        "annotationsRegionCasesPdfCoordinateHeight": "Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPdfCoordinatePage": "Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Integer",
+        "annotationsRegionCasesPdfCoordinateWidth": "Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPdfCoordinateX": "Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPdfCoordinateY": "Xynolog.ProtocolData.AnnotationsRegionCasesPdfCoordinate -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPointsItemX": "Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPointsItemY": "Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem -> Data.Scientific.Scientific",
+        "annotationsRegionCasesPolygonPoints": "Xynolog.ProtocolData.AnnotationsRegionCasesPolygon -> [Xynolog.ProtocolData.AnnotationsRegionCasesPointsItem]",
+        "annotationsRegionCasesRectHeight": "Xynolog.ProtocolData.AnnotationsRegionCasesRect -> Data.Scientific.Scientific",
+        "annotationsRegionCasesRectWidth": "Xynolog.ProtocolData.AnnotationsRegionCasesRect -> Data.Scientific.Scientific",
+        "annotationsRegionCasesRectX": "Xynolog.ProtocolData.AnnotationsRegionCasesRect -> Data.Scientific.Scientific",
+        "annotationsRegionCasesRectY": "Xynolog.ProtocolData.AnnotationsRegionCasesRect -> Data.Scientific.Scientific",
+        "annotationsRegionCasesShapesItemShape": "Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem -> Maybe Xynolog.ProtocolData.AnnotationsRegionCasesShape",
+        "annotationsRegionCasesShapesItemSvg": "Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem -> Data.Text.Internal.Text",
+        "annotationsRegionCasesShapesItemWhy": "Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem -> Data.Text.Internal.Text",
+        "annotationsRegionCasesTableComment": "Xynolog.ProtocolData.AnnotationsRegionCasesTable -> Data.Text.Internal.Text",
+        "annotationsRegionCasesTableFragments": "Xynolog.ProtocolData.AnnotationsRegionCasesTable -> [Xynolog.ProtocolData.AnnotationsRegionCasesFragmentsItem]",
+        "annotationsRegionCasesTableShapes": "Xynolog.ProtocolData.AnnotationsRegionCasesTable -> [Xynolog.ProtocolData.AnnotationsRegionCasesShapesItem]",
+        "annotationsRegionCasesTableWritten": "Xynolog.ProtocolData.AnnotationsRegionCasesTable -> [Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem]",
+        "annotationsRegionCasesWrittenItemShape": "Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem -> Xynolog.ProtocolData.AnnotationsRegionCasesShape",
+        "annotationsRegionCasesWrittenItemSvg": "Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem -> Data.Text.Internal.Text",
+        "annotationsRegionCasesWrittenItemWhy": "Xynolog.ProtocolData.AnnotationsRegionCasesWrittenItem -> Data.Text.Internal.Text",
         "archivistDefaultEntityTypes": "FilePath -> IO Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes.ArchivistDefaultEntityTypes",
         "archivistLayout": "FilePath -> IO Xynolog.Internal.Generated.Models.ArchivistLayout.ArchivistLayout",
         "archivistMessages": "FilePath -> IO Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessages",
@@ -6441,12 +6532,19 @@
         "busRegistryKindCommand": "Xynolog.ProtocolData.BusRegistryKind -> [Data.Text.Internal.Text]",
         "busRegistryKindDoc": "Xynolog.ProtocolData.BusRegistryKind -> [Xynolog.ProtocolData.BusRegistryEventNameItem]",
         "busRegistryKindEvent": "Xynolog.ProtocolData.BusRegistryKind -> [Data.Text.Internal.Text]",
+        "busRegistryMayEmitAnyone": "Xynolog.ProtocolData.BusRegistryMayEmit -> [Data.Text.Internal.Text]",
+        "busRegistryMayEmitDoc": "Xynolog.ProtocolData.BusRegistryMayEmit -> [Xynolog.ProtocolData.BusRegistryEventNameItem]",
+        "busRegistryMayEmitNobody": "Xynolog.ProtocolData.BusRegistryMayEmit -> [Data.Text.Internal.Text]",
+        "busRegistryMayEmitReplies": "Xynolog.ProtocolData.BusRegistryMayEmit -> Data.Text.Internal.Text",
+        "busRegistryMayEmitRoles": "Xynolog.ProtocolData.BusRegistryMayEmit -> [Xynolog.ProtocolData.BusRegistryRolesItem]",
         "busRegistryObjectItems": "Xynolog.ProtocolData.BusRegistryObject -> [Data.Text.Internal.Text]",
         "busRegistryOperationsItemAnsweredBy": "Xynolog.ProtocolData.BusRegistryOperationsItem -> Xynolog.ProtocolData.BusRegistryServiceTelemetryTelemetryServicesItem",
         "busRegistryOperationsItemDocs": "Xynolog.ProtocolData.BusRegistryOperationsItem -> Xynolog.ProtocolData.BusRegistryDocs",
         "busRegistryOperationsItemFailure": "Xynolog.ProtocolData.BusRegistryOperationsItem -> Data.Text.Internal.Text",
         "busRegistryOperationsItemRequest": "Xynolog.ProtocolData.BusRegistryOperationsItem -> Data.Text.Internal.Text",
         "busRegistryOperationsItemResult": "Xynolog.ProtocolData.BusRegistryOperationsItem -> Data.Text.Internal.Text",
+        "busRegistryRolesItemChannels": "Xynolog.ProtocolData.BusRegistryRolesItem -> [Data.Text.Internal.Text]",
+        "busRegistryRolesItemRole": "Xynolog.ProtocolData.BusRegistryRolesItem -> Data.Text.Internal.Text",
         "busRegistrySchemaChannel": "Xynolog.ProtocolData.BusRegistrySchema -> Data.Text.Internal.Text",
         "busRegistrySchemaDocs": "Xynolog.ProtocolData.BusRegistrySchema -> Xynolog.ProtocolData.BusRegistryDocs",
         "busRegistrySchemaSchema": "Xynolog.ProtocolData.BusRegistrySchema -> Data.Text.Internal.Text",
@@ -6475,6 +6573,7 @@
         "busRegistryTableEffect": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryEffect",
         "busRegistryTableInProcess": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryInProcess",
         "busRegistryTableKind": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryKind",
+        "busRegistryTableMayEmit": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryMayEmit",
         "busRegistryTableOperations": "Xynolog.ProtocolData.BusRegistryTable -> [Xynolog.ProtocolData.BusRegistryOperationsItem]",
         "busRegistryTableStamps": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryStamps",
         "busRegistryTableTrace": "Xynolog.ProtocolData.BusRegistryTable -> Xynolog.ProtocolData.BusRegistryTrace",
@@ -8894,6 +8993,7 @@
         "gatewayMessagesMessagesCorrelationClaimed": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "gatewayMessagesMessagesCorrelationWithoutClient": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "gatewayMessagesMessagesDuplicateScope": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
+        "gatewayMessagesMessagesEmitForbidden": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "gatewayMessagesMessagesEmitRate": "Data.Text.Internal.Text",
         "gatewayMessagesMessagesIdempotencyKeyLength": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "gatewayMessagesMessagesIdempotencyKeyNotText": "Data.Text.Internal.Text",
@@ -8903,6 +9003,7 @@
         "gatewayMessagesMessagesNoCredential": "Data.Text.Internal.Text",
         "gatewayMessagesMessagesNoIdempotencyKey": "Data.Text.Internal.Text",
         "gatewayMessagesMessagesNoSubscription": "Data.Text.Internal.Text",
+        "gatewayMessagesMessagesNotEmitted": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "gatewayMessagesMessagesNotFound": "Data.Text.Internal.Text",
         "gatewayMessagesMessagesNotJson": "Data.Text.Internal.Text",
         "gatewayMessagesMessagesPlaneUnavailable": "Data.Text.Internal.Text",

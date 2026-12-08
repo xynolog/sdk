@@ -230,55 +230,61 @@ public object ServiceTexts {
     /** An emit on a channel the bus registry does not register: `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/8/error. */
     public fun gatewayMessagesMessagesUnknownChannel(channel: String): String = "Unknown channel: " + channel
 
-    /** An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `. protocol/specs/src/gateway/messages.json, /messages/9/error. */
+    /** An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named. protocol/specs/src/gateway/messages.json, /messages/9/error. */
+    public fun gatewayMessagesMessagesNotEmitted(channel: String): String = channel + " is not emitted through the gateway"
+
+    /** An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role. protocol/specs/src/gateway/messages.json, /messages/10/error. */
+    public fun gatewayMessagesMessagesEmitForbidden(role: String, channel: String): String = "Only a principal holding " + role + " may emit " + channel
+
+    /** An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `. protocol/specs/src/gateway/messages.json, /messages/11/error. */
     public fun gatewayMessagesMessagesInvalidPayload(channel: String, problems: String): String = "Invalid payload for " + channel + ": " + problems
 
-    /** An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/10/error. */
+    /** An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel. protocol/specs/src/gateway/messages.json, /messages/12/error. */
     public fun gatewayMessagesMessagesCorrelationWithoutClient(channel: String): String = "clientId is required to emit " + channel + " with a correlationId"
 
-    /** A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/11/error. */
+    /** A subscription with no global channel and no scoped entry. protocol/specs/src/gateway/messages.json, /messages/13/error. */
     public fun gatewayMessagesMessagesNoSubscription(): String = "At least one global channel or scoped entry is required"
 
-    /** A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/12/error. */
+    /** A subscription whose `scoped` names one scope twice: `{scope}` is that scope. protocol/specs/src/gateway/messages.json, /messages/14/error. */
     public fun gatewayMessagesMessagesDuplicateScope(scope: String): String = "duplicate scope \"" + scope + "\" in matrix"
 
-    /** A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/13/error. */
+    /** A path the gateway does not serve, or a method a path it serves does not take. protocol/specs/src/gateway/messages.json, /messages/15/error. */
     public fun gatewayMessagesMessagesNotFound(): String = "Not found"
 
-    /** A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/14/error. */
+    /** A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/16/error. */
     public fun gatewayMessagesMessagesResourceNotFound(): String = "Resource not found"
 
-    /** A resource the knowledge base holds, whose bytes the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/15/error. */
+    /** A resource the knowledge base holds, whose bytes the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/17/error. */
     public fun gatewayMessagesMessagesRepresentationNotFound(): String = "Resource representation not found"
 
-    /** An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/16/error. */
+    /** An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/18/error. */
     public fun gatewayMessagesMessagesCorrelationClaimed(correlationId: String): String = "correlationId " + correlationId + " is already claimed"
 
-    /** A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/17/error. */
+    /** A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is. protocol/specs/src/gateway/messages.json, /messages/19/error. */
     public fun gatewayMessagesMessagesTooLarge(maxBodyBytes: String): String = "The body is larger than " + maxBodyBytes + " bytes, this operation's maxBodyBytes"
 
-    /** An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/18/error. */
+    /** An emit sent again under its `Idempotency-Key` with another body. protocol/specs/src/gateway/messages.json, /messages/20/error. */
     public fun gatewayMessagesMessagesIdempotencyKeyReused(): String = "This Idempotency-Key was first sent with another body"
 
-    /** An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/19/error. */
+    /** An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json, /messages/21/error. */
     public fun gatewayMessagesMessagesEmitRate(): String = "This principal's emits have used its bucket"
 
-    /** A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/20/error. */
+    /** A request on the bus past its client's unanswered requests: `{max}` is the most it may hold. protocol/specs/src/gateway/messages.json, /messages/22/error. */
     public fun gatewayMessagesMessagesUnansweredRequests(max: String): String = "client has " + max + " unanswered requests; retry when one settles"
 
-    /** A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/21/error. */
+    /** A subscription past the streams its principal may hold. protocol/specs/src/gateway/messages.json, /messages/23/error. */
     public fun gatewayMessagesMessagesStreams(): String = "This principal holds as many streams as it may"
 
-    /** A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/22/error. */
+    /** A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json, /messages/24/error. */
     public fun gatewayMessagesMessagesInternal(): String = "Internal server error"
 
-    /** A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/23/error. */
+    /** A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with. protocol/specs/src/gateway/messages.json, /messages/25/error. */
     public fun gatewayMessagesMessagesContentStoreUnavailable(): String = "Content store unavailable"
 
-    /** An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/24/error. */
+    /** An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected. protocol/specs/src/gateway/messages.json, /messages/26/error. */
     public fun gatewayMessagesMessagesPlaneUnavailable(): String = "The signal plane is unavailable: its broker is not connected"
 
-    /** A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/25/error. */
+    /** A subscription past the queued bytes the gateway can hold. protocol/specs/src/gateway/messages.json, /messages/27/error. */
     public fun gatewayMessagesMessagesCapacity(): String = "The gateway holds as many queued bytes as it can"
 
     /** A request on the bus that no subscriber answers: `{channel}` is the request's channel. Its payload carries no stamp. protocol/specs/src/gateway/messages.json, /failures/0/message. */

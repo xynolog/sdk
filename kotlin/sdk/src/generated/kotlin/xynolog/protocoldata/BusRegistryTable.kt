@@ -447,6 +447,25 @@ public data class BusRegistryEffect(
     public val reads: List<String>,
 )
 
+/** `roles_item` of the model of BusRegistry. */
+@Generated
+@Serializable
+public data class BusRegistryRolesItem(
+    public val role: String,
+    public val channels: List<String>,
+)
+
+/** `may_emit` of the model of BusRegistry. */
+@Generated
+@Serializable
+public data class BusRegistryMayEmit(
+    public val doc: List<BusRegistryEventNameItem>,
+    public val anyone: List<String>,
+    public val roles: List<BusRegistryRolesItem>,
+    public val nobody: List<String>,
+    public val replies: String,
+)
+
 /** `trace` of the model of BusRegistry. */
 @Generated
 @Serializable
@@ -478,6 +497,7 @@ public data class BusRegistryTable(
     public val kind: BusRegistryKind,
     public val audience: BusRegistryAudience,
     public val effect: BusRegistryEffect,
+    public val mayEmit: BusRegistryMayEmit,
     public val trace: BusRegistryTrace,
     public val stamps: BusRegistryStamps,
 )

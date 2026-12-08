@@ -716,6 +716,193 @@ export function annotationsReconcileCases(
   );
 }
 
+export type AnnotationsRegionCasesRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsRegionCasesCircle = {
+  cx: number;
+  cy: number;
+  r: number;
+};
+
+export type AnnotationsRegionCasesPointsItem = {
+  x: number;
+  y: number;
+};
+
+export type AnnotationsRegionCasesPolygon = {
+  points: AnnotationsRegionCasesPointsItem[];
+};
+
+export type AnnotationsRegionCasesShape =
+  | AnnotationsRegionCasesRect
+  | AnnotationsRegionCasesCircle
+  | AnnotationsRegionCasesPolygon;
+
+export type AnnotationsRegionCasesShapesItem = {
+  why: string;
+  svg: string;
+  shape: AnnotationsRegionCasesShape | null;
+};
+
+export type AnnotationsRegionCasesWrittenItem = {
+  why: string;
+  shape: AnnotationsRegionCasesShape;
+  svg: string;
+};
+
+export type AnnotationsRegionCasesPdfCoordinate = {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsRegionCasesFragmentsItem = {
+  why: string;
+  fragment: string;
+  region: AnnotationsRegionCasesPdfCoordinate | null;
+};
+
+export type AnnotationsRegionCasesTable = {
+  $comment: string;
+  shapes: AnnotationsRegionCasesShapesItem[];
+  written: AnnotationsRegionCasesWrittenItem[];
+  fragments: AnnotationsRegionCasesFragmentsItem[];
+};
+
+const annotationsRegionCasesRectShape: Shape = {
+  kinds: ['object'],
+  required: ['x', 'y', 'width', 'height'],
+  members: {
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['x', 'y', 'width', 'height'],
+};
+
+const annotationsRegionCasesCircleShape: Shape = {
+  kinds: ['object'],
+  required: ['cx', 'cy', 'r'],
+  members: {
+    cx: { kinds: ['number'] },
+    cy: { kinds: ['number'] },
+    r: { kinds: ['number'] },
+  },
+  closed: ['cx', 'cy', 'r'],
+};
+
+const annotationsRegionCasesPointsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['x', 'y'],
+  members: {
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+  },
+  closed: ['x', 'y'],
+};
+
+const annotationsRegionCasesPolygonShape: Shape = {
+  kinds: ['object'],
+  required: ['points'],
+  members: {
+    points: { kinds: ['array'], items: annotationsRegionCasesPointsItemShape },
+  },
+  closed: ['points'],
+};
+
+const annotationsRegionCasesShapeShape: Shape = {
+  oneOf: [
+    annotationsRegionCasesRectShape,
+    annotationsRegionCasesCircleShape,
+    annotationsRegionCasesPolygonShape,
+  ],
+};
+
+const annotationsRegionCasesShapesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'svg', 'shape'],
+  members: {
+    why: { kinds: ['string'] },
+    svg: { kinds: ['string'] },
+    shape: { oneOf: [annotationsRegionCasesShapeShape, { kinds: ['null'] }] },
+  },
+  closed: ['why', 'svg', 'shape'],
+};
+
+const annotationsRegionCasesWrittenItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'shape', 'svg'],
+  members: {
+    why: { kinds: ['string'] },
+    shape: annotationsRegionCasesShapeShape,
+    svg: { kinds: ['string'] },
+  },
+  closed: ['why', 'shape', 'svg'],
+};
+
+const annotationsRegionCasesPdfCoordinateShape: Shape = {
+  kinds: ['object'],
+  required: ['page', 'x', 'y', 'width', 'height'],
+  members: {
+    page: { kinds: ['integer'] },
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['page', 'x', 'y', 'width', 'height'],
+};
+
+const annotationsRegionCasesFragmentsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'fragment', 'region'],
+  members: {
+    why: { kinds: ['string'] },
+    fragment: { kinds: ['string'] },
+    region: {
+      oneOf: [annotationsRegionCasesPdfCoordinateShape, { kinds: ['null'] }],
+    },
+  },
+  closed: ['why', 'fragment', 'region'],
+};
+
+const annotationsRegionCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'shapes', 'written', 'fragments'],
+  members: {
+    $comment: { kinds: ['string'] },
+    shapes: { kinds: ['array'], items: annotationsRegionCasesShapesItemShape },
+    written: {
+      kinds: ['array'],
+      items: annotationsRegionCasesWrittenItemShape,
+    },
+    fragments: {
+      kinds: ['array'],
+      items: annotationsRegionCasesFragmentsItemShape,
+    },
+  },
+  closed: ['$comment', 'shapes', 'written', 'fragments'],
+};
+
+/** protocol/specs/src/annotations/region-cases.json, read as its table's model. */
+export function annotationsRegionCases(
+  root: string,
+): AnnotationsRegionCasesTable {
+  return printed<AnnotationsRegionCasesTable>(
+    root,
+    'specs/src/annotations/region-cases.json',
+    annotationsRegionCasesTableShape,
+  );
+}
+
 const archivistDefaultEntityTypesTableShape: Shape = {
   kinds: ['object'],
   required: ['$comment', 'entityTypes'],
@@ -1726,6 +1913,19 @@ export type BusRegistryEffect = {
   reads: string[];
 };
 
+export type BusRegistryRolesItem = {
+  role: string;
+  channels: string[];
+};
+
+export type BusRegistryMayEmit = {
+  doc: BusRegistryEventNameItem[];
+  anyone: string[];
+  roles: BusRegistryRolesItem[];
+  nobody: string[];
+  replies: string;
+};
+
 export type BusRegistryTrace = {
   meaning: string;
   field: string;
@@ -1747,6 +1947,7 @@ export type BusRegistryTable = {
   kind: BusRegistryKind;
   audience: BusRegistryAudience;
   effect: BusRegistryEffect;
+  mayEmit: BusRegistryMayEmit;
   trace: BusRegistryTrace;
   stamps: BusRegistryStamps;
 };
@@ -2009,6 +2210,29 @@ const busRegistryEffectShape: Shape = {
   closed: ['doc', 'writes', 'reads'],
 };
 
+const busRegistryRolesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['role', 'channels'],
+  members: {
+    role: { kinds: ['string'] },
+    channels: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['role', 'channels'],
+};
+
+const busRegistryMayEmitShape: Shape = {
+  kinds: ['object'],
+  required: ['doc', 'anyone', 'roles', 'nobody', 'replies'],
+  members: {
+    doc: { kinds: ['array'], items: busRegistryEventNameItemShape },
+    anyone: { kinds: ['array'], items: { kinds: ['string'] } },
+    roles: { kinds: ['array'], items: busRegistryRolesItemShape },
+    nobody: { kinds: ['array'], items: { kinds: ['string'] } },
+    replies: { kinds: ['string'] },
+  },
+  closed: ['doc', 'anyone', 'roles', 'nobody', 'replies'],
+};
+
 const busRegistryTraceShape: Shape = {
   kinds: ['object'],
   required: ['meaning', 'field'],
@@ -2042,6 +2266,7 @@ const busRegistryTableShape: Shape = {
     'kind',
     'audience',
     'effect',
+    'mayEmit',
     'trace',
     'stamps',
   ],
@@ -2055,6 +2280,7 @@ const busRegistryTableShape: Shape = {
     kind: busRegistryKindShape,
     audience: busRegistryAudienceShape,
     effect: busRegistryEffectShape,
+    mayEmit: busRegistryMayEmitShape,
     trace: busRegistryTraceShape,
     stamps: busRegistryStampsShape,
   },
@@ -2068,6 +2294,7 @@ const busRegistryTableShape: Shape = {
     'kind',
     'audience',
     'effect',
+    'mayEmit',
     'trace',
     'stamps',
   ],
@@ -15675,6 +15902,7 @@ export const TABLES = {
   annotationsPdfLocateCases: annotationsPdfLocateCases,
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
+  annotationsRegionCases: annotationsRegionCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
   archivistMessages: archivistMessages,
@@ -15792,6 +16020,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
+  'https://xynolog.org/protocol/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json',
   'https://xynolog.org/protocol/AnchoredTextEntry.json',
@@ -16438,6 +16667,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json':
     'specs/src/annotations/AnnotationsReconcileCases.json',
+  'https://xynolog.org/protocol/AnnotationsRegionCases.json':
+    'specs/src/annotations/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json':
     'specs/src/archivist/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json':

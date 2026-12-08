@@ -63,6 +63,14 @@ let registry ~request : R.t =
         declared = [];
       };
     effect_ = { doc = prose; writes = [ request ]; reads = [] };
+    may_emit =
+      {
+        doc = prose;
+        anyone = [ request ];
+        roles = [ { role = "xynolog-worker"; channels = [ "demo:happened" ] } ];
+        nobody = [];
+        replies = "xynolog-service";
+      };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";
@@ -545,6 +553,11 @@ let derivations =
                 r.effect_ with
                 writes = r.effect_.writes @ [ "other:limits-requested" ];
               };
+            may_emit =
+              {
+                r.may_emit with
+                anyone = r.may_emit.anyone @ [ "other:limits-requested" ];
+              };
           })
          "/operations: the limits operations do not all ask and answer the \
           same: demo:limits-requested, other:limits-requested");
@@ -647,6 +660,9 @@ module Census = struct
       kind = { doc = _; command; event };
       audience = { doc = _; everyone; scoped; declared };
       effect_ = { doc = _; writes; reads };
+      may_emit = { doc = _; anyone; roles; nobody; replies };
+      (* One member, which the record's may_emit carries: Protocol's May_emit
+         derives it of these, the operations and the in-process channels. *)
       trace = _;
       (* One member of every frame a relay carries, of no channel. *)
       stamps = _;
@@ -662,8 +678,23 @@ module Census = struct
     List.iter
       (fun (r : B.channel) ->
         holds (r.name ^ ": inProcess")
-          (r.in_process = List.mem r.name in_process))
+          (r.in_process = List.mem r.name in_process);
+        (* No principal emits a channel that never reaches the gateway. *)
+        if r.in_process then
+          holds (r.name ^ ": mayEmit") (r.may_emit = May_emit.Nobody))
       bus.channels;
+    (* Each channel a member of mayEmit names may be emitted as it names. *)
+    let emitted_by may_emit names =
+      List.iter
+        (fun name ->
+          holds (name ^ ": mayEmit") ((bus.channel name).may_emit = may_emit))
+        names
+    in
+    emitted_by May_emit.Anyone anyone;
+    List.iter
+      (fun { R.role; channels } -> emitted_by (May_emit.Role role) channels)
+      roles;
+    emitted_by May_emit.Nobody nobody;
     axis bus "kind" (fun r -> r.kind) [ (B.Command, command); (B.Event, event) ];
     axis bus "audience"
       (fun r -> r.audience)
@@ -686,13 +717,17 @@ module Census = struct
         List.iter
           (fun reply ->
             holds (reply ^ ": delivery")
-              ((bus.channel reply).delivery = Some B.Correlated))
+              ((bus.channel reply).delivery = Some B.Correlated);
+            (* Who may answer is the role mayEmit.replies names. *)
+            holds (reply ^ ": mayEmit")
+              ((bus.channel reply).may_emit = May_emit.Role replies))
           [ result; failure ])
       operations
 end
 
-(* A registry that holds every shape of channel and every place on each
-   axis, beside the base's operation, event and in-process channel. *)
+(* A registry that holds every shape of channel, every place on each axis and
+   each way mayEmit decides who may emit, beside the base's operation, event
+   and in-process channel. *)
 let every =
   let schema_docs = docs in
   base
@@ -742,6 +777,19 @@ let every =
         declared = [ "demo:directed"; "demo:emptied" ];
       };
     effect_ = { r.effect_ with reads = [ "demo:directed" ] };
+    may_emit =
+      {
+        r.may_emit with
+        anyone = r.may_emit.anyone @ [ "demo:directed" ];
+        roles =
+          [
+            {
+              role = "xynolog-worker";
+              channels = [ "demo:happened"; "demo:recorded" ];
+            };
+          ];
+        nobody = [ "demo:emptied" ];
+      };
   }
 
 (* The stored form of an enriched event declares a stamp. *)
@@ -787,6 +835,29 @@ let census =
                      | Correlated -> "correlated"
                      | Passing -> "passing")
                    r.delivery ))
+             bus.channels));
+    case "who may emit each channel" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list (pair string string)))
+          "mayEmit"
+          [
+            ("demo:limits-requested", "anyone");
+            ("demo:limits-result", "role xynolog-service");
+            ("demo:limits-failed", "role xynolog-service");
+            ("demo:happened", "role xynolog-worker");
+            ("demo:internal", "nobody");
+            ("demo:directed", "anyone");
+            ("demo:recorded", "role xynolog-worker");
+            ("demo:signalled", "nobody");
+            ("demo:emptied", "nobody");
+          ]
+          (List.map
+             (fun (r : Bus.Registry.channel) ->
+               ( r.name,
+                 match r.may_emit with
+                 | May_emit.Anyone -> "anyone"
+                 | Role role -> "role " ^ role
+                 | Nobody -> "nobody" ))
              bus.channels));
     case "a stored event's stamps are those its stored form declares" (fun () ->
         let bus = every_derived () in

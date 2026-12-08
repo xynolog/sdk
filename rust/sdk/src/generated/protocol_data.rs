@@ -555,6 +555,124 @@ pub fn annotations_reconcile_cases(root: &Path) -> Result<AnnotationsReconcileCa
     read(root, "specs/src/annotations/reconcile-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesCircle {
+    pub cx: f64,
+    pub cy: f64,
+    pub r: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesPointsItem {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesPolygon {
+    pub points: Vec<AnnotationsRegionCasesPointsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum AnnotationsRegionCasesShape {
+    Rect(AnnotationsRegionCasesRect),
+    Circle(AnnotationsRegionCasesCircle),
+    Polygon(AnnotationsRegionCasesPolygon),
+}
+
+impl AnnotationsRegionCasesShape {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["x", "y", "width", "height"],
+            allowed: Some(&["x", "y", "width", "height"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["cx", "cy", "r"],
+            allowed: Some(&["cx", "cy", "r"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["points"],
+            allowed: Some(&["points"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(AnnotationsRegionCasesShape, Rect, Circle, Polygon);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesShapesItem {
+    pub why: String,
+    pub svg: String,
+    #[serde(deserialize_with = "nullable")]
+    pub shape: Option<AnnotationsRegionCasesShape>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesWrittenItem {
+    pub why: String,
+    pub shape: AnnotationsRegionCasesShape,
+    pub svg: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesPdfCoordinate {
+    pub page: i64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCasesFragmentsItem {
+    pub why: String,
+    pub fragment: String,
+    #[serde(deserialize_with = "nullable")]
+    pub region: Option<AnnotationsRegionCasesPdfCoordinate>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsRegionCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub shapes: Vec<AnnotationsRegionCasesShapesItem>,
+    pub written: Vec<AnnotationsRegionCasesWrittenItem>,
+    pub fragments: Vec<AnnotationsRegionCasesFragmentsItem>,
+}
+
+/// `specs/src/annotations/region-cases.json`, read as `AnnotationsRegionCases`.
+pub fn annotations_region_cases(root: &Path) -> Result<AnnotationsRegionCases, Error> {
+    read(root, "specs/src/annotations/region-cases.json")
+}
+
 /// `specs/src/archivist/default-entity-types.json`, read as `types::ArchivistDefaultEntityTypes`.
 pub fn archivist_default_entity_types(
     root: &Path,
@@ -1702,6 +1820,23 @@ pub struct BusRegistryEffect {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct BusRegistryRolesItem {
+    pub role: String,
+    pub channels: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusRegistryMayEmit {
+    pub doc: Vec<BusRegistryEventNameItem>,
+    pub anyone: Vec<String>,
+    pub roles: Vec<BusRegistryRolesItem>,
+    pub nobody: Vec<String>,
+    pub replies: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct BusRegistryTrace {
     pub meaning: String,
     pub field: String,
@@ -1730,6 +1865,8 @@ pub struct BusRegistry {
     pub kind: BusRegistryKind,
     pub audience: BusRegistryAudience,
     pub effect: BusRegistryEffect,
+    #[serde(rename = "mayEmit")]
+    pub may_emit: BusRegistryMayEmit,
     pub trace: BusRegistryTrace,
     pub stamps: BusRegistryStamps,
 }
@@ -14049,6 +14186,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsReconcileCases.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationsRegionCases.json",
+        "specs/src/annotations/AnnotationsRegionCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
         "specs/src/archivist/AnchoredTextDeclinedEntry.json",
     ),
@@ -16929,6 +17070,7 @@ pub const TABLES: &[&str] = &[
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
+    "annotations_region_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -17044,6 +17186,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_pdf_locate_cases" => Some(annotations_pdf_locate_cases(root).map(drop)),
         "annotations_reader_cases" => Some(annotations_reader_cases(root).map(drop)),
         "annotations_reconcile_cases" => Some(annotations_reconcile_cases(root).map(drop)),
+        "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
         "archivist_default_entity_types" => Some(archivist_default_entity_types(root).map(drop)),
         "archivist_layout" => Some(archivist_layout(root).map(drop)),
         "archivist_messages" => Some(archivist_messages(root).map(drop)),

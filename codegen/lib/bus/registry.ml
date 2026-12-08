@@ -45,6 +45,10 @@ type channel = {
   audience : audience option;
   effect_ : effect_ option;
   in_process : bool;
+  may_emit : May_emit.t;
+      (* Who may emit it through the gateway's /bus/emit, as Protocol's
+         May_emit derives it of mayEmit, the operations' replies and the
+         in-process channels. *)
   delivery : delivery option; (* Absent on a channel that never crosses. *)
   stamps : string list;
       (* The stamps the schema of what it carries declares: its properties
@@ -351,6 +355,7 @@ let records ~stamps (reg : R.t) =
             [ (Writes, reg.effect_.writes); (Reads, reg.effect_.reads) ]
             name;
         in_process = List.mem name reg.in_process.channels;
+        may_emit = May_emit.of_channel reg name;
         delivery =
           (if List.mem name replies then Some Correlated
            else if List.mem name requests then Some Passing
