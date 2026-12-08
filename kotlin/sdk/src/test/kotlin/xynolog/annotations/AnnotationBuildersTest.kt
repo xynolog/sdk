@@ -1,22 +1,29 @@
 package xynolog.annotations
 
-import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.errors.SpanRefusal
 import xynolog.errors.SpanRefusedError
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem
+import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.PdfBuilt
+import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.PdfRefused
+import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.TextBuilt
+import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.TextRefused
+import xynolog.protocoldata.AnnotationsBuilderCasesGenerator
+import xynolog.protocoldata.AnnotationsBuilderCasesMotivation
+import xynolog.protocoldata.AnnotationsBuilderCasesSpan
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.Agent
 import xynolog.types.AnchoredText
 import xynolog.types.Annotation
@@ -41,92 +48,97 @@ private fun withoutItsMoment(built: Annotation): JsonObject {
 
 /** The annotation builders, held to protocol/specs/src/annotations/builder-cases.json: an annotation of a span (`cases`), and one of a resource as a whole (`resources`). */
 class AnnotationBuildersTest {
-    private val table = Spec.read("annotations/builder-cases.json").jsonObject
-    private val cases: List<JsonObject> = table.getValue("cases").jsonArray.map { it.jsonObject }
-    private val resources: List<JsonObject> = table.getValue("resources").jsonArray.map { it.jsonObject }
+    private val table = ProtocolData.annotationsBuilderCases(PROTOCOL)
+    private val cases = table.cases
+    private val resources = table.resources
 
-    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
+    /** The SDK's motivation the table states, read from the word the wire spells it as. */
+    private fun motivationOf(stated: AnnotationsBuilderCasesMotivation) = wireJson.decodeFromJsonElement(Motivation.serializer(), JsonPrimitive(stated.value))
 
-    private fun JsonObject.why() = text("why")
+    /** What made the annotation, as the SDK reads what the table states of it. */
+    private fun agentOf(stated: AnnotationsBuilderCasesGenerator) = wireJson.decodeFromJsonElement(Agent.serializer(), wireJson.encodeToJsonElement(AnnotationsBuilderCasesGenerator.serializer(), stated))
 
-    private fun motivation(case: JsonObject) = wireJson.decodeFromJsonElement(Motivation.serializer(), case.getValue("motivation"))
+    private fun bodyOf(stated: JsonElement?): AnnotationBodies? = stated?.let { wireJson.decodeFromJsonElement(AnnotationBodies.serializer(), it) }
 
-    private fun generator(case: JsonObject): Agent? = case["generator"]?.let { wireJson.decodeFromJsonElement(Agent.serializer(), it) }
+    private fun anchoredOf(stated: JsonElement) = wireJson.decodeFromJsonElement(AnchoredText.serializer(), stated)
 
-    private fun body(case: JsonObject): AnnotationBodies? = case["body"]?.let { wireJson.decodeFromJsonElement(AnnotationBodies.serializer(), it) }
+    /** A refused case's span. None where an offset is no whole number: a span here holds two, so such an offset is refused where the span would be made. */
+    private fun spanOf(stated: AnnotationsBuilderCasesSpan): TextSpan? =
+        if (stated.start % 1.0 == 0.0 && stated.end % 1.0 == 0.0) wireJson.decodeFromJsonElement(TextSpan.serializer(), wireJson.encodeToJsonElement(AnnotationsBuilderCasesSpan.serializer(), stated)) else null
 
-    /** A case's span. None where an offset is no whole number: a span here holds two, so such an offset is refused where the span would be made. */
-    private fun span(case: JsonObject): TextSpan? {
-        val stated = case.getValue("span").jsonObject
-        fun words(name: String) = stated[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
-        return TextSpan(
-            stated.getValue("start").jsonPrimitive.longOrNull ?: return null,
-            stated.getValue("end").jsonPrimitive.longOrNull ?: return null,
-            checkNotNull(words("exact")),
-            words("prefix"),
-            words("suffix"),
-        )
-    }
-
-    private fun build(case: JsonObject, span: TextSpan): Annotation {
-        val resourceId = ResourceId(case.text("resourceId"))
-        val generator = checkNotNull(generator(case)) { "${case.why()}: a case of a span gives what made it" }
-        return case["text"]?.let { annotationOfSpan(it.jsonPrimitive.content, span, resourceId, motivation(case), generator, body(case)) }
-            ?: annotationOfSpan(wireJson.decodeFromJsonElement(AnchoredText.serializer(), case.getValue("anchored")), span, resourceId, motivation(case), generator, body(case))
+    /** A case's annotation of `span`: of its text, or of its PDF's anchored text. */
+    private fun build(case: AnnotationsBuilderCasesCasesItem, span: TextSpan): Annotation = when (case) {
+        is TextBuilt -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
+        is TextRefused -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
+        is PdfBuilt -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
+        is PdfRefused -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
     }
 
     @Test
     fun theTableHasItsCasesAndEachIsOfATextOrOfAPdfAndIsBuiltOrRefused() {
+        // That each case is of a text or of a PDF, and is built or refused, is what its type states.
         assertTrue(cases.size >= 33 && resources.size >= 4)
-        for (case in cases) {
-            assertTrue(("text" in case) != ("anchored" in case), case.why())
-            assertTrue(("annotation" in case) != ("refused" in case), case.why())
-        }
     }
 
     @Test
     fun whatNoCaseCanStateIsTheMomentAnAnnotationWasBuilt() {
-        val unstated = table.getValue("unstated").jsonObject
-        assertEquals(listOf("created") to listOf("created"), unstated.getValue("cases").jsonArray.map { it.jsonPrimitive.content } to unstated.getValue("resources").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("created") to listOf("created"), table.unstated.cases to table.unstated.resources)
     }
 
     @Test
     fun theBuildersTheTableNamesAreThese() {
-        assertEquals(listOf("reconcile", "annotationOfSpan", "annotationOfResource"), table.getValue("builders").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("reconcile", "annotationOfSpan", "annotationOfResource"), table.builders)
     }
 
     @TestFactory
-    fun anAnnotationOfASpanIsBuiltAsTheTableSays(): List<DynamicTest> = cases.filter { "annotation" in it }.map { case ->
-        DynamicTest.dynamicTest(case.why()) {
-            val built = withoutItsMoment(build(case, checkNotNull(span(case))))
-            assertEquals(case.getValue("annotation"), built, "built as $built")
+    fun anAnnotationOfASpanIsBuiltAsTheTableSays(): List<DynamicTest> = cases.mapNotNull { case ->
+        val (why, span, annotation) = when (case) {
+            is TextBuilt -> Triple(case.value.why, case.value.span, case.value.annotation)
+            is PdfBuilt -> Triple(case.value.why, case.value.span, case.value.annotation)
+            is TextRefused, is PdfRefused -> return@mapNotNull null
+        }
+        DynamicTest.dynamicTest(why) {
+            val built = withoutItsMoment(build(case, wireJson.decodeFromJsonElement(TextSpan.serializer(), span)))
+            assertEquals(annotation, built, "built as $built")
         }
     }
 
     @TestFactory
-    fun aSpanThatIsNotTheTextsIsRefusedByTheNameTheTableGives(): List<DynamicTest> = cases.filter { "refused" in it }.map { case ->
-        DynamicTest.dynamicTest(case.why()) {
-            val span = span(case)
+    fun aSpanThatIsNotTheTextsIsRefusedByTheNameTheTableGives(): List<DynamicTest> = cases.mapNotNull { case ->
+        val (why, stated, refusal) = when (case) {
+            is TextRefused -> Triple(case.value.why, case.value.span, case.value.refused)
+            is PdfRefused -> Triple(case.value.why, case.value.span, case.value.refused)
+            is TextBuilt, is PdfBuilt -> return@mapNotNull null
+        }
+        DynamicTest.dynamicTest(why) {
+            val span = spanOf(stated)
             if (span == null) {
                 // A span here holds two whole numbers, so an offset that is none is refused where the span is made.
-                assertEquals(SpanRefusal.SpanOutOfRange.code, case.text("refused"))
+                assertEquals(SpanRefusal.SpanOutOfRange.code, refusal)
             } else {
                 val refused = assertThrows(SpanRefusedError::class.java) { build(case, span) }
-                assertEquals(case.text("refused"), refused.code)
+                assertEquals(refusal, refused.code)
             }
         }
     }
 
     @Test
     fun theRefusalsTheTableStatesAreTheVocabularyOfTheErrorCodesAndNoOther() {
-        assertEquals(SpanRefusal.entries.map { it.code }.sorted(), cases.filter { "refused" in it }.map { it.text("refused") }.toSet().sorted())
+        val refusals = cases.mapNotNull { case ->
+            when (case) {
+                is TextRefused -> case.value.refused
+                is PdfRefused -> case.value.refused
+                is TextBuilt, is PdfBuilt -> null
+            }
+        }
+        assertEquals(SpanRefusal.entries.map { it.code }.sorted(), refusals.toSet().sorted())
     }
 
     @TestFactory
     fun anAnnotationOfAResourceIsBuiltAsTheTableSays(): List<DynamicTest> = resources.map { case ->
-        DynamicTest.dynamicTest(case.why()) {
-            val built = withoutItsMoment(annotationOfResource(ResourceId(case.text("resourceId")), motivation(case), generator(case), body(case)))
-            assertEquals(case.getValue("annotation"), built, "built as $built")
+        DynamicTest.dynamicTest(case.why) {
+            val built = withoutItsMoment(annotationOfResource(ResourceId(case.resourceId), motivationOf(case.motivation), case.generator?.let(::agentOf), bodyOf(case.body)))
+            assertEquals(case.annotation, built, "built as $built")
         }
     }
 
@@ -138,7 +150,7 @@ class AnnotationBuildersTest {
                 TextSpan(0, 12, "Ada Lovelace", null, null),
                 ResourceId("res-1"),
                 Motivation.Commenting,
-                checkNotNull(generator(cases.first())),
+                agentOf(cases.filterIsInstance<TextBuilt>().first().value.generator),
                 body,
             ),
         )

@@ -28,10 +28,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,7 +36,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.bus.EventBus
 import xynolog.channels.BRIDGED_CHANNELS
@@ -50,9 +47,13 @@ import xynolog.http.HttpTransport
 import xynolog.http.StreamGateway
 import xynolog.http.firstOf
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.BusFrameCasesBusFrame
+import xynolog.protocoldata.BusFrameCasesCasesItem
+import xynolog.protocoldata.ProtocolData
 import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.TraceCarrier
+import xynolog.types.wireJson
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CompletableFuture
@@ -79,14 +80,11 @@ private const val TRACESTATE = "congo=t61rcWkgMzE"
 /** What a process's OpenTelemetry may name that writes no W3C trace context: no propagator, and one of baggage alone. */
 private val NOT_W3C = listOf(ContextPropagators.noop(), ContextPropagators.create(W3CBaggagePropagator.getInstance()))
 
-/** The frames protocol/specs/src/bus/frame-cases.json delivers that were sent under no trace, each as the wire states it. */
-private val SENT_UNDER_NONE: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray
-    .map { it.jsonObject }
-    .filter { it["refused"]?.jsonPrimitive?.boolean != true }
-    .map { it.getValue("frame").jsonObject }
-    .filter { TRACE_FIELD !in it.getValue("payload").jsonObject }
-
-private fun JsonObject.channel(): String = getValue("channel").jsonPrimitive.content
+/** The frames protocol/specs/src/bus/frame-cases.json delivers that were sent under no trace, each as the table states it. */
+private val SENT_UNDER_NONE: List<BusFrameCasesBusFrame> = ProtocolData.busFrameCases(PROTOCOL).cases
+    .filterIsInstance<BusFrameCasesCasesItem.Delivered>()
+    .map { it.value.frame }
+    .filter { TRACE_FIELD !in it.payload.jsonObject }
 
 class TelemetryTest {
     private val kept = Kept()
@@ -345,7 +343,7 @@ class TelemetryTest {
     fun aFrameSentUnderNoTraceIsDeliveredInTheTraceOfItsArrivalWhenTheInstalledTracerRecordsIt() {
         val delivered = deliveredTracesOfFramesSentUnderNone()
         val arrivals = kept.spans.filter { it.name.startsWith("bus.recv:") }
-        assertEquals(SENT_UNDER_NONE.map { "bus.recv:${it.channel()}" }, arrivals.map { it.name })
+        assertEquals(SENT_UNDER_NONE.map { "bus.recv:${it.channel}" }, arrivals.map { it.name })
         arrivals.zip(delivered).forEach { (arrival, trace) ->
             assertFalse(arrival.parentSpanContext.isValid, "${arrival.name} is the root of a trace of its own")
             assertTrue(arrival.spanContext.isSampled)
@@ -377,19 +375,19 @@ class TelemetryTest {
      * so is a typed read of `beckon:focus` there, as `Delivered.trace`.
      */
     private fun deliveredTracesOfFramesSentUnderNone(): List<TraceCarrier?> = runBlocking {
-        assertTrue(SENT_UNDER_NONE.any { it.channel() == Channels.BECKON_FOCUS.name }, "the table delivers a frame of beckon:focus sent under no trace")
-        assertTrue(SENT_UNDER_NONE.any { "scope" in it }, "the table delivers a scoped frame sent under no trace")
+        assertTrue(SENT_UNDER_NONE.any { it.channel == Channels.BECKON_FOCUS.name }, "the table delivers a frame of beckon:focus sent under no trace")
+        assertTrue(SENT_UNDER_NONE.any { it.scope != null }, "the table delivers a scoped frame sent under no trace")
         StreamGateway().use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("t"), SENT_UNDER_NONE.map { it.channel() }.distinct(), TransportTiming()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("t"), SENT_UNDER_NONE.map { it.channel }.distinct(), TransportTiming()).use { transport ->
                 val bus = EventBus()
                 try {
                     transport.bridgeInto(bus)
                     withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
                     SENT_UNDER_NONE.mapIndexed { index, stated ->
-                        val read = transport.frames(stated.channel())
-                        val bridged = bus.framesOn(stated.channel(), null)
-                        val typed = if (stated.channel() == Channels.BECKON_FOCUS.name) bus.frames(Channels.BECKON_FOCUS, null) else null
-                        gateway.send("e-$index", stated.toString())
+                        val read = transport.frames(stated.channel)
+                        val bridged = bus.framesOn(stated.channel, null)
+                        val typed = if (stated.channel == Channels.BECKON_FOCUS.name) bus.frames(Channels.BECKON_FOCUS, null) else null
+                        gateway.send("e-$index", wireJson.encodeToJsonElement(BusFrameCasesBusFrame.serializer(), stated).toString())
                         val delivered = withTimeout(5_000) { read.firstOf(1) }.single().frame()
                         assertEquals(delivered.trace, withTimeout(5_000) { bridged.firstOf(1) }.single().frame().trace, "the client's bus is given the frame's trace")
                         if (typed != null) {

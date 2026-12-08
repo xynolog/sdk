@@ -16,13 +16,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import xynolog.Spec
-import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.nameWithoutExtension
+import xynolog.protocoldata.ProtocolData
 
 /** A union's value is read as the one member whose signature admits it, as Typing states each member's. */
 class UnionsTest {
-    private val schemas = Spec.src.resolve("components/schemas").listDirectoryEntries("*.json").map { it.nameWithoutExtension }.sorted()
+    /** Every schema's name: its file's, which its `$id` names. */
+    private val schemas = ProtocolData.SCHEMA_IDS.map { it.substringAfterLast('/').removeSuffix(".json") }.sorted()
 
     /** The union serializer generated for [name], where its schema is a union. */
     private fun unionOf(name: String): SignatureUnionSerializer<*>? =
