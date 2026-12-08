@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where this machine and a run's instance meet, under a runtime: the address the launcher publishes an instance's ports on, and the address the instance reaches this machine's listeners at. A caller writes it into a document before the run. */
+@Generated
 @Serializable
 public data class ServiceHostResult(
     public val runtime: Runtime,

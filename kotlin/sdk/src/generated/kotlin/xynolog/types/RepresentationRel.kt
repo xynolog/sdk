@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Semantics of this rendition relative to the resource (e.g., original, thumbnail, preview, derived). */
+@Generated
 @Serializable
 public enum class RepresentationRel(
     /** The value as the wire spells it. */

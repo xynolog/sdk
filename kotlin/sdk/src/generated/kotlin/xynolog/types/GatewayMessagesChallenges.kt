@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The `WWW-Authenticate` of a 401. */
+@Generated
 @Serializable
 public data class GatewayMessagesChallenges(
     /** For a request that presents no credential. The challenge. `{origin}` is the origin the Unauthorized response names: `http://` and the request's `Host`, or, for a request that names none, the gateway's `publicUrl`. */

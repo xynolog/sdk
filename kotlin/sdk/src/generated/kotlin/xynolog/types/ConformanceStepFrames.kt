@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The client delivers this many more frames on this channel. What they are is held, as every frame is, to what the gateway sent. */
+@Generated
 @Serializable
 public data class ConformanceStepFrames(
     /** The channel. */

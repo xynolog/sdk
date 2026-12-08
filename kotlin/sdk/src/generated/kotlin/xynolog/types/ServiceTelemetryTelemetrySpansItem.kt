@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ServiceTelemetryTelemetrySpansItem(
     /** The row's name; `{channel}` in it is the bus channel, and `{jobType}` the job's type. */

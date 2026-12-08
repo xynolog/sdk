@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** Emitted when a sparkle effect is triggered on an annotation */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BeckonSparkleEvent(

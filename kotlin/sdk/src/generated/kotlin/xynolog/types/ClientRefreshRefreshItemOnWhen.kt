@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Which of a channel's two ways of event the row is for. */
+@Generated
 @Serializable
 public enum class ClientRefreshRefreshItemOnWhen(
     /** The value as the wire spells it. */

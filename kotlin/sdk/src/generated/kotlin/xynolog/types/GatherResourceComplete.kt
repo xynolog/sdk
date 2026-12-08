@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Completion payload emitted on the gather:resource-complete bus channel when resource context gathering finishes. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherResourceComplete(

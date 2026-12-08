@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The engine a Librarian actor asks: which it is, and where its provider is reached. */
+@Generated
 @Serializable
 public data class LibrarianEngineConfig(
     public val engine: Engine,

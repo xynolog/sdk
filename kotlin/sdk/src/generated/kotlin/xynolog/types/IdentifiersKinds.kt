@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/identifiers/kinds.ml: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else. */
+@Generated
 @Serializable
 public data class IdentifiersKinds(
     /** The rule the table states, in prose. */

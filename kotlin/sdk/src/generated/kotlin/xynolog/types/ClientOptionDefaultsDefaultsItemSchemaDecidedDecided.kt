@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a value decides: the schema a table names for it. */
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaDecidedDecided(
     /** What decides it. */

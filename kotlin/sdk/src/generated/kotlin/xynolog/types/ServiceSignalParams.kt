@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** service.signal's params: a signal for a run's instance. */
+@Generated
 @Serializable
 public data class ServiceSignalParams(
     /** The version of the control API the request is written to. */

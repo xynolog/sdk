@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An option the API has no place for. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValueFlagsValueCliOnly(
     /** Why it has no place in the API. */

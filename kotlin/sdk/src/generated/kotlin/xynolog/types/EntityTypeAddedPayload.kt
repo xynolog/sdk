@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Payload for frame:entity-type-added domain event (system-level, no resourceId — fan-out is global) */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class EntityTypeAddedPayload(

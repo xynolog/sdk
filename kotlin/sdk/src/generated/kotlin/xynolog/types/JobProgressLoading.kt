@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Loading the resource content. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobProgressLoading(

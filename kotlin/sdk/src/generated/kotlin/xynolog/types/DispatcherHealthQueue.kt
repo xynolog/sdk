@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The queue it holds. */
+@Generated
 @Serializable
 public enum class DispatcherHealthQueue(
     /** The value as the wire spells it. */

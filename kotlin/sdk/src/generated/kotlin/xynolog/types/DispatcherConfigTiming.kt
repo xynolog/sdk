@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them. */
+@Generated
 @Serializable
 public data class DispatcherConfigTiming(
     /** How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch. */

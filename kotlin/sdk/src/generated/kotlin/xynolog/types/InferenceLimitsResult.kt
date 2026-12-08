@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The inference limits one service discovered for the engines it holds a client for. An engine whose discovery is currently unavailable is absent. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class InferenceLimitsResult(

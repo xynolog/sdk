@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job's worker says the job is complete. The result it carries is its verb's: a `mark` job's counts or the resource a `yield` job made, or a decline from either. A completion whose result is the other verb's is refused where the command is admitted. */
+@Generated
 @Serializable(with = JobCompleteCommandSerializer::class)
 public sealed interface JobCompleteCommand
 
+@Generated
 internal object JobCompleteCommandSerializer : SignatureUnionSerializer<JobCompleteCommand>(
     JobCompleteCommand::class,
     members = listOf(

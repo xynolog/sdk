@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The graph database a service writes or reads, and what that kind of database needs to be reached: one of the kinds `xynolog-graph` has a store for, told apart by `type`. A secret is never a value here: a database's password is named by the environment variable that holds it. */
+@Generated
 @Serializable(with = GraphConfigSerializer::class)
 public sealed interface GraphConfig
 
+@Generated
 internal object GraphConfigSerializer : SignatureUnionSerializer<GraphConfig>(
     GraphConfig::class,
     members = listOf(

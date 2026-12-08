@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Dispatcher: it hands queued jobs to workers. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecDispatcher(
     @get:JvmExposeBoxed

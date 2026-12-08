@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base's tag schemas: the file `projections/__system__/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces. */
+@Generated
 @Serializable
 public data class TagSchemasProjection(
     /** Every tag schema added, sorted by `id`. A schema added again under an `id` replaces the one held. */

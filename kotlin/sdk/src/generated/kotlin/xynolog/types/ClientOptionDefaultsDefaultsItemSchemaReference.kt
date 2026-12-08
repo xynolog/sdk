@@ -5,7 +5,9 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaReference(
     /** The $id of a component, a member within one, or a client type of definitions/schemas/client/types: an object is always one of these, so that it is named. */

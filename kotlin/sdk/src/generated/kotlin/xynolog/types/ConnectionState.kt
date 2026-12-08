@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where a client's stream is: one of the states of definitions/tables/client/connection_states.ml, which says what each means and where it moves. */
+@Generated
 @Serializable
 public enum class ConnectionState(
     /** The value as the wire spells it. */

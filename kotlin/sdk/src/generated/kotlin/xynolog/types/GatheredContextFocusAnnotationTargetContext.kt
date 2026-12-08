@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Context about the annotation's link target. Dormant — produced/exposed but not yet consumed. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatheredContextFocusAnnotationTargetContext(

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/smelter/applied.ml: the events of the record a Smelter applies. */
+@Generated
 @Serializable
 public data class SmelterApplied(
     /** The rule the table states, in prose. */

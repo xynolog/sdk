@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How far the latest reconcile has got: the pass's `summary` when it is done, or its `error` when it failed. */
+@Generated
 @Serializable
 public data class SmelterHealthReconcile(
     public val phase: SmelterHealthReconcilePhase,

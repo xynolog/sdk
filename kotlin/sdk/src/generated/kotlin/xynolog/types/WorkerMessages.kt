@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on. */
+@Generated
 @Serializable
 public data class WorkerMessages(
     /** The rule the table states, in prose. */

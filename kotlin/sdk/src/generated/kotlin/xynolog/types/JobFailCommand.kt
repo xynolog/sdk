@@ -7,12 +7,14 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Command to mark a job as failed */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobFailCommand(

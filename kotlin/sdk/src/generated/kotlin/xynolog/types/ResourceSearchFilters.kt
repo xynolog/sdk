@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a text search for resources is told beside its text: MatchResourcesRequest's other members. definitions/tables/client/surface.ml's `match.resources` cases state what is sent for one left out. */
+@Generated
 @Serializable
 public data class ResourceSearchFilters(
     public val archived: Boolean? = null,

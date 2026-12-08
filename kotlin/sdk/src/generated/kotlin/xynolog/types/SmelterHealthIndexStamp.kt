@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The model and the cut it makes an index by. */
+@Generated
 @Serializable
 public data class SmelterHealthIndexStamp(
     /** The embedding provider's kind and model. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base said the resource does not exist. */
+@Generated
 @Serializable
 public data class TabCheckGone(
     /** What checking an open resource against its knowledge base concluded. */

@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One W3C selector: a way of finding a segment of a resource. Tell them apart by `type`, which is required on each and single-valued. */
+@Generated
 @Serializable(with = SelectorSerializer::class)
 public sealed interface Selector : AnnotationSelector
 
+@Generated
 internal object SelectorSerializer : SignatureUnionSerializer<Selector>(
     Selector::class,
     members = listOf(

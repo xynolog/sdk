@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where. */
+@Generated
 @Serializable
 public data class DeviceCode(
     /** The code the person enters at the issuer. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One Agent, or a non-empty list of them: the parties PROV-O and the Web Annotation model let a resource or an annotation name in one place, as one agent or several. */
+@Generated
 @Serializable(with = OneOrMoreAgentsSerializer::class)
 public sealed interface OneOrMoreAgents {
     /** A member that is a `List<Agent>`, as the value itself. */
@@ -15,6 +17,7 @@ public sealed interface OneOrMoreAgents {
     }
 }
 
+@Generated
 internal object OneOrMoreAgentsSerializer : SignatureUnionSerializer<OneOrMoreAgents>(
     OneOrMoreAgents::class,
     members = listOf(

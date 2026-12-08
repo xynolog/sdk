@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What xynolog status reports: each knowledge base with its own services, and each service the knowledge bases share, once, with the knowledge bases it serves. */
+@Generated
 @Serializable
 public data class StatusSnapshotResult(
     /** The target's stack; with no target, the stack of the knowledge base the control server stands in, else every recorded one. */

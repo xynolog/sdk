@@ -7,7 +7,9 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class KnowledgeGraphEdgesItem(

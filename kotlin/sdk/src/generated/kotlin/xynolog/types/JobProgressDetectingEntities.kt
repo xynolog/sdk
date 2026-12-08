@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Entity detection, one entity type at a time. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobProgressDetectingEntities(

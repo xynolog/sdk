@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A failure as an SDK reports it to the suite (conformance/sdk/README.md, "The driver protocol"): its code, the status when a server stated one, and a job failure's class when it has one; and the SDK's own words for it. */
+@Generated
 @Serializable
 public data class ConformanceFailure(
     /** The SDK's code for it, from definitions/tables/errors/codes.ml. */

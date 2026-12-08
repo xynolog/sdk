@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One fault in a request's params, named where it is. */
+@Generated
 @Serializable
 public data class FieldFault(
     /** Where in the params the fault is, as a JSON pointer (RFC 6901); empty for the params as a whole. */

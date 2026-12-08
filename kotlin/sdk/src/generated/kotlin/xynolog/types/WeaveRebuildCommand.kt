@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Bus command to rebuild the graph projection from the event log — the whole graph when resourceId is absent, one resource when present. Served by the Weaver; replaces direct rebuild access, which does not survive the Weaver's container split. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class WeaveRebuildCommand(

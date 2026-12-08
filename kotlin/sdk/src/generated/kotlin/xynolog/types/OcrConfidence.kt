@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** How well an OCR engine read the pixels. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class OcrConfidence(

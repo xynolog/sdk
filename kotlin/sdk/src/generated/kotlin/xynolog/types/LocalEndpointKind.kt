@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Discriminant: the endpoint is in the host process. */
+@Generated
 @Serializable
 public enum class LocalEndpointKind(
     /** The value as the wire spells it. */

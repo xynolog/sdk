@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The frame. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineFrameFrame(
     /** The channel. */

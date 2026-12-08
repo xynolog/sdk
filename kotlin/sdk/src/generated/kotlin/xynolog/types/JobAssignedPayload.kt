@@ -6,11 +6,13 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobAssignedPayload(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A session ended, and why. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`). */
+@Generated
 @Serializable
 public data class SessionEnded(
     /** Why it ended. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A request for the vectors of documents that the provider answers busy is asked again, after each wait in turn, while the request's own time allows the wait. A provider busy at every asking fails the request with that status. A query is asked once. */
+@Generated
 @Serializable
 public data class EmbeddingRequestsBusy(
     /** The statuses by which a provider says it is busy. */

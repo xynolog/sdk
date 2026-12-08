@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** A request on the bus a live case expects the client to make, on this channel; `as` names its correlation id, for the backend to answer. */
+@Generated
 @Serializable
 public data class ConformanceBusFetch(
     /** The request's channel, a request of definitions/tables/bus/registry.ml. */

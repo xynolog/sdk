@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A completed job's result as the dispatcher stores it: the result its worker reported with `job:complete`, or an empty object when it reported none. */
+@Generated
 @Serializable(with = JobStoredResultSerializer::class)
 public sealed interface JobStoredResult {
     /** The empty object. */
@@ -13,6 +15,7 @@ public sealed interface JobStoredResult {
     public data object Empty : JobStoredResult
 }
 
+@Generated
 internal object JobStoredResultSerializer : SignatureUnionSerializer<JobStoredResult>(
     JobStoredResult::class,
     members = listOf(

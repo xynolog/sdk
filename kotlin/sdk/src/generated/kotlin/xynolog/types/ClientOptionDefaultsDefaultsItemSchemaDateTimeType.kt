@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The value's type, where no component states one. */
+@Generated
 @Serializable
 public enum class ClientOptionDefaultsDefaultsItemSchemaDateTimeType(
     /** The value as the wire spells it. */

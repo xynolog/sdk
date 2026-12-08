@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The parameters of a `mark` job, told apart by `motivation`. Each motivation takes its own parameters and no others: a parameter a job does not take is refused where the job is created. */
+@Generated
 @Serializable(with = MarkJobParamsSerializer::class)
 public sealed interface MarkJobParams : ConformanceHeldJobDescription
 
+@Generated
 internal object MarkJobParamsSerializer : SignatureUnionSerializer<MarkJobParams>(
     MarkJobParams::class,
     members = listOf(

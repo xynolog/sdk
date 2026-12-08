@@ -9,10 +9,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 
 /** Metadata about a resource (1:1 with its URI). JSON-LD subject is @id. Link to concrete bytes via representations. */
+@Generated
 @Serializable(with = ResourceDescriptor.Serializer::class)
 @KeepGeneratedSerializer
 public data class ResourceDescriptor(

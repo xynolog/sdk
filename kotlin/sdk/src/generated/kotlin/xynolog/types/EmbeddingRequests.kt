@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/embedding/requests.ml: how a service asks its embedding provider for the vectors of many texts. */
+@Generated
 @Serializable
 public data class EmbeddingRequests(
     /** The rule the table states, in prose. */

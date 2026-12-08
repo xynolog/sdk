@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The span's kind, in OTLP's words. */
+@Generated
 @Serializable
 public enum class ServiceTelemetryTelemetrySpansItemKind(
     /** The value as the wire spells it. */

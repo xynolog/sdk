@@ -6,8 +6,10 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk. */
+@Generated
 @Serializable
 public data class ArchivistLayout(
     /** The rule the table states, in prose. */

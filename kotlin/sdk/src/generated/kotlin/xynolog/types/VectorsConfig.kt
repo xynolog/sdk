@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The vector index a service writes or searches, and what that kind of index needs to be reached: one of the kinds `xynolog-vectors` has a store for, told apart by `type`. */
+@Generated
 @Serializable(with = VectorsConfigSerializer::class)
 public sealed interface VectorsConfig
 
+@Generated
 internal object VectorsConfigSerializer : SignatureUnionSerializer<VectorsConfig>(
     VectorsConfig::class,
     members = listOf(

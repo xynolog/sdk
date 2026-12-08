@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A local root: a clone of a knowledge base on this machine, registered, running, or both. */
+@Generated
 @Serializable
 public data class LocalRoot(
     /** Its stack runs on this machine. */

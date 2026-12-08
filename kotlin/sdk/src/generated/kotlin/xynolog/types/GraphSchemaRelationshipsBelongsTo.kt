@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says. */
+@Generated
 @Serializable
 public data class GraphSchemaRelationshipsBelongsTo(
     /** Its type. */

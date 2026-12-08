@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
+@Generated
 @Serializable
 public data class FileEntry(
     @EncodeDefault

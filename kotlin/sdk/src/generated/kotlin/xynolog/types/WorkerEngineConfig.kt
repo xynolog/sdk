@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached. */
+@Generated
 @Serializable
 public data class WorkerEngineConfig(
     public val engine: Engine,

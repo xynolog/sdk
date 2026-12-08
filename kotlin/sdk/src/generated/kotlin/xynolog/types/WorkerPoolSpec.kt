@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How the worker runs. */
+@Generated
 @Serializable
 public data class WorkerPoolSpec(
     public val logLevel: LogLevel,

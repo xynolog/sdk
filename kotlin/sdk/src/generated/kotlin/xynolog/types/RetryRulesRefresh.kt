@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Exchanging a refresh token at its issuer, asked about the issuer's answer. */
+@Generated
 @Serializable
 public data class RetryRulesRefresh(
     /** The statuses the rule retries, in ascending order. */

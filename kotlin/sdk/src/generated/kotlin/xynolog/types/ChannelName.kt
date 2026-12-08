@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A channel of the bus, by its name: each of definitions/tables/bus/registry.ml's channels, in its order. Which a channel is decides what it carries. */
+@Generated
 @Serializable
 public enum class ChannelName(
     /** The value as the wire spells it. */

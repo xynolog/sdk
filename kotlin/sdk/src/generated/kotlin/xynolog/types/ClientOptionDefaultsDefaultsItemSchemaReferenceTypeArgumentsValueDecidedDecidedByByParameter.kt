@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter(
     /** Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries. */

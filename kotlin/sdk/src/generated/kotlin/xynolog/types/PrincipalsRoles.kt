@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/principals/roles.ml: the claims a token carries for the gateway to read its holder's roles and kind by, and each role. */
+@Generated
 @Serializable
 public data class PrincipalsRoles(
     /** The rule the table states, in prose. */

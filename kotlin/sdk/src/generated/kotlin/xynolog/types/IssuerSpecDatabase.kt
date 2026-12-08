@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The database the issuer keeps its realms in. */
+@Generated
 @Serializable
 public data class IssuerSpecDatabase(
     /** The database's driver: `postgres`. */

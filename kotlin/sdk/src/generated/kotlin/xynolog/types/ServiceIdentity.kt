@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The identity provider a service's account signs in at, by its issuer. */
+@Generated
 @Serializable
 public data class ServiceIdentity(
     /** The issuer URL, exactly as tokens carry it in `iss`. */

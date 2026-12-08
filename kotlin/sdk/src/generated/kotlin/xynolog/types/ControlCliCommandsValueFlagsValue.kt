@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ControlCliCommandsValueFlagsValueSerializer::class)
 public sealed interface ControlCliCommandsValueFlagsValue
 
+@Generated
 internal object ControlCliCommandsValueFlagsValueSerializer : SignatureUnionSerializer<ControlCliCommandsValueFlagsValue>(
     ControlCliCommandsValueFlagsValue::class,
     members = listOf(

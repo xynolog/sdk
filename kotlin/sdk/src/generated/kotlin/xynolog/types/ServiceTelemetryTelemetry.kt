@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/service_telemetry/telemetry.ml: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries. */
+@Generated
 @Serializable
 public data class ServiceTelemetryTelemetry(
     /** The rule the table states, in prose. */

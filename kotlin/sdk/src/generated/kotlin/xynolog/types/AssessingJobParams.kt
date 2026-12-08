@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What an assessing job takes: passages of the resource are marked, each with an assessment the model writes. */
+@Generated
 @Serializable
 public data class AssessingJobParams(
     @EncodeDefault

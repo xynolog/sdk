@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Emitted when a link is clicked in the browse panel */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseLinkClickedEvent(

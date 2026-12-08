@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Persistent identifiers (e.g., DOI, URN). */
+@Generated
 @Serializable(with = ResourceDescriptorIdentifierSerializer::class)
 public sealed interface ResourceDescriptorIdentifier {
     /** A member that is a `String`, as the value itself. */
@@ -21,6 +23,7 @@ public sealed interface ResourceDescriptorIdentifier {
     }
 }
 
+@Generated
 internal object ResourceDescriptorIdentifierSerializer : SignatureUnionSerializer<ResourceDescriptorIdentifier>(
     ResourceDescriptorIdentifier::class,
     members = listOf(

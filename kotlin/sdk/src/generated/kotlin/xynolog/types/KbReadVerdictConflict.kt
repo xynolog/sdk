@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A different knowledge base answered. Its did and the name it gave itself are here and nowhere else: the entry is as it was. */
+@Generated
 @Serializable
 public data class KbReadVerdictConflict(
     /** What reading the active knowledge base against its entry concluded. */

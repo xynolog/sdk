@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** `mark` jobs of one motivation. */
+@Generated
 @Serializable
 public data class MarkJobFilter(
     @EncodeDefault

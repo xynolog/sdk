@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Wire format for persisted events delivered over the bus SSE stream (GET /bus/subscribe). Extends StoredEventResponse with optional enrichment fields the EventStore populates from the materialized view at publish time (persistence → view → enrich → notification). Subscribers read the enrichment fields directly to update local caches without an additional fetch. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class EnrichedResourceEvent(

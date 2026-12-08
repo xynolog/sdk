@@ -6,10 +6,12 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 
 /** Request payload sent on the gather:requested bus channel to gather context for an annotation. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherAnnotationRequest(

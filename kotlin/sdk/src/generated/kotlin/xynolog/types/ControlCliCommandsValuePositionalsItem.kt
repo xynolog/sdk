@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ControlCliCommandsValuePositionalsItemSerializer::class)
 public sealed interface ControlCliCommandsValuePositionalsItem
 
+@Generated
 internal object ControlCliCommandsValuePositionalsItemSerializer : SignatureUnionSerializer<ControlCliCommandsValuePositionalsItem>(
     ControlCliCommandsValuePositionalsItem::class,
     members = listOf(

@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class GatewayResponseHeadersPreflightHeadersItem(
     /** A header's name, as HTTP spells it; a receiver reads it in any case. */

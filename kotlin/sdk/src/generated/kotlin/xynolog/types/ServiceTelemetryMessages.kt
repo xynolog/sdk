@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/service_telemetry/messages.ml: the words of the messages more than one service logs that a reader relies on. */
+@Generated
 @Serializable
 public data class ServiceTelemetryMessages(
     /** The rule the table states, in prose. */

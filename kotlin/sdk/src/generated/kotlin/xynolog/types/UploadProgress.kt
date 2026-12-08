@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What an upload reports as it goes, told apart by `phase`: that it began, with its size when its ByteSource states one, then the bytes sent so far, then the resource made. An upload whose source states no length reports none: a size it made up would be a size the caller could not tell from a true one. */
+@Generated
 @Serializable(with = UploadProgressSerializer::class)
 public sealed interface UploadProgress
 
+@Generated
 internal object UploadProgressSerializer : SignatureUnionSerializer<UploadProgress>(
     UploadProgress::class,
     members = listOf(

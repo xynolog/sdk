@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What every sign-in asks for. */
+@Generated
 @Serializable
 public data class SessionOauthScopes(
     /** The scopes, separated by a space. */

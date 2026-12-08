@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What one read of a launcher's discovery document gave: a DiscoveryState's absent or managed, or that nothing changed since the last read. Told apart by `kind`, as DiscoveryState's are. */
+@Generated
 @Serializable(with = DiscoveryReadSerializer::class)
 public sealed interface DiscoveryRead
 
+@Generated
 internal object DiscoveryReadSerializer : SignatureUnionSerializer<DiscoveryRead>(
     DiscoveryRead::class,
     members = listOf(

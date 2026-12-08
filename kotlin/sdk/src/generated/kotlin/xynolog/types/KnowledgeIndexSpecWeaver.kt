@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Weaver: it writes the graph. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecWeaver(
     @get:JvmExposeBoxed

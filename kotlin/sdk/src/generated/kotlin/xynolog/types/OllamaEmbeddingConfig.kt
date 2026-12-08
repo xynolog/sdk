@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An embedding model served by an Ollama. */
+@Generated
 @Serializable
 public data class OllamaEmbeddingConfig(
     @EncodeDefault

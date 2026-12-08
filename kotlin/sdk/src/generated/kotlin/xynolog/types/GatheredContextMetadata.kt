@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Context metadata about the focal anchor and its source */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatheredContextMetadata(

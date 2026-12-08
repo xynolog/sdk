@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 
 /** Request to check the status of a job */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobStatusRequest(

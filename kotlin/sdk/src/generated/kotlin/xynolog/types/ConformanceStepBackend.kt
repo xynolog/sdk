@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The backend does something (conformance/sdk/README.md, "Backend directives"). */
+@Generated
 @Serializable
 public data class ConformanceStepBackend(
     /** The directive. */

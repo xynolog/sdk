@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An option that selects a method. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValueFlagsValueMethod(
     /** The method's name. */

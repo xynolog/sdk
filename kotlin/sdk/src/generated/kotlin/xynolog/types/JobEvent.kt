@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand. */
+@Generated
 @Serializable(with = JobEventSerializer::class)
 public sealed interface JobEvent<out C : JobCompleteCommand> {
     /** The queue took the job. */
@@ -41,6 +43,7 @@ public sealed interface JobEvent<out C : JobCompleteCommand> {
     ) : JobEvent<C>
 }
 
+@Generated
 internal class JobEventSerializer<C : JobCompleteCommand>(
     c: KSerializer<C>,
 ) : TaggedUnionSerializer<JobEvent<C>>(

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A codespace root: a codespace stack recorded on this machine. */
+@Generated
 @Serializable
 public data class CodespaceRoot(
     /** Its stack runs in a GitHub codespace whose knowledge base is forwarded here. */

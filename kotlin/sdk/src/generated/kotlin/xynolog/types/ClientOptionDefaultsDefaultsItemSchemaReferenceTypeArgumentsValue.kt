@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueSerializer::class)
 public sealed interface ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
 
+@Generated
 internal object ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueSerializer : SignatureUnionSerializer<ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue>(
     ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue::class,
     members = listOf(

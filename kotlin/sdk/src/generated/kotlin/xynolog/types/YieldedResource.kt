@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The resource a yield command wrote, by its id. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldedResource(

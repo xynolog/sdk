@@ -7,11 +7,13 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** A pending `yield` job, announced with what it is asked to make and without its `context`. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldJobQueuedEvent(

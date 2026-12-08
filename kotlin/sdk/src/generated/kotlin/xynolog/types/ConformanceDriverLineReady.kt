@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The driver can take operations. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineReady(
     /** Written once. */

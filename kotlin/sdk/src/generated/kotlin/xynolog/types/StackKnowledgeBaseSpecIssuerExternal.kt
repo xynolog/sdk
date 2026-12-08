@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An issuer somebody else runs. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecIssuerExternal(
     /** `oidc`, or `keycloak`. */

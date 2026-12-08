@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A local knowledge base, named explicitly: the operations that act on one local stack and never resolve one for the caller (identity administration, a service's run). */
+@Generated
 @Serializable
 public data class LocalTarget(
     /** Only a local stack. */

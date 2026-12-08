@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** An entry of the storage-uri index, which names the resource whose content is at a storage URI. */
+@Generated
 @Serializable
 public data class ArchivistLayoutStorageUriIndex(
     /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */

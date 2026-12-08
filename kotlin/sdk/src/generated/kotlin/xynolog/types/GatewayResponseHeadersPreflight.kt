@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How the gateway answers an `OPTIONS` request. */
+@Generated
 @Serializable
 public data class GatewayResponseHeadersPreflight(
     @get:JvmExposeBoxed

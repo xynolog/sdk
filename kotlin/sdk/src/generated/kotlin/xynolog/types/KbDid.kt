@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component. */
+@Generated
 @Serializable
 @JvmExposeBoxed
 @JvmInline

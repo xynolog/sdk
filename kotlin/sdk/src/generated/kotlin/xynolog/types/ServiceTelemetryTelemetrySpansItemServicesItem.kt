@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A Xynolog service, by its name. */
+@Generated
 @Serializable
 public enum class ServiceTelemetryTelemetrySpansItemServicesItem(
     /** The value as the wire spells it. */

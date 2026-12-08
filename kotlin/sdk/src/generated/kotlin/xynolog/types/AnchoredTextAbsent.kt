@@ -6,12 +6,14 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /**
  * There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
  *
  * One member covers all three absences because none carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
  */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class AnchoredTextAbsent(

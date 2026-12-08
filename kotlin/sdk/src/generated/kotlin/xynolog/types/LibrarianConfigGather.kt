@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The bound on a gather. */
+@Generated
 @Serializable
 public data class LibrarianConfigGather(
     /** How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds. */

@@ -7,9 +7,11 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.UserId
 
 /** Bus command to add a new entity type to the KB's vocabulary. Carried on the `frame:add-entity-type` channel — Frame is the schema-layer flow that owns vocabulary writes. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class FrameAddEntityTypeCommand(

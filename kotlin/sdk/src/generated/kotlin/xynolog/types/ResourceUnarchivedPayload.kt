@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Payload for mark:unarchived domain event (empty payload) */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data object ResourceUnarchivedPayload

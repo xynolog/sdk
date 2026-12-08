@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows. */
+@Generated
 @Serializable
 public data class WorkloadStatusQueue(
     /** Jobs currently waiting for a worker. */

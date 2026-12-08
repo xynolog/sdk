@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a knowledge base said when it was asked to describe itself, read against the entry it was asked as. */
+@Generated
 @Serializable(with = KbReadVerdictSerializer::class)
 public sealed interface KbReadVerdict
 
+@Generated
 internal object KbReadVerdictSerializer : SignatureUnionSerializer<KbReadVerdict>(
     KbReadVerdict::class,
     members = listOf(

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Its claims beside `iat` and `exp`, each filled as the table says. */
+@Generated
 @Serializable
 public data class GatewayMediaTokenClaims(
     @EncodeDefault

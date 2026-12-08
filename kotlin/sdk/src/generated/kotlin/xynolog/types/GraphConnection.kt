@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** An edge out of a knowledge graph's main resource that is no citation, and the node at its other end. */
+@Generated
 @Serializable
 public data class GraphConnection(
     @get:JvmExposeBoxed

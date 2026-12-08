@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Every message the bus stream carries. A client ignores an `event` it does not know; the gateway writes no other. */
+@Generated
 @Serializable(with = BusStreamMessageSerializer::class)
 public sealed interface BusStreamMessage
 
+@Generated
 internal object BusStreamMessageSerializer : SignatureUnionSerializer<BusStreamMessage>(
     BusStreamMessage::class,
     members = listOf(

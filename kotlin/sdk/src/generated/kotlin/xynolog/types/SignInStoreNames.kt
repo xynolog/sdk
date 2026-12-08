@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/sign_in_store/names.ml: the names of the store's files in the state home, and where on its lock a Windows writer locks. */
+@Generated
 @Serializable
 public data class SignInStoreNames(
     /** The rule the table states, in prose. */

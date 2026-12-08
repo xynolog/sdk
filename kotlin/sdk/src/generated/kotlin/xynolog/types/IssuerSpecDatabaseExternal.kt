@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A database somebody else runs. */
+@Generated
 @Serializable
 public data class IssuerSpecDatabaseExternal(
     /** A host name or address the issuer can reach. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The discovered limits of one engine. */
+@Generated
 @Serializable
 public data class EngineLimits(
     public val engine: Engine,

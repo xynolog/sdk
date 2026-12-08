@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A span of a text: the code points from `start` up to but not including `end`, the words they are, and maybe the text just before and just after them. */
+@Generated
 @Serializable
 public data class TextSpan(
     /** The offset the span starts at, in Unicode code points from the text's start. */

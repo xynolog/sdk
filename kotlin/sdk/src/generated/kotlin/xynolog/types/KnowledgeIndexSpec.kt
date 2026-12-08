@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The indexes, the services that keep and read them, and the knowledge base they index. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpec(
     /** The name of the KnowledgeBase document whose record this indexes. */

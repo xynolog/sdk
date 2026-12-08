@@ -12,8 +12,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import xynolog.Generated
 
 /** An annotation's id: a name, never the annotation's URI. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. */
+@Generated
 @Serializable(with = AnnotationId.Serializer::class)
 @JvmExposeBoxed
 @JvmInline
@@ -57,6 +59,7 @@ public value class AnnotationId(
 }
 
 /** A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. */
+@Generated
 @Serializable(with = JobId.Serializer::class)
 @JvmExposeBoxed
 @JvmInline
@@ -100,6 +103,7 @@ public value class JobId(
 }
 
 /** A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. `__system__` is the one that names no resource: the scope events about the knowledge base itself are logged under. */
+@Generated
 @Serializable(with = ResourceId.Serializer::class)
 @JvmExposeBoxed
 @JvmInline
@@ -143,6 +147,7 @@ public value class ResourceId(
 }
 
 /** The identity of whoever did something, a person or a software agent alike: a DID (`did:web:<domain>:users:<subject>`, `did:web:<domain>:agents:<subject>`), with no whitespace in it. Never a name, an address, or a row in a table. What follows `did:` is not constrained further: a subject is the issuer's, percent-encoded, and that encoding leaves some punctuation as it is. */
+@Generated
 @Serializable(with = UserId.Serializer::class)
 @JvmExposeBoxed
 @JvmInline

@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ConformanceStepBackendTurnedAwayObject(
     /** The members a client reads the payload without, each named by the names of the members it is within and its own joined by dots: what it holds there is no value it recognizes, which a reader leaves out. */

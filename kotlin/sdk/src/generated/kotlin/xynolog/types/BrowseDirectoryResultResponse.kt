@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md). */
+@Generated
 @Serializable
 public data class BrowseDirectoryResultResponse(
     /** The directory path that was listed, relative to project root */

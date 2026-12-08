@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A mode, on a system that has modes. */
+@Generated
 @Serializable
 public data class SignInStoreOwnerOnlyDirectoryMode(
     /** The mode, in octal. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Result of a job status request */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobStatusResult(

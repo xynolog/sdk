@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The engine for each job and each Librarian actor, behind `browse:engines`: a provider and a model, and no credential. It is the knowledge base's Inference document's `engines` as they stand, with no fallback, so a job or an actor absent here has no engine. */
+@Generated
 @Serializable
 public data class ArchivistEngines(
     /** The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation. */

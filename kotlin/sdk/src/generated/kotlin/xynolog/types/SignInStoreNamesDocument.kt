@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The store's name in the state home. */
+@Generated
 @Serializable
 public data class SignInStoreNamesDocument(
     /** The name: lowercase letters and hyphens, then `.json`. */

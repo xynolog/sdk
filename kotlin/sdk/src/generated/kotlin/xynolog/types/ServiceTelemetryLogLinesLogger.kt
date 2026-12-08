@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The lines of a service's logger. */
+@Generated
 @Serializable
 public data class ServiceTelemetryLogLinesLogger(
     /** The services whose document names a LogFormat. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The two numbers a text is cut by before it is embedded, both in tokens, a token being taken as four code points. */
+@Generated
 @Serializable
 public data class SmelterChunking(
     /** The size of a chunk. */

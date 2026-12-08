@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ClientRefreshQueriesItemSerializer::class)
 public sealed interface ClientRefreshQueriesItem
 
+@Generated
 internal object ClientRefreshQueriesItemSerializer : SignatureUnionSerializer<ClientRefreshQueriesItem>(
     ClientRefreshQueriesItem::class,
     members = listOf(

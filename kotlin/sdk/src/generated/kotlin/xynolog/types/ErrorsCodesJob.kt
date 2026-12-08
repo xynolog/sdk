@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A vocabulary that states nothing of its codes but each one's docs: here, why a job its client follows ended without a result. */
+@Generated
 @Serializable
 public data class ErrorsCodesJob(
     /** Its documentation, in prose: what a generated type or member says of it. */

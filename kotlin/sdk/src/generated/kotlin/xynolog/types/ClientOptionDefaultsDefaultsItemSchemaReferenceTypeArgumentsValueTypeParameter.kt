@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter(
     /** A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says. */

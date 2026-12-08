@@ -6,10 +6,12 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 
 /** Payload for job:started domain event */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobStartedPayload(

@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** One frame of the bus stream, as the `data` line of a `bus-event` message carries it (JSON-serialised on one line). `payload` is the channel's payload as its registry entry declares it. A frame on a scoped subscription carries the scope it was published on; a correlated reply carries the `correlationId` of the request it answers. */
+@Generated
 @Serializable
 public data class BusFrame(
     /** A channel of the bus registry (definitions/tables/bus/registry.ml). */

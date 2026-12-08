@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/dispatcher/messages.ml: the words of the dispatcher's own refusals, and of the errors it writes into a job. */
+@Generated
 @Serializable
 public data class DispatcherMessages(
     /** The rule the table states, in prose. */

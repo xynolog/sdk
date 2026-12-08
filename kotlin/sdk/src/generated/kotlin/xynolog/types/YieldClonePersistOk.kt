@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Success reply after cloning a resource, matched to the originating command by correlationId. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldClonePersistOk(

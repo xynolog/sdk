@@ -704,6 +704,13 @@ public abstract interface class xynolog/http/TokenRefresher {
 	public abstract fun refresh (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class xynolog/identifiers/InvalidIdentifier : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getPattern ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+}
+
 public final class xynolog/identity/IdentityKt {
 	public static final fun agentDid (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public static final fun encodeUriComponent (Ljava/lang/String;)Ljava/lang/String;
@@ -1944,5 +1951,13 @@ public final class xynolog/transport/Watched : kotlinx/coroutines/flow/Flow {
 	public final fun asPublisher ()Ljava/util/concurrent/Flow$Publisher;
 	public fun collect (Lkotlinx/coroutines/flow/FlowCollector;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getValue ()Ljava/lang/Object;
+}
+
+public final class xynolog/types/ByteSources {
+	public static final fun byteSourceOf ([B)Lxynolog/types/ByteSource$Produced;
+}
+
+public final class xynolog/types/WireKt {
+	public static final fun jsonOf (Ljava/lang/String;)Lkotlinx/serialization/json/JsonElement;
 }
 

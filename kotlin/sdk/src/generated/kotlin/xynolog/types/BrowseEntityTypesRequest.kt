@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Request to browse available entity types */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data object BrowseEntityTypesRequest

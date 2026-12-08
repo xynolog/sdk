@@ -7,6 +7,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
@@ -19,6 +20,7 @@ import xynolog.identifiers.UserId
  *
  * Generated resources are NOT clones: they carry provenance in `generatedFrom` and stay on `yield:create`.
  */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldClonePersistCommand(

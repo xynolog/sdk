@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The gather anchor. Discriminated on `kind`. */
+@Generated
 @Serializable(with = GatheredContextFocusSerializer::class)
 public sealed interface GatheredContextFocus
 
+@Generated
 internal object GatheredContextFocusSerializer : SignatureUnionSerializer<GatheredContextFocus>(
     GatheredContextFocus::class,
     members = listOf(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A line of the bus log. */
+@Generated
 @Serializable
 public data class ServiceTelemetryLogLinesBus(
     /** Its head. */

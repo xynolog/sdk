@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Request for the knowledge base's description of itself */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data object BrowseKbRequest

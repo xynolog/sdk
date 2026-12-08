@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The upload ended, and the resource is made. */
+@Generated
 @Serializable
 public data class UploadProgressFinished(
     @EncodeDefault

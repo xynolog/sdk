@@ -5,10 +5,12 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
 /** The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`. */
+@Generated
 @Serializable
 public data class HeldJobRecord(
     @get:JvmExposeBoxed

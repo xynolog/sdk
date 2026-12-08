@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The tool's structured result. A tool with none answers in text alone. */
+@Generated
 @Serializable(with = McpToolsToolsItemResultSerializer::class)
 public sealed interface McpToolsToolsItemResult
 
+@Generated
 internal object McpToolsToolsItemResultSerializer : SignatureUnionSerializer<McpToolsToolsItemResult>(
     McpToolsToolsItemResult::class,
     members = listOf(

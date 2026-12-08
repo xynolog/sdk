@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Accounts in the selected knowledge base's launcher-managed identity realm. */
+@Generated
 @Serializable
 public data class IdentityUsersListResult(
     /** Accounts, sorted by sign-in name. */

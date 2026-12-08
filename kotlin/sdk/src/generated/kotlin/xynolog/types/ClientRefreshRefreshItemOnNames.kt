@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where in the event a subject row finds the resource and the annotation it names. */
+@Generated
 @Serializable
 public data class ClientRefreshRefreshItemOnNames(
     /** A way into the event's payload: the names of the members it passes through and of its own, joined by dots. */

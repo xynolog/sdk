@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/gateway/media_token.ml: what a media token is. */
+@Generated
 @Serializable
 public data class GatewayMediaToken(
     /** The rule the table states, in prose. */

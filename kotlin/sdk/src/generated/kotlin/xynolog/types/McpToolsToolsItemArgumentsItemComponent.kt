@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A whole component, by the argument's own name. */
+@Generated
 @Serializable
 public data class McpToolsToolsItemArgumentsItemComponent(
     /** The argument's name. */

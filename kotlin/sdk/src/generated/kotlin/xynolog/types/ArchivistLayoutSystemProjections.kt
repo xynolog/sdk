@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The projections of what the `__system__` stream adds up to, in the state directory. */
+@Generated
 @Serializable
 public data class ArchivistLayoutSystemProjections(
     /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */

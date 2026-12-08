@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The suite abandoned the operation, and the SDK reported nothing else. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineAbandoned(
     /** The operation's id. */

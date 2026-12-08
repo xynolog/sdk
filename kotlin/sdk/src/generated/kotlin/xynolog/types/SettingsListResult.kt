@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Every setting the launcher keeps: the machine's, then the knowledge base's. */
+@Generated
 @Serializable
 public data class SettingsListResult(
     /** The knowledge base whose settings are listed, when one resolved. */

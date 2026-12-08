@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** A resource an annotation on which cites a knowledge graph's main resource. */
+@Generated
 @Serializable
 public data class GraphCiter(
     @get:JvmExposeBoxed

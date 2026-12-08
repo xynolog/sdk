@@ -5,10 +5,12 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
 /** A job a worker driver's worker holds, as its claimed line reports it (conformance/worker/README.md, "The worker driver"): every member of its HeldJobRecord, as the worker read the record, and the held job's `description`. */
+@Generated
 @Serializable
 public data class ConformanceHeldJob(
     @get:JvmExposeBoxed

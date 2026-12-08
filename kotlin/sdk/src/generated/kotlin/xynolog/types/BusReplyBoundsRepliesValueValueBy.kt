@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A list or map bounded by a member of the request. */
+@Generated
 @Serializable
 public data class BusReplyBoundsRepliesValueValueBy(
     /** The member of the request that bounds it: an array, or an integer with a maximum. */

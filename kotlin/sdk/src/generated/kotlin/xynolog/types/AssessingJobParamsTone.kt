@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The stance the assessments are written from. */
+@Generated
 @Serializable
 public enum class AssessingJobParamsTone(
     /** The value as the wire spells it. */

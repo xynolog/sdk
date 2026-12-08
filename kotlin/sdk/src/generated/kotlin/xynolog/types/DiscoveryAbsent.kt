@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** No launcher was found, and why. */
+@Generated
 @Serializable
 public data class DiscoveryAbsent(
     @EncodeDefault

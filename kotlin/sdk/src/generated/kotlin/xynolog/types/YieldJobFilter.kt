@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** `yield` jobs. */
+@Generated
 @Serializable
 public data class YieldJobFilter(
     @EncodeDefault

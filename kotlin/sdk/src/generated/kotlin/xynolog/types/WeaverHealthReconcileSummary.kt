@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What the pass found and did. */
+@Generated
 @Serializable
 public data class WeaverHealthReconcileSummary(
     /** How many resources it checked. */

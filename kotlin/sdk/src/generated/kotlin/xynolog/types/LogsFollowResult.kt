@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A follow whose every source ended on its own. A follow the client cancels is answered with control.cancelled. */
+@Generated
 @Serializable
 public data class LogsFollowResult(
     /** The roles whose containers were followed. */

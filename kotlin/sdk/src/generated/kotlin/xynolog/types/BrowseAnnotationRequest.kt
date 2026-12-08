@@ -6,10 +6,12 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 
 /** Request to browse a single annotation */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseAnnotationRequest(

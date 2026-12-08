@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job waiting for a worker to claim it. */
+@Generated
 @Serializable
 public data class JobPending(
     @EncodeDefault

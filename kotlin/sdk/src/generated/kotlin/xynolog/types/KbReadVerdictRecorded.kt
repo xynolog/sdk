@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** It answered as that entry, and its name and branch are on the entry now. */
+@Generated
 @Serializable
 public data class KbReadVerdictRecorded(
     /** What reading the active knowledge base against its entry concluded. */

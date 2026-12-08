@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An object of members, by name. */
+@Generated
 @Serializable
 public data class McpToolsToolsItemResultMembers(
     /** Each member, by its name. */

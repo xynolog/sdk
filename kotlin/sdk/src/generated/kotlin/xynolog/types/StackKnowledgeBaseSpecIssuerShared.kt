@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The issuer the launcher runs for the knowledge bases on a machine (the state home's Issuer document). The launcher creates the knowledge base's realm in it. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecIssuerShared(
     /** How long a token the realm mints stays valid, in seconds: the window in which a disabled account can still act. */

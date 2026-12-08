@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job's retry budget, asked about a response's status. */
+@Generated
 @Serializable
 public data class RetryRulesJob(
     /** The statuses the rule retries, in ascending order. */

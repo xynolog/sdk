@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The next failure on the client's error stream is this one. */
+@Generated
 @Serializable
 public data class ConformanceStepError(
     public val error: JsonElement,

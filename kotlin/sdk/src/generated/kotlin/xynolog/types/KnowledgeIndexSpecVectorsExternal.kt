@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A vector store somebody else runs, with the token each service presents to it: the Smelter's may make, write and delete this knowledge base's collections, and the Librarian's may read them. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecVectorsExternal(
     /** A host name or address the stack's containers can reach. */

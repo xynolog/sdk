@@ -5,7 +5,9 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public enum class GraphAnnotationNodeType(
     /** The value as the wire spells it. */

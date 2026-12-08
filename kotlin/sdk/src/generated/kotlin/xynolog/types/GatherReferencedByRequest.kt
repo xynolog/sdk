@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Request for the annotations elsewhere that refer to a resource. The Librarian answers from the graph. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherReferencedByRequest(

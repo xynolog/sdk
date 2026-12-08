@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The high 32 bits of the offset of the first byte a Windows writer locks (LockFileEx's OffsetHigh). */
+@Generated
 @Serializable
 public data class SignInStoreNamesWindowsLockOffsetHigh(
     public val value: Long,

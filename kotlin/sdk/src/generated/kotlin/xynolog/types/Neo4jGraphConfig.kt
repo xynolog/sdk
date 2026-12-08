@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A graph kept in a Neo4j database. */
+@Generated
 @Serializable
 public data class Neo4jGraphConfig(
     @EncodeDefault

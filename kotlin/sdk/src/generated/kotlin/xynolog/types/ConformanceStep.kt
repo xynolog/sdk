@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One step of a case of the conformance corpus (definitions/schemas/conformance/conformance_case.ml): each is told apart by the member only it requires. conformance/sdk/README.md, "A case", says what each does. */
+@Generated
 @Serializable(with = ConformanceStepSerializer::class)
 public sealed interface ConformanceStep
 
+@Generated
 internal object ConformanceStepSerializer : SignatureUnionSerializer<ConformanceStep>(
     ConformanceStep::class,
     members = listOf(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The annotation a mark state unit is composing, from the selection a request asked for, until it is submitted or cancelled. */
+@Generated
 @Serializable
 public data class PendingAnnotation(
     public val selector: AnnotationSelector,

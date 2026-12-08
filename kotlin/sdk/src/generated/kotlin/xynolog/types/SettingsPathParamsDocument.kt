@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Whose document: the Browser's, the worker's, the issuer's or the vector store's. */
+@Generated
 @Serializable
 public enum class SettingsPathParamsDocument(
     /** The value as the wire spells it. */

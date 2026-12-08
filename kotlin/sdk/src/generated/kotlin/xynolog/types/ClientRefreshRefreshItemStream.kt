@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A row for what befalls the stream itself. */
+@Generated
 @Serializable
 public data class ClientRefreshRefreshItemStream(
     /** `reopened`, the stream open again after a drop; or `unreadable`, an event that cannot be read. */

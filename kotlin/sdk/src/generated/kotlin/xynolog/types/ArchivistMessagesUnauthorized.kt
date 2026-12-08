@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The refusal of every route of the HTTP surface but `/health`: a token that is missing, or not of the knowledge base's issuer and audience, or without the service role. */
+@Generated
 @Serializable
 public data class ArchivistMessagesUnauthorized(
     @get:JvmExposeBoxed

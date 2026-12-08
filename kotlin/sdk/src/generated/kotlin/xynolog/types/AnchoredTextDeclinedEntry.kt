@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The bytes were declined: no text is extracted from them. */
+@Generated
 @Serializable
 public data class AnchoredTextDeclinedEntry(
     /** The entry format. */

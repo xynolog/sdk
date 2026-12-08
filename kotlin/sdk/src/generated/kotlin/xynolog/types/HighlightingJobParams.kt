@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own. */
+@Generated
 @Serializable
 public data class HighlightingJobParams(
     @EncodeDefault

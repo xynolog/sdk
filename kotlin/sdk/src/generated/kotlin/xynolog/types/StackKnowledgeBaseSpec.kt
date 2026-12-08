@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base's services, and how each runs. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpec(
     public val logLevel: LogLevel,

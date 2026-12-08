@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** roots.init's params: the local directory, permanent identity, and optional configuration inputs xynolog init takes. */
+@Generated
 @Serializable
 public data class RootsInitParams(
     public val apiVersion: ApiVersion,

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A worker driver: its worker claimed a job. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineClaimed(
     /** The job the worker holds. */

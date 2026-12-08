@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** roots.list's params. */
+@Generated
 @Serializable
 public data class RootsListParams(
     /** The version of the control API the request is written to. */

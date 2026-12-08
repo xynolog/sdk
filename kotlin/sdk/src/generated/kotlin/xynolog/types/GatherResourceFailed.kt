@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The payload of `gather:resource-failed`: a CommandError that names the resource whose context could not be gathered. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherResourceFailed(

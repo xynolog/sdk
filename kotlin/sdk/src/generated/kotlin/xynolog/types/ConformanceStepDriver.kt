@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** Ask the driver for an operation. It must succeed, with `returns` when given, or fail with `fails`. With `as`, the step does not wait: a later `settles` step does. */
+@Generated
 @Serializable
 public data class ConformanceStepDriver(
     /** The operation (conformance/sdk/README.md, "Operations"). */

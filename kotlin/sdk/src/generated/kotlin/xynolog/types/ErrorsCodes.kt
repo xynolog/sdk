@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/errors/codes.ml: the error codes a Xynolog client reports, in one vocabulary for each kind of failure. */
+@Generated
 @Serializable
 public data class ErrorsCodes(
     /** The rule the table states, in prose. */

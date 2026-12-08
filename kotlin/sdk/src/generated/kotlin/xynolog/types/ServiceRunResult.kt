@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A run that ended: its instance exited. Sent once the instance's container has exited, after all of its output. */
+@Generated
 @Serializable
 public data class ServiceRunResult(
     @get:JvmExposeBoxed

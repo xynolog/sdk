@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** A member of the tool's own. */
+@Generated
 @Serializable
 public data class McpToolsToolsItemResultMembersMembersValueResultOwn(
     /** Whether the tool requires it. */

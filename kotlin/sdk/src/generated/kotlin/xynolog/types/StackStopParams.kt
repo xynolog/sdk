@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** stack.stop's params: what xynolog stop takes, but its help. */
+@Generated
 @Serializable
 public data class StackStopParams(
     /** The version of the control API the request is written to. */

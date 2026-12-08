@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a search by meaning keeps. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecLibrarianSearch(
     /** The least similarity a hit by meaning must have. */

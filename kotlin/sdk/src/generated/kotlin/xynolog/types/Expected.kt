@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a person believed they were signing in to: the did and the name of the row they clicked, or of the entry they signed in to again. */
+@Generated
 @Serializable
 public data class Expected(
     /** The did they believed it has. */

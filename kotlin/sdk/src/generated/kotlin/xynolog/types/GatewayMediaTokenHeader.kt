@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Its JOSE header, exactly. */
+@Generated
 @Serializable
 public data class GatewayMediaTokenHeader(
     @EncodeDefault

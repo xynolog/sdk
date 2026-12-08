@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What decides it. */
+@Generated
 @Serializable(with = ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBySerializer::class)
 public sealed interface ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy
 
+@Generated
 internal object ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBySerializer : SignatureUnionSerializer<ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy>(
     ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy::class,
     members = listOf(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One knowledge base the worker serves, as its health says it. `did` and `engines` are there while it is `working`, and only then. */
+@Generated
 @Serializable
 public data class WorkerKnowledgeBaseHealth(
     /** The entry's `domain`. */

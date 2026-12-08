@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. */
+@Generated
 @Serializable
 public data class ArchivistLayoutAnchoredTextEntry(
     /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */

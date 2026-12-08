@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Why a request of the launcher's control API failed: each code, the JSON-RPC code an answer carries it under, and whether a request that fails with it is retryable. */
+@Generated
 @Serializable
 public data class ErrorsCodesControl(
     /** Its documentation, in prose: what a generated type or member says of it. */

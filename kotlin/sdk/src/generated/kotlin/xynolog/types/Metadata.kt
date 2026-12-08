@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What names a document, as Kubernetes names an object. Documents refer to one another by `name`. */
+@Generated
 @Serializable
 public data class Metadata(
     /** The document's name: lower-case letters, digits and `-`, beginning and ending with a letter or digit. It names the document, never the knowledge base. */

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What reads it: the service's own code, or the OpenTelemetry SDK. */
+@Generated
 @Serializable
 public enum class ServiceEnvironmentVariablesVariablesItemReadBy(
     /** The value as the wire spells it. */

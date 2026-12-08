@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What the Smelter holds its index to, and what this start did for that. */
+@Generated
 @Serializable
 public data class SmelterHealthIndex(
     /** The model and the cut it makes an index by. */

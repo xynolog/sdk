@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where the worker signs in for this knowledge base, and as which client. */
+@Generated
 @Serializable
 public data class WorkerKnowledgeBaseConfigIdentity(
     /** The issuer URL, exactly as tokens carry it in `iss`. */

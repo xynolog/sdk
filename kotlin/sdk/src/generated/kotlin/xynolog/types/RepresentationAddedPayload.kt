@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Payload for yield:representation-added domain event */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class RepresentationAddedPayload(

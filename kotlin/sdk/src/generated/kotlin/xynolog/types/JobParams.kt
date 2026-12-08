@@ -8,9 +8,11 @@ import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed. */
+@Generated
 @Serializable(with = JobParams.Serializer::class)
 @KeepGeneratedSerializer
 public data class JobParams(

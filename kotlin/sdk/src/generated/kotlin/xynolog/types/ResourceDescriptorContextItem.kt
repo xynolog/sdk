@@ -5,7 +5,9 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ResourceDescriptorContextItemSerializer::class)
 public sealed interface ResourceDescriptorContextItem {
     /** A member that is a `String`, as the value itself. */
@@ -21,6 +23,7 @@ public sealed interface ResourceDescriptorContextItem {
     }
 }
 
+@Generated
 internal object ResourceDescriptorContextItemSerializer : SignatureUnionSerializer<ResourceDescriptorContextItem>(
     ResourceDescriptorContextItem::class,
     members = listOf(

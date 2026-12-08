@@ -20,13 +20,17 @@ kotlin {
         // @Suppress could let one through: the census holds those at none.
         allWarningsAsErrors = true
     }
-    // The dump holds the API written by hand: the protocol's types are the
-    // spec's, generated from it, and a change to the spec changes them.
+    // The dump holds the API written by hand: what the generator writes is
+    // the spec's, marked Generated, and a change to the spec changes it. A
+    // filter of an annotation leaves out its class alone, so the classes
+    // within the generated types' (their builders, their members, and the
+    // serialization plugin's companions and serializers) are left out by
+    // name: no class written by hand in those packages has one within it.
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters {
             exclude {
-                byNames.addAll("xynolog.types.**", "xynolog.identifiers.**")
+                byNames.addAll("xynolog.types.*.**", "xynolog.identifiers.*.**")
                 annotatedWith.add("xynolog.Generated")
             }
         }

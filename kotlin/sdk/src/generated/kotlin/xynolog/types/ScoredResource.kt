@@ -9,10 +9,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 
 /** A resource returned by a search, carrying its relevance score and the reason it matched. */
+@Generated
 @Serializable(with = ScoredResource.Serializer::class)
 @KeepGeneratedSerializer
 public data class ScoredResource(

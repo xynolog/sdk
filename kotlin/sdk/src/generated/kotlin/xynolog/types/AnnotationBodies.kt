@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What an annotation's `body` holds: one body, or a non-empty list of them. There is no empty list: an annotation with nothing to say has no `body`. */
+@Generated
 @Serializable(with = AnnotationBodiesSerializer::class)
 public sealed interface AnnotationBodies {
     /** A member that is a `List<AnnotationBody>`, as the value itself. */
@@ -15,6 +17,7 @@ public sealed interface AnnotationBodies {
     }
 }
 
+@Generated
 internal object AnnotationBodiesSerializer : SignatureUnionSerializer<AnnotationBodies>(
     AnnotationBodies::class,
     members = listOf(

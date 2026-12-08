@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The tokens an issuer issued at the end of a sign-in. */
+@Generated
 @Serializable
 public data class IssuedTokens(
     /** The access token: short-lived, sent as a Bearer token. */

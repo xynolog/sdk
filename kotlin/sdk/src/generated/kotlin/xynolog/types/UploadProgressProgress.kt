@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Bytes were sent. */
+@Generated
 @Serializable
 public data class UploadProgressProgress(
     @EncodeDefault

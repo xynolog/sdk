@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Durability acknowledgement for a mark:commit batch: every annotation named by the command is in the event log at the moment this is emitted. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkCommitOk(

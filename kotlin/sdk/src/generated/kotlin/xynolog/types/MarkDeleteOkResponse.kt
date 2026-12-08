@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** The deleted annotation's identity. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkDeleteOkResponse(

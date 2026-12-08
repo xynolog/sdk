@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** Search results payload emitted on match:search-results SSE channel. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MatchSearchResult(

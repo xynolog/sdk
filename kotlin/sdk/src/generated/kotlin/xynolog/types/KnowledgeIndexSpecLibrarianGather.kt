@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How a gather waits. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecLibrarianGather(
     /** How long a gather waits for the Smelter to settle a resource, in milliseconds. */

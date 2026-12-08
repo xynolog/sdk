@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A line of the `json` format. */
+@Generated
 @Serializable
 public data class ServiceTelemetryLogLinesLoggerJson(
     /** Its first members, in order. */

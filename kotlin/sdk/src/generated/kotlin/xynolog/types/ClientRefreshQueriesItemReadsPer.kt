@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What one is kept per; absent, the knowledge base has one. */
+@Generated
 @Serializable
 public enum class ClientRefreshQueriesItemReadsPer(
     /** The value as the wire spells it. */

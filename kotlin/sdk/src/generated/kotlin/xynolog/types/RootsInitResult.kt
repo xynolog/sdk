@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The local directory where xynolog init created and registered the knowledge base. */
+@Generated
 @Serializable
 public data class RootsInitResult(
     public val path: String,

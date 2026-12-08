@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The SDK failed the operation. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineFailed(
     /** The operation's id. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The work-queue stream every job is published into. */
+@Generated
 @Serializable
 public data class JobsStorageStream(
     public val name: String,

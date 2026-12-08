@@ -10,8 +10,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 
 /** An organization — the Organization branch of Agent. */
+@Generated
 @Serializable(with = AgentOrganization.Serializer::class)
 @KeepGeneratedSerializer
 public data class AgentOrganization(

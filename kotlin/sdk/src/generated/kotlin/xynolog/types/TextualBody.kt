@@ -7,7 +7,9 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class TextualBody(

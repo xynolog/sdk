@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace. */
+@Generated
 @Serializable(with = RootSerializer::class)
 public sealed interface Root
 
+@Generated
 internal object RootSerializer : SignatureUnionSerializer<Root>(
     Root::class,
     members = listOf(

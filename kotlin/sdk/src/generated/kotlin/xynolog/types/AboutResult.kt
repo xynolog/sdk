@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What the launcher is. A client asks this first, to learn whether it speaks to the launcher it found. */
+@Generated
 @Serializable
 public data class AboutResult(
     /** The version stamped into the launcher at build. Absent from a development build, which states none. */

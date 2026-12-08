@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One container runtime the launcher drives, and whether this machine has it. */
+@Generated
 @Serializable
 public data class RuntimeState(
     public val name: Runtime,

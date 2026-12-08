@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = McpToolsToolsItemArgumentsItemSerializer::class)
 public sealed interface McpToolsToolsItemArgumentsItem
 
+@Generated
 internal object McpToolsToolsItemArgumentsItemSerializer : SignatureUnionSerializer<McpToolsToolsItemArgumentsItem>(
     McpToolsToolsItemArgumentsItem::class,
     members = listOf(

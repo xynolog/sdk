@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The voice the comments are written in. */
+@Generated
 @Serializable
 public enum class CommentingJobParamsTone(
     /** The value as the wire spells it. */

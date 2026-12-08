@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
+import xynolog.Generated
 
 /** It ended because the case abandoned it. */
+@Generated
 @Serializable(with = ConformanceStepSettlesAbandoned.Serializer::class)
 public data object ConformanceStepSettlesAbandoned {
     internal object Serializer : ConstantSerializer<ConformanceStepSettlesAbandoned>(ConformanceStepSettlesAbandoned, JsonPrimitive(true))

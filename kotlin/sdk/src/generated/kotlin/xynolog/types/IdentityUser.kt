@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An account in a knowledge base's launcher-managed identity realm. Passwords and tokens are never included. */
+@Generated
 @Serializable
 public data class IdentityUser(
     /** The account's sign-in name, normally its email address. */

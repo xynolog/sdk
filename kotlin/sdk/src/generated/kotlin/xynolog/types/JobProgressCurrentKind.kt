@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What sort of thing `value` is. Adding a variant means adding client copy for it in every locale. */
+@Generated
 @Serializable
 public enum class JobProgressCurrentKind(
     /** The value as the wire spells it. */

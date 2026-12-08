@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The first fault a value has as its schema allows: where it is, and why (contract/TRANSPORT-CONTRACT.md § Identity). What a refusal of a frame, a payload or an answer names. */
+@Generated
 @Serializable
 public data class Fault(
     /** The way from the value to its first fault: the names of the members it is within, and its own, joined by dots; empty for the value itself. */

@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Emitted when a resource is closed in the browse panel */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseResourceCloseEvent(

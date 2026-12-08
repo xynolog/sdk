@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Emitted when the user requests a new mark (annotation) on a resource */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkRequestedEvent(

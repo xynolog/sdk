@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
+@Generated
 @Serializable
 public data class BusSubscribeRequestScopedItem(
     /** Resource scope (a resourceId). */

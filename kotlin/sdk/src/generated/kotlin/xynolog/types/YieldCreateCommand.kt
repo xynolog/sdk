@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.UserId
 
 /** Bus command to create a yielded resource in the knowledge base. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldCreateCommand(

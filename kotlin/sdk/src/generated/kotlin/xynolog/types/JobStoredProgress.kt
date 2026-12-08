@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A running job's progress as the dispatcher stores it: the last JobProgress its worker reported with `job:report-progress`, or an empty object before the first report. */
+@Generated
 @Serializable(with = JobStoredProgressSerializer::class)
 public sealed interface JobStoredProgress {
     /** The empty object. */
@@ -13,6 +15,7 @@ public sealed interface JobStoredProgress {
     public data object Empty : JobStoredProgress
 }
 
+@Generated
 internal object JobStoredProgressSerializer : SignatureUnionSerializer<JobStoredProgress>(
     JobStoredProgress::class,
     members = listOf(

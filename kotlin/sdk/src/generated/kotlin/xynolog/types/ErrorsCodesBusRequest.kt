@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Why a bus request did not resolve. */
+@Generated
 @Serializable
 public data class ErrorsCodesBusRequest(
     /** Its documentation, in prose: what a generated type or member says of it. */

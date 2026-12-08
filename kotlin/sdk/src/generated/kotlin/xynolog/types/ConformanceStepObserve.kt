@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Live: an observer, named by `as`, begins observing a live query. */
+@Generated
 @Serializable
 public data class ConformanceStepObserve(
     /** The live query. */

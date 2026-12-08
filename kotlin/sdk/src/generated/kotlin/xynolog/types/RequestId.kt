@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The request a notification is about: the JSON-RPC id its client gave it, as the client gave it. */
+@Generated
 @Serializable(with = RequestIdSerializer::class)
 public sealed interface RequestId {
     /** A member that is a `String`, as the value itself. */
@@ -21,6 +23,7 @@ public sealed interface RequestId {
     }
 }
 
+@Generated
 internal object RequestIdSerializer : SignatureUnionSerializer<RequestId>(
     RequestId::class,
     members = listOf(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** List accounts in one local knowledge base's launcher-managed Keycloak realm. */
+@Generated
 @Serializable
 public data class IdentityUsersListParams(
     public val apiVersion: ApiVersion,

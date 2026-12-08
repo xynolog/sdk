@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The model that turns text into vectors. Vectors made by one model are not comparable with another's, so the model is the index's. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecEmbedding(
     /** Who serves the model: `ollama`, or `voyage`. */

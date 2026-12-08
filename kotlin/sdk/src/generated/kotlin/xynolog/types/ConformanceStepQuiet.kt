@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The client puts nothing more on the wire for this many milliseconds. */
+@Generated
 @Serializable
 public data class ConformanceStepQuiet(
     /** How long, in milliseconds. */

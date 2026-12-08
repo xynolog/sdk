@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a linking job takes: mentions of the named entity types are marked as references, each unresolved until it is bound to a resource. */
+@Generated
 @Serializable
 public data class LinkingJobParams(
     @EncodeDefault

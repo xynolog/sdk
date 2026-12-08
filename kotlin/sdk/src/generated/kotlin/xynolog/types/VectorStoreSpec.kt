@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The vector store, and where it is published. */
+@Generated
 @Serializable
 public data class VectorStoreSpec(
     /** The vector store's driver: `qdrant`. */
