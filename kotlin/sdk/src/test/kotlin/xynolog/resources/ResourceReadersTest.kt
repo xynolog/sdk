@@ -1,12 +1,9 @@
 package xynolog.resources
 
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -14,12 +11,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.bus.Operations
 import xynolog.bus.decoded
 import xynolog.bus.faultOf
 import xynolog.bus.said
 import xynolog.errors.TransportError
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.ResourcesReaderCasesCasesItem
+import xynolog.protocoldata.ResourcesReaderCasesRead
+import xynolog.protocoldata.ResourcesReaderCasesReason
+import xynolog.protocoldata.ResourcesReaderCasesRefused
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
 import xynolog.types.Representation
@@ -29,69 +31,65 @@ import xynolog.types.wireJson
 
 /** The readers of a resource, held to protocol/specs/src/resources/reader-cases.json: the table every SDK's readers run. */
 class ResourceReadersTest {
-    private val cases: List<JsonObject> = Spec.read("resources/reader-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+    private val cases = ProtocolData.resourcesReaderCases(PROTOCOL).cases
 
-    private val refused: List<JsonObject> = cases.filter { case -> case["refused"]?.jsonPrimitive?.boolean == true }
-    private val read: List<JsonObject> = cases.filterNot { case -> case in refused }
+    private val refused: List<ResourcesReaderCasesRefused> = cases.filterIsInstance<ResourcesReaderCasesCasesItem.Refused>().map { it.value }
+    private val read: List<ResourcesReaderCasesRead> = cases.filterIsInstance<ResourcesReaderCasesCasesItem.Read>().map { it.value }
 
-    private fun JsonObject.why() = getValue("why").jsonPrimitive.content
+    private fun resource(stated: JsonElement): ResourceDescriptor = wireJson.decodeFromJsonElement(ResourceDescriptor.serializer(), stated)
 
-    private fun resource(case: JsonObject): ResourceDescriptor = wireJson.decodeFromJsonElement(ResourceDescriptor.serializer(), case.getValue("resource"))
+    /** The SDK's reason the table states, read from the word the wire spells it as. */
+    private fun reasonOf(stated: ResourcesReaderCasesReason) = wireJson.decodeFromJsonElement(FrameRefusalReason.serializer(), JsonPrimitive(stated.value))
 
     @Test
     fun theTableHasAResourceOfEachShape() {
         // What the cases must tell apart: one representation from a list of them, the first of a list from the
         // others, a resource with none, and a resource that states entity types from one that states none.
-        val stated = read.map { resource(it).representations }
+        val stated = read.map { resource(it.resource).representations }
         assertTrue(stated.any { it is Representation })
         assertTrue(stated.any { it is ResourceDescriptorRepresentations.List && it.value.size > 1 })
         assertTrue(stated.any { it is ResourceDescriptorRepresentations.List && it.value.isEmpty() })
-        assertTrue(read.any { it.getValue("entityTypes").jsonArray.isNotEmpty() })
-        assertTrue(read.any { it.getValue("entityTypes").jsonArray.isEmpty() })
-        assertTrue(refused.any { it.getValue("reason").jsonPrimitive.content == "lacks" })
-        assertTrue(refused.any { it.getValue("reason").jsonPrimitive.content == "malformed" })
+        assertTrue(read.any { it.entityTypes.isNotEmpty() })
+        assertTrue(read.any { it.entityTypes.isEmpty() })
+        assertTrue(refused.any { it.reason == ResourcesReaderCasesReason.Lacks })
+        assertTrue(refused.any { it.reason == ResourcesReaderCasesReason.Malformed })
     }
 
     @TestFactory
     fun everyReaderGivesWhatTheTableSays(): List<DynamicTest> = read.map { case ->
-        DynamicTest.dynamicTest(case.why()) {
-            // A member this does not read would be a rule this SDK is not held to.
-            assertTrue(case.keys.all { it in setOf("why", "resource", "entityTypes", "primaryRepresentation", "primaryMediaType") }, "${case.keys}")
-            val resource = resource(case)
+        DynamicTest.dynamicTest(case.why) {
+            val resource = resource(case.resource)
             val found = primaryRepresentation(resource)?.let { wireJson.encodeToJsonElement(Representation.serializer(), it) }
-            val stated = case["primaryRepresentation"]
-            assertEquals(stated, found, "the primary representation is $found")
-            assertEquals(case["primaryMediaType"]?.jsonPrimitive?.content, primaryMediaType(resource))
-            assertEquals(case.getValue("entityTypes").jsonArray.map { it.jsonPrimitive.content }, resourceEntityTypes(resource))
-            assertEquals(null, faultOf(ResourceDescriptor.serializer().descriptor, case.getValue("resource")))
+            assertEquals(case.primaryRepresentation, found, "the primary representation is $found")
+            assertEquals(case.primaryMediaType, primaryMediaType(resource))
+            assertEquals(case.entityTypes, resourceEntityTypes(resource))
+            assertEquals(null, faultOf(ResourceDescriptor.serializer().descriptor, case.resource))
         }
     }
 
     @TestFactory
     fun aResourceTheSchemaDoesNotAllowIsRefusedForTheFaultTheTableStates(): List<DynamicTest> = refused.map { case ->
-        DynamicTest.dynamicTest(case.why()) {
+        DynamicTest.dynamicTest(case.why) {
             // Its first fault, named as every SDK names it; and the client's read of a resource, which holds the
             // reply to the table before it decodes it, refuses the resource for that fault.
-            assertEquals(setOf("why", "resource", "refused", "member", "reason"), case.keys)
-            val member = case.getValue("member").jsonPrimitive.content
-            val reason = FrameRefusalReason.entries.single { it.value == case.getValue("reason").jsonPrimitive.content }
-            assertEquals(Fault(member, reason), faultOf(ResourceDescriptor.serializer().descriptor, case.getValue("resource")))
+            val reason = reasonOf(case.reason)
+            assertEquals(Fault(case.member, reason), faultOf(ResourceDescriptor.serializer().descriptor, case.resource))
             val result = Operations.BROWSE_RESOURCE_REQUESTED.result
             val reply = buildJsonObject {
                 put(
                     "response",
                     buildJsonObject {
-                        put("resource", case.getValue("resource"))
+                        put("resource", case.resource)
                         put("lastSequence", 1)
                     },
                 )
             }
             val refusal = assertThrows(TransportError::class.java) { decoded(result, reply) }
-            val within = listOf("response.resource", member).filter { it.isNotEmpty() }.joinToString(".")
+            val within = listOf("response.resource", case.member).filter { it.isNotEmpty() }.joinToString(".")
             assertEquals("a payload on ${result.name} is not that channel's: ${Fault(within, reason).said()}", refusal.message)
             // A member it lacks is one its type cannot be made without, so the decoder alone refuses that too. A size
             // or a form is the table's to refuse, and the decoder does not hold it.
-            if (reason == FrameRefusalReason.Lacks) assertThrows(SerializationException::class.java) { resource(case) }
+            if (reason == FrameRefusalReason.Lacks) assertThrows(SerializationException::class.java) { resource(case.resource) }
         }
     }
 }

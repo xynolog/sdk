@@ -23,19 +23,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.bus.BusPart
 import xynolog.bus.UNDECODED
 import xynolog.bus.said
 import xynolog.channels.Channels
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.transport.Frame
 import xynolog.types.BusEventMessageEvent
@@ -246,10 +244,10 @@ internal object TracedSending {
 
 /** A transport's lines, as the bus log writes them. */
 class BusLogTransportTest {
-    private val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
+    private val bus = ProtocolData.serviceTelemetryLogLines(PROTOCOL).bus
 
     /** The table's head, with `op`'s text and `channel` in it. */
-    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.value).replace("{channel}", channel)
+    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.line.replace("{op}", op.value).replace("{channel}", channel)
 
     /**
      * What `main` says on its standard output, and then on its standard error, run in a process of its own that sets
@@ -271,9 +269,9 @@ class BusLogTransportTest {
 
     @Test
     fun aFrameARetiredConnectionDeliversIsWrittenAsReceivedThenAsLingering() {
-        assertTrue(bus.getValue("ops").jsonArray.any { it.jsonPrimitive.content == ServiceTelemetryLogLinesBusOpsItem.LINGER.value })
+        assertTrue(ServiceTelemetryLogLinesBusOpsItem.LINGER in bus.ops)
         val (_, lines) = logged(RetiredDelivery)
-        val lingered = "${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, CHANNEL)} ${bus.getValue("lingerNote").jsonPrimitive.content}"
+        val lingered = "${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, CHANNEL)} ${bus.lingerNote}"
         val received = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"lingering\"" in it }
         assertTrue(received >= 0, "no RECV line of the lingering frame: $lines")
         assertEquals(lingered, lines.getOrNull(received + 1), "$lines")
@@ -301,7 +299,7 @@ class BusLogTransportTest {
         val (said, lines) = logged(TracedSending)
         val sentWith = said.filter { it.startsWith(SENT_WITH) }.map { it.removePrefix(SENT_WITH).split(' ', limit = 2) }
         val placeholder = "{${BusPart.TraceId.text}}"
-        val traced = bus.getValue("parts").jsonArray.map { it.jsonObject }.single { placeholder in it.getValue("text").jsonPrimitive.content }
+        val traced = bus.parts.single { placeholder in it.text }
 
         /** The payload of the one line of `op` on `channel`, which is written in the trace of the one traceparent sent to `path`. */
         fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): JsonElement {
@@ -309,8 +307,8 @@ class BusLogTransportTest {
             assertEquals(1, traceparents.size, "$path was sent with $said")
             // A traceparent's second field is the trace's id.
             val traceId = checkNotNull(traceparents.single().split('-').getOrNull(1)) { "$path was sent with no traceparent: $said, $lines" }
-            val shownOfIt = traced["characters"]?.jsonPrimitive?.content?.toInt()?.let { traceId.take(it) } ?: traceId
-            val tag = "${head(op, channel)}${traced.getValue("text").jsonPrimitive.content.replace(placeholder, shownOfIt)} "
+            val shownOfIt = traced.characters?.let { traceId.take(it.toInt()) } ?: traceId
+            val tag = "${head(op, channel)}${traced.text.replace(placeholder, shownOfIt)} "
             val of = lines.filter { it.startsWith(head(op, channel)) }
             assertEquals(1, of.size, "$lines")
             assertTrue(of.single().startsWith(tag), "${of.single()} does not begin $tag")

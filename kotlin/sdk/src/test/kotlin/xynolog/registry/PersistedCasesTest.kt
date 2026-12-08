@@ -12,7 +12,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -26,7 +25,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.cache.PERSISTED_QUERIES
@@ -39,6 +38,17 @@ import xynolog.http.sessionFromKept
 import xynolog.http.tokenFor
 import xynolog.identifiers.ResourceId
 import xynolog.live.recorded
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SessionPersistedCasesBy
+import xynolog.protocoldata.SessionPersistedCasesCrossTabItem
+import xynolog.protocoldata.SessionPersistedCasesForgetItem
+import xynolog.protocoldata.SessionPersistedCasesGateway
+import xynolog.protocoldata.SessionPersistedCasesInProcessItem
+import xynolog.protocoldata.SessionPersistedCasesRemoves
+import xynolog.protocoldata.SessionPersistedCasesResumeFromItem
+import xynolog.protocoldata.SessionPersistedCasesSignedIn
+import xynolog.protocoldata.SessionPersistedCasesStartupItem
+import xynolog.protocoldata.SessionPersistedCasesStored
 import xynolog.session.OpenedSession
 import xynolog.session.SessionSignals
 import xynolog.signin.MemorySignIn
@@ -63,44 +73,27 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-private val cases = Spec.read("session/persisted-cases.json").jsonObject
+private val cases = ProtocolData.sessionPersistedCases(PROTOCOL)
 
 private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
 
 private fun JsonObject.textOrNull(name: String): String? = get(name)?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
 
-private fun rows(part: String): List<JsonObject> = cases.getValue(part).jsonArray.map { it.jsonObject }
-
-private fun storedOf(part: String): Map<String, String> = cases.getValue(part).jsonObject.mapValues { it.value.jsonPrimitive.content }
-
-/** The members of each part's rows the runner reads. */
-private val MEMBERS = mapOf(
-    "keys" to setOf("why", "kbId", "did", "personKey", "lastEventIdKey", "cacheKeys"),
-    "forget" to setOf("why", "by", "stored", "signedIn", "open", "removes"),
-    "startup" to setOf("why", "signedIn", "gateway", "first", "then", "recorded", "place", "untouched"),
-    "crossTab" to setOf("why", "stored", "saved"),
-    "inProcess" to setOf("why", "stored", "saved"),
-    "resumeFrom" to setOf("why", "frames", "resumes"),
-)
-
-private val people = cases.getValue("people").jsonObject.mapValues { it.value.jsonObject }
-private val JO = people.getValue("jo").text("personKey")
+private val JO = cases.people.getValue("jo").personKey
 
 /** The row of `keys` that states jo's keys on kb-a. */
-private val joOnARow: JsonObject = rows("keys").single { it.text("kbId") == KB_A && it.text("personKey") == JO }
+private val joOnARow = cases.keys.single { it.kbId == KB_A && it.personKey == JO }
 
 /** Every key of jo's on kb-a: the stream's places and each persisted query's. */
-private val JO_ON_A: Set<String> = setOf(joOnARow.text("lastEventIdKey")) + joOnARow.getValue("cacheKeys").jsonObject.values.map { it.jsonPrimitive.content }
-private val JO_RESOURCE_ON_A: String = joOnARow.getValue("cacheKeys").jsonObject.text("resource")
+private val JO_ON_A: Set<String> = setOf(joOnARow.lastEventIdKey) + joOnARow.cacheKeys.values
+private val JO_RESOURCE_ON_A: String = joOnARow.cacheKeys.getValue("resource")
 
 /** What storage holds before each row of `forget`. */
-private val FORGET_STORAGE: Map<String, String> = storedOf("forgetStorage")
+private val FORGET_STORAGE: Map<String, String> = cases.forgetStorage
 
-private val whoAmI: JsonObject = cases.getValue("whoAmI").jsonObject
+private val whoAmI: JsonObject = cases.whoAmI.jsonObject
 
-private val prefixes: List<String> = Spec.read("session/stored.json").jsonObject.let { stored ->
-    listOf("lastEventIdKeyPrefix", "cacheKeyPrefix").map { stored.getValue(it).jsonObject.text("prefix") }
-}
+private val prefixes: List<String> = ProtocolData.sessionStored(PROTOCOL).let { stored -> listOf(stored.lastEventIdKeyPrefix.prefix, stored.cacheKeyPrefix.prefix) }
 
 private const val WHO = "/api/users/me"
 
@@ -115,12 +108,6 @@ private val REFUSED = Said(401, buildJsonObject { put("error", "invalid_token") 
 
 /** The issuer's refusal to renew a token. */
 private val NOT_RENEWED = Said(400, buildJsonObject { put("error", "invalid_grant") })
-
-/** A row the runner reads every member of: a member the table gains fails here until the runner reads it. */
-private fun read(row: JsonObject, part: String) {
-    val unread = row.keys - MEMBERS.getValue(part)
-    assertTrue(unread.isEmpty(), "$part has members the runner does not read: $unread")
-}
 
 /** kb-a, at the realm's gateway. */
 private fun Realm.kbA(): KnowledgeBase =
@@ -138,11 +125,10 @@ private fun Realm.held(personKey: String?, access: String = tokenFor("access"), 
     StoredSession(AccessToken(access), refresh, SCRIPT_CLIENT_ID, "$origin/token", null, personKey)
 
 /** kb-a's stored sign-in as the row's `signedIn` says, made by `signIn` for the person it names (null for nobody); null when nothing is stored. */
-private fun signInOf(row: JsonObject, signIn: (String?) -> StoredSession): StoredSession? = when (val signedIn = row.text("signedIn")) {
-    "named" -> signIn(JO)
-    "unnamed" -> signIn(null)
-    "none" -> null
-    else -> throw AssertionError("signedIn $signedIn is none the runner knows")
+private fun signInOf(row: SessionPersistedCasesForgetItem, signIn: (String?) -> StoredSession): StoredSession? = when (row.signedIn) {
+    SessionPersistedCasesSignedIn.Named -> signIn(JO)
+    SessionPersistedCasesSignedIn.Unnamed -> signIn(null)
+    SessionPersistedCasesSignedIn.None -> null
 }
 
 /** The knowledge base behind the realm's gateway: a read of any resource is answered with that resource named `fresh`, and it cannot say what it is. */
@@ -317,58 +303,56 @@ private class Watching(client: XynologClient, id: String, scope: CoroutineScope)
  */
 class PersistedCasesTest {
     @Test
-    fun theRunnerRunsEveryPartOfTheTable() {
-        assertEquals(cases.filterValues { it is JsonArray }.keys, MEMBERS.keys)
+    fun everyPartOfTheTableTheRunnerRunsStatesRows() {
+        val parts = listOf(cases.people.keys, cases.keys, cases.forgetStorage.keys, cases.forget, cases.startupStorage.keys, cases.startup, cases.crossTab, cases.inProcess, cases.resumeFrom)
+        assertTrue(parts.all { it.isNotEmpty() }, "a part of the table states no rows")
     }
 
     @TestFactory
-    fun eachPersonsKeysAreTheTables(): List<DynamicTest> = people.map { (name, person) ->
-        DynamicTest.dynamicTest("the key of $name") { assertEquals(person.text("personKey"), personKey(person.text("did"))) }
-    } + rows("keys").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) {
-            read(row, "keys")
-            val kbId = row.text("kbId")
-            val person = personKey(row.text("did"))
-            assertEquals(row.text("personKey"), person)
-            assertEquals(row.text("lastEventIdKey"), lastEventIdKey(kbId, person))
-            val stated = row.getValue("cacheKeys").jsonObject
+    fun eachPersonsKeysAreTheTables(): List<DynamicTest> = cases.people.map { (name, person) ->
+        DynamicTest.dynamicTest("the key of $name") { assertEquals(person.personKey, personKey(person.did)) }
+    } + cases.keys.map { row ->
+        DynamicTest.dynamicTest(row.why) {
+            val kbId = row.kbId
+            val person = personKey(row.did)
+            assertEquals(row.personKey, person)
+            assertEquals(row.lastEventIdKey, lastEventIdKey(kbId, person))
+            val stated = row.cacheKeys
             // The queries kept are exactly the row's, in its order.
             assertEquals(stated.keys.toList(), PERSISTED_QUERIES.map { it.query.wire })
-            for (query in PERSISTED_QUERIES.map { it.query.wire }) assertEquals(stated.text(query), cacheKey(kbId, person, query), query)
+            for (query in PERSISTED_QUERIES.map { it.query.wire }) assertEquals(stated.getValue(query), cacheKey(kbId, person, query), query)
         }
     }
 
     @TestFactory
-    fun forgettingASignInDeletesWhatTheTableSays(): List<DynamicTest> = rows("forget").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) { forget(row) }
+    fun forgettingASignInDeletesWhatTheTableSays(): List<DynamicTest> = cases.forget.map { row ->
+        DynamicTest.dynamicTest(row.why) { forget(row) }
     }
 
     @TestFactory
-    fun aRegistrysSessionStartsAsTheTableSays(): List<DynamicTest> = rows("startup").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) { startup(row) }
+    fun aRegistrysSessionStartsAsTheTableSays(): List<DynamicTest> = cases.startup.map { row ->
+        DynamicTest.dynamicTest(row.why) { startup(row) }
     }
 
     @TestFactory
-    fun aSignInAnotherContextWritesIsHeededAsTheTableSays(): List<DynamicTest> = rows("crossTab").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) { crossTab(row) }
+    fun aSignInAnotherContextWritesIsHeededAsTheTableSays(): List<DynamicTest> = cases.crossTab.map { row ->
+        DynamicTest.dynamicTest(row.why) { crossTab(row) }
     }
 
     @TestFactory
-    fun aSignInChangedThroughWhatHoldsItIsHeededAsTheTableSays(): List<DynamicTest> = rows("inProcess").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) { inProcess(row) }
+    fun aSignInChangedThroughWhatHoldsItIsHeededAsTheTableSays(): List<DynamicTest> = cases.inProcess.map { row ->
+        DynamicTest.dynamicTest(row.why) { inProcess(row) }
     }
 
     @TestFactory
-    fun aScopeResumesFromThePlaceTheTableSays(): List<DynamicTest> = rows("resumeFrom").map { row ->
-        DynamicTest.dynamicTest(row.text("why")) { resumeFrom(row) }
+    fun aScopeResumesFromThePlaceTheTableSays(): List<DynamicTest> = cases.resumeFrom.map { row ->
+        DynamicTest.dynamicTest(row.why) { resumeFrom(row) }
     }
 
-    private fun forget(row: JsonObject) {
-        read(row, "forget")
-        when (val by = row.text("by")) {
-            "signOut", "removal", "signIn" -> forgetByTheRegistry(row, by)
-            "expiry", "refusal" -> forgetAsTheSessionEnds(row, by)
-            else -> throw AssertionError("by $by is none the runner knows")
+    private fun forget(row: SessionPersistedCasesForgetItem) {
+        when (row.by) {
+            SessionPersistedCasesBy.SignOut, SessionPersistedCasesBy.Removal, SessionPersistedCasesBy.SignIn -> forgetByTheRegistry(row, row.by)
+            SessionPersistedCasesBy.Expiry, SessionPersistedCasesBy.Refusal -> forgetAsTheSessionEnds(row, row.by)
         }
     }
 
@@ -378,25 +362,26 @@ class PersistedCasesTest {
      * the row has kb-a open: then kb-a's session, standing in for jo's client,
      * writes as it closes. After a new sign-in, kb-a's stored sign-in is it.
      */
-    private fun forgetByTheRegistry(row: JsonObject, by: String): Unit = runBlocking {
-        assertNull(row["stored"], "a $by row states no token")
+    private fun forgetByTheRegistry(row: SessionPersistedCasesForgetItem, by: SessionPersistedCasesBy): Unit = runBlocking {
+        assertNull(row.stored, "a ${by.value} row states no token")
         val storage = MemoryStorage()
         for ((key, value) in FORGET_STORAGE) storage.set(key, value)
         saveKnowledgeBases(storage, listOf(kbOfA(), kbOfB()))
-        val open = row.getValue("open").jsonPrimitive.boolean
+        val open = row.open
         storage.set(ACTIVE_KEY, if (open) KB_A else KB_B)
         signInOf(row) { person -> tokens("r").copy(personKey = person) }?.let { storeSession(storage, KB_A, it) }
         val scripted = ScriptedSessions(ClientTiming(), TransportTiming()).also { it.saysWho(wireJson.decodeFromJsonElement(UserResponse.serializer(), whoAmI)) }
         XynologBrowser(XynologBrowserConfig(storage, ClosingWrites(scripted, storage))).use { browser ->
             if (open) assertEquals(KB_A, live(browser).kb.id)
             when (by) {
-                "signOut" -> browser.signOut(KB_A)
-                "removal" -> browser.removeKb(KB_A)
-                "signIn" -> {
+                SessionPersistedCasesBy.SignOut -> browser.signOut(KB_A)
+                SessionPersistedCasesBy.Removal -> browser.removeKb(KB_A)
+                SessionPersistedCasesBy.SignIn -> {
                     val replacing = tokens("r-new", tokenFor("new"))
                     browser.signIn(KB_A, replacing)
                     assertEquals(replacing, storedSession(storage, KB_A), "kb-a's stored sign-in is the new one")
                 }
+                SessionPersistedCasesBy.Expiry, SessionPersistedCasesBy.Refusal -> throw AssertionError("by ${by.value} is the session's own ending, not the registry's")
             }
         }
         forgotten(row, storage)
@@ -409,22 +394,23 @@ class PersistedCasesTest {
      * the issuer renewed (`refusal`). It ends as it starts, so the registry
      * shows it once its sign-in is forgotten.
      */
-    private fun forgetAsTheSessionEnds(row: JsonObject, by: String): Unit = runBlocking {
-        assertTrue(row.getValue("open").jsonPrimitive.boolean, "a session that ends is kb-a's active one")
+    private fun forgetAsTheSessionEnds(row: SessionPersistedCasesForgetItem, by: SessionPersistedCasesBy): Unit = runBlocking {
+        assertTrue(row.open, "a session that ends is kb-a's active one")
         Realm().use { realm ->
-            val access = when (val stored = row.text("stored")) {
+            val access = when (row.stored) {
                 // Renewed before the gateway is asked.
-                "expired" -> tokenFor("access", -10)
+                SessionPersistedCasesStored.Expired -> tokenFor("access", -10)
                 // Renewed once the gateway refuses it.
-                "unexpired" -> tokenFor("access").also { realm.script(WHO, REFUSED) }
-                else -> throw AssertionError("stored $stored is none the runner knows")
+                SessionPersistedCasesStored.Unexpired -> tokenFor("access").also { realm.script(WHO, REFUSED) }
+                null -> throw AssertionError("a ${by.value} row states no token kb-a's session finds")
             }
             when (by) {
-                "expiry" -> realm.script("/token", NOT_RENEWED)
-                "refusal" -> {
+                SessionPersistedCasesBy.Expiry -> realm.script("/token", NOT_RENEWED)
+                SessionPersistedCasesBy.Refusal -> {
                     realm.script("/token", issued(tokenFor("renewed"), "r2"))
                     realm.script(WHO, REFUSED)
                 }
+                SessionPersistedCasesBy.SignOut, SessionPersistedCasesBy.Removal, SessionPersistedCasesBy.SignIn -> throw AssertionError("by ${by.value} is the registry's, not the session's own ending")
             }
             val storage = MemoryStorage()
             for ((key, value) in FORGET_STORAGE) storage.set(key, value)
@@ -441,11 +427,10 @@ class PersistedCasesTest {
     }
 
     /** Once kb-a's client has closed: what the row removes holds nothing, and every other key of `forgetStorage` holds what it held. */
-    private fun forgotten(row: JsonObject, storage: SessionStorage) {
-        val removed = when (val removes = row.text("removes")) {
-            "person" -> JO_ON_A
-            "nothing" -> emptySet()
-            else -> throw AssertionError("removes $removes is none the runner knows")
+    private fun forgotten(row: SessionPersistedCasesForgetItem, storage: SessionStorage) {
+        val removed = when (row.removes) {
+            SessionPersistedCasesRemoves.Person -> JO_ON_A
+            SessionPersistedCasesRemoves.Nothing -> emptySet()
         }
         for (key in removed) assertNull(storage.get(key), key)
         for ((key, value) in FORGET_STORAGE) if (key !in removed) assertEquals(value, storage.get(key), key)
@@ -456,43 +441,41 @@ class PersistedCasesTest {
      * gives it: a registry shows a session only once it is ready, and `first`
      * is asked before.
      */
-    private fun startup(row: JsonObject): Unit = runBlocking {
-        read(row, "startup")
+    private fun startup(row: SessionPersistedCasesStartupItem): Unit = runBlocking {
         Realm().use { realm ->
             realm.answersFresh()
             realm.hold(WHO)
-            val kept = storedOf("startupStorage")
+            val kept = cases.startupStorage
             val storage = ListedStorage()
             for ((key, value) in kept) storage.set(key, value)
-            val signedIn = when (val stated = row.text("signedIn")) {
-                "named" -> JO
-                "unnamed" -> null
-                else -> throw AssertionError("signedIn $stated is none the runner knows")
+            val signedIn = when (row.signedIn) {
+                SessionPersistedCasesSignedIn.Named -> JO
+                SessionPersistedCasesSignedIn.Unnamed -> null
+                SessionPersistedCasesSignedIn.None -> throw AssertionError("signedIn ${row.signedIn.value} is none the runner knows")
             }
             storeSession(storage, KB_A, realm.signIn(signedIn))
             SessionSignals().use { signals ->
                 HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     eventually("the gateway is asked who the token is") { realm.of(WHO).isNotEmpty() }
-                    assertEquals(row.text("first"), Watching(opened.client, "res-2", this).use { it.given() }, "first")
-                    when (val gateway = row.text("gateway")) {
-                        "names" -> realm.release(WHO, Said(200, whoAmI))
-                        "unreachable" -> {
+                    assertEquals(row.first.value, Watching(opened.client, "res-2", this).use { it.given() }, "first")
+                    when (row.gateway) {
+                        SessionPersistedCasesGateway.Names -> realm.release(WHO, Said(200, whoAmI))
+                        SessionPersistedCasesGateway.Unreachable -> {
                             // A request the gateway could not answer is made once more, and is not answered either.
                             realm.script(WHO, UNAVAILABLE)
                             realm.release(WHO, UNAVAILABLE)
                         }
-                        else -> throw AssertionError("gateway $gateway is none the runner knows")
                     }
                     withTimeout(10_000) { opened.session.ready() }
-                    assertEquals(row.textOrNull("recorded"), storedSession(storage, KB_A)?.personKey, "recorded")
+                    assertEquals(row.recorded, storedSession(storage, KB_A)?.personKey, "recorded")
                     Watching(opened.client, "res-1", this).use { watching ->
-                        assertEquals(row.text("then"), watching.given(), "then")
+                        assertEquals(row.then.value, watching.given(), "then")
                         eventually("a stream names res-1") { realm.scoped("res-1") != null }
-                        assertEquals(row.textOrNull("place"), realm.scoped("res-1")?.textOrNull("lastEventId"), "place")
+                        assertEquals(row.place, realm.scoped("res-1")?.textOrNull("lastEventId"), "place")
                     }
                 }
             }
-            if (row["untouched"]?.jsonPrimitive?.boolean == true) {
+            if (row.untouched == true) {
                 for ((key, value) in kept) assertEquals(value, storage.get(key), key)
                 assertEquals(kept.keys, storage.keys().filter { key -> prefixes.any { key.startsWith(it) } }.toSet())
             }
@@ -500,8 +483,7 @@ class PersistedCasesTest {
     }
 
     /** kb-a is the registry's active knowledge base; the other context writes its sign-in through a context of its own over the same storage. */
-    private fun crossTab(row: JsonObject): Unit = runBlocking {
-        read(row, "crossTab")
+    private fun crossTab(row: SessionPersistedCasesCrossTabItem): Unit = runBlocking {
         Realm().use { realm ->
             realm.answersFresh()
             repeat(10) { realm.script(WHO, Said(200, whoAmI)) }
@@ -515,16 +497,16 @@ class PersistedCasesTest {
                 // for a pause, and nothing here waits.
                 assertNull(storage.get(JO_RESOURCE_ON_A), "the client wrote res-1 before the other context wrote its sign-in")
                 val elsewhere = storage.context()
-                when (val stored = row.getValue("stored")) {
-                    is JsonNull -> clearStoredSession(elsewhere, KB_A)
-                    else -> when (val person = stored.jsonObject.textOrNull("personKey")) {
+                when (val stored = row.stored) {
+                    null -> clearStoredSession(elsewhere, KB_A)
+                    else -> when (val person = stored.personKey) {
                         // The same person's: the sign-in renewed there, with other tokens.
                         JO -> keptIn(elsewhere, KB_A).let { kept -> kept.renewed(checkNotNull(kept.held()), tokenFor("another"), "r-another") }
                         else -> storeSession(elsewhere, KB_A, realm.signIn(person, tokenFor("another"), "r-another"))
                     }
                 }
             }
-            assertEquals(row.getValue("saved").jsonPrimitive.boolean, savedIn(storage), "saved")
+            assertEquals(row.saved, savedIn(storage), "saved")
         }
     }
 
@@ -534,8 +516,7 @@ class PersistedCasesTest {
      * memory sign-in, in this process: forgotten, a new sign-in kept in its
      * place, or renewed.
      */
-    private fun inProcess(row: JsonObject): Unit = runBlocking {
-        read(row, "inProcess")
+    private fun inProcess(row: SessionPersistedCasesInProcessItem): Unit = runBlocking {
         Realm().use { realm ->
             realm.answersFresh()
             repeat(10) { realm.script(WHO, Said(200, whoAmI)) }
@@ -546,15 +527,15 @@ class PersistedCasesTest {
                 // The table's state holds only while the client has not yet written what it holds of res-1: its write waits
                 // for a pause, and nothing here waits.
                 assertNull(storage.get(JO_RESOURCE_ON_A), "the client wrote res-1 before its sign-in was changed")
-                when (val stored = row.getValue("stored")) {
-                    is JsonNull -> kept.forget()
-                    else -> when (val person = stored.jsonObject.textOrNull("personKey")) {
+                when (val stored = row.stored) {
+                    null -> kept.forget()
+                    else -> when (val person = stored.personKey) {
                         JO -> kept.renewed(checkNotNull(kept.held()), tokenFor("another"), "r-another")
                         else -> kept.keep(realm.held(person, tokenFor("another"), "r-another"))
                     }
                 }
             }
-            assertEquals(row.getValue("saved").jsonPrimitive.boolean, savedIn(storage), "saved")
+            assertEquals(row.saved, savedIn(storage), "saved")
         }
     }
 
@@ -567,14 +548,13 @@ class PersistedCasesTest {
      * runner waits for that write. The next session over the same storage
      * resumes res-1's scope from the place it finds there.
      */
-    private fun resumeFrom(row: JsonObject): Unit = runBlocking {
-        read(row, "resumeFrom")
+    private fun resumeFrom(row: SessionPersistedCasesResumeFromItem): Unit = runBlocking {
         Realm().use { realm ->
             realm.answersFresh()
             repeat(10) { realm.script(WHO, Said(200, whoAmI)) }
             val storage = MemoryStorage()
             storeSession(storage, KB_A, realm.signIn(JO))
-            val frames = row.getValue("frames").jsonArray.map { it.jsonPrimitive.content }
+            val frames = row.frames
             SessionSignals().use { signals ->
                 HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     withTimeout(10_000) { opened.session.ready() }
@@ -607,7 +587,7 @@ class PersistedCasesTest {
                         fun resumed(): JsonObject? = realm.subscriptions.drop(before).flatMap { (it["scoped"] as? JsonArray).orEmpty() }
                             .map { it.jsonObject }.firstOrNull { it["scope"]?.jsonPrimitive?.content == "res-1" }
                         eventually("the next stream names res-1") { resumed() != null }
-                        assertEquals(row.textOrNull("resumes"), checkNotNull(resumed()).textOrNull("lastEventId"), "resumes")
+                        assertEquals(row.resumes, checkNotNull(resumed()).textOrNull("lastEventId"), "resumes")
                     }
                 }
             }
