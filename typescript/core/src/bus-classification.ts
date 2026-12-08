@@ -48,11 +48,12 @@ export interface ChannelAttrs {
    * that already exists and leaves nothing behind — every `browse:*` request,
    * and the three lookups that merely resolve a token or a summary.
    *
-   * The domain is exactly the EMITTABLE set: an operation's request, or a
-   * `kind: command`. Inbound replies, broadcast events and in-process UI
-   * signals are absent because nobody emits them at the gateway, so the
-   * question does not arise. Every emittable channel names one side or the
-   * other and the generator refuses — there is no default.
+   * The domain is an operation's request or a `kind: command`: the channels
+   * that ask the knowledge base to act. Replies and events are absent because
+   * they report what has already happened, and in-process signals because they
+   * never reach the gateway, so the question does not arise. Every channel of
+   * the domain names one side or the other, and the compiler refuses one that
+   * names neither — there is no default.
    *
    * The gateway reads this to decide when the record learns a principal's name:
    * a `_userId` stamp is NOT the test, because a read carries one too. Someone

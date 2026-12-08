@@ -8,7 +8,7 @@ knowledge base's own names to `protocol/specs/src/kb-identity/cases.json`, the r
 from typing import Final
 from urllib.parse import quote
 
-from xynolog.identifiers import UserId
+from xynolog.identifiers import KbDid, UserId
 
 __all__ = ["agent_did", "encode_uri_component", "kb_did", "kb_resource", "person_did"]
 
@@ -21,9 +21,9 @@ def encode_uri_component(value: str) -> str:
     return quote(value, safe=_UNRESERVED)
 
 
-def kb_did(domain: str) -> UserId:
+def kb_did(domain: str) -> KbDid:
     """The knowledge base's DID: `did:web:` and its domain as it is, which is already a colon path."""
-    return UserId(f"did:web:{domain}")
+    return KbDid(f"did:web:{domain}")
 
 
 def kb_resource(domain: str) -> str:

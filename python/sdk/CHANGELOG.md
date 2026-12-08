@@ -45,6 +45,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `xynolog.identity.kb_did` returns a `KbDid`, the type
+  `LibrarianHealth`, `SmelterHealth` and `WeaverHealth` take for `kb`, where it
+  returned a `UserId`. `KbDid` is an `Identifier` of `xynolog.identifiers`, whose
+  constructor raises `InvalidIdentifier` for text that is not `did:web:` and a
+  domain, where it was a `NewType` of `str`. `ConnectionIdentity.did` is a
+  `KbDid`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

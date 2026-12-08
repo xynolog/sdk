@@ -27,7 +27,7 @@ end
 
 module Connection_identity : sig
   type t = {
-    did : Identifiers.User_id.t;
+    did : Identifiers.Kb_did.t;
     description : [ `KbDescription ] Models.t;
   }
 
@@ -492,13 +492,6 @@ end
 
 module Image : sig
   type t = Image of string
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Kb_did : sig
-  type t = Kb_did of string
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -3479,7 +3472,7 @@ module Librarian_health : sig
     val of_string : string -> t option
   end
 
-  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
+  type t = { status : Status.t; kb : string; actors : Actors.t list }
 
   val of_model : [ `LibrarianHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -6848,7 +6841,7 @@ module Weaver_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -7842,7 +7835,7 @@ module Smelter_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;

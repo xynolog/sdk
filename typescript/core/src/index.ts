@@ -35,6 +35,7 @@ export {
   isAnnotationId,
   isJobId,
   isUserId,
+  isKbDid,
 } from './identifiers';
 
 // Whether a job matches a filter: a claim's, or a party's own before it claims.

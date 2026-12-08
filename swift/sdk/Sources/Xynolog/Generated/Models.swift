@@ -7657,9 +7657,9 @@ public enum ConformanceStepWireAt: String, Codable, Sendable, CaseIterable {
 }
 
 public struct ConnectionIdentity: Codable, Sendable, Hashable {
-  public var did: UserId
+  public var did: KbDid
   public var description: KbDescription
-  public init(did: UserId, description: KbDescription) {
+  public init(did: KbDid, description: KbDescription) {
     self.did = did
     self.description = description
   }
@@ -15609,12 +15609,34 @@ extension KbDescription: Held {
   public static var heldShape: Shape { Shape(ref: "KbDescription") }
 }
 
-public struct KbDid: Codable, Sendable, Hashable {
-  public var value: String
-  public init(_ value: String) { self.value = value }
+public struct KbDid: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard value.unicodeScalars.starts(with: "did:web:".unicodeScalars) else {
+      throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value)
+    }
+    let scalars = value.unicodeScalars.dropFirst(8)
+    guard scalars.count >= 1,
+      scalars.allSatisfy({ c in
+        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
+          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
+          || c.value == 8287 || c.value == 12288 || c.value == 65279)
+      })
+    else { throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value) }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.singleValueContainer()
-    self.value = try c.decode(String.self)
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.singleValueContainer()
@@ -33056,7 +33078,7 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["ConnectionIdentity"] = Shape(
     kinds: [.object], required: ["did", "description"],
-    members: ["description": Shape(ref: "KbDescription"), "did": Shape(ref: "UserId")],
+    members: ["description": Shape(ref: "KbDescription"), "did": Shape(ref: "KbDid")],
     closed: ["description", "did"])
   shapes["ConnectionState"] = Shape(
     kinds: [.string],
@@ -34494,7 +34516,7 @@ internal let requiredSchemas: [String: Shape] = {
                     ]),
                 ], closed: ["id", "why"])),
             "properties": Shape(
-              kinds: [.array], minItems: 1,
+              kinds: [.array],
               items: Shape(
                 kinds: [.string],
                 pattern: [

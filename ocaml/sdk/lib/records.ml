@@ -71,7 +71,7 @@ end
 
 module Connection_identity = struct
   type t = {
-    did : Identifiers.User_id.t;
+    did : Identifiers.Kb_did.t;
     description : [ `KbDescription ] Models.t;
   }
 
@@ -80,7 +80,7 @@ module Connection_identity = struct
     function
     | `Assoc members ->
         let* did =
-          required (identifier Identifiers.User_id.of_string) "did" members
+          required (identifier Identifiers.Kb_did.of_string) "did" members
         in
         let* description =
           required (model Models.kb_description) "description" members
@@ -93,7 +93,7 @@ module Connection_identity = struct
     fun value ->
       write
         [
-          ("did", Some ((json_id Identifiers.User_id.to_string) value.did));
+          ("did", Some ((json_id Identifiers.Kb_did.to_string) value.did));
           ("description", Some (json_model value.description));
         ]
 end
@@ -1483,18 +1483,6 @@ module Image = struct
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
     fun (Image value) -> json_string value
-end
-
-module Kb_did = struct
-  type t = Kb_did of string
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    fun json -> Result.map (fun value -> Kb_did value) (string "" json)
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun (Kb_did value) -> json_string value
 end
 
 module Persisted_event_id = struct
@@ -8262,13 +8250,13 @@ module Librarian_health = struct
       | _ -> None
   end
 
-  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
+  type t = { status : Status.t; kb : string; actors : Actors.t list }
 
   let project fields =
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       actors = required reader (list (enum Actors.of_string)) "actors";
     }
 
@@ -8279,7 +8267,7 @@ module Librarian_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ("actors", Some ((json_list (json_enum Actors.to_string)) value.actors));
       ]
 
@@ -17788,7 +17776,7 @@ module Weaver_health = struct
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -17797,7 +17785,7 @@ module Weaver_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       following =
         required reader (record Follower_following.project) "following";
       reconcile =
@@ -17811,7 +17799,7 @@ module Weaver_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ("following", Some (Follower_following.to_json value.following));
         ("reconcile", Some (Weaver_health_reconcile.to_json value.reconcile));
       ]
@@ -20953,7 +20941,7 @@ module Smelter_health = struct
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;
@@ -20965,7 +20953,7 @@ module Smelter_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       stream = required reader (enum Enums.Connection_state.of_string) "stream";
       following =
         required reader (record Follower_following.project) "following";
@@ -20982,7 +20970,7 @@ module Smelter_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ( "stream",
           Some ((json_enum Enums.Connection_state.to_string) value.stream) );
         ("following", Some (Follower_following.to_json value.following));

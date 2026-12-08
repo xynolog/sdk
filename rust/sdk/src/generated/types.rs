@@ -7325,7 +7325,7 @@ impl ConformanceStepWireAt {
 #[serde(deny_unknown_fields)]
 pub struct ConnectionIdentity {
     /// The did it reports for itself.
-    pub did: UserId,
+    pub did: KbDid,
     /// What it says of itself.
     pub description: KbDescription,
 }
@@ -11445,7 +11445,7 @@ held!(IdentifiersKinds);
 pub struct IdentifiersKindsKindsItem {
     /// The component under components/schemas that states the kind, by name.
     pub schema: String,
-    /// The property names that always carry the kind.
+    /// The property names that always carry the kind: none when every name that carries it also carries something else.
     pub properties: Vec<String>,
     /// Strings the kind's rule takes.
     pub accepts: Vec<IdentifiersKindsKindsItemAcceptsItem>,
@@ -14434,12 +14434,109 @@ impl KbDescription {
 schema!(KbDescription);
 held!(KbDescription);
 
-/// A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
+/// A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to.
 #[derive(
-    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-#[serde(transparent)]
-pub struct KbDid(pub String);
+#[serde(try_from = "String", into = "String")]
+pub struct KbDid(String);
+
+impl KbDid {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^did:web:\\S+$";
+
+    /// The pattern as the rule `new` holds a value to.
+    const RULE: Rule = Rule {
+        prefix: "did:web:",
+        admitted: &[
+            ('\u{0}', '\u{8}'),
+            ('\u{e}', '\u{1f}'),
+            ('!', '\u{9f}'),
+            ('\u{a1}', '\u{167f}'),
+            ('\u{1681}', '\u{1fff}'),
+            ('\u{200b}', '\u{2027}'),
+            ('\u{202a}', '\u{202e}'),
+            ('\u{2030}', '\u{205e}'),
+            ('\u{2060}', '\u{2fff}'),
+            ('\u{3001}', '\u{fefe}'),
+            ('\u{ff00}', '\u{10ffff}'),
+        ],
+        least: 1,
+        most: None,
+    };
+
+    /// `value` as a `KbDid`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<KbDid, InvalidIdentifier> {
+        let value = value.into();
+        if KbDid::RULE.admits(&value) {
+            Ok(KbDid(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "KbDid",
+                pattern: KbDid::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for KbDid {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for KbDid {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for KbDid {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for KbDid {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<KbDid, InvalidIdentifier> {
+        KbDid::new(value)
+    }
+}
+
+impl TryFrom<String> for KbDid {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<KbDid, InvalidIdentifier> {
+        KbDid::new(value)
+    }
+}
+
+impl From<KbDid> for String {
+    fn from(id: KbDid) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for KbDid {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for KbDid {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
 
 schema!(KbDid);
 held!(KbDid);

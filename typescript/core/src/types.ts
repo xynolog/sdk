@@ -3605,8 +3605,9 @@ export interface components {
       gitBranch?: string;
     };
     /**
-     * A knowledge base's DID: `did:web:` and its domain. No API states one as
-     * such, so it is no component.
+     * A knowledge base's DID: `did:web:` and its domain, with no whitespace in
+     * it. What a knowledge base reports of itself: the knowledge base a
+     * service's health names, and the one a client connected to.
      */
     KbDid: string & { readonly __brand: 'KbDid' };
     /**
@@ -7595,7 +7596,7 @@ export interface records {
    */
   ConnectionIdentity: {
     /** The did it reports for itself. */
-    did: components['schemas']['UserId'];
+    did: components['schemas']['KbDid'];
     /** What it says of itself. */
     description: components['schemas']['KbDescription'];
   };
@@ -10630,6 +10631,13 @@ export type JobType = components['schemas']['JobType'];
  * clients use for a knowledge base's name and domain.
  */
 export type KbDescription = components['schemas']['KbDescription'];
+
+/**
+ * A knowledge base's DID: `did:web:` and its domain, with no whitespace in it.
+ * What a knowledge base reports of itself: the knowledge base a service's
+ * health names, and the one a client connected to.
+ */
+export type KbDid = components['schemas']['KbDid'];
 
 /**
  * How a knowledge base is reached: a gateway over HTTP, or a knowledge base the
@@ -15569,7 +15577,10 @@ export type HttpEndpointProtocol = 'http' | 'https';
 export type IdentifiersKindsKindsItem = {
   /** The component under components/schemas that states the kind, by name. */
   schema: string;
-  /** The property names that always carry the kind. */
+  /**
+   * The property names that always carry the kind: none when every name that
+   * carries it also carries something else.
+   */
   properties: string[];
   /** Strings the kind's rule takes. */
   accepts: IdentifiersKindsKindsItemAcceptsItem[];

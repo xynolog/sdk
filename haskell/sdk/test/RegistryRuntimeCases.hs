@@ -163,7 +163,7 @@ cases fixtures = do
           (\_ _ -> pure ())
       config = Browser.XynologBrowserConfig storage factory http Settings.protocolClientTiming (pure 1800000000)
       local name = KbEndpointLocalEndpoint (LocalEndpoint {localEndpointKbId = name, localEndpointKind = LocalEndpointKindLocal})
-      proposed name domain = NewKnowledgeBase {newKnowledgeBaseDid = (either error userIdValue (Identity.kbDid domain)), newKnowledgeBaseEndpoint = (local name), newKnowledgeBaseLabel = name, newKnowledgeBaseLastRead = Nothing}
+      proposed name domain = NewKnowledgeBase {newKnowledgeBaseDid = (either error kbDidValue (Identity.kbDid domain)), newKnowledgeBaseEndpoint = (local name), newKnowledgeBaseLabel = name, newKnowledgeBaseLastRead = Nothing}
   grant <- fixture fixtures "StoredSession"
   resource <- either (ioError . userError) pure (mkResourceId "res-1")
   bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do

@@ -823,11 +823,38 @@ export function gatewayMessagesMessagesUnknownChannel(placeholders: {
 }
 
 /**
+ * An emit on a channel no principal may emit through the gateway: one that
+ * never leaves a process, or one the gateway publishes itself (the bus
+ * registry's `mayEmit`). `{channel}` is the one it named.
+ *
+ * protocol/specs/src/gateway/messages.json, /messages/9/error.
+ */
+export function gatewayMessagesMessagesNotEmitted(placeholders: {
+  readonly channel: string;
+}): string {
+  return `${placeholders.channel} is not emitted through the gateway`;
+}
+
+/**
+ * An emit on a channel only a principal holding a role may emit, by one whose
+ * token does not carry it (the bus registry's `mayEmit`): `{channel}` is the
+ * channel, and `{role}` the role.
+ *
+ * protocol/specs/src/gateway/messages.json, /messages/10/error.
+ */
+export function gatewayMessagesMessagesEmitForbidden(placeholders: {
+  readonly role: string;
+  readonly channel: string;
+}): string {
+  return `Only a principal holding ${placeholders.role} may emit ${placeholders.channel}`;
+}
+
+/**
  * An emit whose payload its channel's schema refuses: `{channel}` is the
  * channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or
  * root>: <the refusal>`, joined by `; `.
  *
- * protocol/specs/src/gateway/messages.json, /messages/9/error.
+ * protocol/specs/src/gateway/messages.json, /messages/11/error.
  */
 export function gatewayMessagesMessagesInvalidPayload(placeholders: {
   readonly channel: string;
@@ -840,7 +867,7 @@ export function gatewayMessagesMessagesInvalidPayload(placeholders: {
  * An emit that carries a `correlationId` and no `clientId`: `{channel}` is its
  * channel.
  *
- * protocol/specs/src/gateway/messages.json, /messages/10/error.
+ * protocol/specs/src/gateway/messages.json, /messages/12/error.
  */
 export function gatewayMessagesMessagesCorrelationWithoutClient(placeholders: {
   readonly channel: string;
@@ -851,7 +878,7 @@ export function gatewayMessagesMessagesCorrelationWithoutClient(placeholders: {
 /**
  * A subscription with no global channel and no scoped entry.
  *
- * protocol/specs/src/gateway/messages.json, /messages/11/error.
+ * protocol/specs/src/gateway/messages.json, /messages/13/error.
  */
 export function gatewayMessagesMessagesNoSubscription(): string {
   return 'At least one global channel or scoped entry is required';
@@ -860,7 +887,7 @@ export function gatewayMessagesMessagesNoSubscription(): string {
 /**
  * A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
  *
- * protocol/specs/src/gateway/messages.json, /messages/12/error.
+ * protocol/specs/src/gateway/messages.json, /messages/14/error.
  */
 export function gatewayMessagesMessagesDuplicateScope(placeholders: {
   readonly scope: string;
@@ -872,7 +899,7 @@ export function gatewayMessagesMessagesDuplicateScope(placeholders: {
  * A path the gateway does not serve, or a method a path it serves does not
  * take.
  *
- * protocol/specs/src/gateway/messages.json, /messages/13/error.
+ * protocol/specs/src/gateway/messages.json, /messages/15/error.
  */
 export function gatewayMessagesMessagesNotFound(): string {
   return 'Not found';
@@ -883,7 +910,7 @@ export function gatewayMessagesMessagesNotFound(): string {
  * one the Archivist holds no view of, or one whose bytes the Archivist answers
  * it does not hold the resource of.
  *
- * protocol/specs/src/gateway/messages.json, /messages/14/error.
+ * protocol/specs/src/gateway/messages.json, /messages/16/error.
  */
 export function gatewayMessagesMessagesResourceNotFound(): string {
   return 'Resource not found';
@@ -893,7 +920,7 @@ export function gatewayMessagesMessagesResourceNotFound(): string {
  * A resource the knowledge base holds, whose bytes the Archivist answers it
  * does not hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/15/error.
+ * protocol/specs/src/gateway/messages.json, /messages/17/error.
  */
 export function gatewayMessagesMessagesRepresentationNotFound(): string {
   return 'Resource representation not found';
@@ -903,7 +930,7 @@ export function gatewayMessagesMessagesRepresentationNotFound(): string {
  * An emit whose `correlationId` another client has claimed: `{correlationId}`
  * is it.
  *
- * protocol/specs/src/gateway/messages.json, /messages/16/error.
+ * protocol/specs/src/gateway/messages.json, /messages/18/error.
  */
 export function gatewayMessagesMessagesCorrelationClaimed(placeholders: {
   readonly correlationId: string;
@@ -914,7 +941,7 @@ export function gatewayMessagesMessagesCorrelationClaimed(placeholders: {
 /**
  * A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
  *
- * protocol/specs/src/gateway/messages.json, /messages/17/error.
+ * protocol/specs/src/gateway/messages.json, /messages/19/error.
  */
 export function gatewayMessagesMessagesTooLarge(placeholders: {
   readonly maxBodyBytes: string;
@@ -925,7 +952,7 @@ export function gatewayMessagesMessagesTooLarge(placeholders: {
 /**
  * An emit sent again under its `Idempotency-Key` with another body.
  *
- * protocol/specs/src/gateway/messages.json, /messages/18/error.
+ * protocol/specs/src/gateway/messages.json, /messages/20/error.
  */
 export function gatewayMessagesMessagesIdempotencyKeyReused(): string {
   return 'This Idempotency-Key was first sent with another body';
@@ -934,7 +961,7 @@ export function gatewayMessagesMessagesIdempotencyKeyReused(): string {
 /**
  * An emit past its principal's emit-rate bucket.
  *
- * protocol/specs/src/gateway/messages.json, /messages/19/error.
+ * protocol/specs/src/gateway/messages.json, /messages/21/error.
  */
 export function gatewayMessagesMessagesEmitRate(): string {
   return "This principal's emits have used its bucket";
@@ -944,7 +971,7 @@ export function gatewayMessagesMessagesEmitRate(): string {
  * A request on the bus past its client's unanswered requests: `{max}` is the
  * most it may hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/20/error.
+ * protocol/specs/src/gateway/messages.json, /messages/22/error.
  */
 export function gatewayMessagesMessagesUnansweredRequests(placeholders: {
   readonly max: string;
@@ -955,7 +982,7 @@ export function gatewayMessagesMessagesUnansweredRequests(placeholders: {
 /**
  * A subscription past the streams its principal may hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/21/error.
+ * protocol/specs/src/gateway/messages.json, /messages/23/error.
  */
 export function gatewayMessagesMessagesStreams(): string {
   return 'This principal holds as many streams as it may';
@@ -964,7 +991,7 @@ export function gatewayMessagesMessagesStreams(): string {
 /**
  * A fault of the gateway's own; its log says what.
  *
- * protocol/specs/src/gateway/messages.json, /messages/22/error.
+ * protocol/specs/src/gateway/messages.json, /messages/24/error.
  */
 export function gatewayMessagesMessagesInternal(): string {
   return 'Internal server error';
@@ -976,7 +1003,7 @@ export function gatewayMessagesMessagesInternal(): string {
  * answered what its API does not; or the gateway could not get its own service
  * token to ask it with.
  *
- * protocol/specs/src/gateway/messages.json, /messages/23/error.
+ * protocol/specs/src/gateway/messages.json, /messages/25/error.
  */
 export function gatewayMessagesMessagesContentStoreUnavailable(): string {
   return 'Content store unavailable';
@@ -986,7 +1013,7 @@ export function gatewayMessagesMessagesContentStoreUnavailable(): string {
  * An emit, or anything that reads or writes a table the replicas share, while
  * the signal plane's broker is not connected.
  *
- * protocol/specs/src/gateway/messages.json, /messages/24/error.
+ * protocol/specs/src/gateway/messages.json, /messages/26/error.
  */
 export function gatewayMessagesMessagesPlaneUnavailable(): string {
   return 'The signal plane is unavailable: its broker is not connected';
@@ -995,7 +1022,7 @@ export function gatewayMessagesMessagesPlaneUnavailable(): string {
 /**
  * A subscription past the queued bytes the gateway can hold.
  *
- * protocol/specs/src/gateway/messages.json, /messages/25/error.
+ * protocol/specs/src/gateway/messages.json, /messages/27/error.
  */
 export function gatewayMessagesMessagesCapacity(): string {
   return 'The gateway holds as many queued bytes as it can';

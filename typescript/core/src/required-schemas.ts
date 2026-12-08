@@ -3809,7 +3809,7 @@ export const REQUIRED_SCHEMAS: {
   ConnectionIdentity: {
     kinds: ['object'],
     required: ['did', 'description'],
-    members: { description: { ref: 'KbDescription' }, did: { ref: 'UserId' } },
+    members: { description: { ref: 'KbDescription' }, did: { ref: 'KbDid' } },
     closed: ['description', 'did'],
   },
   ConnectionState: {
@@ -6453,7 +6453,6 @@ export const REQUIRED_SCHEMAS: {
             },
             properties: {
               kinds: ['array'],
-              minItems: 1,
               items: {
                 kinds: ['string'],
                 pattern: [

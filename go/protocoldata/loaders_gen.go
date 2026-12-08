@@ -25,6 +25,7 @@ var Tables = []Table{
 	{Name: "AnnotationsPdfLocateCases", Load: protocoltable.Untyped(LoadAnnotationsPdfLocateCases)},
 	{Name: "AnnotationsReaderCases", Load: protocoltable.Untyped(LoadAnnotationsReaderCases)},
 	{Name: "AnnotationsReconcileCases", Load: protocoltable.Untyped(LoadAnnotationsReconcileCases)},
+	{Name: "AnnotationsRegionCases", Load: protocoltable.Untyped(LoadAnnotationsRegionCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: protocoltable.Untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistLayout", Load: protocoltable.Untyped(LoadArchivistLayout)},
 	{Name: "ArchivistMessages", Load: protocoltable.Untyped(LoadArchivistMessages)},
@@ -159,6 +160,12 @@ func LoadAnnotationsReaderCases(root string) AnnotationsReaderCases {
 // of the tree laid at root.
 func LoadAnnotationsReconcileCases(root string) AnnotationsReconcileCases {
 	return protocoltable.Load[AnnotationsReconcileCases](root, "specs/src/annotations/reconcile-cases.json")
+}
+
+// LoadAnnotationsRegionCases is specs/src/annotations/region-cases.json of
+// the tree laid at root.
+func LoadAnnotationsRegionCases(root string) AnnotationsRegionCases {
+	return protocoltable.Load[AnnotationsRegionCases](root, "specs/src/annotations/region-cases.json")
 }
 
 // LoadArchivistDefaultEntityTypes is
@@ -775,12 +782,12 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/CaseTable.json",
 	"https://xynolog.org/protocol/HttpStatus.json",
 	"https://xynolog.org/protocol/JsonSchema.json",
-	"https://xynolog.org/protocol/KbDid.json",
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json",
+	"https://xynolog.org/protocol/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -1071,6 +1078,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/JobStoredResult.json",
 	"https://xynolog.org/protocol/JobType.json",
 	"https://xynolog.org/protocol/KbDescription.json",
+	"https://xynolog.org/protocol/KbDid.json",
 	"https://xynolog.org/protocol/KbEndpoint.json",
 	"https://xynolog.org/protocol/KbIdentity.json",
 	"https://xynolog.org/protocol/KbRead.json",
@@ -1415,12 +1423,12 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/CaseTable.json":                               "specs/src/CaseTable.json",
 	"https://xynolog.org/protocol/HttpStatus.json":                              "specs/src/HttpStatus.json",
 	"https://xynolog.org/protocol/JsonSchema.json":                              "specs/src/JsonSchema.json",
-	"https://xynolog.org/protocol/KbDid.json":                                   "specs/src/KbDid.json",
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json":                 "specs/src/annotations/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json":                      "specs/src/annotations/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json":               "specs/src/annotations/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json":                  "specs/src/annotations/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json":               "specs/src/annotations/AnnotationsReconcileCases.json",
+	"https://xynolog.org/protocol/AnnotationsRegionCases.json":                  "specs/src/annotations/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":               "specs/src/archivist/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json":                     "specs/src/archivist/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json":                       "specs/src/archivist/AnchoredTextEntry.json",
@@ -1711,6 +1719,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/JobStoredResult.json":                         "specs/src/components/schemas/JobStoredResult.json",
 	"https://xynolog.org/protocol/JobType.json":                                 "specs/src/components/schemas/JobType.json",
 	"https://xynolog.org/protocol/KbDescription.json":                           "specs/src/components/schemas/KbDescription.json",
+	"https://xynolog.org/protocol/KbDid.json":                                   "specs/src/components/schemas/KbDid.json",
 	"https://xynolog.org/protocol/KbEndpoint.json":                              "specs/src/components/schemas/KbEndpoint.json",
 	"https://xynolog.org/protocol/KbIdentity.json":                              "specs/src/components/schemas/KbIdentity.json",
 	"https://xynolog.org/protocol/KbRead.json":                                  "specs/src/components/schemas/KbRead.json",

@@ -38,9 +38,9 @@ const token = AccessToken('eyJhbGc...');
 const eType = entityType('Person');
 ```
 
-Each schema that holds a text, a number, a list or a map is a type of its own, generated from the spec (`AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`, `PersistedEventId`, `ReplyEventId`, `RunInstance`), made by its one constructor of the type's own name, as every SDK makes one. The constructor checks nothing: a value is held to its schema where it is read.
+Each schema that holds a text, a number, a list or a map is a type of its own, generated from the spec (`AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `LastEventIds`, `PersistedEventId`, `ReplyEventId`, `RunInstance`), made by its one constructor of the type's own name, as every SDK makes one. The constructor checks nothing: a value is held to its schema where it is read.
 
-The four kinds of id are types of their own, generated from the spec ([`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml) and each kind's schema): `ResourceId`, `AnnotationId`, `JobId`, `UserId`. The spec's types carry them, so a property that holds an id is of its kind and one kind is not assignable to another. Each is made by its constructor (`resourceId`, `annotationId`, `jobId`, `userId`), which holds text to the kind's rule and throws a `TypeError` for text the rule refuses:
+The five kinds of id are types of their own, generated from the spec ([`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml) and each kind's schema): `ResourceId`, `AnnotationId`, `JobId`, `UserId`, `KbDid`. The spec's types carry them, so a property that holds an id is of its kind and one kind is not assignable to another. Each is made by its constructor (`resourceId`, `annotationId`, `jobId`, `userId`, and `kbDid` of a knowledge base's domain), which holds text to the kind's rule and throws a `TypeError` for text the rule refuses:
 
 ```typescript
 import { resourceId, annotationId } from '@xynolog/core';
@@ -51,7 +51,7 @@ const annotation = annotationId('a-1');
 // client.mark.delete(annotation, resource) does not compile
 ```
 
-Each kind also has a guard (`isResourceId`, `isAnnotationId`, `isJobId`, `isUserId`) that asks the same rule without throwing and narrows the text to the kind. Use it where text that is not an id is an ordinary answer, such as an address typed into a browser:
+Each kind also has a guard (`isResourceId`, `isAnnotationId`, `isJobId`, `isUserId`, `isKbDid`) that asks the same rule without throwing and narrows the text to the kind. Use it where text that is not an id is an ordinary answer, such as an address typed into a browser:
 
 ```typescript
 import { isResourceId } from '@xynolog/core';
@@ -187,9 +187,11 @@ A knowledge base's own identity, from its committed `site.domain`:
 ```typescript
 import { kbDid, kbResource } from '@xynolog/core';
 
-kbDid('example.com:kb');       // => 'did:web:example.com:kb'
+kbDid('example.com:kb');       // => 'did:web:example.com:kb', a KbDid
 kbResource('example.com:kb');  // => 'https://example.com/kb', the audience its tokens carry
 ```
+
+`kbDid` throws a `TypeError` for a domain no did can hold, as the `KbDid` kind's rule refuses it.
 
 A principal's DID is not made here: the gateway mints it from the token it verified, and the record
 reads its kind (`protocol/specs/src/principals/cases.json`, `protocol/specs/src/principals/kind-cases.json`).

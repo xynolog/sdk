@@ -455,7 +455,7 @@ readNow owner description = do
 
 signedIn :: XynologBrowser -> SignedIn -> IO SignInOutcome
 signedIn owner completed = Lifetime.run (lifetime owner) $ do
-  actual <- either (ioError . userError) (pure . userIdValue) (Identity.kbDid (kbDescriptionDomain (signedInDescription completed)))
+  actual <- either (ioError . userError) (pure . kbDidValue) (Identity.kbDid (kbDescriptionDomain (signedInDescription completed)))
   reading <- readNow owner (signedInDescription completed)
   entries <- atomically (State.current (registered owner))
   let atAddress = filter (\entry -> Connection.samePlace (knowledgeBaseEndpoint entry) (signedInEndpoint completed)) entries
@@ -587,7 +587,7 @@ readKb owner session key = do
       readBack <-
         ( do
             description <- Browse.kb (Client.browse (Session.client session))
-            did <- either (ioError . userError) (pure . userIdValue) (Identity.kbDid (kbDescriptionDomain description))
+            did <- either (ioError . userError) (pure . kbDidValue) (Identity.kbDid (kbDescriptionDomain description))
             pure (Just (description, did))
         )
           `catchSync` const (pure Nothing)

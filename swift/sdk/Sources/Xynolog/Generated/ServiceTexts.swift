@@ -570,65 +570,79 @@ public func gatewayMessagesMessagesUnknownChannel(channel: String) -> String {
   return ["Unknown channel: ", channel].joined()
 }
 
-/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.
+/// An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/9/error.
+public func gatewayMessagesMessagesNotEmitted(channel: String) -> String {
+  return [channel, " is not emitted through the gateway"].joined()
+}
+
+/// An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/10/error.
+public func gatewayMessagesMessagesEmitForbidden(role: String, channel: String) -> String {
+  return ["Only a principal holding ", role, " may emit ", channel].joined()
+}
+
+/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/11/error.
 public func gatewayMessagesMessagesInvalidPayload(channel: String, problems: String) -> String {
   return ["Invalid payload for ", channel, ": ", problems].joined()
 }
 
 /// An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/10/error.
+/// protocol/specs/src/gateway/messages.json, /messages/12/error.
 public func gatewayMessagesMessagesCorrelationWithoutClient(channel: String) -> String {
   return ["clientId is required to emit ", channel, " with a correlationId"].joined()
 }
 
 /// A subscription with no global channel and no scoped entry.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/11/error.
+/// protocol/specs/src/gateway/messages.json, /messages/13/error.
 public func gatewayMessagesMessagesNoSubscription() -> String {
   return "At least one global channel or scoped entry is required"
 }
 
 /// A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/12/error.
+/// protocol/specs/src/gateway/messages.json, /messages/14/error.
 public func gatewayMessagesMessagesDuplicateScope(scope: String) -> String {
   return ["duplicate scope \"", scope, "\" in matrix"].joined()
 }
 
 /// A path the gateway does not serve, or a method a path it serves does not take.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/13/error.
+/// protocol/specs/src/gateway/messages.json, /messages/15/error.
 public func gatewayMessagesMessagesNotFound() -> String {
   return "Not found"
 }
 
 /// A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/14/error.
+/// protocol/specs/src/gateway/messages.json, /messages/16/error.
 public func gatewayMessagesMessagesResourceNotFound() -> String {
   return "Resource not found"
 }
 
 /// A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/15/error.
+/// protocol/specs/src/gateway/messages.json, /messages/17/error.
 public func gatewayMessagesMessagesRepresentationNotFound() -> String {
   return "Resource representation not found"
 }
 
 /// An emit whose `correlationId` another client has claimed: `{correlationId}` is it.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/16/error.
+/// protocol/specs/src/gateway/messages.json, /messages/18/error.
 public func gatewayMessagesMessagesCorrelationClaimed(correlationId: String) -> String {
   return ["correlationId ", correlationId, " is already claimed"].joined()
 }
 
 /// A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/17/error.
+/// protocol/specs/src/gateway/messages.json, /messages/19/error.
 public func gatewayMessagesMessagesTooLarge(maxBodyBytes: String) -> String {
   return ["The body is larger than ", maxBodyBytes, " bytes, this operation's maxBodyBytes"]
     .joined()
@@ -636,56 +650,56 @@ public func gatewayMessagesMessagesTooLarge(maxBodyBytes: String) -> String {
 
 /// An emit sent again under its `Idempotency-Key` with another body.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/18/error.
+/// protocol/specs/src/gateway/messages.json, /messages/20/error.
 public func gatewayMessagesMessagesIdempotencyKeyReused() -> String {
   return "This Idempotency-Key was first sent with another body"
 }
 
 /// An emit past its principal's emit-rate bucket.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/19/error.
+/// protocol/specs/src/gateway/messages.json, /messages/21/error.
 public func gatewayMessagesMessagesEmitRate() -> String {
   return "This principal's emits have used its bucket"
 }
 
 /// A request on the bus past its client's unanswered requests: `{max}` is the most it may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/20/error.
+/// protocol/specs/src/gateway/messages.json, /messages/22/error.
 public func gatewayMessagesMessagesUnansweredRequests(max: String) -> String {
   return ["client has ", max, " unanswered requests; retry when one settles"].joined()
 }
 
 /// A subscription past the streams its principal may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/21/error.
+/// protocol/specs/src/gateway/messages.json, /messages/23/error.
 public func gatewayMessagesMessagesStreams() -> String {
   return "This principal holds as many streams as it may"
 }
 
 /// A fault of the gateway's own; its log says what.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/22/error.
+/// protocol/specs/src/gateway/messages.json, /messages/24/error.
 public func gatewayMessagesMessagesInternal() -> String {
   return "Internal server error"
 }
 
 /// A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/23/error.
+/// protocol/specs/src/gateway/messages.json, /messages/25/error.
 public func gatewayMessagesMessagesContentStoreUnavailable() -> String {
   return "Content store unavailable"
 }
 
 /// An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/24/error.
+/// protocol/specs/src/gateway/messages.json, /messages/26/error.
 public func gatewayMessagesMessagesPlaneUnavailable() -> String {
   return "The signal plane is unavailable: its broker is not connected"
 }
 
 /// A subscription past the queued bytes the gateway can hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/25/error.
+/// protocol/specs/src/gateway/messages.json, /messages/27/error.
 public func gatewayMessagesMessagesCapacity() -> String {
   return "The gateway holds as many queued bytes as it can"
 }

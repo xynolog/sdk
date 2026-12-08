@@ -10,7 +10,7 @@
  * checked again here.
  */
 
-import type { ResourceId, AnnotationId, JobId, UserId } from './types';
+import type { ResourceId, AnnotationId, JobId, UserId, KbDid } from './types';
 import { identifierKind } from './identifier';
 
 const RESOURCE_ID = identifierKind<ResourceId>(
@@ -50,3 +50,11 @@ export const isUserId = USER_ID.is;
 
 /** `value` as a `UserId`. Throws a `TypeError` when the kind's rule refuses it. */
 export const userId = USER_ID.of;
+
+const KB_DID = identifierKind<KbDid>('KbDid', '^did:web:\\S+$');
+
+/** Whether `value` is a `KbDid`: where text enters and what is not an id is an answer, not a fault. */
+export const isKbDid = KB_DID.is;
+
+/** `value` as a `KbDid`. Throws a `TypeError` when the kind's rule refuses it. */
+export const kbDid = KB_DID.of;

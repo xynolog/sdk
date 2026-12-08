@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 public data class IdentifiersKindsKindsItem(
     /** The component under components/schemas that states the kind, by name. */
     public val schema: String,
-    /** The property names that always carry the kind. */
+    /** The property names that always carry the kind: none when every name that carries it also carries something else. */
     public val properties: kotlin.collections.List<String>,
     /** Strings the kind's rule takes. */
     public val accepts: kotlin.collections.List<IdentifiersKindsKindsItemAcceptsItem>,

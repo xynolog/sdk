@@ -82,6 +82,8 @@ __all__ = [
     "gateway_messages_messages_idempotency_key_not_text",
     "gateway_messages_messages_idempotency_key_length",
     "gateway_messages_messages_unknown_channel",
+    "gateway_messages_messages_not_emitted",
+    "gateway_messages_messages_emit_forbidden",
     "gateway_messages_messages_invalid_payload",
     "gateway_messages_messages_correlation_without_client",
     "gateway_messages_messages_no_subscription",
@@ -731,38 +733,54 @@ def gateway_messages_messages_unknown_channel(*, channel: str) -> str:
     return "Unknown channel: " + channel
 
 
+def gateway_messages_messages_not_emitted(*, channel: str) -> str:
+    """An emit on a channel no principal may emit through the gateway: one that never leaves a
+    process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is
+    the one it named. protocol/specs/src/gateway/messages.json, /messages/9/error.
+    """
+    return channel + " is not emitted through the gateway"
+
+
+def gateway_messages_messages_emit_forbidden(*, role: str, channel: str) -> str:
+    """An emit on a channel only a principal holding a role may emit, by one whose token does not
+    carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role.
+    protocol/specs/src/gateway/messages.json, /messages/10/error.
+    """
+    return "Only a principal holding " + role + " may emit " + channel
+
+
 def gateway_messages_messages_invalid_payload(*, channel: str, problems: str) -> str:
     """An emit whose payload its channel's schema refuses: `{channel}` is the channel, and
     `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined
-    by `; `. protocol/specs/src/gateway/messages.json, /messages/9/error.
+    by `; `. protocol/specs/src/gateway/messages.json, /messages/11/error.
     """
     return "Invalid payload for " + channel + ": " + problems
 
 
 def gateway_messages_messages_correlation_without_client(*, channel: str) -> str:
     """An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel.
-    protocol/specs/src/gateway/messages.json, /messages/10/error.
+    protocol/specs/src/gateway/messages.json, /messages/12/error.
     """
     return "clientId is required to emit " + channel + " with a correlationId"
 
 
 def gateway_messages_messages_no_subscription() -> str:
     """A subscription with no global channel and no scoped entry.
-    protocol/specs/src/gateway/messages.json, /messages/11/error.
+    protocol/specs/src/gateway/messages.json, /messages/13/error.
     """
     return "At least one global channel or scoped entry is required"
 
 
 def gateway_messages_messages_duplicate_scope(*, scope: str) -> str:
     """A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
-    protocol/specs/src/gateway/messages.json, /messages/12/error.
+    protocol/specs/src/gateway/messages.json, /messages/14/error.
     """
     return 'duplicate scope "' + scope + '" in matrix'
 
 
 def gateway_messages_messages_not_found() -> str:
     """A path the gateway does not serve, or a method a path it serves does not take.
-    protocol/specs/src/gateway/messages.json, /messages/13/error.
+    protocol/specs/src/gateway/messages.json, /messages/15/error.
     """
     return "Not found"
 
@@ -770,63 +788,63 @@ def gateway_messages_messages_not_found() -> str:
 def gateway_messages_messages_resource_not_found() -> str:
     """A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the
     Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the
-    resource of. protocol/specs/src/gateway/messages.json, /messages/14/error.
+    resource of. protocol/specs/src/gateway/messages.json, /messages/16/error.
     """
     return "Resource not found"
 
 
 def gateway_messages_messages_representation_not_found() -> str:
     """A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.
-    protocol/specs/src/gateway/messages.json, /messages/15/error.
+    protocol/specs/src/gateway/messages.json, /messages/17/error.
     """
     return "Resource representation not found"
 
 
 def gateway_messages_messages_correlation_claimed(*, correlation_id: str) -> str:
     """An emit whose `correlationId` another client has claimed: `{correlationId}` is it.
-    protocol/specs/src/gateway/messages.json, /messages/16/error.
+    protocol/specs/src/gateway/messages.json, /messages/18/error.
     """
     return "correlationId " + correlation_id + " is already claimed"
 
 
 def gateway_messages_messages_too_large(*, max_body_bytes: str) -> str:
     """A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
-    protocol/specs/src/gateway/messages.json, /messages/17/error.
+    protocol/specs/src/gateway/messages.json, /messages/19/error.
     """
     return "The body is larger than " + max_body_bytes + " bytes, this operation's maxBodyBytes"
 
 
 def gateway_messages_messages_idempotency_key_reused() -> str:
     """An emit sent again under its `Idempotency-Key` with another body.
-    protocol/specs/src/gateway/messages.json, /messages/18/error.
+    protocol/specs/src/gateway/messages.json, /messages/20/error.
     """
     return "This Idempotency-Key was first sent with another body"
 
 
 def gateway_messages_messages_emit_rate() -> str:
     """An emit past its principal's emit-rate bucket. protocol/specs/src/gateway/messages.json,
-    /messages/19/error.
+    /messages/21/error.
     """
     return "This principal's emits have used its bucket"
 
 
 def gateway_messages_messages_unanswered_requests(*, max: str) -> str:
     """A request on the bus past its client's unanswered requests: `{max}` is the most it may hold.
-    protocol/specs/src/gateway/messages.json, /messages/20/error.
+    protocol/specs/src/gateway/messages.json, /messages/22/error.
     """
     return "client has " + max + " unanswered requests; retry when one settles"
 
 
 def gateway_messages_messages_streams() -> str:
     """A subscription past the streams its principal may hold.
-    protocol/specs/src/gateway/messages.json, /messages/21/error.
+    protocol/specs/src/gateway/messages.json, /messages/23/error.
     """
     return "This principal holds as many streams as it may"
 
 
 def gateway_messages_messages_internal() -> str:
     """A fault of the gateway's own; its log says what. protocol/specs/src/gateway/messages.json,
-    /messages/22/error.
+    /messages/24/error.
     """
     return "Internal server error"
 
@@ -835,7 +853,7 @@ def gateway_messages_messages_content_store_unavailable() -> str:
     """A read or an upload the Archivist did not answer as its API states: it could not be reached,
     it did not answer in time, it refused the gateway, or it answered what its API does not; or
     the gateway could not get its own service token to ask it with.
-    protocol/specs/src/gateway/messages.json, /messages/23/error.
+    protocol/specs/src/gateway/messages.json, /messages/25/error.
     """
     return "Content store unavailable"
 
@@ -843,14 +861,14 @@ def gateway_messages_messages_content_store_unavailable() -> str:
 def gateway_messages_messages_plane_unavailable() -> str:
     """An emit, or anything that reads or writes a table the replicas share, while the signal
     plane's broker is not connected. protocol/specs/src/gateway/messages.json,
-    /messages/24/error.
+    /messages/26/error.
     """
     return "The signal plane is unavailable: its broker is not connected"
 
 
 def gateway_messages_messages_capacity() -> str:
     """A subscription past the queued bytes the gateway can hold.
-    protocol/specs/src/gateway/messages.json, /messages/25/error.
+    protocol/specs/src/gateway/messages.json, /messages/27/error.
     """
     return "The gateway holds as many queued bytes as it can"
 

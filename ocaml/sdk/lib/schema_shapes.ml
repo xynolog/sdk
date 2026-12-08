@@ -5457,7 +5457,7 @@ let shape_121 () =
     members =
       [
         ("description", { any with reference = Some "KbDescription" });
-        ("did", { any with reference = Some "UserId" });
+        ("did", { any with reference = Some "KbDid" });
       ];
     closed = Some [ "description"; "did" ];
   }
@@ -9430,7 +9430,6 @@ let shape_219 () =
                         {
                           any with
                           kinds = Some [ Array ];
-                          min_items = Some 1;
                           items =
                             Some
                               {

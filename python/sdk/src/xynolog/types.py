@@ -13,7 +13,7 @@ from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
-from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, JobId, KbDid, ResourceId, UserId
 from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
@@ -569,7 +569,6 @@ __all__ = [
     "JobsStorageConsumer",
     "JobsStorageStream",
     "KbDescription",
-    "KbDid",
     "KbEndpoint",
     "KbIdentity",
     "KbIdentityConflict",
@@ -5339,7 +5338,7 @@ class ConnectionIdentity(WireModel, frozen=True, extra="forbid"):
     Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it.
     """
 
-    did: Annotated[UserId, Field(description="The did it reports for itself.")]
+    did: Annotated[KbDid, Field(description="The did it reports for itself.")]
     description: Annotated[KbDescription, Field(description="What it says of itself.")]
 
 
@@ -7071,7 +7070,12 @@ class IdentifiersKindsKindsItemAcceptsItem(WireModel, frozen=True, extra="forbid
 
 class IdentifiersKindsKindsItem(WireModel, frozen=True, extra="forbid"):
     schema_: Annotated[str, Field(alias="schema", description="The component under components/schemas that states the kind, by name.")]
-    properties: Annotated[list[str], Field(description="The property names that always carry the kind.")]
+    properties: Annotated[
+        list[str],
+        Field(
+            description="The property names that always carry the kind: none when every name that carries it also carries something else."
+        ),
+    ]
     accepts: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule takes.")]
     refuses: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule does not take.")]
 
@@ -8491,12 +8495,6 @@ class JobsStorage(WireModel, frozen=True, extra="forbid"):
     stream: JobsStorageStream
     consumer: JobsStorageConsumer
     bucket: JobsStorageBucket
-
-
-KbDid = NewType("KbDid", str)
-"""
-A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
-"""
 
 
 class LocalEndpoint(WireModel, frozen=True):

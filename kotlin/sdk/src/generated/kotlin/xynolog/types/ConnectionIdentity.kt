@@ -5,20 +5,20 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
-import xynolog.identifiers.UserId
+import xynolog.identifiers.KbDid
 
 /** Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it. */
 @Serializable
 public data class ConnectionIdentity(
     /** The did it reports for itself. */
     @get:JvmExposeBoxed
-    public val did: UserId,
+    public val did: KbDid,
     /** What it says of itself. */
     public val description: KbDescription,
 ) {
     /** How Java makes a `ConnectionIdentity`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val did: UserId,
+        private val did: KbDid,
         private val description: KbDescription,
     ) {
         public fun build(): ConnectionIdentity = ConnectionIdentity(did = did, description = description)
@@ -28,6 +28,6 @@ public data class ConnectionIdentity(
         /** A builder of a `ConnectionIdentity` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(did: UserId, description: KbDescription): Builder = Builder(did, description)
+        public fun builder(did: KbDid, description: KbDescription): Builder = Builder(did, description)
     }
 }

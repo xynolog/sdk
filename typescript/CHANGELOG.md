@@ -38,6 +38,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `kbDid` returns a `KbDid`, the type `LibrarianHealth`,
+  `SmelterHealth` and `WeaverHealth` take for `kb`, where it returned a
+  `string`, and throws a `TypeError` for a domain no did can hold. `isKbDid`
+  asks the kind's rule. `ConnectionIdentity.did` is a `KbDid`.
 - `deriveViews` returns the generated `KnowledgeGraphViews`, of
   `GraphConnection`s and `GraphCiter`s, and `GraphViews` is gone. Each
   connection's and citer's `resourceId` is a `ResourceId`, so `deriveViews`

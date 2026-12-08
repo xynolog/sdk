@@ -38,6 +38,10 @@ public enum ProtocolData: Sendable {
   {
     return try readTable(root, "specs/src/annotations/reconcile-cases.json")
   }
+  /// specs/src/annotations/region-cases.json of the tree laid at `root`.
+  public static func annotationsRegionCases(_ root: URL) throws -> AnnotationsRegionCasesTable {
+    return try readTable(root, "specs/src/annotations/region-cases.json")
+  }
   /// specs/src/archivist/default-entity-types.json of the tree laid at `root`.
   public static func archivistDefaultEntityTypes(_ root: URL) throws -> ArchivistDefaultEntityTypes
   {
@@ -479,6 +483,8 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/reconcile-cases.json",
       load: ProtocolData.annotationsReconcileCases),
     Table(
+      file: "specs/src/annotations/region-cases.json", load: ProtocolData.annotationsRegionCases),
+    Table(
       file: "specs/src/archivist/default-entity-types.json",
       load: ProtocolData.archivistDefaultEntityTypes),
     Table(file: "specs/src/archivist/layout.json", load: ProtocolData.archivistLayout),
@@ -616,12 +622,12 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CaseTable.json",
     "https://xynolog.org/protocol/HttpStatus.json",
     "https://xynolog.org/protocol/JsonSchema.json",
-    "https://xynolog.org/protocol/KbDid.json",
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json",
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
     "https://xynolog.org/protocol/AnnotationsReaderCases.json",
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
+    "https://xynolog.org/protocol/AnnotationsRegionCases.json",
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
     "https://xynolog.org/protocol/AnchoredTextEntries.json",
     "https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -912,6 +918,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobStoredResult.json",
     "https://xynolog.org/protocol/JobType.json",
     "https://xynolog.org/protocol/KbDescription.json",
+    "https://xynolog.org/protocol/KbDid.json",
     "https://xynolog.org/protocol/KbEndpoint.json",
     "https://xynolog.org/protocol/KbIdentity.json",
     "https://xynolog.org/protocol/KbRead.json",
@@ -1255,7 +1262,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CaseTable.json": "specs/src/CaseTable.json",
     "https://xynolog.org/protocol/HttpStatus.json": "specs/src/HttpStatus.json",
     "https://xynolog.org/protocol/JsonSchema.json": "specs/src/JsonSchema.json",
-    "https://xynolog.org/protocol/KbDid.json": "specs/src/KbDid.json",
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json":
       "specs/src/annotations/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json":
@@ -1266,6 +1272,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsReaderCases.json",
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json":
       "specs/src/annotations/AnnotationsReconcileCases.json",
+    "https://xynolog.org/protocol/AnnotationsRegionCases.json":
+      "specs/src/annotations/AnnotationsRegionCases.json",
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":
       "specs/src/archivist/AnchoredTextDeclinedEntry.json",
     "https://xynolog.org/protocol/AnchoredTextEntries.json":
@@ -1772,6 +1780,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobType.json": "specs/src/components/schemas/JobType.json",
     "https://xynolog.org/protocol/KbDescription.json":
       "specs/src/components/schemas/KbDescription.json",
+    "https://xynolog.org/protocol/KbDid.json": "specs/src/components/schemas/KbDid.json",
     "https://xynolog.org/protocol/KbEndpoint.json": "specs/src/components/schemas/KbEndpoint.json",
     "https://xynolog.org/protocol/KbIdentity.json": "specs/src/components/schemas/KbIdentity.json",
     "https://xynolog.org/protocol/KbRead.json": "specs/src/components/schemas/KbRead.json",

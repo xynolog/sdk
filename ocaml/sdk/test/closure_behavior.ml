@@ -20,7 +20,9 @@ let log (row : Protocol_cases.Bus_log_cases.cases_item) =
 let kb (row : Protocol_cases.Kb_identity_cases.cases_item) =
   match (row.domain, row.did, row.resource) with
   | Some domain, Some did, Some resource ->
-      check "DID" did (Identity.knowledge_base_did domain);
+      check "DID" did
+        (Identifiers.Kb_did.to_string
+           (Result.get_ok (Identity.knowledge_base_did domain)));
       check "audience" resource (Identity.resource domain)
   | _ ->
       Alcotest.fail

@@ -4995,7 +4995,7 @@ func (e ConformanceStepWireAt) Valid() bool {
 // with a token just issued, before any entry is made for it.
 type ConnectionIdentity struct {
 	// Did The did it reports for itself.
-	Did UserId `json:"did"`
+	Did KbDid `json:"did"`
 	// Description What it says of itself.
 	Description KbDescription `json:"description"`
 }
@@ -8229,7 +8229,8 @@ type IdentifiersKindsKindsItem struct {
 	// Schema The component under components/schemas that states the kind, by
 	// name.
 	Schema string `json:"schema"`
-	// Properties The property names that always carry the kind.
+	// Properties The property names that always carry the kind: none when every
+	// name that carries it also carries something else.
 	Properties []string `json:"properties"`
 	// Accepts Strings the kind's rule takes.
 	Accepts []IdentifiersKindsKindsItemAcceptsItem `json:"accepts"`
@@ -10192,10 +10193,6 @@ type KbDescription struct {
 	// and when its tree is not a git checkout.
 	GitBranch *string `json:"gitBranch,omitempty"`
 }
-
-// KbDid A knowledge base's DID: `did:web:` and its domain. No API states one
-// as such, so it is no component.
-type KbDid string
 
 // KbEndpoint How a knowledge base is reached: a gateway over HTTP, or a
 // knowledge base the host process has loaded. Told apart by `kind`. Only what

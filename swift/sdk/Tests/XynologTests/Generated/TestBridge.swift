@@ -608,6 +608,7 @@ let identifierKinds:
   [String: (@Sendable (String) throws -> String, @Sendable (String) -> String?)] = [
     "AnnotationId": ({ try AnnotationId($0).value }, { AnnotationId.parse($0)?.value }),
     "JobId": ({ try JobId($0).value }, { JobId.parse($0)?.value }),
+    "KbDid": ({ try KbDid($0).value }, { KbDid.parse($0)?.value }),
     "ResourceId": ({ try ResourceId($0).value }, { ResourceId.parse($0)?.value }),
     "UserId": ({ try UserId($0).value }, { UserId.parse($0)?.value }),
   ]

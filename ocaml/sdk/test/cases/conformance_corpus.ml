@@ -4263,8 +4263,8 @@ let cases : (string * Yojson.Safe.t) list =
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md; \
-               definitions/tables/json/number_cases.ml; \
-               JobReportProgressCommand" );
+               definitions/tables/json/number_cases.ml; BrowseClickEvent; \
+               AnchorRect" );
           ("planes", `List [ `String "in-process" ]);
           ( "steps",
             `List
@@ -4304,15 +4304,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "3") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "3") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4323,15 +4337,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "3") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "3") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4342,15 +4370,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "3") ]);
                               ] );
                         ] );
@@ -4362,15 +4404,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "3") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4382,15 +4438,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "3.0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "3.0") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4401,15 +4472,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "3") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "3") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4420,15 +4505,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "3.0") ] );
                               ] );
@@ -4441,15 +4540,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "3") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4461,15 +4574,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1E2") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1E2") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4480,15 +4608,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "100") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "100") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4499,15 +4642,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1E2") ] );
                               ] );
@@ -4520,15 +4677,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "100") ] );
                               ] );
@@ -4541,15 +4712,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4560,15 +4745,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4579,15 +4778,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                         ] );
@@ -4599,15 +4812,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4619,15 +4846,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "-0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4638,15 +4879,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4657,15 +4912,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "-0") ]);
                               ] );
                         ] );
@@ -4677,15 +4946,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4697,15 +4980,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-0.0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "-0.0") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4716,15 +5015,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4735,15 +5048,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "-0.0") ] );
                               ] );
@@ -4756,15 +5083,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4776,15 +5117,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-4") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "-4") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4795,15 +5150,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-4") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "-4") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4814,15 +5183,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "-4") ]);
                               ] );
                         ] );
@@ -4834,15 +5217,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "-4") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -4854,15 +5251,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.5") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.5") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -4873,15 +5285,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.5") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.5") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -4892,15 +5319,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.5") ] );
                               ] );
@@ -4913,15 +5354,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.5") ] );
                               ] );
@@ -4934,14 +5389,99 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.50") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.5") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "0.50") ] );
                               ] );
                         ] );
@@ -4953,55 +5493,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.5") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "0.50") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.5") ] );
                               ] );
@@ -5014,14 +5528,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "91.50") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "91.5") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "91.50") ] );
                               ] );
                         ] );
@@ -5033,55 +5633,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "91.5") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "91.50") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "91.5") ] );
                               ] );
@@ -5094,15 +5668,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.1") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.1") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5113,15 +5702,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.1") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.1") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5132,15 +5736,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.1") ] );
                               ] );
@@ -5153,15 +5771,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.1") ] );
                               ] );
@@ -5174,14 +5806,106 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "0.30000000000000004" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "0.30000000000000004" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ("$number", `String "0.30000000000000004");
@@ -5196,61 +5920,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "0.30000000000000004");
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [
-                                      ("$number", `String "0.30000000000000004");
-                                    ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -5266,15 +5958,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "4.35") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "4.35") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5285,15 +5993,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "4.35") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "4.35") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5304,15 +6028,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "4.35") ] );
                               ] );
@@ -5325,15 +6063,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "4.35") ] );
                               ] );
@@ -5346,15 +6098,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.001") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5365,15 +6133,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.001") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5384,15 +6168,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.001") ] );
                               ] );
@@ -5405,15 +6203,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.001") ] );
                               ] );
@@ -5426,15 +6238,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.0005") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.0005") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5445,15 +6273,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.0005") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.0005") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5464,15 +6308,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.0005") ] );
                               ] );
@@ -5485,15 +6343,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.0005") ] );
                               ] );
@@ -5506,15 +6378,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.0001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.0001") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5525,15 +6413,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.0001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "0.0001") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5544,15 +6448,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.0001") ] );
                               ] );
@@ -5565,15 +6483,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.0001") ] );
                               ] );
@@ -5586,15 +6518,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.00001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.00001") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5605,15 +6553,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.00001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.00001") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5624,15 +6588,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.00001") ] );
                               ] );
@@ -5645,15 +6623,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.00001") ] );
                               ] );
@@ -5666,14 +6658,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "2.5e-5") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.000025") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "2.5e-5") ] );
                               ] );
                         ] );
@@ -5685,55 +6763,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.000025") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "2.5e-5") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.000025") ] );
                               ] );
@@ -5746,15 +6798,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.000001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.000001") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -5765,15 +6833,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.000001") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.000001") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -5784,15 +6868,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.000001") ] );
                               ] );
@@ -5805,15 +6903,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.000001") ] );
                               ] );
@@ -5826,14 +6938,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e-6") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "0.000001") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e-6") ] );
                               ] );
                         ] );
@@ -5845,55 +7043,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0.000001") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e-6") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "0.000001") ] );
                               ] );
@@ -5906,17 +7078,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "9.999999999999997e-7");
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9.999999999999997e-7" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -5928,17 +7116,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "9.999999999999997e-7");
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9.999999999999997e-7" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -5950,15 +7154,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -5974,15 +7192,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -5998,15 +7230,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e-7") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e-7") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6017,15 +7265,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e-7") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e-7") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6036,15 +7300,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e-7") ] );
                               ] );
@@ -6057,15 +7335,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e-7") ] );
                               ] );
@@ -6078,14 +7370,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "123e-20") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "1.23e-18") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "123e-20") ] );
                               ] );
                         ] );
@@ -6097,55 +7475,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1.23e-18") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "123e-20") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1.23e-18") ] );
                               ] );
@@ -6158,18 +7510,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "-0.0000033333333333333333" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String
+                                                "-0.0000033333333333333333" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -6181,18 +7549,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "-0.0000033333333333333333" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String
+                                                "-0.0000033333333333333333" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -6204,15 +7588,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -6229,15 +7627,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -6254,16 +7666,32 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "12345678.5") ]
-                                );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "12345678.5") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6274,16 +7702,32 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "12345678.5") ]
-                                );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "12345678.5") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6294,15 +7738,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "12345678.5") ]
                                 );
@@ -6316,15 +7774,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "12345678.5") ]
                                 );
@@ -6338,14 +7810,99 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e7") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "10000000") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e7") ] );
                               ] );
                         ] );
@@ -6357,14 +7914,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "10000000") ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -6376,17 +7949,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e7") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e15") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6397,17 +7984,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "10000000") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1000000000000000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6418,14 +8022,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e15") ] );
                               ] );
                         ] );
@@ -6437,14 +8057,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [ ("$number", `String "1000000000000000") ]
                                 );
@@ -6458,61 +8094,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e15") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [ ("$number", `String "1000000000000000") ]
-                                );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "1424953923781206.2");
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1424953923781206.2" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -6524,17 +8132,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "1424953923781206.2");
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1424953923781206.2" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -6546,15 +8170,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -6570,15 +8208,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -6594,14 +8246,103 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e16") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "10000000000000000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e16") ] );
                               ] );
                         ] );
@@ -6613,14 +8354,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [ ("$number", `String "10000000000000000") ]
                                 );
@@ -6634,17 +8391,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e16") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740991" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6655,19 +8429,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "10000000000000000") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740991" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6678,14 +8467,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740991") ]
                                 );
@@ -6699,59 +8504,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "9007199254740991") ]
-                                );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [ ("$number", `String "9007199254740991") ]
-                                );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740991") ]
@@ -6766,17 +8541,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "9007199254740992") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740992" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6787,17 +8579,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "9007199254740992") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740992" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6808,15 +8617,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740992") ]
@@ -6831,15 +8654,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740992") ]
@@ -6854,14 +8691,106 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740993" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9007199254740992" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740993") ]
                                 );
@@ -6875,59 +8804,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "9007199254740992") ]
-                                );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [ ("$number", `String "9007199254740993") ]
-                                );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "9007199254740992") ]
@@ -6942,17 +8841,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "-9007199254740992") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "-9007199254740992" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -6963,17 +8879,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "-9007199254740992") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "-9007199254740992" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -6984,15 +8917,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "-9007199254740992") ]
@@ -7007,15 +8954,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "-9007199254740992") ]
@@ -7030,14 +8991,106 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "295147905179352830000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "295147905179352830000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -7053,14 +9106,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -7076,20 +9145,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "295147905179352830000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1.2345678901234568e20" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -7101,20 +9183,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "295147905179352830000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "123456789012345680000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7126,14 +9221,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -7149,63 +9260,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "123456789012345680000" );
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [
-                                      ( "$number",
-                                        `String "1.2345678901234568e20" );
-                                    ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7222,18 +9299,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "999999999999999700000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "999999999999999700000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -7245,18 +9337,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "999999999999999700000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "999999999999999700000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7268,15 +9375,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7293,15 +9414,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7318,18 +9453,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "999999999999999900000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "999999999999999900000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -7341,18 +9491,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "999999999999999900000" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "999999999999999900000" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7364,15 +9529,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7389,15 +9568,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7414,14 +9607,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e21") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e+21") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e21") ] );
                               ] );
                         ] );
@@ -7433,14 +9712,30 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e+21") ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7452,17 +9747,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e21") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e+21") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -7473,17 +9782,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e+21") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e+21") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -7494,53 +9817,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e+21") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e+21") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e+21") ] );
                               ] );
@@ -7553,15 +9852,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e+21") ] );
                               ] );
@@ -7574,14 +9887,104 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1000000000000000000000"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e+21") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -7597,59 +10000,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e+21") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1000000000000000000000" );
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e+21") ] );
                               ] );
@@ -7662,18 +10035,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "9.999999999999997e+22" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9.999999999999997e+22" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -7685,18 +10073,33 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "9.999999999999997e+22" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "9.999999999999997e+22" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7708,15 +10111,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7733,15 +10150,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7758,14 +10189,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e23") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e+23") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e23") ] );
                               ] );
                         ] );
@@ -7777,55 +10294,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1e+23") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e23") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1e+23") ] );
                               ] );
@@ -7838,18 +10329,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1.0000000000000001e+23" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1.0000000000000001e+23"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -7861,18 +10368,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1.0000000000000001e+23" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1.0000000000000001e+23"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -7884,15 +10407,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7909,15 +10446,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -7934,14 +10485,100 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "1.5e300") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "1.5e+300") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1.5e300") ] );
                               ] );
                         ] );
@@ -7953,55 +10590,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "1.5e+300") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1.5e300") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "1.5e+300") ] );
                               ] );
@@ -8014,17 +10625,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333332") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333332" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8035,17 +10663,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333332") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333332" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8056,15 +10701,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333332") ]
@@ -8079,15 +10738,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333332") ]
@@ -8102,14 +10775,106 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.33333325" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.33333325" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ("$number", `String "333333333.33333325");
@@ -8124,61 +10889,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "333333333.33333325");
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [
-                                      ("$number", `String "333333333.33333325");
-                                    ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -8194,17 +10927,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333333") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333333" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8215,17 +10965,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333333") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333333" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8236,15 +11003,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333333") ]
@@ -8259,15 +11040,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333333") ]
@@ -8282,17 +11077,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333334") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333334" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8303,17 +11115,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
-                                    [ ("$number", `String "333333333.3333334") ]
-                                );
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.3333334" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8324,15 +11153,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333334") ]
@@ -8347,15 +11190,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [ ("$number", `String "333333333.3333334") ]
@@ -8370,14 +11227,106 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.33333343" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "333333333.33333343" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ("$number", `String "333333333.33333343");
@@ -8392,61 +11341,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ("$number", `String "333333333.33333343");
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc
-                                    [
-                                      ("$number", `String "333333333.33333343");
-                                    ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -8462,15 +11379,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "5e-324") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "5e-324") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8481,15 +11414,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "5e-324") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "5e-324") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8500,15 +11449,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "5e-324") ] );
                               ] );
@@ -8521,15 +11484,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "5e-324") ] );
                               ] );
@@ -8542,15 +11519,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "-5e-324") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8561,15 +11554,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-5e-324") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "-5e-324") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8580,15 +11589,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "-5e-324") ] );
                               ] );
@@ -8601,15 +11624,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "-5e-324") ] );
                               ] );
@@ -8622,14 +11659,98 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc [ ("$number", `String "1e-400") ]
+                                      );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc [ ("$number", `String "1e-400") ] );
                               ] );
                         ] );
@@ -8641,55 +11762,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
-                                  `Assoc [ ("$number", `String "1e-400") ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -8701,15 +11796,31 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "-1e-400") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [ ("$number", `String "-1e-400") ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                         ] );
                   ];
@@ -8720,15 +11831,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
@@ -8739,15 +11864,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc [ ("$number", `String "-1e-400") ] );
                               ] );
@@ -8760,15 +11899,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -8780,14 +11933,102 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1e-9223372036854775809"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -8803,59 +12044,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1e-9223372036854775809" );
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -8867,14 +12078,101 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "0e9223372036854775808" );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "browse:click");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
+                                ( "carried",
                                   `Assoc
                                     [
                                       ( "$number",
@@ -8890,59 +12188,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                              ] );
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("driver", `String "emit");
-                    ( "with",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
-                                ( "carried",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "0e9223372036854775808" );
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
-                              ] );
-                        ] );
-                  ];
-                `Assoc
-                  [
-                    ("wire", `String "POST /bus/emit");
-                    ("status", `Int 202);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "job:report-progress");
-                          ( "payload",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
                                 ("carried", `Assoc [ ("$number", `String "0") ]);
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -8954,18 +12222,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1.7976931348623157e+308" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1.7976931348623157e+308"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -8977,18 +12261,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "1.7976931348623157e+308" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "1.7976931348623157e+308"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -9000,15 +12300,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -9025,15 +12339,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -9050,18 +12378,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "-1.7976931348623157e+308" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "-1.7976931348623157e+308"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                         ] );
@@ -9073,18 +12417,34 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
                                   `Assoc
                                     [
-                                      ( "$number",
-                                        `String "-1.7976931348623157e+308" );
+                                      ( "x",
+                                        `Assoc
+                                          [
+                                            ( "$number",
+                                              `String "-1.7976931348623157e+308"
+                                            );
+                                          ] );
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
                                     ] );
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
@@ -9096,15 +12456,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "with",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [
@@ -9121,15 +12495,29 @@ let cases : (string * Yojson.Safe.t) list =
                     ( "body",
                       `Assoc
                         [
-                          ("channel", `String "job:report-progress");
+                          ("channel", `String "browse:click");
                           ( "payload",
                             `Assoc
                               [
-                                ("resourceId", `String "res-1");
-                                ("jobId", `String "job-1");
-                                ("jobType", `String "mark");
-                                ( "percentage",
-                                  `Assoc [ ("$number", `String "0") ] );
+                                ("annotationId", `String "ann-1");
+                                ( "anchorRect",
+                                  `Assoc
+                                    [
+                                      ("x", `Assoc [ ("$number", `String "0") ]);
+                                      ("y", `Assoc [ ("$number", `String "0") ]);
+                                      ( "width",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "height",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "top",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "right",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "bottom",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                      ( "left",
+                                        `Assoc [ ("$number", `String "0") ] );
+                                    ] );
                                 ( "carried",
                                   `Assoc
                                     [

@@ -7,6 +7,8 @@
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
+use crate::types::{InvalidIdentifier, KbDid};
+
 /// What ECMAScript's `encodeURIComponent` leaves alone: A–Z a–z 0–9 and `-_.!~*'()`.
 const URI_COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
@@ -25,9 +27,10 @@ pub fn encode_uri_component(value: &str) -> String {
 }
 
 /// The knowledge base's did: `did:web:` and its domain, verbatim. The domain
-/// is already in did:web's colon-path form, so nothing in it is encoded.
-pub fn kb_did(domain: &str) -> String {
-    format!("did:web:{domain}")
+/// is already in did:web's colon-path form, so nothing in it is encoded. A
+/// domain no did can hold is refused, as [`KbDid::new`] refuses it.
+pub fn kb_did(domain: &str) -> Result<KbDid, InvalidIdentifier> {
+    KbDid::new(format!("did:web:{domain}"))
 }
 
 /// The knowledge base's resource identifier, the audience its tokens carry:

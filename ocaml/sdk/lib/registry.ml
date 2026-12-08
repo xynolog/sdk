@@ -271,13 +271,9 @@ let describe_connection client =
       match Records.Kb_description.to_model read with
       | Error _ -> invalid_arg "a KbDescription read from its model writes back"
       | Ok description -> (
-          match
-            Identifiers.User_id.of_string
-              (Identity.knowledge_base_did read.domain)
-          with
-          | Ok did when read.domain <> "" ->
-              Ok { Records.Connection_identity.did; description }
-          | Ok _ | Error _ -> Error Error_codes.Kb_identity.Not_reported))
+          match Identity.knowledge_base_did read.domain with
+          | Ok did -> Ok { Records.Connection_identity.did; description }
+          | Error _ -> Error Error_codes.Kb_identity.Not_reported))
 
 (* What a knowledge base said of itself at [time], beyond its name: the time
    in UTC, to the millisecond. *)
@@ -358,7 +354,7 @@ and make_session browser key generation before kb =
       let connection = { session; signals } in
       read browser connection;
       locked browser (fun () ->
-          let reported = Identifiers.User_id.to_string identity.did in
+          let reported = Identifiers.Kb_did.to_string identity.did in
           if reported <> did kb then (
             finish connection;
             Error (Identity_conflict reported))
@@ -425,11 +421,7 @@ let knowledge_bases_written_elsewhere browser =
 
 let record_sign_in browser (signed : Records.Signed_in.t) =
   let info = Records.Kb_description.of_model signed.description in
-  match
-    Identifiers.User_id.of_string (Identity.knowledge_base_did info.domain)
-  with
-  | Ok _ when info.domain = "" ->
-      Error (Identity Error_codes.Kb_identity.Not_reported)
+  match Identity.knowledge_base_did info.domain with
   | Error _ -> Error (Identity Error_codes.Kb_identity.Not_reported)
   | Ok reported ->
       let identity =
@@ -459,7 +451,7 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
             in
             let prior =
               List.find_opt
-                (fun kb -> did kb = Identifiers.User_id.to_string identity.did)
+                (fun kb -> did kb = Identifiers.Kb_did.to_string identity.did)
                 at_address
             in
             let key =
@@ -487,7 +479,7 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
                          id = key;
                          label = info.name;
                          endpoint = Records.Kb_endpoint.of_model signed.endpoint;
-                         did = Identifiers.User_id.to_string identity.did;
+                         did = Identifiers.Kb_did.to_string identity.did;
                          last_read = read;
                        }))
             in

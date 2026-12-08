@@ -5810,7 +5810,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["did", "description"],
             members: &[
                 ("description", reference("KbDescription")),
-                ("did", reference("UserId")),
+                ("did", reference("KbDid")),
             ],
             closed: Some(&["description", "did"]),
             ..NONE
@@ -10360,7 +10360,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "properties",
                                     Shape {
                                         kinds: Some(&[Kind::Array]),
-                                        min_items: Some(1),
                                         items: Some(&Shape {
                                             kinds: Some(&[Kind::String]),
                                             pattern: Some(&[

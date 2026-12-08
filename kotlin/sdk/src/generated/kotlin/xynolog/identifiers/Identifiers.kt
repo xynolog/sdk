@@ -99,6 +99,53 @@ public value class JobId(
     }
 }
 
+/** A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to. */
+@Serializable(with = KbDid.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class KbDid(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("KbDid", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<KbDid> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.KbDid", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: KbDid) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): KbDid =
+            try {
+                KbDid(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^did:web:\\S+\$"
+
+        /** `value` as a `KbDid`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): KbDid? = if (admits(value)) KbDid(value) else null
+
+        private fun admits(value: String): Boolean {
+            if (!value.startsWith("did:web:")) return false
+            val rest = value.substring(8)
+            return rest.codePointCount(0, rest.length) >= 1 && rest.codePoints().allMatch { c -> !(c in 0x0009..0x000D || c == 0x0020 || c == 0x00A0 || c == 0x1680 || c in 0x2000..0x200A || c in 0x2028..0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF) }
+        }
+    }
+}
+
 /** A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. `__system__` is the one that names no resource: the scope events about the knowledge base itself are logged under. */
 @Serializable(with = ResourceId.Serializer::class)
 @JvmExposeBoxed

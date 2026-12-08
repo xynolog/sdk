@@ -10,7 +10,7 @@ public func encodeUriComponent(_ value: String) -> String {
     return String(format: "%%%02X", byte)
   }.joined()
 }
-public func kbDid(_ domain: String) throws -> UserId { try UserId("did:web:" + domain) }
+public func kbDid(_ domain: String) throws -> KbDid { try KbDid("did:web:" + domain) }
 public func kbResource(_ domain: String) -> String {
   "https://" + domain.replacingOccurrences(of: ":", with: "/")
 }
