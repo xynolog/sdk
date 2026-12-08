@@ -217,8 +217,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: actions/download-artifact@v8
         with:
           name: sdk-artifacts
@@ -246,7 +244,6 @@ jobs:
         run: |
           docker run --rm \
             --volume "$GITHUB_WORKSPACE:/source:ro" \
-            --volume "$GITHUB_WORKSPACE/protocol:/protocol:ro" \
             --volume "$BUNDLE:/bundle:ro" \
             --env CARGO_REGISTRY_TOKEN \
             --env CARGO_TARGET_DIR=/cargo-target \
