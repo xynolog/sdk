@@ -1,8 +1,8 @@
-module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, settle, advance, within) where
+module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, settle, advance, within, failingIfHung) where
 
 import Control.Concurrent (myThreadId, yield)
 import Control.Concurrent.STM
-import Control.Exception (bracket)
+import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, catches)
 import Control.Monad (unless, when)
 import Data.Map.Strict qualified as Map
 import GHC.Conc.Sync (ThreadStatus (..), listThreads, threadStatus)
@@ -69,6 +69,20 @@ advance time@(ControlledTime clock _ waiting) nanoseconds = do
           Nothing -> atomically (writeTVar clock target) >> settle
           Just due -> atomically (writeTVar clock due) >> settle >> step
   step
+
+-- | action, failed as `what` hung once it waits on what nothing left can
+-- give: every thread is blocked, none of them on real I/O or a real timer,
+-- so the runtime finds the waits unreachable and ends them. Nothing waits on
+-- the wall clock, and a slow host only makes the action slower. A thread
+-- that never blocks is no hang this sees.
+failingIfHung :: String -> IO a -> IO a
+failingIfHung what action =
+  action
+    `catches` [ Handler (\BlockedIndefinitelyOnSTM -> hung),
+                Handler (\BlockedIndefinitelyOnMVar -> hung)
+              ]
+  where
+    hung = ioError (userError (what ++ " hung: it waits on what nothing left can give"))
 
 -- | Whether probe comes to hold, tried once settled and after each of a
 -- hundred moves of the clock by step nanoseconds.
