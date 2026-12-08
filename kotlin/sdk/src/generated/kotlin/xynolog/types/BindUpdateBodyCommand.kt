@@ -7,11 +7,13 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Command payload sent on the bind:update-body bus channel to modify annotation bodies. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BindUpdateBodyCommand(

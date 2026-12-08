@@ -6,10 +6,12 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 
 /** Command payload sent on the bind:initiate bus channel to start a bind flow. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BindInitiateCommand(

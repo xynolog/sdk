@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a container is given, in Kubernetes' spelling. */
+@Generated
 @Serializable
 public data class Resources(
     /** The most a container may use. */

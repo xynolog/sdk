@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A live query that reads a GET of the gateway's API. */
+@Generated
 @Serializable
 public data class ClientRefreshQueriesItemReads(
     /** A query, by its name. */

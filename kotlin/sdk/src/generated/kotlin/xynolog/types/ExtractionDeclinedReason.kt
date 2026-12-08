@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Why extraction yielded nothing, by class. */
+@Generated
 @Serializable
 public enum class ExtractionDeclinedReason(
     /** The value as the wire spells it. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Text paired with the geometry that indexes it — the minimum needed to turn a range of the text, two offsets counted in Unicode code points, into a selection, or a rectangle into a quote. Whole-resource: a producer iterates page by page, but every consumer wants one map. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class AnchoredText(

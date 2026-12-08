@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.JobId
 
 /** A held job that showed no activity for `heldJobStallMs` (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`. What its host does then is the host's. */
+@Generated
 @Serializable
 public data class HeldJobStall(
     @get:JvmExposeBoxed

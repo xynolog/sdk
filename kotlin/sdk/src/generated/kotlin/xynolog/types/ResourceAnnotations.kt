@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The annotations on one resource, as its materialized view holds them. */
+@Generated
 @Serializable
 public data class ResourceAnnotations(
     @get:JvmExposeBoxed

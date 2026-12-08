@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The next request the client put on the wire is this operation, with each field given. */
+@Generated
 @Serializable
 public data class ConformanceStepWire(
     /** The operation of the gateway's API, by its method and path. */

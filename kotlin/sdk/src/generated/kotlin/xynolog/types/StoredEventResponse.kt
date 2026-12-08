@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** A persisted domain event with metadata. Flat shape — event fields and metadata are peers. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class StoredEventResponse(

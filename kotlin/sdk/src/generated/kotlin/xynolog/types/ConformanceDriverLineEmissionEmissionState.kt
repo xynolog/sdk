@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The state. */
+@Generated
 @Serializable(with = ConformanceDriverLineEmissionEmissionStateSerializer::class)
 public sealed interface ConformanceDriverLineEmissionEmissionState
 
+@Generated
 internal object ConformanceDriverLineEmissionEmissionStateSerializer : SignatureUnionSerializer<ConformanceDriverLineEmissionEmissionState>(
     ConformanceDriverLineEmissionEmissionState::class,
     members = listOf(

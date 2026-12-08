@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The embedding provider's kind and model. */
+@Generated
 @Serializable
 public data class SmelterHealthIndexStampEmbedding(
     public val type: String,

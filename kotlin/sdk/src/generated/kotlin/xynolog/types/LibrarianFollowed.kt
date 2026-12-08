@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/librarian/followed.ml: the signals a Librarian follows. */
+@Generated
 @Serializable
 public data class LibrarianFollowed(
     /** The rule the table states, in prose. */

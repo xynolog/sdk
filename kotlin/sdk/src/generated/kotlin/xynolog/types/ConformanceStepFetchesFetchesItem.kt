@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ConformanceStepFetchesFetchesItemSerializer::class)
 public sealed interface ConformanceStepFetchesFetchesItem
 
+@Generated
 internal object ConformanceStepFetchesFetchesItemSerializer : SignatureUnionSerializer<ConformanceStepFetchesFetchesItem>(
     ConformanceStepFetchesFetchesItem::class,
     members = listOf(

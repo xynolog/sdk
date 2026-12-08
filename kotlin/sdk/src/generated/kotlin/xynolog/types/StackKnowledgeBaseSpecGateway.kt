@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Gateway: where every client and every service reaches the knowledge base. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecGateway(
     @get:JvmExposeBoxed

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How one poll's knowledge bases changed since the last state it gave. */
+@Generated
 @Serializable
 public data class DiscoveryDiff(
     /** The state the poll found. */

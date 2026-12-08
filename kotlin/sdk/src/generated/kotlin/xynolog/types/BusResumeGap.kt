@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant. */
+@Generated
 @Serializable
 public data class BusResumeGap(
     /** The scope of the subscription entry whose watermark failed. */

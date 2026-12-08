@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A worker driver: a claim was refused. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineRefused(
     /** The refusal: with a code when the bus refused it, with none when the worker did. */

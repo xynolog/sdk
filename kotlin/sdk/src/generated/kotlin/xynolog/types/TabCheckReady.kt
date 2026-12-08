@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base has the resource, and said what it is called now. */
+@Generated
 @Serializable
 public data class TabCheckReady(
     /** What checking an open resource against its knowledge base concluded. */

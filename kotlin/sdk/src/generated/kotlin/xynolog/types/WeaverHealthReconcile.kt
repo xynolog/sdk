@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How far the reconcile its first sweep is followed by has got (WEAVER.md § Reconcile): the pass's `summary` when it is done, or its `error` when it failed. */
+@Generated
 @Serializable
 public data class WeaverHealthReconcile(
     public val phase: WeaverHealthReconcilePhase,

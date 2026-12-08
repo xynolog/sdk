@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The live query. */
+@Generated
 @Serializable
 public data class ConformanceStepObserveObserve(
     /** The live query, by its name in definitions/tables/client/refresh.ml. */

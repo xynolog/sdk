@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where a quoted selection was found in a text, and how it was found, told apart by `anchorMethod`, one of AnchorMethod's words: a fuzzy match also names its search, `matchQuality`, and no other states one. */
+@Generated
 @Serializable(with = ReconciledSpanSerializer::class)
 public sealed interface ReconciledSpan
 
+@Generated
 internal object ReconciledSpanSerializer : SignatureUnionSerializer<ReconciledSpan>(
     ReconciledSpan::class,
     members = listOf(

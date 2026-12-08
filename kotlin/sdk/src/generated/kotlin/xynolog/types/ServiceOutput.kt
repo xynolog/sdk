@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** notifications/serviceOutput: one line a run's instance wrote, from its start, every line, in the order of its stream, as the instance wrote it. The launcher gives an instance none of its own secrets (R2), and keeps no copy. */
+@Generated
 @Serializable
 public data class ServiceOutput(
     public val requestId: RequestId,

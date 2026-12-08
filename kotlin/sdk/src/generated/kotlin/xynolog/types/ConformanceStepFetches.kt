@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Live: the next requests the client makes of a service are these, in whatever order it makes them. */
+@Generated
 @Serializable
 public data class ConformanceStepFetches(
     /** The requests. */

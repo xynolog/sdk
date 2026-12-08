@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The full outcome of text extraction for one representation — the record the anchored-text store holds and the wire serves. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence. */
+@Generated
 @Serializable(with = ExtractionOutcomeSerializer::class)
 public sealed interface ExtractionOutcome
 
+@Generated
 internal object ExtractionOutcomeSerializer : SignatureUnionSerializer<ExtractionOutcome>(
     ExtractionOutcome::class,
     members = listOf(

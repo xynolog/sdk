@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A vector index kept in a Qdrant server, asked over its REST API with a token. */
+@Generated
 @Serializable
 public data class QdrantVectorsConfig(
     @EncodeDefault

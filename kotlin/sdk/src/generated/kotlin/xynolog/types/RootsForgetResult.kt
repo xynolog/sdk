@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A forgotten registry row. Only the row is removed: no file of the clone, and none of its persistent stack state. */
+@Generated
 @Serializable
 public data class RootsForgetResult(
     /** The forgotten root's path. */

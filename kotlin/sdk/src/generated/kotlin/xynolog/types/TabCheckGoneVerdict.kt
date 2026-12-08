@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What checking an open resource against its knowledge base concluded. */
+@Generated
 @Serializable
 public enum class TabCheckGoneVerdict(
     /** The value as the wire spells it. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A request was refused for lack of permission. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`). */
+@Generated
 @Serializable
 public data class PermissionDenied(
     /** The refusal's own message, untranslated; null when it gave none. */

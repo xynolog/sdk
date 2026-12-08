@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Request for the knowledge base's engines: those its Inference document names */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data object BrowseEnginesRequest

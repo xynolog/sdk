@@ -4,11 +4,13 @@
 
 package xynolog.types
 
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
 /** What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it. */
+@Generated
 public data class PutBinaryRequest(
     /** Human-readable resource name */
     public val name: String,

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is definitions/tables/client/timing.ml's: `jobPollMs` and `jobPollTimeoutMs`. */
+@Generated
 @Serializable
 public data class JobPollOptions(
     /** How long it waits between one ask and the next, in milliseconds. */

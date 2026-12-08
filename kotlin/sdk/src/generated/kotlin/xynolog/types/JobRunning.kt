@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job a worker has claimed and not yet concluded. */
+@Generated
 @Serializable
 public data class JobRunning(
     @EncodeDefault

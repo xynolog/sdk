@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The transport comes to report this state. */
+@Generated
 @Serializable
 public data class ConformanceStepState(
     /** The state. */

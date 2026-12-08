@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job cancelled before it concluded. */
+@Generated
 @Serializable
 public data class JobCancelled(
     @EncodeDefault

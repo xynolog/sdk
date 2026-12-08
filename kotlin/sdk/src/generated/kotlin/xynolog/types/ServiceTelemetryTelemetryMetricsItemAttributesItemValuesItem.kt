@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItemSerializer::class)
 public sealed interface ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem {
     /** A member that is a `String`, as the value itself. */
@@ -20,6 +22,7 @@ public sealed interface ServiceTelemetryTelemetryMetricsItemAttributesItemValues
     }
 }
 
+@Generated
 internal object ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItemSerializer : SignatureUnionSerializer<ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem>(
     ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem::class,
     members = listOf(

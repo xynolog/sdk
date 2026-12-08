@@ -3,7 +3,10 @@
 
 package xynolog.types
 
+import xynolog.Generated
+
 /** A resource's bytes as the content transport answers them, read as they arrive, with the media type it answered with. */
+@Generated
 public data class ResourceRepresentationStream(
     /** The bytes, in order, as they arrive: read once. */
     public val stream: ByteStream,

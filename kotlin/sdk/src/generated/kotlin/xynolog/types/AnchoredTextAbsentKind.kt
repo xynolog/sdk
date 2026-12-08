@@ -5,6 +5,7 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /**
  * Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
@@ -15,6 +16,7 @@ import kotlinx.serialization.Serializable
  *
  * `unknown` — no content identity to look up: the resource is not in the view store, or its primary representation carries no checksum. TERMINAL.
  */
+@Generated
 @Serializable
 public enum class AnchoredTextAbsentKind(
     /** The value as the wire spells it. */

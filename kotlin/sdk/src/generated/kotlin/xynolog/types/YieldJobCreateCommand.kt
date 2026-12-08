@@ -7,9 +7,11 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.UserId
 
 /** Create a `yield` job: make a resource from a gathered context. It names no resource of its own: the job is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`. */
+@Generated
 @Serializable
 public data class YieldJobCreateCommand(
     /** The emitter's verified DID, injected by the gateway. Clients do not set this. */

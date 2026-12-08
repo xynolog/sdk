@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means. */
+@Generated
 @Serializable
 public enum class DiscoveryAbsentReason(
     /** The value as the wire spells it. */

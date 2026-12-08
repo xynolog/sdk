@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The suite's arguments made no sense: the suite's mistake, never the SDK's. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineMisuse(
     /** The operation's id. */

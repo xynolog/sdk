@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Payload for frame:tag-schema-added domain event (system-level, no resourceId — fan-out is global to the KB). */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class TagSchemaAddedPayload(

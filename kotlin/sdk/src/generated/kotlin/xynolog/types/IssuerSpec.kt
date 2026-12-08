@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The issuer, where it is published, and the database it keeps its realms in. */
+@Generated
 @Serializable
 public data class IssuerSpec(
     /** The issuer's driver: `keycloak`. */

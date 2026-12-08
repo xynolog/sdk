@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A client refuses the payload: it reads none of it. */
+@Generated
 @Serializable
 public enum class ConformanceStepBackendTurnedAwayRefused(
     /** The value as the wire spells it. */

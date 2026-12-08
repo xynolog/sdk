@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A completed sign-in, kept in the launcher's sign-in store. No token is in it. */
+@Generated
 @Serializable
 public data class AuthLoginResult(
     /** The stack's key in the sign-in store. */

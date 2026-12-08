@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A line a conformance driver writes on its standard output, one JSON object each (conformance/sdk/README.md, "The driver protocol"; conformance/worker/README.md, "The worker driver"): that it is ready, an operation's outcome, or what its client observed as it happened. The suite refuses any other line. */
+@Generated
 @Serializable(with = ConformanceDriverLineSerializer::class)
 public sealed interface ConformanceDriverLine
 
+@Generated
 internal object ConformanceDriverLineSerializer : SignatureUnionSerializer<ConformanceDriverLine>(
     ConformanceDriverLine::class,
     members = listOf(

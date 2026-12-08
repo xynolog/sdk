@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3). */
+@Generated
 @Serializable(with = ConformanceHeldJobDescriptionSerializer::class)
 public sealed interface ConformanceHeldJobDescription
 
+@Generated
 internal object ConformanceHeldJobDescriptionSerializer : SignatureUnionSerializer<ConformanceHeldJobDescription>(
     ConformanceHeldJobDescription::class,
     members = listOf(

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
+@Generated
 @Serializable
 public data class JobsBudgets(
     /** The rule the table states, in prose. */

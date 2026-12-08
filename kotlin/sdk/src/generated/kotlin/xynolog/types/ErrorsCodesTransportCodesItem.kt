@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ErrorsCodesTransportCodesItemSerializer::class)
 public sealed interface ErrorsCodesTransportCodesItem
 
+@Generated
 internal object ErrorsCodesTransportCodesItemSerializer : SignatureUnionSerializer<ErrorsCodesTransportCodesItem>(
     ErrorsCodesTransportCodesItem::class,
     members = listOf(

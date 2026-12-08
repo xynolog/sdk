@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A graph store somebody else runs. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecGraphExternal(
     /** Where it listens: `bolt://host:port`. */

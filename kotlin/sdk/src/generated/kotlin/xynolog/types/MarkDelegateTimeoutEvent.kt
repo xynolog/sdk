@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** The payload of `mark:delegate-timeout`, a client-local signal: a delegated job went silent past its deadline, with no progress, no completion and no `job:fail`. A real job failure arrives as `job:fail` and never produces this. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkDelegateTimeoutEvent(

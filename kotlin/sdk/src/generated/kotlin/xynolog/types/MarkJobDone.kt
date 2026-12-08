@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a `mark` job reports when it has done its work, whatever its motivation. */
+@Generated
 @Serializable
 public data class MarkJobDone(
     /** What the model proposed, before anything was checked against the text. */

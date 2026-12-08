@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What creating a resource from a clone token is told: the token, the clone's name and text, and whether the source is archived once the clone exists. */
+@Generated
 @Serializable
 public data class CreateFromTokenOptions(
     public val token: String,

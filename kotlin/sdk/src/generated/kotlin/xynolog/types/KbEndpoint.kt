@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How a knowledge base is reached: a gateway over HTTP, or a knowledge base the host process has loaded. Told apart by `kind`. Only what builds a transport, or signs in at an issuer, reads it. */
+@Generated
 @Serializable(with = KbEndpointSerializer::class)
 public sealed interface KbEndpoint
 
+@Generated
 internal object KbEndpointSerializer : SignatureUnionSerializer<KbEndpoint>(
     KbEndpoint::class,
     members = listOf(

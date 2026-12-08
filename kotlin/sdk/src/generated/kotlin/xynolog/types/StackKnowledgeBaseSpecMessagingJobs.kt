@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Dispatcher's queue. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecMessagingJobs(
     /** The queue's driver: `jetstream`. */

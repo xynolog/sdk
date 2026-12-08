@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The Archivist's liveness answer: it serves, and the actors it hosts. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ArchivistHealth(

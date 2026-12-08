@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge bases a launcher manages: none is a launcher that manages nothing. */
+@Generated
 @Serializable
 public data class DiscoveryManaged(
     @EncodeDefault

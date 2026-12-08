@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** stack.start's params: what xynolog start takes, but its help and its narration switches. */
+@Generated
 @Serializable
 public data class StackStartParams(
     /** The version of the control API the request is written to. */

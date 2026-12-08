@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientTestingFaultActionsItem(
     /** The fault's type's name. */

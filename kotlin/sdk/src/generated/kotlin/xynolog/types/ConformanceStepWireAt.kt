@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** When it is read: on arrival, once answered (the default), or once its stream has caught up. */
+@Generated
 @Serializable
 public enum class ConformanceStepWireAt(
     /** The value as the wire spells it. */

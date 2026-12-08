@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A secret the document names and does not hold. The launcher hands it to the service that needs it, from where the reference says it is. */
+@Generated
 @Serializable
 public data class SecretRef(
     /** The environment variable that holds the secret where the launcher runs. Unset, the start that needs it is refused. */

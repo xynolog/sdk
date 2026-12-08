@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The payload of `browse:directory-failed`: a CommandError that names the directory that could not be read. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseDirectoryFailed(

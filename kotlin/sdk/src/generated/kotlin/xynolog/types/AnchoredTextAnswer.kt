@@ -4,6 +4,7 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /**
  * What a reader gets when it asks for a resource's coordinate map: the map, a stored decline, or a named absence.
@@ -12,9 +13,11 @@ import kotlinx.serialization.Serializable
  *
  * Flat, one discriminant: every member carries `kind`, rather than nesting an outcome inside a status envelope and giving the wire two `kind` fields at different depths.
  */
+@Generated
 @Serializable(with = AnchoredTextAnswerSerializer::class)
 public sealed interface AnchoredTextAnswer
 
+@Generated
 internal object AnchoredTextAnswerSerializer : SignatureUnionSerializer<AnchoredTextAnswer>(
     AnchoredTextAnswer::class,
     members = listOf(

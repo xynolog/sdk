@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The host and port a service listens at. */
+@Generated
 @Serializable
 public data class ServiceAddress(
     public val host: String,

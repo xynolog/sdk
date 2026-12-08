@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The text has the words in more than one place, and the span is the first that fits every hint the quote gave. */
+@Generated
 @Serializable
 public data class ReconciledSpanContextRecovered(
     /** The offset the span starts at, in Unicode code points from the text's start. */

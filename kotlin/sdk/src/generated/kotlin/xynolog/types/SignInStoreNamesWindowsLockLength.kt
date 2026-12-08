@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How many bytes a Windows writer locks, from that offset. */
+@Generated
 @Serializable
 public data class SignInStoreNamesWindowsLockLength(
     public val value: Long,

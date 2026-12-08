@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** notifications/serviceStarted: a run's instance is running. Sent once, before any of its output. */
+@Generated
 @Serializable
 public data class ServiceStarted(
     public val requestId: RequestId,

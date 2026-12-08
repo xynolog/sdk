@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How the Browser runs. */
+@Generated
 @Serializable
 public data class BrowserSpec(
     @get:JvmExposeBoxed

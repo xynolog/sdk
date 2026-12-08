@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class EmbeddingRequestsProvidersValue(
     /** How many texts one request carries, at most: a batch is cut into slices of this many, each one request, in the order of the texts. */

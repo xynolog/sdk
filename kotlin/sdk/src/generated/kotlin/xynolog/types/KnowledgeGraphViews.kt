@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as definitions/tables/librarian/derive_views_cases.ml states. */
+@Generated
 @Serializable
 public data class KnowledgeGraphViews(
     /** One for each edge from the main resource that is no citation, in the order of the edges. */

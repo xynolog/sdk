@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = KnowledgeGraphNodesItemSerializer::class)
 public sealed interface KnowledgeGraphNodesItem
 
+@Generated
 internal object KnowledgeGraphNodesItemSerializer : SignatureUnionSerializer<KnowledgeGraphNodesItem>(
     KnowledgeGraphNodesItem::class,
     members = listOf(

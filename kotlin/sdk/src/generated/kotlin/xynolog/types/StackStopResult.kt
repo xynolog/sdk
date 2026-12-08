@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A stop that ran to its end: what status reads afterwards. A stop that failed is an error. */
+@Generated
 @Serializable
 public data class StackStopResult(
     /** Whether the stop stopped nothing. */

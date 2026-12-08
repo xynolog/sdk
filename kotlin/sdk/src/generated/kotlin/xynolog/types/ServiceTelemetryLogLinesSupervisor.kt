@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The line the supervisor writes when it starts a service. */
+@Generated
 @Serializable
 public data class ServiceTelemetryLogLinesSupervisor(
     /** The line. */

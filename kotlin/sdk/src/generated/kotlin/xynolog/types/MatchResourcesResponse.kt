@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** One page of the resources a text search found, and which kind of answer it is. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MatchResourcesResponse(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub. */
+@Generated
 @Serializable
 public data class GraphSchemaStub(
     /** The kind of node a stub is, by its name under `nodes`. */

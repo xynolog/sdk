@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Managed or referenced byte-level renditions of this resource. */
+@Generated
 @Serializable(with = ResourceDescriptorRepresentationsSerializer::class)
 public sealed interface ResourceDescriptorRepresentations {
     /** A member that is a `List<Representation>`, as the value itself. */
@@ -15,6 +17,7 @@ public sealed interface ResourceDescriptorRepresentations {
     }
 }
 
+@Generated
 internal object ResourceDescriptorRepresentationsSerializer : SignatureUnionSerializer<ResourceDescriptorRepresentations>(
     ResourceDescriptorRepresentations::class,
     members = listOf(

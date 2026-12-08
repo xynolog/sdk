@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An operand the API has no place for. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValuePositionalsItemCliOnly(
     /** The operand, as its usage writes it. */

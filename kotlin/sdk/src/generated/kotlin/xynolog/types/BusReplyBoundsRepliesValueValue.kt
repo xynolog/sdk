@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = BusReplyBoundsRepliesValueValueSerializer::class)
 public sealed interface BusReplyBoundsRepliesValueValue
 
+@Generated
 internal object BusReplyBoundsRepliesValueValueSerializer : SignatureUnionSerializer<BusReplyBoundsRepliesValueValue>(
     BusReplyBoundsRepliesValueValue::class,
     members = listOf(

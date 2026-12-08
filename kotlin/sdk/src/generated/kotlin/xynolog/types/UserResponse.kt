@@ -6,6 +6,7 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.UserId
 
 /**
@@ -15,6 +16,7 @@ import xynolog.identifiers.UserId
  *
  * The remaining fields exist to be displayed, and all of them come from the token's own claims.
  */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class UserResponse(

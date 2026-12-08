@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Nothing changed since the last read of a launcher's discovery document. */
+@Generated
 @Serializable
 public data class DiscoveryUnchanged(
     @EncodeDefault

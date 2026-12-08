@@ -4,7 +4,9 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember(
     /** A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it. */

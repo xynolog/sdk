@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The engine for `mark` jobs of each motivation. */
+@Generated
 @Serializable
 public data class ArchivistEnginesJobsMark(
     public val highlighting: Engine? = null,

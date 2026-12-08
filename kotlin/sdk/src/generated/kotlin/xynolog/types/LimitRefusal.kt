@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** An ErrorResponse that names, in `code`, the limit the request met. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class LimitRefusal(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a held job that stops on a cancellation states it had reached (`job:cancel`): the units finished, and the furthest each unit begun got. */
+@Generated
 @Serializable
 public data class JobReached(
     /** The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job that failed and will not be retried. */
+@Generated
 @Serializable
 public data class JobFailed(
     @EncodeDefault

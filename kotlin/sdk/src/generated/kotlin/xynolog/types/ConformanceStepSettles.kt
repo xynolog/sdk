@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** An operation started with `as` settles: it succeeded, with `returns` when given; or failed with `fails`; or, `abandoned`, it ended because the case abandoned it and reported nothing. */
+@Generated
 @Serializable
 public data class ConformanceStepSettles(
     /** The operation. */

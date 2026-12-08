@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A code read from one HTTP status. */
+@Generated
 @Serializable
 public data class ErrorsCodesTransportCodesItemStatus(
     /** The code, as every SDK names it. */

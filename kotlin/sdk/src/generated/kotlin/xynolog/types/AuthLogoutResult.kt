@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The launcher's session for a stack, ended. Desktop's own session is not touched. */
+@Generated
 @Serializable
 public data class AuthLogoutResult(
     /** The stack's key in the sign-in store. Absent when no stack is recorded. */

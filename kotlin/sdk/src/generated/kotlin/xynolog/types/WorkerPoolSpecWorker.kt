@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Worker. */
+@Generated
 @Serializable
 public data class WorkerPoolSpecWorker(
     @get:JvmExposeBoxed

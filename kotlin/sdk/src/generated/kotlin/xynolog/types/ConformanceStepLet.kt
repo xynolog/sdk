@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** Name values for later steps. */
+@Generated
 @Serializable
 public data class ConformanceStepLet(
     /** Each name, and the value it takes. */

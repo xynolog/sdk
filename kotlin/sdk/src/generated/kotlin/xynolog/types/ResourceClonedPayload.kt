@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Payload for yield:cloned domain event */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ResourceClonedPayload(

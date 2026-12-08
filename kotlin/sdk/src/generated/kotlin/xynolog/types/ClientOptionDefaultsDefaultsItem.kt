@@ -5,7 +5,9 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class ClientOptionDefaultsDefaultsItem(
     /** What takes the option, as definitions/tables/client/surface.ml names it: a namespace's method, or a module's function, the two joined by a dot. */

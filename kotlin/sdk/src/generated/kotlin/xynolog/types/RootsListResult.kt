@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Every knowledge base this machine knows, as xynolog roots lists them: the local roots first, then the codespace stacks. */
+@Generated
 @Serializable
 public data class RootsListResult(
     /** Each root. */

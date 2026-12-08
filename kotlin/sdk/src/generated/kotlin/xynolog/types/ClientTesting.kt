@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/client/testing.ml: the testing kit every SDK ships. */
+@Generated
 @Serializable
 public data class ClientTesting(
     /** The rule the table states, in prose. */

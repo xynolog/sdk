@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** It did not answer, or could not say who it is. Evidence of nothing. */
+@Generated
 @Serializable
 public data class KbReadVerdictNoVerdict(
     /** What reading the active knowledge base against its entry concluded. */

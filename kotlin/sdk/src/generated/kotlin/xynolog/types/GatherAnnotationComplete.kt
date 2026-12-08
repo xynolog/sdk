@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** Completion payload emitted on the gather:annotation-complete bus channel when annotation context gathering finishes. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherAnnotationComplete(

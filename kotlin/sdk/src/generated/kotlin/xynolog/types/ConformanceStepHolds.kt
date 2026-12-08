@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** Live: the state the observer holds now is this one. */
+@Generated
 @Serializable
 public data class ConformanceStepHolds(
     /** The observer. */

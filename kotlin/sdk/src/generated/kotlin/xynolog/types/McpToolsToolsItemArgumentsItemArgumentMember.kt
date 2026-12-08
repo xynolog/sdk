@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A member of a component, required when the component requires it, unless optional says why the tool leaves it out. */
+@Generated
 @Serializable
 public data class McpToolsToolsItemArgumentsItemArgumentMember(
     /** The component. */

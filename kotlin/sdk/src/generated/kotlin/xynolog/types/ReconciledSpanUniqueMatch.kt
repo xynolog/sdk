@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The text has the words in exactly one place. */
+@Generated
 @Serializable
 public data class ReconciledSpanUniqueMatch(
     /** The offset the span starts at, in Unicode code points from the text's start. */

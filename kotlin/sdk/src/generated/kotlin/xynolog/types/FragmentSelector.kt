@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778 for PDFs) */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class FragmentSelector(

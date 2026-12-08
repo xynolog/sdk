@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One entry in a directory listing: a file, which may carry the resource it was ingested as, or a subdirectory. Tell them apart by `type`, which is required on both and single-valued. */
+@Generated
 @Serializable(with = DirectoryEntrySerializer::class)
 public sealed interface DirectoryEntry
 
+@Generated
 internal object DirectoryEntrySerializer : SignatureUnionSerializer<DirectoryEntry>(
     DirectoryEntry::class,
     members = listOf(

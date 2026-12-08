@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** What the summary is of: the resource the annotation is on, and the annotation's entity types. */
+@Generated
 @Serializable
 public data class ContextualSummaryResponseRelevantFields(
     @get:JvmExposeBoxed

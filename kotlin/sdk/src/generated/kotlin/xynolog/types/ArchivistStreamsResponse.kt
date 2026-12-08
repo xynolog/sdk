@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Every stream of the event log, `__system__` among them, each with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`. */
+@Generated
 @Serializable
 public data class ArchivistStreamsResponse(
     public val streams: kotlin.collections.List<ArchivistStream>,

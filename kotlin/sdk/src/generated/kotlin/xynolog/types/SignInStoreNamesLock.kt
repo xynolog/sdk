@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The lock's name in the state home. */
+@Generated
 @Serializable
 public data class SignInStoreNamesLock(
     /** The name: lowercase letters and hyphens, then `.lock`. */

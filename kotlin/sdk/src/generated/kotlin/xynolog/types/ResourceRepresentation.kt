@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A resource's bytes as the content transport answers them, whole, with the media type it answered with. */
+@Generated
 @Serializable
 public data class ResourceRepresentation(
     /** The bytes, whole. */

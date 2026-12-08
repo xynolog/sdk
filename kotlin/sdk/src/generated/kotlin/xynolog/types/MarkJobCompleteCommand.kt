@@ -8,11 +8,13 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** A `mark` job's worker says the job is complete, with what a `mark` job reports. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkJobCompleteCommand(

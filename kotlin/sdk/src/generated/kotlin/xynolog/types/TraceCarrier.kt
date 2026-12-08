@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A W3C trace context, as a relayed frame's trace field carries it (definitions/tables/bus/registry.ml `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace. */
+@Generated
 @Serializable
 public data class TraceCarrier(
     /** W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`). */

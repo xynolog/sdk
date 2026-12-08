@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a target's `selector` holds: one W3C selector, or several of the same segment. */
+@Generated
 @Serializable(with = AnnotationSelectorSerializer::class)
 public sealed interface AnnotationSelector {
     /** A member that is a `List<Selector>`, as the value itself. */
@@ -15,6 +17,7 @@ public sealed interface AnnotationSelector {
     }
 }
 
+@Generated
 internal object AnnotationSelectorSerializer : SignatureUnionSerializer<AnnotationSelector>(
     AnnotationSelector::class,
     members = listOf(

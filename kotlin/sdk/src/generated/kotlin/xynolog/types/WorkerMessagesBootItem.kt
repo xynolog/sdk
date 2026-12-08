@@ -4,10 +4,13 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
+@Generated
 @Serializable(with = WorkerMessagesBootItemSerializer::class)
 public sealed interface WorkerMessagesBootItem
 
+@Generated
 internal object WorkerMessagesBootItemSerializer : SignatureUnionSerializer<WorkerMessagesBootItem>(
     WorkerMessagesBootItem::class,
     members = listOf(

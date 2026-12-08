@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads it, and reads every other payload whole. */
+@Generated
 @Serializable(with = ConformanceStepBackendTurnedAwaySerializer::class)
 public sealed interface ConformanceStepBackendTurnedAway
 
+@Generated
 internal object ConformanceStepBackendTurnedAwaySerializer : SignatureUnionSerializer<ConformanceStepBackendTurnedAway>(
     ConformanceStepBackendTurnedAway::class,
     members = listOf(

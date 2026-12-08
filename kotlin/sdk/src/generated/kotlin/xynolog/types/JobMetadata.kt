@@ -5,10 +5,12 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.UserId
 
 /** What the dispatcher records about a job beside its parameters. `completedUnits` and `unitCursors` appear once a worker has checkpointed. `retryCount` counts the times the queue has put the job back to pending after a failure it classes as transient. */
+@Generated
 @Serializable
 public data class JobMetadata(
     /** The job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex digits, without dashes. */

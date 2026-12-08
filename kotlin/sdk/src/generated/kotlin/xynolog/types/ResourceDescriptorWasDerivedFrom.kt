@@ -4,9 +4,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** W3C PROV: the resource, or resources, this one was derived from, each by its id */
+@Generated
 @Serializable(with = ResourceDescriptorWasDerivedFromSerializer::class)
 public sealed interface ResourceDescriptorWasDerivedFrom {
     /** A member that is a `ResourceId`, as the value itself. */
@@ -22,6 +24,7 @@ public sealed interface ResourceDescriptorWasDerivedFrom {
     }
 }
 
+@Generated
 internal object ResourceDescriptorWasDerivedFromSerializer : SignatureUnionSerializer<ResourceDescriptorWasDerivedFrom>(
     ResourceDescriptorWasDerivedFrom::class,
     members = listOf(

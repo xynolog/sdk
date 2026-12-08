@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** Live: the client's stream comes to name exactly these scopes. */
+@Generated
 @Serializable
 public data class ConformanceStepScopes(
     /** The scopes. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base's name. */
+@Generated
 @Serializable
 public data class ProjectConfigProject(
     /** The knowledge base's name, which decides where its state is kept. */

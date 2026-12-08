@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The bounds on how far the staging driver may run behind the working tree, in milliseconds. A knowledge base that does not sync git stages nothing, and reads neither. */
+@Generated
 @Serializable
 public data class ArchivistConfigStaging(
     /** The quiet period after the last change before pending changes are staged. */

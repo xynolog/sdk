@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** The payload of `match:search-failed`: a CommandError that names the reference whose candidates could not be searched for. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MatchSearchFailed(

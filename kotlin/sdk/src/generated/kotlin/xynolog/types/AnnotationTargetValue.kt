@@ -4,9 +4,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** W3C Web Annotation target: the id of the resource annotated, when the whole of it is, or an object with source and optional selector (fragment) */
+@Generated
 @Serializable(with = AnnotationTargetValueSerializer::class)
 public sealed interface AnnotationTargetValue {
     /** A member that is a `ResourceId`, as the value itself. */
@@ -16,6 +18,7 @@ public sealed interface AnnotationTargetValue {
     }
 }
 
+@Generated
 internal object AnnotationTargetValueSerializer : SignatureUnionSerializer<AnnotationTargetValue>(
     AnnotationTargetValue::class,
     members = listOf(

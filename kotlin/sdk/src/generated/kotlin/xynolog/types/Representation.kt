@@ -9,8 +9,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 
 /** A specific, byte-addressable rendition of a resource (file/asset/variant). */
+@Generated
 @Serializable(with = Representation.Serializer::class)
 @KeepGeneratedSerializer
 public data class Representation(

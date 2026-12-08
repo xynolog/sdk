@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base's own stream, of the events that name no resource. It is not sharded. */
+@Generated
 @Serializable
 public data class ArchivistLayoutSystemStream(
     /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */

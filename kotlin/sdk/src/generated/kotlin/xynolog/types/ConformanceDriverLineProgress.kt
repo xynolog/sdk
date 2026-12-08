@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An upload reported how much of it has been sent. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineProgress(
     /** The report. */

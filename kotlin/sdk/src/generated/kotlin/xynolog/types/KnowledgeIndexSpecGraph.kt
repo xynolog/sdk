@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (definitions/tables/graph/database_cases.ml): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecGraph(
     /** The graph store's driver: `neo4j`. */

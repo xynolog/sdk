@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The live driver: the observer's live query completed. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineCompleted(
     /** The observer. */

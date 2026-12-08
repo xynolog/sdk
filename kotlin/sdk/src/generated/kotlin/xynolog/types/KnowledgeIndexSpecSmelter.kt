@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Smelter: it writes the vectors and the anchored text. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecSmelter(
     @get:JvmExposeBoxed

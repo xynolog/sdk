@@ -7,11 +7,13 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
 /** Payload for job:completed domain event */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobCompletedPayload(

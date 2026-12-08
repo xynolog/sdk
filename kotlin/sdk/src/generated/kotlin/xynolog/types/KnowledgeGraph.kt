@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class KnowledgeGraph(

@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A pending job, announced when it is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is a wake-up and not an offer of this job: a claim is answered with the next pending job it matches. */
+@Generated
 @Serializable(with = JobQueuedEventSerializer::class)
 public sealed interface JobQueuedEvent
 
+@Generated
 internal object JobQueuedEventSerializer : SignatureUnionSerializer<JobQueuedEvent>(
     JobQueuedEvent::class,
     members = listOf(

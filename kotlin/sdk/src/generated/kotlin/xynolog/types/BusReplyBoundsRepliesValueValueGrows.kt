@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A list or map not yet bounded, which grows. */
+@Generated
 @Serializable
 public data class BusReplyBoundsRepliesValueValueGrows(
     /** What it grows with. */

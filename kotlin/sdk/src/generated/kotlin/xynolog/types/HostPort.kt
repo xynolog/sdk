@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Where somebody else's daemon listens. */
+@Generated
 @Serializable
 public data class HostPort(
     /** A host name or address the stack's containers can reach. */

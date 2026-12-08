@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** Bus command to request a clone token for a resource. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class YieldCloneTokenRequest(

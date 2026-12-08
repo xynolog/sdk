@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Some jobs, named by fields of the job description: a partial description, at the description's own paths. A job matches when every field stated here equals the job's. A `mark` filter always states its motivation. */
+@Generated
 @Serializable(with = JobFilterSerializer::class)
 public sealed interface JobFilter
 
+@Generated
 internal object JobFilterSerializer : SignatureUnionSerializer<JobFilter>(
     JobFilter::class,
     members = listOf(

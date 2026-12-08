@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A job its worker completed. */
+@Generated
 @Serializable
 public data class JobComplete(
     @EncodeDefault

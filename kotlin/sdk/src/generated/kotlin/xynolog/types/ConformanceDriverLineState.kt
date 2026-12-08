@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The transport's connection state changed. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineState(
     /** The state it is in now: one a case's `state` step names (definitions/schemas/conformance/conformance_step.ml), or another the case never waits for. */

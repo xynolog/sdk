@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by. */
+@Generated
 @Serializable
 public data class GraphSchemaNodesResource(
     /** Its label. */

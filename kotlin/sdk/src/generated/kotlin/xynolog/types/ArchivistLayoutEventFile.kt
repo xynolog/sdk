@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The files of a stream. */
+@Generated
 @Serializable
 public data class ArchivistLayoutEventFile(
     /** A file's name, `{number}` its number in `digits` decimal digits. */

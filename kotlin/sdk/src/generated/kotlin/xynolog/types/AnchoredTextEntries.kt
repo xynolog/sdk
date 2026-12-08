@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The keys of the entries the anchored-text store holds under the stamp last stated: one checksum for each set of bytes whose text is stored, in no order. */
+@Generated
 @Serializable
 public data class AnchoredTextEntries(
     public val checksums: kotlin.collections.List<String>,

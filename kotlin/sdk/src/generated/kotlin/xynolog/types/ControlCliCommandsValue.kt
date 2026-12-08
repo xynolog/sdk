@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A command. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValue(
     /** The Go function in cli/internal/launcher whose switch reads the command's options. */

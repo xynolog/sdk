@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What the gateway is reached over. */
+@Generated
 @Serializable
 public enum class HttpEndpointProtocol(
     /** The value as the wire spells it. */

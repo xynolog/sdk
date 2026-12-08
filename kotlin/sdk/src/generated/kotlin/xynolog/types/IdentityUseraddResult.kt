@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The created account's sign-in identity. A generated password is present only in this one answer and is not stored by the launcher. */
+@Generated
 @Serializable
 public data class IdentityUseraddResult(
     /** The account's email address. */

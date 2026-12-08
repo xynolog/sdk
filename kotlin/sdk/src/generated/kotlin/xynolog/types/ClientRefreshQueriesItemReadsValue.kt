@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A reference to the schema of its value. */
+@Generated
 @Serializable
 public data class ClientRefreshQueriesItemReadsValue(
     /** The $id of the schema of what its cache holds for a key: a component, or a member within one. */

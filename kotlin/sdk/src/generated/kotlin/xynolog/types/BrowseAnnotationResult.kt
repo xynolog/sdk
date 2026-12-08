@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Result of browsing a single annotation */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseAnnotationResult(

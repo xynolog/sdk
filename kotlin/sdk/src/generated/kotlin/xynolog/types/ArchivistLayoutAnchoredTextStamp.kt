@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline. */
+@Generated
 @Serializable
 public data class ArchivistLayoutAnchoredTextStamp(
     /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */

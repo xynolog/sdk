@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A frame was delivered on a channel the driver listens to. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineFrame(
     /** The frame. */

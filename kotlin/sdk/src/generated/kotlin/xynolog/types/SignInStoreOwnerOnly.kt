@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a directory and a file to its owner. */
+@Generated
 @Serializable
 public data class SignInStoreOwnerOnly(
     /** The rule the table states, in prose. */

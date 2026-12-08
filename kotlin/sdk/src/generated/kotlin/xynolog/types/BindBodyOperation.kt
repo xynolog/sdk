@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** One edit to a linking annotation's body list: add or remove a body item, or replace an existing one. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BindBodyOperation(

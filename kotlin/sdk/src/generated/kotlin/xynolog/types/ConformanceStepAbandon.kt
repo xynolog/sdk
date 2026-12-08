@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Abandon an operation started with `as`, as its caller would. */
+@Generated
 @Serializable
 public data class ConformanceStepAbandon(
     /** The operation. */

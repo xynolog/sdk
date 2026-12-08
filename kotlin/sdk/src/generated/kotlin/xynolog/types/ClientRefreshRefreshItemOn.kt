@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A row for a channel's events. */
+@Generated
 @Serializable
 public data class ClientRefreshRefreshItemOn(
     /** The channel's name. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The annotations elsewhere that refer to a resource */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GatherReferencedByResult(

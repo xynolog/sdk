@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a principal last said it is called, and when: the profile a `principal:profiled` event gives. */
+@Generated
 @Serializable
 public data class Profile(
     /** The name the principal last gave. */

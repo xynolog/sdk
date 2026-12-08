@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
 /** Emitted when a browse panel is opened */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowsePanelOpenEvent(

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Live: the observer stops observing. */
+@Generated
 @Serializable
 public data class ConformanceStepLeave(
     /** The observer. */

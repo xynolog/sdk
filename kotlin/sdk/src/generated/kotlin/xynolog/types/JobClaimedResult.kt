@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The reply to a successful `job:claim`: the claimed job, now running under the claimant. */
+@Generated
 @Serializable
 public data class JobClaimedResult(
     public val response: JobRunning,

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
+import xynolog.Generated
 
 /** The entry format. */
+@Generated
 @Serializable(with = AnchoredTextExtractedEntryV.Serializer::class)
 public data object AnchoredTextExtractedEntryV {
     internal object Serializer : ConstantSerializer<AnchoredTextExtractedEntryV>(AnchoredTextExtractedEntryV, JsonPrimitive(3))

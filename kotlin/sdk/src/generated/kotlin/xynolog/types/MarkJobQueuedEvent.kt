@@ -7,11 +7,13 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** A pending `mark` job, announced with its parameters as it was created. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkJobQueuedEvent(

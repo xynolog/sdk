@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Archivist: it keeps the knowledge base's record in its working tree. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecArchivist(
     @get:JvmExposeBoxed

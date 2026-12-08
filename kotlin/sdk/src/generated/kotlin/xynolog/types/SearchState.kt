@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A search pipeline's state: the results of the last query answered, and whether a query is still on its way. What a result is, R, is the search's source's. */
+@Generated
 @Serializable
 public data class SearchState<R>(
     /** The last answered query's results, as its source gives them. */

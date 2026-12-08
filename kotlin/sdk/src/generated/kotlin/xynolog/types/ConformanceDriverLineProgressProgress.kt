@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The report. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineProgressProgress(
     /** The `upload` operation's id. */

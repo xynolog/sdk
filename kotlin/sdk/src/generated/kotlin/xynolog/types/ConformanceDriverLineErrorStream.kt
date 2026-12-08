@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The error stream carried a failure. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineErrorStream(
     /** The failure. */

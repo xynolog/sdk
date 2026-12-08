@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The driver has no such operation. It says so at once, before it reads its next operation. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineUnsupported(
     /** The operation's id. */

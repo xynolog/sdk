@@ -9,7 +9,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 
+@Generated
 @Serializable(with = ResourceDescriptorIdentifierObject.Serializer::class)
 @KeepGeneratedSerializer
 public data class ResourceDescriptorIdentifierObject(

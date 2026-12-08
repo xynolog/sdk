@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A graph kept in Amazon Neptune, asked in Gremlin. No service has been run against one. */
+@Generated
 @Serializable
 public data class NeptuneGraphConfig(
     @EncodeDefault

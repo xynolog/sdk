@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name. */
+@Generated
 @Serializable
 public data class ClaimOptions(
     /** The jobs this claim takes. A job is handed over when it matches any one of them. */

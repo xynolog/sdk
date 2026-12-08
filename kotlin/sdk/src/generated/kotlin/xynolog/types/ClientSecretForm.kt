@@ -8,8 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of definitions/tables/session/client_assertion_cases.ml instead. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ClientSecretForm(

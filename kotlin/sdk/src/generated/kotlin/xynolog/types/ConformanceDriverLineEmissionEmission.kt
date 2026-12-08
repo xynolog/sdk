@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The emission. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineEmissionEmission(
     /** The observer. */

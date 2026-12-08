@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Bus command to unarchive a previously archived resource. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkUnarchiveCommand(

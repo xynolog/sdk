@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it. */
+@Generated
 @Serializable
 @JvmExposeBoxed
 @JvmInline

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** A worker case: the next held job the worker says has stalled. */
+@Generated
 @Serializable
 public data class ConformanceStepStalled(
     public val stalled: JsonElement,

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The operation succeeded. */
+@Generated
 @Serializable
 public data class ConformanceDriverLineOk(
     /** The operation's id. */

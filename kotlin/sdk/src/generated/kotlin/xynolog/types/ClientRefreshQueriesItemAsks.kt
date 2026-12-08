@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A live query that asks an operation of the registry, by its request's channel. */
+@Generated
 @Serializable
 public data class ClientRefreshQueriesItemAsks(
     /** A query, by its name. */

@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An HTTP response's status code, as the tables state one. No API states it, so it is no component. */
+@Generated
 @Serializable
 @JvmExposeBoxed
 @JvmInline

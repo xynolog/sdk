@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A whole component. */
+@Generated
 @Serializable
 public data class McpToolsToolsItemResultMembersMembersValueResultComponent(
     /** Whether the tool requires it. */

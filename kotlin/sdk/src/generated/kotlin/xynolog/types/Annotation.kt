@@ -8,8 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class Annotation(

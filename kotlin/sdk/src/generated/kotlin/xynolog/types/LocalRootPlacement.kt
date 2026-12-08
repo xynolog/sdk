@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Its stack runs on this machine. */
+@Generated
 @Serializable
 public enum class LocalRootPlacement(
     /** The value as the wire spells it. */

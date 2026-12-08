@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Words of a text, as a selection quotes them: the words themselves, and maybe the text just before and just after them, which tell apart the places they occur. */
+@Generated
 @Serializable
 public data class QuotedText(
     /** The words quoted. */

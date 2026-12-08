@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A boot pass or a bus request, asked about a response's status. */
+@Generated
 @Serializable
 public data class RetryRulesBoot(
     /** The statuses the rule retries, in ascending order. */

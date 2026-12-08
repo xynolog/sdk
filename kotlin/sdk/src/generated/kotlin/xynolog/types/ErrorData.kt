@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The data of a control error: the launcher's code for the failure, one of definitions/tables/errors/codes.ml's control group, and what a client can act on. A request's failure is never only a message. */
+@Generated
 @Serializable
 public data class ErrorData(
     /** Why the request failed: a code of the control group of definitions/tables/errors/codes.ml. */

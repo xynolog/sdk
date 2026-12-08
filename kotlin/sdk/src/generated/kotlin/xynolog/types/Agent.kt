@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Web Annotation / W3C PROV Agent. Discriminated by @type — Person, Organization, or Software (named member schemas: AgentPerson, AgentOrganization, AgentSoftware). Software peers are first-class participants, not a sub-class of Person. */
+@Generated
 @Serializable(with = AgentSerializer::class)
 public sealed interface Agent : OneOrMoreAgents
 
+@Generated
 internal object AgentSerializer : SignatureUnionSerializer<Agent>(
     Agent::class,
     members = listOf(

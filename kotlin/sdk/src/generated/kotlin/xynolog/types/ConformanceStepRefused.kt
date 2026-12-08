@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** A worker case: the next refusal of a claim the worker reports. */
+@Generated
 @Serializable
 public data class ConformanceStepRefused(
     public val refused: JsonElement,

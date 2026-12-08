@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.UserId
 
 /** Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it. */
+@Generated
 @Serializable
 public data class ConnectionIdentity(
     /** The did it reports for itself. */

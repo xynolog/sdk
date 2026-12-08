@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How an inference provider is reached. */
+@Generated
 @Serializable
 public data class Provider(
     /** Where the provider's API is reached. Anthropic's own API, and the shared Ollama, are stated by no baseURL. */

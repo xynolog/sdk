@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Gateway's signal plane. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecMessagingSignal(
     /** `in-process`, one Gateway on its own fabric, or `nats`, on the broker. */

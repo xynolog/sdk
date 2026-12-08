@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The issuer the knowledge base trusts, and the endpoints of it a client uses. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class PendingAuthorizationIssuer(

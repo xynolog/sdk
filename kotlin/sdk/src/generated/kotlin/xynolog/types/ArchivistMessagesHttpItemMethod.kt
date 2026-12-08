@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The route's method. */
+@Generated
 @Serializable
 public enum class ArchivistMessagesHttpItemMethod(
     /** The value as the wire spells it. */

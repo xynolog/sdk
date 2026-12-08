@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Emitted when a browse panel is toggled */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowsePanelToggleEvent(

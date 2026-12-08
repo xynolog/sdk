@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An operand that becomes params fields. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValuePositionalsItemFields(
     /** The operand, as its usage writes it. */

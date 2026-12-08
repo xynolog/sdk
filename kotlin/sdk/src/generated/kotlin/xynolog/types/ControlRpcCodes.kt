@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the control API answers with. */
+@Generated
 @Serializable
 public data class ControlRpcCodes(
     /** The rule the table states, in prose. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation. */
+@Generated
 @Serializable
 public data class ArchivistEnginesJobs(
     /** The engine for `mark` jobs of each motivation. */

@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An embedding model served by Voyage AI. No service has been run against Voyage itself. */
+@Generated
 @Serializable
 public data class VoyageEmbeddingConfig(
     @EncodeDefault

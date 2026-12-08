@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An option that becomes params fields. */
+@Generated
 @Serializable
 public data class ControlCliCommandsValueFlagsValueFields(
     /** The params fields it becomes, each `<method>.<field path>`. */

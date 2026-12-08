@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list. */
+@Generated
 @Serializable
 public data class KnowledgeBaseStatus(
     /** What the snapshot calls the knowledge base: the last segment of its DID, or the whole DID where two would share one, or its key. */

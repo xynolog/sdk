@@ -7,10 +7,12 @@ package xynolog.types
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Create a `mark` job: annotate one resource for one motivation. */
+@Generated
 @Serializable
 public data class MarkJobCreateCommand(
     /** The emitter's verified DID, injected by the gateway. Clients do not set this. */

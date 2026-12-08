@@ -4,9 +4,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.UserId
 
 /** Request for the profiles of some principals: the DIDs a reply mentions. Bounded by the question: a reader that has more asks in parts. */
+@Generated
 @Serializable
 public data class BrowseProfilesRequest(
     /** The principals asked after. */

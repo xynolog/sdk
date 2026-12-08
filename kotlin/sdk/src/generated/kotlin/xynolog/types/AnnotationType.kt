@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** W3C Annotation type */
+@Generated
 @Serializable
 public enum class AnnotationType(
     /** The value as the wire spells it. */

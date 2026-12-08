@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The bound on a search by meaning. */
+@Generated
 @Serializable
 public data class LibrarianConfigSearch(
     /** The least similarity a hit by meaning must have. */

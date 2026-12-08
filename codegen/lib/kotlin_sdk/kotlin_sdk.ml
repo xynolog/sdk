@@ -70,9 +70,21 @@ let opt_in named =
   | [] -> []
   | args -> [ K.annotation ~args "OptIn" ]
 
-(* A file of [decls], importing those of [Types.imported] and [imports]
-   they name. *)
+(* [decl], marked Generated, which the ABI dump leaves out: the dump holds
+   what is written by hand in the generated types' packages, beside them. *)
+let marked : K.decl -> K.decl =
+  let generated = K.annotation "Generated" in
+  function
+  | Class_decl c ->
+      Class_decl { c with annotations = generated :: c.annotations }
+  | Property p -> Property { p with annotations = generated :: p.annotations }
+  | Function f -> Function { f with annotations = generated :: f.annotations }
+  | (Typealias _ | Init _ | Packed _) as decl -> decl
+
+(* A file of [decls], each [marked], importing those of [Types.imported] and
+   [imports] they name. *)
 let file ~package ~imports decls =
+  let decls = List.map marked decls in
   let named = K.referenced decls in
   K.text
     {
@@ -84,7 +96,7 @@ let file ~package ~imports decls =
       imports =
         List.filter
           (fun name -> List.mem (Types.after_last_dot name) named)
-          (Types.imported @ imports);
+          (("xynolog.Generated" :: Types.imported) @ imports);
       decls;
     }
 

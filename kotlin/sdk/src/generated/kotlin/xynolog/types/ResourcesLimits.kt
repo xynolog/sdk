@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The most a container may use. */
+@Generated
 @Serializable
 public data class ResourcesLimits(
     /** The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`. */

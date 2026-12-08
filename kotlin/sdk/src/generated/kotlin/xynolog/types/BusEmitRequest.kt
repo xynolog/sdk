@@ -7,9 +7,11 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** One event for the bus. `channel` names a channel of the bus registry (definitions/tables/bus/registry.ml) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BusEmitRequest(

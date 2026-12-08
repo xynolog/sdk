@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The providers, and the engine for each job and each Librarian actor. */
+@Generated
 @Serializable
 public data class InferenceSpec(
     /** Each provider an engine names, and how it is reached. */

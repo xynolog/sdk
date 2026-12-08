@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a tagging job takes: passages of the resource are marked with categories of one tag schema. */
+@Generated
 @Serializable
 public data class TaggingJobParams(
     @EncodeDefault

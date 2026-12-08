@@ -5,10 +5,12 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace its reader's work continues, each absent where there is none. */
+@Generated
 @Serializable
 public data class Delivered<P>(
     /** The frame's payload, as its channel's typed read gives it. */

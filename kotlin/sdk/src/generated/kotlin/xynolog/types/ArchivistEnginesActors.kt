@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The engine each Librarian actor that calls a model asks. */
+@Generated
 @Serializable
 public data class ArchivistEnginesActors(
     public val gatherer: Engine? = null,

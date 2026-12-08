@@ -6,10 +6,12 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /** Request to browse events for a resource */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class BrowseEventsRequest(

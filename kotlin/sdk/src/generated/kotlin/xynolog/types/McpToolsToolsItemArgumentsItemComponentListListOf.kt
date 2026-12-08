@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A list of a component, or of a member of one. */
+@Generated
 @Serializable(with = McpToolsToolsItemArgumentsItemComponentListListOfSerializer::class)
 public sealed interface McpToolsToolsItemArgumentsItemComponentListListOf {
     /** A member that is a `String`, as the value itself. */
@@ -15,6 +17,7 @@ public sealed interface McpToolsToolsItemArgumentsItemComponentListListOf {
     }
 }
 
+@Generated
 internal object McpToolsToolsItemArgumentsItemComponentListListOfSerializer : SignatureUnionSerializer<McpToolsToolsItemArgumentsItemComponentListListOf>(
     McpToolsToolsItemArgumentsItemComponentListListOf::class,
     members = listOf(

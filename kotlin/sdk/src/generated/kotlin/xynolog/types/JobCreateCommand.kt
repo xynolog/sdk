@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context. */
+@Generated
 @Serializable(with = JobCreateCommandSerializer::class)
 public sealed interface JobCreateCommand
 
+@Generated
 internal object JobCreateCommandSerializer : SignatureUnionSerializer<JobCreateCommand>(
     JobCreateCommand::class,
     members = listOf(

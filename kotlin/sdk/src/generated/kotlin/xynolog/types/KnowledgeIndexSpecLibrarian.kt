@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The Librarian: it answers gathers and searches from the indexes. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecLibrarian(
     @get:JvmExposeBoxed

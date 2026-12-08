@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** definitions/tables/service_environment/boot_refusals.ml: what a service writes when it refuses to start on its configuration document or its environment. */
+@Generated
 @Serializable
 public data class ServiceEnvironmentBootRefusals(
     /** The rule the table states, in prose. */

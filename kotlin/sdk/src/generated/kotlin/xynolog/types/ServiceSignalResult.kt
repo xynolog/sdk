@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A signal sent, or not needed. The instance's exit is its run's answer, not this one. */
+@Generated
 @Serializable
 public data class ServiceSignalResult(
     /** Whether the instance still ran when the signal came. false: it has exited, and its run's answer is on its way; nothing was sent. */

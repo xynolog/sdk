@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as definitions/tables/control/service_groups.ml states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these. */
+@Generated
 @Serializable
 public enum class ServiceRole(
     /** The value as the wire spells it. */

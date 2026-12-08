@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What the parameter is. Left out where it is the SDK's own: its error, which no schema states. */
+@Generated
 @Serializable(with = ClientOptionDefaultsDefaultsItemSchemaSerializer::class)
 public sealed interface ClientOptionDefaultsDefaultsItemSchema
 
+@Generated
 internal object ClientOptionDefaultsDefaultsItemSchemaSerializer : SignatureUnionSerializer<ClientOptionDefaultsDefaultsItemSchema>(
     ClientOptionDefaultsDefaultsItemSchema::class,
     members = listOf(

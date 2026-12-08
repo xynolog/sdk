@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One line of text: the words that share a page, a baseline and a height. */
+@Generated
 @Serializable
 public data class AnchoredTextExtractedEntryLinesItem(
     /** The page, counted from 1. */

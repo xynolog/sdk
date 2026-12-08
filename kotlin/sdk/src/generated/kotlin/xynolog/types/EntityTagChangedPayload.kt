@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** Payload for mark:entity-tag-added and mark:entity-tag-removed domain events */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class EntityTagChangedPayload(

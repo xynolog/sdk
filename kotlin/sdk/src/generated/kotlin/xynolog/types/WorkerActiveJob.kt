@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.JobId
 
 /** The job an engine holds: which it is, of what type, and since when. */
+@Generated
 @Serializable
 public data class WorkerActiveJob(
     @get:JvmExposeBoxed

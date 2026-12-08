@@ -5,8 +5,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The broker the job queue and the signal plane share: the launcher's, run from `image`, or somebody else's, at `external`. */
+@Generated
 @Serializable
 public data class StackKnowledgeBaseSpecMessaging(
     /** The Dispatcher's queue. */

@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** A channel no resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource. */
+@Generated
 @Serializable
 public enum class UnscopedChannelName(
     /** The value as the wire spells it. */

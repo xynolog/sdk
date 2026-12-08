@@ -6,8 +6,10 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The text extracted from the bytes, where each word is on the page, and how it was extracted. */
+@Generated
 @Serializable
 public data class AnchoredTextExtractedEntry(
     /** The entry format. */

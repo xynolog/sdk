@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** What a `mark` job reports when it concludes without failing: its counts, or a decline. Neither names its kind: a decline is the one with `declined`. */
+@Generated
 @Serializable(with = MarkJobResultSerializer::class)
 public sealed interface MarkJobResult
 
+@Generated
 internal object MarkJobResultSerializer : SignatureUnionSerializer<MarkJobResult>(
     MarkJobResult::class,
     members = listOf(

@@ -5,7 +5,9 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
+@Generated
 @Serializable
 public data class LibrarianAnswerFormatsFormatsItem(
     /** A prompt that asks for elements, as definitions/tables/librarian/prompt_cases.ml's `elements` names it. */

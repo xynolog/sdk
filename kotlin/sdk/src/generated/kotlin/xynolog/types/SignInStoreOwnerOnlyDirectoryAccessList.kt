@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An access list, on Windows. */
+@Generated
 @Serializable
 public data class SignInStoreOwnerOnlyDirectoryAccessList(
     /** The access list in SDDL, with `{owner}` where the owner's SID goes. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The KV bucket that keeps one record per job, keyed by the job's id. */
+@Generated
 @Serializable
 public data class JobsStorageBucket(
     public val name: String,

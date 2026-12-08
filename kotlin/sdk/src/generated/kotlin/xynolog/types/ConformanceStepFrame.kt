@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import xynolog.Generated
 
 /** The next frame the client delivers on this channel is this one. */
+@Generated
 @Serializable
 public data class ConformanceStepFrame(
     /** The channel. */

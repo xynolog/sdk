@@ -8,9 +8,11 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
 /** A resource's presence in the gathered knowledge graph. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GraphResourceNode(

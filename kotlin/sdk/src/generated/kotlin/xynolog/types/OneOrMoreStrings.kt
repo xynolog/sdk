@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One string, or a non-empty list of them: a JSON-LD term that may take one value or several. */
+@Generated
 @Serializable(with = OneOrMoreStringsSerializer::class)
 public sealed interface OneOrMoreStrings {
     /** A member that is a `String`, as the value itself. */
@@ -21,6 +23,7 @@ public sealed interface OneOrMoreStrings {
     }
 }
 
+@Generated
 internal object OneOrMoreStringsSerializer : SignatureUnionSerializer<OneOrMoreStrings>(
     OneOrMoreStrings::class,
     members = listOf(

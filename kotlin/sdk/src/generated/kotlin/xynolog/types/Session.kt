@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The launcher's own stored sign-in for a stack (xynolog login), never Desktop's. No token is in it. */
+@Generated
 @Serializable
 public data class Session(
     /** valid: the stack's gateway accepts the stored token. expired: it refuses it (a refresh, or xynolog login, renews it). unverified: the stack did not answer. none: nothing is stored. */

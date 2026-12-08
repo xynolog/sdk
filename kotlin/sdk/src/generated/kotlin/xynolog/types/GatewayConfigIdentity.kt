@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The issuer this knowledge base trusts. */
+@Generated
 @Serializable
 public data class GatewayConfigIdentity(
     /** The issuer URL, exactly as tokens carry it in `iss`. */

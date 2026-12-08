@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One line of what an operation is doing, as the command line would tell a person, without colour. A secret value the launcher generated or read never appears in one. */
+@Generated
 @Serializable
 public data class Progress(
     public val requestId: RequestId,

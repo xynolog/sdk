@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How its live driver is started, and the tier of the live corpus the SDK is held to. */
+@Generated
 @Serializable
 public data class ConformanceImplementationsSdksValueLive(
     /** How its live driver is started. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written. */

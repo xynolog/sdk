@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An attribute a row carries. */
+@Generated
 @Serializable
 public data class ServiceTelemetryTelemetrySpansItemAttributesItem(
     /** The attribute's key. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How the knowledge base's changes reach git. */
+@Generated
 @Serializable
 public data class ProjectConfigGit(
     /** Whether changes to the working tree and the event log are staged in git as they are made. */

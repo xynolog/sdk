@@ -5,8 +5,10 @@ package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** W3C Web Annotation body purpose vocabulary - https://www.w3.org/TR/annotation-vocab/#motivation */
+@Generated
 @Serializable
 public enum class BodyPurpose(
     /** The value as the wire spells it. */

@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** How a text is cut before it is embedded. */
+@Generated
 @Serializable
 public data class KnowledgeIndexSpecEmbeddingChunking(
     /** The size of a piece. */

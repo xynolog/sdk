@@ -7,8 +7,10 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.Generated
 
 /** The body of every error the gateway answers, whatever the status and whatever the route — including a path it does not serve. */
+@Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ErrorResponse(

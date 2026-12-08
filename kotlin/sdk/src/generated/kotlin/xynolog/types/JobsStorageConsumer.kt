@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** The durable consumer that delivers each job to the dispatcher holding its lease. */
+@Generated
 @Serializable
 public data class JobsStorageConsumer(
     public val durableName: String,

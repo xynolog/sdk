@@ -4,11 +4,14 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One change to an annotation's bodies: a body added, a body removed, or one body replaced by another. */
+@Generated
 @Serializable(with = BodyOperationSerializer::class)
 public sealed interface BodyOperation
 
+@Generated
 internal object BodyOperationSerializer : SignatureUnionSerializer<BodyOperation>(
     BodyOperation::class,
     members = listOf(

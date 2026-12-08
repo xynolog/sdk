@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** One setting the launcher keeps, as xynolog settings shows it. */
+@Generated
 @Serializable
 public data class Setting(
     /** Its name, as xynolog settings takes it. */

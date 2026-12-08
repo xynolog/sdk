@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** An attribute of the resource the services' spans and metrics are exported under. */
+@Generated
 @Serializable
 public data class ServiceTelemetryTelemetryResourceItem(
     /** The attribute's key. */

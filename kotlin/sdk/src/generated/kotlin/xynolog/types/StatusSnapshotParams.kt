@@ -4,8 +4,10 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /** status.snapshot's params. */
+@Generated
 @Serializable
 public data class StatusSnapshotParams(
     /** The version of the control API the request is written to. */

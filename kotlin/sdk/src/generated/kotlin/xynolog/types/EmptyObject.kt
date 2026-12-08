@@ -4,9 +4,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 
 /**
  * An object with no properties.
  */
+@Generated
 @Serializable
 public data object EmptyObject
