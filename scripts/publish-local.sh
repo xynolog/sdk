@@ -51,8 +51,8 @@ ALL_LANGUAGES=false
 bash "$ROOT/scripts/print-protocol.sh"
 
 # Each container is handed what it reads of the checkout on its standard input
-# (checkout-archive.sh). The Python and Rust ones unpack it where their
-# helpers, which publish.yml runs on mounts, read the checkout and Protocol.
+# (checkout-archive.sh). The Python one unpacks it where its helper, which
+# publish.yml runs on mounts, reads the checkout and Protocol.
 UNPACK_SOURCE='mkdir /source
 tar -C /source -xf -
 mv /source/protocol /protocol
@@ -100,7 +100,7 @@ if has_language rust; then
   rust_toolchain="$(sh "$ROOT/rust/scripts/rust-toolchain.sh")"
   rust_version="$(python3 "$ROOT/scripts/sdk_version.py" rust)"
   echo 'Building and packaging Rust crates in a Rust container…'
-  checkout_archive "$ROOT" . |
+  checkout_archive "$ROOT" LICENSE rust scripts/rust-crates.sh |
     run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
     --volume "$LOCAL_PACKAGES/rust/packages:/artifacts" \
     --volume "$LOCAL_CACHES/rust/cargo-home:/cargo-home" \
@@ -108,7 +108,9 @@ if has_language rust; then
     --env CARGO_HOME=/cargo-home \
     --env CARGO_TARGET_DIR=/cargo-target \
     --workdir /tmp \
-    "rust:$rust_toolchain-bookworm" bash -euc "$UNPACK_SOURCE"'
+    "rust:$rust_toolchain-bookworm" bash -euc '
+      mkdir /source
+      tar -C /source -xf -
       bash /source/scripts/rust-crates.sh package "$0"' "$rust_version"
 fi
 

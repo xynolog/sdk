@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # rust-crates.sh package|publish <version> — the crates published to crates.io,
-# at <version>, in a Rust container whose /source is the SDK checkout and
-# /protocol its pinned Protocol:
+# at <version>, in a Rust container whose /source is the SDK checkout:
 #
 #   package  builds the workspace, rejecting every warning, and writes each
 #            crate's archive to /artifacts (scripts/publish-local.sh).
@@ -23,7 +22,6 @@ SCRATCH=/tmp/xynolog-sdk-rust
 rm -rf "$SCRATCH"
 mkdir -p "$SCRATCH"
 cp -a /source/rust "$SCRATCH/rust"
-cp -a /protocol "$SCRATCH/protocol"
 cp /source/LICENSE "$SCRATCH/"
 bash "$SCRATCH/rust/scripts/cargo-version.sh" "$version"
 
