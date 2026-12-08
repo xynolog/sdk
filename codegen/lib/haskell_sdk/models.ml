@@ -1433,6 +1433,37 @@ let typing ~ids ~sources ~referred ~identifiers ~value_docs definitions =
   | typing -> Ok typing
   | exception T.D.Refused message -> Error message
 
+(* Each constructor [decl] declares, beside the type it constructs. *)
+let rec constructors : H.decl -> (string * string) list = function
+  | Data { name; constructors; _ } ->
+      List.map (fun (c : H.constructor) -> (c.constructor, name)) constructors
+  | Record { name; constructor; _ } | Newtype { name; constructor; _ } ->
+      [ (constructor, name) ]
+  | Gadt { name; constructors; _ } ->
+      List.map (fun (constructor, _) -> (constructor, name)) constructors
+  | Private decl -> constructors decl
+  | Reexport _ | Alias _ | Value _ | Values _ | Class _ | Instance _ -> []
+
+(* Refuses a constructor two of [decls]' types declare: Xynolog.Types
+   exports every module's, and a union's constructor, the union and its
+   member's variant, can spell another type's. Typing tells types apart by
+   name, not their constructors. *)
+let distinct_constructors decls =
+  let by_constructor = Hashtbl.create 1024 in
+  List.fold_left
+    (fun ok (constructor, type_) ->
+      let* () = ok in
+      match Hashtbl.find_opt by_constructor constructor with
+      | Some other ->
+          Error
+            (Printf.sprintf "%s: the constructor of both %s and %s" constructor
+               other type_)
+      | None ->
+          Hashtbl.add by_constructor constructor type_;
+          Ok ())
+    (Ok ())
+    (List.concat_map constructors decls)
+
 let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
     definitions =
   let* typing =
@@ -1479,6 +1510,10 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
     groups;
   let declared =
     List.filter_map (fun (_, d) -> d) (Named.bindings state.declarations)
+  in
+  let* () =
+    distinct_constructors
+      (List.concat_map (fun (d : declaration) -> d.decls) declared)
   in
   let modules =
     List.map
