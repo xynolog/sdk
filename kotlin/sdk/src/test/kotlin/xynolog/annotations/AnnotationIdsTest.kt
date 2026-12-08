@@ -1,9 +1,7 @@
 package xynolog.annotations
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -11,30 +9,31 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.AnnotationsIdCasesMotivation
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.Motivation
 import xynolog.types.wireJson
 
 /** The id a builder gives an annotation, held to protocol/specs/src/annotations/id-cases.json. */
 class AnnotationIdsTest {
-    private val cases: List<JsonObject> = Spec.read("annotations/id-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+    private val cases = ProtocolData.annotationsIdCases(PROTOCOL).cases
 
-    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
-
-    private fun motivation(case: JsonObject) = wireJson.decodeFromJsonElement(Motivation.serializer(), case.getValue("motivation"))
+    /** The SDK's motivation the table states, read from the word the wire spells it as. */
+    private fun motivationOf(stated: AnnotationsIdCasesMotivation) = wireJson.decodeFromJsonElement(Motivation.serializer(), JsonPrimitive(stated.value))
 
     @Test
     fun theRunnerFoundTheTablesCasesAndNoneStatesABodyThatIsNull() {
         assertTrue(cases.size >= 20)
-        assertEquals(emptyList<String>(), cases.filter { it["body"] is kotlinx.serialization.json.JsonNull }.map { it.text("why") })
+        assertEquals(emptyList<String>(), cases.filter { it.body is JsonNull }.map { it.why })
     }
 
     @TestFactory
     fun anAnnotationsIdIsWhatTheTableSays(): List<DynamicTest> = cases.map { case ->
-        DynamicTest.dynamicTest(case.text("why")) {
-            assertEquals(AnnotationId(case.text("id")), annotationIdFor(ResourceId(case.text("resourceId")), motivation(case), case.text("anchor"), case["body"]))
+        DynamicTest.dynamicTest(case.why) {
+            assertEquals(AnnotationId(case.id), annotationIdFor(ResourceId(case.resourceId), motivationOf(case.motivation), case.anchor, case.body))
         }
     }
 

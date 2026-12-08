@@ -8,8 +8,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import xynolog.Spec
 import xynolog.cache.status
+import xynolog.schemaNamed
 
 /**
  * The generic client types, which no channel carries and so no corpus walk
@@ -20,7 +20,7 @@ import xynolog.cache.status
 class ClientTypesRoundTripTest {
     /** The words a client type's discriminator states: its schema's enum. */
     private fun words(schema: String): Set<String> =
-        Spec.read("client/types/$schema.json").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }.toSet()
+        schemaNamed(schema).jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }.toSet()
 
     /** A job event of each kind, completed by a branch of JobCompleteCommand. */
     private val events: List<JsonElement> = listOf(

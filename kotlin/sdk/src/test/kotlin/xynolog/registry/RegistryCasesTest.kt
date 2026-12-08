@@ -4,11 +4,10 @@ import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,10 +15,12 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.errors.UnknownKbError
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
+import xynolog.protocoldata.SessionRegistryCasesBy
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
 import xynolog.testing.ScriptedSessions
@@ -29,7 +30,7 @@ import xynolog.types.OpenResource
 import xynolog.types.wireJson
 import java.util.concurrent.Executors
 
-private val table = Spec.read("session/registry-cases.json").jsonObject
+private val table = ProtocolData.sessionRegistryCases(PROTOCOL)
 
 /** A knowledge base as a row registers it. */
 private fun registeredKb(kbId: String) = kb(kbId, kbId, "did:web:example.org:$kbId", endpoint("localhost", 4000))
@@ -85,31 +86,29 @@ private fun writeElsewhere(there: SessionStorage, key: String, written: String?)
 /** When a registry takes two endpoints for one place, the order it shows what is open in, what activating, signing out of and removing a knowledge base do, and what it does when another context writes what it keeps (protocol/specs/src/session/registry-cases.json). */
 class RegistryCasesTest {
     @TestFactory
-    fun onePlaceIsTheTables(): List<DynamicTest> = table.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val one = wireJson.decodeFromJsonElement(KbEndpointSerializer, case.getValue("one"))
-            val other = wireJson.decodeFromJsonElement(KbEndpointSerializer, case.getValue("other"))
-            val same = case.getValue("samePlace").jsonPrimitive.boolean
+    fun onePlaceIsTheTables(): List<DynamicTest> = table.cases.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val one = wireJson.decodeFromJsonElement(KbEndpointSerializer, case.one)
+            val other = wireJson.decodeFromJsonElement(KbEndpointSerializer, case.other)
+            val same = case.samePlace
             assertEquals(same, samePlace(one, other))
             assertEquals(same, samePlace(other, one), "the other way round")
         }
     }
 
     @TestFactory
-    fun whatIsOpenIsShownInTheTablesOrder(): List<DynamicTest> = table.getValue("openResourceOrder").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val open = case.getValue("open").jsonArray.map { wireJson.decodeFromJsonElement(OpenResource.serializer(), it) }
-            val shown = case.getValue("shown").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals(shown, sortOpenResources(open).map { it.id.value })
+    fun whatIsOpenIsShownInTheTablesOrder(): List<DynamicTest> = table.openResourceOrder.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val open = case.open.map { wireJson.decodeFromJsonElement(OpenResource.serializer(), it) }
+            assertEquals(case.shown, sortOpenResources(open).map { it.id.value })
         }
     }
 
     @TestFactory
-    fun anActivationIsTheTables(): List<DynamicTest> = table.getValue("activations").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val registered = case.getValue("registered").jsonArray.map { it.jsonPrimitive.content }
-            val active = case.getValue("active").jsonPrimitive.contentOrNull
-            val activates = case.getValue("activates").jsonPrimitive.content
+    fun anActivationIsTheTables(): List<DynamicTest> = table.activations.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val registered = case.registered
+            val activates = case.activates
             val storage = MemoryStorage()
             val kbs = registered.map(::registeredKb)
             saveKnowledgeBases(storage, kbs)
@@ -118,14 +117,14 @@ class RegistryCasesTest {
                 XynologBrowser(XynologBrowserConfig(storage, ScriptedSessions(ClientTiming(), TransportTiming()))).use { browser ->
                     // Made, it activates the first it holds: that is over before the case's own activation is asked for.
                     if (registered.isNotEmpty()) live(browser)
-                    browser.setActiveKb(active)
-                    if (case.getValue("refused").jsonPrimitive.boolean) {
+                    browser.setActiveKb(case.active)
+                    if (case.refused) {
                         val refused = assertThrows(UnknownKbError::class.java) { runBlocking { browser.setActiveKb(activates) } }
                         assertEquals(activates, refused.kbId)
                     } else {
                         browser.setActiveKb(activates)
                     }
-                    val after = case.getValue("activeAfter").jsonPrimitive.contentOrNull
+                    val after = case.activeAfter
                     assertEquals(after, browser.activeKbId.value)
                     assertEquals(after, storage.get(ACTIVE_KEY), "what it keeps under activeKey")
                     assertEquals(kbs, browser.kbs.value)
@@ -136,41 +135,38 @@ class RegistryCasesTest {
     }
 
     @TestFactory
-    fun forgettingIsTheTables(): List<DynamicTest> = table.getValue("forgets").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            fun ids(name: String) = case.getValue(name).jsonArray.map { it.jsonPrimitive.content }
-            val registered = ids("registered")
-            val stored = ids("stored")
-            val by = case.getValue("by").jsonPrimitive.content
-            val forgets = case.getValue("forgets").jsonPrimitive.content
+    fun forgettingIsTheTables(): List<DynamicTest> = table.forgets.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val registered = case.registered
+            val stored = case.stored
+            val forgets = case.forgets
             val storage = MemoryStorage()
             saveKnowledgeBases(storage, registered.map(::registeredKb))
             stored.forEach { storeSession(storage, it, tokens("r-$it")) }
-            case.getValue("active").jsonPrimitive.contentOrNull?.let { storage.set(ACTIVE_KEY, it) }
+            case.active?.let { storage.set(ACTIVE_KEY, it) }
             val sessions = ScriptedSessions(ClientTiming(), TransportTiming())
             runBlocking {
                 XynologBrowser(XynologBrowserConfig(storage, sessions)).use { browser ->
                     if (registered.isNotEmpty()) live(browser)
-                    suspend fun forget() = when (by) {
-                        "signOut" -> browser.signOut(forgets)
-                        "removal" -> browser.removeKb(forgets)
-                        else -> throw AssertionError("a forgets row's by is $by")
+                    suspend fun forget() = when (case.by) {
+                        SessionRegistryCasesBy.SignOut -> browser.signOut(forgets)
+                        SessionRegistryCasesBy.Removal -> browser.removeKb(forgets)
                     }
-                    if (case.getValue("refused").jsonPrimitive.boolean) {
+                    if (case.refused) {
                         val refused = assertThrows(UnknownKbError::class.java) { runBlocking { forget() } }
                         assertEquals(forgets, refused.kbId)
                     } else {
                         forget()
                     }
                     val known = (registered + stored + forgets).distinct()
-                    assertEquals(ids("registeredAfter"), browser.kbs.value.map { it.id })
-                    assertEquals(ids("registeredAfter"), loadKnowledgeBases(storage).map { it.id }, "what it keeps under knowledgeBasesKey")
-                    assertEquals(ids("storedAfter").toSet(), known.filter { storage.get(sessionKey(it)) != null }.toSet(), "the sign-ins stored")
-                    val after = case.getValue("activeAfter").jsonPrimitive.contentOrNull
+                    assertEquals(case.registeredAfter, browser.kbs.value.map { it.id })
+                    assertEquals(case.registeredAfter, loadKnowledgeBases(storage).map { it.id }, "what it keeps under knowledgeBasesKey")
+                    assertEquals(case.storedAfter.toSet(), known.filter { storage.get(sessionKey(it)) != null }.toSet(), "the sign-ins stored")
+                    val after = case.activeAfter
                     assertEquals(after, browser.activeKbId.value)
                     assertEquals(after, storage.get(ACTIVE_KEY), "what it keeps under activeKey")
                     // Each sign-in the row forgets, by a sign-out or a removal, an entry's or not, is revoked at its issuer.
-                    val revoked = (stored - ids("storedAfter").toSet()).map { "r-$it" }
+                    val revoked = (stored - case.storedAfter.toSet()).map { "r-$it" }
                     if (revoked.isNotEmpty()) eventually("the issuer was told") { sessions.revoked.size >= revoked.size }
                     settle()
                     assertEquals(revoked, sessions.revoked.map { it.refresh })
@@ -180,17 +176,15 @@ class RegistryCasesTest {
     }
 
     @TestFactory
-    fun whatIsWrittenElsewhereIsFollowedAsTheTableSays(): List<DynamicTest> = table.getValue("writtenElsewhere").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            fun ids(name: String) = case.getValue(name).jsonArray.map { it.jsonPrimitive.content }
-            fun idOrNull(name: String) = case.getValue(name).jsonPrimitive.contentOrNull
-            val registered = ids("registered")
-            val stored = ids("stored")
-            val active = idOrNull("active")
-            val registeredThen = ids("registeredThen")
-            val storedThen = ids("storedThen")
-            val activeThen = idOrNull("activeThen")
-            val activeAfter = idOrNull("activeAfter")
+    fun whatIsWrittenElsewhereIsFollowedAsTheTableSays(): List<DynamicTest> = table.writtenElsewhere.map { case ->
+        DynamicTest.dynamicTest(case.why) {
+            val registered = case.registered
+            val stored = case.stored
+            val active = case.active
+            val registeredThen = case.registeredThen
+            val storedThen = case.storedThen
+            val activeThen = case.activeThen
+            val activeAfter = case.activeAfter
             val here = SharedStorage()
             val there = here.context()
             saveKnowledgeBases(here, registered.map(::registeredKb))
@@ -212,12 +206,12 @@ class RegistryCasesTest {
                     storedThen.filter { it !in stored }.forEach { storeSession(there, it, tokens("r-$it")) }
                     if (registeredThen != registered) saveKnowledgeBases(there, registeredThen.map(::registeredKb))
                     if (activeThen != active) writeElsewhere(there, ACTIVE_KEY, activeThen)
-                    ids("rewritten").forEach { storeSession(there, it, tokens("r-$it-anew")) }
+                    case.rewritten.forEach { storeSession(there, it, tokens("r-$it-anew")) }
                     heard.settled()
 
-                    assertEquals(ids("registeredAfter"), browser.kbs.value.map { it.id })
+                    assertEquals(case.registeredAfter, browser.kbs.value.map { it.id })
                     assertEquals(activeAfter, browser.activeKbId.value)
-                    assertEquals(case.getValue("sessionAfter").jsonPrimitive.boolean, browser.activeSession.value != null, "a session held")
+                    assertEquals(case.sessionAfter, browser.activeSession.value != null, "a session held")
                     // It keeps under activeKey only an activation of its own: another context's write of it stays.
                     assertEquals(if (activeAfter != active) activeAfter else activeThen, here.get(ACTIVE_KEY), "what is kept under activeKey")
                     // What the other context left is what it left: the registry wrote none of it back, and revoked nothing.
@@ -230,32 +224,30 @@ class RegistryCasesTest {
     }
 
     @TestFactory
-    fun whatIsOpenIsShownAsAnotherContextWritesIt(): List<DynamicTest> = table.getValue("openWrittenElsewhere").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val open = case.getValue("open")
+    fun whatIsOpenIsShownAsAnotherContextWritesIt(): List<DynamicTest> = table.openWrittenElsewhere.map { case ->
+        DynamicTest.dynamicTest(case.why) {
             val here = SharedStorage()
             runBlocking {
-                signedInTo(here, OPEN_RESOURCES_BY_KB_KEY, open).use { heard ->
-                    assertEquals(open.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }, shown(heard.browser))
-                    writeElsewhere(here.context(), OPEN_RESOURCES_BY_KB_KEY, case.getValue("written").jsonPrimitive.contentOrNull)
+                signedInTo(here, OPEN_RESOURCES_BY_KB_KEY, JsonArray(case.open)).use { heard ->
+                    assertEquals(case.open.map { it.jsonObject.getValue("id").jsonPrimitive.content }, shown(heard.browser))
+                    writeElsewhere(here.context(), OPEN_RESOURCES_BY_KB_KEY, case.written)
                     heard.settled()
-                    assertEquals(case.getValue("shown").jsonArray.map { it.jsonPrimitive.content }, shown(heard.browser))
+                    assertEquals(case.shown, shown(heard.browser))
                 }
             }
         }
     }
 
     @TestFactory
-    fun whatWasLastViewedIsHeldAsAnotherContextWritesIt(): List<DynamicTest> = table.getValue("viewedWrittenElsewhere").jsonArray.map { it.jsonObject }.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val viewed = case.getValue("viewed").jsonPrimitive
+    fun whatWasLastViewedIsHeldAsAnotherContextWritesIt(): List<DynamicTest> = table.viewedWrittenElsewhere.map { case ->
+        DynamicTest.dynamicTest(case.why) {
             val here = SharedStorage()
             runBlocking {
-                signedInTo(here, LAST_VIEWED_RESOURCE_BY_KB_KEY, viewed).use { heard ->
-                    assertEquals(ResourceId(viewed.content), heard.browser.lastViewedResource.value)
-                    writeElsewhere(here.context(), LAST_VIEWED_RESOURCE_BY_KB_KEY, case.getValue("written").jsonPrimitive.contentOrNull)
+                signedInTo(here, LAST_VIEWED_RESOURCE_BY_KB_KEY, JsonPrimitive(case.viewed)).use { heard ->
+                    assertEquals(case.viewed?.let(::ResourceId), heard.browser.lastViewedResource.value)
+                    writeElsewhere(here.context(), LAST_VIEWED_RESOURCE_BY_KB_KEY, case.written)
                     heard.settled()
-                    assertEquals(case.getValue("viewedAfter").jsonPrimitive.contentOrNull?.let(::ResourceId), heard.browser.lastViewedResource.value)
+                    assertEquals(case.viewedAfter?.let(::ResourceId), heard.browser.lastViewedResource.value)
                 }
             }
         }

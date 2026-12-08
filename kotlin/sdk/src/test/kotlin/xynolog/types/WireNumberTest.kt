@@ -2,18 +2,19 @@ package xynolog.types
 
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.elementNames
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.BOUND
+import xynolog.PROTOCOL
 import xynolog.jobs.ParamsRead
 import xynolog.jobs.paramsRead
+import xynolog.protocoldata.CorpusCase
+import xynolog.protocoldata.ProtocolData
 import xynolog.resolved
-import kotlin.io.path.readText
 
 /**
  * A `number` is written as NumberCasesTest holds one alone, wherever a
@@ -21,11 +22,11 @@ import kotlin.io.path.readText
  * they were read.
  */
 class WireNumberTest {
-    /** What a case's `let` binds `name` to, resolved as the suite resolves it. */
-    private fun let(case: String, name: String): JsonObject {
-        val steps = Json.parseToJsonElement(Spec.conformance.resolve(case).readText()).jsonObject.getValue("steps").jsonArray
+    /** What the case of `suite` named `case` binds `name` to in a `let`, resolved as the suite resolves it. */
+    private fun let(suite: List<CorpusCase>, case: String, name: String): JsonObject {
+        val steps = suite.single { it.name == case }.json.jsonObject.getValue("steps").jsonArray
         val stated = steps.firstNotNullOf { (it.jsonObject["let"] as? JsonObject)?.get(name) }
-        return checkNotNull(resolved(stated, Spec.bound)) { "$case binds $name to what only a run tells" }.jsonObject
+        return checkNotNull(resolved(stated, BOUND)) { "$case binds $name to what only a run tells" }.jsonObject
     }
 
     @Test
@@ -38,7 +39,7 @@ class WireNumberTest {
 
     @Test
     fun aClaimedJobsParamsAreWrittenBackByteForByte() {
-        val job = let("worker/cases/claim-on-start.json", "job")
+        val job = let(ProtocolData.workerSuite(PROTOCOL), "claim-on-start", "job")
         val running = wireJson.decodeFromJsonElement(JobRunning.serializer(), job)
         val read = assertInstanceOf(ParamsRead.Mark::class.java, paramsRead(running.metadata.type, running.params))
         val dispatcherAdds = JobParams.serializer().descriptor.elementNames.toSet()
@@ -48,7 +49,7 @@ class WireNumberTest {
 
     @Test
     fun anAnchoredTextsNumbersAreWrittenBackByteForByte() {
-        val anchored = let("sdk/wire/content-read.json", "anchored")
+        val anchored = let(ProtocolData.sdkSuite(PROTOCOL), "content-read", "anchored")
         val read = wireJson.decodeFromJsonElement(AnchoredTextAnswer.serializer(), anchored)
         // ExtractedText declares its text and items first, where the case states them last: the whole is the same value.
         assertEquals(anchored, wireJson.encodeToJsonElement(AnchoredTextAnswer.serializer(), read))

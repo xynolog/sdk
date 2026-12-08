@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -16,9 +15,10 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.errors.SignInError
+import xynolog.protocoldata.ProtocolData
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.PublicKey
@@ -63,9 +63,7 @@ private fun checked(assertion: String, key: PublicKey): Pair<JsonObject, JsonObj
  * ClientAssertionCasesTest's.
  */
 class KeyCredentialTest {
-    private val table = Spec.read("session/client-assertion-cases.json").jsonObject
-    private val form = table.getValue("form").jsonArray.map { it.jsonPrimitive.content }
-    private val grantType = table.getValue("grantType").jsonPrimitive.content
+    private val table = ProtocolData.sessionClientAssertionCases(PROTOCOL)
     private val realms = mutableListOf<Realm>()
 
     private fun realm() = Realm().also { realms += it }
@@ -89,9 +87,9 @@ class KeyCredentialTest {
         val grants = realm.of("/token")
         assertEquals(2, grants.size)
         val jtis = grants.map { asked ->
-            assertEquals(form.sorted(), asked.fields.map { it.first }.sorted())
+            assertEquals(table.form.sorted(), asked.fields.map { it.first }.sorted())
             val sent = asked.form
-            assertEquals(grantType to JWT_BEARER, sent["grant_type"] to sent["client_assertion_type"])
+            assertEquals(table.grantType to JWT_BEARER, sent["grant_type"] to sent["client_assertion_type"])
             val (header, claims) = checked(sent.getValue("client_assertion"), pair.public)
             assertEquals(
                 buildJsonObject {

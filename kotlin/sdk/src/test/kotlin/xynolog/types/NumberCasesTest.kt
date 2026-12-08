@@ -8,16 +8,13 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.bus.Bus
 import xynolog.bus.busLine
@@ -31,6 +28,7 @@ import xynolog.http.lineOf
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
 import xynolog.testing.TestClient
 import xynolog.transport.Frame
 
@@ -41,7 +39,7 @@ private val NOT_FINITE = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEG
 private fun rect(x: Double): AnchorRect = AnchorRect(x = x, y = 0.0, width = 1.0, height = 1.0, top = 0.0, right = 1.0, bottom = 1.0, left = 0.0)
 
 /** Each case of protocol/specs/src/json/number-cases.json. */
-private val CASES = Spec.read("json/number-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+private val CASES = ProtocolData.jsonNumberCases(PROTOCOL).cases
 
 /**
  * A number is written as every implementation writes it, whatever text it was
@@ -57,9 +55,9 @@ private val CASES = Spec.read("json/number-cases.json").jsonObject.getValue("cas
 class NumberCasesTest {
     @TestFactory
     fun eachNumberIsWrittenAsTheTableSays(): List<DynamicTest> = CASES.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val read = wireJson.decodeFromJsonElement(JobProgress.serializer(), jsonOf("""{"percentage":${case.getValue("read").jsonPrimitive.content}}"""))
-            val written = """{"percentage":${case.getValue("written").jsonPrimitive.content}}"""
+        DynamicTest.dynamicTest(case.why) {
+            val read = wireJson.decodeFromJsonElement(JobProgress.serializer(), jsonOf("""{"percentage":${case.read}}"""))
+            val written = """{"percentage":${case.written}}"""
             assertEquals(written, wireText(JobProgress.serializer(), read))
             assertEquals(written, wireJson.encodeToJsonElement(JobProgress.serializer(), read).toString())
         }
@@ -67,9 +65,9 @@ class NumberCasesTest {
 
     @TestFactory
     fun eachNumberAPayloadCarriesIsWrittenAsTheTableSays(): List<DynamicTest> = CASES.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val read = case.getValue("read").jsonPrimitive.content
-            val written = case.getValue("written").jsonPrimitive.content
+        DynamicTest.dynamicTest(case.why) {
+            val read = case.read
+            val written = case.written
             val line = lineOf("""{"channel":"browse:click","payload":{"carried":$read,"within":[$read]}}""")
             val frame = assertInstanceOf(Line.Allowed::class.java, line).frame
             assertEquals(

@@ -22,6 +22,10 @@ type carried = {
   tables : string list;
 }
 
+(* The clients' tables the SDK carries as xynolog.Tables: the languages
+   Xynolog supports, and the clients' tables Roots names. *)
+let client_tables = "locales/registry.json" :: Roots.client_tables
+
 let carried (spec : Spec.t) =
   [
     {
@@ -44,7 +48,7 @@ let carried (spec : Spec.t) =
          Xynolog supports, and what each retry rule retries. `TABLES` holds \
          each by its file.";
       listing = "TABLES";
-      tables = "locales/registry.json" :: Roots.client_tables;
+      tables = client_tables;
     };
   ]
 
