@@ -4,21 +4,17 @@
 //! on a runtime of its own whose clock starts paused, and with the lowest draw
 //! the jitter's random source can give.
 //!
-//! A subject in this process alone lets the paused clock run to each instant
-//! a timer falls due, in turn, as `xynolog`'s `state_cases.rs` does: a `pass`
-//! sleeps, and what falls due on the way runs where it falls due.
+//! Every case lets the paused clock run to each instant a timer falls due, in
+//! turn, as `xynolog`'s `state_cases.rs` does: a `pass` sleeps, and what falls
+//! due on the way runs where it falls due.
 //!
-//! A subject over the network meets a gateway in this process over loopback
-//! TCP: reqwest has no transport but a socket. A paused runtime with nothing
-//! to run moves its clock to the next timer, and a socket that has an answer
-//! on its way leaves it nothing to run, so the clock would pass a deadline
-//! before the answer that beats it arrived. So such a case holds the clock
-//! still with a blocking task that lasts the case, which a paused runtime
-//! does not move its clock past, and moves it only by `tokio::time::advance`.
-//! A settle there is a real wait: until a few moments pass in which the
-//! gateway hears nothing more. A pass moves the clock to its end at once, so
-//! what falls due inside it runs at its end: no count of the table's network
-//! subjects is of a timer that falls due inside a pass.
+//! A subject over the network meets a gateway in this process over a Unix
+//! socket, which reqwest sends every request of a client on. A write to a
+//! Unix socket is in its peer's queue when the write returns, and the
+//! runtime polls its sockets before it moves a paused clock, so the clock
+//! moves only once neither end has anything left to read: an answer on its
+//! way is already there to be read. Over loopback TCP it may not be, and the
+//! clock could pass a deadline before the answer that beats it arrived.
 //!
 //! What the table may say is held by its schema,
 //! `protocol/specs/src/client/ClientClockCases.json`, which
@@ -101,13 +97,6 @@ const SETTLE_TURNS: usize = 200;
 /// given to end in: room for settles of its own.
 const AT_ONCE_TURNS: usize = 10 * SETTLE_TURNS;
 
-/// How long, in real time, one quiet moment of a settle over the network is.
-const QUIET: Duration = Duration::from_millis(1);
-
-/// How many quiet moments in a row end a settle over the network: the client
-/// reads the last answer the gateway wrote in the first of them.
-const QUIET_MOMENTS: usize = 3;
-
 fn cases() -> &'static [ClientClockCasesCasesItem] {
     &TABLE.cases
 }
@@ -174,31 +163,45 @@ async fn at_once<T>(work: impl Future<Output = T>) -> Result<T, String> {
     Err("it did not end without the clock moving".to_owned())
 }
 
-/// A blocking task that lasts until this is dropped. While one is in flight a
-/// paused runtime does not move its clock by itself.
-struct Still {
-    _release: std::sync::mpsc::Sender<()>,
-}
+/// The host and port every network of a case is named by. A client of one
+/// reaches it over its own socket, whatever its requests name.
+const NETWORK_HOST: &str = "gateway.test";
+const NETWORK_PORT: u16 = 4000;
 
-impl Still {
-    fn hold() -> Still {
-        let (release, released) = std::sync::mpsc::channel::<()>();
-        tokio::task::spawn_blocking(move || {
-            // Ends when the sender is dropped.
-            let _ = released.recv();
-        });
-        Still { _release: release }
+/// A Unix socket of this process's own, removed when it is dropped.
+struct Socket(std::path::PathBuf);
+
+impl Socket {
+    fn new() -> Socket {
+        Socket(std::env::temp_dir().join(format!("xynolog-clock-{}.sock", uuid::Uuid::new_v4())))
+    }
+
+    /// A client of the network faked in this process, which sends every
+    /// request on this socket.
+    fn http(&self) -> reqwest::Client {
+        reqwest::Client::builder()
+            .unix_socket(self.0.clone())
+            .build()
+            .expect("a client")
+    }
+
+    fn listen(&self) -> tokio::net::UnixListener {
+        tokio::net::UnixListener::bind(&self.0).expect("a socket")
     }
 }
 
-/// A gateway in this process, the server that answers for it, and the still
-/// clock of the case that meets it.
+impl Drop for Socket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// A gateway in this process, and the server that answers for it.
 struct Network {
     ledger: Arc<Ledger>,
     origin: String,
-    port: u16,
+    socket: Socket,
     server: tokio::task::JoinHandle<()>,
-    _still: Still,
 }
 
 impl Drop for Network {
@@ -208,16 +211,13 @@ impl Drop for Network {
 }
 
 impl Network {
-    /// Hold the clock still, then serve `app` on a loopback port.
+    /// Serve `app` on a Unix socket of its own.
     async fn serve(ledger: Arc<Ledger>, app: impl FnOnce(String) -> Router) -> Network {
-        let still = Still::hold();
         // Already installed by another case of this process: one is enough.
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("a port");
-        let port = listener.local_addr().expect("an address").port();
-        let origin = format!("http://127.0.0.1:{port}");
+        let socket = Socket::new();
+        let listener = socket.listen();
+        let origin = format!("http://{NETWORK_HOST}:{NETWORK_PORT}");
         let app = app(origin.clone());
         let server = tokio::spawn(async move {
             axum::serve(listener, app).await.expect("the server serves");
@@ -225,45 +225,27 @@ impl Network {
         Network {
             ledger,
             origin,
-            port,
+            socket,
             server,
-            _still: still,
         }
+    }
+
+    fn http(&self) -> reqwest::Client {
+        self.socket.http()
     }
 }
 
 /// Let what is ready run, and what that makes ready, without moving the
-/// clock; over the network, until the gateway has heard nothing more for
-/// `QUIET_MOMENTS` moments in a row.
-async fn settle(network: Option<&Network>) {
+/// clock: each turn reads what a socket has been sent.
+async fn settle() {
     turns(SETTLE_TURNS).await;
-    let Some(network) = network else {
-        return;
-    };
-    let mut quiet = 0;
-    while quiet < QUIET_MOMENTS {
-        let heard = network.ledger.heard();
-        tokio::task::spawn_blocking(|| std::thread::sleep(QUIET))
-            .await
-            .expect("a quiet moment");
-        turns(SETTLE_TURNS).await;
-        quiet = if network.ledger.heard() == heard {
-            quiet + 1
-        } else {
-            0
-        };
-    }
 }
 
-/// Settle, move the clock `ms` ahead, and settle again.
-async fn pass(network: Option<&Network>, ms: u64) {
-    settle(network).await;
-    let span = Duration::from_millis(ms);
-    match network {
-        Some(_) => tokio::time::advance(span).await,
-        None => tokio::time::sleep(span).await,
-    }
-    settle(network).await;
+/// Settle, let the clock run `ms` ahead, and settle again.
+async fn pass(ms: u64) {
+    settle().await;
+    tokio::time::sleep(Duration::from_millis(ms)).await;
+    settle().await;
 }
 
 // ── What a case drives ──────────────────────────────────────────────────
@@ -317,8 +299,6 @@ struct Ledger {
     asked: Mutex<HashMap<String, usize>>,
     /// How many of the streams it held open their readers have closed.
     closed: AtomicUsize,
-    /// Everything it has heard: each request, and each stream closed.
-    heard: AtomicUsize,
     /// The requests it was asked that its subject does not have it answer.
     strays: Mutex<Vec<String>>,
 }
@@ -331,7 +311,6 @@ impl Ledger {
             .expect("the ledger")
             .entry(path.to_owned())
             .or_default() += 1;
-        self.heard.fetch_add(1, Ordering::SeqCst);
     }
 
     fn asked(&self, path: &str) -> usize {
@@ -345,11 +324,6 @@ impl Ledger {
 
     fn close(&self) {
         self.closed.fetch_add(1, Ordering::SeqCst);
-        self.heard.fetch_add(1, Ordering::SeqCst);
-    }
-
-    fn heard(&self) -> usize {
-        self.heard.load(Ordering::SeqCst)
     }
 
     fn stray(&self, request: String) -> Response {
@@ -491,20 +465,11 @@ async fn over_a_gateway(
         token: watch::channel(Some("a-token".to_owned())).1,
         refresher: None,
         channels: BRIDGED_CHANNELS.iter().map(ToString::to_string).collect(),
-        http: http(),
+        http: network.http(),
         timing: TransportTiming::default(),
         random: Some(lowest()),
     }));
     (transport, network)
-}
-
-/// A client of the network faked in this process, and nothing else: no proxy
-/// the environment names.
-fn http() -> reqwest::Client {
-    reqwest::Client::builder()
-        .no_proxy()
-        .build()
-        .expect("a client")
 }
 
 fn refused_stream(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
@@ -590,7 +555,7 @@ fn scope_taken(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subj
 fn scope_let_go(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move {
         let (transport, network) = over_a_gateway(StreamAnswer::Holds, None, &[], &[]).await;
-        settle(Some(&network)).await;
+        settle().await;
         assert_eq!(
             *transport.state().borrow(),
             ConnectionState::Open,
@@ -841,11 +806,11 @@ fn device_grant(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static,
             .expect("the issuer")
             .take()
             .expect("the issuer is serving");
-        let target = HttpEndpoint::new("127.0.0.1", network.port, HttpEndpointProtocol::Http);
+        let target = HttpEndpoint::new(NETWORK_HOST, NETWORK_PORT, HttpEndpointProtocol::Http);
+        let http = network.http();
         tokio::spawn(async move {
-            let _ =
-                sign_in_with_device_grant(&target, |_| {}, &http(), &TransportTiming::default())
-                    .await;
+            let _ = sign_in_with_device_grant(&target, |_| {}, &http, &TransportTiming::default())
+                .await;
         });
         Subject {
             counted: Box::new(move || issuer.token_asks()),
@@ -974,19 +939,17 @@ async fn agent_answer(State(servers): State<Arc<AgentServers>>, request: Request
 }
 
 /// A gateway every connection to which fails as it is made: each is closed
-/// as it is accepted, and counted as `connection`.
-async fn unreachable_gateway(ledger: Arc<Ledger>) -> (String, tokio::task::JoinHandle<()>) {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("a port");
-    let port = listener.local_addr().expect("an address").port();
+/// as it is accepted, and counted as `connection`. It holds its socket.
+fn unreachable_gateway(ledger: Arc<Ledger>) -> (Socket, tokio::task::JoinHandle<()>) {
+    let socket = Socket::new();
+    let listener = socket.listen();
     let closing = tokio::spawn(async move {
         while let Ok((connection, _)) = listener.accept().await {
             ledger.ask("connection");
             drop(connection);
         }
     });
-    (format!("http://127.0.0.1:{port}"), closing)
+    (socket, closing)
 }
 
 /// Each request an agent's sign-in has sent, to the issuer and to the
@@ -1024,27 +987,30 @@ async fn agent_sign_in(
     })
     .await;
     let mut held: Vec<Box<dyn Any>> = Vec::new();
-    let gateway = if unreachable {
-        let (gateway, closing) = unreachable_gateway(ledger.clone()).await;
+    let gateway_http = if unreachable {
+        let (socket, closing) = unreachable_gateway(ledger.clone());
         held.push(Box::new(AbortOnDrop(closing)));
-        gateway
+        let http = socket.http();
+        held.push(Box::new(socket));
+        http
     } else {
-        network.origin.clone()
+        network.http()
     };
+    let gateway = network.origin.clone();
     let service = ServiceToken::new(
         Credential::Secret(SecretCredential {
             issuer: format!("{}{REALM}", network.origin),
             client_id: "smelter".to_owned(),
             client_secret: "a-client-secret".to_owned(),
         }),
-        http(),
+        network.http(),
         &TransportTiming::default(),
     );
     let signing_in = tokio::spawn(async move {
         let _ = AgentToken::sign_in(
             &gateway,
             service,
-            http(),
+            gateway_http,
             &TransportTiming::default(),
             Some(lowest()),
         )
@@ -1482,20 +1448,19 @@ const SUBJECTS: [(ClientClockCasesSubject, Build); 22] = [
 // ── A case, played ──────────────────────────────────────────────────────
 
 async fn perform(step: &ClientClockCasesStepsItem, subject: &Subject) -> Result<(), String> {
-    let network = subject.network.as_ref();
     match step {
         ClientClockCasesStepsItem::String(ClientClockCasesItemStepsItem::Settle) => {
-            settle(network).await;
+            settle().await;
         }
         ClientClockCasesStepsItem::String(ClientClockCasesItemStepsItem::Act) => {
             let act = subject.act.as_ref().ok_or("the subject has no action")?;
             at_once(act()).await?;
-            settle(network).await;
+            settle().await;
         }
-        ClientClockCasesStepsItem::Pass(passed) => pass(network, duration_ms(&passed.pass)).await,
+        ClientClockCasesStepsItem::Pass(passed) => pass(duration_ms(&passed.pass)).await,
         ClientClockCasesStepsItem::Counted(stated) => {
-            settle(network).await;
-            if let Some(network) = network {
+            settle().await;
+            if let Some(network) = subject.network.as_ref() {
                 let strays = network.ledger.strays.lock().expect("the ledger").clone();
                 if !strays.is_empty() {
                     return Err(format!(
