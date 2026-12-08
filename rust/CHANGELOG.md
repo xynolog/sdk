@@ -83,6 +83,17 @@ the coming release's, and gathers its changes as they land.
   with SIGPIPE ignored, so a write to a peer that has closed fails in the
   fiber that made it, and no longer ends the case unfinished. Nothing the
   SDK does changes.
+- Protocol a1ea887 (protocol#194, protocol#195): the bus registry states who
+  may emit each channel through the gateway (`mayEmit`), and the gateway
+  answers 403 to an emit by a principal without the role and 400 to one on a
+  channel no principal emits; and `annotations/region-cases.json` states how
+  an SvgSelector's markup and a FragmentSelector's value are read.
+  `xynolog::protocol_data::BusRegistry` gains `may_emit`,
+  `xynolog::protocol_data::annotations_region_cases` reads the new table,
+  and `service_texts` gains `gateway_messages_messages_not_emitted` and
+  `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
+  region, so it runs none of the table's cases. What the SDK sends does not
+  change.
 
 ### Fixed
 

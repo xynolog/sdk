@@ -593,13 +593,29 @@ let gateway_messages_messages_unknown_channel ~channel =
    the one it named. protocol/specs/src/gateway/messages.json, \
    /messages/8/error."]
 
+let gateway_messages_messages_not_emitted ~channel =
+  String.concat "" [ channel; " is not emitted through the gateway" ]
+[@@ocaml.doc
+  "An emit on a channel no principal may emit through the gateway: one that \
+   never leaves a process, or one the gateway publishes itself (the bus \
+   registry's `mayEmit`). `\\{channel\\}` is the one it named. \
+   protocol/specs/src/gateway/messages.json, /messages/9/error."]
+
+let gateway_messages_messages_emit_forbidden ~role ~channel =
+  String.concat "" [ "Only a principal holding "; role; " may emit "; channel ]
+[@@ocaml.doc
+  "An emit on a channel only a principal holding a role may emit, by one whose \
+   token does not carry it (the bus registry's `mayEmit`): `\\{channel\\}` is \
+   the channel, and `\\{role\\}` the role. \
+   protocol/specs/src/gateway/messages.json, /messages/10/error."]
+
 let gateway_messages_messages_invalid_payload ~channel ~problems =
   String.concat "" [ "Invalid payload for "; channel; ": "; problems ]
 [@@ocaml.doc
   "An emit whose payload its channel's schema refuses: `\\{channel\\}` is the \
    channel, and `\\{problems\\}` each refusal, as `<the member's JSON Pointer, \
    or root>: <the refusal>`, joined by `; `. \
-   protocol/specs/src/gateway/messages.json, /messages/9/error."]
+   protocol/specs/src/gateway/messages.json, /messages/11/error."]
 
 let gateway_messages_messages_correlation_without_client ~channel =
   String.concat ""
@@ -607,45 +623,45 @@ let gateway_messages_messages_correlation_without_client ~channel =
 [@@ocaml.doc
   "An emit that carries a `correlationId` and no `clientId`: `\\{channel\\}` \
    is its channel. protocol/specs/src/gateway/messages.json, \
-   /messages/10/error."]
+   /messages/12/error."]
 
 let gateway_messages_messages_no_subscription () =
   "At least one global channel or scoped entry is required"
 [@@ocaml.doc
   "A subscription with no global channel and no scoped entry. \
-   protocol/specs/src/gateway/messages.json, /messages/11/error."]
+   protocol/specs/src/gateway/messages.json, /messages/13/error."]
 
 let gateway_messages_messages_duplicate_scope ~scope =
   String.concat "" [ "duplicate scope \""; scope; "\" in matrix" ]
 [@@ocaml.doc
   "A subscription whose `scoped` names one scope twice: `\\{scope\\}` is that \
-   scope. protocol/specs/src/gateway/messages.json, /messages/12/error."]
+   scope. protocol/specs/src/gateway/messages.json, /messages/14/error."]
 
 let gateway_messages_messages_not_found () = "Not found"
 [@@ocaml.doc
   "A path the gateway does not serve, or a method a path it serves does not \
-   take. protocol/specs/src/gateway/messages.json, /messages/13/error."]
+   take. protocol/specs/src/gateway/messages.json, /messages/15/error."]
 
 let gateway_messages_messages_resource_not_found () = "Resource not found"
 [@@ocaml.doc
   "A resource the knowledge base does not hold: an `\\{id\\}` that is no \
    ResourceId, one the Archivist holds no view of, or one whose bytes the \
    Archivist answers it does not hold the resource of. \
-   protocol/specs/src/gateway/messages.json, /messages/14/error."]
+   protocol/specs/src/gateway/messages.json, /messages/16/error."]
 
 let gateway_messages_messages_representation_not_found () =
   "Resource representation not found"
 [@@ocaml.doc
   "A resource the knowledge base holds, whose bytes the Archivist answers it \
    does not hold. protocol/specs/src/gateway/messages.json, \
-   /messages/15/error."]
+   /messages/17/error."]
 
 let gateway_messages_messages_correlation_claimed ~correlation_id =
   String.concat "" [ "correlationId "; correlation_id; " is already claimed" ]
 [@@ocaml.doc
   "An emit whose `correlationId` another client has claimed: \
    `\\{correlationId\\}` is it. protocol/specs/src/gateway/messages.json, \
-   /messages/16/error."]
+   /messages/18/error."]
 
 let gateway_messages_messages_too_large ~max_body_bytes =
   String.concat ""
@@ -657,19 +673,19 @@ let gateway_messages_messages_too_large ~max_body_bytes =
 [@@ocaml.doc
   "A body larger than its operation's `maxBodyBytes`, which \
    `\\{maxBodyBytes\\}` is. protocol/specs/src/gateway/messages.json, \
-   /messages/17/error."]
+   /messages/19/error."]
 
 let gateway_messages_messages_idempotency_key_reused () =
   "This Idempotency-Key was first sent with another body"
 [@@ocaml.doc
   "An emit sent again under its `Idempotency-Key` with another body. \
-   protocol/specs/src/gateway/messages.json, /messages/18/error."]
+   protocol/specs/src/gateway/messages.json, /messages/20/error."]
 
 let gateway_messages_messages_emit_rate () =
   "This principal's emits have used its bucket"
 [@@ocaml.doc
   "An emit past its principal's emit-rate bucket. \
-   protocol/specs/src/gateway/messages.json, /messages/19/error."]
+   protocol/specs/src/gateway/messages.json, /messages/21/error."]
 
 let gateway_messages_messages_unanswered_requests ~max =
   String.concat ""
@@ -677,18 +693,18 @@ let gateway_messages_messages_unanswered_requests ~max =
 [@@ocaml.doc
   "A request on the bus past its client's unanswered requests: `\\{max\\}` is \
    the most it may hold. protocol/specs/src/gateway/messages.json, \
-   /messages/20/error."]
+   /messages/22/error."]
 
 let gateway_messages_messages_streams () =
   "This principal holds as many streams as it may"
 [@@ocaml.doc
   "A subscription past the streams its principal may hold. \
-   protocol/specs/src/gateway/messages.json, /messages/21/error."]
+   protocol/specs/src/gateway/messages.json, /messages/23/error."]
 
 let gateway_messages_messages_internal () = "Internal server error"
 [@@ocaml.doc
   "A fault of the gateway's own; its log says what. \
-   protocol/specs/src/gateway/messages.json, /messages/22/error."]
+   protocol/specs/src/gateway/messages.json, /messages/24/error."]
 
 let gateway_messages_messages_content_store_unavailable () =
   "Content store unavailable"
@@ -697,20 +713,20 @@ let gateway_messages_messages_content_store_unavailable () =
    could not be reached, it did not answer in time, it refused the gateway, or \
    it answered what its API does not; or the gateway could not get its own \
    service token to ask it with. protocol/specs/src/gateway/messages.json, \
-   /messages/23/error."]
+   /messages/25/error."]
 
 let gateway_messages_messages_plane_unavailable () =
   "The signal plane is unavailable: its broker is not connected"
 [@@ocaml.doc
   "An emit, or anything that reads or writes a table the replicas share, while \
    the signal plane's broker is not connected. \
-   protocol/specs/src/gateway/messages.json, /messages/24/error."]
+   protocol/specs/src/gateway/messages.json, /messages/26/error."]
 
 let gateway_messages_messages_capacity () =
   "The gateway holds as many queued bytes as it can"
 [@@ocaml.doc
   "A subscription past the queued bytes the gateway can hold. \
-   protocol/specs/src/gateway/messages.json, /messages/25/error."]
+   protocol/specs/src/gateway/messages.json, /messages/27/error."]
 
 let gateway_messages_failures_peer_unavailable ~channel =
   String.concat ""

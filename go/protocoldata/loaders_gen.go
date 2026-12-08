@@ -25,6 +25,7 @@ var Tables = []Table{
 	{Name: "AnnotationsPdfLocateCases", Load: protocoltable.Untyped(LoadAnnotationsPdfLocateCases)},
 	{Name: "AnnotationsReaderCases", Load: protocoltable.Untyped(LoadAnnotationsReaderCases)},
 	{Name: "AnnotationsReconcileCases", Load: protocoltable.Untyped(LoadAnnotationsReconcileCases)},
+	{Name: "AnnotationsRegionCases", Load: protocoltable.Untyped(LoadAnnotationsRegionCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: protocoltable.Untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistLayout", Load: protocoltable.Untyped(LoadArchivistLayout)},
 	{Name: "ArchivistMessages", Load: protocoltable.Untyped(LoadArchivistMessages)},
@@ -159,6 +160,12 @@ func LoadAnnotationsReaderCases(root string) AnnotationsReaderCases {
 // of the tree laid at root.
 func LoadAnnotationsReconcileCases(root string) AnnotationsReconcileCases {
 	return protocoltable.Load[AnnotationsReconcileCases](root, "specs/src/annotations/reconcile-cases.json")
+}
+
+// LoadAnnotationsRegionCases is specs/src/annotations/region-cases.json of
+// the tree laid at root.
+func LoadAnnotationsRegionCases(root string) AnnotationsRegionCases {
+	return protocoltable.Load[AnnotationsRegionCases](root, "specs/src/annotations/region-cases.json")
 }
 
 // LoadArchivistDefaultEntityTypes is
@@ -781,6 +788,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json",
+	"https://xynolog.org/protocol/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -1421,6 +1429,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json":               "specs/src/annotations/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json":                  "specs/src/annotations/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json":               "specs/src/annotations/AnnotationsReconcileCases.json",
+	"https://xynolog.org/protocol/AnnotationsRegionCases.json":                  "specs/src/annotations/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":               "specs/src/archivist/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json":                     "specs/src/archivist/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json":                       "specs/src/archivist/AnchoredTextEntry.json",

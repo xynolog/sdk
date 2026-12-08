@@ -76,6 +76,14 @@ let registry events : R.t =
     kind = { doc = prose; command = []; event = names };
     audience = { doc = prose; everyone = names; scoped = []; declared = [] };
     effect_ = { doc = prose; writes = [ "demo:limits-requested" ]; reads = [] };
+    may_emit =
+      {
+        doc = prose;
+        anyone = [ "demo:limits-requested" ];
+        roles = [ { role = "xynolog-service"; channels = names } ];
+        nobody = [];
+        replies = "xynolog-service";
+      };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";

@@ -87,37 +87,44 @@ let gateway_openapi =
    scope.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/AtCapacity\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":1048576,\"heartbeatSeconds\":15,\"replyRetentionSeconds\":60,\"pendingWriteBytes\":16777216,\"replayBufferEvents\":1000,\"streamsPerPrincipal\":{\"baseline\":64,\"roles\":{\"xynolog-service\":\"unlimited\",\"xynolog-worker\":\"unlimited\"}},\"streamLeaseSeconds\":30}}},\"/bus/emit\":{\"post\":{\"operationId\":\"emitOnBus\",\"summary\":\"Emit \
    an event on the bus\",\"description\":\"Publishes one frame. The channel \
    must be one the bus registry declares, and the payload must match the \
-   schema its entry names.\\n\\n**Identity.** The verified holder's DID is \
-   written to the payload as `_userId` and the token's roles as `_roles`, \
-   replacing anything the caller put there. `_userId` is the only identity \
-   fact an event carries: who requested a piece of work is derived by the \
-   knowledge base from the job a write cites.\\n\\n**Profile.** When the \
-   channel is one whose registry `effect` writes, and the holder's token \
-   carries `name`, a person's or an agent's, the gateway also publishes \
-   `principal:profile` `{_userId, name}`.\\n\\n**A key.** Every emit carries \
-   an `Idempotency-Key`: the client's name for it, a new one for each emit and \
-   the same on every attempt at it. A key is its principal's: another \
-   principal's key of the same text is another key. Once an emit has an \
-   outcome another attempt would get again (an acceptance, or a refusal other \
-   than 401, 429 and 503), the gateway holds its key for \
-   `x-xynolog-limits.idempotencySeconds`, on every replica, and an emit with \
-   that key is not carried out again. With the body the key was first sent \
-   with, it is answered as the first was, status and body; with another body, \
-   it is refused 422. One that arrives while the first is still being carried \
-   out waits for it, then is answered the same way; a first attempt that has \
-   not settled within `emitTimeoutMs` (definitions/tables/client/timing.ml) is \
-   taken as never carried out. A refusal another attempt may not get holds \
-   nothing, so the attempt after it is carried out afresh.\\n\\n**Claims.** On \
-   a registry operation's request carrying a `correlationId`, the emit claims \
-   that id for (`clientId`, principal) before it is published, so the reply \
-   reaches only that client (see `POST /bus/subscribe`). A live id cannot be \
-   claimed twice (409); a repeat of the request that claimed it is answered by \
-   its key before it reaches its claim, so a 409 is another request reusing a \
-   live id. A claim whose request then cannot be published is let go with the \
-   503, so the attempt after it may claim the id again. A client may have as \
-   many unanswered requests as `BusSubscribeRequest.pendingReplies` may name \
-   (its `maxItems`); one more is refused with 429 until a reply arrives or a \
-   claim expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
+   schema its entry names.\\n\\n**Who may emit.** The registry's `mayEmit` \
+   names, for each channel, who may emit it: any principal, a principal whose \
+   token carries one role, or nobody. An operation's result and failure need \
+   the role `mayEmit.replies` names, and a channel that never leaves a process \
+   is emitted by nobody. An emit on a channel nobody emits is refused 400, and \
+   one by a principal without the channel's role 403, before its payload is \
+   read. Whether a request is then granted is the service's that answers \
+   it.\\n\\n**Identity.** The verified holder's DID is written to the payload \
+   as `_userId` and the token's roles as `_roles`, replacing anything the \
+   caller put there. `_userId` is the only identity fact an event carries: who \
+   requested a piece of work is derived by the knowledge base from the job a \
+   write cites.\\n\\n**Profile.** When the channel is one whose registry \
+   `effect` writes, and the holder's token carries `name`, a person's or an \
+   agent's, the gateway also publishes `principal:profile` `{_userId, \
+   name}`.\\n\\n**A key.** Every emit carries an `Idempotency-Key`: the \
+   client's name for it, a new one for each emit and the same on every attempt \
+   at it. A key is its principal's: another principal's key of the same text \
+   is another key. Once an emit has an outcome another attempt would get again \
+   (an acceptance, or a refusal other than 401, 403, 429 and 503), the gateway \
+   holds its key for `x-xynolog-limits.idempotencySeconds`, on every replica, \
+   and an emit with that key is not carried out again. With the body the key \
+   was first sent with, it is answered as the first was, status and body; with \
+   another body, it is refused 422. One that arrives while the first is still \
+   being carried out waits for it, then is answered the same way; a first \
+   attempt that has not settled within `emitTimeoutMs` \
+   (definitions/tables/client/timing.ml) is taken as never carried out. A \
+   refusal another attempt may not get holds nothing, so the attempt after it \
+   is carried out afresh.\\n\\n**Claims.** On a registry operation's request \
+   carrying a `correlationId`, the emit claims that id for (`clientId`, \
+   principal) before it is published, so the reply reaches only that client \
+   (see `POST /bus/subscribe`). A live id cannot be claimed twice (409); a \
+   repeat of the request that claimed it is answered by its key before it \
+   reaches its claim, so a 409 is another request reusing a live id. A claim \
+   whose request then cannot be published is let go with the 503, so the \
+   attempt after it may claim the id again. A client may have as many \
+   unanswered requests as `BusSubscribeRequest.pendingReplies` may name (its \
+   `maxItems`); one more is refused with 429 until a reply arrives or a claim \
+   expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
    request.** When a registry operation's request with a `correlationId` \
    reaches no subscriber, the gateway publishes the operation's failure \
    channel itself, with the request's own fields, `code: \
@@ -140,10 +147,15 @@ let gateway_openapi =
    subscribes, and the body states \
    zero.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/BusEmitAccepted\"}}}},\"400\":{\"description\":\"The \
    body is not JSON or does not match BusEmitRequest; the channel is not in \
-   the registry; the payload does not match the channel's schema; a registry \
-   operation's request carries a correlationId and no clientId; or the emit \
-   carries no `Idempotency-Key`, or one that is not 1 to 255 \
-   characters.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"The \
+   the registry, or is one no principal may emit through the gateway; the \
+   payload does not match the channel's schema; a registry operation's request \
+   carries a correlationId and no clientId; or the emit carries no \
+   `Idempotency-Key`, or one that is not 1 to 255 \
+   characters.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"403\":{\"description\":\"The \
+   channel is one only a principal holding a role may emit, and the token does \
+   not carry it. Nothing is published, and the key is not held: once the \
+   principal holds the role, the same emit under the same key is carried \
+   out.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
    correlationId is already claimed and its claim has not \
    expired.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an emit the gateway holds whose body was another: a \

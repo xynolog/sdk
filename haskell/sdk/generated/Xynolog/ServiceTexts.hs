@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/texts.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.ServiceTexts (archivistLayoutEventStreamPath, archivistLayoutEventFileName, archivistLayoutViewPath, archivistLayoutStorageUriIndexPath, archivistLayoutAnchoredTextEntryPath, archivistMessagesBootNoProjectFile, archivistMessagesBootNotACheckout, archivistMessagesBootGatewaySilent, archivistMessagesBootGatewayElsewhere, archivistMessagesUnsentTooLarge, archivistMessagesUnsentNotSent, archivistMessagesRefusalsUncitedWorker, archivistMessagesRefusalsUnassignedJob, archivistMessagesRefusalsNotTheHolder, archivistMessagesRefusalsSourcelessCreate, archivistMessagesRefusalsMultiAgentCreate, archivistMessagesRefusalsGeneratorNotExecutor, archivistMessagesRefusalsExecutorNotSoftware, archivistMessagesRefusalsAnnotationWithCreator, archivistMessagesRefusalsMultiAgentAnnotation, archivistMessagesRefusalsNotAnnotatable, archivistMessagesRefusalsStorageUriScheme, archivistMessagesRefusalsStorageUriOutside, archivistMessagesRefusalsChecksumMismatch, archivistMessagesRefusalsUnarchiveWithoutFile, archivistMessagesRefusalsEntityTypeNotRegistered, archivistMessagesRefusalsResourceNotFound, archivistMessagesRefusalsAnnotationNotFound, archivistMessagesRefusalsPathEscapes, archivistMessagesRefusalsPathNotFound, archivistMessagesRefusalsCloneSourceNotFound, archivistMessagesRefusalsCloneContentNotFound, archivistMessagesRefusalsInvalidToken, archivistMessagesRefusalsTokenExpired, archivistMessagesRefusalsTokenSourceNotFound, archivistMessagesHttpStreamListingFailed, archivistMessagesHttpEventsBadRequest, archivistMessagesHttpEventReadFailed, archivistMessagesHttpContentReadFailed, archivistMessagesHttpContentNoResource, archivistMessagesHttpContentNoRepresentation, archivistMessagesHttpJsonldNotFound, archivistMessagesHttpAnnotationsNotFound, archivistMessagesHttpAnchoredTextReadFailed, archivistMessagesHttpAnchoredTextNotAWrite, archivistMessagesHttpAnchoredTextWriteNotFound, archivistMessagesHttpAnchoredTextStoredNotFound, archivistMessagesHttpAnchoredTextNoEntry, archivistMessagesHttpUploadUnattributed, archivistMessagesHttpUploadNotMultipart, archivistMessagesHttpUploadUnsupportedMedia, archivistMessagesHttpUploadKeyReused, archivistMessagesHttpUploadRefused, archivistMessagesLoggedNotAnEventFieldsWhat, dispatcherMessagesRefusalsCreateWithoutUser, dispatcherMessagesRefusalsEntityTypeNotRegistered, dispatcherMessagesRefusalsTagSchemaNotRegistered, dispatcherMessagesRefusalsYieldParameter, dispatcherMessagesRefusalsNotAWorker, dispatcherMessagesRefusalsNonePending, dispatcherMessagesRefusalsClaimWithoutUser, dispatcherMessagesRefusalsJobNotFound, dispatcherMessagesErrorsPresumedDead, gatewayMediaTokenClaimsIss, gatewayMediaTokenClaimsSub, gatewayMessagesMessagesNoCredential, gatewayMessagesMessagesRefusedToken, gatewayMessagesMessagesRefusedMediaToken, gatewayMessagesMessagesRefusalRate, gatewayMessagesMessagesNotJson, gatewayMessagesMessagesNoIdempotencyKey, gatewayMessagesMessagesIdempotencyKeyNotText, gatewayMessagesMessagesIdempotencyKeyLength, gatewayMessagesMessagesUnknownChannel, gatewayMessagesMessagesInvalidPayload, gatewayMessagesMessagesCorrelationWithoutClient, gatewayMessagesMessagesNoSubscription, gatewayMessagesMessagesDuplicateScope, gatewayMessagesMessagesNotFound, gatewayMessagesMessagesResourceNotFound, gatewayMessagesMessagesRepresentationNotFound, gatewayMessagesMessagesCorrelationClaimed, gatewayMessagesMessagesTooLarge, gatewayMessagesMessagesIdempotencyKeyReused, gatewayMessagesMessagesEmitRate, gatewayMessagesMessagesUnansweredRequests, gatewayMessagesMessagesStreams, gatewayMessagesMessagesInternal, gatewayMessagesMessagesContentStoreUnavailable, gatewayMessagesMessagesPlaneUnavailable, gatewayMessagesMessagesCapacity, gatewayMessagesFailuresPeerUnavailable, gatewayMessagesChallengesNoCredential, gatewayMessagesChallengesRefused, serviceEnvironmentBootRefusalsLine, serviceEnvironmentBootRefusalsRefusalsUnnamed, serviceEnvironmentBootRefusalsRefusalsUnreadable, serviceEnvironmentBootRefusalsRefusalsNotJson, serviceEnvironmentBootRefusalsRefusalsInvalid, serviceEnvironmentBootRefusalsRefusalsNoServiceAccount, serviceEnvironmentBootRefusalsRefusalsUnset, serviceEnvironmentBootRefusalsMembersMissing, serviceEnvironmentBootRefusalsMembersUndeclared, serviceEnvironmentBootRefusalsMembersOther, serviceTelemetryLogLinesLoggerSimple, serviceTelemetryLogLinesSupervisorLine, serviceTelemetryLogLinesSupervisorCounted, serviceTelemetryMessagesLoggedConfirmedFieldsDomain, serviceTelemetryMessagesLoggedConfirmedFieldsDid, serviceTelemetryTelemetryResourceServiceName, smelterMessagesRefusalsRebuildIncomplete, smelterMessagesLoggedNotIndexedFieldsResourceId, smelterMessagesLoggedNotIndexedFieldsReason, smelterMessagesLoggedNotIndexedFieldsContentType, smelterMessagesLoggedNotIndexedFieldsContentChecksum, smelterMessagesLoggedContentUnreadFieldsResourceId, smelterMessagesLoggedEventFailedFieldsResourceId, smelterMessagesLoggedEventFailedFieldsProvider, smelterMessagesLoggedEventFailedFieldsModel, smelterMessagesLoggedEventFailedFieldsStatus, workerMessagesBootInvalid, workerMessagesBootKeyUnset, workerMessagesBootKeyUnreadable, workerMessagesBootKeyNotRsa, workerMessagesBootApiKeyUnset, workerMessagesBootDomainTwice, workerMessagesBootNoneAdmits, workerMessagesBootCannotListen, workerMessagesReasonsMissing, workerMessagesReasonsOther, workerMessagesJobMark, workerMessagesErrorsUnextractable, workerMessagesErrorsNotSettled, workerMessagesErrorsAnchoredDeclined, workerMessagesErrorsNotServed, workerMessagesErrorsNoProcessor, workerMessagesErrorsWindowTooSmall, workerMessagesErrorsOllamaRefused, workerMessagesErrorsAnthropicRefused, workerMessagesErrorsUnreadable, workerMessagesErrorsWaitStated, workerMessagesErrorsWithheld, workerMessagesErrorsNoStructuredOutputs, workerMessagesErrorsOllamaLimitsRefused, workerMessagesErrorsAnthropicLimitsRefused, workerMessagesErrorsNoContextLength, workerMessagesErrorsUnsupportedOutput, workerMessagesErrorsOverWindow, workerMessagesDetailsNotJson, workerMessagesDetailsNotArray, workerMessagesDetailsEmpty, workerMessagesWaitsSeconds, workerMessagesWaitsMilliseconds, workerMessagesLoggedRefusedFieldsDomain, workerMessagesLoggedTroubleFieldsDomain) where
+module Xynolog.ServiceTexts (archivistLayoutEventStreamPath, archivistLayoutEventFileName, archivistLayoutViewPath, archivistLayoutStorageUriIndexPath, archivistLayoutAnchoredTextEntryPath, archivistMessagesBootNoProjectFile, archivistMessagesBootNotACheckout, archivistMessagesBootGatewaySilent, archivistMessagesBootGatewayElsewhere, archivistMessagesUnsentTooLarge, archivistMessagesUnsentNotSent, archivistMessagesRefusalsUncitedWorker, archivistMessagesRefusalsUnassignedJob, archivistMessagesRefusalsNotTheHolder, archivistMessagesRefusalsSourcelessCreate, archivistMessagesRefusalsMultiAgentCreate, archivistMessagesRefusalsGeneratorNotExecutor, archivistMessagesRefusalsExecutorNotSoftware, archivistMessagesRefusalsAnnotationWithCreator, archivistMessagesRefusalsMultiAgentAnnotation, archivistMessagesRefusalsNotAnnotatable, archivistMessagesRefusalsStorageUriScheme, archivistMessagesRefusalsStorageUriOutside, archivistMessagesRefusalsChecksumMismatch, archivistMessagesRefusalsUnarchiveWithoutFile, archivistMessagesRefusalsEntityTypeNotRegistered, archivistMessagesRefusalsResourceNotFound, archivistMessagesRefusalsAnnotationNotFound, archivistMessagesRefusalsPathEscapes, archivistMessagesRefusalsPathNotFound, archivistMessagesRefusalsCloneSourceNotFound, archivistMessagesRefusalsCloneContentNotFound, archivistMessagesRefusalsInvalidToken, archivistMessagesRefusalsTokenExpired, archivistMessagesRefusalsTokenSourceNotFound, archivistMessagesHttpStreamListingFailed, archivistMessagesHttpEventsBadRequest, archivistMessagesHttpEventReadFailed, archivistMessagesHttpContentReadFailed, archivistMessagesHttpContentNoResource, archivistMessagesHttpContentNoRepresentation, archivistMessagesHttpJsonldNotFound, archivistMessagesHttpAnnotationsNotFound, archivistMessagesHttpAnchoredTextReadFailed, archivistMessagesHttpAnchoredTextNotAWrite, archivistMessagesHttpAnchoredTextWriteNotFound, archivistMessagesHttpAnchoredTextStoredNotFound, archivistMessagesHttpAnchoredTextNoEntry, archivistMessagesHttpUploadUnattributed, archivistMessagesHttpUploadNotMultipart, archivistMessagesHttpUploadUnsupportedMedia, archivistMessagesHttpUploadKeyReused, archivistMessagesHttpUploadRefused, archivistMessagesLoggedNotAnEventFieldsWhat, dispatcherMessagesRefusalsCreateWithoutUser, dispatcherMessagesRefusalsEntityTypeNotRegistered, dispatcherMessagesRefusalsTagSchemaNotRegistered, dispatcherMessagesRefusalsYieldParameter, dispatcherMessagesRefusalsNotAWorker, dispatcherMessagesRefusalsNonePending, dispatcherMessagesRefusalsClaimWithoutUser, dispatcherMessagesRefusalsJobNotFound, dispatcherMessagesErrorsPresumedDead, gatewayMediaTokenClaimsIss, gatewayMediaTokenClaimsSub, gatewayMessagesMessagesNoCredential, gatewayMessagesMessagesRefusedToken, gatewayMessagesMessagesRefusedMediaToken, gatewayMessagesMessagesRefusalRate, gatewayMessagesMessagesNotJson, gatewayMessagesMessagesNoIdempotencyKey, gatewayMessagesMessagesIdempotencyKeyNotText, gatewayMessagesMessagesIdempotencyKeyLength, gatewayMessagesMessagesUnknownChannel, gatewayMessagesMessagesNotEmitted, gatewayMessagesMessagesEmitForbidden, gatewayMessagesMessagesInvalidPayload, gatewayMessagesMessagesCorrelationWithoutClient, gatewayMessagesMessagesNoSubscription, gatewayMessagesMessagesDuplicateScope, gatewayMessagesMessagesNotFound, gatewayMessagesMessagesResourceNotFound, gatewayMessagesMessagesRepresentationNotFound, gatewayMessagesMessagesCorrelationClaimed, gatewayMessagesMessagesTooLarge, gatewayMessagesMessagesIdempotencyKeyReused, gatewayMessagesMessagesEmitRate, gatewayMessagesMessagesUnansweredRequests, gatewayMessagesMessagesStreams, gatewayMessagesMessagesInternal, gatewayMessagesMessagesContentStoreUnavailable, gatewayMessagesMessagesPlaneUnavailable, gatewayMessagesMessagesCapacity, gatewayMessagesFailuresPeerUnavailable, gatewayMessagesChallengesNoCredential, gatewayMessagesChallengesRefused, serviceEnvironmentBootRefusalsLine, serviceEnvironmentBootRefusalsRefusalsUnnamed, serviceEnvironmentBootRefusalsRefusalsUnreadable, serviceEnvironmentBootRefusalsRefusalsNotJson, serviceEnvironmentBootRefusalsRefusalsInvalid, serviceEnvironmentBootRefusalsRefusalsNoServiceAccount, serviceEnvironmentBootRefusalsRefusalsUnset, serviceEnvironmentBootRefusalsMembersMissing, serviceEnvironmentBootRefusalsMembersUndeclared, serviceEnvironmentBootRefusalsMembersOther, serviceTelemetryLogLinesLoggerSimple, serviceTelemetryLogLinesSupervisorLine, serviceTelemetryLogLinesSupervisorCounted, serviceTelemetryMessagesLoggedConfirmedFieldsDomain, serviceTelemetryMessagesLoggedConfirmedFieldsDid, serviceTelemetryTelemetryResourceServiceName, smelterMessagesRefusalsRebuildIncomplete, smelterMessagesLoggedNotIndexedFieldsResourceId, smelterMessagesLoggedNotIndexedFieldsReason, smelterMessagesLoggedNotIndexedFieldsContentType, smelterMessagesLoggedNotIndexedFieldsContentChecksum, smelterMessagesLoggedContentUnreadFieldsResourceId, smelterMessagesLoggedEventFailedFieldsResourceId, smelterMessagesLoggedEventFailedFieldsProvider, smelterMessagesLoggedEventFailedFieldsModel, smelterMessagesLoggedEventFailedFieldsStatus, workerMessagesBootInvalid, workerMessagesBootKeyUnset, workerMessagesBootKeyUnreadable, workerMessagesBootKeyNotRsa, workerMessagesBootApiKeyUnset, workerMessagesBootDomainTwice, workerMessagesBootNoneAdmits, workerMessagesBootCannotListen, workerMessagesReasonsMissing, workerMessagesReasonsOther, workerMessagesJobMark, workerMessagesErrorsUnextractable, workerMessagesErrorsNotSettled, workerMessagesErrorsAnchoredDeclined, workerMessagesErrorsNotServed, workerMessagesErrorsNoProcessor, workerMessagesErrorsWindowTooSmall, workerMessagesErrorsOllamaRefused, workerMessagesErrorsAnthropicRefused, workerMessagesErrorsUnreadable, workerMessagesErrorsWaitStated, workerMessagesErrorsWithheld, workerMessagesErrorsNoStructuredOutputs, workerMessagesErrorsOllamaLimitsRefused, workerMessagesErrorsAnthropicLimitsRefused, workerMessagesErrorsNoContextLength, workerMessagesErrorsUnsupportedOutput, workerMessagesErrorsOverWindow, workerMessagesDetailsNotJson, workerMessagesDetailsNotArray, workerMessagesDetailsEmpty, workerMessagesWaitsSeconds, workerMessagesWaitsMilliseconds, workerMessagesLoggedRefusedFieldsDomain, workerMessagesLoggedTroubleFieldsDomain) where
 
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -452,105 +452,117 @@ gatewayMessagesMessagesIdempotencyKeyLength minLength maxLength = "The Idempoten
 gatewayMessagesMessagesUnknownChannel :: Text -> Text
 gatewayMessagesMessagesUnknownChannel channel = "Unknown channel: " <> channel
 
--- | An emit whose payload its channel's schema refuses: \`{channel}\` is the channel, and \`{problems}\` each refusal, as \`\<the member's JSON Pointer, or root>: \<the refusal>\`, joined by \`; \`.
+-- | An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's \`mayEmit\`). \`{channel}\` is the one it named.
 --
 -- protocol\/specs\/src\/gateway\/messages.json, \/messages\/9\/error.
+gatewayMessagesMessagesNotEmitted :: Text -> Text
+gatewayMessagesMessagesNotEmitted channel = channel <> " is not emitted through the gateway"
+
+-- | An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's \`mayEmit\`): \`{channel}\` is the channel, and \`{role}\` the role.
+--
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/10\/error.
+gatewayMessagesMessagesEmitForbidden :: Text -> Text -> Text
+gatewayMessagesMessagesEmitForbidden role channel = "Only a principal holding " <> role <> " may emit " <> channel
+
+-- | An emit whose payload its channel's schema refuses: \`{channel}\` is the channel, and \`{problems}\` each refusal, as \`\<the member's JSON Pointer, or root>: \<the refusal>\`, joined by \`; \`.
+--
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/11\/error.
 gatewayMessagesMessagesInvalidPayload :: Text -> Text -> Text
 gatewayMessagesMessagesInvalidPayload channel problems = "Invalid payload for " <> channel <> ": " <> problems
 
 -- | An emit that carries a \`correlationId\` and no \`clientId\`: \`{channel}\` is its channel.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/10\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/12\/error.
 gatewayMessagesMessagesCorrelationWithoutClient :: Text -> Text
 gatewayMessagesMessagesCorrelationWithoutClient channel = "clientId is required to emit " <> channel <> " with a correlationId"
 
 -- | A subscription with no global channel and no scoped entry.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/11\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/13\/error.
 gatewayMessagesMessagesNoSubscription :: Text
 gatewayMessagesMessagesNoSubscription = "At least one global channel or scoped entry is required"
 
 -- | A subscription whose \`scoped\` names one scope twice: \`{scope}\` is that scope.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/12\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/14\/error.
 gatewayMessagesMessagesDuplicateScope :: Text -> Text
 gatewayMessagesMessagesDuplicateScope scope = "duplicate scope \"" <> scope <> "\" in matrix"
 
 -- | A path the gateway does not serve, or a method a path it serves does not take.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/13\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/15\/error.
 gatewayMessagesMessagesNotFound :: Text
 gatewayMessagesMessagesNotFound = "Not found"
 
 -- | A resource the knowledge base does not hold: an \`{id}\` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/14\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/16\/error.
 gatewayMessagesMessagesResourceNotFound :: Text
 gatewayMessagesMessagesResourceNotFound = "Resource not found"
 
 -- | A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/15\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/17\/error.
 gatewayMessagesMessagesRepresentationNotFound :: Text
 gatewayMessagesMessagesRepresentationNotFound = "Resource representation not found"
 
 -- | An emit whose \`correlationId\` another client has claimed: \`{correlationId}\` is it.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/16\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/18\/error.
 gatewayMessagesMessagesCorrelationClaimed :: Text -> Text
 gatewayMessagesMessagesCorrelationClaimed correlationId = "correlationId " <> correlationId <> " is already claimed"
 
 -- | A body larger than its operation's \`maxBodyBytes\`, which \`{maxBodyBytes}\` is.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/17\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/19\/error.
 gatewayMessagesMessagesTooLarge :: Text -> Text
 gatewayMessagesMessagesTooLarge maxBodyBytes = "The body is larger than " <> maxBodyBytes <> " bytes, this operation's maxBodyBytes"
 
 -- | An emit sent again under its \`Idempotency-Key\` with another body.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/18\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/20\/error.
 gatewayMessagesMessagesIdempotencyKeyReused :: Text
 gatewayMessagesMessagesIdempotencyKeyReused = "This Idempotency-Key was first sent with another body"
 
 -- | An emit past its principal's emit-rate bucket.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/19\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/21\/error.
 gatewayMessagesMessagesEmitRate :: Text
 gatewayMessagesMessagesEmitRate = "This principal's emits have used its bucket"
 
 -- | A request on the bus past its client's unanswered requests: \`{max}\` is the most it may hold.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/20\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/22\/error.
 gatewayMessagesMessagesUnansweredRequests :: Text -> Text
 gatewayMessagesMessagesUnansweredRequests max' = "client has " <> max' <> " unanswered requests; retry when one settles"
 
 -- | A subscription past the streams its principal may hold.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/21\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/23\/error.
 gatewayMessagesMessagesStreams :: Text
 gatewayMessagesMessagesStreams = "This principal holds as many streams as it may"
 
 -- | A fault of the gateway's own; its log says what.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/22\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/24\/error.
 gatewayMessagesMessagesInternal :: Text
 gatewayMessagesMessagesInternal = "Internal server error"
 
 -- | A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/23\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/25\/error.
 gatewayMessagesMessagesContentStoreUnavailable :: Text
 gatewayMessagesMessagesContentStoreUnavailable = "Content store unavailable"
 
 -- | An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/24\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/26\/error.
 gatewayMessagesMessagesPlaneUnavailable :: Text
 gatewayMessagesMessagesPlaneUnavailable = "The signal plane is unavailable: its broker is not connected"
 
 -- | A subscription past the queued bytes the gateway can hold.
 --
--- protocol\/specs\/src\/gateway\/messages.json, \/messages\/25\/error.
+-- protocol\/specs\/src\/gateway\/messages.json, \/messages\/27\/error.
 gatewayMessagesMessagesCapacity :: Text
 gatewayMessagesMessagesCapacity = "The gateway holds as many queued bytes as it can"
 

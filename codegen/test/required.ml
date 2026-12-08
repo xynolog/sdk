@@ -1004,6 +1004,7 @@ let writers =
             audience = None;
             effect_ = None;
             in_process = false;
+            may_emit = Nobody;
             delivery = None;
             stamps = [];
             docs;

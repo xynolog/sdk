@@ -119,7 +119,7 @@ let typed_counts () =
       (List.filter (fun (t : Catalog.table) -> is t.typed) catalog.tables)
   in
   Alcotest.(check (list int))
-    "carried, rooted and from the model, at the pinned Protocol" [ 26; 16; 67 ]
+    "carried, rooted and from the model, at the pinned Protocol" [ 26; 16; 68 ]
     [
       count (function
         | Catalog.Carried _ -> true

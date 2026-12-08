@@ -289,62 +289,70 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["messages", "8", "error"],
     filled: gatewayMessagesMessagesUnknownChannel(channel: "{channel}")),
   ServiceTextRow(
-    function: "gatewayMessagesMessagesInvalidPayload", table: "gateway/messages.json",
+    function: "gatewayMessagesMessagesNotEmitted", table: "gateway/messages.json",
     place: ["messages", "9", "error"],
+    filled: gatewayMessagesMessagesNotEmitted(channel: "{channel}")),
+  ServiceTextRow(
+    function: "gatewayMessagesMessagesEmitForbidden", table: "gateway/messages.json",
+    place: ["messages", "10", "error"],
+    filled: gatewayMessagesMessagesEmitForbidden(role: "{role}", channel: "{channel}")),
+  ServiceTextRow(
+    function: "gatewayMessagesMessagesInvalidPayload", table: "gateway/messages.json",
+    place: ["messages", "11", "error"],
     filled: gatewayMessagesMessagesInvalidPayload(channel: "{channel}", problems: "{problems}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesCorrelationWithoutClient", table: "gateway/messages.json",
-    place: ["messages", "10", "error"],
+    place: ["messages", "12", "error"],
     filled: gatewayMessagesMessagesCorrelationWithoutClient(channel: "{channel}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesNoSubscription", table: "gateway/messages.json",
-    place: ["messages", "11", "error"], filled: gatewayMessagesMessagesNoSubscription()),
+    place: ["messages", "13", "error"], filled: gatewayMessagesMessagesNoSubscription()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesDuplicateScope", table: "gateway/messages.json",
-    place: ["messages", "12", "error"],
+    place: ["messages", "14", "error"],
     filled: gatewayMessagesMessagesDuplicateScope(scope: "{scope}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesNotFound", table: "gateway/messages.json",
-    place: ["messages", "13", "error"], filled: gatewayMessagesMessagesNotFound()),
+    place: ["messages", "15", "error"], filled: gatewayMessagesMessagesNotFound()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesResourceNotFound", table: "gateway/messages.json",
-    place: ["messages", "14", "error"], filled: gatewayMessagesMessagesResourceNotFound()),
+    place: ["messages", "16", "error"], filled: gatewayMessagesMessagesResourceNotFound()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesRepresentationNotFound", table: "gateway/messages.json",
-    place: ["messages", "15", "error"], filled: gatewayMessagesMessagesRepresentationNotFound()),
+    place: ["messages", "17", "error"], filled: gatewayMessagesMessagesRepresentationNotFound()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesCorrelationClaimed", table: "gateway/messages.json",
-    place: ["messages", "16", "error"],
+    place: ["messages", "18", "error"],
     filled: gatewayMessagesMessagesCorrelationClaimed(correlationId: "{correlationId}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesTooLarge", table: "gateway/messages.json",
-    place: ["messages", "17", "error"],
+    place: ["messages", "19", "error"],
     filled: gatewayMessagesMessagesTooLarge(maxBodyBytes: "{maxBodyBytes}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesIdempotencyKeyReused", table: "gateway/messages.json",
-    place: ["messages", "18", "error"], filled: gatewayMessagesMessagesIdempotencyKeyReused()),
+    place: ["messages", "20", "error"], filled: gatewayMessagesMessagesIdempotencyKeyReused()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesEmitRate", table: "gateway/messages.json",
-    place: ["messages", "19", "error"], filled: gatewayMessagesMessagesEmitRate()),
+    place: ["messages", "21", "error"], filled: gatewayMessagesMessagesEmitRate()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesUnansweredRequests", table: "gateway/messages.json",
-    place: ["messages", "20", "error"],
+    place: ["messages", "22", "error"],
     filled: gatewayMessagesMessagesUnansweredRequests(max: "{max}")),
   ServiceTextRow(
     function: "gatewayMessagesMessagesStreams", table: "gateway/messages.json",
-    place: ["messages", "21", "error"], filled: gatewayMessagesMessagesStreams()),
+    place: ["messages", "23", "error"], filled: gatewayMessagesMessagesStreams()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesInternal", table: "gateway/messages.json",
-    place: ["messages", "22", "error"], filled: gatewayMessagesMessagesInternal()),
+    place: ["messages", "24", "error"], filled: gatewayMessagesMessagesInternal()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesContentStoreUnavailable", table: "gateway/messages.json",
-    place: ["messages", "23", "error"], filled: gatewayMessagesMessagesContentStoreUnavailable()),
+    place: ["messages", "25", "error"], filled: gatewayMessagesMessagesContentStoreUnavailable()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesPlaneUnavailable", table: "gateway/messages.json",
-    place: ["messages", "24", "error"], filled: gatewayMessagesMessagesPlaneUnavailable()),
+    place: ["messages", "26", "error"], filled: gatewayMessagesMessagesPlaneUnavailable()),
   ServiceTextRow(
     function: "gatewayMessagesMessagesCapacity", table: "gateway/messages.json",
-    place: ["messages", "25", "error"], filled: gatewayMessagesMessagesCapacity()),
+    place: ["messages", "27", "error"], filled: gatewayMessagesMessagesCapacity()),
   ServiceTextRow(
     function: "gatewayMessagesFailuresPeerUnavailable", table: "gateway/messages.json",
     place: ["failures", "0", "message"],

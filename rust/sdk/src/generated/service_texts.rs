@@ -691,16 +691,30 @@ pub fn gateway_messages_messages_unknown_channel(channel: &str) -> String {
     ["Unknown channel: ", channel].concat()
 }
 
-/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.
+/// An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/9/error.
+pub fn gateway_messages_messages_not_emitted(channel: &str) -> String {
+    [channel, " is not emitted through the gateway"].concat()
+}
+
+/// An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/10/error.
+pub fn gateway_messages_messages_emit_forbidden(role: &str, channel: &str) -> String {
+    ["Only a principal holding ", role, " may emit ", channel].concat()
+}
+
+/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.
+///
+/// protocol/specs/src/gateway/messages.json, /messages/11/error.
 pub fn gateway_messages_messages_invalid_payload(channel: &str, problems: &str) -> String {
     ["Invalid payload for ", channel, ": ", problems].concat()
 }
 
 /// An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/10/error.
+/// protocol/specs/src/gateway/messages.json, /messages/12/error.
 pub fn gateway_messages_messages_correlation_without_client(channel: &str) -> String {
     [
         "clientId is required to emit ",
@@ -712,49 +726,49 @@ pub fn gateway_messages_messages_correlation_without_client(channel: &str) -> St
 
 /// A subscription with no global channel and no scoped entry.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/11/error.
+/// protocol/specs/src/gateway/messages.json, /messages/13/error.
 pub fn gateway_messages_messages_no_subscription() -> String {
     "At least one global channel or scoped entry is required".to_owned()
 }
 
 /// A subscription whose `scoped` names one scope twice: `{scope}` is that scope.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/12/error.
+/// protocol/specs/src/gateway/messages.json, /messages/14/error.
 pub fn gateway_messages_messages_duplicate_scope(scope: &str) -> String {
     ["duplicate scope \"", scope, "\" in matrix"].concat()
 }
 
 /// A path the gateway does not serve, or a method a path it serves does not take.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/13/error.
+/// protocol/specs/src/gateway/messages.json, /messages/15/error.
 pub fn gateway_messages_messages_not_found() -> String {
     "Not found".to_owned()
 }
 
 /// A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/14/error.
+/// protocol/specs/src/gateway/messages.json, /messages/16/error.
 pub fn gateway_messages_messages_resource_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/15/error.
+/// protocol/specs/src/gateway/messages.json, /messages/17/error.
 pub fn gateway_messages_messages_representation_not_found() -> String {
     "Resource representation not found".to_owned()
 }
 
 /// An emit whose `correlationId` another client has claimed: `{correlationId}` is it.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/16/error.
+/// protocol/specs/src/gateway/messages.json, /messages/18/error.
 pub fn gateway_messages_messages_correlation_claimed(correlation_id: &str) -> String {
     ["correlationId ", correlation_id, " is already claimed"].concat()
 }
 
 /// A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/17/error.
+/// protocol/specs/src/gateway/messages.json, /messages/19/error.
 pub fn gateway_messages_messages_too_large(max_body_bytes: &str) -> String {
     [
         "The body is larger than ",
@@ -766,21 +780,21 @@ pub fn gateway_messages_messages_too_large(max_body_bytes: &str) -> String {
 
 /// An emit sent again under its `Idempotency-Key` with another body.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/18/error.
+/// protocol/specs/src/gateway/messages.json, /messages/20/error.
 pub fn gateway_messages_messages_idempotency_key_reused() -> String {
     "This Idempotency-Key was first sent with another body".to_owned()
 }
 
 /// An emit past its principal's emit-rate bucket.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/19/error.
+/// protocol/specs/src/gateway/messages.json, /messages/21/error.
 pub fn gateway_messages_messages_emit_rate() -> String {
     "This principal's emits have used its bucket".to_owned()
 }
 
 /// A request on the bus past its client's unanswered requests: `{max}` is the most it may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/20/error.
+/// protocol/specs/src/gateway/messages.json, /messages/22/error.
 pub fn gateway_messages_messages_unanswered_requests(max: &str) -> String {
     [
         "client has ",
@@ -792,35 +806,35 @@ pub fn gateway_messages_messages_unanswered_requests(max: &str) -> String {
 
 /// A subscription past the streams its principal may hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/21/error.
+/// protocol/specs/src/gateway/messages.json, /messages/23/error.
 pub fn gateway_messages_messages_streams() -> String {
     "This principal holds as many streams as it may".to_owned()
 }
 
 /// A fault of the gateway's own; its log says what.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/22/error.
+/// protocol/specs/src/gateway/messages.json, /messages/24/error.
 pub fn gateway_messages_messages_internal() -> String {
     "Internal server error".to_owned()
 }
 
 /// A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/23/error.
+/// protocol/specs/src/gateway/messages.json, /messages/25/error.
 pub fn gateway_messages_messages_content_store_unavailable() -> String {
     "Content store unavailable".to_owned()
 }
 
 /// An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/24/error.
+/// protocol/specs/src/gateway/messages.json, /messages/26/error.
 pub fn gateway_messages_messages_plane_unavailable() -> String {
     "The signal plane is unavailable: its broker is not connected".to_owned()
 }
 
 /// A subscription past the queued bytes the gateway can hold.
 ///
-/// protocol/specs/src/gateway/messages.json, /messages/25/error.
+/// protocol/specs/src/gateway/messages.json, /messages/27/error.
 pub fn gateway_messages_messages_capacity() -> String {
     "The gateway holds as many queued bytes as it can".to_owned()
 }

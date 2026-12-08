@@ -719,6 +719,20 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       error: 'Unknown channel: {channel}',
     },
     {
+      name: 'not-emitted',
+      status: HttpStatus(400),
+      situation:
+        "An emit on a channel no principal may emit through the gateway: one that never leaves a process, or one the gateway publishes itself (the bus registry's `mayEmit`). `{channel}` is the one it named.",
+      error: '{channel} is not emitted through the gateway',
+    },
+    {
+      name: 'emit-forbidden',
+      status: HttpStatus(403),
+      situation:
+        "An emit on a channel only a principal holding a role may emit, by one whose token does not carry it (the bus registry's `mayEmit`): `{channel}` is the channel, and `{role}` the role.",
+      error: 'Only a principal holding {role} may emit {channel}',
+    },
+    {
       name: 'invalid-payload',
       status: HttpStatus(400),
       situation:
