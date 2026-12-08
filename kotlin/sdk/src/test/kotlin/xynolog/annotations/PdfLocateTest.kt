@@ -1,24 +1,25 @@
 package xynolog.annotations
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
+import xynolog.protocoldata.AnnotationsPdfLocateCasesPdfCoordinate
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.AnchoredText
 import xynolog.types.PdfCoordinate
 import xynolog.types.PdfTextItem
 import xynolog.types.wireJson
 
+/** A rectangle the table states, as the SDK reads it. */
+private fun rectangleOf(stated: AnnotationsPdfLocateCasesPdfCoordinate): PdfCoordinate =
+    wireJson.decodeFromJsonElement(PdfCoordinate.serializer(), wireJson.encodeToJsonElement(AnnotationsPdfLocateCasesPdfCoordinate.serializer(), stated))
+
 /** Where a span of a PDF's text is on its pages, held to the `cases` of protocol/specs/src/annotations/pdf-locate-cases.json. */
 class PdfLocateTest {
-    private val cases: List<JsonObject> = Spec.read("annotations/pdf-locate-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+    private val cases = ProtocolData.annotationsPdfLocateCases(PROTOCOL).cases
 
     @Test
     fun theRunnerFoundTheTablesCases() {
@@ -27,14 +28,12 @@ class PdfLocateTest {
 
     @TestFactory
     fun aSpanIsLocatedAsTheTableSays(): List<DynamicTest> = cases.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            assertEquals(setOf("why", "anchored", "span", "overlapping", "rects", "fragments"), case.keys)
-            val anchored = wireJson.decodeFromJsonElement(AnchoredText.serializer(), case.getValue("anchored"))
-            val span = case.getValue("span").jsonObject
-            val (overlapping, rectangles) = locate(anchored, span.getValue("start").jsonPrimitive.long, span.getValue("end").jsonPrimitive.long)
-            assertEquals(case.getValue("overlapping").jsonArray.map { wireJson.decodeFromJsonElement(PdfTextItem.serializer(), it) }, overlapping, "the items the span overlaps")
-            assertEquals(case.getValue("rects").jsonArray.map { wireJson.decodeFromJsonElement(PdfCoordinate.serializer(), it) }, rectangles, "a rectangle for each line")
-            assertEquals(case.getValue("fragments").jsonArray.map { it.jsonPrimitive.content }, rectangles.map(::fragmentOf), "each rectangle as a fragment")
+        DynamicTest.dynamicTest(case.why) {
+            val anchored = wireJson.decodeFromJsonElement(AnchoredText.serializer(), case.anchored)
+            val (overlapping, rectangles) = locate(anchored, case.span.start, case.span.end)
+            assertEquals(case.overlapping.map { wireJson.decodeFromJsonElement(PdfTextItem.serializer(), it) }, overlapping, "the items the span overlaps")
+            assertEquals(case.rects.map(::rectangleOf), rectangles, "a rectangle for each line")
+            assertEquals(case.fragments, rectangles.map(::fragmentOf), "each rectangle as a fragment")
         }
     }
 

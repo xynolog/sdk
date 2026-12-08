@@ -3,17 +3,17 @@ package xynolog.annotations
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
+import xynolog.protocoldata.AnnotationsReaderCasesCasesItem
+import xynolog.protocoldata.AnnotationsReaderCasesReads
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.Annotation
 import xynolog.types.AnnotationSelector
 import xynolog.types.TextQuoteSelector
@@ -49,11 +49,12 @@ private val READERS: Map<String, (Annotation) -> JsonElement> = mapOf(
 
 /** The readers of an annotation, held to protocol/specs/src/annotations/reader-cases.json. */
 class AnnotationReadersTest {
-    private val table = Spec.read("annotations/reader-cases.json").jsonObject
-    private val readers = table.getValue("readers").jsonArray.map { it.jsonPrimitive.content }
-    private val cases: List<JsonObject> = table.getValue("cases").jsonArray.map { it.jsonObject }
+    private val table = ProtocolData.annotationsReaderCases(PROTOCOL)
+    private val readers = table.readers
+    private val cases = table.cases
 
-    private fun annotation(case: JsonObject) = wireJson.decodeFromJsonElement(Annotation.serializer(), case.getValue("annotation"))
+    /** What a case states each reader gives, by the reader's name, as the table writes it. */
+    private fun reads(case: AnnotationsReaderCasesCasesItem) = wireJson.encodeToJsonElement(AnnotationsReaderCasesReads.serializer(), case.reads).jsonObject
 
     @Test
     fun thereIsAReaderHereForEachTheTableNamesAndNoOther() {
@@ -64,16 +65,16 @@ class AnnotationReadersTest {
     @Test
     fun everyCaseStatesEveryReader() {
         for (case in cases) {
-            assertEquals(readers.sorted(), case.getValue("reads").jsonObject.keys.sorted(), case.getValue("why").jsonPrimitive.content)
+            assertEquals(readers.sorted(), reads(case).keys.sorted(), case.why)
         }
         assertTrue(cases.isNotEmpty())
     }
 
     @TestFactory
     fun everyReaderGivesWhatTheTableSays(): List<DynamicTest> = cases.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val annotation = annotation(case)
-            for ((reader, answer) in case.getValue("reads").jsonObject) {
+        DynamicTest.dynamicTest(case.why) {
+            val annotation = wireJson.decodeFromJsonElement(Annotation.serializer(), case.annotation)
+            for ((reader, answer) in reads(case)) {
                 val given = READERS.getValue(reader)(annotation)
                 assertEquals(answer, given, "$reader gave $given, not $answer")
             }
