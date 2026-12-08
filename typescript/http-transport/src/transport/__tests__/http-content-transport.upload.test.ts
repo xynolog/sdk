@@ -240,9 +240,16 @@ async function fileOf(received: Received): Promise<Buffer> {
   return Buffer.from(await (form.get('file') as File).arrayBuffer());
 }
 
-/** `size` bytes that are not all alike. */
+/**
+ * `size` bytes that are not all alike: 0 to 250 over and over. Filled from
+ * the pattern, not made a byte at a time, which takes seconds of a starved
+ * core for the largest here.
+ */
 const bytes = (size: number): Buffer =>
-  Buffer.from(Uint8Array.from({ length: size }, (_, i) => i % 251));
+  Buffer.alloc(
+    size,
+    Uint8Array.from({ length: 251 }, (_, i) => i),
+  );
 
 type Report = Parameters<PutBinaryProgress>[0];
 
@@ -255,6 +262,24 @@ const until = async (what: string, met: () => boolean): Promise<void> => {
 
 const pause = (ms: number): Promise<void> =>
   new Promise((over) => setTimeout(over, ms));
+
+/**
+ * Turns of this process's event loop, each with its poll for I/O, until
+ * `taken` has stayed the same for 100 of them. The client and the gateway
+ * share this loop, and a write to a loopback socket lands in its peer's
+ * buffer as it is made, so a sending that has stayed still this long is
+ * waiting on a connection that takes no more. However slow the host, the
+ * sending moves only on these turns: no amount of real time is waited.
+ */
+const sendingAtRest = async (taken: () => unknown): Promise<void> => {
+  let was = taken();
+  for (let still = 0; still < 100;) {
+    await new Promise((turned) => setImmediate(turned));
+    const now = taken();
+    still = now === was ? still + 1 : 0;
+    was = now;
+  }
+};
 
 describe('an upload outside a browser', () => {
   test("reports its progress a piece at a time: the source's length, never less than it last said, all of it by the end", async () => {
@@ -313,9 +338,9 @@ describe('an upload outside a browser', () => {
   });
 
   test('reports no more than the connection has taken', async () => {
-    // A gateway that accepts the connection and reads nothing. What the
-    // connection will take is its buffers, far short of 24 MiB.
-    const { url } = await gateway(accepts, false);
+    // A gateway that reads 64 KiB of the body and then nothing. What the
+    // connection takes past that is its buffers, far short of 24 MiB.
+    const { url, stalled } = await stalling();
     const { content } = contentOf(url);
     const reports: Report[] = [];
     const caller = new AbortController();
@@ -326,8 +351,8 @@ describe('an upload outside a browser', () => {
       signal: caller.signal,
     });
     const settled = sending.catch((error: unknown) => error);
-    await until('the upload to begin', () => reports.length > 0);
-    await pause(300);
+    await stalled;
+    await sendingAtRest(() => reports.at(-1)?.bytesUploaded);
 
     expect(reports.at(-1)!.bytesUploaded).toBeLessThan(24 * 1024 * 1024);
     caller.abort();
