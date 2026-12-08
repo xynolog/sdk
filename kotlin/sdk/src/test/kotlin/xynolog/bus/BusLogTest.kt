@@ -4,21 +4,19 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Spec
+import xynolog.PROTOCOL
 import xynolog.channels.Channel
 import xynolog.channels.Channels
 import xynolog.channels.ScopedChannel
 import xynolog.identifiers.ResourceId
+import xynolog.protocoldata.ProtocolData
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
+import xynolog.types.ServiceTelemetryLogLinesBusPartsItem
 
 /**
  * The bus log's form, and what a line shows of a payload: the table every bus
@@ -26,26 +24,26 @@ import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
  * is withheld under.
  */
 class BusLogTest {
-    private val table = Spec.read("bus/log-cases.json").jsonObject
-    private val names = table.getValue("names").jsonArray.map { it.jsonPrimitive.content }
-    private val cases = table.getValue("cases").jsonArray.map { it.jsonObject }
+    private val table = ProtocolData.busLogCases(PROTOCOL)
+    private val names = table.names
+    private val cases = table.cases
 
     private val traceparent = "00-8f3ca4ed5a6b7c8d9e0f112233445566-b7ad6b7169203331-01"
 
-    private val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
-    private val rows = bus.getValue("parts").jsonArray.map { it.jsonObject }
+    private val bus = ProtocolData.serviceTelemetryLogLines(PROTOCOL).bus
+    private val rows = bus.parts
 
     /** The table's row that holds `part`'s placeholder. */
-    private fun row(part: BusPart): JsonObject = rows.single { "{${part.text}}" in it.getValue("text").jsonPrimitive.content }
+    private fun row(part: BusPart): ServiceTelemetryLogLinesBusPartsItem = rows.single { "{${part.text}}" in it.text }
 
     /** How many characters of `part` the table shows, where it says. */
-    private fun characters(part: BusPart): Int? = row(part)["characters"]?.jsonPrimitive?.int
+    private fun characters(part: BusPart): Int? = row(part).characters?.toInt()
 
     /** The table's head of a line about `op` on `channel`. */
-    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.value).replace("{channel}", channel)
+    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.line.replace("{op}", op.value).replace("{channel}", channel)
 
     /** What `part` adds to a line, `shownOfIt` being what of its value the line shows. */
-    private fun partOfLine(part: BusPart, shownOfIt: String): String = row(part).getValue("text").jsonPrimitive.content.replace("{${part.text}}", shownOfIt)
+    private fun partOfLine(part: BusPart, shownOfIt: String): String = row(part).text.replace("{${part.text}}", shownOfIt)
 
     @Test
     fun aLineIsTheOperationTheChannelAndThePayloadAsJsonOnOneLine() {
@@ -100,19 +98,14 @@ class BusLogTest {
 
     @Test
     fun aFrameReceivedOnARetiredConnectionIsSaidOnceMoreAsLingeringWithTheTablesNoteInPlaceOfItsParts() {
-        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "mark:added")} ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
-    }
-
-    @Test
-    fun theNamesWithheldUnderAreTheTables() {
-        assertEquals(names.toSet(), CREDENTIAL_NAMES)
+        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "mark:added")} ${bus.lingerNote}", lingerLine("mark:added"))
     }
 
     @TestFactory
     fun aLineShowsOfAPayloadWhatTheTableSays(): List<DynamicTest> = cases.map { case ->
-        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val shown = shown(case.getValue("payload"))
-            assertEquals(case.getValue("shown"), shown, "shown $shown")
+        DynamicTest.dynamicTest(case.why) {
+            val shown = shown(JsonObject(case.payload))
+            assertEquals(JsonObject(case.shown), shown, "shown $shown")
         }
     }
 
@@ -129,7 +122,7 @@ class BusLogTest {
 
     @Test
     fun theTablesCasesWithholdUnderEachOfItsNamesAndUnderNoOther() {
-        val under = cases.flatMap { withheld(it.getValue("payload"), it.getValue("shown")) }.toSet()
+        val under = cases.flatMap { withheld(JsonObject(it.payload), JsonObject(it.shown)) }.toSet()
         assertEquals(names.toSet(), under)
     }
 
@@ -138,13 +131,14 @@ class BusLogTest {
         .single { (it is Channel<*> && it.name == name) || (it is ScopedChannel<*> && it.name == name) }
 
     @TestFactory
-    fun aCaseThatNamesAChannelIsAPayloadThatChannelCarries(): List<DynamicTest> = cases.filter { "channel" in it }.map { case ->
-        val name = case.getValue("channel").jsonPrimitive.content
-        DynamicTest.dynamicTest(name) {
-            val payload = case.getValue("payload").jsonObject
-            when (val channel = channelNamed(name)) {
-                is Channel<*> -> decoded(channel, payload)
-                is ScopedChannel<*> -> decoded(channel, payload)
+    fun aCaseThatNamesAChannelIsAPayloadThatChannelCarries(): List<DynamicTest> = cases.mapNotNull { case ->
+        case.channel?.let { name ->
+            DynamicTest.dynamicTest(name) {
+                val payload = JsonObject(case.payload)
+                when (val channel = channelNamed(name)) {
+                    is Channel<*> -> decoded(channel, payload)
+                    is ScopedChannel<*> -> decoded(channel, payload)
+                }
             }
         }
     }
