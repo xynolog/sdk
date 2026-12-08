@@ -24,7 +24,6 @@ import Data.UUID.Types qualified as UUID
 import Network.HTTP.Client (defaultManagerSettings, managerRawConnection, noProxy)
 import Network.HTTP.Client.Internal (makeConnection)
 import Streaming.Prelude qualified as Stream
-import System.Timeout (timeout)
 import Xynolog.Browse qualified as Browse
 import Xynolog.Bus qualified as Bus
 import Xynolog.Cache qualified as Cache
@@ -72,7 +71,7 @@ clockCasesFor table subjects make = do
     (all (\subject -> any ((== subject) . ProtocolData.clientClockCasesCasesItemSubject) cases) subjects)
     (ioError (userError "a controlled-clock subject has no authority cases"))
   forM_ cases $ \row -> do
-    outcome <- timeout 10000000 $ do
+    Time.failingIfHung ("controlled clock subject " ++ show row) $ do
       clock <- Time.newTime
       bracket (make clock row) close $ \scenario -> do
         Time.settle
@@ -93,7 +92,6 @@ clockCasesFor table subjects make = do
                     )
                 )
           Time.settle
-    unless (outcome == Just ()) (ioError (userError ("controlled clock subject did not settle: " ++ show row)))
   putStrLn ("PASS shared clock cases: " ++ show (map ProtocolData.clientClockCasesSubjectText subjects))
   pure subjects
 
