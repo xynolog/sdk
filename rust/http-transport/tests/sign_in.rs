@@ -7,8 +7,6 @@
 //! One stand-in serves as the gateway and as the issuer it trusts. A test
 //! says what each answers and reads what each was asked.
 
-mod quick_clock;
-
 #[path = "../../sdk/tests/protocol/mod.rs"]
 mod protocol;
 
@@ -23,7 +21,6 @@ use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use bytes::Bytes;
 use futures::FutureExt;
-use quick_clock::QuickClock;
 use ring::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -471,18 +468,30 @@ struct World {
     staged: Arc<Staged>,
     server: tokio::task::JoinHandle<()>,
     http: reqwest::Client,
-    /// For a test whose runtime starts paused: a request that is on its way
-    /// arrives long before its deadline.
-    clock: Option<QuickClock>,
+    /// The Unix socket it is served on, when it is not served over TCP.
+    socket: Option<Socket>,
     /// For a test whose runtime starts paused: its clock moves only when the
     /// test moves it.
     still: Option<Still>,
 }
 
-/// Whether `elapsed` is `expected`: no less, and no more than the quick
-/// clock moves while the requests before and after it are answered.
-fn took(elapsed: Duration, expected: Duration) -> bool {
-    elapsed >= expected && elapsed < expected + Duration::from_secs(2)
+/// The port a world on its own socket is named by, which nothing listens on:
+/// its client reaches it over the socket, whatever its requests name.
+const ITS_OWN_SOCKETS_PORT: u16 = 4000;
+
+/// A Unix socket of this test's own, removed when it is dropped.
+struct Socket(std::path::PathBuf);
+
+impl Drop for Socket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Where a world is served.
+enum Served {
+    Tcp(tokio::net::TcpListener),
+    Unix(tokio::net::UnixListener),
 }
 
 /// A blocking task that lasts until this is dropped. While one is in flight
@@ -509,11 +518,26 @@ impl Drop for World {
 }
 
 impl World {
-    /// For a test whose runtime starts paused.
-    async fn on_a_quick_clock() -> World {
-        let clock = QuickClock::start();
-        let mut world = World::start().await;
-        world.clock = Some(clock);
+    /// For a test whose runtime starts paused and lets its clock run: served
+    /// on a Unix socket of its own, which its client sends every request on.
+    /// A write to a Unix socket is in its peer's queue when the write
+    /// returns, and the runtime reads its sockets before it moves a paused
+    /// clock, so the clock moves only once neither end has anything left to
+    /// read: a request on its way arrives at the instant it was sent. Over
+    /// TCP it may not have arrived when the clock moves.
+    async fn on_its_own_socket() -> World {
+        // Already installed by another test of this process: one is enough.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let socket = Socket(
+            std::env::temp_dir().join(format!("xynolog-sign-in-{}.sock", uuid::Uuid::new_v4())),
+        );
+        let listener = tokio::net::UnixListener::bind(&socket.0).expect("a socket");
+        let http = reqwest::Client::builder()
+            .unix_socket(socket.0.clone())
+            .build()
+            .expect("a client");
+        let mut world = World::serve(Served::Unix(listener), ITS_OWN_SOCKETS_PORT, http);
+        world.socket = Some(socket);
         world
     }
 
@@ -552,6 +576,12 @@ impl World {
             .await
             .expect("a port");
         let port = listener.local_addr().expect("an address").port();
+        World::serve(Served::Tcp(listener), port, reqwest::Client::new())
+    }
+
+    /// The stand-in, served where `served` says, named by `port`, and `http`,
+    /// a client of it.
+    fn serve(served: Served, port: u16, http: reqwest::Client) -> World {
         let origin = format!("http://127.0.0.1:{port}");
         let staged = Arc::new(Staged {
             origin: Mutex::new(origin.clone()),
@@ -611,15 +641,18 @@ impl World {
             .route(DISCOVERY_URL_PATH, get(discovery))
             .with_state(staged.clone());
         let server = tokio::spawn(async move {
-            let _ = axum::serve(listener, app).await;
+            let _ = match served {
+                Served::Tcp(listener) => axum::serve(listener, app).await,
+                Served::Unix(listener) => axum::serve(listener, app).await,
+            };
         });
         World {
             origin,
             port,
             staged,
             server,
-            http: reqwest::Client::new(),
-            clock: None,
+            http,
+            socket: None,
             still: None,
         }
     }
@@ -1103,7 +1136,7 @@ async fn revoking_tells_the_issuer_as_the_client_the_token_was_issued_to() {
 
 #[tokio::test(start_paused = true)]
 async fn the_device_grant_shows_the_code_and_asks_until_the_person_approves() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     world.answers([
         (400, json!({ "error": "authorization_pending" })),
         (400, json!({ "error": "slow_down" })),
@@ -1160,19 +1193,15 @@ async fn the_device_grant_shows_the_code_and_asks_until_the_person_approves() {
     );
     // At the issuer's interval, and more slowly once it said to slow down:
     // its five seconds, five, and then five and the step a `slow_down` adds.
-    assert!(
-        took(
-            started.elapsed(),
-            Duration::from_secs(15) + DEVICE_SLOW_DOWN
-        ),
-        "{:?}",
-        started.elapsed()
+    assert_eq!(
+        started.elapsed(),
+        Duration::from_secs(15) + DEVICE_SLOW_DOWN
     );
 }
 
 #[tokio::test(start_paused = true)]
 async fn the_device_grant_ends_when_the_person_refuses_or_the_code_runs_out() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let no_code = |_: DeviceCode| {};
 
     world.answers([(400, json!({ "error": "access_denied" }))]);
@@ -1913,7 +1942,7 @@ async fn a_closing_write_the_storage_refuses_is_said_before_the_sessions_errors_
 /// taken up again from the sign-in as though another holder had renewed it.
 #[tokio::test(start_paused = true)]
 async fn a_renewal_the_issuer_did_not_answer_is_made_again_for_the_token_it_renews() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let (first, renewed) = (jwt(3600, 1), jwt(3600, 2));
     let kept = kept_holding(&world, &first).await;
     let opened = session_from_kept(SessionFromKept {
@@ -2163,7 +2192,7 @@ async fn asking_who_a_token_is_opens_no_stream_of_its_own() {
 /// refusing: unchecked, a storm of renewals and asks from one session.
 #[tokio::test(start_paused = true)]
 async fn a_gateway_that_refuses_what_its_issuer_issues_is_asked_twice_and_then_left_alone() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     *world.staged.refuses_everyone.lock().unwrap() = true;
     // An issuer that renews for as long as it is asked.
     world.answers((2..60).map(|n| granted(&jwt(3600, n), Some("r"))));
@@ -2208,7 +2237,7 @@ async fn a_gateway_that_refuses_what_its_issuer_issues_is_asked_twice_and_then_l
 
 #[tokio::test(start_paused = true)]
 async fn a_running_session_whose_gateway_starts_refusing_ends_on_the_first_refusal() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let (first, renewed) = (jwt(3600, 1), jwt(3600, 2));
     // An issuer that renews for as long as it is asked.
     world.answers(
@@ -2362,7 +2391,7 @@ async fn a_token_the_gateway_refuses_is_renewed_and_the_request_made_again() {
 /// script client's, and a session is then built from it.
 #[tokio::test(start_paused = true)]
 async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let kept = Arc::new(MemorySignIn::new());
     let access = jwt(3600, 1);
     world.answers([granted(&access, Some("a-refresh-token"))]);
@@ -2426,7 +2455,7 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
 /// of its own.
 #[tokio::test(start_paused = true)]
 async fn a_device_sign_in_kept_in_the_launchers_file_is_the_launchers() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let home = StateHome::new();
     // The file keeps a sign-in whose token names the issuer it was made at.
     let access = token_of(
@@ -3336,7 +3365,7 @@ async fn refusals_of_the_agents_token_that_overlap_cost_one_grant() {
 // the grant, finds the token replaced, and asks for none of its own.
 #[tokio::test(start_paused = true)]
 async fn an_agents_token_that_falls_due_while_a_refusal_renews_it_costs_one_grant() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     // Twenty seconds: due at the schedule's floor, ten.
     let (first, second) = (agent_jwt(20, 1, INDEXER), agent_jwt(3600, 2, INDEXER));
     world.answers([
@@ -3801,10 +3830,10 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
 }
 
 // The deadline on an answer's body runs from when its head arrives, which
-// the gateway does not see: a quick clock, not a still one.
+// the gateway does not see: a clock that runs, not a still one.
 #[tokio::test(start_paused = true)]
 async fn an_answer_that_begins_and_never_ends_fails_at_the_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     *world.staged.trails_off.lock().unwrap() = Some(StatusCode::OK);
     let client = world.client("a-token");
     let started = tokio::time::Instant::now();
@@ -3812,13 +3841,9 @@ async fn an_answer_that_begins_and_never_ends_fails_at_the_deadline() {
     let auth = client.auth.as_ref().expect("a gateway");
     let unfinished = ends(auth.me()).await.expect_err("it never finished");
 
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout
-        ),
-        "{:?}",
-        started.elapsed()
+    assert_eq!(
+        started.elapsed(),
+        TransportTiming::default().http_request_timeout
     );
     assert_eq!(
         message(unfinished),
@@ -4153,7 +4178,7 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
                 .sum()
         };
 
-        let world = World::on_a_quick_clock().await;
+        let world = World::on_its_own_socket().await;
         *world.staged.who_statuses.lock().unwrap() = row
             .gateway
             .iter()
@@ -4289,7 +4314,7 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
 
 #[tokio::test(start_paused = true)]
 async fn a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_the_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     *world.staged.trails_off.lock().unwrap() = Some(StatusCode::NOT_FOUND);
     let client = world.client("a-token");
     let started = tokio::time::Instant::now();
@@ -4297,13 +4322,9 @@ async fn a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_the_dea
     let auth = client.auth.as_ref().expect("a gateway");
     let refused = ends(auth.me()).await.expect_err("it was refused");
 
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout
-        ),
-        "{:?}",
-        started.elapsed()
+    assert_eq!(
+        started.elapsed(),
+        TransportTiming::default().http_request_timeout
     );
     assert_eq!(
         refused.request_failure_code().map(|code| code.as_str()),
@@ -4316,7 +4337,7 @@ async fn a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_the_dea
 #[tokio::test(start_paused = true)]
 async fn a_session_whose_gateway_never_says_who_it_is_is_ready_at_the_deadline_and_keeps_its_token()
 {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     world.never_answers("who");
     let access = jwt(3600, 1);
     let kept = kept_holding(&world, &access).await;
@@ -4329,13 +4350,9 @@ async fn a_session_whose_gateway_never_says_who_it_is_is_ready_at_the_deadline_a
     // Said as the session started, before it was given.
     let mut said = Said::by(session);
 
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout
-        ),
-        "{:?}",
-        started.elapsed()
+    assert_eq!(
+        started.elapsed(),
+        TransportTiming::default().http_request_timeout
     );
     assert_eq!(session.token().borrow().as_deref(), Some(access.as_str()));
     assert_eq!(*session.user().borrow(), None);
@@ -4985,7 +5002,7 @@ async fn a_session_over_a_kept_sign_in_renews_at_the_issuer_the_sign_in_names() 
 
 #[tokio::test(start_paused = true)]
 async fn a_first_sign_in_shows_the_code_and_gives_a_session_that_knows_who_it_is() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_its_own_socket().await;
     let kept = Arc::new(MemorySignIn::new());
     let access = jwt(3600, 1);
     world.answers([granted(&access, Some("a-refresh-token"))]);

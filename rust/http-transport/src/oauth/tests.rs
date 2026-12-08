@@ -4,9 +4,6 @@
 //! an entry of the file `xynolog login` keeps, one kept in memory, and one a
 //! registry keeps in its storage.
 
-#[path = "../../tests/quick_clock/mod.rs"]
-mod quick_clock;
-
 use super::renew_kept;
 use crate::transport::TransportTiming;
 use axum::Router;
@@ -16,7 +13,6 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use quick_clock::QuickClock;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::error::Error;
@@ -87,7 +83,23 @@ struct Issuer {
     staged: Arc<Staged>,
     server: tokio::task::JoinHandle<()>,
     http: reqwest::Client,
-    clock: Option<QuickClock>,
+    /// The Unix socket it is served on, when it is not served over TCP.
+    socket: Option<Socket>,
+}
+
+/// Where an issuer is served.
+enum Served {
+    Tcp(tokio::net::TcpListener),
+    Unix(tokio::net::UnixListener),
+}
+
+/// A Unix socket of this test's own, removed when it is dropped.
+struct Socket(std::path::PathBuf);
+
+impl Drop for Socket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 impl Drop for Issuer {
@@ -97,11 +109,31 @@ impl Drop for Issuer {
 }
 
 impl Issuer {
-    /// For a test whose runtime starts paused.
-    async fn on_a_quick_clock() -> Issuer {
-        let clock = QuickClock::start();
-        let mut issuer = Issuer::start().await;
-        issuer.clock = Some(clock);
+    /// For a test whose runtime starts paused and lets its clock run: served
+    /// on a Unix socket of its own, which its client sends every request on.
+    /// A write to a Unix socket is in its peer's queue when the write
+    /// returns, and the runtime reads its sockets before it moves a paused
+    /// clock, so a request on its way arrives at the instant it was sent.
+    /// Over TCP it may not have arrived when the clock moves.
+    async fn on_its_own_socket() -> Issuer {
+        // Already installed by another test of this process: one is enough.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let socket = Socket(
+            std::env::temp_dir().join(format!("xynolog-renewal-{}.sock", uuid::Uuid::new_v4())),
+        );
+        let listener = tokio::net::UnixListener::bind(&socket.0).expect("a socket");
+        let http = reqwest::Client::builder()
+            .unix_socket(socket.0.clone())
+            .build()
+            .expect("a client");
+        // Named by a port nothing listens on: its client reaches it over the
+        // socket, whatever its requests name.
+        let mut issuer = Issuer::serve(
+            Served::Unix(listener),
+            "http://127.0.0.1:4000".to_owned(),
+            http,
+        );
+        issuer.socket = Some(socket);
         issuer
     }
 
@@ -115,19 +147,28 @@ impl Issuer {
             "http://127.0.0.1:{}",
             listener.local_addr().expect("an address").port()
         );
+        Issuer::serve(Served::Tcp(listener), origin, reqwest::Client::new())
+    }
+
+    /// The issuer, served where `served` says, named by `origin`, and `http`,
+    /// a client of it.
+    fn serve(served: Served, origin: String, http: reqwest::Client) -> Issuer {
         let staged = Arc::new(Staged::default());
         let app = Router::new()
             .route("/token", post(token))
             .with_state(staged.clone());
         let server = tokio::spawn(async move {
-            let _ = axum::serve(listener, app).await;
+            let _ = match served {
+                Served::Tcp(listener) => axum::serve(listener, app).await,
+                Served::Unix(listener) => axum::serve(listener, app).await,
+            };
         });
         Issuer {
             origin,
             staged,
             server,
-            http: reqwest::Client::new(),
-            clock: None,
+            http,
+            socket: None,
         }
     }
 
@@ -192,7 +233,7 @@ async fn held_by(kept: &dyn SignInKept) -> Option<StoredSession> {
 
 #[tokio::test(start_paused = true)]
 async fn a_renewal_rides_out_an_issuer_that_says_not_now_and_keeps_the_rotation() {
-    let issuer = Issuer::on_a_quick_clock().await;
+    let issuer = Issuer::on_its_own_socket().await;
     let kept = kept_holding(issuer.stored("a1", "r1")).await;
     issuer.answers([
         (503, Value::Null),
@@ -264,7 +305,7 @@ async fn with_nothing_kept_a_renewal_gives_nothing_and_asks_nobody() {
 
 #[tokio::test(start_paused = true)]
 async fn a_refused_grant_is_final_on_its_first_answer() {
-    let issuer = Issuer::on_a_quick_clock().await;
+    let issuer = Issuer::on_its_own_socket().await;
     for refusal in [
         (400, json!({ "error": "invalid_grant" })),
         (401, json!({ "error": "invalid_client" })),
@@ -303,7 +344,7 @@ async fn a_refused_grant_is_final_on_its_first_answer() {
 
 #[tokio::test(start_paused = true)]
 async fn a_renewal_that_is_never_answered_gives_up_and_says_how_hard_it_tried() {
-    let issuer = Issuer::on_a_quick_clock().await;
+    let issuer = Issuer::on_its_own_socket().await;
     let kept = kept_holding(issuer.stored("a1", "r1")).await;
     issuer.answers((0..10).map(|_| (503, Value::Null)));
 
@@ -324,16 +365,23 @@ async fn a_renewal_that_is_never_answered_gives_up_and_says_how_hard_it_tried() 
         "The session could not be renewed after 4 attempts: The issuer refused the token request (HTTP 503)"
     );
 
-    // And one that got no answer at all is tried as often.
+    // And one that got no answer at all is tried as often: its client's
+    // socket is one nothing listens on.
     let nowhere = kept_holding(StoredSession {
         token_endpoint: "http://127.0.0.1:9/token".to_owned(),
         ..issuer.stored("a1", "r1")
     })
     .await;
+    let unheard = reqwest::Client::builder()
+        .unix_socket(
+            std::env::temp_dir().join(format!("xynolog-nowhere-{}.sock", uuid::Uuid::new_v4())),
+        )
+        .build()
+        .expect("a client");
     let unanswered = renew_kept(
         nowhere.as_ref(),
         Some("a1"),
-        &issuer.http,
+        &unheard,
         &TransportTiming::default(),
         None,
     )
@@ -351,7 +399,7 @@ async fn a_renewal_that_is_never_answered_gives_up_and_says_how_hard_it_tried() 
 
 #[tokio::test(start_paused = true)]
 async fn a_renewal_the_issuer_never_answers_is_tried_inside_the_budget_and_then_given_up() {
-    let issuer = Issuer::on_a_quick_clock().await;
+    let issuer = Issuer::on_its_own_socket().await;
     issuer.never_answers();
     let kept = kept_holding(issuer.stored("a1", "r1")).await;
     let started = tokio::time::Instant::now();
