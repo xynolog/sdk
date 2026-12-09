@@ -742,8 +742,12 @@ func (d *launcherDocument) Read(context.Context) (api.DiscoveryRead, error) {
 
 func discoverySubject(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
 	document := &launcherDocument{}
+	did, err := api.ParseKbDid("did:web:example.org:kb-a")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := document.first.From(api.DiscoveryManaged{Kbs: []api.DiscoveredKB{{
-		Host: "localhost", Port: 4000, Placement: api.KbPlacementLocal, ManagedBy: "xynolog-launcher", Did: "did:web:example.org:kb-a",
+		Host: "localhost", Port: 4000, Placement: api.KbPlacementLocal, ManagedBy: "xynolog-launcher", Did: did,
 	}}}); err != nil {
 		t.Fatal(err)
 	}
