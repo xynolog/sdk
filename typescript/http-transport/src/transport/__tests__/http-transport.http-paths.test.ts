@@ -161,13 +161,15 @@ describe('HttpTransport — HTTP wire shape', () => {
   describe('Auth', () => {
     test('getCurrentUser gets /api/users/me', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({
-          did: 'did:web:localhost:users:u1',
-          email: null,
-          name: null,
-          image: null,
-          domain: 'localhost',
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            did: 'did:web:localhost:users:u1',
+            email: null,
+            name: null,
+            image: null,
+            domain: 'localhost',
+          }),
+        ),
       } as never);
       await transport.getCurrentUser();
       expect(mockKy.get).toHaveBeenCalledWith(`${testBaseUrl}/api/users/me`, {
@@ -177,11 +179,13 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('getProtectedResourceMetadata gets /.well-known/oauth-protected-resource with no token', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({
-          resource: testBaseUrl,
-          authorization_servers: ['http://localhost:8080/realms/xynolog'],
-          bearer_methods_supported: ['header'],
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            resource: testBaseUrl,
+            authorization_servers: ['http://localhost:8080/realms/xynolog'],
+            bearer_methods_supported: ['header'],
+          }),
+        ),
       } as never);
       await transport.getProtectedResourceMetadata();
       expect(mockKy.get).toHaveBeenCalledWith(
@@ -191,7 +195,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('getMediaToken posts resourceId to /api/tokens/media', async () => {
       vi.mocked(mockKy.post).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ token: 'media-tok' }),
+        text: vi.fn().mockResolvedValue(JSON.stringify({ token: 'media-tok' })),
       } as never);
       await transport.getMediaToken(testResourceId);
       expect(mockKy.post).toHaveBeenCalledWith(
@@ -204,12 +208,14 @@ describe('HttpTransport — HTTP wire shape', () => {
   describe('System status', () => {
     test('getStatus gets /api/status', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({
-          status: 'ok',
-          version: '1.0.0',
-          features: { semanticContent: 'enabled', collaboration: 'enabled' },
-          message: 'Xynolog is running',
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            status: 'ok',
+            version: '1.0.0',
+            features: { semanticContent: 'enabled', collaboration: 'enabled' },
+            message: 'Xynolog is running',
+          }),
+        ),
       } as never);
       const result = await transport.getStatus();
       expect((result as { version: string }).version).toBe('1.0.0');
@@ -220,12 +226,14 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('healthCheck gets /api/health', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({
-          status: 'ok',
-          message: 'Xynolog is running',
-          version: '1.0.0',
-          timestamp: '2026-10-31T00:00:00.000Z',
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            status: 'ok',
+            message: 'Xynolog is running',
+            version: '1.0.0',
+            timestamp: '2026-10-31T00:00:00.000Z',
+          }),
+        ),
       } as never);
       await transport.healthCheck();
       expect(mockKy.get).toHaveBeenCalledWith(`${testBaseUrl}/api/health`, {
@@ -297,11 +305,11 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('GETs /resources/:id/jsonld and returns the parsed graph', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue(graph),
+        text: vi.fn().mockResolvedValue(JSON.stringify(graph)),
       } as never);
 
       const result = await content.getResourceGraph(testResourceId);
-      expect(result).toBe(graph);
+      expect(result).toEqual(graph);
       expect(mockKy.get).toHaveBeenCalledWith(
         `${testBaseUrl}/resources/${testResourceId}/jsonld`,
         { headers: {} },
@@ -310,7 +318,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('an id is one segment of the path, whatever text a caller with no type checker hands over', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue(graph),
+        text: vi.fn().mockResolvedValue(JSON.stringify(graph)),
       } as never);
 
       // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
@@ -323,7 +331,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('sends the bearer auth header when a token is provided', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue(graph),
+        text: vi.fn().mockResolvedValue(JSON.stringify(graph)),
       } as never);
 
       await content.getResourceGraph(testResourceId, {
@@ -340,11 +348,11 @@ describe('HttpTransport — HTTP wire shape', () => {
     test('GETs /resources/:id/annotations and returns the parsed answer', async () => {
       const held = { annotations: [], total: 0 };
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue(held),
+        text: vi.fn().mockResolvedValue(JSON.stringify(held)),
       } as never);
 
       const result = await content.getAnnotations(testResourceId);
-      expect(result).toBe(held);
+      expect(result).toEqual(held);
       expect(mockKy.get).toHaveBeenCalledWith(
         `${testBaseUrl}/resources/${testResourceId}/annotations`,
         { headers: {} },
@@ -353,7 +361,9 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('sends the bearer auth header when a token is provided', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ annotations: [], total: 0 }),
+        text: vi
+          .fn()
+          .mockResolvedValue(JSON.stringify({ annotations: [], total: 0 })),
       } as never);
 
       await content.getAnnotations(testResourceId, {
@@ -375,11 +385,11 @@ describe('HttpTransport — HTTP wire shape', () => {
         method: 'pdf-text-layer',
       };
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue(answer),
+        text: vi.fn().mockResolvedValue(JSON.stringify(answer)),
       } as never);
 
       const result = await content.getAnchoredText(testResourceId);
-      expect(result).toBe(answer);
+      expect(result).toEqual(answer);
       // No deadline of its own: the transport's is the one that outlasts the
       // Archivist's wait for the Smelter.
       expect(mockKy.get).toHaveBeenCalledWith(
@@ -390,7 +400,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('an absence is the answer, and no failure', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ kind: 'not-yet' }),
+        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'not-yet' })),
       } as never);
 
       await expect(content.getAnchoredText(testResourceId)).resolves.toEqual({
@@ -400,7 +410,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('an id is one segment of the path, whatever text a caller with no type checker hands over', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ kind: 'unknown' }),
+        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
       } as never);
 
       // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
@@ -413,7 +423,7 @@ describe('HttpTransport — HTTP wire shape', () => {
 
     test('sends the bearer auth header when a token is provided', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ kind: 'unknown' }),
+        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
       } as never);
 
       await content.getAnchoredText(testResourceId, {
@@ -839,12 +849,14 @@ describe('HttpTransport — HTTP wire shape', () => {
       vi.mocked(mockKy.get).mockReturnValue({
         status: 200,
         statusText: 'OK',
-        json: vi.fn().mockResolvedValue({
-          did: 'did:web:example.org:users:alice',
-          email: null,
-          name: null,
-          image: null,
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            did: 'did:web:example.org:users:alice',
+            email: null,
+            name: null,
+            image: null,
+          }),
+        ),
       } as never);
       await refusedAs(
         () => transport.getCurrentUser(),
@@ -856,14 +868,16 @@ describe('HttpTransport — HTTP wire shape', () => {
       vi.mocked(mockKy.get).mockReturnValue({
         status: 200,
         statusText: 'OK',
-        json: vi.fn().mockResolvedValue({
-          resource: {
-            '@context': 'https://schema.org/',
-            '@id': 'test-resource-id',
-            name: 'A resource',
-          },
-          annotations: [],
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            resource: {
+              '@context': 'https://schema.org/',
+              '@id': 'test-resource-id',
+              name: 'A resource',
+            },
+            annotations: [],
+          }),
+        ),
       } as never);
       await refusedAs(
         () => content.getResourceGraph(testResourceId),
@@ -875,13 +889,15 @@ describe('HttpTransport — HTTP wire shape', () => {
       vi.mocked(mockKy.get).mockReturnValue({
         status: 200,
         statusText: 'OK',
-        json: vi.fn().mockResolvedValue({
-          did: 'did:web:example.org:users:alice',
-          domain: 'example.org',
-          email: null,
-          name: null,
-          image: 7,
-        }),
+        text: vi.fn().mockResolvedValue(
+          JSON.stringify({
+            did: 'did:web:example.org:users:alice',
+            domain: 'example.org',
+            email: null,
+            name: null,
+            image: 7,
+          }),
+        ),
       } as never);
       await refusedAs(
         () => transport.getCurrentUser(),
@@ -893,7 +909,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       vi.mocked(mockKy.get).mockReturnValue({
         status: 200,
         statusText: 'OK',
-        json: vi.fn().mockResolvedValue('alice'),
+        text: vi.fn().mockResolvedValue(JSON.stringify('alice')),
       } as never);
       await refusedAs(
         () => transport.getCurrentUser(),
@@ -905,17 +921,36 @@ describe('HttpTransport — HTTP wire shape', () => {
       vi.mocked(mockKy.get).mockReturnValue({
         status: 200,
         statusText: 'OK',
-        json: vi
-          .fn()
-          .mockRejectedValue(
-            new SyntaxError('Unexpected token < in JSON at position 0'),
-          ),
+        text: vi.fn().mockResolvedValue('<html></html>'),
       } as never);
       await refusedAs(
         () => transport.getCurrentUser(),
         'GET /api/users/me answered what is not its declared body: it is malformed',
       );
     });
+
+    test.each([
+      ['a number past the greatest finite double', '1e400'],
+      ['an integer of 400 digits', `1${'0'.repeat(399)}`],
+      ['a raw control character in a string', '"a\u0001b"'],
+    ])(
+      'is refused: an answer holding %s, in a member no schema names, is no JSON',
+      async (_, member) => {
+        vi.mocked(mockKy.get).mockReturnValue({
+          status: 200,
+          statusText: 'OK',
+          text: vi
+            .fn()
+            .mockResolvedValue(
+              `{"did":"did:web:example.org:users:alice","domain":"example.org","email":null,"name":null,"image":null,"extra":${member}}`,
+            ),
+        } as never);
+        await refusedAs(
+          () => transport.getCurrentUser(),
+          'GET /api/users/me answered what is not its declared body: it is malformed',
+        );
+      },
+    );
   });
 
   describe('token$', () => {

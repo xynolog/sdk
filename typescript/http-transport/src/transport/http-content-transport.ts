@@ -836,7 +836,7 @@ function sentViaXhr(
         const answer = {
           status: xhr.status,
           statusText: xhr.statusText,
-          json: async (): Promise<unknown> => JSON.parse(xhr.responseText),
+          text: async (): Promise<string> => xhr.responseText,
         };
         declaredBody(
           'CreateResourceResponse',

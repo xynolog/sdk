@@ -706,7 +706,7 @@ describe('createActorStateUnit', () => {
   it('emit resolves with the subscriber count from the response body', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: 3 }),
+      text: async () => JSON.stringify({ subscribers: 3 }),
     });
 
     const stateUnit = createActorStateUnit({
@@ -727,10 +727,13 @@ describe('createActorStateUnit', () => {
     // A gateway on a broker signal plane cannot see the fabric's observers,
     // so its BusEmitAccepted carries no `subscribers`. That is no count
     // (`undefined`; the Go client's `counted == false`), never an empty room.
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: 0 }),
+      text: async () => JSON.stringify({}),
+    });
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({ subscribers: 0 }),
     });
 
     const stateUnit = createActorStateUnit({
@@ -755,7 +758,7 @@ describe('createActorStateUnit', () => {
     // count is simply unknown.
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => {
+      text: async () => {
         throw new Error('no body');
       },
     });
@@ -779,7 +782,7 @@ describe('createActorStateUnit', () => {
     // and a body that is no BusEmitAccepted says nothing of the count.
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: null }),
+      text: async () => JSON.stringify({ subscribers: null }),
     });
 
     const stateUnit = createActorStateUnit({
@@ -2476,7 +2479,7 @@ describe('multi-scope subscription matrix', () => {
 
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: 1 }),
+      text: async () => JSON.stringify({ subscribers: 1 }),
     });
     await su.emit('beckon:hover', { annotationId: annotationId('a-1') });
 

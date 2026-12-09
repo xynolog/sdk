@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { refuseNonFinite } from '@xynolog/core';
+import { readJson, refuseNonFinite } from '@xynolog/core';
 
 /**
  * Hook for managing dropdown/menu visibility with click outside handling
@@ -117,7 +117,7 @@ export function useLocalStorage<T>(
 
     try {
       const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
+      return item ? (readJson(item) as T) : initialValue;
     } catch (error) {
       console.error(`Error reading localStorage key "${key}":`, error);
       return initialValue;

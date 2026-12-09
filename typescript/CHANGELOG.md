@@ -39,6 +39,11 @@ the coming release's, and gathers its changes as they land.
   that finds a rect, a circle or a polygon, of any numbers, each written as
   the shortest decimal that reads back as it, as Protocol's
   `annotations/region-cases.json` writes one.
+- `readJson`: text read as JSON as every reader of a body, a kept value or a
+  token's claims reads it, throwing a `SyntaxError` for text that is no
+  JSON, a number past the greatest finite double among it; and `pastDouble`,
+  the way to the first such number a parsed value holds, which the stream
+  names in its refusal of a frame.
 
 ### Changed
 
@@ -108,6 +113,23 @@ the coming release's, and gathers its changes as they land.
   the first of one given twice, `page` a whole number from 1 and `viewrect`
   exactly four numbers. It read `xpage=3` as page 3, accepted page 0, and
   read a viewrect of five numbers by its first four.
+- **Breaking:** off the stream, as Protocol's transport contract now
+  states, a received number whose text rounds past the greatest finite
+  double (`1e400`, `-1e400`, an integer of 400 digits,
+  `1e9223372036854775808`), wherever it is and whether or not a schema names
+  its member, is no JSON, as a raw character below U+0020 in a string
+  already was. Every reader now reads
+  through `readJson`: a response's body is refused as `it is malformed`, a
+  refused response's body is kept as its text, an issuer's answer is none, a
+  kept cache document or a stream's kept places keep nothing, a kept
+  session, knowledge base list, per-knowledge-base value or
+  `useLocalStorage` value is none, a discovery document is absent
+  `not-json`, and a token whose claims hold one has no claims and no `exp`.
+  Each read such a number as an infinity: a body's `number` member, a kept
+  entry's value and a device grant's `expires_in` were held as one, and a
+  discovery document's `version` was refused as `unsupported-version`. The
+  sign-in store's file that holds one throws the `SyntaxError` a file that
+  is no JSON throws, not an `Error` of its own.
 
 ### Removed
 

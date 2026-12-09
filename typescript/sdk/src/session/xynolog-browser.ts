@@ -36,6 +36,7 @@ import {
   LAST_VIEWED_RESOURCE_BY_KB_KEY,
   OPEN_RESOURCES_BY_KB_KEY,
   STORAGE_KEY,
+  readJson,
   refuseNonFinite,
   type ClientTiming,
   type EventMap,
@@ -105,7 +106,7 @@ function keptByKbOf(
   if (stored === null) return undefined;
   let kept: unknown;
   try {
-    kept = JSON.parse(stored);
+    kept = readJson(stored);
   } catch {
     return undefined;
   }

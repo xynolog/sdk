@@ -71,7 +71,7 @@ function accepted() {
     status: 202,
     statusText: 'Accepted',
     headers: new Headers(),
-    json: async () => ({ subscribers: 1 }),
+    text: async () => JSON.stringify({ subscribers: 1 }),
   };
 }
 

@@ -27,6 +27,7 @@ import {
   isObject,
   isString,
   jsonOf,
+  readJson,
   refuseNonFinite,
   retryWithBackoff,
   sha256,
@@ -305,7 +306,7 @@ const isPendingAuthorization = (
 function parsePending(raw: string): PendingAuthorization | null {
   let value: unknown;
   try {
-    value = JSON.parse(raw);
+    value = readJson(raw);
   } catch {
     return null;
   }
