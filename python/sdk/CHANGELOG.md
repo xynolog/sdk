@@ -88,6 +88,27 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** Protocol b3ac4b2: a received number past the greatest
+  finite double (`1e400`, `-1e400`, an integer of 400 digits,
+  `1e9223372036854775808`) is no JSON off the stream as well as on it.
+  `xynolog.model.json_value` refuses a text holding one anywhere, as it
+  refuses a bare `NaN`, where it read it as an infinity or as the integer
+  it is. So a response body holding one is malformed, where a member no
+  schema names read past it; a cache's stored document holding one keeps
+  nothing, where `StoragePersister.load` raised `ValueError` for one in a
+  value or in an integer key, and kept an entry whose stamp had 400 digits;
+  the sign-in store's file holding one is refused with the reader's
+  `ValueError`, where `json_text` refused it; a JWT whose claims hold one
+  has no claims, where those beside it were read; an issuer's answer
+  holding one is no object, where its other members were read; and the
+  discovery document is `not-json`, where it was `invalid`,
+  `unsupported-version`, or read past a member it does not name. The
+  stream reads its lines with `xynolog.model.line_value`, which holds such
+  a number for the frame to be refused at the member that holds it, as
+  before, by `xynolog.model.past_double`. The greatest finite double
+  (`1.7976931348623157e308`) is a number. A raw character below U+0020 in
+  a string, which Protocol now has every reader refuse, was refused by
+  every reader already.
 
 ### Fixed
 

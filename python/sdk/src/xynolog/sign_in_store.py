@@ -322,10 +322,8 @@ class SignInStore:
     def read(self) -> dict[str, JsonValue]:
         """The document as it is now. A file that is not there holds nothing.
 
-        A file that is no document is refused: one that is not JSON, one that
-        is not an object, and one that holds, anywhere, a number no double
-        holds (`1e400`), which is read as an infinity and which `json_text`
-        refuses as it refuses to write one.
+        A file that is no document is refused: one that is no JSON (`json_value`),
+        and one that is not an object.
         """
         try:
             with open(self._path, "rb") as file:
@@ -334,7 +332,6 @@ class SignInStore:
             return {}
         if not isinstance(document, dict):
             raise ValueError(f"{self._path} holds no JSON object")
-        json_text(document)
         return document
 
     @contextmanager

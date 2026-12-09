@@ -298,8 +298,8 @@ def test_what_the_file_holds_that_is_not_this_sign_in_is_written_back_as_it_was(
 # ── The text the store is written as ────────────────────────────────────
 
 LAYOUT_MEMBERS = {"why", "read", "written"}
-REFUSED = r"at line \d+ column \d+|holds no JSON object|is no number JSON writes"
-"""What the store refuses a file with: one that is no JSON, one that is no object, and one holding a number JSON has no text for."""
+REFUSED = r"at line \d+ column \d+|holds no JSON object|past the greatest finite double is no JSON"
+"""What the store refuses a file with: one that is no JSON, one that is no object, and one holding a number past the greatest double."""
 
 
 @pytest.mark.parametrize("row", TABLE.layout, ids=[row.why for row in TABLE.layout])

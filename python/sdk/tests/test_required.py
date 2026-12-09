@@ -4,7 +4,7 @@ import pytest
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.identifiers import ResourceId
-from xynolog.model import WireModel, json_value
+from xynolog.model import json_value
 from xynolog.required import UNDECODED, Bounds, bounds_of, fault_of, read_as, reader_of, said
 from xynolog.types import (
     BrowseProfilesRequest,
@@ -55,18 +55,29 @@ def test_a_text_that_holds_a_bare_nan_or_infinity_is_no_json(word: str) -> None:
     assert read_as(JobProgress, '{"percentage":0.5}', JobProgress.model_validate) == JobProgress(percentage=0.5)
 
 
-@pytest.mark.parametrize(
-    ("declared", "text"),
-    [
-        # A number is any number: pydantic takes no int as a float that a float cannot hold.
-        (GenerationJobRequest, b'{"title":"A summary","storageUri":"file://a-summary.md","temperature":1' + b"0" * 400 + b"}"),
-    ],
-)
-def test_a_value_the_table_passes_that_its_generated_decoder_refuses_is_malformed(declared: type[WireModel], text: bytes) -> None:
-    # Each is a disagreement between the table and the generated decoder, which `decoded_as` says as malformed:
-    # the table finds no fault in the value, and pydantic refuses it.
-    assert fault_of(declared, TypeAdapter(JsonValue).validate_json(text)) is None
-    assert read_as(declared, text, declared.model_validate) == UNDECODED
+@pytest.mark.parametrize("number", ["1e400", "-1e400", "1" + "0" * 400, "1e9223372036854775808"])
+def test_a_text_that_holds_a_number_past_the_greatest_double_is_no_json(number: str) -> None:
+    text = f'{{"title":"A summary","storageUri":"file://a-summary.md","temperature":{number}}}'
+    with pytest.raises(ValueError, match="past the greatest finite double is no JSON"):
+        json_value(text)
+    # Wherever it is held, and whether or not a schema names its member.
+    with pytest.raises(ValueError, match="past the greatest finite double is no JSON"):
+        json_value(f'{{"unnamed":[1,{{"deeper":{number}}}]}}')
+    assert read_as(GenerationJobRequest, text, GenerationJobRequest.model_validate) == UNDECODED
+
+
+def test_the_greatest_double_is_a_number() -> None:
+    assert json_value('{"temperature":1.7976931348623157e308}') == {"temperature": 1.7976931348623157e308}
+
+
+@pytest.mark.parametrize(("name", "string"), [("a\x01b", "a"), ("a", "a\x1fb")])
+def test_a_text_that_holds_a_raw_control_character_in_a_string_is_no_json(name: str, string: str) -> None:
+    with pytest.raises(ValueError, match="control character"):
+        json_value(f'{{"{name}":"{string}"}}')
+
+
+def test_a_raw_delete_and_an_escaped_control_character_are_held() -> None:
+    assert json_value('{"a\x7fb":"a\\u0001b"}') == {"a\x7fb": "a\x01b"}
 
 
 def test_a_value_is_one_of_its_values_of_its_form_and_of_its_size() -> None:
