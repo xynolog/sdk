@@ -85,6 +85,22 @@ the coming release's, and gathers its changes as they land.
   `gatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** a received or kept JSON text holding a number past the
+  greatest double, as `1e400`, `-1e400` or an integer of 400 digits, wherever
+  it holds it, is no JSON off the stream as well as on it (TRANSPORT-CONTRACT
+  § The transport): `Xynolog.WireJson.readJson` answers `Left`, naming the
+  number, as it did for `1e9223372036854775808`. A response's body holding one
+  fails as `malformed`; a kept cache document keeps nothing, the good entries
+  beside it neither; a read of the sign-in store fails as one of a file that
+  is not a JSON object does; a token whose claims hold one has no claims, so
+  no `exp`; an issuer's answer is read as no JSON; and a discovery document is
+  `NotJson`. It was read, the number held as aeson's `Scientific`, and only a
+  later write of it was refused: a kept document's other entries were kept, a
+  device code whose `expires_in` was `1e400` never expired, and the sign-in
+  store's read failed naming the number. The greatest finite double,
+  `1.7976931348623157e308`, is still a number. A string holding a raw
+  character below U+0020, in a value or a member's name, was already no JSON
+  at each of these readers, as aeson reads it.
 
 ### Fixed
 

@@ -6,8 +6,9 @@
 -- reads it, since aeson holds a number's exponent as an 'Int' and refuses a
 -- text whose exponent no 'Int' holds. A number IEEE 754's rounding takes
 -- below the least positive double is 0, whatever its exponent; one it takes
--- past the greatest finite double, to an infinity, is no number a stream's
--- frame can hold (I-JSON, RFC 7493, section 2.2).
+-- past the greatest finite double, to an infinity, is no number any reader
+-- holds (I-JSON, RFC 7493, section 2.2). A string holding a raw character
+-- below U+0020 aeson refuses as no JSON (RFC 8259, section 7).
 module Xynolog.Internal.ReadJson (readJson, readStreamLine) where
 
 import Control.Monad (guard)
@@ -22,11 +23,14 @@ import Data.Scientific (scientific, toRealFloat)
 import Data.Text (Text)
 import Xynolog.Internal.Codec (pastDoubles)
 
--- | A JSON text read as a value of its type. A number past the greatest
--- double is held as read, and a text holding one whose exponent no 'Int'
--- holds is no JSON, since aeson can hold no such number.
+-- | A JSON text read as a value of its type. A text holding a number past
+-- the greatest double, wherever it holds it, is no JSON.
 readJson :: (FromJSON value) => ByteString -> Either String value
-readJson text = eitherDecodeStrict' (rewritten [(start, end) | (start, end, Zero) <- fst (scan text)] text)
+readJson text = case [slice start end text | (start, end, PastDouble) <- edits] of
+  number : _ -> Left (Char8.unpack number ++ " is past the greatest double: no JSON number")
+  [] -> eitherDecodeStrict' (rewritten [(start, end) | (start, end, Zero) <- edits] text)
+  where
+    edits = fst (scan text)
 
 -- | A stream's @data@ line read as a value, with the way to each number it
 -- holds past the greatest double, in the order the line holds them: the
