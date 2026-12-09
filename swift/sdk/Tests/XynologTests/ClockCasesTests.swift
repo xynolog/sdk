@@ -866,13 +866,15 @@ private func heldJobStall(
 /// after it.
 private final class LauncherDocument: DiscoveryTransport {
   let reads = Counter()
+  let did: KbDid
+  init() throws { did = try kbDid("example.org:kb-a") }
   func read() async -> DiscoveryRead {
     guard reads.add() == 1 else { return .discoveryUnchanged(DiscoveryUnchanged()) }
     return .discoveryManaged(
       DiscoveryManaged(kbs: [
         DiscoveredKB(
           host: "localhost", port: 4000, placement: .local,
-          did: "did:web:example.org:kb-a", managedBy: "xynolog-launcher")
+          did: did, managedBy: "xynolog-launcher")
       ]))
   }
 }
@@ -882,7 +884,7 @@ private func discovery(
 )
   async throws -> Subject
 {
-  let document = LauncherDocument()
+  let document = try LauncherDocument()
   let following = spawn {
     for await _ in subscribeDiscovery(document, interval: discoveryInterval, clock: clock) {}
   }

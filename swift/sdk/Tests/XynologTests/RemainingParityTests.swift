@@ -142,8 +142,8 @@ private var registryEndpoint: KbEndpoint {
       }
       throw ShapeFailure.shape("No identity conflict")
     }
-    #expect(signals.expectedDid == "did:web:example.org")
-    #expect(signals.observedDid == "did:web:elsewhere.example.org")
+    #expect(signals.expectedDid.value == "did:web:example.org")
+    #expect(signals.observedDid.value == "did:web:elsewhere.example.org")
     #expect(browser.openResources.value.isEmpty)
     #expect(browser.lastViewedResource.value == nil)
     let second = try await browser.signedIn(
@@ -152,7 +152,7 @@ private var registryEndpoint: KbEndpoint {
         description: KbDescription(name: "Other", domain: "elsewhere.example.org"),
         session: session, kbId: id))
     #expect(second.kb.id != id)
-    #expect(second.expected?.did == "did:web:example.org")
+    #expect(second.expected?.did.value == "did:web:example.org")
     #expect(browser.knowledgeBases.value.count == 2)
     try await browser.signOut(id)
     #expect(try await browser.kbSessionStatus(id) == .signedOut)
