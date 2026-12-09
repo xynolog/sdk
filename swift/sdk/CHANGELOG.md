@@ -58,6 +58,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a received or stored JSON text holding a string with a raw
+  character below U+0020, in a value or a member's name, is no JSON wherever
+  it holds it (F483): `readJSON` refuses it with a `DecodingError` that names
+  the way to the string, before JSONDecoder reads the text. A read to a
+  generated type now refuses one in a member the type never reads
+  (`{"message":"m","extra":"a\u0001b"}` with the U+0001 raw), which it read
+  before, since JSONDecoder checks a string only when it decodes it: a
+  response's body is a `TransportError` (`answered invalid`), the gateway's
+  `ProtectedResourceMetadata` and the issuer's user answer a `SignInError`,
+  and a stored sign-in (`storedSession`) none. A kept cache's document, the
+  sign-in store's file, a token's claims, an issuer's token answer, a
+  discovery document and a stream's line, each read as a whole, already
+  refused one, as a `typeMismatch` that named no raw character; now each
+  refuses it by the same check. A raw U+007F and an escaped `\u0001` are read
+  as before. A number past the greatest double (F478) was already no JSON
+  wherever the SDK reads JSON, and still is.
 - A request made in no trace is sent in none when nothing records its span:
   with no tracer installed, or with one whose sampler drops the span, an
   emit, a content read and an upload carry no `traceparent` to the gateway,

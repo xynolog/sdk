@@ -1,30 +1,37 @@
 import Foundation
 
 /// `data`, a JSON text, read as `type`: a number whose text rounds to zero is that zero, whatever
-/// its exponent, and a text that holds a number no double holds, past the greatest double, is
-/// refused. Every JSON text the SDK reads, from the gateway, an issuer, storage, a token's claims
-/// or its own tables, is read so, but a stream's line, which readStreamLine reads, since a number
-/// no double holds there is the frame's fault.
+/// its exponent, and a text that holds a string with a raw character below U+0020, or a number no
+/// double holds, past the greatest double, is refused, wherever it holds it and whether or not
+/// `type` reads the member that holds it. Every JSON text the SDK reads, from the gateway, an
+/// issuer, storage, a token's claims or its own tables, is read so, but a stream's line, which
+/// readStreamLine reads, since a number no double holds there is the frame's fault.
 public func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
-  let numbers = JSONNumbers(data)
-  if let way = numbers.pastDouble.first {
+  let scan = JSONScan(data)
+  if let way = scan.rawControl.first {
+    throw DecodingError.dataCorrupted(
+      DecodingError.Context(
+        codingPath: [],
+        debugDescription: "The string at \"\(way)\" holds a raw character below U+0020"))
+  }
+  if let way = scan.pastDouble.first {
     throw DecodingError.dataCorrupted(
       DecodingError.Context(
         codingPath: [], debugDescription: "The number at \"\(way)\" is past the greatest double"))
   }
-  return try JSONDecoder().decode(type, from: numbers.readable)
+  return try JSONDecoder().decode(type, from: scan.readable)
 }
 
 /// `data`, a stream's `data` line, read as a value: a number whose text rounds to zero is that
 /// zero, whatever its exponent, and a number no double holds, past the greatest double, is the
 /// frame's fault rather than the line's, so the line is read with it as `0` and the way to it kept.
-/// nil for a line that is no JSON.
+/// nil for a line that is no JSON, a string with a raw character below U+0020 among them.
 func readStreamLine(_ data: Data) -> StreamLine? {
-  let numbers = JSONNumbers(data)
-  guard let value = try? JSONDecoder().decode(JSONValue.self, from: numbers.readable) else {
-    return nil
-  }
-  return StreamLine(value: value, pastDouble: numbers.pastDouble, readable: numbers.readable)
+  let scan = JSONScan(data)
+  guard scan.rawControl.isEmpty,
+    let value = try? JSONDecoder().decode(JSONValue.self, from: scan.readable)
+  else { return nil }
+  return StreamLine(value: value, pastDouble: scan.pastDouble, readable: scan.readable)
 }
 
 /// A stream's `data` line, as readStreamLine reads it.
@@ -47,11 +54,13 @@ struct StreamLine {
   }
 }
 
-/// The numbers of a JSON text, read from the text in the order it holds them, since what
-/// JSONDecoder reads keeps neither: it refuses the whole text for a number whose text IEEE 754's
-/// rounding takes past the greatest finite double, to an infinity, which no double holds (I-JSON,
-/// RFC 7493 § 2.2), and for a number whose text rounds to zero, which a double holds as zero.
-private struct JSONNumbers {
+/// The numbers and strings of a JSON text, read from the text in the order it holds them, since
+/// what JSONDecoder reads keeps neither: it refuses the whole text for a number whose text IEEE
+/// 754's rounding takes past the greatest finite double, to an infinity, which no double holds
+/// (I-JSON, RFC 7493 § 2.2), and for a number whose text rounds to zero, which a double holds as
+/// zero; and it checks a string for a raw character below U+0020, which RFC 8259 § 7 has escaped,
+/// only when it decodes that string, not in a member its type never reads.
+private struct JSONScan {
   /// The text as JSONDecoder reads it: each number that rounds to zero written as that zero, and
   /// each that rounds to an infinity written as `0`, a number still, so the text's own faults are
   /// those it states.
@@ -59,11 +68,15 @@ private struct JSONNumbers {
   /// The way to each number that rounds to an infinity, in the order the text holds them: the
   /// names of the members it is within, and its own, joined by dots, an array adding no step.
   let pastDouble: [String]
+  /// The way to each string, a value or a member's name, that holds a raw character below U+0020,
+  /// in the order the text holds them, named as `pastDouble`'s are.
+  let rawControl: [String]
 
   init(_ data: Data) {
     let bytes = Array(data)
     var readable = Data(capacity: bytes.count)
     var pastDouble: [String] = []
+    var rawControl: [String] = []
     // What the scan is within, outermost first: an object, with the name of the member whose value
     // is read once its name is, or an array, which names none.
     var within: [String?] = []
@@ -74,9 +87,13 @@ private struct JSONNumbers {
       switch bytes[at] {
       case UInt8(ascii: "\""):
         at += 1
+        var holdsControl = false
         while at < bytes.count, bytes[at] != UInt8(ascii: "\"") {
-          at += bytes[at] == UInt8(ascii: "\\") ? 2 : 1
+          let step = min(bytes[at] == UInt8(ascii: "\\") ? 2 : 1, bytes.count - at)
+          holdsControl = holdsControl || bytes[at..<at + step].contains { $0 < 0x20 }
+          at += step
         }
+        if holdsControl { rawControl.append(within.compactMap { $0 }.joined(separator: ".")) }
         at = min(at + 1, bytes.count)
         lastText = start..<at
         readable.append(contentsOf: bytes[start..<at])
@@ -114,6 +131,7 @@ private struct JSONNumbers {
     }
     self.readable = readable
     self.pastDouble = pastDouble
+    self.rawControl = rawControl
   }
 }
 
