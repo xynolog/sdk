@@ -6456,7 +6456,7 @@ type EventMetadata struct {
 // name of the row they clicked, or of the entry they signed in to again.
 type Expected struct {
 	// Did The did they believed it has.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// Name The name they believed it has. Absent when they had none.
 	Name *string `json:"name,omitempty"`
 }
@@ -10466,7 +10466,7 @@ type KnowledgeBase struct {
 	Label    string     `json:"label"`
 	Endpoint KbEndpoint `json:"endpoint"`
 	// Did The did the knowledge base reported of itself.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// LastRead The last time the knowledge base described itself. Absent until
 	// it has, in an answer that carried this entry's did.
 	LastRead *KbRead `json:"lastRead,omitempty"`
@@ -12582,7 +12582,7 @@ type NewKnowledgeBase struct {
 	Label    string     `json:"label"`
 	Endpoint KbEndpoint `json:"endpoint"`
 	// Did The did the knowledge base reported of itself.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// LastRead The last time the knowledge base described itself. Absent until
 	// it has, in an answer that carried this entry's did.
 	LastRead *KbRead `json:"lastRead,omitempty"`

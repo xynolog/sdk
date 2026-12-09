@@ -36,7 +36,7 @@ module Connection_identity : sig
 end
 
 module Expected : sig
-  type t = { did : string; name : string option }
+  type t = { did : Identifiers.Kb_did.t; name : string option }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t

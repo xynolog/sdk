@@ -6299,7 +6299,7 @@ class Expected(WireModel, frozen=True, extra="forbid"):
     What a person believed they were signing in to: the did and the name of the row they clicked, or of the entry they signed in to again.
     """
 
-    did: Annotated[str, Field(description="The did they believed it has.")]
+    did: Annotated[KbDid, Field(description="The did they believed it has.")]
     name: Annotated[str | None, Field(description="The name they believed it has. Absent when they had none.")] = None
 
 
@@ -8614,7 +8614,7 @@ class NewKnowledgeBase(WireModel, frozen=True):
         str, Field(description="What a person reads the knowledge base as. Once the knowledge base has described itself, its own name.")
     ]
     endpoint: KbEndpoint
-    did: Annotated[str, Field(description="The did the knowledge base reported of itself.")]
+    did: Annotated[KbDid, Field(description="The did the knowledge base reported of itself.")]
     last_read: Annotated[
         KbRead | None,
         Field(

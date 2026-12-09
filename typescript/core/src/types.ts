@@ -4607,7 +4607,7 @@ export interface components {
       label: string;
       endpoint: components['schemas']['KbEndpoint'];
       /** The did the knowledge base reported of itself. */
-      did: string;
+      did: components['schemas']['KbDid'];
       /**
        * The last time the knowledge base described itself. Absent until it has,
        * in an answer that carried this entry's did.
@@ -7743,7 +7743,7 @@ export interface records {
    */
   Expected: {
     /** The did they believed it has. */
-    did: string;
+    did: components['schemas']['KbDid'];
     /** The name they believed it has. Absent when they had none. */
     name?: string;
   };

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbEndpoint
 import Xynolog.Internal.Generated.Models.KbRead
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
@@ -15,7 +16,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 data NewKnowledgeBase = NewKnowledgeBase
   { newKnowledgeBaseLabel :: Text,
     newKnowledgeBaseEndpoint :: KbEndpoint,
-    newKnowledgeBaseDid :: Text,
+    newKnowledgeBaseDid :: KbDid,
     newKnowledgeBaseLastRead :: Maybe KbRead
   }
   deriving (Eq, Show)

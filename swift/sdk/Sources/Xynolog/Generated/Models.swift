@@ -9861,9 +9861,9 @@ extension EventMetadata: Held {
 }
 
 public struct Expected: Codable, Sendable, Hashable {
-  public var did: String
+  public var did: KbDid
   public var name: String?
-  public init(did: String, name: String? = nil) {
+  public init(did: KbDid, name: String? = nil) {
     self.did = did
     self.name = name
   }
@@ -15917,9 +15917,9 @@ public struct KnowledgeBase: Codable, Sendable, Hashable {
   public var id: String
   public var label: String
   public var endpoint: KbEndpoint
-  public var did: String
+  public var did: KbDid
   public var lastRead: KbRead?
-  public init(id: String, label: String, endpoint: KbEndpoint, did: String, lastRead: KbRead? = nil)
+  public init(id: String, label: String, endpoint: KbEndpoint, did: KbDid, lastRead: KbRead? = nil)
   {
     self.id = id
     self.label = label
@@ -19129,9 +19129,9 @@ public enum NeptuneGraphConfigType: String, Codable, Sendable, CaseIterable {
 public struct NewKnowledgeBase: Codable, Sendable, Hashable {
   public var label: String
   public var endpoint: KbEndpoint
-  public var did: String
+  public var did: KbDid
   public var lastRead: KbRead?
-  public init(label: String, endpoint: KbEndpoint, did: String, lastRead: KbRead? = nil) {
+  public init(label: String, endpoint: KbEndpoint, did: KbDid, lastRead: KbRead? = nil) {
     self.label = label
     self.endpoint = endpoint
     self.did = did
@@ -34009,8 +34009,7 @@ internal let requiredSchemas: [String: Shape] = {
   )
   shapes["Expected"] = Shape(
     kinds: [.object], required: ["did"],
-    members: ["did": Shape(kinds: [.string]), "name": Shape(kinds: [.string])],
-    closed: ["did", "name"])
+    members: ["did": Shape(ref: "KbDid"), "name": Shape(kinds: [.string])], closed: ["did", "name"])
   shapes["ExtractedText"] = Shape(
     kinds: [.object],
     allOf: [
@@ -36149,7 +36148,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["NewKnowledgeBase"] = Shape(
     kinds: [.object], required: ["label", "endpoint", "did"],
     members: [
-      "did": Shape(kinds: [.string]), "endpoint": Shape(ref: "KbEndpoint"),
+      "did": Shape(ref: "KbDid"), "endpoint": Shape(ref: "KbEndpoint"),
       "label": Shape(kinds: [.string]), "lastRead": Shape(ref: "KbRead"),
     ])
   shapes["OcrConfidence"] = Shape(

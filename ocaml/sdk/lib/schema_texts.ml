@@ -2272,9 +2272,9 @@ let gateway_openapi =
    is.\",\"type\":\"object\",\"properties\":{\"label\":{\"description\":\"What \
    a person reads the knowledge base as. Once the knowledge base has described \
    itself, its own \
-   name.\",\"type\":\"string\"},\"endpoint\":{\"$ref\":\"#/components/schemas/KbEndpoint\"},\"did\":{\"description\":\"The \
+   name.\",\"type\":\"string\"},\"endpoint\":{\"$ref\":\"#/components/schemas/KbEndpoint\"},\"did\":{\"$ref\":\"#/components/schemas/KbDid\",\"description\":\"The \
    did the knowledge base reported of \
-   itself.\",\"type\":\"string\"},\"lastRead\":{\"$ref\":\"#/components/schemas/KbRead\",\"description\":\"The \
+   itself.\"},\"lastRead\":{\"$ref\":\"#/components/schemas/KbRead\",\"description\":\"The \
    last time the knowledge base described itself. Absent until it has, in an \
    answer that carried this entry's \
    did.\"}},\"required\":[\"label\",\"endpoint\",\"did\"]},\"OcrConfidence\":{\"description\":\"How \
@@ -6053,9 +6053,9 @@ let service_schemas =
    is.\",\"type\":\"object\",\"properties\":{\"label\":{\"description\":\"What \
    a person reads the knowledge base as. Once the knowledge base has described \
    itself, its own \
-   name.\",\"type\":\"string\"},\"endpoint\":{\"$ref\":\"#/definitions/KbEndpoint\"},\"did\":{\"description\":\"The \
+   name.\",\"type\":\"string\"},\"endpoint\":{\"$ref\":\"#/definitions/KbEndpoint\"},\"did\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
    did the knowledge base reported of \
-   itself.\",\"type\":\"string\"},\"lastRead\":{\"$ref\":\"#/definitions/KbRead\",\"description\":\"The \
+   itself.\"},\"lastRead\":{\"$ref\":\"#/definitions/KbRead\",\"description\":\"The \
    last time the knowledge base described itself. Absent until it has, in an \
    answer that carried this entry's \
    did.\"}},\"required\":[\"label\",\"endpoint\",\"did\"]},\"OcrConfidence\":{\"description\":\"How \

@@ -7836,7 +7836,7 @@ let shape_165 () =
     required = [ "did" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("name", { any with kinds = Some [ String ] });
       ];
     closed = Some [ "did"; "name" ];
@@ -14575,7 +14575,7 @@ let shape_362 () =
     required = [ "label"; "endpoint"; "did" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("endpoint", { any with reference = Some "KbEndpoint" });
         ("label", { any with kinds = Some [ String ] });
         ("lastRead", { any with reference = Some "KbRead" });

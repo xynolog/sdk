@@ -5508,7 +5508,7 @@ export const REQUIRED_SCHEMAS: {
   Expected: {
     kinds: ['object'],
     required: ['did'],
-    members: { did: { kinds: ['string'] }, name: { kinds: ['string'] } },
+    members: { did: { ref: 'KbDid' }, name: { kinds: ['string'] } },
     closed: ['did', 'name'],
   },
   ExtractedText: {
@@ -9688,7 +9688,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['label', 'endpoint', 'did'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       endpoint: { ref: 'KbEndpoint' },
       label: { kinds: ['string'] },
       lastRead: { ref: 'KbRead' },

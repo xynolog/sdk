@@ -99,13 +99,15 @@ module Connection_identity = struct
 end
 
 module Expected = struct
-  type t = { did : string; name : string option }
+  type t = { did : Identifiers.Kb_did.t; name : string option }
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* did = required string "did" members in
+        let* did =
+          required (identifier Identifiers.Kb_did.of_string) "did" members
+        in
         let* name = optional string "name" members in
         Ok { did; name }
     | _ -> malformed ""
@@ -115,7 +117,7 @@ module Expected = struct
     fun value ->
       write
         [
-          ("did", Some (json_string value.did));
+          ("did", Some ((json_id Identifiers.Kb_did.to_string) value.did));
           ("name", Option.map json_string value.name);
         ]
 end

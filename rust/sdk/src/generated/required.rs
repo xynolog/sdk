@@ -8670,7 +8670,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             required: &["did"],
-            members: &[("did", of(&[Kind::String])), ("name", of(&[Kind::String]))],
+            members: &[("did", reference("KbDid")), ("name", of(&[Kind::String]))],
             closed: Some(&["did", "name"]),
             ..NONE
         },
@@ -15195,7 +15195,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["label", "endpoint", "did"],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("endpoint", reference("KbEndpoint")),
                 ("label", of(&[Kind::String])),
                 ("lastRead", reference("KbRead")),

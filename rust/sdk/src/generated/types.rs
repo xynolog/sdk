@@ -9146,7 +9146,7 @@ held!(EventMetadata);
 #[serde(deny_unknown_fields)]
 pub struct Expected {
     /// The did they believed it has.
-    pub did: String,
+    pub did: KbDid,
     /// The name they believed it has. Absent when they had none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -9154,11 +9154,8 @@ pub struct Expected {
 
 impl Expected {
     /// The `Expected` that states these and nothing else.
-    pub fn new(did: impl Into<String>) -> Self {
-        Self {
-            did: did.into(),
-            name: None,
-        }
+    pub fn new(did: KbDid) -> Self {
+        Self { did, name: None }
     }
 }
 
@@ -14895,7 +14892,7 @@ pub struct KnowledgeBase {
     pub label: String,
     pub endpoint: KbEndpoint,
     /// The did the knowledge base reported of itself.
-    pub did: String,
+    pub did: KbDid,
     /// The last time the knowledge base described itself. Absent until it has, in an answer that carried this entry's did.
     #[serde(rename = "lastRead")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -14908,13 +14905,13 @@ impl KnowledgeBase {
         id: impl Into<String>,
         label: impl Into<String>,
         endpoint: KbEndpoint,
-        did: impl Into<String>,
+        did: KbDid,
     ) -> Self {
         Self {
             id: id.into(),
             label: label.into(),
             endpoint,
-            did: did.into(),
+            did,
             last_read: None,
         }
     }
@@ -17741,7 +17738,7 @@ pub struct NewKnowledgeBase {
     pub label: String,
     pub endpoint: KbEndpoint,
     /// The did the knowledge base reported of itself.
-    pub did: String,
+    pub did: KbDid,
     /// The last time the knowledge base described itself. Absent until it has, in an answer that carried this entry's did.
     #[serde(rename = "lastRead")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -17750,11 +17747,11 @@ pub struct NewKnowledgeBase {
 
 impl NewKnowledgeBase {
     /// The `NewKnowledgeBase` that states these and nothing else.
-    pub fn new(label: impl Into<String>, endpoint: KbEndpoint, did: impl Into<String>) -> Self {
+    pub fn new(label: impl Into<String>, endpoint: KbEndpoint, did: KbDid) -> Self {
         Self {
             label: label.into(),
             endpoint,
-            did: did.into(),
+            did,
             last_read: None,
         }
     }
