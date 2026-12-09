@@ -4091,7 +4091,7 @@ let shape_110 () =
       [
         ("codespace", { any with kinds = Some [ String ] });
         ("codespaceState", { any with kinds = Some [ String ] });
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ( "forwardPort",
           {
             any with
@@ -6119,7 +6119,7 @@ let shape_137 () =
     required = [ "host"; "port"; "placement"; "did"; "managedBy" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("host", { any with kinds = Some [ String ] });
         ("managedBy", { any with kinds = Some [ String ] });
         ("placement", { any with reference = Some "KbPlacement" });
@@ -11700,7 +11700,7 @@ let shape_302 () =
       ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("gateway", { any with kinds = Some [ String ] });
         ("healthy", { any with kinds = Some [ Boolean ] });
         ("identityError", { any with kinds = Some [ String ] });
@@ -12493,7 +12493,7 @@ let shape_316 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"cwd\""; `Stringlit "\"xynolog-root\"" ];
           } );
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("identityError", { any with kinds = Some [ String ] });
         ("lastUsed", { any with kinds = Some [ String ] });
         ("path", { any with kinds = Some [ String ] });

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbPlacement
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
@@ -16,7 +17,7 @@ data DiscoveredKB = DiscoveredKB
     discoveredKBPort :: Integer,
     discoveredKBPlacement :: KbPlacement,
     discoveredKBRepo :: Maybe Text,
-    discoveredKBDid :: Text,
+    discoveredKBDid :: KbDid,
     discoveredKBSiteName :: Maybe Text,
     discoveredKBManagedBy :: Text
   }

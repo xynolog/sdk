@@ -3634,7 +3634,7 @@ type CodespaceRoot struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -5468,7 +5468,7 @@ type DiscoveredKB struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -10501,7 +10501,7 @@ type KnowledgeBaseStatus struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -11199,7 +11199,7 @@ type LocalRoot struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`

@@ -1242,7 +1242,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -1673,7 +1673,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did: string;
+      did: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -3731,7 +3731,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -4007,7 +4007,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display

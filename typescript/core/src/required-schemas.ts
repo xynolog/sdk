@@ -2741,7 +2741,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       codespace: { kinds: ['string'] },
       codespaceState: { kinds: ['string'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       forwardPort: {
         kinds: ['integer'],
         minimum: 1,
@@ -4273,7 +4273,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['host', 'port', 'placement', 'did', 'managedBy'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       host: { kinds: ['string'] },
       managedBy: { kinds: ['string'] },
       placement: { ref: 'KbPlacement' },
@@ -7815,7 +7815,7 @@ export const REQUIRED_SCHEMAS: {
       'services',
     ],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       gateway: { kinds: ['string'] },
       healthy: { kinds: ['boolean'] },
       identityError: { kinds: ['string'] },
@@ -8304,7 +8304,7 @@ export const REQUIRED_SCHEMAS: {
       config: { kinds: ['string'] },
       configs: { kinds: ['array'], items: { kinds: ['string'] } },
       current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       identityError: { kinds: ['string'] },
       lastUsed: { kinds: ['string'] },
       path: { kinds: ['string'] },

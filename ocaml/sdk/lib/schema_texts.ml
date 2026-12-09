@@ -933,19 +933,19 @@ let gateway_openapi =
    \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
    here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
    present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"description\":\"The KB's did:web \
-   identifier, from its committed .xynolog/config.yaml \226\128\148 \
-   \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB that declares \
-   no domain has no identity to publish, and the launcher refuses to start it \
-   rather than inventing or defaulting one. NOT unique within a document: a \
-   did names the knowledge base, not a running copy of it, so a local clone \
-   and a codespace of the same repo legitimately share one and both are \
-   published. host:port is the unique field (at most one entry per address), \
-   so consumers look up by ADDRESS and use the did to VERIFY that the copy \
-   they reached is the KB they meant \226\128\148 an address alone cannot say \
-   which KB is which, and an identity alone cannot say which \
-   copy.\",\"type\":\"string\"},\"siteName\":{\"description\":\"Human-readable \
-   site name from the KB's .xynolog/config.yaml (site.siteName), for \
+   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/components/schemas/KbDid\",\"description\":\"The \
+   KB's did:web identifier, from its committed .xynolog/config.yaml \
+   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
+   that declares no domain has no identity to publish, and the launcher \
+   refuses to start it rather than inventing or defaulting one. NOT unique \
+   within a document: a did names the knowledge base, not a running copy of \
+   it, so a local clone and a codespace of the same repo legitimately share \
+   one and both are published. host:port is the unique field (at most one \
+   entry per address), so consumers look up by ADDRESS and use the did to \
+   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
+   address alone cannot say which KB is which, and an identity alone cannot \
+   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
+   from the KB's .xynolog/config.yaml (site.siteName), for \
    display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
    that owns this entry's lifecycle (the launcher writes \
    \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
@@ -4508,19 +4508,19 @@ let service_schemas =
    \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
    here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
    present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"description\":\"The KB's did:web \
-   identifier, from its committed .xynolog/config.yaml \226\128\148 \
-   \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB that declares \
-   no domain has no identity to publish, and the launcher refuses to start it \
-   rather than inventing or defaulting one. NOT unique within a document: a \
-   did names the knowledge base, not a running copy of it, so a local clone \
-   and a codespace of the same repo legitimately share one and both are \
-   published. host:port is the unique field (at most one entry per address), \
-   so consumers look up by ADDRESS and use the did to VERIFY that the copy \
-   they reached is the KB they meant \226\128\148 an address alone cannot say \
-   which KB is which, and an identity alone cannot say which \
-   copy.\",\"type\":\"string\"},\"siteName\":{\"description\":\"Human-readable \
-   site name from the KB's .xynolog/config.yaml (site.siteName), for \
+   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
+   KB's did:web identifier, from its committed .xynolog/config.yaml \
+   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
+   that declares no domain has no identity to publish, and the launcher \
+   refuses to start it rather than inventing or defaulting one. NOT unique \
+   within a document: a did names the knowledge base, not a running copy of \
+   it, so a local clone and a codespace of the same repo legitimately share \
+   one and both are published. host:port is the unique field (at most one \
+   entry per address), so consumers look up by ADDRESS and use the did to \
+   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
+   address alone cannot say which KB is which, and an identity alone cannot \
+   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
+   from the KB's .xynolog/config.yaml (site.siteName), for \
    display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
    that owns this entry's lifecycle (the launcher writes \
    \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
@@ -7060,6 +7060,12 @@ let service_schemas =
 
 let control_schemas : (string * string) list =
   [
+    ( "https://xynolog.org/protocol/KbDid.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
+       knowledge base's DID: `did:web:` and its domain, with no whitespace in \
+       it. What a knowledge base reports of itself: the knowledge base a \
+       service's health names, and the one a client connected \
+       to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"}" );
     ( "https://xynolog.org/protocol/AboutParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/AboutParams.json\",\"title\":\"AboutParams\",\"description\":\"launcher.about's \
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
@@ -7992,7 +7998,8 @@ let control_schemas : (string * string) list =
        \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
        here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \
        \226\128\148 present for codespace placements, where the repo is the \
-       stack's identity\",\"type\":\"string\"},\"did\":{\"description\":\"The \
+       stack's \
+       identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"The \
        KB's did:web identifier, from its committed .xynolog/config.yaml \
        \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a \
        KB that declares no domain has no identity to publish, and the launcher \
@@ -8004,8 +8011,8 @@ let control_schemas : (string * string) list =
        the did to VERIFY that the copy they reached is the KB they meant \
        \226\128\148 an address alone cannot say which KB is which, and an \
        identity alone cannot say which \
-       copy.\",\"type\":\"string\"},\"siteName\":{\"description\":\"Human-readable \
-       site name from the KB's .xynolog/config.yaml (site.siteName), for \
+       copy.\"},\"siteName\":{\"description\":\"Human-readable site name from \
+       the KB's .xynolog/config.yaml (site.siteName), for \
        display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The \
        agent that owns this entry's lifecycle (the launcher writes \
        \\\"xynolog-launcher\\\"). Consumers treat managed entries as \

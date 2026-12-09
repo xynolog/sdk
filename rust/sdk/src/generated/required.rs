@@ -4173,7 +4173,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("codespace", of(&[Kind::String])),
                 ("codespaceState", of(&[Kind::String])),
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 (
                     "forwardPort",
                     Shape {
@@ -6555,7 +6555,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["host", "port", "placement", "did", "managedBy"],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("host", of(&[Kind::String])),
                 ("managedBy", of(&[Kind::String])),
                 ("placement", reference("KbPlacement")),
@@ -12784,7 +12784,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "services",
             ],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("gateway", of(&[Kind::String])),
                 ("healthy", of(&[Kind::Boolean])),
                 ("identityError", of(&[Kind::String])),
@@ -13681,7 +13681,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("identityError", of(&[Kind::String])),
                 ("lastUsed", of(&[Kind::String])),
                 ("path", of(&[Kind::String])),

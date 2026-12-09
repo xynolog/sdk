@@ -5467,14 +5467,14 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
   public var codespace: String
   public var registered: Bool
   public var running: Bool
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var codespaceState: String?
   public var forwardPort: Int?
   public var forwarded: Bool?
   public var reachable: Bool?
   public init(
-    repo: String, codespace: String, registered: Bool, running: Bool, did: String? = nil,
+    repo: String, codespace: String, registered: Bool, running: Bool, did: KbDid? = nil,
     siteName: String? = nil, codespaceState: String? = nil, forwardPort: Int? = nil,
     forwarded: Bool? = nil, reachable: Bool? = nil
   ) {
@@ -8420,11 +8420,11 @@ public struct DiscoveredKB: Codable, Sendable, Hashable {
   public var port: Int
   public var placement: KbPlacement
   public var repo: String?
-  public var did: String
+  public var did: KbDid
   public var siteName: String?
   public var managedBy: String
   public init(
-    host: String, port: Int, placement: KbPlacement, repo: String? = nil, did: String,
+    host: String, port: Int, placement: KbPlacement, repo: String? = nil, did: KbDid,
     siteName: String? = nil, managedBy: String
   ) {
     self.host = host
@@ -15956,7 +15956,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var placement: KbPlacement
   public var root: String?
   public var repo: String?
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var identityError: String?
   public var kb: DiscoveredKB?
@@ -15971,7 +15971,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var workload: WorkloadStatus?
   public init(
     name: String, key: String, recorded: Bool, placement: KbPlacement, root: String? = nil,
-    repo: String? = nil, did: String? = nil, siteName: String? = nil, identityError: String? = nil,
+    repo: String? = nil, did: KbDid? = nil, siteName: String? = nil, identityError: String? = nil,
     kb: DiscoveredKB? = nil, runtime: Runtime? = nil, gateway: String? = nil,
     secretStore: String? = nil, lan: String? = nil, starting: Bool, session: Session? = nil,
     healthy: Bool, services: [ServiceStatus], workload: WorkloadStatus? = nil
@@ -16984,14 +16984,14 @@ public struct LocalRoot: Codable, Sendable, Hashable {
   public var registered: Bool
   public var running: Bool
   public var lastUsed: String?
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var identityError: String?
   public var config: String?
   public var configs: [String]?
   public init(
     path: String, present: Bool, current: LocalRootCurrent? = nil, registered: Bool, running: Bool,
-    lastUsed: String? = nil, did: String? = nil, siteName: String? = nil,
+    lastUsed: String? = nil, did: KbDid? = nil, siteName: String? = nil,
     identityError: String? = nil, config: String? = nil, configs: [String]? = nil
   ) {
     self.placement = .local
@@ -32579,7 +32579,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["placement", "repo", "codespace", "registered", "running"],
     members: [
       "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
-      "did": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"),
       "forwardPort": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "forwarded": Shape(kinds: [.boolean]),
       "placement": Shape(kinds: [.string], enumeration: [.string("codespace")]),
@@ -33326,7 +33326,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["DiscoveredKB"] = Shape(
     kinds: [.object], required: ["host", "port", "placement", "did", "managedBy"],
     members: [
-      "did": Shape(kinds: [.string]), "host": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "host": Shape(kinds: [.string]),
       "managedBy": Shape(kinds: [.string]), "placement": Shape(ref: "KbPlacement"),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "repo": Shape(kinds: [.string]), "siteName": Shape(kinds: [.string]),
@@ -35214,7 +35214,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: ["name", "key", "recorded", "placement", "starting", "healthy", "services"],
     members: [
-      "did": Shape(kinds: [.string]), "gateway": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "gateway": Shape(kinds: [.string]),
       "healthy": Shape(kinds: [.boolean]), "identityError": Shape(kinds: [.string]),
       "kb": Shape(ref: "DiscoveredKB"), "key": Shape(kinds: [.string]),
       "lan": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
@@ -35466,7 +35466,7 @@ internal let requiredSchemas: [String: Shape] = {
       "config": Shape(kinds: [.string]),
       "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "current": Shape(kinds: [.string], enumeration: [.string("cwd"), .string("xynolog-root")]),
-      "did": Shape(kinds: [.string]), "identityError": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "identityError": Shape(kinds: [.string]),
       "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
       "placement": Shape(kinds: [.string], enumeration: [.string("local")]),
       "present": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),

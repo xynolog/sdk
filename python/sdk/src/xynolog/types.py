@@ -4030,7 +4030,7 @@ class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
     registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
     running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -5674,7 +5674,7 @@ class DiscoveredKB(WireModel, frozen=True):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str,
+        KbDid,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -8755,7 +8755,7 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -9184,7 +9184,7 @@ class LocalRoot(WireModel, frozen=True, extra="forbid"):
         str | None, Field(alias="lastUsed", description="When a command last used it, in RFC 3339, as the registry records it.")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),

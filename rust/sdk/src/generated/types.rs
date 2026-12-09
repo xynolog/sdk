@@ -5216,7 +5216,7 @@ pub struct CodespaceRoot {
     pub running: bool,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7982,7 +7982,7 @@ pub struct DiscoveredKB {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
-    pub did: String,
+    pub did: KbDid,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7998,7 +7998,7 @@ impl DiscoveredKB {
         host: impl Into<String>,
         port: u16,
         placement: KbPlacement,
-        did: impl Into<String>,
+        did: KbDid,
         managed_by: impl Into<String>,
     ) -> Self {
         Self {
@@ -8006,7 +8006,7 @@ impl DiscoveredKB {
             port,
             placement,
             repo: None,
-            did: did.into(),
+            did,
             site_name: None,
             managed_by: managed_by.into(),
         }
@@ -14939,7 +14939,7 @@ pub struct KnowledgeBaseStatus {
     pub repo: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15807,7 +15807,7 @@ pub struct LocalRoot {
     pub last_used: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

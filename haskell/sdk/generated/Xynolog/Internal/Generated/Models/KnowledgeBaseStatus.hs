@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveredKB
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbPlacement
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceStatus
@@ -23,7 +24,7 @@ data KnowledgeBaseStatus = KnowledgeBaseStatus
     knowledgeBaseStatusPlacement :: KbPlacement,
     knowledgeBaseStatusRoot :: Maybe Text,
     knowledgeBaseStatusRepo :: Maybe Text,
-    knowledgeBaseStatusDid :: Maybe Text,
+    knowledgeBaseStatusDid :: Maybe KbDid,
     knowledgeBaseStatusSiteName :: Maybe Text,
     knowledgeBaseStatusIdentityError :: Maybe Text,
     knowledgeBaseStatusKb :: Maybe DiscoveredKB,
