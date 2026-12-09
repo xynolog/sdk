@@ -85,8 +85,9 @@ public class SignInStore(path: Path) {
     /**
      * The document as it is now. A file that is not there holds nothing. A
      * file that is no document is no store, and its read throws a
-     * [SerializationException]: one that is not JSON, one that holds no JSON
-     * object, and one that holds, anywhere, a number no double holds (`1e400`).
+     * [SerializationException]: one that is no JSON as [jsonOf] reads it, a
+     * number no double holds (`1e400`) and a raw control character in a string
+     * among what is no JSON, and one that holds no JSON object.
      */
     public fun read(): JsonObject {
         val text = try {
@@ -94,14 +95,7 @@ public class SignInStore(path: Path) {
         } catch (_: NoSuchFileException) {
             return JsonObject(emptyMap())
         }
-        val document = jsonOf(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
-        // The number writer refuses a number no double holds.
-        try {
-            numbered(document)
-        } catch (refused: SerializationException) {
-            throw SerializationException("$path holds a number no double holds", refused)
-        }
-        return document
+        return jsonOf(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
     }
 
     /** Change the document as one step: read it, change it, and write it when `change` says it changed. */

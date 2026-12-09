@@ -58,8 +58,8 @@ import xynolog.types.FrameRefusalReason
 import xynolog.types.PersistedEventId
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
-import xynolog.types.jsonOf
-import xynolog.types.numberOf
+import xynolog.types.isPastDouble
+import xynolog.types.lineJsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.io.IOException
@@ -608,12 +608,13 @@ internal sealed interface Line {
  * least one character and it carries no `scope` or one that is a resource's
  * id, whatever its first fault. A refusal carries the payload as it came, or
  * none of a payload holding a number no double holds, which nobody can be
- * given as it came. A line that is no JSON, one holding a bare word anywhere
- * among them, names no reader, and is itself `malformed`.
+ * given as it came. A line that is no JSON as [lineJsonOf] reads it, one
+ * holding a bare word anywhere or a raw control character in a string among
+ * them, names no reader, and is itself `malformed`.
  */
 internal fun lineOf(data: String): Line {
     val element = try {
-        jsonOf(data)
+        lineJsonOf(data)
     } catch (_: IllegalArgumentException) {
         return Line.Unaddressed(UNDECODED)
     }
@@ -646,7 +647,7 @@ internal fun lineOf(data: String): Line {
 private fun pastDouble(value: JsonElement, way: String): String? = when (value) {
     is JsonObject -> value.entries.firstNotNullOfOrNull { (name, member) -> pastDouble(member, "$way.$name") }
     is JsonArray -> value.firstNotNullOfOrNull { pastDouble(it, way) }
-    is JsonPrimitive -> way.takeIf { numberOf(value)?.isInfinite() == true }
+    is JsonPrimitive -> way.takeIf { isPastDouble(value) }
 }
 
 /** The correlation id a frame on `channel` carries as `held`, when BusFrame allows it, whatever the frame's other faults. */
