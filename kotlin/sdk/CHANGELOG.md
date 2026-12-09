@@ -37,7 +37,8 @@ the coming release's, and gathers its changes as they land.
   that is not `did:web:` and a domain; `xynolog.types.KbDid`, which held any
   text, is gone. `ConnectionIdentity.did` is a `KbDid`. At Protocol d4dc079
   (protocol#198), so are `NewKnowledgeBase.did`, `KnowledgeBase.did`,
-  `Expected.did`, `DiscoveredKB.did`, `expectedDid` in
+  `Expected.did`, `DiscoveredKB.did`, the `did` of `CodespaceRoot`, `LocalRoot`
+  and `KnowledgeBaseStatus`, `expectedDid` in
   `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
   `KbReadVerdictConflict.observedDid`, and `KbIdentityConflict.expectedDid`
   and `observedDid`, where each was a `String`.

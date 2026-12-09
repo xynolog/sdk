@@ -55,7 +55,8 @@ the coming release's, and gathers its changes as they land.
   `api.SignedIn` and `api.PendingAuthorization`,
   `api.KbReadVerdictConflict.ObservedDid`,
   `api.KbIdentityConflict.ExpectedDid` and `ObservedDid`, and the launcher's
-  `api.DiscoveredKB.Did`, where each was a `string`.
+  `api.DiscoveredKB.Did` and the `Did` of `api.CodespaceRoot`,
+  `api.LocalRoot` and `api.KnowledgeBaseStatus`, where each was a `string`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

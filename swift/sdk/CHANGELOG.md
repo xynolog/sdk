@@ -68,7 +68,8 @@ the coming release's, and gathers its changes as they land.
   `Expected.did`, `KbReadVerdictConflict.observedDid`, and
   `KbIdentityConflict.expectedDid` and `observedDid` are `KbDid`, where they were
   `String`. So are `expectedDid` in `BeginAuthorizationOptions`, `SignedIn` and
-  `PendingAuthorization`, and `DiscoveredKB.did`.
+  `PendingAuthorization`, `DiscoveredKB.did`, and the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`.
 - A request made in no trace is sent in none when nothing records its span:
   with no tracer installed, or with one whose sampler drops the span, an
   emit, a content read and an upload carry no `traceparent` to the gateway,

@@ -54,7 +54,8 @@ the coming release's, and gathers its changes as they land.
   no did can hold, as the other SDKs do. Protocol now pins d4dc079
   (protocol#198), where every DID a knowledge base reported or a person
   expected is a `KbDid`: `NewKnowledgeBase::did`, `KnowledgeBase::did`,
-  `Expected::did`, `DiscoveredKB::did`, `expected_did` in
+  `Expected::did`, `DiscoveredKB::did`, the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`, `expected_did` in
   `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
   `KbReadVerdictConflict::observed_did`, and `KbIdentityConflict::expected_did`
   and `observed_did`, where each was a `String`.

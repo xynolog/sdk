@@ -48,7 +48,8 @@ the coming release's, and gathers its changes as they land.
   `expectedDid` in `BeginAuthorizationOptions`, `SignedIn` and
   `PendingAuthorization`, `KbReadVerdictConflict.observedDid`,
   `KbIdentityConflict.expectedDid` and `observedDid`, and the launcher's
-  `DiscoveredKB.did`.
+  `DiscoveredKB.did` and the `did` of `CodespaceRoot`, `LocalRoot` and
+  `KnowledgeBaseStatus`.
 - `deriveViews` returns the generated `KnowledgeGraphViews`, of
   `GraphConnection`s and `GraphCiter`s, and `GraphViews` is gone. Each
   connection's and citer's `resourceId` is a `ResourceId`, so `deriveViews`

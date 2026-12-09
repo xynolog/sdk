@@ -50,6 +50,7 @@ the coming release's, and gathers its changes as they land.
   constructor is no longer exported.
   `connectionIdentityDid` is a `KbDid`. At Protocol d4dc079 (protocol#198),
   so are `newKnowledgeBaseDid`, `knowledgeBaseDid`, `discoveredKBDid`,
+  `codespaceRootDid`, `localRootDid`, `knowledgeBaseStatusDid`,
   `expectedDid`, `beginAuthorizationOptionsExpectedDid`, `signedInExpectedDid`,
   `pendingAuthorizationExpectedDid`, `kbReadVerdictConflictObservedDid`, and
   `kbIdentityConflictExpectedDid` and `kbIdentityConflictObservedDid`, where

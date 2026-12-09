@@ -52,7 +52,8 @@ the coming release's, and gathers its changes as they land.
   constructor raises `InvalidIdentifier` for text that is not `did:web:` and a
   domain, where it was a `NewType` of `str`. `ConnectionIdentity.did` is a
   `KbDid`. At Protocol d4dc079 (protocol#198), so are `NewKnowledgeBase.did`,
-  `KnowledgeBase.did`, `Expected.did`, `DiscoveredKB.did`, `expected_did` in
+  `KnowledgeBase.did`, `Expected.did`, `DiscoveredKB.did`, the `did` of
+  `CodespaceRoot`, `LocalRoot` and `KnowledgeBaseStatus`, `expected_did` in
   `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
   `KbReadVerdictConflict.observed_did`, and `KbIdentityConflict.expected_did`
   and `observed_did`, where each was a `str`.
