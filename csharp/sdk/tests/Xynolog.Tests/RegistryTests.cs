@@ -520,7 +520,7 @@ public sealed partial class TransportTests
                 {
                     case SessionOpenResourceCasesKb.Itself:
                         Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
-                            new { response = new { domain = kb.Did["did:web:".Length..], name = kb.Label } });
+                            new { response = new { domain = kb.Did.Value["did:web:".Length..], name = kb.Label } });
                         return;
                     case SessionOpenResourceCasesKb.Unanswered: return;
                     case var answer: throw new InvalidOperationException("No knowledge base answers " + answer);
@@ -657,7 +657,7 @@ public sealed partial class TransportTests
         var signals = Assert.IsType<SessionSignals>(browser.State.ActiveSignals);
         await foreach (var notice in signals.KbIdentityConflict.WithCancellation(deadline.Token))
             if (notice is not null) break;
-        Assert.Equal(new KbIdentityConflict { ExpectedDid = one.Did, ObservedDid = "did:web:different.test" }, signals.KbIdentityConflict.Value);
+        Assert.Equal(new KbIdentityConflict { ExpectedDid = one.Did, ObservedDid = KbDid.Parse("did:web:different.test") }, signals.KbIdentityConflict.Value);
         Assert.Empty(browser.State.OpenResources);
         Assert.Null(browser.State.LastViewedResource);
         var otherTabs = RegistryStorage.Read<Dictionary<string, OpenResource[]>>(store.Get(RegistryStorage.OpenResourcesByKbKey));
@@ -865,7 +865,7 @@ public sealed partial class TransportTests
         Assert.Contains("code_challenge=" + RedirectSignIn.CodeChallenge(pending.Verifier), url);
         var callback = options.RedirectUri + "?code=approved&state=" + pending.State;
         var outcome = await BrowserSignIn.CompleteSignInAsync(browser, callback, new ClientTiming(), new TransportTiming(), http, deadline.Token);
-        Assert.Equal("did:web:observed.test", outcome.Kb.Did);
+        Assert.Equal(KbDid.Parse("did:web:observed.test"), outcome.Kb.Did);
         Assert.Equal(expected.Did, outcome.Expected?.Did);
         Assert.Equal(expected.Endpoint, outcome.Kb.Endpoint);
         Assert.NotEqual(expected.Id, outcome.Kb.Id);
@@ -880,7 +880,7 @@ public sealed partial class TransportTests
     {
         Id = id,
         Label = id,
-        Did = "did:web:" + domain,
+        Did = KbDid.Parse("did:web:" + domain),
         Endpoint = Required<KbEndpoint>(JsonSerializer.SerializeToElement(new { kind = "http", protocol = "https", host = "kb.test", port = 443 })),
     };
 
@@ -905,7 +905,7 @@ public sealed partial class TransportTests
             }
             Assert.Equal(BusOperations.BrowseKbRequested.Request.Name, Text(sent, "channel"));
             Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
-                new { response = new { domain = observedDomain ?? kb.Did["did:web:".Length..], name = kb.Label } });
+                new { response = new { domain = observedDomain ?? kb.Did.Value["did:web:".Length..], name = kb.Label } });
         };
         var client = new XynologClient("https://kb.test", new ClientTiming(), new TransportTiming(), "token", http);
         return new OpenedSession(client, () =>

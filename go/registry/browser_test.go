@@ -62,10 +62,13 @@ type factory struct {
 }
 
 const (
-	kbA  = "kb-a"
-	kbB  = "kb-b"
-	didA = "did:web:example.org:kb-a"
-	didB = "did:web:example.org:kb-b"
+	kbA = "kb-a"
+	kbB = "kb-b"
+)
+
+var (
+	didA = kbDid("did:web:example.org:kb-a")
+	didB = kbDid("did:web:example.org:kb-b")
 )
 
 const (
@@ -190,7 +193,7 @@ func endpoint(host string, port int) api.KbEndpoint {
 	return at
 }
 
-func kb(id, label, did string, at api.KbEndpoint) api.KnowledgeBase {
+func kb(id, label string, did api.KbDid, at api.KbEndpoint) api.KnowledgeBase {
 	return api.KnowledgeBase{Id: id, Label: label, Did: did, Endpoint: at}
 }
 
@@ -215,6 +218,14 @@ func tokens(refresh string) api.StoredSession {
 
 func id(text string) api.ResourceId {
 	parsed, err := api.ParseResourceId(text)
+	if err != nil {
+		panic(err)
+	}
+	return parsed
+}
+
+func kbDid(text string) api.KbDid {
+	parsed, err := api.ParseKbDid(text)
 	if err != nil {
 		panic(err)
 	}

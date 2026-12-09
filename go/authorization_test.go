@@ -35,6 +35,16 @@ func gatewayEndpoint(t *testing.T, s *stack) api.HttpEndpoint {
 	return endpoint
 }
 
+// mustKbDid is a test's knowledge base DID, made through the kind's rule.
+func mustKbDid(t *testing.T, text string) api.KbDid {
+	t.Helper()
+	did, err := api.ParseKbDid(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return did
+}
+
 func pendingIn(t *testing.T, storage SessionStorage) (api.PendingAuthorization, bool) {
 	t.Helper()
 	stored, ok := storage.Get(PendingAuthorizationKey)
@@ -64,12 +74,13 @@ func queryOf(t *testing.T, address string) map[string]string {
 func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *testing.T) {
 	s := newStack(t)
 	storage := NewMemoryStorage()
+	expectedDid := mustKbDid(t, "did:web:example.org:kb-a")
 
 	address, err := BeginAuthorization(context.Background(), issuerOf(), api.BeginAuthorizationOptions{
 		Target:       gatewayEndpoint(t, s),
 		RedirectUri:  redirectURI,
 		KbId:         new("kb-a"),
-		ExpectedDid:  new("did:web:example.org:kb-a"),
+		ExpectedDid:  &expectedDid,
 		ExpectedName: new("KB A"),
 	}, storage)
 	if err != nil {
@@ -95,7 +106,7 @@ func TestBeginningASignInRemembersItAndBuildsTheURLAroundWhatItRemembered(t *tes
 	if got := queryOf(t, address); !reflect.DeepEqual(got, want) {
 		t.Errorf("the address asks %v", got)
 	}
-	if record.Target != gatewayEndpoint(t, s) || record.Issuer.Token != s.issuer.URL+"/token" || record.KbId == nil || *record.KbId != "kb-a" || record.ExpectedDid == nil || *record.ExpectedDid != "did:web:example.org:kb-a" || record.ExpectedName == nil || *record.ExpectedName != "KB A" {
+	if record.Target != gatewayEndpoint(t, s) || record.Issuer.Token != s.issuer.URL+"/token" || record.KbId == nil || *record.KbId != "kb-a" || record.ExpectedDid == nil || *record.ExpectedDid != expectedDid || record.ExpectedName == nil || *record.ExpectedName != "KB A" {
 		t.Errorf("the pending sign-in is %+v", record)
 	}
 	// Neither is guessable, and neither is the other.
