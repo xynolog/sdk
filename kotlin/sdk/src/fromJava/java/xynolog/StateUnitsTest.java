@@ -29,6 +29,7 @@ import xynolog.errors.XynologError;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
 import xynolog.identifiers.AnnotationId;
+import xynolog.identifiers.KbDid;
 import xynolog.identifiers.ResourceId;
 import xynolog.session.SessionSignals;
 import xynolog.session.XynologSession;
@@ -301,8 +302,8 @@ final class StateUnitsTest {
             signals.acknowledgePermissionDenied();
             assertEquals(Optional.empty(), denied.next());
 
-            signals.notifyKbIdentityConflict(new KbIdentityConflict("did:web:kb.example", "did:web:other.example"));
-            assertEquals("did:web:other.example", signals.getKbIdentityConflict().getValue().getObservedDid());
+            signals.notifyKbIdentityConflict(KbIdentityConflict.builder(new KbDid("did:web:kb.example"), new KbDid("did:web:other.example")).build());
+            assertEquals(new KbDid("did:web:other.example"), signals.getKbIdentityConflict().getValue().getObservedDid());
             signals.acknowledgeKbIdentityConflict();
             assertNull(signals.getKbIdentityConflict().getValue());
         }

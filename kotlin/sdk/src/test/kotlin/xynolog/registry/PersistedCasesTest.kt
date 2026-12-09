@@ -37,6 +37,7 @@ import xynolog.http.firstOf
 import xynolog.http.issued
 import xynolog.http.sessionFromKept
 import xynolog.http.tokenFor
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.live.recorded
 import xynolog.session.OpenedSession
@@ -124,7 +125,7 @@ private fun read(row: JsonObject, part: String) {
 
 /** kb-a, at the realm's gateway. */
 private fun Realm.kbA(): KnowledgeBase =
-    KnowledgeBase(KB_A, "KB A", HttpEndpoint(host = "127.0.0.1", port = URI(origin).port.toLong(), protocol = HttpEndpointProtocol.Http), "did:web:kb.example.org")
+    KnowledgeBase(KB_A, "KB A", HttpEndpoint(host = "127.0.0.1", port = URI(origin).port.toLong(), protocol = HttpEndpointProtocol.Http), KbDid("did:web:kb.example.org"))
 
 /** A sign-in kept for the browser client, renewed and revoked at the realm's issuer, naming `personKey`, or nobody for null. */
 private fun Realm.signIn(personKey: String?, access: String = tokenFor("access"), refresh: String = "r1"): StoredSession =

@@ -379,7 +379,7 @@ class OpenResourcesTest {
                 world.opened(KB_A, *case.getValue("open").jsonArray.map { it.jsonPrimitive.content }.toTypedArray())
                 when (val kb = case.getValue("kb").jsonPrimitive.content) {
                     // The domain whose did is the entry's.
-                    "itself" -> world.factory.says(KB_A, description(entry.label, entry.did.removePrefix("did:web:")))
+                    "itself" -> world.factory.says(KB_A, description(entry.label, entry.did.value.removePrefix("did:web:")))
                     "unanswered" -> Unit
                     else -> throw AssertionError("the knowledge base answers $kb, which no case says")
                 }

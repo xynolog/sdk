@@ -35,7 +35,12 @@ the coming release's, and gathers its changes as they land.
   type `LibrarianHealth`, `SmelterHealth` and `WeaverHealth` take for `kb`, where
   it returned a `UserId`. Its constructor throws `InvalidIdentifier` for text
   that is not `did:web:` and a domain; `xynolog.types.KbDid`, which held any
-  text, is gone. `ConnectionIdentity.did` is a `KbDid`.
+  text, is gone. `ConnectionIdentity.did` is a `KbDid`. At Protocol d4dc079
+  (protocol#198), so are `NewKnowledgeBase.did`, `KnowledgeBase.did`,
+  `Expected.did`, `DiscoveredKB.did`, `expectedDid` in
+  `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
+  `KbReadVerdictConflict.observedDid`, and `KbIdentityConflict.expectedDid`
+  and `observedDid`, where each was a `String`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

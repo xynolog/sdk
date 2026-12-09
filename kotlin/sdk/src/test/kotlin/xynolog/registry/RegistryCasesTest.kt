@@ -19,6 +19,7 @@ import xynolog.ClientTiming
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.errors.UnknownKbError
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
@@ -32,7 +33,7 @@ import java.util.concurrent.Executors
 private val table = Spec.read("session/registry-cases.json").jsonObject
 
 /** A knowledge base as a row registers it. */
-private fun registeredKb(kbId: String) = kb(kbId, kbId, "did:web:example.org:$kbId", endpoint("localhost", 4000))
+private fun registeredKb(kbId: String) = kb(kbId, kbId, KbDid("did:web:example.org:$kbId"), endpoint("localhost", 4000))
 
 /**
  * A registry over one context of a storage another context writes too, its

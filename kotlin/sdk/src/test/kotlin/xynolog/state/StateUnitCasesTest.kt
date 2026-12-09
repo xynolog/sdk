@@ -41,6 +41,7 @@ import xynolog.errors.DelegationFailure
 import xynolog.errors.XynologError
 import xynolog.frame
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.session.SessionSignals
 import xynolog.testing.FaultyTransport
@@ -297,7 +298,7 @@ private fun signals(): Made {
             "sessionEnded" to State(signals.sessionEnded) { held -> Held.Wire(held?.let { JsonObject(mapOf("reason" to JsonPrimitive(it.reason.value))) } ?: JsonNull) },
             "permissionDenied" to State(signals.permissionDenied) { held -> Held.Wire(held?.let { JsonObject(mapOf("detail" to JsonPrimitive(it.detail))) } ?: JsonNull) },
             "kbIdentityConflict" to State(signals.kbIdentityConflict) { held ->
-                Held.Wire(held?.let { JsonObject(mapOf("expectedDid" to JsonPrimitive(it.expectedDid), "observedDid" to JsonPrimitive(it.observedDid))) } ?: JsonNull)
+                Held.Wire(held?.let { JsonObject(mapOf("expectedDid" to JsonPrimitive(it.expectedDid.value), "observedDid" to JsonPrimitive(it.observedDid.value))) } ?: JsonNull)
             },
         ),
         mapOf(
@@ -305,7 +306,7 @@ private fun signals(): Made {
             "notifyPermissionDenied" to { args -> signals.notifyPermissionDenied(args.getValue("detail").jsonPrimitive.contentOrNull) },
             "notifyKbIdentityConflict" to { args ->
                 val conflict = args.getValue("conflict").jsonObject
-                signals.notifyKbIdentityConflict(KbIdentityConflict(conflict.getValue("expectedDid").text(), conflict.getValue("observedDid").text()))
+                signals.notifyKbIdentityConflict(KbIdentityConflict(KbDid(conflict.getValue("expectedDid").text()), KbDid(conflict.getValue("observedDid").text())))
             },
             "acknowledgeSessionEnded" to { _ -> signals.acknowledgeSessionEnded() },
             "acknowledgePermissionDenied" to { _ -> signals.acknowledgePermissionDenied() },
