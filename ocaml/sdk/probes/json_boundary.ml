@@ -33,6 +33,12 @@ let refuse_extensions () =
       "\"\\uDC00\"";
       "\"\\uD800\\u0041\"";
       "";
+      "\"a\001b\"";
+      "{\"a\031b\":1}";
+      "1e400";
+      "-1e400";
+      "1" ^ String.make 399 '0';
+      "1e9223372036854775808";
     ]
 
 let valid_literals () =
@@ -50,6 +56,9 @@ let valid_literals () =
       "-0";
       "1E+300";
       "-1.25e-300";
+      "1.7976931348623157e308";
+      "1e-9223372036854775809";
+      "\"a\127b\\u0001\"";
       "900719925474099312345678901234567890";
       "0.123456789012345678901234567890123456789";
       "\"\\uD83D\\uDE00\"";
@@ -66,7 +75,7 @@ let arbitrary_integers () =
           String.make 1 (Char.chr (head + Char.code '1'))
           ^ String.of_seq (List.to_seq tail))
         (int_bound 8)
-        (list_size (int_range 0 500) (char_range '0' '9')))
+        (list_size (int_range 0 307) (char_range '0' '9')))
   in
   let test =
     QCheck.Test.make ~count:200 (QCheck.make generator) (fun literal ->

@@ -57,7 +57,7 @@ let rec past_double way : Yojson.Raw.t -> string option = function
   | `Null | `Bool _ | `Stringlit _ -> None
 
 let recover source =
-  match Strict_json.parse source with
+  match Strict_json.parse_line source with
   | Ok (`Assoc fields) -> (
       let get key read = Option.bind (List.assoc_opt key fields) read in
       let payload =
@@ -99,7 +99,7 @@ let take_trace fields =
     trace )
 
 let read_frame source =
-  match Strict_json.parse source with
+  match Strict_json.parse_line source with
   | Error message -> Error (Models.Invalid_json message)
   | Ok json ->
       Result.map_error

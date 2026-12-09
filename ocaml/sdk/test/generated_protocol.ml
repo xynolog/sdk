@@ -92,11 +92,19 @@ let payload_codecs () =
   let module C = Bus.Channels in
   Alcotest.(check string)
     "a carried number written as the float nearest it"
-    {|{"resourceId":"res-1","extension":[null,0.12345678901234568,1e1000000000]}|}
+    {|{"resourceId":"res-1","extension":[null,0.12345678901234568]}|}
     (Bus.encode
        (Result.get_ok
           (Bus.decode C.browse_resource_requested
-             {|{"resourceId":"res-1","extension":[null,0.123456789012345678901,1e1000000000]}|})));
+             {|{"resourceId":"res-1","extension":[null,0.123456789012345678901]}|})));
+  Alcotest.(check bool)
+    "a carried number past every finite float is no JSON" true
+    (match
+       Bus.decode C.browse_resource_requested
+         {|{"resourceId":"res-1","extension":[null,1e1000000000]}|}
+     with
+    | Error (Bus.Invalid_json _) -> true
+    | _ -> false);
   round_trip C.job_cancel_ok {|{"response":{"cancelled":true}}|};
   round_trip C.mark_archive_ok "{}";
   round_trip C.yield_created

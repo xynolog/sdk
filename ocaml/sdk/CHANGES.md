@@ -99,6 +99,29 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`, and `Gateway_messages` holds
   the two refusals. The SDK reads no selector's region, so it runs none of
   the table's cases. What the SDK sends does not change.
+- **Breaking:** Protocol b3ac4b2: a received or stored number whose text
+  IEEE 754's rounding takes past the greatest finite double (`1e400`,
+  `-1e400`, an integer of 400 digits, `1e9223372036854775808`) is no JSON
+  off the stream, as a bare `NaN` is. `Json.parse` and `Json.read` refuse
+  it, wherever the text holds it: a gateway's reply holding one is
+  `Request_outcome.unreadable`, a launcher's discovery document is absent as
+  one that is no JSON is, an issuer's answer is none, the kept cache's
+  document and the kept places keep nothing, a stored session or pending
+  sign-in is none, and a token's claims are none, so it has no `exp`. A
+  reply or a discovery document holding `1e400`, `-1e400` or
+  `1e9223372036854775808` raised `Yojson.Json_error` out of the call, and
+  one holding a 400-digit integer was read as an infinity; the kept cache
+  held one as its text in a member it reads as a number, raised
+  `Invalid_argument` out of `Storage_persister.load` for one in a
+  `Storage_persister.float` value, and skipped only the entry holding one
+  as its key. The greatest finite double is still a number. `Json.parse_line`
+  reads a stream's line as `Json.parse` does but holds such a number as its
+  text, so the stream still refuses its frame `malformed` at the member that
+  holds it. `Wire_stream.encode_emit` handed a payload's text holding one
+  gives `Invalid_payload (Invalid_json _)`; it raised `Invalid_argument`. A
+  raw character below U+0020 in a string, which the same Protocol makes no
+  JSON off the stream too, was already refused by every reader: nothing the
+  SDK does with one changes.
 
 ### Fixed
 

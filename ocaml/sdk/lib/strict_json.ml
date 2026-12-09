@@ -5,7 +5,11 @@ let utf8 text =
     (fun valid _ -> function `Uchar _ -> valid | `Malformed _ -> false)
     true text
 
-let parse source =
+(* [source] as strict JSON, each number held as its text. A number whose text
+   IEEE 754's rounding takes past the greatest finite double is held only
+   where [past_double_held]: a stream's line holds one, so its frame is
+   refused at the member that holds it; anywhere else it is no JSON. *)
+let strict ~past_double_held source =
   let length = String.length source in
   let fail index = raise (Invalid_json index) in
   let at index = if index < length then source.[index] else '\000' in
@@ -18,7 +22,7 @@ let parse source =
     | ' ' | '\t' | '\r' | '\n' -> space (index + 1)
     | _ -> index
   in
-  let number index =
+  let number_end index =
     let first = if at index = '-' then index + 1 else index in
     let integer =
       match at first with
@@ -40,6 +44,16 @@ let parse source =
         in
         if digit exponent then digits (exponent + 1) else fail exponent
     | _ -> fraction
+  in
+  let number index =
+    let last = number_end index in
+    if
+      (not past_double_held)
+      && not
+           (Float.is_finite
+              (float_of_string (String.sub source index (last - index))))
+    then fail index;
+    last
   in
   let string first =
     let rec scan index =
@@ -116,6 +130,9 @@ let parse source =
   with
   | Invalid_json index -> Error (Printf.sprintf "Invalid JSON at byte %d" index)
   | Yojson.Json_error message -> Error message
+
+let parse = strict ~past_double_held:false
+let parse_line = strict ~past_double_held:true
 
 let read source =
   Result.map (fun _ -> Yojson.Safe.from_string source) (parse source)
