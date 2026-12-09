@@ -51,8 +51,8 @@ the coming release's, and gathers its changes as they land.
   returned a `UserId`. `KbDid` is an `Identifier` of `xynolog.identifiers`, whose
   constructor raises `InvalidIdentifier` for text that is not `did:web:` and a
   domain, where it was a `NewType` of `str`. `ConnectionIdentity.did` is a
-  `KbDid`. At Protocol 85072f3 (protocol#198), so are `NewKnowledgeBase.did`,
-  `KnowledgeBase.did`, `Expected.did`, `expected_did` in
+  `KbDid`. At Protocol d4dc079 (protocol#198), so are `NewKnowledgeBase.did`,
+  `KnowledgeBase.did`, `Expected.did`, `DiscoveredKB.did`, `expected_did` in
   `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
   `KbReadVerdictConflict.observed_did`, and `KbIdentityConflict.expected_did`
   and `observed_did`, where each was a `str`.

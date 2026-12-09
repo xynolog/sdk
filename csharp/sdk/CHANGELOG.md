@@ -48,8 +48,8 @@ the coming release's, and gathers its changes as they land.
   returned a `UserId`. `KbDid` is made by `KbDid.Parse` and `KbDid.TryParse`,
   which refuse text that is not `did:web:` and a domain; the record
   `Xynolog.Types.KbDid` that held any text is gone. `ConnectionIdentity.Did` is
-  a `KbDid`. At Protocol 85072f3 (protocol#198), so are `NewKnowledgeBase.Did`,
-  `KnowledgeBase.Did`, `Expected.Did`, `ExpectedDid` in
+  a `KbDid`. At Protocol d4dc079 (protocol#198), so are `NewKnowledgeBase.Did`,
+  `KnowledgeBase.Did`, `Expected.Did`, `DiscoveredKB.Did`, `ExpectedDid` in
   `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
   `KbReadVerdictConflict.ObservedDid`, and `KbIdentityConflict.ExpectedDid`
   and `ObservedDid`, where each was a `string`.
