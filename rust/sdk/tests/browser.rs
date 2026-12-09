@@ -198,7 +198,7 @@ fn kb(id: &str, label: &str, did: &str, at: KbEndpoint) -> KnowledgeBase {
     KnowledgeBase {
         id: id.to_owned(),
         label: label.to_owned(),
-        did: did.to_owned(),
+        did: as_id(did),
         endpoint: at,
         last_read: None,
     }
@@ -359,7 +359,7 @@ async fn a_knowledge_base_that_is_added_is_kept_signed_in_and_made_active() {
         .add_kb(
             NewKnowledgeBase {
                 label: "KB A".to_owned(),
-                did: DID_A.to_owned(),
+                did: as_id(DID_A),
                 endpoint: endpoint("localhost", 4000),
                 last_read: Some(read.clone()),
             },
@@ -841,7 +841,7 @@ async fn a_sign_in_reports_what_the_person_believed_they_clicked() {
 
     let outcome = browser
         .signed_in(SignedIn {
-            expected_did: Some(DID_B.to_owned()),
+            expected_did: Some(as_id(DID_B)),
             expected_name: Some("KB B".to_owned()),
             ..signed_in(
                 endpoint("localhost", 4000),
@@ -858,7 +858,7 @@ async fn a_sign_in_reports_what_the_person_believed_they_clicked() {
     assert_eq!(
         outcome.expected,
         Some(Expected {
-            did: DID_B.to_owned(),
+            did: as_id(DID_B),
             name: Some("KB B".to_owned())
         })
     );
@@ -892,7 +892,7 @@ async fn a_sign_in_to_a_registered_knowledge_base_takes_what_it_and_the_issuer_n
         assert_eq!(
             outcome.expected,
             Some(Expected {
-                did: DID_A.to_owned(),
+                did: as_id(DID_A),
                 name: Some("KB A".to_owned())
             })
         );
@@ -932,14 +932,14 @@ async fn an_empty_name_believed_is_reported_as_the_name_believed() {
     assert_eq!(
         outcome.expected,
         Some(Expected {
-            did: DID_A.to_owned(),
+            did: as_id(DID_A),
             name: Some(String::new())
         })
     );
 
     let outcome = browser
         .signed_in(SignedIn {
-            expected_did: Some(DID_A.to_owned()),
+            expected_did: Some(as_id(DID_A)),
             expected_name: Some(String::new()),
             ..renamed()
         })
@@ -948,7 +948,7 @@ async fn an_empty_name_believed_is_reported_as_the_name_believed() {
     assert_eq!(
         outcome.expected,
         Some(Expected {
-            did: DID_A.to_owned(),
+            did: as_id(DID_A),
             name: Some(String::new())
         })
     );
@@ -1003,7 +1003,7 @@ async fn a_sign_in_a_different_knowledge_base_answers_leaves_the_entry_and_lands
     assert_eq!(
         outcome.expected,
         Some(Expected {
-            did: DID_A.to_owned(),
+            did: as_id(DID_A),
             name: Some("KB A".to_owned())
         })
     );
@@ -1474,8 +1474,8 @@ async fn a_different_knowledge_base_answering_voids_what_was_open_and_is_raised(
     assert_eq!(
         conflict(&browser),
         Some(KbIdentityConflict {
-            expected_did: DID_A.to_owned(),
-            observed_did: DID_B.to_owned(),
+            expected_did: as_id(DID_A),
+            observed_did: as_id(DID_B),
         })
     );
     // The entry is as it was written: nothing of the other is put on it.
@@ -1634,7 +1634,7 @@ async fn asking_again_reports_a_different_knowledge_base_and_acts_on_nothing() {
 
     assert_eq!(
         verdict,
-        KbReadVerdict::Conflict(KbReadVerdictConflict::new(DID_B, "KB B"))
+        KbReadVerdict::Conflict(KbReadVerdictConflict::new(as_id(DID_B), "KB B"))
     );
     // Asking is not activating: nothing is voided, and nothing is raised.
     assert_eq!(open(&browser), ["a1"]);

@@ -91,7 +91,7 @@ use crate::timing::CHECKS_AT_ONCE_COUNT;
 use crate::transport::Events;
 use crate::types::OpenResource;
 use crate::types::{
-    Expected, KbEndpoint, KbIdentityConflict, KbRead, KbReadVerdict, KbReadVerdictConflict,
+    Expected, KbDid, KbEndpoint, KbIdentityConflict, KbRead, KbReadVerdict, KbReadVerdictConflict,
     KbReadVerdictNoVerdict, KbReadVerdictRecorded, KbSessionStatus, KnowledgeBase,
     NewKnowledgeBase, ResourceId, SignInOutcome, SignedIn, StoredSession, TabCheck, TabCheckGone,
     TabCheckReady, TabCheckUnknown,
@@ -422,7 +422,7 @@ impl XynologBrowser {
         signed_in: SignedIn,
     ) -> Result<SignInOutcome, Box<dyn std::error::Error + Send + Sync>> {
         let inner = &self.inner;
-        let did = String::from(crate::identity::kb_did(&signed_in.description.domain)?);
+        let did = crate::identity::kb_did(&signed_in.description.domain)?;
         let label = signed_in.description.name.clone();
         let last_read = KbRead::of(&signed_in.description, SystemTime::now());
         let kbs = inner.kbs.now();
@@ -1308,8 +1308,7 @@ impl Inner {
             return Ok(KbReadVerdict::NoVerdict(KbReadVerdictNoVerdict::new()));
         };
         // A domain no did can hold: a knowledge base that could not say who it is.
-        let Ok(observed_did) = crate::identity::kb_did(&description.domain).map(String::from)
-        else {
+        let Ok(observed_did) = crate::identity::kb_did(&description.domain) else {
             return Ok(KbReadVerdict::NoVerdict(KbReadVerdictNoVerdict::new()));
         };
         if observed_did != expected_did {
@@ -1336,7 +1335,7 @@ impl Inner {
     fn void_for_conflict(
         &self,
         kb_id: &str,
-        observed_did: String,
+        observed_did: KbDid,
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let Some(expected_did) = self
             .kbs
@@ -1482,7 +1481,7 @@ mod tests {
         KnowledgeBase {
             id: id.to_owned(),
             label: id.to_owned(),
-            did: kb_did(domain).expect("a domain a did holds").into(),
+            did: kb_did(domain).expect("a domain a did holds"),
             endpoint: KbEndpoint::HttpEndpoint(endpoint),
             last_read: None,
         }
@@ -1732,9 +1731,7 @@ mod registry_cases {
         KnowledgeBase {
             id: id.to_owned(),
             label: id.to_owned(),
-            did: kb_did(&format!("{id}.example.org"))
-                .expect("a domain a did holds")
-                .into(),
+            did: kb_did(&format!("{id}.example.org")).expect("a domain a did holds"),
             endpoint: KbEndpoint::HttpEndpoint(HttpEndpoint::new(
                 format!("{id}.localhost"),
                 4000,

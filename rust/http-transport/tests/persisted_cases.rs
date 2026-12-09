@@ -300,7 +300,7 @@ fn kb_at(endpoint: KbEndpoint) -> KnowledgeBase {
     KnowledgeBase {
         id: KB.to_owned(),
         label: "KB A".to_owned(),
-        did: kb_did(DOMAIN).expect("a domain a did holds").into(),
+        did: kb_did(DOMAIN).expect("a domain a did holds"),
         endpoint,
         last_read: None,
     }
@@ -311,9 +311,7 @@ fn loaded(id: &str) -> KnowledgeBase {
     KnowledgeBase {
         id: id.to_owned(),
         label: id.to_owned(),
-        did: kb_did(&format!("example.org:{id}"))
-            .expect("a domain a did holds")
-            .into(),
+        did: kb_did(&format!("example.org:{id}")).expect("a domain a did holds"),
         endpoint: KbEndpoint::LocalEndpoint(LocalEndpoint::new(id)),
         last_read: None,
     }

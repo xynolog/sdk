@@ -51,7 +51,13 @@ the coming release's, and gathers its changes as they land.
   `KbDid::new`, `parse` and `TryFrom<String>`, which refuse text that is not
   `did:web:` and a domain; its field is private. `ConnectionIdentity::did` is a
   `KbDid`, and `XynologBrowser::signed_in` refuses a description whose domain
-  no did can hold, as the other SDKs do.
+  no did can hold, as the other SDKs do. Protocol now pins 85072f3
+  (protocol#198), where every DID a knowledge base reported or a person
+  expected is a `KbDid`: `NewKnowledgeBase::did`, `KnowledgeBase::did`,
+  `Expected::did`, `expected_did` in `BeginAuthorizationOptions`, `SignedIn`
+  and `PendingAuthorization`, `KbReadVerdictConflict::observed_did`, and
+  `KbIdentityConflict::expected_did` and `observed_did`, where each was a
+  `String`.
 - The published crates no longer carry their tests, which run from the
   repository's checkout and read Protocol's printed tree there through
   `protocol_data`; the `specs/` links they read it through before are gone.

@@ -42,8 +42,8 @@ fn kb_identity_cases() {
             case.why
         );
         assert_eq!(
-            identity::kb_did(domain).ok().map(String::from),
-            case.did,
+            identity::kb_did(domain).ok().as_deref(),
+            case.did.as_deref(),
             "{}",
             case.why
         );
