@@ -237,6 +237,9 @@ func answer[T any](ctx context.Context, s *transportShared, spec request) (T, er
 		failure := &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s answered what is not its declared body: %s", spec.method, spec.path, fault), status: got.response.StatusCode, hasStatus: true}
 		return s.failures.Report(failure)
 	}
+	if required.NotJSON(raw) != nil {
+		return out, notItsBody(required.Undecoded)
+	}
 	body, fault, faulty := required.Read(raw, reflect.TypeFor[T]())
 	if faulty {
 		return out, notItsBody(fault)

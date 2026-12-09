@@ -87,6 +87,25 @@ the coming release's, and gathers its changes as they land.
   `GatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** the SDK takes Protocol's F478 and F483: received or stored
+  text that holds a number past the greatest double (`1e400`, `-1e400`, an
+  integer of 400 digits), or a raw character below U+0020 in a string, is
+  no JSON wherever it holds it, off the stream as on it. Each reader holds
+  text to `required.NotJSON` before it reads any of it. A response's body
+  holding such a number in a member its type does not read, or in a union,
+  is refused as `malformed`, where it was read. A kept cache document
+  holding one in an entry's key or value keeps nothing, where it dropped
+  that entry alone and kept the rest. A token's claims holding one are
+  none, so `TextClaim` reads no claim of it, where it read the others. An
+  issuer's answer (a token, a device authorization, its OpenID or
+  protected-resource metadata) holding one is no answer, where a member it
+  did not read was ignored and a lifetime past the greatest double made a
+  token used and not kept. The stored places of a stream and the registered
+  knowledge bases holding one are none, where each entry was read on its
+  own. The sign-in store's file holding one is `not a JSON object`, as a
+  file that is no JSON is, where it said it `holds a number no double
+  holds`. A raw control character was refused by each already, as
+  encoding/json refuses it.
 
 ### Fixed
 
