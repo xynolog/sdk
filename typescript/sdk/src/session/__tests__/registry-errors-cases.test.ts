@@ -33,6 +33,7 @@ import {
 import {
   BRIDGED_CHANNELS,
   TransportError,
+  kbDid,
   resourceId,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -65,7 +66,7 @@ const table = protocolData.sessionRegistryErrorsCases(inject('protocol'));
 
 /** The knowledge base each registry signs in to, where the fake gateway is. */
 const KB: NewKnowledgeBase = {
-  did: 'did:web:kb.example.org:kb-a',
+  did: kbDid('kb.example.org:kb-a'),
   label: 'KB A',
   endpoint: GATEWAY_ENDPOINT,
 };

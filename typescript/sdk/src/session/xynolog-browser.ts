@@ -960,7 +960,7 @@ export class XynologBrowser {
    * void the state that is a claim about the entry's contents, and raise the
    * conflict. Re-registering is a deliberate act; the panel has that flow.
    */
-  private voidForConflict(kbId: string, observedDid: string): void {
+  private voidForConflict(kbId: string, observedDid: KbDid): void {
     const expectedDid = this.kbs$.getValue().find((k) => k.id === kbId)?.did;
     if (!expectedDid) return;
 

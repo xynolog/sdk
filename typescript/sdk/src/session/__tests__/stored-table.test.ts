@@ -28,6 +28,7 @@ import {
   isObject,
   isSchemaName,
   isString,
+  kbDid,
   resourceId,
   type CachePer,
   type PersistedQuery,
@@ -122,7 +123,7 @@ async function writtenOpenResources(): Promise<Record<string, object>> {
   const kb = {
     id: 'kb-a',
     label: 'KB A',
-    did: 'did:web:example.github.io:kb-a',
+    did: kbDid('example.github.io:kb-a'),
     endpoint: {
       kind: 'http' as const,
       host: 'localhost',
