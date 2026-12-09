@@ -38,7 +38,7 @@ from tokens import expired, token
 from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.http.session import HttpSessionFactory, session_from_kept
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import KbDid, ResourceId
 from xynolog.protocol_data import (
     SessionPersistedCasesCrossTabItem,
     SessionPersistedCasesForgetItem,
@@ -177,7 +177,7 @@ def registered_at(kb_id: str, port: int) -> KnowledgeBase:
     return KnowledgeBase(
         id=kb_id,
         label=kb_id,
-        did=f"did:web:example.org:{kb_id}",
+        did=KbDid(f"did:web:example.org:{kb_id}"),
         endpoint=HttpEndpoint(kind="http", host="localhost", port=port, protocol="http"),
     )
 
@@ -376,7 +376,7 @@ def answers_fresh(gateway: GatewayServer) -> None:
 def registered(gateway: GatewayServer) -> KnowledgeBase:
     endpoint = gateway.target(KB).endpoint
     assert isinstance(endpoint, HttpEndpoint)
-    return KnowledgeBase(id=KB, label="KB A", did="did:web:example.org:kb-a", endpoint=endpoint)
+    return KnowledgeBase(id=KB, label="KB A", did=KbDid("did:web:example.org:kb-a"), endpoint=endpoint)
 
 
 async def shown(live: AsyncIterator[CacheState[ResourceDescriptor]]) -> str:

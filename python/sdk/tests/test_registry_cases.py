@@ -20,6 +20,7 @@ from tokens import token
 from xynolog import protocol_data
 from xynolog._endpoints import same_place
 from xynolog.errors import UnknownKbError
+from xynolog.identifiers import KbDid
 from xynolog.model import written
 from xynolog.protocol_data import (
     SessionRegistryCasesActivationsItem,
@@ -64,7 +65,7 @@ def registered(kb_id: str) -> KnowledgeBase:
     return KnowledgeBase(
         id=kb_id,
         label=kb_id,
-        did=f"did:web:example.org:{kb_id}",
+        did=KbDid(f"did:web:example.org:{kb_id}"),
         endpoint=HttpEndpoint(kind="http", host=f"{kb_id}.example.org", port=443, protocol="https"),
     )
 

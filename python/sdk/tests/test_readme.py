@@ -43,7 +43,7 @@ from xynolog.annotations import QuotedText, target_selector
 from xynolog.bus import reply_channels_for
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
 from xynolog.http import HttpTransport
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, KbDid, ResourceId
 from xynolog.identity import agent_did
 from xynolog.operations import JOB_CLAIM
 from xynolog.registry import save_knowledge_bases, store_session
@@ -550,7 +550,7 @@ def test_several_knowledge_bases_lists_what_is_registered_brings_up_the_active_o
     kb = KnowledgeBase(
         id="kb-a",
         label="KB A",
-        did="did:web:kb-a.example",
+        did=KbDid("did:web:kb-a.example"),
         endpoint=HttpEndpoint(kind="http", host="localhost", port=4000, protocol="http"),
     )
     save_knowledge_bases(storage, [kb])
