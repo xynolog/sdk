@@ -2,6 +2,7 @@ using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 using Xynolog.Types;
 
 namespace Xynolog.SignIn;
@@ -82,7 +83,7 @@ public sealed partial class Issuer : IDisposable
     internal sealed record IssuerAnswer(int Status, JsonElement? Body)
     {
         internal string? Text(string name) => Body is JsonElement body && body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        internal double? Seconds(string name) => Body is JsonElement body && body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var seconds) && seconds >= 0 && double.IsFinite(seconds) ? seconds : null;
+        internal double? Seconds(string name) => Body is JsonElement body && body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var seconds) && seconds >= 0 ? seconds : null;
         internal long? WholeSeconds(string name) => Body is JsonElement body && body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var seconds) && seconds >= 0 ? seconds : null;
     }
 
@@ -106,9 +107,9 @@ public sealed partial class Issuer : IDisposable
             if (bytes.Length == 0) return new IssuerAnswer(status.Value, null);
             try
             {
-                using var document = JsonDocument.Parse(bytes);
-                if (document.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException("The issuer answered with no JSON object");
-                return new IssuerAnswer(status.Value, document.RootElement.Clone());
+                var body = ReceivedJson.Read(bytes);
+                if (body.ValueKind != JsonValueKind.Object) throw new JsonException("The issuer answered with no JSON object");
+                return new IssuerAnswer(status.Value, body);
             }
             catch (JsonException) when (!response.IsSuccessStatusCode) { return new IssuerAnswer(status.Value, null); }
         }

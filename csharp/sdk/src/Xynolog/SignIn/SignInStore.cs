@@ -40,30 +40,11 @@ public sealed partial class SignInStore
         try
         {
             using var file = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
-            var document = (await JsonNode.ParseAsync(file, cancellationToken: cancellation).ConfigureAwait(Spawning.Captures))?.AsObject() ?? throw new JsonException("The sign-in store holds no JSON object");
-            RefuseNumbersNoDoubleHolds(document);
-            return document;
+            var document = await ReceivedJson.ReadAsync(file, cancellation).ConfigureAwait(Spawning.Captures);
+            return document.ValueKind == JsonValueKind.Object && JsonObject.Create(document) is { } read ? read : throw new JsonException("The sign-in store holds no JSON object");
         }
         catch (FileNotFoundException) { return new JsonObject(); }
         catch (DirectoryNotFoundException) { return new JsonObject(); }
-    }
-
-    // Each number is held to the text the layout's writer would write for it, from its nearest double: an infinity,
-    // a text IEEE 754's rounding takes past the greatest finite double, has none.
-    private static void RefuseNumbersNoDoubleHolds(JsonNode? node)
-    {
-        switch (node?.GetValueKind())
-        {
-            case JsonValueKind.Object:
-                foreach (var member in node.AsObject()) RefuseNumbersNoDoubleHolds(member.Value);
-                break;
-            case JsonValueKind.Array:
-                foreach (var item in node.AsArray()) RefuseNumbersNoDoubleHolds(item);
-                break;
-            case JsonValueKind.Number:
-                _ = WireNumberConverter.Text(node.GetValue<double>());
-                break;
-        }
     }
 
     /// <summary>Changes the store under its lock: <paramref name="change"/> edits the document read, and the file is

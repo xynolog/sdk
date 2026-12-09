@@ -50,6 +50,8 @@ public sealed class IssuerTests
     [InlineData(404, "{}")]
     [InlineData(200, "{}")]
     [InlineData(200, "not JSON")]
+    [InlineData(200, "{\"access_token\":\"new\",\"expires_in\":1e400}")]
+    [InlineData(200, "{\"access_token\":\"new\",\"unread\":\"a\u0001b\"}")]
     [InlineData(200, "{\"access_token\":\"new\",\"refresh_token\":null}")]
     public async Task DefinitiveOrMalformedAnswersAreNotRetried(int status, string body)
     {

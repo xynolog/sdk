@@ -42,6 +42,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a received or stored JSON text holding, anywhere and whether
+  or not a schema names its member, a number IEEE 754's rounding takes past
+  the greatest finite double (`1e400`, `-1e400`, an integer of 400 digits,
+  `1e9223372036854775808`) is no JSON off the stream too (F478). A
+  response's body is refused with a `TransportError`, an issuer's answer is
+  invalid JSON, a discovery document is `notJson`, a kept cache's document
+  keeps nothing, a registry's stored value is none, and a token's claims are
+  none, so it has no `exp`. Before, a body, a kept cache's value, an
+  issuer's answer or a discovery document held such a number in a member its
+  type never reads, as its text, and writing a body or a kept value back
+  threw; a discovery document holding one as its `version` or a `port` was
+  `invalid`; a kept cache's entry with one as its key was dropped and the
+  entry beside it kept; and a token's other claims were still read. The sign-in
+  store already refused it. `1.7976931348623157e308` is still a number. A
+  raw character below U+0020 in a string (F483) is refused by each of these
+  readers, as System.Text.Json already refused it, and the stream refuses a
+  line holding one, which `bus/frame-cases.json` now holds.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

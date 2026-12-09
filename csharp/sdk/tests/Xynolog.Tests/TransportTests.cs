@@ -1958,6 +1958,30 @@ public sealed partial class TransportTests
         Assert.NotNull(await content.GetAnchoredTextAsync(ResourceId.Parse("r1")));
     }
 
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("1.7976931348623157e308", true)]
+    [InlineData("1e400", false)]
+    [InlineData("-1e400", false)]
+    [InlineData("1e9223372036854775808", false)]
+    [InlineData("\"a\u007Fb\"", true)]
+    [InlineData("\"a\\u0001b\"", true)]
+    [InlineData("\"a\u0001b\"", false)]
+    public async Task AReplyThatIsNoJsonIsRefusedWhereverItHoldsWhatMakesItSo(string unread, bool read)
+    {
+        using var server = new Handler
+        {
+            Other = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"status\":\"healthy\",\"message\":\"ready\",\"version\":\"1\",\"timestamp\":\"2026-11-02T00:00:00.000Z\",\"unread\":" + unread + "}"),
+            }),
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client);
+        if (read) Assert.Equal("healthy", (await transport.HealthCheckAsync()).Status);
+        else Assert.Equal(TransportErrorCode.Error, (await Assert.ThrowsAsync<TransportError>(() => transport.HealthCheckAsync())).Code);
+    }
+
     [Fact]
     public async Task AnAnswerIsHeldToTheTableBeforeItIsRead()
     {

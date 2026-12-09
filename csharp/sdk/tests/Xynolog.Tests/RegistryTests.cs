@@ -63,6 +63,13 @@ public sealed partial class TransportTests
             store.Set(key, incomplete.ToJsonString());
             Assert.Null(RegistryStorage.StoredSession(store, "kb-1"));
         }
+        // A stored sign-in holding, in a member it never reads, a number no double holds or a raw control character is no
+        // JSON, and so none; one holding any other there is read.
+        foreach (var (unread, read) in (ValueTuple<string, bool>[])[("1", true), ("1.7976931348623157e308", true), ("1e400", false), ("\"a\u0001b\"", false)])
+        {
+            store.Set(key, text[..^1] + ",\"unread\":" + unread + "}");
+            Assert.Equal(read ? session : null, RegistryStorage.StoredSession(store, "kb-1"));
+        }
 
         static string PersonKeyOf(string did) => RegistryStorage.PersonKey(UserId.Parse(did));
     }
