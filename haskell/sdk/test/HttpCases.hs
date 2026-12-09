@@ -187,11 +187,18 @@ require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
 httpCases :: FilePath -> FilePath -> Map.Map Text Value -> IO ()
-httpCases root protocol fixtures = do
+httpCases root protocol samples = do
+  -- A connection proof derives the knowledge base's DID from the domain its
+  -- browse:kb answer describes, which the sampled empty text is not.
+  fixtures <- case Map.lookup "KbDescription" samples of
+    Just (Object description) ->
+      let declared = Object (KM.insert "domain" (String "knowledge.example.test") description)
+       in pure (Map.insert "BrowseKbResult" (object ["response" .= declared]) (Map.insert "KbDescription" declared samples))
+    _ -> ioError (userError "test fixture missing: KbDescription")
   reached <- newIORef "the client's opening"
   live <- newIORef []
   result <- timeout 60000000 $ withBusLogs live $ withPeer root protocol fixtures reached $ \peer -> do
-    exercised <- timeout 20000000 (exercise live peer)
+    exercised <- timeout 20000000 (exercise fixtures live peer)
     unless (exercised == Just ()) $
       readIORef reached >>= \step ->
         ioError (userError ("real HTTP integration liveness deadline expired at " ++ step))
@@ -199,7 +206,7 @@ httpCases root protocol fixtures = do
   require ("real HTTP cases did not end within 60 s; the last step begun was " ++ step) (result == Just ())
   putStrLn "PASS real HTTP/SSE, typed client, content scopes, upload renewal and ownership"
   where
-    exercise live peer = do
+    exercise fixtures live peer = do
       let origin = peerOrigin peer
       clock <- newTVarIO (0 :: Integer)
       waits <- newTVarIO Set.empty

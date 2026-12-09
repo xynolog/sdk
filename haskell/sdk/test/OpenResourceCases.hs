@@ -139,7 +139,7 @@ runCase fixtures row = do
   store <- Storage.newMemoryStorage
   Browser.saveKnowledgeBases
     store
-    [KnowledgeBase {knowledgeBaseDid = (either error kbDidValue (Identity.kbDid kbDomain)), knowledgeBaseEndpoint = (KbEndpointLocalEndpoint (LocalEndpoint {localEndpointKbId = kbId, localEndpointKind = LocalEndpointKindLocal})), knowledgeBaseId = kbId, knowledgeBaseLabel = "Open", knowledgeBaseLastRead = Nothing}]
+    [KnowledgeBase {knowledgeBaseDid = (either error id (Identity.kbDid kbDomain)), knowledgeBaseEndpoint = (KbEndpointLocalEndpoint (LocalEndpoint {localEndpointKbId = kbId, localEndpointKind = LocalEndpointKindLocal})), knowledgeBaseId = kbId, knowledgeBaseLabel = "Open", knowledgeBaseLastRead = Nothing}]
   Browser.storeSession store kbId grant {storedSessionAccess = AccessToken (jwt 3600 1)}
   tabs <- forM (zip [0 ..] open) $ \(order, resource) -> do
     identity <- either (failure why) pure (mkResourceId resource)

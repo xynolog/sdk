@@ -48,7 +48,12 @@ the coming release's, and gathers its changes as they land.
   returned `Either String UserId`. `KbDid` is made by `mkKbDid`, which refuses
   text that is not `did:web:` and a domain, and read by `kbDidValue`; its
   constructor is no longer exported.
-  `connectionIdentityDid` is a `KbDid`.
+  `connectionIdentityDid` is a `KbDid`. At Protocol d4dc079 (protocol#198),
+  so are `newKnowledgeBaseDid`, `knowledgeBaseDid`, `discoveredKBDid`,
+  `expectedDid`, `beginAuthorizationOptionsExpectedDid`, `signedInExpectedDid`,
+  `pendingAuthorizationExpectedDid`, `kbReadVerdictConflictObservedDid`, and
+  `kbIdentityConflictExpectedDid` and `kbIdentityConflictObservedDid`, where
+  each was `Text`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
