@@ -1045,7 +1045,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["target", "redirectUri"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 ("kbId", of(&[Kind::String])),
                 ("redirectUri", of(&[Kind::String])),
@@ -12636,8 +12636,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["expectedDid", "observedDid"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
-                ("observedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
+                ("observedDid", reference("KbDid")),
             ],
             closed: Some(&["expectedDid", "observedDid"]),
             ..NONE
@@ -12708,7 +12708,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 ..NONE
                             },
                         ),
-                        ("observedDid", of(&[Kind::String])),
+                        ("observedDid", reference("KbDid")),
                         ("observedName", of(&[Kind::String])),
                     ],
                     closed: Some(&["kind", "observedDid", "observedName"]),
@@ -15505,7 +15505,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["state", "verifier", "redirectUri", "target", "issuer"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 (
                     "issuer",
@@ -19327,7 +19327,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("description", reference("KbDescription")),
                 ("endpoint", reference("KbEndpoint")),
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 ("kbId", of(&[Kind::String])),
                 ("session", reference("StoredSession")),

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbReadKind
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
@@ -24,7 +25,7 @@ instance Held KbReadVerdict where heldAs _ = Component "KbReadVerdict"
 
 data KbReadVerdictConflict = MkKbReadVerdictConflict
   { kbReadVerdictConflictKind :: KbReadKind,
-    kbReadVerdictConflictObservedDid :: Text,
+    kbReadVerdictConflictObservedDid :: KbDid,
     kbReadVerdictConflictObservedName :: Text
   }
   deriving (Eq, Show)

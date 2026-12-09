@@ -45,7 +45,10 @@ end
 module Kb_read_verdict : sig
   type t =
     | Recorded
-    | Conflict of { observed_did : string; observed_name : string }
+    | Conflict of {
+        observed_did : Identifiers.Kb_did.t;
+        observed_name : string;
+      }
     | NoVerdict
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
@@ -74,7 +77,7 @@ module Begin_authorization_options : sig
     target : [ `HttpEndpoint ] Models.t;
     redirect_uri : string;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -301,7 +304,10 @@ module Job_reached : sig
 end
 
 module Kb_identity_conflict : sig
-  type t = { expected_did : string; observed_did : string }
+  type t = {
+    expected_did : Identifiers.Kb_did.t;
+    observed_did : Identifiers.Kb_did.t;
+  }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -547,7 +553,7 @@ module Pending_authorization : sig
     target : [ `HttpEndpoint ] Models.t;
     issuer : Pending_authorization_issuer.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -656,7 +662,7 @@ module Signed_in : sig
     description : [ `KbDescription ] Models.t;
     session : Stored_session.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 

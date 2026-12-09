@@ -1,11 +1,12 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import xynolog.identifiers.KbDid
 
 /** What a sign-in by a page redirect remembers across the trip to the issuer and back: the verifier and the state the issuer's response must match, where the person was connecting, what they believed they were connecting to, and the issuer's endpoints, so its completion asks nothing twice. */
 @Serializable
@@ -24,7 +25,8 @@ public data class PendingAuthorization(
     /** The registered knowledge base being signed in to again. Absent when it is none. */
     public val kbId: String? = null,
     /** The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing. */
-    public val expectedDid: String? = null,
+    @get:JvmExposeBoxed
+    public val expectedDid: KbDid? = null,
     /** The name of what the person believed they clicked. Absent when they named nothing. */
     public val expectedName: String? = null,
 ) {
@@ -37,11 +39,14 @@ public data class PendingAuthorization(
         private val issuer: PendingAuthorizationIssuer,
     ) {
         private var kbId: String? = null
-        private var expectedDid: String? = null
+        private var expectedDid: KbDid? = null
         private var expectedName: String? = null
 
         public fun kbId(kbId: String?): Builder = apply { this.kbId = kbId }
-        public fun expectedDid(expectedDid: String?): Builder = apply { this.expectedDid = expectedDid }
+
+        @JvmExposeBoxed
+        public fun expectedDid(expectedDid: KbDid?): Builder = apply { this.expectedDid = expectedDid }
+
         public fun expectedName(expectedName: String?): Builder = apply { this.expectedName = expectedName }
 
         public fun build(): PendingAuthorization = PendingAuthorization(state = state, verifier = verifier, redirectUri = redirectUri, target = target, issuer = issuer, kbId = kbId, expectedDid = expectedDid, expectedName = expectedName)

@@ -7339,7 +7339,7 @@ export interface records {
      * The knowledge base's DID the person believed they chose: verified after,
      * never assumed.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The knowledge base's name the person believed they chose: verified after,
      * never assumed.
@@ -7987,9 +7987,9 @@ export interface records {
    */
   KbIdentityConflict: {
     /** The did the entry records. */
-    expectedDid: string;
+    expectedDid: components['schemas']['KbDid'];
     /** The did the knowledge base that answered reported. */
-    observedDid: string;
+    observedDid: components['schemas']['KbDid'];
   };
   /** What reading the active knowledge base against its entry concluded. */
   KbReadKind: 'recorded' | 'conflict' | 'no-verdict';
@@ -8140,7 +8140,7 @@ export interface records {
      * The did of what the person believed they clicked, checked against the
      * answer and never assumed. Absent when they named nothing.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The name of what the person believed they clicked. Absent when they named
      * nothing.
@@ -8286,7 +8286,7 @@ export interface records {
      * The did of what the person believed they clicked. Absent when they named
      * nothing.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The name of what the person believed they clicked. Absent when they named
      * nothing.
@@ -13692,7 +13692,7 @@ export type KbReadVerdictRecordedKind = records['KbReadKind'] & 'recorded';
 export type KbReadVerdictConflict = {
   kind: KbReadVerdictConflictKind;
   /** The did the knowledge base that answered reported. */
-  observedDid: string;
+  observedDid: components['schemas']['KbDid'];
   /** The name the knowledge base that answered gave itself. */
   observedName: string;
 };

@@ -996,7 +996,7 @@ let shape_43 () =
     required = [ "target"; "redirectUri" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ("kbId", { any with kinds = Some [ String ] });
         ("redirectUri", { any with kinds = Some [ String ] });
@@ -11546,8 +11546,8 @@ let shape_294 () =
     required = [ "expectedDid"; "observedDid" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
-        ("observedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
+        ("observedDid", { any with reference = Some "KbDid" });
       ];
     closed = Some [ "expectedDid"; "observedDid" ];
   }
@@ -11620,7 +11620,7 @@ let shape_298 () =
                   enum = Some [ `Stringlit "\"conflict\"" ];
                   all_of = [ { any with reference = Some "KbReadKind" } ];
                 } );
-              ("observedDid", { any with kinds = Some [ String ] });
+              ("observedDid", { any with reference = Some "KbDid" });
               ("observedName", { any with kinds = Some [ String ] });
             ];
           closed = Some [ "kind"; "observedDid"; "observedName" ];
@@ -14858,7 +14858,7 @@ let shape_375 () =
     required = [ "state"; "verifier"; "redirectUri"; "target"; "issuer" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ( "issuer",
           {
@@ -18065,7 +18065,7 @@ let shape_467 () =
       [
         ("description", { any with reference = Some "KbDescription" });
         ("endpoint", { any with reference = Some "KbEndpoint" });
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ("kbId", { any with kinds = Some [ String ] });
         ("session", { any with reference = Some "StoredSession" });

@@ -2265,7 +2265,7 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
         Field(alias="kbId", description="The registered knowledge base being re-authenticated, rather than a new address connected to."),
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The knowledge base's DID the person believed they chose: verified after, never assumed."),
     ] = None
     expected_name: Annotated[
@@ -8522,8 +8522,8 @@ class KbIdentityConflict(WireModel, frozen=True, extra="forbid"):
     A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
-    expected_did: Annotated[str, Field(alias="expectedDid", description="The did the entry records.")]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    expected_did: Annotated[KbDid, Field(alias="expectedDid", description="The did the entry records.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
 
 
 class KbRead(WireModel, frozen=True):
@@ -8560,7 +8560,7 @@ class KbReadVerdictConflict(WireModel, frozen=True, extra="forbid"):
     """
 
     kind: Literal["conflict"]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
     observed_name: Annotated[str, Field(alias="observedName", description="The name the knowledge base that answered gave itself.")]
 
 
@@ -9924,7 +9924,7 @@ class PendingAuthorization(WireModel, frozen=True):
         str | None, Field(alias="kbId", description="The registered knowledge base being signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             alias="expectedDid",
             description="The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.",
@@ -11570,7 +11570,7 @@ class SignedIn(WireModel, frozen=True, extra="forbid"):
         str | None, Field(alias="kbId", description="The registered knowledge base the person signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The did of what the person believed they clicked. Absent when they named nothing."),
     ] = None
     expected_name: Annotated[

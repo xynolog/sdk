@@ -2261,10 +2261,10 @@ public struct BeginAuthorizationOptions: Codable, Sendable, Hashable {
   public var target: HttpEndpoint
   public var redirectUri: String
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
-    target: HttpEndpoint, redirectUri: String, kbId: String? = nil, expectedDid: String? = nil,
+    target: HttpEndpoint, redirectUri: String, kbId: String? = nil, expectedDid: KbDid? = nil,
     expectedName: String? = nil
   ) {
     self.target = target
@@ -15711,9 +15711,9 @@ extension KbIdentity: Held {
 }
 
 public struct KbIdentityConflict: Codable, Sendable, Hashable {
-  public var expectedDid: String
-  public var observedDid: String
-  public init(expectedDid: String, observedDid: String) {
+  public var expectedDid: KbDid
+  public var observedDid: KbDid
+  public init(expectedDid: KbDid, observedDid: KbDid) {
     self.expectedDid = expectedDid
     self.observedDid = observedDid
   }
@@ -15822,9 +15822,9 @@ extension KbReadVerdict: Held {
 
 public struct KbReadVerdictConflict: Codable, Sendable, Hashable {
   public let kind: KbReadKind
-  public var observedDid: String
+  public var observedDid: KbDid
   public var observedName: String
-  public init(observedDid: String, observedName: String) {
+  public init(observedDid: KbDid, observedName: String) {
     self.kind = .conflict
     self.observedDid = observedDid
     self.observedName = observedName
@@ -19541,11 +19541,11 @@ public struct PendingAuthorization: Codable, Sendable, Hashable {
   public var target: HttpEndpoint
   public var issuer: PendingAuthorizationIssuer
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
     state: String, verifier: String, redirectUri: String, target: HttpEndpoint,
-    issuer: PendingAuthorizationIssuer, kbId: String? = nil, expectedDid: String? = nil,
+    issuer: PendingAuthorizationIssuer, kbId: String? = nil, expectedDid: KbDid? = nil,
     expectedName: String? = nil
   ) {
     self.state = state
@@ -24514,11 +24514,11 @@ public struct SignedIn: Codable, Sendable, Hashable {
   public var description: KbDescription
   public var session: StoredSession
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
     endpoint: KbEndpoint, description: KbDescription, session: StoredSession, kbId: String? = nil,
-    expectedDid: String? = nil, expectedName: String? = nil
+    expectedDid: KbDid? = nil, expectedName: String? = nil
   ) {
     self.endpoint = endpoint
     self.description = description
@@ -31423,7 +31423,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BeginAuthorizationOptions"] = Shape(
     kinds: [.object], required: ["target", "redirectUri"],
     members: [
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "redirectUri": Shape(kinds: [.string]),
       "target": Shape(ref: "HttpEndpoint"),
     ], closed: ["expectedDid", "expectedName", "kbId", "redirectUri", "target"])
@@ -35163,7 +35163,7 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["domain", "name"])
   shapes["KbIdentityConflict"] = Shape(
     kinds: [.object], required: ["expectedDid", "observedDid"],
-    members: ["expectedDid": Shape(kinds: [.string]), "observedDid": Shape(kinds: [.string])],
+    members: ["expectedDid": Shape(ref: "KbDid"), "observedDid": Shape(ref: "KbDid")],
     closed: ["expectedDid", "observedDid"])
   shapes["KbPlacement"] = Shape(
     kinds: [.string], enumeration: [.string("local"), .string("codespace")])
@@ -35187,7 +35187,7 @@ internal let requiredSchemas: [String: Shape] = {
         members: [
           "kind": Shape(
             kinds: [.string], enumeration: [.string("conflict")], allOf: [Shape(ref: "KbReadKind")]),
-          "observedDid": Shape(kinds: [.string]), "observedName": Shape(kinds: [.string]),
+          "observedDid": Shape(ref: "KbDid"), "observedName": Shape(kinds: [.string]),
         ], closed: ["kind", "observedDid", "observedName"]),
       Shape(
         kinds: [.object], required: ["kind"],
@@ -36241,7 +36241,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["PendingAuthorization"] = Shape(
     kinds: [.object], required: ["state", "verifier", "redirectUri", "target", "issuer"],
     members: [
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "issuer": Shape(
         kinds: [.object], required: ["issuer", "authorization", "token"],
         members: [
@@ -37332,7 +37332,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["endpoint", "description", "session"],
     members: [
       "description": Shape(ref: "KbDescription"), "endpoint": Shape(ref: "KbEndpoint"),
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "session": Shape(ref: "StoredSession"),
     ], closed: ["description", "endpoint", "expectedDid", "expectedName", "kbId", "session"])
   shapes["SmeltRebuildAnchorsCommand"] = Shape(

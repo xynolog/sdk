@@ -13,6 +13,6 @@ public sealed record PendingAuthorization
     [global::Xynolog.Serialization.Wire("target")] public required global::Xynolog.Types.HttpEndpoint Target { get; init; }
     [global::Xynolog.Serialization.Wire("issuer")] public required global::Xynolog.Types.PendingAuthorizationIssuer Issuer { get; init; }
     [global::Xynolog.Serialization.Wire("kbId")] public string? KbId { get; init; }
-    [global::Xynolog.Serialization.Wire("expectedDid")] public string? ExpectedDid { get; init; }
+    [global::Xynolog.Serialization.Wire("expectedDid")] public global::Xynolog.Identifiers.KbDid? ExpectedDid { get; init; }
     [global::Xynolog.Serialization.Wire("expectedName")] public string? ExpectedName { get; init; }
 }

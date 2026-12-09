@@ -410,12 +410,13 @@ let table : t =
                  ( "expectedDid",
                    `Assoc
                      [
+                       ( "$ref",
+                         `String "https://xynolog.org/protocol/KbDid.json" );
                        ( "description",
                          `String
                            "The did of what the person believed they clicked, \
                             checked against the answer and never assumed. \
                             Absent when they named nothing." );
-                       ("type", `String "string");
                      ] );
                  ( "expectedName",
                    `Assoc

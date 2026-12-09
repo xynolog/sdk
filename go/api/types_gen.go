@@ -1534,7 +1534,7 @@ type BeginAuthorizationOptions struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The knowledge base's DID the person believed they chose:
 	// verified after, never assumed.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The knowledge base's name the person believed they chose:
 	// verified after, never assumed.
 	ExpectedName *string `json:"expectedName,omitempty"`
@@ -10240,9 +10240,9 @@ type KbIdentity struct {
 // `sessionSignals`).
 type KbIdentityConflict struct {
 	// ExpectedDid The did the entry records.
-	ExpectedDid string `json:"expectedDid"`
+	ExpectedDid KbDid `json:"expectedDid"`
 	// ObservedDid The did the knowledge base that answered reported.
-	ObservedDid string `json:"observedDid"`
+	ObservedDid KbDid `json:"observedDid"`
 }
 
 // KbPlacement Where a knowledge base's stack runs: on this machine (local),
@@ -10328,7 +10328,7 @@ type KbReadVerdictConflict struct {
 	// Kind What reading the active knowledge base against its entry concluded.
 	Kind KbReadVerdictConflictKind `json:"kind"`
 	// ObservedDid The did the knowledge base that answered reported.
-	ObservedDid string `json:"observedDid"`
+	ObservedDid KbDid `json:"observedDid"`
 	// ObservedName The name the knowledge base that answered gave itself.
 	ObservedName string `json:"observedName"`
 }
@@ -12916,7 +12916,7 @@ type PendingAuthorization struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The did of what the person believed they clicked, checked
 	// against the answer and never assumed. Absent when they named nothing.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The name of what the person believed they clicked. Absent
 	// when they named nothing.
 	ExpectedName *string `json:"expectedName,omitempty"`
@@ -16173,7 +16173,7 @@ type SignedIn struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The did of what the person believed they clicked. Absent when
 	// they named nothing.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The name of what the person believed they clicked. Absent
 	// when they named nothing.
 	ExpectedName *string `json:"expectedName,omitempty"`

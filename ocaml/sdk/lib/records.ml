@@ -125,7 +125,10 @@ end
 module Kb_read_verdict = struct
   type t =
     | Recorded
-    | Conflict of { observed_did : string; observed_name : string }
+    | Conflict of {
+        observed_did : Identifiers.Kb_did.t;
+        observed_name : string;
+      }
     | NoVerdict
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
@@ -136,7 +139,11 @@ module Kb_read_verdict = struct
         match tag with
         | "recorded" -> Ok Recorded
         | "conflict" ->
-            let* observed_did = required string "observedDid" members in
+            let* observed_did =
+              required
+                (identifier Identifiers.Kb_did.of_string)
+                "observedDid" members
+            in
             let* observed_name = required string "observedName" members in
             Ok (Conflict { observed_did; observed_name })
         | "no-verdict" -> Ok NoVerdict
@@ -151,7 +158,9 @@ module Kb_read_verdict = struct
         write
           [
             ("kind", Some (json_string "conflict"));
-            ("observedDid", Some (json_string value.observed_did));
+            ( "observedDid",
+              Some ((json_id Identifiers.Kb_did.to_string) value.observed_did)
+            );
             ("observedName", Some (json_string value.observed_name));
           ]
     | NoVerdict -> write [ ("kind", Some (json_string "no-verdict")) ]
@@ -209,7 +218,7 @@ module Begin_authorization_options = struct
     target : [ `HttpEndpoint ] Models.t;
     redirect_uri : string;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -220,7 +229,11 @@ module Begin_authorization_options = struct
         let* target = required (model Models.http_endpoint) "target" members in
         let* redirect_uri = required string "redirectUri" members in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok { target; redirect_uri; kb_id; expected_did; expected_name }
     | _ -> malformed ""
@@ -233,7 +246,9 @@ module Begin_authorization_options = struct
           ("target", Some (json_model value.target));
           ("redirectUri", Some (json_string value.redirect_uri));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end
@@ -894,14 +909,25 @@ module Job_reached = struct
 end
 
 module Kb_identity_conflict = struct
-  type t = { expected_did : string; observed_did : string }
+  type t = {
+    expected_did : Identifiers.Kb_did.t;
+    observed_did : Identifiers.Kb_did.t;
+  }
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* expected_did = required string "expectedDid" members in
-        let* observed_did = required string "observedDid" members in
+        let* expected_did =
+          required
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
+        let* observed_did =
+          required
+            (identifier Identifiers.Kb_did.of_string)
+            "observedDid" members
+        in
         Ok { expected_did; observed_did }
     | _ -> malformed ""
 
@@ -910,8 +936,10 @@ module Kb_identity_conflict = struct
     fun value ->
       write
         [
-          ("expectedDid", Some (json_string value.expected_did));
-          ("observedDid", Some (json_string value.observed_did));
+          ( "expectedDid",
+            Some ((json_id Identifiers.Kb_did.to_string) value.expected_did) );
+          ( "observedDid",
+            Some ((json_id Identifiers.Kb_did.to_string) value.observed_did) );
         ]
 end
 
@@ -1602,7 +1630,7 @@ module Pending_authorization = struct
     target : [ `HttpEndpoint ] Models.t;
     issuer : Pending_authorization_issuer.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -1620,7 +1648,11 @@ module Pending_authorization = struct
             "issuer" members
         in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok
           {
@@ -1646,7 +1678,9 @@ module Pending_authorization = struct
           ("target", Some (json_model value.target));
           ("issuer", Some (Pending_authorization_issuer.to_json value.issuer));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end
@@ -1927,7 +1961,7 @@ module Signed_in = struct
     description : [ `KbDescription ] Models.t;
     session : Stored_session.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -1945,7 +1979,11 @@ module Signed_in = struct
           required (record Stored_session.of_json) "session" members
         in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok
           { endpoint; description; session; kb_id; expected_did; expected_name }
@@ -1960,7 +1998,9 @@ module Signed_in = struct
           ("description", Some (json_model value.description));
           ("session", Some (Stored_session.to_json value.session));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end

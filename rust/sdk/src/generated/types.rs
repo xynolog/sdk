@@ -2127,7 +2127,7 @@ pub struct BeginAuthorizationOptions {
     /// The knowledge base's DID the person believed they chose: verified after, never assumed.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The knowledge base's name the person believed they chose: verified after, never assumed.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -14594,10 +14594,10 @@ held!(KbIdentity);
 pub struct KbIdentityConflict {
     /// The did the entry records.
     #[serde(rename = "expectedDid")]
-    pub expected_did: String,
+    pub expected_did: KbDid,
     /// The did the knowledge base that answered reported.
     #[serde(rename = "observedDid")]
-    pub observed_did: String,
+    pub observed_did: KbDid,
 }
 
 schema!(KbIdentityConflict);
@@ -14726,7 +14726,7 @@ pub struct KbReadVerdictConflict {
     pub kind: KbReadVerdictConflictKind,
     /// The did the knowledge base that answered reported.
     #[serde(rename = "observedDid")]
-    pub observed_did: String,
+    pub observed_did: KbDid,
     /// The name the knowledge base that answered gave itself.
     #[serde(rename = "observedName")]
     pub observed_name: String,
@@ -14734,10 +14734,10 @@ pub struct KbReadVerdictConflict {
 
 impl KbReadVerdictConflict {
     /// The `KbReadVerdictConflict` that states these and nothing else.
-    pub fn new(observed_did: impl Into<String>, observed_name: impl Into<String>) -> Self {
+    pub fn new(observed_did: KbDid, observed_name: impl Into<String>) -> Self {
         Self {
             kind: KbReadVerdictConflictKind::Conflict,
-            observed_did: observed_did.into(),
+            observed_did,
             observed_name: observed_name.into(),
         }
     }
@@ -18254,7 +18254,7 @@ pub struct PendingAuthorization {
     /// The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The name of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -22778,7 +22778,7 @@ pub struct SignedIn {
     /// The did of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The name of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
