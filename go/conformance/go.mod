@@ -2,7 +2,7 @@ module github.com/xynolog/sdk/go/conformance
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/xynolog/sdk/go v0.0.0
