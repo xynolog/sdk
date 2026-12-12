@@ -128,6 +128,11 @@ the coming release's, and gathers its changes as they land.
   each was sent as a child of the job's carrier, and a worker's spans for the
   job held none of them. Code in another trace, or in none, still sends in
   the job's trace.
+- `mediaTypeForExtension` gives an alias the media type of the extension it
+  spells, as the TypeScript and Go SDKs do: `jpeg` is `image/jpeg`, `htm`
+  `text/html`, `markdown` `text/markdown` and `yml` `application/yaml`.
+  Before, it gave the extension the alias spells (`.jpg`, `.html`, `.md`,
+  `.yaml`), which is no media type.
 
 ## 0.8.3
 

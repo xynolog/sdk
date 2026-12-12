@@ -18,13 +18,19 @@ import Testing
   }
   #expect(Set(mediaTypes.map(\.textSource)) == Set(TextSource.allCases))
   #expect(Set(mediaTypes.map(\.mediaType)) == Set(SupportedMediaType.allCases.map(\.rawValue)))
-  for (suffix, type) in extensionAliases {
-    #expect(mediaTypeForExtension(suffix) == type)
-    #expect(mediaTypeForExtension(String(suffix.dropFirst()).uppercased()) == type)
-  }
-  #expect(mediaTypeForExtension("unknown-xynolog-format") == nil)
   for row in mediaTypes {
     #expect(isSupportedMediaType(row.mediaType))
     #expect(extensionForMediaType(row.mediaType) == row.extension)
   }
+}
+
+@Test func eachExtensionAliasNamesTheMediaTypeOfTheExtensionItSpells() throws {
+  for (alias, stated) in extensionAliases {
+    let row = try #require(mediaTypes.first { $0.extension == stated }, "\(alias) spells \(stated)")
+    #expect(mediaTypeForExtension(alias) == row.mediaType, "\(alias) spells \(stated)")
+    #expect(
+      mediaTypeForExtension(String(alias.dropFirst()).uppercased()) == row.mediaType,
+      "\(alias) spells \(stated)")
+  }
+  #expect(mediaTypeForExtension("unknown-xynolog-format") == nil)
 }
