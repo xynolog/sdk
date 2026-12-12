@@ -16,9 +16,9 @@ public func extensionForMediaType(_ format: String) -> String {
 public func mediaTypeForExtension(_ ext: String) -> String? {
   let lower = ext.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
   let dotted = lower.hasPrefix(".") ? lower : "." + lower
-  // The generated aliases are keyed by extension with its leading dot.
-  if let alias = extensionAliases[dotted] { return alias }
-  return mediaTypes.first { $0.extension == dotted }?.mediaType
+  // An alias, keyed with its leading dot, names the extension a row states.
+  let stated = extensionAliases[dotted] ?? dotted
+  return mediaTypes.first { $0.extension == stated }?.mediaType
 }
 public func storageFileName(_ name: String, format: String) -> String {
   var slug = ""
