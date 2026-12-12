@@ -183,22 +183,39 @@ private func registryResource(_ id: ResourceId) throws -> ResourceDescriptor {
   #expect(faultSchedules(8) == faultSchedules(8))
   let result = try wirePayload(
     BrowseKbResult(response: KbDescription(name: "KB", domain: "example.org")))
+  let busRequestTimeoutMs = 500
+  let clock = TestClock()
+  let executor = CaseExecutor()
+  defer { executor.stop() }
   let spec = LivenessSpec(
     setup: { transport in
       let client = try await XynologClient(
-        transport: transport, timing: ClientTiming(busRequestTimeoutMs: 500))
-      let request = Task { try await client.browse.kb() }
+        transport: transport, timing: ClientTiming(busRequestTimeoutMs: busRequestTimeoutMs),
+        clock: clock)
+      let request = spawn { try await client.browse.kb() }
       return LivenessScenario(
         outputs: [{ _ = await request.result }], settlements: [{ _ = await request.result }],
         dispose: { client.dispose() })
     },
-    // The liveness bound allows for contention in the parallel Linux suite.
-    timeout: .seconds(2), retryBudget: 0, cases: 0,
+    timeout: .milliseconds(busRequestTimeoutMs), retryBudget: 0, cases: 0,
     schedules: [
       [.deliver], [.dropReply], [.delay(.milliseconds(5))], [.duplicateReply], [.rejectEmit],
     ],
-    makeResponse: { _, _ in result })
-  try await assertLivenessAxioms(spec)
+    makeResponse: { _, _ in result }, clock: clock)
+  try await executor.run {
+    let checking = spawn { try await assertLivenessAxioms(spec) }
+    // Time moves only once nothing is left to run, to the next instant something sleeps until, so a
+    // case's bound falls due only when the case cannot settle before it, however busy the host. No
+    // bound here is an hour long, and while the check waits its own deadline is among the sleepers.
+    await executor.settle()
+    while clock.wakeNext(through: clock.now.advanced(by: .seconds(3600))) {
+      await executor.settle()
+    }
+    // With nothing left to run or wake, the check has ended, or waits on nothing that can end it.
+    checking.cancel()
+    try await checking.value
+  }
+  #expect(clock.strays == 0, "sleeps begun off the case's executor")
   let operations = deliveryOps(20, longest: 8)
   try await assertExactlyOnceDelivery(operations) { DeliveryProbe(losesOnTransition: false) }
   await #expect(throws: AxiomViolation.self) {
