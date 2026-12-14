@@ -101,6 +101,20 @@ the coming release's, and gathers its changes as they land.
   `1.7976931348623157e308`, is still a number. A string holding a raw
   character below U+0020, in a value or a member's name, was already no JSON
   at each of these readers, as aeson reads it.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, at the exact value its
+  `Scientific` holds and whether or not a double holds it
+  (`9007199254740993`, `9007199254740993.0`, `9.007199254740993e15`,
+  `9007199254740994`, 2^63, `1e21`, or a `Double` 9007199254740994 given as
+  `toJSON`): no id is derived, and the derivation answers `Left`, as it does
+  for a number that is not whole. Before, it wrote the number's digits, and
+  a number whose exponent is vast, as `1e999999999`, was expanded; it is now
+  refused without being expanded. One from -2^53 to 2^53 is its digits as
+  before, however it is written. The builders' bodies hold no number, so no
+  builder meets the refusal. `Xynolog.ProtocolData.AnnotationsIdCasesCasesItem`,
+  a case of Protocol's `annotations/id-cases.json`, is
+  `AnnotationsIdCasesCasesItemDerived`, a case with its `id`, or
+  `AnnotationsIdCasesCasesItemRefused`, one whose body is refused.
 
 ### Fixed
 
