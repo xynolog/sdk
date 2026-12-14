@@ -130,6 +130,17 @@ the coming release's, and gathers its changes as they land.
   discovery document's `version` was refused as `unsupported-version`. The
   sign-in store's file that holds one throws the `SyntaxError` a file that
   is no JSON throws, not an `Error` of its own.
+- **Breaking:** an annotation whose body holds a whole number past 2^53 in
+  magnitude (`9007199254740993`, `9007199254740994`, 2^63, `1e21`) is
+  refused, as `annotations/id-cases.json` now states: the id an annotation
+  is built with throws a `RangeError` for one, a `bigint` or a `number`,
+  where it wrote a `number`'s digits as `JSON.stringify` does (`1e+21`)
+  and threw `JSON.stringify`'s `TypeError` for a `bigint`. A whole number
+  from -2^53 to 2^53 is written as its digits as before, so no id changes.
+  No builder's body holds a number, so no builder is refused.
+  `AnnotationsIdCasesCasesItem` of `@xynolog/core/protocol-data` is now
+  `AnnotationsIdCasesDerived` or `AnnotationsIdCasesRefused`. A table's
+  values are as they were, each number the double `JSON.parse` reads.
 
 ### Removed
 

@@ -47,13 +47,32 @@ export interface AnnotationIdentity {
   body?: unknown;
 }
 
+const TWO_TO_53 = 2n ** 53n;
+
+/**
+ * A whole number as its digits. One past 2^53 in magnitude throws a
+ * `RangeError`: protocol/specs/src/annotations/id-cases.json refuses an
+ * annotation whose body holds one, whether or not a double holds it.
+ */
+function whole(value: bigint): string {
+  if (value > TWO_TO_53 || value < -TWO_TO_53)
+    throw new RangeError(
+      `The body holds ${value}, a whole number past 2^53 in magnitude, and an annotation whose body holds one has no id`,
+    );
+  return value.toString();
+}
+
 /**
  * Canonical JSON: an object's members in the order of their names by code
  * point, at every depth, so a body built by one code path hashes the same as
  * an equivalent body built by another, in any language. Array order is
- * preserved — it is meaningful (a tagging body is [category, schema]).
+ * preserved — it is meaningful (a tagging body is [category, schema]). A
+ * whole number, a bigint or a number, is taken at the value it is.
  */
 function canonical(value: unknown): string {
+  if (typeof value === 'bigint') return whole(value);
+  if (typeof value === 'number' && Number.isInteger(value))
+    return whole(BigInt(value));
   if (value === null || typeof value !== 'object')
     return JSON.stringify(value, refuseNonFinite) ?? 'null';
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -103,6 +122,10 @@ function canonical(value: unknown): string {
  * over-eager — **a release busts it and the same bytes are re-extracted by
  * different code.** So the honest statement is: the PDF path's guarantee holds
  * *per stamp generation*, and a release is the event that could end one.
+ *
+ * Throws a `RangeError` for a body that holds a whole number past 2^53 in
+ * magnitude, as a bigint or as a number, and the `TypeError` of
+ * `refuseNonFinite` for one that holds a NaN or an infinity.
  */
 export function annotationIdFor(identity: AnnotationIdentity): AnnotationId {
   const material = canonical({
