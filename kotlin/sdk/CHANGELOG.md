@@ -84,7 +84,7 @@ the coming release's, and gathers its changes as they land.
   and `gatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
-- **Breaking:** Protocol b3ac4b2 (F478, F483). `jsonOf`, the reader of every
+- **Breaking:** `jsonOf`, the reader of every
   response body, stored value, token's claims, issuer's answer and discovery
   document, refuses as no JSON a text holding, anywhere and whether or not a
   schema names its member, a number past the greatest finite double
@@ -106,6 +106,22 @@ the coming release's, and gathers its changes as they land.
   past the double on the stream is still its frame's fault at the member
   that holds it. A string holding U+007F, or `\u0001` escaped, is read as
   before. The greatest finite double (`1.7976931348623157e308`) is a number.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, at the exact value it is given
+  and whether or not a double holds it (`9007199254740993`,
+  `9007199254740994`, 2^63, `1e21`, the double `9.007199254740994E15`): no
+  id is derived, and it throws `IllegalArgumentException`, as a number that
+  is not whole does; it wrote the number's digits. One from -2^53 to 2^53 is
+  its digits as before. The builders' bodies hold no number, so no builder
+  meets the refusal. `xynolog.protocoldata.AnnotationsIdCasesCasesItem`, a
+  case of Protocol's `annotations/id-cases.json`, is a sealed interface
+  whose cases are `Derived`, a case with its `id`, and `Refused`, one whose
+  body is refused. `ProtocolData`'s typed loaders read a whole number
+  written with a fraction or an exponent (`9007199254740993.0`,
+  `9.007199254740993e15`), which a `Long` holds and its double does not, as
+  that integer, where they held the literal as written and `Table.written`
+  wrote it back as the double nearest it; no other value of Protocol's
+  tables changes.
 
 ### Fixed
 
