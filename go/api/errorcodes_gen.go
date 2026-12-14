@@ -310,10 +310,10 @@ const (
 	ControlErrorCodeRootNotRegistered ControlErrorCode = "control.root-not-registered"
 	// The request needs a stack of its target recorded on this machine, and none
 	// is.
-	ControlErrorCodeStackNotRunning ControlErrorCode = "control.stack-not-running"
+	ControlErrorCodeStackNotRecorded ControlErrorCode = "control.stack-not-recorded"
 	// The request would change what a recorded stack depends on: stop the stack
 	// first.
-	ControlErrorCodeStackRunning ControlErrorCode = "control.stack-running"
+	ControlErrorCodeStackRecorded ControlErrorCode = "control.stack-recorded"
 	// Another xynolog start of the same knowledge base holds its start lock.
 	ControlErrorCodeStartInProgress ControlErrorCode = "control.start-in-progress"
 	// No container runtime the request can use is on the launcher's PATH.
@@ -398,7 +398,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 	switch c {
 	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion:
 		return ControlRpcCodeInvalidParams
-	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRunning, ControlErrorCodeStackRunning, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
+	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
 		return ControlRpcCodeOperationFailed
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -412,7 +412,7 @@ func (c ControlErrorCode) Retryable() bool {
 	switch c {
 	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
 		return false
-	case ControlErrorCodeStackNotRunning, ControlErrorCodeStackRunning, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
+	case ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
 		return true
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -492,8 +492,8 @@ var CodeVocabularies = map[string][]string{
 		"control.target-ambiguous",
 		"control.root-not-found",
 		"control.root-not-registered",
-		"control.stack-not-running",
-		"control.stack-running",
+		"control.stack-not-recorded",
+		"control.stack-recorded",
 		"control.start-in-progress",
 		"control.runtime-unavailable",
 		"control.runtime-not-running",

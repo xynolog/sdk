@@ -186,9 +186,9 @@ public static class ControlErrorCode
     /// <summary>The root the request names is not in the registry.</summary>
     public const string RootNotRegistered = "control.root-not-registered";
     /// <summary>The request needs a stack of its target recorded on this machine, and none is.</summary>
-    public const string StackNotRunning = "control.stack-not-running";
+    public const string StackNotRecorded = "control.stack-not-recorded";
     /// <summary>The request would change what a recorded stack depends on: stop the stack first.</summary>
-    public const string StackRunning = "control.stack-running";
+    public const string StackRecorded = "control.stack-recorded";
     /// <summary>Another xynolog start of the same knowledge base holds its start lock.</summary>
     public const string StartInProgress = "control.start-in-progress";
     /// <summary>No container runtime the request can use is on the launcher's PATH.</summary>
@@ -234,8 +234,8 @@ public static class ControlErrorCode
         TargetAmbiguous => ControlRpcCode.OperationFailed,
         RootNotFound => ControlRpcCode.OperationFailed,
         RootNotRegistered => ControlRpcCode.OperationFailed,
-        StackNotRunning => ControlRpcCode.OperationFailed,
-        StackRunning => ControlRpcCode.OperationFailed,
+        StackNotRecorded => ControlRpcCode.OperationFailed,
+        StackRecorded => ControlRpcCode.OperationFailed,
         StartInProgress => ControlRpcCode.OperationFailed,
         RuntimeUnavailable => ControlRpcCode.OperationFailed,
         RuntimeNotRunning => ControlRpcCode.OperationFailed,
@@ -267,8 +267,8 @@ public static class ControlErrorCode
         TargetAmbiguous => false,
         RootNotFound => false,
         RootNotRegistered => false,
-        StackNotRunning => true,
-        StackRunning => true,
+        StackNotRecorded => true,
+        StackRecorded => true,
         StartInProgress => true,
         RuntimeUnavailable => true,
         RuntimeNotRunning => true,
@@ -317,7 +317,7 @@ public static class CodeVocabularies
         ["signIn"] = ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"],
         ["kbIdentity"] = ["unreachable", "not-reported"],
         ["spanRefusal"] = ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"],
-        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
+        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
     };
 }
 

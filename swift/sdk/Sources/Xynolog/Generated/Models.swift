@@ -29139,8 +29139,8 @@ public enum ControlErrorCode: String, Codable, Sendable, CaseIterable {
   case controlTargetAmbiguous = "control.target-ambiguous"
   case controlRootNotFound = "control.root-not-found"
   case controlRootNotRegistered = "control.root-not-registered"
-  case controlStackNotRunning = "control.stack-not-running"
-  case controlStackRunning = "control.stack-running"
+  case controlStackNotRecorded = "control.stack-not-recorded"
+  case controlStackRecorded = "control.stack-recorded"
   case controlStartInProgress = "control.start-in-progress"
   case controlRuntimeUnavailable = "control.runtime-unavailable"
   case controlRuntimeNotRunning = "control.runtime-not-running"
@@ -29232,7 +29232,7 @@ extension ControlErrorCode {
     case .controlInvalidParams, .controlUnsupportedApiVersion: return ControlRpcCode.invalidParams
     case .controlInvalidRequest, .controlInvalidService, .controlInvalidValue,
       .controlUnknownSetting, .controlTargetRequired, .controlTargetAmbiguous, .controlRootNotFound,
-      .controlRootNotRegistered, .controlStackNotRunning, .controlStackRunning,
+      .controlRootNotRegistered, .controlStackNotRecorded, .controlStackRecorded,
       .controlStartInProgress, .controlRuntimeUnavailable, .controlRuntimeNotRunning,
       .controlRuntimeNotAnswering, .controlRuntimeNotStartable, .controlImageMissing,
       .controlDependencyUnavailable, .controlUnreachable, .controlInstanceInUse,
@@ -29251,7 +29251,7 @@ extension ControlErrorCode {
       .controlRuntimeNotStartable, .controlInstanceInUse, .controlInstanceNotFound,
       .controlConfirmationRequired, .controlAlreadySignedIn, .controlCancelled:
       return false
-    case .controlStackNotRunning, .controlStackRunning, .controlStartInProgress,
+    case .controlStackNotRecorded, .controlStackRecorded, .controlStartInProgress,
       .controlRuntimeUnavailable, .controlRuntimeNotRunning, .controlRuntimeNotAnswering,
       .controlImageMissing, .controlDependencyUnavailable, .controlUnreachable,
       .controlUnreadableState, .controlSignInFailed, .controlFailed:
@@ -29353,8 +29353,8 @@ public let codeVocabularies: [String: [String]] = [
     "control.target-ambiguous",
     "control.root-not-found",
     "control.root-not-registered",
-    "control.stack-not-running",
-    "control.stack-running",
+    "control.stack-not-recorded",
+    "control.stack-recorded",
     "control.start-in-progress",
     "control.runtime-unavailable",
     "control.runtime-not-running",
@@ -33609,7 +33609,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("control.invalid-value"), .string("control.unknown-setting"),
           .string("control.target-required"), .string("control.target-ambiguous"),
           .string("control.root-not-found"), .string("control.root-not-registered"),
-          .string("control.stack-not-running"), .string("control.stack-running"),
+          .string("control.stack-not-recorded"), .string("control.stack-recorded"),
           .string("control.start-in-progress"), .string("control.runtime-unavailable"),
           .string("control.runtime-not-running"), .string("control.runtime-not-answering"),
           .string("control.runtime-not-startable"), .string("control.image-missing"),

@@ -171,9 +171,9 @@ export type ControlErrorCode =
   /** The root the request names is not in the registry. */
   | 'control.root-not-registered'
   /** The request needs a stack of its target recorded on this machine, and none is. */
-  | 'control.stack-not-running'
+  | 'control.stack-not-recorded'
   /** The request would change what a recorded stack depends on: stop the stack first. */
-  | 'control.stack-running'
+  | 'control.stack-recorded'
   /** Another xynolog start of the same knowledge base holds its start lock. */
   | 'control.start-in-progress'
   /** No container runtime the request can use is on the launcher's PATH. */
@@ -269,11 +269,11 @@ export const controlErrorCodeAnswers = {
     rpc: controlRpcCodes.operationFailed,
     retryable: false,
   },
-  'control.stack-not-running': {
+  'control.stack-not-recorded': {
     rpc: controlRpcCodes.operationFailed,
     retryable: true,
   },
-  'control.stack-running': {
+  'control.stack-recorded': {
     rpc: controlRpcCodes.operationFailed,
     retryable: true,
   },
@@ -426,8 +426,8 @@ export const codeVocabularies: ReadonlyMap<string, readonly string[]> = new Map(
         'control.target-ambiguous',
         'control.root-not-found',
         'control.root-not-registered',
-        'control.stack-not-running',
-        'control.stack-running',
+        'control.stack-not-recorded',
+        'control.stack-recorded',
         'control.start-in-progress',
         'control.runtime-unavailable',
         'control.runtime-not-running',

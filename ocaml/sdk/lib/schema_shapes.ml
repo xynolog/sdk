@@ -6661,8 +6661,8 @@ let shape_161 () =
                   `Stringlit "\"control.target-ambiguous\"";
                   `Stringlit "\"control.root-not-found\"";
                   `Stringlit "\"control.root-not-registered\"";
-                  `Stringlit "\"control.stack-not-running\"";
-                  `Stringlit "\"control.stack-running\"";
+                  `Stringlit "\"control.stack-not-recorded\"";
+                  `Stringlit "\"control.stack-recorded\"";
                   `Stringlit "\"control.start-in-progress\"";
                   `Stringlit "\"control.runtime-unavailable\"";
                   `Stringlit "\"control.runtime-not-running\"";

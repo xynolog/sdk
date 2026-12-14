@@ -346,9 +346,9 @@ type ControlErrorCode = Literal[
     # The root the request names is not in the registry.
     "control.root-not-registered",
     # The request needs a stack of its target recorded on this machine, and none is.
-    "control.stack-not-running",
+    "control.stack-not-recorded",
     # The request would change what a recorded stack depends on: stop the stack first.
-    "control.stack-running",
+    "control.stack-recorded",
     # Another xynolog start of the same knowledge base holds its start lock.
     "control.start-in-progress",
     # No container runtime the request can use is on the launcher's PATH.
@@ -406,8 +406,8 @@ CONTROL_ERROR_CODES: Final[tuple[ControlErrorCode, ...]] = (
     "control.target-ambiguous",
     "control.root-not-found",
     "control.root-not-registered",
-    "control.stack-not-running",
-    "control.stack-running",
+    "control.stack-not-recorded",
+    "control.stack-recorded",
     "control.start-in-progress",
     "control.runtime-unavailable",
     "control.runtime-not-running",
@@ -477,9 +477,9 @@ def control_rpc_code(code: ControlErrorCode) -> int:
             return CONTROL_RPC_OPERATION_FAILED
         case "control.root-not-registered":
             return CONTROL_RPC_OPERATION_FAILED
-        case "control.stack-not-running":
+        case "control.stack-not-recorded":
             return CONTROL_RPC_OPERATION_FAILED
-        case "control.stack-running":
+        case "control.stack-recorded":
             return CONTROL_RPC_OPERATION_FAILED
         case "control.start-in-progress":
             return CONTROL_RPC_OPERATION_FAILED
@@ -540,9 +540,9 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
             return False
         case "control.root-not-registered":
             return False
-        case "control.stack-not-running":
+        case "control.stack-not-recorded":
             return True
-        case "control.stack-running":
+        case "control.stack-recorded":
             return True
         case "control.start-in-progress":
             return True

@@ -413,11 +413,11 @@ pub enum ControlErrorCode {
     #[serde(rename = "control.root-not-registered")]
     RootNotRegistered,
     /// The request needs a stack of its target recorded on this machine, and none is.
-    #[serde(rename = "control.stack-not-running")]
-    StackNotRunning,
+    #[serde(rename = "control.stack-not-recorded")]
+    StackNotRecorded,
     /// The request would change what a recorded stack depends on: stop the stack first.
-    #[serde(rename = "control.stack-running")]
-    StackRunning,
+    #[serde(rename = "control.stack-recorded")]
+    StackRecorded,
     /// Another xynolog start of the same knowledge base holds its start lock.
     #[serde(rename = "control.start-in-progress")]
     StartInProgress,
@@ -481,8 +481,8 @@ impl ControlErrorCode {
         ControlErrorCode::TargetAmbiguous,
         ControlErrorCode::RootNotFound,
         ControlErrorCode::RootNotRegistered,
-        ControlErrorCode::StackNotRunning,
-        ControlErrorCode::StackRunning,
+        ControlErrorCode::StackNotRecorded,
+        ControlErrorCode::StackRecorded,
         ControlErrorCode::StartInProgress,
         ControlErrorCode::RuntimeUnavailable,
         ControlErrorCode::RuntimeNotRunning,
@@ -514,8 +514,8 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => "control.target-ambiguous",
             ControlErrorCode::RootNotFound => "control.root-not-found",
             ControlErrorCode::RootNotRegistered => "control.root-not-registered",
-            ControlErrorCode::StackNotRunning => "control.stack-not-running",
-            ControlErrorCode::StackRunning => "control.stack-running",
+            ControlErrorCode::StackNotRecorded => "control.stack-not-recorded",
+            ControlErrorCode::StackRecorded => "control.stack-recorded",
             ControlErrorCode::StartInProgress => "control.start-in-progress",
             ControlErrorCode::RuntimeUnavailable => "control.runtime-unavailable",
             ControlErrorCode::RuntimeNotRunning => "control.runtime-not-running",
@@ -563,8 +563,8 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotFound => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotRegistered => CONTROL_RPC_OPERATION_FAILED,
-            ControlErrorCode::StackNotRunning => CONTROL_RPC_OPERATION_FAILED,
-            ControlErrorCode::StackRunning => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::StackNotRecorded => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::StackRecorded => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::StartInProgress => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RuntimeUnavailable => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RuntimeNotRunning => CONTROL_RPC_OPERATION_FAILED,
@@ -597,8 +597,8 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => false,
             ControlErrorCode::RootNotFound => false,
             ControlErrorCode::RootNotRegistered => false,
-            ControlErrorCode::StackNotRunning => true,
-            ControlErrorCode::StackRunning => true,
+            ControlErrorCode::StackNotRecorded => true,
+            ControlErrorCode::StackRecorded => true,
             ControlErrorCode::StartInProgress => true,
             ControlErrorCode::RuntimeUnavailable => true,
             ControlErrorCode::RuntimeNotRunning => true,
@@ -699,8 +699,8 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "control.target-ambiguous",
             "control.root-not-found",
             "control.root-not-registered",
-            "control.stack-not-running",
-            "control.stack-running",
+            "control.stack-not-recorded",
+            "control.stack-recorded",
             "control.start-in-progress",
             "control.runtime-unavailable",
             "control.runtime-not-running",
