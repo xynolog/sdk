@@ -27,7 +27,7 @@ export interface components {
       version?: string;
       /** Whether this is a development build: one with no version stamped. */
       development: boolean;
-      /** The commit it was built from, when stamped. */
+      /** The commit it was built from, when stamped: its full object name. */
       commit?: string;
       /** When it was built, when stamped. */
       built?: string;
@@ -38,11 +38,6 @@ export interface components {
       apiVersions: string[];
       /** The registry its catalog's images come from. */
       imageRegistry: string;
-      /**
-       * Each container runtime it drives, in the order it prefers them, and
-       * whether this machine has it.
-       */
-      runtimes: components['schemas']['RuntimeState'][];
     };
     /**
      * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
@@ -1227,8 +1222,6 @@ export interface components {
       codespace: string;
       /** Whether the registry (roots.json) records it. */
       registered: boolean;
-      /** Whether a stack of it is recorded on this machine. */
-      running: boolean;
       /**
        * The KB's did:web identifier, from its committed .xynolog/config.yaml —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
@@ -3748,6 +3741,12 @@ export interface components {
       kb?: components['schemas']['DiscoveredKB'];
       /** The runtime its record names. */
       runtime?: components['schemas']['Runtime'];
+      /**
+       * The runtime a start of it that names none would use: the one its record
+       * names, else the machine's choice (runtimes.status's chosen). Absent for
+       * a codespace's, and when there is none.
+       */
+      startsUnder?: components['schemas']['Runtime'];
       /** The base URL of its gateway, from its record. */
       gateway?: string;
       /**
@@ -3969,7 +3968,7 @@ export interface components {
     };
     /**
      * A local root: a clone of a knowledge base on this machine, registered,
-     * running, or both.
+     * with a stack recorded, or both.
      */
     LocalRoot: {
       /** Its stack runs on this machine. */
@@ -3988,8 +3987,11 @@ export interface components {
       current?: LocalRootCurrent;
       /** Whether the registry (roots.json) records it. */
       registered: boolean;
-      /** Whether a stack of it is recorded on this machine. */
-      running: boolean;
+      /**
+       * Whether a stack of it is recorded on this machine, whether or not any
+       * of its containers run. status.snapshot says whether it runs.
+       */
+      recorded: boolean;
       /**
        * When a command last used it, in RFC 3339, as the registry records it.
        */
@@ -5269,11 +5271,12 @@ export interface components {
       maxDelayMs: number;
     };
     /**
-     * One knowledge base this machine knows: a registered or running local
-     * clone, or a codespace stack recorded here. Registration, the directory,
-     * the stack and the forward are separate facts, each stated as it is. Told
-     * apart by `placement`, a KbPlacement: a local root names its clone's path,
-     * and a codespace root its repository and codespace.
+     * One knowledge base this machine knows: a local clone that is registered
+     * or has a stack recorded here, or a codespace stack recorded here.
+     * Registration, the directory, the stack and the forward are separate
+     * facts, each stated as it is. Told apart by `placement`, a KbPlacement: a
+     * local root names its clone's path, and a codespace root its repository
+     * and codespace.
      */
     Root:
       | components['schemas']['LocalRoot']
@@ -5392,14 +5395,64 @@ export interface components {
      * container, Docker or Podman.
      */
     Runtime: 'container' | 'docker' | 'podman';
+    /** runtime.start's params: what xynolog runtime start takes. */
+    RuntimeStartParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /** The container runtime to start. */
+      runtime: components['schemas']['Runtime'];
+    };
     /**
-     * One container runtime the launcher drives, and whether this machine has
-     * it.
+     * runtime.start's result: the runtime, which answers. A runtime that
+     * answered already is answered at once.
+     */
+    RuntimeStartResult: {
+      runtime: components['schemas']['Runtime'];
+    };
+    /**
+     * One container runtime the launcher drives: whether this machine has it,
+     * and whether it answers.
      */
     RuntimeState: {
       name: components['schemas']['Runtime'];
       /** Whether it is on the launcher's PATH. */
       found: boolean;
+      verdict: components['schemas']['RuntimeVerdict'];
+    };
+    /**
+     * Whether a container runtime answers the launcher's check of it: answers:
+     * the check succeeded. refuses: the check ran and failed: the runtime's
+     * service or daemon is not running. no-verdict: the check did not end
+     * within its bound, or could not be run, as for a runtime this machine does
+     * not have.
+     */
+    RuntimeVerdict: 'answers' | 'refuses' | 'no-verdict';
+    /** runtimes.status's params. */
+    RuntimesStatusParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+    };
+    /**
+     * The container runtimes the launcher drives, whether each answers, and
+     * which one a start that names none would use.
+     */
+    RuntimesStatusResult: {
+      /**
+       * Each container runtime it drives, in the order it prefers them: whether
+       * this machine has it, and whether it answers.
+       */
+      runtimes: components['schemas']['RuntimeState'][];
+      /**
+       * The machine's saved choice: xynolog settings runtime. Absent when none
+       * is saved.
+       */
+      preference?: components['schemas']['Runtime'];
+      /**
+       * The runtime a start that names none uses for a knowledge base whose
+       * record names none: the preference, else the first of runtimes this
+       * machine has. Absent when there is none.
+       */
+      chosen?: components['schemas']['Runtime'];
     };
     /**
      * A resource returned by a search, carrying its relevance score and the
@@ -5707,6 +5760,8 @@ export interface components {
        * run (containerState says how). reachable, unreachable: somebody else
        * runs it, and its endpoint answers or does not. absent: there is no
        * container of it. not-configured: the stack's documents ask for none.
+       * unknown: the runtime that would run it did not answer, so nothing of it
+       * was inspected.
        */
       state: ServiceStatusState;
       /**
@@ -5738,6 +5793,13 @@ export interface components {
        * machine's: its realm there.
        */
       realm?: string;
+      /**
+       * For a service several knowledge bases share that keeps a record of its
+       * own: the runtime a start of it that names none would use, the one its
+       * record names, else the machine's choice (runtimes.status's chosen).
+       * Absent when there is none.
+       */
+      startsUnder?: components['schemas']['Runtime'];
       /**
        * For a service several knowledge bases share: the name of each it
        * serves, as knowledgeBases names them.
@@ -6171,8 +6233,9 @@ export interface components {
        */
       target?: components['schemas']['Target'];
       /**
-       * The container runtime to ask, as --runtime names it. Absent: the one
-       * the stack's record names, else every installed one.
+       * The container runtime to ask, as --runtime names it; a start that
+       * succeeds saves it as the machine's choice. Absent: the one the stack's
+       * record names, else runtimes.status's chosen.
        */
       runtime?: components['schemas']['Runtime'];
       /**
@@ -10773,8 +10836,8 @@ export type ListResourcesResponse =
 export type LocalEndpoint = components['schemas']['LocalEndpoint'];
 
 /**
- * A local root: a clone of a knowledge base on this machine, registered,
- * running, or both.
+ * A local root: a clone of a knowledge base on this machine, registered, with a
+ * stack recorded, or both.
  */
 export type LocalRoot = components['schemas']['LocalRoot'];
 
@@ -11248,11 +11311,11 @@ export type Resources = components['schemas']['Resources'];
 export type RetryBudget = components['schemas']['RetryBudget'];
 
 /**
- * One knowledge base this machine knows: a registered or running local clone,
- * or a codespace stack recorded here. Registration, the directory, the stack
- * and the forward are separate facts, each stated as it is. Told apart by
- * `placement`, a KbPlacement: a local root names its clone's path, and a
- * codespace root its repository and codespace.
+ * One knowledge base this machine knows: a local clone that is registered or
+ * has a stack recorded here, or a codespace stack recorded here. Registration,
+ * the directory, the stack and the forward are separate facts, each stated as
+ * it is. Told apart by `placement`, a KbPlacement: a local root names its
+ * clone's path, and a codespace root its repository and codespace.
  */
 export type Root = components['schemas']['Root'];
 
@@ -11305,10 +11368,39 @@ export type Runner = components['schemas']['Runner'];
  */
 export type Runtime = components['schemas']['Runtime'];
 
+/** runtime.start's params: what xynolog runtime start takes. */
+export type RuntimeStartParams = components['schemas']['RuntimeStartParams'];
+
 /**
- * One container runtime the launcher drives, and whether this machine has it.
+ * runtime.start's result: the runtime, which answers. A runtime that answered
+ * already is answered at once.
+ */
+export type RuntimeStartResult = components['schemas']['RuntimeStartResult'];
+
+/**
+ * One container runtime the launcher drives: whether this machine has it, and
+ * whether it answers.
  */
 export type RuntimeState = components['schemas']['RuntimeState'];
+
+/**
+ * Whether a container runtime answers the launcher's check of it: answers: the
+ * check succeeded. refuses: the check ran and failed: the runtime's service or
+ * daemon is not running. no-verdict: the check did not end within its bound, or
+ * could not be run, as for a runtime this machine does not have.
+ */
+export type RuntimeVerdict = components['schemas']['RuntimeVerdict'];
+
+/** runtimes.status's params. */
+export type RuntimesStatusParams =
+  components['schemas']['RuntimesStatusParams'];
+
+/**
+ * The container runtimes the launcher drives, whether each answers, and which
+ * one a start that names none would use.
+ */
+export type RuntimesStatusResult =
+  components['schemas']['RuntimesStatusResult'];
 
 /**
  * A resource returned by a search, carrying its relevance score and the reason
@@ -16419,7 +16511,8 @@ export type ServiceSignalParamsSignal = 'term' | 'kill';
  * running: its container runs. stopped: its container exists and does not run
  * (containerState says how). reachable, unreachable: somebody else runs it, and
  * its endpoint answers or does not. absent: there is no container of it.
- * not-configured: the stack's documents ask for none.
+ * not-configured: the stack's documents ask for none. unknown: the runtime that
+ * would run it did not answer, so nothing of it was inspected.
  */
 export type ServiceStatusState =
   | 'running'
@@ -16427,7 +16520,8 @@ export type ServiceStatusState =
   | 'reachable'
   | 'unreachable'
   | 'absent'
-  | 'not-configured';
+  | 'not-configured'
+  | 'unknown';
 
 /**
  * valid: the stack's gateway accepts the stored token. expired: it refuses it

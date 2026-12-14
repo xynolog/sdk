@@ -18,7 +18,7 @@ public data class ServiceStatus(
     public val product: String? = null,
     /** Where it runs: the runtime its container runs under, external (somebody else runs it), or host (a process on this machine). Absent when nothing runs it. */
     public val runsOn: String? = null,
-    /** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. */
+    /** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected. */
     public val state: ServiceStatusState,
     /** The runtime's own word for a container that is not running (exited, created). */
     public val containerState: String? = null,
@@ -32,6 +32,8 @@ public data class ServiceStatus(
     public val page: String? = null,
     /** For the issuer the knowledge base signs in at, when it is the machine's: its realm there. */
     public val realm: String? = null,
+    /** For a service several knowledge bases share that keeps a record of its own: the runtime a start of it that names none would use, the one its record names, else the machine's choice (runtimes.status's chosen). Absent when there is none. */
+    public val startsUnder: Runtime? = null,
     /** For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them. */
     public val serves: kotlin.collections.List<String>? = null,
 ) {
@@ -49,6 +51,7 @@ public data class ServiceStatus(
         private var probe: String? = null
         private var page: String? = null
         private var realm: String? = null
+        private var startsUnder: Runtime? = null
         private var serves: kotlin.collections.List<String>? = null
 
         public fun product(product: String?): Builder = apply { this.product = product }
@@ -57,9 +60,10 @@ public data class ServiceStatus(
         public fun probe(probe: String?): Builder = apply { this.probe = probe }
         public fun page(page: String?): Builder = apply { this.page = page }
         public fun realm(realm: String?): Builder = apply { this.realm = realm }
+        public fun startsUnder(startsUnder: Runtime?): Builder = apply { this.startsUnder = startsUnder }
         public fun serves(serves: kotlin.collections.List<String>?): Builder = apply { this.serves = serves }
 
-        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
+        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, startsUnder = startsUnder, serves = serves)
     }
 
     public companion object {

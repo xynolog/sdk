@@ -9,4 +9,5 @@ public sealed record RuntimeState
 {
     [global::Xynolog.Serialization.Wire("name")] public required global::Xynolog.Types.Runtime Name { get; init; }
     [global::Xynolog.Serialization.Wire("found")] public required bool Found { get; init; }
+    [global::Xynolog.Serialization.Wire("verdict")] public required global::Xynolog.Types.RuntimeVerdict Verdict { get; init; }
 }

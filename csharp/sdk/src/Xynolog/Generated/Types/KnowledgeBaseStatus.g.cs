@@ -18,6 +18,7 @@ public sealed record KnowledgeBaseStatus
     [global::Xynolog.Serialization.Wire("identityError")] public string? IdentityError { get; init; }
     [global::Xynolog.Serialization.Wire("kb")] public global::Xynolog.Types.DiscoveredKB? Kb { get; init; }
     [global::Xynolog.Serialization.Wire("runtime")] public global::Xynolog.Types.Runtime? Runtime { get; init; }
+    [global::Xynolog.Serialization.Wire("startsUnder")] public global::Xynolog.Types.Runtime? StartsUnder { get; init; }
     [global::Xynolog.Serialization.Wire("gateway")] public string? Gateway { get; init; }
     [global::Xynolog.Serialization.Wire("secretStore")] public string? SecretStore { get; init; }
     [global::Xynolog.Serialization.Wire("lan")] public string? Lan { get; init; }

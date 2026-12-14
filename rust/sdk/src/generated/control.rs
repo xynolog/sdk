@@ -1,6 +1,6 @@
 // Generated from protocol/specs/src/control/methods.json; do not edit.
 // Regenerate: make generate (codegen/lib/rust_types/rust_types.ml)
-/// `launcher.about`: What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads none of the machine's state.
+/// `launcher.about`: What the launcher is: its version and the API versions it speaks. It reads none of the machine's state.
 pub struct LauncherAbout;
 impl ControlMethod for LauncherAbout {
     const NAME: &'static str = "launcher.about";
@@ -12,12 +12,36 @@ impl ControlMethod for LauncherAbout {
     type Result = crate::types::AboutResult;
 }
 
+/// `runtimes.status`: Each container runtime the launcher drives: whether this machine has it, and whether it answers, every one asked at once and each within 10 seconds; and the machine's choice. A start asks its runtime the same way before it reads a secret.
+pub struct RuntimesStatus;
+impl ControlMethod for RuntimesStatus {
+    const NAME: &'static str = "runtimes.status";
+    const EXCLUSIVE: bool = false;
+    const SENDS: &'static [&'static str] = &[];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/RuntimesStatusParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/RuntimesStatusResult.json";
+    type Params = crate::types::RuntimesStatusParams;
+    type Result = crate::types::RuntimesStatusResult;
+}
+
+/// `runtime.start`: Start a container runtime this machine has, and answer once it answers, or fail after 120 seconds: xynolog runtime start. A runtime the launcher cannot start (another vendor's docker, a daemon the system's service manager runs) is refused with control.runtime-not-startable, and its message says how.
+pub struct RuntimeStart;
+impl ControlMethod for RuntimeStart {
+    const NAME: &'static str = "runtime.start";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/RuntimeStartParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/RuntimeStartResult.json";
+    type Params = crate::types::RuntimeStartParams;
+    type Result = crate::types::RuntimeStartResult;
+}
+
 /// `roots.list`: Every knowledge base this machine knows: xynolog roots.
 pub struct RootsList;
 impl ControlMethod for RootsList {
     const NAME: &'static str = "roots.list";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/RootsListParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/RootsListResult.json";
     type Params = crate::types::RootsListParams;
@@ -41,31 +65,31 @@ pub struct RootsForget;
 impl ControlMethod for RootsForget {
     const NAME: &'static str = "roots.forget";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/RootsForgetParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/RootsForgetResult.json";
     type Params = crate::types::RootsForgetParams;
     type Result = crate::types::RootsForgetResult;
 }
 
-/// `status.snapshot`: Each knowledge base's stack, and the services they share: xynolog status.
+/// `status.snapshot`: Each knowledge base's stack, and the services they share: xynolog status. A service under a runtime that does not answer reads unknown, and is not inspected.
 pub struct StatusSnapshot;
 impl ControlMethod for StatusSnapshot {
     const NAME: &'static str = "status.snapshot";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/StatusSnapshotParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/StatusSnapshotResult.json";
     type Params = crate::types::StatusSnapshotParams;
     type Result = crate::types::StatusSnapshotResult;
 }
 
-/// `stack.start`: Start a stack, or some of its services: xynolog start.
+/// `stack.start`: Start a stack, or some of its services: xynolog start. Before it reads a secret, it asks its runtime as runtimes.status does, and refuses with control.runtime-not-running or control.runtime-not-answering when the runtime does not answer, and with control.image-missing when an image the stack's documents name as built on this machine is not here.
 pub struct StackStart;
 impl ControlMethod for StackStart {
     const NAME: &'static str = "stack.start";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/StackStartParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/StackStartResult.json";
     type Params = crate::types::StackStartParams;
@@ -77,7 +101,7 @@ pub struct StackStop;
 impl ControlMethod for StackStop {
     const NAME: &'static str = "stack.stop";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/StackStopParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/StackStopResult.json";
     type Params = crate::types::StackStopParams;
@@ -89,7 +113,7 @@ pub struct AuthLogin;
 impl ControlMethod for AuthLogin {
     const NAME: &'static str = "auth.login";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &["notifications/userAction"];
+    const SENDS: &'static [&'static str] = &["notifications/progress", "notifications/userAction"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/AuthLoginParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/AuthLoginResult.json";
     type Params = crate::types::AuthLoginParams;
@@ -101,7 +125,7 @@ pub struct AuthLogout;
 impl ControlMethod for AuthLogout {
     const NAME: &'static str = "auth.logout";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/AuthLogoutParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/AuthLogoutResult.json";
     type Params = crate::types::AuthLogoutParams;
@@ -113,7 +137,7 @@ pub struct IdentityUseradd;
 impl ControlMethod for IdentityUseradd {
     const NAME: &'static str = "identity.useradd";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/IdentityUseraddParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/IdentityUseraddResult.json";
     type Params = crate::types::IdentityUseraddParams;
@@ -125,7 +149,7 @@ pub struct IdentityUsersList;
 impl ControlMethod for IdentityUsersList {
     const NAME: &'static str = "identity.users.list";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/IdentityUsersListParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/IdentityUsersListResult.json";
     type Params = crate::types::IdentityUsersListParams;
@@ -137,7 +161,7 @@ pub struct LogsFollow;
 impl ControlMethod for LogsFollow {
     const NAME: &'static str = "logs.follow";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &["notifications/log"];
+    const SENDS: &'static [&'static str] = &["notifications/progress", "notifications/log"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/LogsFollowParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/LogsFollowResult.json";
     type Params = crate::types::LogsFollowParams;
@@ -149,7 +173,7 @@ pub struct SettingsList;
 impl ControlMethod for SettingsList {
     const NAME: &'static str = "settings.list";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/SettingsListParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/SettingsListResult.json";
     type Params = crate::types::SettingsListParams;
@@ -161,7 +185,7 @@ pub struct SettingsGet;
 impl ControlMethod for SettingsGet {
     const NAME: &'static str = "settings.get";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/SettingsGetParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/Setting.json";
     type Params = crate::types::SettingsGetParams;
@@ -173,7 +197,7 @@ pub struct SettingsSet;
 impl ControlMethod for SettingsSet {
     const NAME: &'static str = "settings.set";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/SettingsSetParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/Setting.json";
     type Params = crate::types::SettingsSetParams;
@@ -185,7 +209,7 @@ pub struct SettingsUnset;
 impl ControlMethod for SettingsUnset {
     const NAME: &'static str = "settings.unset";
     const EXCLUSIVE: bool = true;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/SettingsUnsetParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/Setting.json";
     type Params = crate::types::SettingsUnsetParams;
@@ -209,7 +233,7 @@ pub struct ServiceHost;
 impl ControlMethod for ServiceHost {
     const NAME: &'static str = "service.host";
     const EXCLUSIVE: bool = false;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/ServiceHostParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/ServiceHostResult.json";
     type Params = crate::types::ServiceHostParams;
@@ -222,6 +246,7 @@ impl ControlMethod for ServiceRun {
     const NAME: &'static str = "service.run";
     const EXCLUSIVE: bool = true;
     const SENDS: &'static [&'static str] = &[
+        "notifications/progress",
         "notifications/serviceStarted",
         "notifications/serviceOutput",
     ];
@@ -236,7 +261,7 @@ pub struct ServiceSignal;
 impl ControlMethod for ServiceSignal {
     const NAME: &'static str = "service.signal";
     const EXCLUSIVE: bool = false;
-    const SENDS: &'static [&'static str] = &[];
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
     const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/ServiceSignalParams.json";
     const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/ServiceSignalResult.json";
     type Params = crate::types::ServiceSignalParams;
@@ -306,9 +331,23 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
         result_schema: "https://xynolog.org/protocol/AboutResult.json",
     },
     ControlMethodRow {
+        name: "runtimes.status",
+        exclusive: false,
+        sends: &[],
+        params_schema: "https://xynolog.org/protocol/RuntimesStatusParams.json",
+        result_schema: "https://xynolog.org/protocol/RuntimesStatusResult.json",
+    },
+    ControlMethodRow {
+        name: "runtime.start",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/RuntimeStartParams.json",
+        result_schema: "https://xynolog.org/protocol/RuntimeStartResult.json",
+    },
+    ControlMethodRow {
         name: "roots.list",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/RootsListParams.json",
         result_schema: "https://xynolog.org/protocol/RootsListResult.json",
     },
@@ -322,91 +361,91 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
     ControlMethodRow {
         name: "roots.forget",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/RootsForgetParams.json",
         result_schema: "https://xynolog.org/protocol/RootsForgetResult.json",
     },
     ControlMethodRow {
         name: "status.snapshot",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/StatusSnapshotParams.json",
         result_schema: "https://xynolog.org/protocol/StatusSnapshotResult.json",
     },
     ControlMethodRow {
         name: "stack.start",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/StackStartParams.json",
         result_schema: "https://xynolog.org/protocol/StackStartResult.json",
     },
     ControlMethodRow {
         name: "stack.stop",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/StackStopParams.json",
         result_schema: "https://xynolog.org/protocol/StackStopResult.json",
     },
     ControlMethodRow {
         name: "auth.login",
         exclusive: true,
-        sends: &["notifications/userAction"],
+        sends: &["notifications/progress", "notifications/userAction"],
         params_schema: "https://xynolog.org/protocol/AuthLoginParams.json",
         result_schema: "https://xynolog.org/protocol/AuthLoginResult.json",
     },
     ControlMethodRow {
         name: "auth.logout",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/AuthLogoutParams.json",
         result_schema: "https://xynolog.org/protocol/AuthLogoutResult.json",
     },
     ControlMethodRow {
         name: "identity.useradd",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/IdentityUseraddParams.json",
         result_schema: "https://xynolog.org/protocol/IdentityUseraddResult.json",
     },
     ControlMethodRow {
         name: "identity.users.list",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/IdentityUsersListParams.json",
         result_schema: "https://xynolog.org/protocol/IdentityUsersListResult.json",
     },
     ControlMethodRow {
         name: "logs.follow",
         exclusive: true,
-        sends: &["notifications/log"],
+        sends: &["notifications/progress", "notifications/log"],
         params_schema: "https://xynolog.org/protocol/LogsFollowParams.json",
         result_schema: "https://xynolog.org/protocol/LogsFollowResult.json",
     },
     ControlMethodRow {
         name: "settings.list",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/SettingsListParams.json",
         result_schema: "https://xynolog.org/protocol/SettingsListResult.json",
     },
     ControlMethodRow {
         name: "settings.get",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/SettingsGetParams.json",
         result_schema: "https://xynolog.org/protocol/Setting.json",
     },
     ControlMethodRow {
         name: "settings.set",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/SettingsSetParams.json",
         result_schema: "https://xynolog.org/protocol/Setting.json",
     },
     ControlMethodRow {
         name: "settings.unset",
         exclusive: true,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/SettingsUnsetParams.json",
         result_schema: "https://xynolog.org/protocol/Setting.json",
     },
@@ -420,7 +459,7 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
     ControlMethodRow {
         name: "service.host",
         exclusive: false,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/ServiceHostParams.json",
         result_schema: "https://xynolog.org/protocol/ServiceHostResult.json",
     },
@@ -428,6 +467,7 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
         name: "service.run",
         exclusive: true,
         sends: &[
+            "notifications/progress",
             "notifications/serviceStarted",
             "notifications/serviceOutput",
         ],
@@ -437,7 +477,7 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
     ControlMethodRow {
         name: "service.signal",
         exclusive: false,
-        sends: &[],
+        sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/ServiceSignalParams.json",
         result_schema: "https://xynolog.org/protocol/ServiceSignalResult.json",
     },

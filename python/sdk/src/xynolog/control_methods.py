@@ -35,6 +35,10 @@ from xynolog.types import (
     RootsInitResult,
     RootsListParams,
     RootsListResult,
+    RuntimeStartParams,
+    RuntimeStartResult,
+    RuntimesStatusParams,
+    RuntimesStatusResult,
     ServiceHostParams,
     ServiceHostResult,
     ServiceOutput,
@@ -80,6 +84,8 @@ __all__ = [
     "ROOTS_FORGET",
     "ROOTS_INIT",
     "ROOTS_LIST",
+    "RUNTIMES_STATUS",
+    "RUNTIME_START",
     "SERVICE_HOST",
     "SERVICE_RUN",
     "SERVICE_SIGNAL",
@@ -156,8 +162,37 @@ LAUNCHER_ABOUT: Final = ControlMethod[AboutParams, AboutResult](
     exclusive=False,
     sends=(),
 )
-"""What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads
-none of the machine's state.
+"""What the launcher is: its version and the API versions it speaks. It reads none of the machine's
+state.
+"""
+
+RUNTIMES_STATUS: Final = ControlMethod[RuntimesStatusParams, RuntimesStatusResult](
+    name="runtimes.status",
+    params=RuntimesStatusParams,
+    result=RuntimesStatusResult,
+    params_schema="https://xynolog.org/protocol/RuntimesStatusParams.json",
+    result_schema="https://xynolog.org/protocol/RuntimesStatusResult.json",
+    exclusive=False,
+    sends=(),
+)
+"""Each container runtime the launcher drives: whether this machine has it, and whether it answers,
+every one asked at once and each within 10 seconds; and the machine's choice. A start asks its
+runtime the same way before it reads a secret.
+"""
+
+RUNTIME_START: Final = ControlMethod[RuntimeStartParams, RuntimeStartResult](
+    name="runtime.start",
+    params=RuntimeStartParams,
+    result=RuntimeStartResult,
+    params_schema="https://xynolog.org/protocol/RuntimeStartParams.json",
+    result_schema="https://xynolog.org/protocol/RuntimeStartResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Start a container runtime this machine has, and answer once it answers, or fail after 120
+seconds: xynolog runtime start. A runtime the launcher cannot start (another vendor's docker, a
+daemon the system's service manager runs) is refused with control.runtime-not-startable, and its
+message says how.
 """
 
 ROOTS_LIST: Final = ControlMethod[RootsListParams, RootsListResult](
@@ -167,7 +202,7 @@ ROOTS_LIST: Final = ControlMethod[RootsListParams, RootsListResult](
     params_schema="https://xynolog.org/protocol/RootsListParams.json",
     result_schema="https://xynolog.org/protocol/RootsListResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Every knowledge base this machine knows: xynolog roots."""
 
@@ -189,7 +224,7 @@ ROOTS_FORGET: Final = ControlMethod[RootsForgetParams, RootsForgetResult](
     params_schema="https://xynolog.org/protocol/RootsForgetParams.json",
     result_schema="https://xynolog.org/protocol/RootsForgetResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Remove one registry row, and no file: xynolog forget."""
 
@@ -200,9 +235,11 @@ STATUS_SNAPSHOT: Final = ControlMethod[StatusSnapshotParams, StatusSnapshotResul
     params_schema="https://xynolog.org/protocol/StatusSnapshotParams.json",
     result_schema="https://xynolog.org/protocol/StatusSnapshotResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
-"""Each knowledge base's stack, and the services they share: xynolog status."""
+"""Each knowledge base's stack, and the services they share: xynolog status. A service under a
+runtime that does not answer reads unknown, and is not inspected.
+"""
 
 STACK_START: Final = ControlMethod[StackStartParams, StackStartResult](
     name="stack.start",
@@ -211,9 +248,13 @@ STACK_START: Final = ControlMethod[StackStartParams, StackStartResult](
     params_schema="https://xynolog.org/protocol/StackStartParams.json",
     result_schema="https://xynolog.org/protocol/StackStartResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
-"""Start a stack, or some of its services: xynolog start."""
+"""Start a stack, or some of its services: xynolog start. Before it reads a secret, it asks its
+runtime as runtimes.status does, and refuses with control.runtime-not-running or
+control.runtime-not-answering when the runtime does not answer, and with control.image-missing
+when an image the stack's documents name as built on this machine is not here.
+"""
 
 STACK_STOP: Final = ControlMethod[StackStopParams, StackStopResult](
     name="stack.stop",
@@ -222,7 +263,7 @@ STACK_STOP: Final = ControlMethod[StackStopParams, StackStopResult](
     params_schema="https://xynolog.org/protocol/StackStopParams.json",
     result_schema="https://xynolog.org/protocol/StackStopResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Stop a stack, or some of its services: xynolog stop."""
 
@@ -233,7 +274,7 @@ AUTH_LOGIN: Final = ControlMethod[AuthLoginParams, AuthLoginResult](
     params_schema="https://xynolog.org/protocol/AuthLoginParams.json",
     result_schema="https://xynolog.org/protocol/AuthLoginResult.json",
     exclusive=True,
-    sends=(NOTIFICATIONS_USER_ACTION,),
+    sends=(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_USER_ACTION),
 )
 """Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session
 in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the
@@ -247,7 +288,7 @@ AUTH_LOGOUT: Final = ControlMethod[AuthLogoutParams, AuthLogoutResult](
     params_schema="https://xynolog.org/protocol/AuthLogoutParams.json",
     result_schema="https://xynolog.org/protocol/AuthLogoutResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """End the launcher's session for a stack: xynolog logout."""
 
@@ -258,7 +299,7 @@ IDENTITY_USERADD: Final = ControlMethod[IdentityUseraddParams, IdentityUseraddRe
     params_schema="https://xynolog.org/protocol/IdentityUseraddParams.json",
     result_schema="https://xynolog.org/protocol/IdentityUseraddResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Create an account in a local knowledge base's launcher-managed Keycloak realm: xynolog useradd.
 A supplied password is secret request data and is never narrated or persisted; a generated
@@ -272,7 +313,7 @@ IDENTITY_USERS_LIST: Final = ControlMethod[IdentityUsersListParams, IdentityUser
     params_schema="https://xynolog.org/protocol/IdentityUsersListParams.json",
     result_schema="https://xynolog.org/protocol/IdentityUsersListResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and
 tokens are never returned.
@@ -285,7 +326,7 @@ LOGS_FOLLOW: Final = ControlMethod[LogsFollowParams, LogsFollowResult](
     params_schema="https://xynolog.org/protocol/LogsFollowParams.json",
     result_schema="https://xynolog.org/protocol/LogsFollowResult.json",
     exclusive=True,
-    sends=(NOTIFICATIONS_LOG,),
+    sends=(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_LOG),
 )
 """Follow a stack's service logs until the client cancels or every source ends: xynolog logs.
 Exclusive while it finds the containers; the follow is not.
@@ -298,7 +339,7 @@ SETTINGS_LIST: Final = ControlMethod[SettingsListParams, SettingsListResult](
     params_schema="https://xynolog.org/protocol/SettingsListParams.json",
     result_schema="https://xynolog.org/protocol/SettingsListResult.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Every setting the launcher keeps: xynolog settings."""
 
@@ -309,7 +350,7 @@ SETTINGS_GET: Final = ControlMethod[SettingsGetParams, Setting](
     params_schema="https://xynolog.org/protocol/SettingsGetParams.json",
     result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """One setting: xynolog settings <name>."""
 
@@ -320,7 +361,7 @@ SETTINGS_SET: Final = ControlMethod[SettingsSetParams, Setting](
     params_schema="https://xynolog.org/protocol/SettingsSetParams.json",
     result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Set a setting, checked as a start would check it: xynolog settings <name> <value>."""
 
@@ -331,7 +372,7 @@ SETTINGS_UNSET: Final = ControlMethod[SettingsUnsetParams, Setting](
     params_schema="https://xynolog.org/protocol/SettingsUnsetParams.json",
     result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Return a setting to its default: xynolog settings <name> --unset."""
 
@@ -353,7 +394,7 @@ SERVICE_HOST: Final = ControlMethod[ServiceHostParams, ServiceHostResult](
     params_schema="https://xynolog.org/protocol/ServiceHostParams.json",
     result_schema="https://xynolog.org/protocol/ServiceHostResult.json",
     exclusive=False,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Where this machine and a run's instance meet under a runtime: the host address an instance's
 ports are published on and its dials of this machine go to. A caller asks it before it writes an
@@ -367,7 +408,7 @@ SERVICE_RUN: Final = ControlMethod[ServiceRunParams, ServiceRunResult](
     params_schema="https://xynolog.org/protocol/ServiceRunParams.json",
     result_schema="https://xynolog.org/protocol/ServiceRunResult.json",
     exclusive=True,
-    sends=(NOTIFICATIONS_SERVICE_STARTED, NOTIFICATIONS_SERVICE_OUTPUT),
+    sends=(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_SERVICE_STARTED, NOTIFICATIONS_SERVICE_OUTPUT),
 )
 """Run one instance of a knowledge base's own service once, from the image its stack documents
 name, unsupervised, on the caller's document, arguments, environment and mounts, and answer when
@@ -381,7 +422,7 @@ SERVICE_SIGNAL: Final = ControlMethod[ServiceSignalParams, ServiceSignalResult](
     params_schema="https://xynolog.org/protocol/ServiceSignalParams.json",
     result_schema="https://xynolog.org/protocol/ServiceSignalResult.json",
     exclusive=False,
-    sends=(),
+    sends=(NOTIFICATIONS_PROGRESS,),
 )
 """Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
 xynolog signal.
@@ -403,6 +444,8 @@ CONTROL_NOTIFICATIONS: Final[Mapping[str, AnyControlNotification]] = MappingProx
 CONTROL_METHODS: Final[Mapping[str, AnyControlMethod]] = MappingProxyType(
     {
         "launcher.about": LAUNCHER_ABOUT,
+        "runtimes.status": RUNTIMES_STATUS,
+        "runtime.start": RUNTIME_START,
         "roots.list": ROOTS_LIST,
         "roots.init": ROOTS_INIT,
         "roots.forget": ROOTS_FORGET,

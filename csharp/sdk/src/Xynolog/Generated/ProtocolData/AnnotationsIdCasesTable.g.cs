@@ -15,7 +15,7 @@ public enum AnnotationsIdCasesMotivation
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record AnnotationsIdCasesCasesItem
+public sealed record AnnotationsIdCasesDerived
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
@@ -23,6 +23,25 @@ public sealed record AnnotationsIdCasesCasesItem
     [global::Xynolog.Serialization.Wire("anchor")] public required string Anchor { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record AnnotationsIdCasesRefused
+{
+    [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+    [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsIdCasesMotivation Motivation { get; init; }
+    [global::Xynolog.Serialization.Wire("anchor")] public required string Anchor { get; init; }
+    [global::Xynolog.Serialization.Wire("body")] public required global::System.Text.Json.JsonElement Body { get; init; }
+    [global::Xynolog.Serialization.Wire("refused")] public bool Refused => true;
+}
+
+[global::Xynolog.Serialization.WireUnion(typeof(AnnotationsIdCasesCasesItem.Derived), typeof(AnnotationsIdCasesCasesItem.Refused))]
+public closed record AnnotationsIdCasesCasesItem
+{
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "resourceId", "motivation", "anchor", "id"], ["why", "resourceId", "motivation", "anchor", "body", "id"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "resourceId", "motivation", "anchor", "body", "refused"], ["why", "resourceId", "motivation", "anchor", "body", "refused"], [new("refused", [new global::Xynolog.Serialization.Literal.Boolean(true)])], null)]];
+    public sealed record Derived(global::Xynolog.Protocol.AnnotationsIdCasesDerived Value) : AnnotationsIdCasesCasesItem;
+    public sealed record Refused(global::Xynolog.Protocol.AnnotationsIdCasesRefused Value) : AnnotationsIdCasesCasesItem;
 }
 
 [global::Xynolog.Serialization.WireObject]

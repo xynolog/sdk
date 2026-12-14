@@ -312,6 +312,21 @@ module Runtime = struct
     | _ -> None
 end
 
+module Runtime_verdict = struct
+  type t = Answers | Refuses | No_verdict
+
+  let to_string = function
+    | Answers -> "answers"
+    | Refuses -> "refuses"
+    | No_verdict -> "no-verdict"
+
+  let of_string = function
+    | "answers" -> Some Answers
+    | "refuses" -> Some Refuses
+    | "no-verdict" -> Some No_verdict
+    | _ -> None
+end
+
 module Service_group = struct
   type t = Record | Index | Issuer | Knowledge_workers | Providers | Telemetry
 

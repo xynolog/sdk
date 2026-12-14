@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.KbDid
 
 /** What a completed sign-in learned, as a registry is handed it to record: where it was, who the knowledge base there says it is, the tokens, and what the person believed they were signing in to. */
+@Generated
 @Serializable
 public data class SignedIn(
     /** Where the sign-in was. */

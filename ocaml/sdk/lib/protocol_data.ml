@@ -686,7 +686,7 @@ module Annotations_id_cases = struct
     | "tagging" -> Some (Tagging : motivation)
     | _ -> None
 
-  type cases_item = {
+  type derived = {
     why : string;
     resource_id : string;
     motivation : motivation;
@@ -695,7 +695,7 @@ module Annotations_id_cases = struct
     id : string;
   }
 
-  let cases_item_json (r : cases_item) =
+  let derived_json (r : derived) =
     `Assoc
       (List.filter_map Fun.id
          [
@@ -707,8 +707,7 @@ module Annotations_id_cases = struct
            Option.Some ("id", (fun s -> `String s) r.id);
          ])
 
-  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
-      =
+  let derived_of_json : Yojson.Safe.t -> (derived, Fault.t) Stdlib.result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -734,8 +733,99 @@ module Annotations_id_cases = struct
              body = v_body;
              id = v_id;
            }
-            : cases_item)
+            : derived)
     | _ -> malformed ""
+
+  type refused = {
+    why : string;
+    resource_id : string;
+    motivation : motivation;
+    anchor : string;
+    body : Yojson.Safe.t;
+    refused : bool;
+  }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some ("motivation", motivation_json r.motivation);
+           Option.Some ("anchor", (fun s -> `String s) r.anchor);
+           Option.Some ("body", Fun.id r.body);
+           Option.Some ("refused", (fun b -> `Bool b) r.refused);
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "why"; "resourceId"; "motivation"; "anchor"; "body"; "refused" ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_motivation =
+          required (enum motivation_of_value) "motivation" members
+        in
+        let* v_anchor = required string "anchor" members in
+        let* v_body = required any "body" members in
+        let* v_refused =
+          required (constant (`Bool true) bool) "refused" members
+        in
+        Ok
+          ({
+             why = v_why;
+             resource_id = v_resource_id;
+             motivation = v_motivation;
+             anchor = v_anchor;
+             body = v_body;
+             refused = v_refused;
+           }
+            : refused)
+    | _ -> malformed ""
+
+  type cases_item = Derived of derived | Refused of refused
+
+  let cases_item_json = function
+    | (Derived v : cases_item) -> derived_json v
+    | (Refused v : cases_item) -> refused_json v
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "why"; "resourceId"; "motivation"; "anchor"; "id" ];
+            stated =
+              [ "why"; "resourceId"; "motivation"; "anchor"; "body"; "id" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Derived v : cases_item))
+                  ((record derived_of_json) "" json));
+          };
+        Members
+          {
+            required =
+              [ "why"; "resourceId"; "motivation"; "anchor"; "body"; "refused" ];
+            stated =
+              [ "why"; "resourceId"; "motivation"; "anchor"; "body"; "refused" ];
+            fixed = [ ("refused", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : cases_item))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
 
   type t = { comment : string; cases : cases_item list }
 
@@ -29400,7 +29490,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/CaseTable.json";
     "https://xynolog.org/protocol/HttpStatus.json";
     "https://xynolog.org/protocol/JsonSchema.json";
-    "https://xynolog.org/protocol/KbDid.json";
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json";
     "https://xynolog.org/protocol/AnnotationsIdCases.json";
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json";
@@ -29697,6 +29786,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobStoredResult.json";
     "https://xynolog.org/protocol/JobType.json";
     "https://xynolog.org/protocol/KbDescription.json";
+    "https://xynolog.org/protocol/KbDid.json";
     "https://xynolog.org/protocol/KbEndpoint.json";
     "https://xynolog.org/protocol/KbIdentity.json";
     "https://xynolog.org/protocol/KbRead.json";
@@ -29867,7 +29957,12 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/RunInstance.json";
     "https://xynolog.org/protocol/RunService.json";
     "https://xynolog.org/protocol/Runtime.json";
+    "https://xynolog.org/protocol/RuntimeStartParams.json";
+    "https://xynolog.org/protocol/RuntimeStartResult.json";
     "https://xynolog.org/protocol/RuntimeState.json";
+    "https://xynolog.org/protocol/RuntimeVerdict.json";
+    "https://xynolog.org/protocol/RuntimesStatusParams.json";
+    "https://xynolog.org/protocol/RuntimesStatusResult.json";
     "https://xynolog.org/protocol/ServiceGroup.json";
     "https://xynolog.org/protocol/ServiceHostParams.json";
     "https://xynolog.org/protocol/ServiceHostResult.json";
@@ -30046,7 +30141,6 @@ let schema root id =
         "specs/src/HttpStatus.json"
     | "https://xynolog.org/protocol/JsonSchema.json" ->
         "specs/src/JsonSchema.json"
-    | "https://xynolog.org/protocol/KbDid.json" -> "specs/src/KbDid.json"
     | "https://xynolog.org/protocol/AnnotationsBuilderCases.json" ->
         "specs/src/annotations/AnnotationsBuilderCases.json"
     | "https://xynolog.org/protocol/AnnotationsIdCases.json" ->
@@ -30640,6 +30734,8 @@ let schema root id =
         "specs/src/components/schemas/JobType.json"
     | "https://xynolog.org/protocol/KbDescription.json" ->
         "specs/src/components/schemas/KbDescription.json"
+    | "https://xynolog.org/protocol/KbDid.json" ->
+        "specs/src/components/schemas/KbDid.json"
     | "https://xynolog.org/protocol/KbEndpoint.json" ->
         "specs/src/components/schemas/KbEndpoint.json"
     | "https://xynolog.org/protocol/KbIdentity.json" ->
@@ -30979,8 +31075,18 @@ let schema root id =
         "specs/src/control/RunService.json"
     | "https://xynolog.org/protocol/Runtime.json" ->
         "specs/src/control/Runtime.json"
+    | "https://xynolog.org/protocol/RuntimeStartParams.json" ->
+        "specs/src/control/RuntimeStartParams.json"
+    | "https://xynolog.org/protocol/RuntimeStartResult.json" ->
+        "specs/src/control/RuntimeStartResult.json"
     | "https://xynolog.org/protocol/RuntimeState.json" ->
         "specs/src/control/RuntimeState.json"
+    | "https://xynolog.org/protocol/RuntimeVerdict.json" ->
+        "specs/src/control/RuntimeVerdict.json"
+    | "https://xynolog.org/protocol/RuntimesStatusParams.json" ->
+        "specs/src/control/RuntimesStatusParams.json"
+    | "https://xynolog.org/protocol/RuntimesStatusResult.json" ->
+        "specs/src/control/RuntimesStatusResult.json"
     | "https://xynolog.org/protocol/ServiceGroup.json" ->
         "specs/src/control/ServiceGroup.json"
     | "https://xynolog.org/protocol/ServiceHostParams.json" ->

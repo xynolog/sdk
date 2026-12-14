@@ -870,7 +870,7 @@ let unions =
           {
             kind = Object_kind;
             required =
-              [ "placement"; "path"; "present"; "registered"; "running" ];
+              [ "placement"; "path"; "present"; "registered"; "recorded" ];
             allowed =
               Some
                 [
@@ -879,7 +879,7 @@ let unions =
                   "present";
                   "current";
                   "registered";
-                  "running";
+                  "recorded";
                   "lastUsed";
                   "did";
                   "siteName";
@@ -898,8 +898,7 @@ let unions =
         [
           {
             kind = Object_kind;
-            required =
-              [ "placement"; "repo"; "codespace"; "registered"; "running" ];
+            required = [ "placement"; "repo"; "codespace"; "registered" ];
             allowed =
               Some
                 [
@@ -907,7 +906,6 @@ let unions =
                   "repo";
                   "codespace";
                   "registered";
-                  "running";
                   "did";
                   "siteName";
                   "codespaceState";

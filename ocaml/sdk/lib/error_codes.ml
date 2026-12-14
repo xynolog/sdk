@@ -204,6 +204,10 @@ module Control = struct
     | Stack_running
     | Start_in_progress
     | Runtime_unavailable
+    | Runtime_not_running
+    | Runtime_not_answering
+    | Runtime_not_startable
+    | Image_missing
     | Dependency_unavailable
     | Unreachable
     | Instance_in_use
@@ -230,6 +234,10 @@ module Control = struct
     | Stack_running -> "control.stack-running"
     | Start_in_progress -> "control.start-in-progress"
     | Runtime_unavailable -> "control.runtime-unavailable"
+    | Runtime_not_running -> "control.runtime-not-running"
+    | Runtime_not_answering -> "control.runtime-not-answering"
+    | Runtime_not_startable -> "control.runtime-not-startable"
+    | Image_missing -> "control.image-missing"
     | Dependency_unavailable -> "control.dependency-unavailable"
     | Unreachable -> "control.unreachable"
     | Instance_in_use -> "control.instance-in-use"
@@ -256,6 +264,10 @@ module Control = struct
     | "control.stack-running" -> Some Stack_running
     | "control.start-in-progress" -> Some Start_in_progress
     | "control.runtime-unavailable" -> Some Runtime_unavailable
+    | "control.runtime-not-running" -> Some Runtime_not_running
+    | "control.runtime-not-answering" -> Some Runtime_not_answering
+    | "control.runtime-not-startable" -> Some Runtime_not_startable
+    | "control.image-missing" -> Some Image_missing
     | "control.dependency-unavailable" -> Some Dependency_unavailable
     | "control.unreachable" -> Some Unreachable
     | "control.instance-in-use" -> Some Instance_in_use
@@ -335,6 +347,10 @@ let control_rpc = function
   | Control.Stack_running -> Control_rpc.operation_failed
   | Control.Start_in_progress -> Control_rpc.operation_failed
   | Control.Runtime_unavailable -> Control_rpc.operation_failed
+  | Control.Runtime_not_running -> Control_rpc.operation_failed
+  | Control.Runtime_not_answering -> Control_rpc.operation_failed
+  | Control.Runtime_not_startable -> Control_rpc.operation_failed
+  | Control.Image_missing -> Control_rpc.operation_failed
   | Control.Dependency_unavailable -> Control_rpc.operation_failed
   | Control.Unreachable -> Control_rpc.operation_failed
   | Control.Instance_in_use -> Control_rpc.operation_failed
@@ -361,6 +377,10 @@ let control_retryable = function
   | Control.Stack_running -> true
   | Control.Start_in_progress -> true
   | Control.Runtime_unavailable -> true
+  | Control.Runtime_not_running -> true
+  | Control.Runtime_not_answering -> true
+  | Control.Runtime_not_startable -> false
+  | Control.Image_missing -> true
   | Control.Dependency_unavailable -> true
   | Control.Unreachable -> true
   | Control.Instance_in_use -> false
@@ -445,6 +465,10 @@ let code_vocabularies : (string * string list) list =
         "control.stack-running";
         "control.start-in-progress";
         "control.runtime-unavailable";
+        "control.runtime-not-running";
+        "control.runtime-not-answering";
+        "control.runtime-not-startable";
+        "control.image-missing";
         "control.dependency-unavailable";
         "control.unreachable";
         "control.instance-in-use";

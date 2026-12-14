@@ -14,7 +14,7 @@ public data class AboutResult(
     public val version: String? = null,
     /** Whether this is a development build: one with no version stamped. */
     public val development: Boolean,
-    /** The commit it was built from, when stamped. */
+    /** The commit it was built from, when stamped: its full object name. */
     public val commit: String? = null,
     /** When it was built, when stamped. */
     public val built: String? = null,
@@ -22,15 +22,12 @@ public data class AboutResult(
     public val apiVersions: kotlin.collections.List<String>,
     /** The registry its catalog's images come from. */
     public val imageRegistry: String,
-    /** Each container runtime it drives, in the order it prefers them, and whether this machine has it. */
-    public val runtimes: kotlin.collections.List<RuntimeState>,
 ) {
     /** How Java makes a `AboutResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val development: Boolean,
         private val apiVersions: kotlin.collections.List<String>,
         private val imageRegistry: String,
-        private val runtimes: kotlin.collections.List<RuntimeState>,
     ) {
         private var version: String? = null
         private var commit: String? = null
@@ -40,12 +37,12 @@ public data class AboutResult(
         public fun commit(commit: String?): Builder = apply { this.commit = commit }
         public fun built(built: String?): Builder = apply { this.built = built }
 
-        public fun build(): AboutResult = AboutResult(version = version, development = development, commit = commit, built = built, apiVersions = apiVersions, imageRegistry = imageRegistry, runtimes = runtimes)
+        public fun build(): AboutResult = AboutResult(version = version, development = development, commit = commit, built = built, apiVersions = apiVersions, imageRegistry = imageRegistry)
     }
 
     public companion object {
         /** A builder of a `AboutResult` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(development: Boolean, apiVersions: kotlin.collections.List<String>, imageRegistry: String, runtimes: kotlin.collections.List<RuntimeState>): Builder = Builder(development, apiVersions, imageRegistry, runtimes)
+        public fun builder(development: Boolean, apiVersions: kotlin.collections.List<String>, imageRegistry: String): Builder = Builder(development, apiVersions, imageRegistry)
     }
 }

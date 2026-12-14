@@ -13,4 +13,5 @@ public enum ServiceStatusState
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unreachable")] Unreachable,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("absent")] Absent,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-configured")] NotConfigured,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unknown")] Unknown,
 }

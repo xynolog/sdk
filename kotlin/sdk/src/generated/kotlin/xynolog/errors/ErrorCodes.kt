@@ -438,6 +438,30 @@ public enum class ControlErrorCode(
     RuntimeUnavailable("control.runtime-unavailable"),
 
     /**
+     * The container runtime the request needs is on the launcher's PATH, and refuses: its service or daemon is not running. Nothing was read or started. The message names the command that starts it, which runtime.start runs.
+     */
+    @SerialName("control.runtime-not-running")
+    RuntimeNotRunning("control.runtime-not-running"),
+
+    /**
+     * The container runtime the request needs did not answer within the launcher's bound. Nothing was read or started.
+     */
+    @SerialName("control.runtime-not-answering")
+    RuntimeNotAnswering("control.runtime-not-answering"),
+
+    /**
+     * The launcher cannot start the runtime runtime.start names: another vendor's docker, or a daemon the system's service manager runs. Its message says how to start it.
+     */
+    @SerialName("control.runtime-not-startable")
+    RuntimeNotStartable("control.runtime-not-startable"),
+
+    /**
+     * An image the stack's documents name as built on this machine is not here. Nothing was read or started. The message names each image missing and how to build it.
+     */
+    @SerialName("control.image-missing")
+    ImageMissing("control.image-missing"),
+
+    /**
      * A program the request needs besides a container runtime (gh, for a codespace) is not on the launcher's PATH.
      */
     @SerialName("control.dependency-unavailable")
@@ -554,15 +578,15 @@ public val CONTROL_RPC_OPERATION_FAILED: Int = -32000
 /** The JSON-RPC code of control/rpc-codes.json an answer carries `code` under. */
 public fun controlRpcCodeOf(code: ControlErrorCode): Int = when (code) {
     ControlErrorCode.InvalidParams, ControlErrorCode.UnsupportedApiVersion -> CONTROL_RPC_INVALID_PARAMS
-    ControlErrorCode.InvalidRequest, ControlErrorCode.InvalidService, ControlErrorCode.InvalidValue, ControlErrorCode.UnknownSetting, ControlErrorCode.TargetRequired, ControlErrorCode.TargetAmbiguous, ControlErrorCode.RootNotFound, ControlErrorCode.RootNotRegistered, ControlErrorCode.StackNotRunning, ControlErrorCode.StackRunning, ControlErrorCode.StartInProgress, ControlErrorCode.RuntimeUnavailable, ControlErrorCode.DependencyUnavailable, ControlErrorCode.Unreachable, ControlErrorCode.InstanceInUse, ControlErrorCode.InstanceNotFound, ControlErrorCode.ConfirmationRequired, ControlErrorCode.UnreadableState, ControlErrorCode.AlreadySignedIn, ControlErrorCode.SignInFailed, ControlErrorCode.Cancelled, ControlErrorCode.Failed -> CONTROL_RPC_OPERATION_FAILED
+    ControlErrorCode.InvalidRequest, ControlErrorCode.InvalidService, ControlErrorCode.InvalidValue, ControlErrorCode.UnknownSetting, ControlErrorCode.TargetRequired, ControlErrorCode.TargetAmbiguous, ControlErrorCode.RootNotFound, ControlErrorCode.RootNotRegistered, ControlErrorCode.StackNotRunning, ControlErrorCode.StackRunning, ControlErrorCode.StartInProgress, ControlErrorCode.RuntimeUnavailable, ControlErrorCode.RuntimeNotRunning, ControlErrorCode.RuntimeNotAnswering, ControlErrorCode.RuntimeNotStartable, ControlErrorCode.ImageMissing, ControlErrorCode.DependencyUnavailable, ControlErrorCode.Unreachable, ControlErrorCode.InstanceInUse, ControlErrorCode.InstanceNotFound, ControlErrorCode.ConfirmationRequired, ControlErrorCode.UnreadableState, ControlErrorCode.AlreadySignedIn, ControlErrorCode.SignInFailed, ControlErrorCode.Cancelled, ControlErrorCode.Failed -> CONTROL_RPC_OPERATION_FAILED
 }
 
 /** Whether the same request can succeed sent again unchanged, once something outside it changes: what `ErrorData.retryable` says of `code`. */
 public fun controlCodeRetryable(code: ControlErrorCode): Boolean = when (code) {
-    ControlErrorCode.InvalidParams, ControlErrorCode.UnsupportedApiVersion, ControlErrorCode.InvalidRequest, ControlErrorCode.InvalidService, ControlErrorCode.InvalidValue, ControlErrorCode.UnknownSetting, ControlErrorCode.TargetRequired, ControlErrorCode.TargetAmbiguous, ControlErrorCode.RootNotFound, ControlErrorCode.RootNotRegistered, ControlErrorCode.InstanceInUse, ControlErrorCode.InstanceNotFound, ControlErrorCode.ConfirmationRequired, ControlErrorCode.AlreadySignedIn, ControlErrorCode.Cancelled -> false
-    ControlErrorCode.StackNotRunning, ControlErrorCode.StackRunning, ControlErrorCode.StartInProgress, ControlErrorCode.RuntimeUnavailable, ControlErrorCode.DependencyUnavailable, ControlErrorCode.Unreachable, ControlErrorCode.UnreadableState, ControlErrorCode.SignInFailed, ControlErrorCode.Failed -> true
+    ControlErrorCode.InvalidParams, ControlErrorCode.UnsupportedApiVersion, ControlErrorCode.InvalidRequest, ControlErrorCode.InvalidService, ControlErrorCode.InvalidValue, ControlErrorCode.UnknownSetting, ControlErrorCode.TargetRequired, ControlErrorCode.TargetAmbiguous, ControlErrorCode.RootNotFound, ControlErrorCode.RootNotRegistered, ControlErrorCode.RuntimeNotStartable, ControlErrorCode.InstanceInUse, ControlErrorCode.InstanceNotFound, ControlErrorCode.ConfirmationRequired, ControlErrorCode.AlreadySignedIn, ControlErrorCode.Cancelled -> false
+    ControlErrorCode.StackNotRunning, ControlErrorCode.StackRunning, ControlErrorCode.StartInProgress, ControlErrorCode.RuntimeUnavailable, ControlErrorCode.RuntimeNotRunning, ControlErrorCode.RuntimeNotAnswering, ControlErrorCode.ImageMissing, ControlErrorCode.DependencyUnavailable, ControlErrorCode.Unreachable, ControlErrorCode.UnreadableState, ControlErrorCode.SignInFailed, ControlErrorCode.Failed -> true
 }
 
 /** Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes. */
 public val CODE_VOCABULARIES: Map<String, List<String>> =
-    mapOf("busRequest" to listOf("bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"), "transport" to listOf("unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"), "job" to listOf("job.failed", "job.cancelled", "job.stalled"), "session" to listOf("session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"), "signIn" to listOf("no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"), "kbIdentity" to listOf("unreachable", "not-reported"), "spanRefusal" to listOf("span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"), "control" to listOf("control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"))
+    mapOf("busRequest" to listOf("bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"), "transport" to listOf("unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"), "job" to listOf("job.failed", "job.cancelled", "job.stalled"), "session" to listOf("session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"), "signIn" to listOf("no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"), "kbIdentity" to listOf("unreachable", "not-reported"), "spanRefusal" to listOf("span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"), "control" to listOf("control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"))

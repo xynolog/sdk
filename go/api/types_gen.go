@@ -25,7 +25,7 @@ type AboutResult struct {
 	// Development Whether this is a development build: one with no version
 	// stamped.
 	Development bool `json:"development"`
-	// Commit The commit it was built from, when stamped.
+	// Commit The commit it was built from, when stamped: its full object name.
 	Commit *string `json:"commit,omitempty"`
 	// Built When it was built, when stamped.
 	Built *string `json:"built,omitempty"`
@@ -34,9 +34,6 @@ type AboutResult struct {
 	ApiVersions []string `json:"apiVersions"`
 	// ImageRegistry The registry its catalog's images come from.
 	ImageRegistry string `json:"imageRegistry"`
-	// Runtimes Each container runtime it drives, in the order it prefers them,
-	// and whether this machine has it.
-	Runtimes []RuntimeState `json:"runtimes"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -44,7 +41,6 @@ type AboutResult struct {
 func (v AboutResult) MarshalJSON() ([]byte, error) {
 	type written AboutResult
 	v.ApiVersions = listOf(v.ApiVersions)
-	v.Runtimes = listOf(v.Runtimes)
 	return json.Marshal(written(v))
 }
 
@@ -3622,8 +3618,6 @@ type CodespaceRoot struct {
 	Codespace string `json:"codespace"`
 	// Registered Whether the registry (roots.json) records it.
 	Registered bool `json:"registered"`
-	// Running Whether a stack of it is recorded on this machine.
-	Running bool `json:"running"`
 	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
@@ -10513,6 +10507,10 @@ type KnowledgeBaseStatus struct {
 	Kb *DiscoveredKB `json:"kb,omitempty"`
 	// Runtime The runtime its record names.
 	Runtime *Runtime `json:"runtime,omitempty"`
+	// StartsUnder The runtime a start of it that names none would use: the one
+	// its record names, else the machine's choice (runtimes.status's chosen).
+	// Absent for a codespace's, and when there is none.
+	StartsUnder *Runtime `json:"startsUnder,omitempty"`
 	// Gateway The base URL of its gateway, from its record.
 	Gateway *string `json:"gateway,omitempty"`
 	// SecretStore Where the values the launcher generates for it are kept, as
@@ -11170,7 +11168,7 @@ func (e LocalEndpointKind) Valid() bool {
 }
 
 // LocalRoot A local root: a clone of a knowledge base on this machine,
-// registered, running, or both.
+// registered, with a stack recorded, or both.
 type LocalRoot struct {
 	// Placement Its stack runs on this machine.
 	Placement LocalRootPlacement `json:"placement"`
@@ -11184,8 +11182,9 @@ type LocalRoot struct {
 	Current *LocalRootCurrent `json:"current,omitempty"`
 	// Registered Whether the registry (roots.json) records it.
 	Registered bool `json:"registered"`
-	// Running Whether a stack of it is recorded on this machine.
-	Running bool `json:"running"`
+	// Recorded Whether a stack of it is recorded on this machine, whether or not
+	// any of its containers run. status.snapshot says whether it runs.
+	Recorded bool `json:"recorded"`
 	// LastUsed When a command last used it, in RFC 3339, as the registry records
 	// it.
 	LastUsed *string `json:"lastUsed,omitempty"`
@@ -14293,11 +14292,12 @@ func (v RetryRulesTransport) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// Root One knowledge base this machine knows: a registered or running local
-// clone, or a codespace stack recorded here. Registration, the directory, the
-// stack and the forward are separate facts, each stated as it is. Told apart
-// by `placement`, a KbPlacement: a local root names its clone's path, and a
-// codespace root its repository and codespace.
+// Root One knowledge base this machine knows: a local clone that is
+// registered or has a stack recorded here, or a codespace stack recorded
+// here. Registration, the directory, the stack and the forward are separate
+// facts, each stated as it is. Told apart by `placement`, a KbPlacement: a
+// local root names its clone's path, and a codespace root its repository and
+// codespace.
 type Root struct {
 	union[RootMember]
 }
@@ -14316,8 +14316,8 @@ func (u Root) Member() (any, error) { return u.member("Root", rootMembers) }
 // rootMembers is what each member of Root admits, and how a value of it is
 // read.
 var rootMembers = []unionMember{
-	{"LocalRoot", readAs[LocalRoot], []signature{{kind: objectKind, required: []string{"placement", "path", "present", "registered", "running"}, allowed: []string{"placement", "path", "present", "current", "registered", "running", "lastUsed", "did", "siteName", "identityError", "config", "configs"}, fixed: []fixedValues{{"placement", []any{"local"}}, {"current", []any{"cwd", "xynolog-root"}}}}}},
-	{"CodespaceRoot", readAs[CodespaceRoot], []signature{{kind: objectKind, required: []string{"placement", "repo", "codespace", "registered", "running"}, allowed: []string{"placement", "repo", "codespace", "registered", "running", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"}, fixed: []fixedValues{{"placement", []any{"codespace"}}}}}},
+	{"LocalRoot", readAs[LocalRoot], []signature{{kind: objectKind, required: []string{"placement", "path", "present", "registered", "recorded"}, allowed: []string{"placement", "path", "present", "current", "registered", "recorded", "lastUsed", "did", "siteName", "identityError", "config", "configs"}, fixed: []fixedValues{{"placement", []any{"local"}}, {"current", []any{"cwd", "xynolog-root"}}}}}},
+	{"CodespaceRoot", readAs[CodespaceRoot], []signature{{kind: objectKind, required: []string{"placement", "repo", "codespace", "registered"}, allowed: []string{"placement", "repo", "codespace", "registered", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"}, fixed: []fixedValues{{"placement", []any{"codespace"}}}}}},
 }
 
 // RootsForgetParams roots.forget's params.
@@ -14478,12 +14478,80 @@ func (e Runtime) Valid() bool {
 	return false
 }
 
-// RuntimeState One container runtime the launcher drives, and whether this
-// machine has it.
+// RuntimeStartParams runtime.start's params: what xynolog runtime start
+// takes.
+type RuntimeStartParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Runtime The container runtime to start.
+	Runtime Runtime `json:"runtime"`
+}
+
+// RuntimeStartResult runtime.start's result: the runtime, which answers. A
+// runtime that answered already is answered at once.
+type RuntimeStartResult struct {
+	Runtime Runtime `json:"runtime"`
+}
+
+// RuntimeState One container runtime the launcher drives: whether this
+// machine has it, and whether it answers.
 type RuntimeState struct {
 	Name Runtime `json:"name"`
 	// Found Whether it is on the launcher's PATH.
-	Found bool `json:"found"`
+	Found   bool           `json:"found"`
+	Verdict RuntimeVerdict `json:"verdict"`
+}
+
+// RuntimeVerdict Whether a container runtime answers the launcher's check of
+// it: answers: the check succeeded. refuses: the check ran and failed: the
+// runtime's service or daemon is not running. no-verdict: the check did not
+// end within its bound, or could not be run, as for a runtime this machine
+// does not have.
+type RuntimeVerdict string
+
+// The values of RuntimeVerdict.
+const (
+	RuntimeVerdictAnswers   RuntimeVerdict = "answers"
+	RuntimeVerdictRefuses   RuntimeVerdict = "refuses"
+	RuntimeVerdictNoVerdict RuntimeVerdict = "no-verdict"
+)
+
+// Valid is whether e is one of RuntimeVerdict's values.
+func (e RuntimeVerdict) Valid() bool {
+	switch e {
+	case RuntimeVerdictAnswers, RuntimeVerdictRefuses, RuntimeVerdictNoVerdict:
+		return true
+	}
+	return false
+}
+
+// RuntimesStatusParams runtimes.status's params.
+type RuntimesStatusParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+}
+
+// RuntimesStatusResult The container runtimes the launcher drives, whether
+// each answers, and which one a start that names none would use.
+type RuntimesStatusResult struct {
+	// Runtimes Each container runtime it drives, in the order it prefers them:
+	// whether this machine has it, and whether it answers.
+	Runtimes []RuntimeState `json:"runtimes"`
+	// Preference The machine's saved choice: xynolog settings runtime. Absent
+	// when none is saved.
+	Preference *Runtime `json:"preference,omitempty"`
+	// Chosen The runtime a start that names none uses for a knowledge base whose
+	// record names none: the preference, else the first of runtimes this machine
+	// has. Absent when there is none.
+	Chosen *Runtime `json:"chosen,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RuntimesStatusResult) MarshalJSON() ([]byte, error) {
+	type written RuntimesStatusResult
+	v.Runtimes = listOf(v.Runtimes)
+	return json.Marshal(written(v))
 }
 
 // ScopedChannelName A channel a resource's scope carries, by its name: each
@@ -15250,6 +15318,8 @@ type ServiceStatus struct {
 	// not run (containerState says how). reachable, unreachable: somebody else
 	// runs it, and its endpoint answers or does not. absent: there is no
 	// container of it. not-configured: the stack's documents ask for none.
+	// unknown: the runtime that would run it did not answer, so nothing of it
+	// was inspected.
 	State ServiceStatusState `json:"state"`
 	// ContainerState The runtime's own word for a container that is not running
 	// (exited, created).
@@ -15270,6 +15340,11 @@ type ServiceStatus struct {
 	// Realm For the issuer the knowledge base signs in at, when it is the
 	// machine's: its realm there.
 	Realm *string `json:"realm,omitempty"`
+	// StartsUnder For a service several knowledge bases share that keeps a
+	// record of its own: the runtime a start of it that names none would use,
+	// the one its record names, else the machine's choice (runtimes.status's
+	// chosen). Absent when there is none.
+	StartsUnder *Runtime `json:"startsUnder,omitempty"`
 	// Serves For a service several knowledge bases share: the name of each it
 	// serves, as knowledgeBases names them.
 	Serves *[]string `json:"serves,omitempty"`
@@ -15279,6 +15354,8 @@ type ServiceStatus struct {
 // exists and does not run (containerState says how). reachable, unreachable:
 // somebody else runs it, and its endpoint answers or does not. absent: there
 // is no container of it. not-configured: the stack's documents ask for none.
+// unknown: the runtime that would run it did not answer, so nothing of it was
+// inspected.
 type ServiceStatusState string
 
 // The values of ServiceStatusState.
@@ -15289,12 +15366,13 @@ const (
 	ServiceStatusStateUnreachable   ServiceStatusState = "unreachable"
 	ServiceStatusStateAbsent        ServiceStatusState = "absent"
 	ServiceStatusStateNotConfigured ServiceStatusState = "not-configured"
+	ServiceStatusStateUnknown       ServiceStatusState = "unknown"
 )
 
 // Valid is whether e is one of ServiceStatusState's values.
 func (e ServiceStatusState) Valid() bool {
 	switch e {
-	case ServiceStatusStateRunning, ServiceStatusStateStopped, ServiceStatusStateReachable, ServiceStatusStateUnreachable, ServiceStatusStateAbsent, ServiceStatusStateNotConfigured:
+	case ServiceStatusStateRunning, ServiceStatusStateStopped, ServiceStatusStateReachable, ServiceStatusStateUnreachable, ServiceStatusStateAbsent, ServiceStatusStateNotConfigured, ServiceStatusStateUnknown:
 		return true
 	}
 	return false
@@ -16715,8 +16793,9 @@ type StackStartParams struct {
 	// Target Which knowledge base's stack. Absent: the one the command line
 	// chooses, standing where the control server was started.
 	Target *Target `json:"target,omitempty"`
-	// Runtime The container runtime to ask, as --runtime names it. Absent: the
-	// one the stack's record names, else every installed one.
+	// Runtime The container runtime to ask, as --runtime names it; a start that
+	// succeeds saves it as the machine's choice. Absent: the one the stack's
+	// record names, else runtimes.status's chosen.
 	Runtime *Runtime `json:"runtime,omitempty"`
 	// Config The Inference document to run, as --config names it. Absent: the
 	// knowledge base's recorded preference, else the default.

@@ -29,10 +29,9 @@ public struct AboutResult: Codable, Sendable, Hashable {
   public var built: String?
   public var apiVersions: [String]
   public var imageRegistry: String
-  public var runtimes: [RuntimeState]
   public init(
     version: String? = nil, development: Bool, commit: String? = nil, built: String? = nil,
-    apiVersions: [String], imageRegistry: String, runtimes: [RuntimeState]
+    apiVersions: [String], imageRegistry: String
   ) {
     self.version = version
     self.development = development
@@ -40,12 +39,11 @@ public struct AboutResult: Codable, Sendable, Hashable {
     self.built = built
     self.apiVersions = apiVersions
     self.imageRegistry = imageRegistry
-    self.runtimes = runtimes
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["version", "development", "commit", "built", "apiVersions", "imageRegistry", "runtimes"],
+      ["version", "development", "commit", "built", "apiVersions", "imageRegistry"],
       in: "AboutResult")
     self.version = try c.ifPresent("version")
     self.development = try c.value("development")
@@ -53,7 +51,6 @@ public struct AboutResult: Codable, Sendable, Hashable {
     self.built = try c.ifPresent("built")
     self.apiVersions = try c.value("apiVersions")
     self.imageRegistry = try c.value("imageRegistry")
-    self.runtimes = try c.value("runtimes")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -63,7 +60,6 @@ public struct AboutResult: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.built, as: "built")
     try c.encode(self.apiVersions, as: "apiVersions")
     try c.encode(self.imageRegistry, as: "imageRegistry")
-    try c.encode(self.runtimes, as: "runtimes")
   }
 }
 
@@ -5466,7 +5462,6 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
   public var repo: String
   public var codespace: String
   public var registered: Bool
-  public var running: Bool
   public var did: KbDid?
   public var siteName: String?
   public var codespaceState: String?
@@ -5474,15 +5469,14 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
   public var forwarded: Bool?
   public var reachable: Bool?
   public init(
-    repo: String, codespace: String, registered: Bool, running: Bool, did: KbDid? = nil,
-    siteName: String? = nil, codespaceState: String? = nil, forwardPort: Int? = nil,
-    forwarded: Bool? = nil, reachable: Bool? = nil
+    repo: String, codespace: String, registered: Bool, did: KbDid? = nil, siteName: String? = nil,
+    codespaceState: String? = nil, forwardPort: Int? = nil, forwarded: Bool? = nil,
+    reachable: Bool? = nil
   ) {
     self.placement = .codespace
     self.repo = repo
     self.codespace = codespace
     self.registered = registered
-    self.running = running
     self.did = did
     self.siteName = siteName
     self.codespaceState = codespaceState
@@ -5494,14 +5488,13 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "placement", "repo", "codespace", "registered", "running", "did", "siteName",
-        "codespaceState", "forwardPort", "forwarded", "reachable",
+        "placement", "repo", "codespace", "registered", "did", "siteName", "codespaceState",
+        "forwardPort", "forwarded", "reachable",
       ], in: "CodespaceRoot")
     self.placement = try c.value("placement")
     self.repo = try c.value("repo")
     self.codespace = try c.value("codespace")
     self.registered = try c.value("registered")
-    self.running = try c.value("running")
     self.did = try c.ifPresent("did")
     self.siteName = try c.ifPresent("siteName")
     self.codespaceState = try c.ifPresent("codespaceState")
@@ -5515,7 +5508,6 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
     try c.encode(self.repo, as: "repo")
     try c.encode(self.codespace, as: "codespace")
     try c.encode(self.registered, as: "registered")
-    try c.encode(self.running, as: "running")
     try c.encodeIfPresent(self.did, as: "did")
     try c.encodeIfPresent(self.siteName, as: "siteName")
     try c.encodeIfPresent(self.codespaceState, as: "codespaceState")
@@ -15961,6 +15953,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var identityError: String?
   public var kb: DiscoveredKB?
   public var runtime: Runtime?
+  public var startsUnder: Runtime?
   public var gateway: String?
   public var secretStore: String?
   public var lan: String?
@@ -15972,9 +15965,10 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public init(
     name: String, key: String, recorded: Bool, placement: KbPlacement, root: String? = nil,
     repo: String? = nil, did: KbDid? = nil, siteName: String? = nil, identityError: String? = nil,
-    kb: DiscoveredKB? = nil, runtime: Runtime? = nil, gateway: String? = nil,
-    secretStore: String? = nil, lan: String? = nil, starting: Bool, session: Session? = nil,
-    healthy: Bool, services: [ServiceStatus], workload: WorkloadStatus? = nil
+    kb: DiscoveredKB? = nil, runtime: Runtime? = nil, startsUnder: Runtime? = nil,
+    gateway: String? = nil, secretStore: String? = nil, lan: String? = nil, starting: Bool,
+    session: Session? = nil, healthy: Bool, services: [ServiceStatus],
+    workload: WorkloadStatus? = nil
   ) {
     self.name = name
     self.key = key
@@ -15987,6 +15981,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
     self.identityError = identityError
     self.kb = kb
     self.runtime = runtime
+    self.startsUnder = startsUnder
     self.gateway = gateway
     self.secretStore = secretStore
     self.lan = lan
@@ -16001,8 +15996,8 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
     try c.refuseUnknown(
       [
         "name", "key", "recorded", "placement", "root", "repo", "did", "siteName", "identityError",
-        "kb", "runtime", "gateway", "secretStore", "lan", "starting", "session", "healthy",
-        "services", "workload",
+        "kb", "runtime", "startsUnder", "gateway", "secretStore", "lan", "starting", "session",
+        "healthy", "services", "workload",
       ], in: "KnowledgeBaseStatus")
     self.name = try c.value("name")
     self.key = try c.value("key")
@@ -16015,6 +16010,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
     self.identityError = try c.ifPresent("identityError")
     self.kb = try c.ifPresent("kb")
     self.runtime = try c.ifPresent("runtime")
+    self.startsUnder = try c.ifPresent("startsUnder")
     self.gateway = try c.ifPresent("gateway")
     self.secretStore = try c.ifPresent("secretStore")
     self.lan = try c.ifPresent("lan")
@@ -16037,6 +16033,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.identityError, as: "identityError")
     try c.encodeIfPresent(self.kb, as: "kb")
     try c.encodeIfPresent(self.runtime, as: "runtime")
+    try c.encodeIfPresent(self.startsUnder, as: "startsUnder")
     try c.encodeIfPresent(self.gateway, as: "gateway")
     try c.encodeIfPresent(self.secretStore, as: "secretStore")
     try c.encodeIfPresent(self.lan, as: "lan")
@@ -16982,7 +16979,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
   public var present: Bool
   public var current: LocalRootCurrent?
   public var registered: Bool
-  public var running: Bool
+  public var recorded: Bool
   public var lastUsed: String?
   public var did: KbDid?
   public var siteName: String?
@@ -16990,7 +16987,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
   public var config: String?
   public var configs: [String]?
   public init(
-    path: String, present: Bool, current: LocalRootCurrent? = nil, registered: Bool, running: Bool,
+    path: String, present: Bool, current: LocalRootCurrent? = nil, registered: Bool, recorded: Bool,
     lastUsed: String? = nil, did: KbDid? = nil, siteName: String? = nil,
     identityError: String? = nil, config: String? = nil, configs: [String]? = nil
   ) {
@@ -16999,7 +16996,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
     self.present = present
     self.current = current
     self.registered = registered
-    self.running = running
+    self.recorded = recorded
     self.lastUsed = lastUsed
     self.did = did
     self.siteName = siteName
@@ -17011,7 +17008,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "placement", "path", "present", "current", "registered", "running", "lastUsed", "did",
+        "placement", "path", "present", "current", "registered", "recorded", "lastUsed", "did",
         "siteName", "identityError", "config", "configs",
       ], in: "LocalRoot")
     self.placement = try c.value("placement")
@@ -17019,7 +17016,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
     self.present = try c.value("present")
     self.current = try c.ifPresent("current")
     self.registered = try c.value("registered")
-    self.running = try c.value("running")
+    self.recorded = try c.value("recorded")
     self.lastUsed = try c.ifPresent("lastUsed")
     self.did = try c.ifPresent("did")
     self.siteName = try c.ifPresent("siteName")
@@ -17034,7 +17031,7 @@ public struct LocalRoot: Codable, Sendable, Hashable {
     try c.encode(self.present, as: "present")
     try c.encodeIfPresent(self.current, as: "current")
     try c.encode(self.registered, as: "registered")
-    try c.encode(self.running, as: "running")
+    try c.encode(self.recorded, as: "recorded")
     try c.encodeIfPresent(self.lastUsed, as: "lastUsed")
     try c.encodeIfPresent(self.did, as: "did")
     try c.encodeIfPresent(self.siteName, as: "siteName")
@@ -21698,9 +21695,9 @@ public indirect enum Root: Codable, Sendable, Hashable {
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
-        kind: .object, required: ["placement", "path", "present", "registered", "running"],
+        kind: .object, required: ["placement", "path", "present", "registered", "recorded"],
         allowed: [
-          "placement", "path", "present", "current", "registered", "running", "lastUsed", "did",
+          "placement", "path", "present", "current", "registered", "recorded", "lastUsed", "did",
           "siteName", "identityError", "config", "configs",
         ],
         fixed: [
@@ -21710,10 +21707,10 @@ public indirect enum Root: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["placement", "repo", "codespace", "registered", "running"],
+        kind: .object, required: ["placement", "repo", "codespace", "registered"],
         allowed: [
-          "placement", "repo", "codespace", "registered", "running", "did", "siteName",
-          "codespaceState", "forwardPort", "forwarded", "reachable",
+          "placement", "repo", "codespace", "registered", "did", "siteName", "codespaceState",
+          "forwardPort", "forwarded", "reachable",
         ], fixed: [.init(property: "placement", values: [.text("codespace")])], values: nil)
     ],
   ]
@@ -21991,28 +21988,134 @@ extension Runtime: Held {
   public static var heldShape: Shape { Shape(ref: "Runtime") }
 }
 
-public struct RuntimeState: Codable, Sendable, Hashable {
-  public var name: Runtime
-  public var found: Bool
-  public init(name: Runtime, found: Bool) {
-    self.name = name
-    self.found = found
+public struct RuntimeStartParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var runtime: Runtime
+  public init(apiVersion: ApiVersion, runtime: Runtime) {
+    self.apiVersion = apiVersion
+    self.runtime = runtime
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "found"], in: "RuntimeState")
+    try c.refuseUnknown(["apiVersion", "runtime"], in: "RuntimeStartParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.runtime = try c.value("runtime")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.runtime, as: "runtime")
+  }
+}
+
+extension RuntimeStartParams: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimeStartParams") }
+}
+
+public struct RuntimeStartResult: Codable, Sendable, Hashable {
+  public var runtime: Runtime
+  public init(runtime: Runtime) {
+    self.runtime = runtime
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["runtime"], in: "RuntimeStartResult")
+    self.runtime = try c.value("runtime")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.runtime, as: "runtime")
+  }
+}
+
+extension RuntimeStartResult: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimeStartResult") }
+}
+
+public struct RuntimeState: Codable, Sendable, Hashable {
+  public var name: Runtime
+  public var found: Bool
+  public var verdict: RuntimeVerdict
+  public init(name: Runtime, found: Bool, verdict: RuntimeVerdict) {
+    self.name = name
+    self.found = found
+    self.verdict = verdict
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "found", "verdict"], in: "RuntimeState")
     self.name = try c.value("name")
     self.found = try c.value("found")
+    self.verdict = try c.value("verdict")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
     try c.encode(self.found, as: "found")
+    try c.encode(self.verdict, as: "verdict")
   }
 }
 
 extension RuntimeState: Held {
   public static var heldShape: Shape { Shape(ref: "RuntimeState") }
+}
+
+public enum RuntimeVerdict: String, Codable, Sendable, CaseIterable {
+  case answers = "answers"
+  case refuses = "refuses"
+  case noVerdict = "no-verdict"
+}
+
+extension RuntimeVerdict: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimeVerdict") }
+}
+
+public struct RuntimesStatusParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public init(apiVersion: ApiVersion) {
+    self.apiVersion = apiVersion
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion"], in: "RuntimesStatusParams")
+    self.apiVersion = try c.value("apiVersion")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+  }
+}
+
+extension RuntimesStatusParams: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimesStatusParams") }
+}
+
+public struct RuntimesStatusResult: Codable, Sendable, Hashable {
+  public var runtimes: [RuntimeState]
+  public var preference: Runtime?
+  public var chosen: Runtime?
+  public init(runtimes: [RuntimeState], preference: Runtime? = nil, chosen: Runtime? = nil) {
+    self.runtimes = runtimes
+    self.preference = preference
+    self.chosen = chosen
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["runtimes", "preference", "chosen"], in: "RuntimesStatusResult")
+    self.runtimes = try c.value("runtimes")
+    self.preference = try c.ifPresent("preference")
+    self.chosen = try c.ifPresent("chosen")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.runtimes, as: "runtimes")
+    try c.encodeIfPresent(self.preference, as: "preference")
+    try c.encodeIfPresent(self.chosen, as: "chosen")
+  }
+}
+
+extension RuntimesStatusResult: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimesStatusResult") }
 }
 
 public enum ScopedChannelName: String, Codable, Sendable, CaseIterable {
@@ -23126,11 +23229,13 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var probe: String?
   public var page: String?
   public var realm: String?
+  public var startsUnder: Runtime?
   public var serves: [String]?
   public init(
     role: ServiceRole, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
     state: ServiceStatusState, containerState: String? = nil, healthy: Bool, counted: Bool,
-    probe: String? = nil, page: String? = nil, realm: String? = nil, serves: [String]? = nil
+    probe: String? = nil, page: String? = nil, realm: String? = nil, startsUnder: Runtime? = nil,
+    serves: [String]? = nil
   ) {
     self.role = role
     self.group = group
@@ -23143,6 +23248,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.probe = probe
     self.page = page
     self.realm = realm
+    self.startsUnder = startsUnder
     self.serves = serves
   }
   public init(from decoder: any Decoder) throws {
@@ -23150,7 +23256,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.refuseUnknown(
       [
         "role", "group", "product", "runsOn", "state", "containerState", "healthy", "counted",
-        "probe", "page", "realm", "serves",
+        "probe", "page", "realm", "startsUnder", "serves",
       ], in: "ServiceStatus")
     self.role = try c.value("role")
     self.group = try c.value("group")
@@ -23163,6 +23269,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.probe = try c.ifPresent("probe")
     self.page = try c.ifPresent("page")
     self.realm = try c.ifPresent("realm")
+    self.startsUnder = try c.ifPresent("startsUnder")
     self.serves = try c.ifPresent("serves")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -23178,6 +23285,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.probe, as: "probe")
     try c.encodeIfPresent(self.page, as: "page")
     try c.encodeIfPresent(self.realm, as: "realm")
+    try c.encodeIfPresent(self.startsUnder, as: "startsUnder")
     try c.encodeIfPresent(self.serves, as: "serves")
   }
 }
@@ -23193,6 +23301,7 @@ public enum ServiceStatusState: String, Codable, Sendable, CaseIterable {
   case unreachable = "unreachable"
   case absent = "absent"
   case notConfigured = "not-configured"
+  case unknown = "unknown"
 }
 
 public struct ServiceTelemetryLogLines: Codable, Sendable, Hashable {
@@ -29034,6 +29143,10 @@ public enum ControlErrorCode: String, Codable, Sendable, CaseIterable {
   case controlStackRunning = "control.stack-running"
   case controlStartInProgress = "control.start-in-progress"
   case controlRuntimeUnavailable = "control.runtime-unavailable"
+  case controlRuntimeNotRunning = "control.runtime-not-running"
+  case controlRuntimeNotAnswering = "control.runtime-not-answering"
+  case controlRuntimeNotStartable = "control.runtime-not-startable"
+  case controlImageMissing = "control.image-missing"
   case controlDependencyUnavailable = "control.dependency-unavailable"
   case controlUnreachable = "control.unreachable"
   case controlInstanceInUse = "control.instance-in-use"
@@ -29120,10 +29233,11 @@ extension ControlErrorCode {
     case .controlInvalidRequest, .controlInvalidService, .controlInvalidValue,
       .controlUnknownSetting, .controlTargetRequired, .controlTargetAmbiguous, .controlRootNotFound,
       .controlRootNotRegistered, .controlStackNotRunning, .controlStackRunning,
-      .controlStartInProgress, .controlRuntimeUnavailable, .controlDependencyUnavailable,
-      .controlUnreachable, .controlInstanceInUse, .controlInstanceNotFound,
-      .controlConfirmationRequired, .controlUnreadableState, .controlAlreadySignedIn,
-      .controlSignInFailed, .controlCancelled, .controlFailed:
+      .controlStartInProgress, .controlRuntimeUnavailable, .controlRuntimeNotRunning,
+      .controlRuntimeNotAnswering, .controlRuntimeNotStartable, .controlImageMissing,
+      .controlDependencyUnavailable, .controlUnreachable, .controlInstanceInUse,
+      .controlInstanceNotFound, .controlConfirmationRequired, .controlUnreadableState,
+      .controlAlreadySignedIn, .controlSignInFailed, .controlCancelled, .controlFailed:
       return ControlRpcCode.operationFailed
     }
   }
@@ -29134,11 +29248,12 @@ extension ControlErrorCode {
     case .controlInvalidParams, .controlUnsupportedApiVersion, .controlInvalidRequest,
       .controlInvalidService, .controlInvalidValue, .controlUnknownSetting, .controlTargetRequired,
       .controlTargetAmbiguous, .controlRootNotFound, .controlRootNotRegistered,
-      .controlInstanceInUse, .controlInstanceNotFound, .controlConfirmationRequired,
-      .controlAlreadySignedIn, .controlCancelled:
+      .controlRuntimeNotStartable, .controlInstanceInUse, .controlInstanceNotFound,
+      .controlConfirmationRequired, .controlAlreadySignedIn, .controlCancelled:
       return false
     case .controlStackNotRunning, .controlStackRunning, .controlStartInProgress,
-      .controlRuntimeUnavailable, .controlDependencyUnavailable, .controlUnreachable,
+      .controlRuntimeUnavailable, .controlRuntimeNotRunning, .controlRuntimeNotAnswering,
+      .controlImageMissing, .controlDependencyUnavailable, .controlUnreachable,
       .controlUnreadableState, .controlSignInFailed, .controlFailed:
       return true
     }
@@ -29242,6 +29357,10 @@ public let codeVocabularies: [String: [String]] = [
     "control.stack-running",
     "control.start-in-progress",
     "control.runtime-unavailable",
+    "control.runtime-not-running",
+    "control.runtime-not-answering",
+    "control.runtime-not-startable",
+    "control.image-missing",
     "control.dependency-unavailable",
     "control.unreachable",
     "control.instance-in-use",
@@ -31101,17 +31220,15 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
     closed: ["apiVersion"])
   shapes["AboutResult"] = Shape(
-    kinds: [.object], required: ["development", "apiVersions", "imageRegistry", "runtimes"],
+    kinds: [.object], required: ["development", "apiVersions", "imageRegistry"],
     members: [
       "apiVersions": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "built": Shape(kinds: [.string]), "commit": Shape(kinds: [.string]),
+      "built": Shape(kinds: [.string]),
+      "commit": Shape(
+        kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 40, max: 40))]),
       "development": Shape(kinds: [.boolean]), "imageRegistry": Shape(kinds: [.string]),
-      "runtimes": Shape(kinds: [.array], items: Shape(ref: "RuntimeState")),
       "version": Shape(kinds: [.string]),
-    ],
-    closed: [
-      "apiVersions", "built", "commit", "development", "imageRegistry", "runtimes", "version",
-    ])
+    ], closed: ["apiVersions", "built", "commit", "development", "imageRegistry", "version"])
   shapes["AccessToken"] = Shape(kinds: [.string], minLength: 1)
   shapes["Agent"] = Shape(
     kinds: [.object],
@@ -32576,7 +32693,7 @@ internal let requiredSchemas: [String: Shape] = {
       "token": Shape(kinds: [.string]),
     ])
   shapes["CodespaceRoot"] = Shape(
-    kinds: [.object], required: ["placement", "repo", "codespace", "registered", "running"],
+    kinds: [.object], required: ["placement", "repo", "codespace", "registered"],
     members: [
       "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
       "did": Shape(ref: "KbDid"),
@@ -32584,12 +32701,11 @@ internal let requiredSchemas: [String: Shape] = {
       "forwarded": Shape(kinds: [.boolean]),
       "placement": Shape(kinds: [.string], enumeration: [.string("codespace")]),
       "reachable": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
-      "repo": Shape(kinds: [.string]), "running": Shape(kinds: [.boolean]),
-      "siteName": Shape(kinds: [.string]),
+      "repo": Shape(kinds: [.string]), "siteName": Shape(kinds: [.string]),
     ],
     closed: [
       "codespace", "codespaceState", "did", "forwardPort", "forwarded", "placement", "reachable",
-      "registered", "repo", "running", "siteName",
+      "registered", "repo", "siteName",
     ])
   shapes["CommandError"] = Shape(
     kinds: [.object], required: ["message"],
@@ -33495,6 +33611,8 @@ internal let requiredSchemas: [String: Shape] = {
           .string("control.root-not-found"), .string("control.root-not-registered"),
           .string("control.stack-not-running"), .string("control.stack-running"),
           .string("control.start-in-progress"), .string("control.runtime-unavailable"),
+          .string("control.runtime-not-running"), .string("control.runtime-not-answering"),
+          .string("control.runtime-not-startable"), .string("control.image-missing"),
           .string("control.dependency-unavailable"), .string("control.unreachable"),
           .string("control.instance-in-use"), .string("control.instance-not-found"),
           .string("control.confirmation-required"), .string("control.unreadable-state"),
@@ -35223,12 +35341,13 @@ internal let requiredSchemas: [String: Shape] = {
       "runtime": Shape(ref: "Runtime"), "secretStore": Shape(kinds: [.string]),
       "services": Shape(kinds: [.array], items: Shape(ref: "ServiceStatus")),
       "session": Shape(ref: "Session"), "siteName": Shape(kinds: [.string]),
-      "starting": Shape(kinds: [.boolean]), "workload": Shape(ref: "WorkloadStatus"),
+      "starting": Shape(kinds: [.boolean]), "startsUnder": Shape(ref: "Runtime"),
+      "workload": Shape(ref: "WorkloadStatus"),
     ],
     closed: [
       "did", "gateway", "healthy", "identityError", "kb", "key", "lan", "name", "placement",
       "recorded", "repo", "root", "runtime", "secretStore", "services", "session", "siteName",
-      "starting", "workload",
+      "starting", "startsUnder", "workload",
     ])
   shapes["KnowledgeGraph"] = Shape(
     kinds: [.object], required: ["nodes", "edges"],
@@ -35461,7 +35580,7 @@ internal let requiredSchemas: [String: Shape] = {
       "kind": Shape(kinds: [.string], enumeration: [.string("local")]),
     ])
   shapes["LocalRoot"] = Shape(
-    kinds: [.object], required: ["placement", "path", "present", "registered", "running"],
+    kinds: [.object], required: ["placement", "path", "present", "registered", "recorded"],
     members: [
       "config": Shape(kinds: [.string]),
       "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -35469,12 +35588,12 @@ internal let requiredSchemas: [String: Shape] = {
       "did": Shape(ref: "KbDid"), "identityError": Shape(kinds: [.string]),
       "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
       "placement": Shape(kinds: [.string], enumeration: [.string("local")]),
-      "present": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
-      "running": Shape(kinds: [.boolean]), "siteName": Shape(kinds: [.string]),
+      "present": Shape(kinds: [.boolean]), "recorded": Shape(kinds: [.boolean]),
+      "registered": Shape(kinds: [.boolean]), "siteName": Shape(kinds: [.string]),
     ],
     closed: [
       "config", "configs", "current", "did", "identityError", "lastUsed", "path", "placement",
-      "present", "registered", "running", "siteName",
+      "present", "recorded", "registered", "siteName",
     ])
   shapes["LocalTarget"] = Shape(
     kinds: [.object], required: ["kind", "root"],
@@ -36697,10 +36816,30 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["Runtime"] = Shape(
     kinds: [.string], enumeration: [.string("container"), .string("docker"), .string("podman")])
+  shapes["RuntimeStartParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "runtime"],
+    members: ["apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime")],
+    closed: ["apiVersion", "runtime"])
+  shapes["RuntimeStartResult"] = Shape(
+    kinds: [.object], required: ["runtime"], members: ["runtime": Shape(ref: "Runtime")],
+    closed: ["runtime"])
   shapes["RuntimeState"] = Shape(
-    kinds: [.object], required: ["name", "found"],
-    members: ["found": Shape(kinds: [.boolean]), "name": Shape(ref: "Runtime")],
-    closed: ["found", "name"])
+    kinds: [.object], required: ["name", "found", "verdict"],
+    members: [
+      "found": Shape(kinds: [.boolean]), "name": Shape(ref: "Runtime"),
+      "verdict": Shape(ref: "RuntimeVerdict"),
+    ], closed: ["found", "name", "verdict"])
+  shapes["RuntimeVerdict"] = Shape(
+    kinds: [.string], enumeration: [.string("answers"), .string("refuses"), .string("no-verdict")])
+  shapes["RuntimesStatusParams"] = Shape(
+    kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
+    closed: ["apiVersion"])
+  shapes["RuntimesStatusResult"] = Shape(
+    kinds: [.object], required: ["runtimes"],
+    members: [
+      "chosen": Shape(ref: "Runtime"), "preference": Shape(ref: "Runtime"),
+      "runtimes": Shape(kinds: [.array], items: Shape(ref: "RuntimeState")),
+    ], closed: ["chosen", "preference", "runtimes"])
   shapes["ScopedChannelName"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -36962,16 +37101,17 @@ internal let requiredSchemas: [String: Shape] = {
       "product": Shape(kinds: [.string]), "realm": Shape(kinds: [.string]),
       "role": Shape(ref: "ServiceRole"), "runsOn": Shape(kinds: [.string]),
       "serves": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "startsUnder": Shape(ref: "Runtime"),
       "state": Shape(
         kinds: [.string],
         enumeration: [
           .string("running"), .string("stopped"), .string("reachable"), .string("unreachable"),
-          .string("absent"), .string("not-configured"),
+          .string("absent"), .string("not-configured"), .string("unknown"),
         ]),
     ],
     closed: [
       "containerState", "counted", "group", "healthy", "page", "probe", "product", "realm", "role",
-      "runsOn", "serves", "state",
+      "runsOn", "serves", "startsUnder", "state",
     ])
   shapes["Session"] = Shape(
     kinds: [.object], required: ["state"],
@@ -38592,15 +38732,31 @@ public struct ControlNotification<Params: Codable & Sendable>: Sendable {
   public let paramsSchema: String
 }
 public enum Control {
-  /// What the launcher is: its version, the API versions it speaks, the runtimes it detects. It
-  /// reads none of the machine's state.
+  /// What the launcher is: its version and the API versions it speaks. It reads none of the
+  /// machine's state.
   public static let launcherAbout: ControlMethod<AboutParams, AboutResult> = .init(
     name: "launcher.about", exclusive: false, sends: [],
     paramsSchema: "https://xynolog.org/protocol/AboutParams.json",
     resultSchema: "https://xynolog.org/protocol/AboutResult.json")
+  /// Each container runtime the launcher drives: whether this machine has it, and whether it
+  /// answers, every one asked at once and each within 10 seconds; and the machine's choice. A start
+  /// asks its runtime the same way before it reads a secret.
+  public static let runtimesStatus: ControlMethod<RuntimesStatusParams, RuntimesStatusResult> =
+    .init(
+      name: "runtimes.status", exclusive: false, sends: [],
+      paramsSchema: "https://xynolog.org/protocol/RuntimesStatusParams.json",
+      resultSchema: "https://xynolog.org/protocol/RuntimesStatusResult.json")
+  /// Start a container runtime this machine has, and answer once it answers, or fail after 120
+  /// seconds: xynolog runtime start. A runtime the launcher cannot start (another vendor's docker,
+  /// a daemon the system's service manager runs) is refused with control.runtime-not-startable, and
+  /// its message says how.
+  public static let runtimeStart: ControlMethod<RuntimeStartParams, RuntimeStartResult> = .init(
+    name: "runtime.start", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/RuntimeStartParams.json",
+    resultSchema: "https://xynolog.org/protocol/RuntimeStartResult.json")
   /// Every knowledge base this machine knows: xynolog roots.
   public static let rootsList: ControlMethod<RootsListParams, RootsListResult> = .init(
-    name: "roots.list", exclusive: true, sends: [],
+    name: "roots.list", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/RootsListParams.json",
     resultSchema: "https://xynolog.org/protocol/RootsListResult.json")
   /// Create and register a new local knowledge base: xynolog init.
@@ -38610,35 +38766,40 @@ public enum Control {
     resultSchema: "https://xynolog.org/protocol/RootsInitResult.json")
   /// Remove one registry row, and no file: xynolog forget.
   public static let rootsForget: ControlMethod<RootsForgetParams, RootsForgetResult> = .init(
-    name: "roots.forget", exclusive: true, sends: [],
+    name: "roots.forget", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/RootsForgetParams.json",
     resultSchema: "https://xynolog.org/protocol/RootsForgetResult.json")
-  /// Each knowledge base's stack, and the services they share: xynolog status.
+  /// Each knowledge base's stack, and the services they share: xynolog status. A service under a
+  /// runtime that does not answer reads unknown, and is not inspected.
   public static let statusSnapshot: ControlMethod<StatusSnapshotParams, StatusSnapshotResult> =
     .init(
-      name: "status.snapshot", exclusive: true, sends: [],
+      name: "status.snapshot", exclusive: true, sends: ["notifications/progress"],
       paramsSchema: "https://xynolog.org/protocol/StatusSnapshotParams.json",
       resultSchema: "https://xynolog.org/protocol/StatusSnapshotResult.json")
-  /// Start a stack, or some of its services: xynolog start.
+  /// Start a stack, or some of its services: xynolog start. Before it reads a secret, it asks its
+  /// runtime as runtimes.status does, and refuses with control.runtime-not-running or
+  /// control.runtime-not-answering when the runtime does not answer, and with control.image-missing
+  /// when an image the stack's documents name as built on this machine is not here.
   public static let stackStart: ControlMethod<StackStartParams, StackStartResult> = .init(
-    name: "stack.start", exclusive: true, sends: [],
+    name: "stack.start", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/StackStartParams.json",
     resultSchema: "https://xynolog.org/protocol/StackStartResult.json")
   /// Stop a stack, or some of its services: xynolog stop.
   public static let stackStop: ControlMethod<StackStopParams, StackStopResult> = .init(
-    name: "stack.stop", exclusive: true, sends: [],
+    name: "stack.stop", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/StackStopParams.json",
     resultSchema: "https://xynolog.org/protocol/StackStopResult.json")
   /// Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the
   /// session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait
   /// for the person is not.
   public static let authLogin: ControlMethod<AuthLoginParams, AuthLoginResult> = .init(
-    name: "auth.login", exclusive: true, sends: ["notifications/userAction"],
+    name: "auth.login", exclusive: true,
+    sends: ["notifications/progress", "notifications/userAction"],
     paramsSchema: "https://xynolog.org/protocol/AuthLoginParams.json",
     resultSchema: "https://xynolog.org/protocol/AuthLoginResult.json")
   /// End the launcher's session for a stack: xynolog logout.
   public static let authLogout: ControlMethod<AuthLogoutParams, AuthLogoutResult> = .init(
-    name: "auth.logout", exclusive: true, sends: [],
+    name: "auth.logout", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/AuthLogoutParams.json",
     resultSchema: "https://xynolog.org/protocol/AuthLogoutResult.json")
   /// Create an account in a local knowledge base's launcher-managed Keycloak realm: xynolog
@@ -38646,40 +38807,40 @@ public enum Control {
   /// generated password is returned once in the result.
   public static let identityUseradd: ControlMethod<IdentityUseraddParams, IdentityUseraddResult> =
     .init(
-      name: "identity.useradd", exclusive: true, sends: [],
+      name: "identity.useradd", exclusive: true, sends: ["notifications/progress"],
       paramsSchema: "https://xynolog.org/protocol/IdentityUseraddParams.json",
       resultSchema: "https://xynolog.org/protocol/IdentityUseraddResult.json")
   /// List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and
   /// tokens are never returned.
   public static let identityUsersList:
     ControlMethod<IdentityUsersListParams, IdentityUsersListResult> = .init(
-      name: "identity.users.list", exclusive: true, sends: [],
+      name: "identity.users.list", exclusive: true, sends: ["notifications/progress"],
       paramsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json",
       resultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json")
   /// Follow a stack's service logs until the client cancels or every source ends: xynolog logs.
   /// Exclusive while it finds the containers; the follow is not.
   public static let logsFollow: ControlMethod<LogsFollowParams, LogsFollowResult> = .init(
-    name: "logs.follow", exclusive: true, sends: ["notifications/log"],
+    name: "logs.follow", exclusive: true, sends: ["notifications/progress", "notifications/log"],
     paramsSchema: "https://xynolog.org/protocol/LogsFollowParams.json",
     resultSchema: "https://xynolog.org/protocol/LogsFollowResult.json")
   /// Every setting the launcher keeps: xynolog settings.
   public static let settingsList: ControlMethod<SettingsListParams, SettingsListResult> = .init(
-    name: "settings.list", exclusive: true, sends: [],
+    name: "settings.list", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/SettingsListParams.json",
     resultSchema: "https://xynolog.org/protocol/SettingsListResult.json")
   /// One setting: xynolog settings <name>.
   public static let settingsGet: ControlMethod<SettingsGetParams, Setting> = .init(
-    name: "settings.get", exclusive: true, sends: [],
+    name: "settings.get", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/SettingsGetParams.json",
     resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Set a setting, checked as a start would check it: xynolog settings <name> <value>.
   public static let settingsSet: ControlMethod<SettingsSetParams, Setting> = .init(
-    name: "settings.set", exclusive: true, sends: [],
+    name: "settings.set", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/SettingsSetParams.json",
     resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Return a setting to its default: xynolog settings <name> --unset.
   public static let settingsUnset: ControlMethod<SettingsUnsetParams, Setting> = .init(
-    name: "settings.unset", exclusive: true, sends: [],
+    name: "settings.unset", exclusive: true, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/SettingsUnsetParams.json",
     resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Where a machine document is: xynolog settings <document> --path.
@@ -38691,7 +38852,7 @@ public enum Control {
   /// ports are published on and its dials of this machine go to. A caller asks it before it writes
   /// an instance's document.
   public static let serviceHost: ControlMethod<ServiceHostParams, ServiceHostResult> = .init(
-    name: "service.host", exclusive: false, sends: [],
+    name: "service.host", exclusive: false, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/ServiceHostParams.json",
     resultSchema: "https://xynolog.org/protocol/ServiceHostResult.json")
   /// Run one instance of a knowledge base's own service once, from the image its stack documents
@@ -38699,13 +38860,14 @@ public enum Control {
   /// when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.
   public static let serviceRun: ControlMethod<ServiceRunParams, ServiceRunResult> = .init(
     name: "service.run", exclusive: true,
-    sends: ["notifications/serviceStarted", "notifications/serviceOutput"],
-    paramsSchema: "https://xynolog.org/protocol/ServiceRunParams.json",
+    sends: [
+      "notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput",
+    ], paramsSchema: "https://xynolog.org/protocol/ServiceRunParams.json",
     resultSchema: "https://xynolog.org/protocol/ServiceRunResult.json")
   /// Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
   /// xynolog signal.
   public static let serviceSignal: ControlMethod<ServiceSignalParams, ServiceSignalResult> = .init(
-    name: "service.signal", exclusive: false, sends: [],
+    name: "service.signal", exclusive: false, sends: ["notifications/progress"],
     paramsSchema: "https://xynolog.org/protocol/ServiceSignalParams.json",
     resultSchema: "https://xynolog.org/protocol/ServiceSignalResult.json")
   /// A line of what a request is doing.

@@ -7081,18 +7081,15 @@ let control_schemas : (string * string) list =
        none.\",\"type\":\"string\"},\"development\":{\"description\":\"Whether \
        this is a development build: one with no version \
        stamped.\",\"type\":\"boolean\"},\"commit\":{\"description\":\"The \
-       commit it was built from, when \
-       stamped.\",\"type\":\"string\"},\"built\":{\"description\":\"When it \
-       was built, when \
+       commit it was built from, when stamped: its full object \
+       name.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{40}$\"},\"built\":{\"description\":\"When \
+       it was built, when \
        stamped.\",\"type\":\"string\"},\"apiVersions\":{\"description\":\"Each \
        version of the control API it speaks. A client that speaks none of them \
        stops \
        here.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"imageRegistry\":{\"description\":\"The \
        registry its catalog's images come \
-       from.\",\"type\":\"string\"},\"runtimes\":{\"description\":\"Each \
-       container runtime it drives, in the order it prefers them, and whether \
-       this machine has \
-       it.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/RuntimeState.json\"}}},\"required\":[\"development\",\"apiVersions\",\"imageRegistry\",\"runtimes\"],\"additionalProperties\":false}"
+       from.\",\"type\":\"string\"}},\"required\":[\"development\",\"apiVersions\",\"imageRegistry\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/ApiVersion.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ApiVersion.json\",\"title\":\"ApiVersion\",\"description\":\"The \
@@ -7165,9 +7162,7 @@ let control_schemas : (string * string) list =
        codespace's \
        name.\",\"type\":\"string\"},\"registered\":{\"description\":\"Whether \
        the registry (roots.json) records \
-       it.\",\"type\":\"boolean\"},\"running\":{\"description\":\"Whether a \
-       stack of it is recorded on this \
-       machine.\",\"type\":\"boolean\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/did\"},\"siteName\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName\"},\"codespaceState\":{\"description\":\"GitHub's \
+       it.\",\"type\":\"boolean\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/did\"},\"siteName\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName\"},\"codespaceState\":{\"description\":\"GitHub's \
        word for the codespace's state (Available, Shutdown), when gh \
        answered.\",\"type\":\"string\"},\"forwardPort\":{\"description\":\"The \
        port on this machine its knowledge base is forwarded to, when one is \
@@ -7175,7 +7170,7 @@ let control_schemas : (string * string) list =
        the recorded forward is \
        alive.\",\"type\":\"boolean\"},\"reachable\":{\"description\":\"Whether \
        its knowledge base answers through the \
-       forward.\",\"type\":\"boolean\"}},\"required\":[\"placement\",\"repo\",\"codespace\",\"registered\",\"running\"],\"additionalProperties\":false}"
+       forward.\",\"type\":\"boolean\"}},\"required\":[\"placement\",\"repo\",\"codespace\",\"registered\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/ErrorData.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ErrorData.json\",\"title\":\"ErrorData\",\"description\":\"The \
@@ -7280,8 +7275,13 @@ let control_schemas : (string * string) list =
        not.\",\"type\":\"string\"},\"kb\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"description\":\"The \
        knowledge base as the discovery document publishes it, when it \
        does.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
-       runtime its record names.\"},\"gateway\":{\"description\":\"The base \
-       URL of its gateway, from its \
+       runtime its record \
+       names.\"},\"startsUnder\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       runtime a start of it that names none would use: the one its record \
+       names, else the machine's choice (runtimes.status's chosen). Absent for \
+       a codespace's, and when there is \
+       none.\"},\"gateway\":{\"description\":\"The base URL of its gateway, \
+       from its \
        record.\",\"type\":\"string\"},\"secretStore\":{\"description\":\"Where \
        the values the launcher generates for it are kept, as xynolog settings \
        secret-store describes \
@@ -7304,7 +7304,7 @@ let control_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/LocalRoot.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/LocalRoot.json\",\"title\":\"LocalRoot\",\"description\":\"A \
        local root: a clone of a knowledge base on this machine, registered, \
-       running, or \
+       with a stack recorded, or \
        both.\",\"type\":\"object\",\"properties\":{\"placement\":{\"description\":\"Its \
        stack runs on this \
        machine.\",\"type\":\"string\",\"enum\":[\"local\"]},\"path\":{\"description\":\"The \
@@ -7316,9 +7316,10 @@ let control_schemas : (string * string) list =
        \226\128\148 standing in it (cwd), or \
        XYNOLOG_ROOT.\",\"type\":\"string\",\"enum\":[\"cwd\",\"xynolog-root\"]},\"registered\":{\"description\":\"Whether \
        the registry (roots.json) records \
-       it.\",\"type\":\"boolean\"},\"running\":{\"description\":\"Whether a \
-       stack of it is recorded on this \
-       machine.\",\"type\":\"boolean\"},\"lastUsed\":{\"description\":\"When a \
+       it.\",\"type\":\"boolean\"},\"recorded\":{\"description\":\"Whether a \
+       stack of it is recorded on this machine, whether or not any of its \
+       containers run. status.snapshot says whether it \
+       runs.\",\"type\":\"boolean\"},\"lastUsed\":{\"description\":\"When a \
        command last used it, in RFC 3339, as the registry records \
        it.\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/did\"},\"siteName\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName\"},\"identityError\":{\"description\":\"Why \
        its identity could not be read from its clone, when it could \
@@ -7327,7 +7328,7 @@ let control_schemas : (string * string) list =
        it.\",\"type\":\"string\"},\"configs\":{\"description\":\"When its \
        directory is present: the Inference documents its clone has, as start \
        --config names \
-       them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"placement\",\"path\",\"present\",\"registered\",\"running\"],\"additionalProperties\":false}"
+       them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"placement\",\"path\",\"present\",\"registered\",\"recorded\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/LocalTarget.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/LocalTarget.json\",\"title\":\"LocalTarget\",\"description\":\"A \
@@ -7400,11 +7401,12 @@ let control_schemas : (string * string) list =
     );
     ( "https://xynolog.org/protocol/Root.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Root.json\",\"title\":\"Root\",\"description\":\"One \
-       knowledge base this machine knows: a registered or running local clone, \
-       or a codespace stack recorded here. Registration, the directory, the \
-       stack and the forward are separate facts, each stated as it is. Told \
-       apart by `placement`, a KbPlacement: a local root names its clone's \
-       path, and a codespace root its repository and \
+       knowledge base this machine knows: a local clone that is registered or \
+       has a stack recorded here, or a codespace stack recorded here. \
+       Registration, the directory, the stack and the forward are separate \
+       facts, each stated as it is. Told apart by `placement`, a KbPlacement: \
+       a local root names its clone's path, and a codespace root its \
+       repository and \
        codespace.\",\"oneOf\":[{\"$ref\":\"https://xynolog.org/protocol/LocalRoot.json\"},{\"$ref\":\"https://xynolog.org/protocol/CodespaceRoot.json\"}],\"discriminator\":{\"propertyName\":\"placement\",\"mapping\":{\"local\":\"https://xynolog.org/protocol/LocalRoot.json\",\"codespace\":\"https://xynolog.org/protocol/CodespaceRoot.json\"}}}"
     );
     ( "https://xynolog.org/protocol/RootsForgetParams.json",
@@ -7498,13 +7500,57 @@ let control_schemas : (string * string) list =
        container, Docker or \
        Podman.\",\"type\":\"string\",\"enum\":[\"container\",\"docker\",\"podman\"]}"
     );
+    ( "https://xynolog.org/protocol/RuntimeStartParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimeStartParams.json\",\"title\":\"RuntimeStartParams\",\"description\":\"runtime.start's \
+       params: what xynolog runtime start \
+       takes.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       container runtime to \
+       start.\"}},\"required\":[\"apiVersion\",\"runtime\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/RuntimeStartResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimeStartResult.json\",\"title\":\"RuntimeStartResult\",\"description\":\"runtime.start's \
+       result: the runtime, which answers. A runtime that answered already is \
+       answered at \
+       once.\",\"type\":\"object\",\"properties\":{\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\"}},\"required\":[\"runtime\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/RuntimeState.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimeState.json\",\"title\":\"RuntimeState\",\"description\":\"One \
-       container runtime the launcher drives, and whether this machine has \
-       it.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\"},\"found\":{\"description\":\"Whether \
+       container runtime the launcher drives: whether this machine has it, and \
+       whether it \
+       answers.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\"},\"found\":{\"description\":\"Whether \
        it is on the launcher's \
-       PATH.\",\"type\":\"boolean\"}},\"required\":[\"name\",\"found\"],\"additionalProperties\":false}"
+       PATH.\",\"type\":\"boolean\"},\"verdict\":{\"$ref\":\"https://xynolog.org/protocol/RuntimeVerdict.json\"}},\"required\":[\"name\",\"found\",\"verdict\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/RuntimeVerdict.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimeVerdict.json\",\"title\":\"RuntimeVerdict\",\"description\":\"Whether \
+       a container runtime answers the launcher's check of it: answers: the \
+       check succeeded. refuses: the check ran and failed: the runtime's \
+       service or daemon is not running. no-verdict: the check did not end \
+       within its bound, or could not be run, as for a runtime this machine \
+       does not \
+       have.\",\"type\":\"string\",\"enum\":[\"answers\",\"refuses\",\"no-verdict\"]}"
+    );
+    ( "https://xynolog.org/protocol/RuntimesStatusParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimesStatusParams.json\",\"title\":\"RuntimesStatusParams\",\"description\":\"runtimes.status's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}" );
+    ( "https://xynolog.org/protocol/RuntimesStatusResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimesStatusResult.json\",\"title\":\"RuntimesStatusResult\",\"description\":\"The \
+       container runtimes the launcher drives, whether each answers, and which \
+       one a start that names none would \
+       use.\",\"type\":\"object\",\"properties\":{\"runtimes\":{\"description\":\"Each \
+       container runtime it drives, in the order it prefers them: whether this \
+       machine has it, and whether it \
+       answers.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/RuntimeState.json\"}},\"preference\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       machine's saved choice: xynolog settings runtime. Absent when none is \
+       saved.\"},\"chosen\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       runtime a start that names none uses for a knowledge base whose record \
+       names none: the preference, else the first of runtimes this machine \
+       has. Absent when there is \
+       none.\"}},\"required\":[\"runtimes\"],\"additionalProperties\":false}" );
     ( "https://xynolog.org/protocol/ServiceGroup.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"title\":\"ServiceGroup\",\"description\":\"A \
        group of services, as xynolog status reports them and --group names \
@@ -7660,8 +7706,9 @@ let control_schemas : (string * string) list =
        container runs. stopped: its container exists and does not run \
        (containerState says how). reachable, unreachable: somebody else runs \
        it, and its endpoint answers or does not. absent: there is no container \
-       of it. not-configured: the stack's documents ask for \
-       none.\",\"type\":\"string\",\"enum\":[\"running\",\"stopped\",\"reachable\",\"unreachable\",\"absent\",\"not-configured\"]},\"containerState\":{\"description\":\"The \
+       of it. not-configured: the stack's documents ask for none. unknown: the \
+       runtime that would run it did not answer, so nothing of it was \
+       inspected.\",\"type\":\"string\",\"enum\":[\"running\",\"stopped\",\"reachable\",\"unreachable\",\"absent\",\"not-configured\",\"unknown\"]},\"containerState\":{\"description\":\"The \
        runtime's own word for a container that is not running (exited, \
        created).\",\"type\":\"string\"},\"healthy\":{\"description\":\"Whether \
        its health endpoint \
@@ -7676,8 +7723,12 @@ let control_schemas : (string * string) list =
        The collector's OTLP receiver is never \
        one.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the issuer \
        the knowledge base signs in at, when it is the machine's: its realm \
-       there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
-       service several knowledge bases share: the name of each it serves, as \
+       there.\",\"type\":\"string\"},\"startsUnder\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"For \
+       a service several knowledge bases share that keeps a record of its own: \
+       the runtime a start of it that names none would use, the one its record \
+       names, else the machine's choice (runtimes.status's chosen). Absent \
+       when there is none.\"},\"serves\":{\"description\":\"For a service \
+       several knowledge bases share: the name of each it serves, as \
        knowledgeBases names \
        them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"role\",\"group\",\"state\",\"healthy\",\"counted\"],\"additionalProperties\":false}"
     );
@@ -7810,10 +7861,11 @@ let control_schemas : (string * string) list =
        knowledge base's stack. Absent: the one the command line chooses, \
        standing where the control server was \
        started.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
-       container runtime to ask, as --runtime names it. Absent: the one the \
-       stack's record names, else every installed \
-       one.\"},\"config\":{\"description\":\"The Inference document to run, as \
-       --config names it. Absent: the knowledge base's recorded preference, \
+       container runtime to ask, as --runtime names it; a start that succeeds \
+       saves it as the machine's choice. Absent: the one the stack's record \
+       names, else runtimes.status's \
+       chosen.\"},\"config\":{\"description\":\"The Inference document to run, \
+       as --config names it. Absent: the knowledge base's recorded preference, \
        else the \
        default.\",\"type\":\"string\",\"minLength\":1},\"service\":{\"description\":\"Just \
        this one service, as --service names \

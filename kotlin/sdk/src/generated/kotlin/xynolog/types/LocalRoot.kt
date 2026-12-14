@@ -6,9 +6,11 @@ package xynolog.types
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.KbDid
 
-/** A local root: a clone of a knowledge base on this machine, registered, running, or both. */
+/** A local root: a clone of a knowledge base on this machine, registered, with a stack recorded, or both. */
+@Generated
 @Serializable
 public data class LocalRoot(
     /** Its stack runs on this machine. */
@@ -22,8 +24,8 @@ public data class LocalRoot(
     public val current: LocalRootCurrent? = null,
     /** Whether the registry (roots.json) records it. */
     public val registered: Boolean,
-    /** Whether a stack of it is recorded on this machine. */
-    public val running: Boolean,
+    /** Whether a stack of it is recorded on this machine, whether or not any of its containers run. status.snapshot says whether it runs. */
+    public val recorded: Boolean,
     /** When a command last used it, in RFC 3339, as the registry records it. */
     public val lastUsed: String? = null,
     /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
@@ -43,7 +45,7 @@ public data class LocalRoot(
         private val path: String,
         private val present: Boolean,
         private val registered: Boolean,
-        private val running: Boolean,
+        private val recorded: Boolean,
     ) {
         private var current: LocalRootCurrent? = null
         private var lastUsed: String? = null
@@ -64,12 +66,12 @@ public data class LocalRoot(
         public fun config(config: String?): Builder = apply { this.config = config }
         public fun configs(configs: kotlin.collections.List<String>?): Builder = apply { this.configs = configs }
 
-        public fun build(): LocalRoot = LocalRoot(path = path, present = present, current = current, registered = registered, running = running, lastUsed = lastUsed, did = did, siteName = siteName, identityError = identityError, config = config, configs = configs)
+        public fun build(): LocalRoot = LocalRoot(path = path, present = present, current = current, registered = registered, recorded = recorded, lastUsed = lastUsed, did = did, siteName = siteName, identityError = identityError, config = config, configs = configs)
     }
 
     public companion object {
         /** A builder of a `LocalRoot` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(path: String, present: Boolean, registered: Boolean, running: Boolean): Builder = Builder(path, present, registered, running)
+        public fun builder(path: String, present: Boolean, registered: Boolean, recorded: Boolean): Builder = Builder(path, present, registered, recorded)
     }
 }

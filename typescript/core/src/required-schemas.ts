@@ -19,14 +19,25 @@ export const REQUIRED_SCHEMAS: {
   },
   AboutResult: {
     kinds: ['object'],
-    required: ['development', 'apiVersions', 'imageRegistry', 'runtimes'],
+    required: ['development', 'apiVersions', 'imageRegistry'],
     members: {
       apiVersions: { kinds: ['array'], items: { kinds: ['string'] } },
       built: { kinds: ['string'] },
-      commit: { kinds: ['string'] },
+      commit: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 40,
+            max: 40,
+          },
+        ],
+      },
       development: { kinds: ['boolean'] },
       imageRegistry: { kinds: ['string'] },
-      runtimes: { kinds: ['array'], items: { ref: 'RuntimeState' } },
       version: { kinds: ['string'] },
     },
     closed: [
@@ -35,7 +46,6 @@ export const REQUIRED_SCHEMAS: {
       'commit',
       'development',
       'imageRegistry',
-      'runtimes',
       'version',
     ],
   },
@@ -2737,7 +2747,7 @@ export const REQUIRED_SCHEMAS: {
   },
   CodespaceRoot: {
     kinds: ['object'],
-    required: ['placement', 'repo', 'codespace', 'registered', 'running'],
+    required: ['placement', 'repo', 'codespace', 'registered'],
     members: {
       codespace: { kinds: ['string'] },
       codespaceState: { kinds: ['string'] },
@@ -2752,7 +2762,6 @@ export const REQUIRED_SCHEMAS: {
       reachable: { kinds: ['boolean'] },
       registered: { kinds: ['boolean'] },
       repo: { kinds: ['string'] },
-      running: { kinds: ['boolean'] },
       siteName: { kinds: ['string'] },
     },
     closed: [
@@ -2765,7 +2774,6 @@ export const REQUIRED_SCHEMAS: {
       'reachable',
       'registered',
       'repo',
-      'running',
       'siteName',
     ],
   },
@@ -4592,6 +4600,10 @@ export const REQUIRED_SCHEMAS: {
           'control.stack-running',
           'control.start-in-progress',
           'control.runtime-unavailable',
+          'control.runtime-not-running',
+          'control.runtime-not-answering',
+          'control.runtime-not-startable',
+          'control.image-missing',
           'control.dependency-unavailable',
           'control.unreachable',
           'control.instance-in-use',
@@ -7833,6 +7845,7 @@ export const REQUIRED_SCHEMAS: {
       session: { ref: 'Session' },
       siteName: { kinds: ['string'] },
       starting: { kinds: ['boolean'] },
+      startsUnder: { ref: 'Runtime' },
       workload: { ref: 'WorkloadStatus' },
     },
     closed: [
@@ -7854,6 +7867,7 @@ export const REQUIRED_SCHEMAS: {
       'session',
       'siteName',
       'starting',
+      'startsUnder',
       'workload',
     ],
   },
@@ -8299,7 +8313,7 @@ export const REQUIRED_SCHEMAS: {
   },
   LocalRoot: {
     kinds: ['object'],
-    required: ['placement', 'path', 'present', 'registered', 'running'],
+    required: ['placement', 'path', 'present', 'registered', 'recorded'],
     members: {
       config: { kinds: ['string'] },
       configs: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -8310,8 +8324,8 @@ export const REQUIRED_SCHEMAS: {
       path: { kinds: ['string'] },
       placement: { kinds: ['string'], enum: ['local'] },
       present: { kinds: ['boolean'] },
+      recorded: { kinds: ['boolean'] },
       registered: { kinds: ['boolean'] },
-      running: { kinds: ['boolean'] },
       siteName: { kinds: ['string'] },
     },
     closed: [
@@ -8324,8 +8338,8 @@ export const REQUIRED_SCHEMAS: {
       'path',
       'placement',
       'present',
+      'recorded',
       'registered',
-      'running',
       'siteName',
     ],
   },
@@ -10755,11 +10769,47 @@ export const REQUIRED_SCHEMAS: {
     ],
   },
   Runtime: { kinds: ['string'], enum: ['container', 'docker', 'podman'] },
+  RuntimeStartParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'runtime'],
+    members: { apiVersion: { ref: 'ApiVersion' }, runtime: { ref: 'Runtime' } },
+    closed: ['apiVersion', 'runtime'],
+  },
+  RuntimeStartResult: {
+    kinds: ['object'],
+    required: ['runtime'],
+    members: { runtime: { ref: 'Runtime' } },
+    closed: ['runtime'],
+  },
   RuntimeState: {
     kinds: ['object'],
-    required: ['name', 'found'],
-    members: { found: { kinds: ['boolean'] }, name: { ref: 'Runtime' } },
-    closed: ['found', 'name'],
+    required: ['name', 'found', 'verdict'],
+    members: {
+      found: { kinds: ['boolean'] },
+      name: { ref: 'Runtime' },
+      verdict: { ref: 'RuntimeVerdict' },
+    },
+    closed: ['found', 'name', 'verdict'],
+  },
+  RuntimeVerdict: {
+    kinds: ['string'],
+    enum: ['answers', 'refuses', 'no-verdict'],
+  },
+  RuntimesStatusParams: {
+    kinds: ['object'],
+    required: ['apiVersion'],
+    members: { apiVersion: { ref: 'ApiVersion' } },
+    closed: ['apiVersion'],
+  },
+  RuntimesStatusResult: {
+    kinds: ['object'],
+    required: ['runtimes'],
+    members: {
+      chosen: { ref: 'Runtime' },
+      preference: { ref: 'Runtime' },
+      runtimes: { kinds: ['array'], items: { ref: 'RuntimeState' } },
+    },
+    closed: ['chosen', 'preference', 'runtimes'],
   },
   ScopedChannelName: {
     kinds: ['string'],
@@ -11242,6 +11292,7 @@ export const REQUIRED_SCHEMAS: {
       role: { ref: 'ServiceRole' },
       runsOn: { kinds: ['string'] },
       serves: { kinds: ['array'], items: { kinds: ['string'] } },
+      startsUnder: { ref: 'Runtime' },
       state: {
         kinds: ['string'],
         enum: [
@@ -11251,6 +11302,7 @@ export const REQUIRED_SCHEMAS: {
           'unreachable',
           'absent',
           'not-configured',
+          'unknown',
         ],
       },
     },
@@ -11266,6 +11318,7 @@ export const REQUIRED_SCHEMAS: {
       'role',
       'runsOn',
       'serves',
+      'startsUnder',
       'state',
     ],
   },

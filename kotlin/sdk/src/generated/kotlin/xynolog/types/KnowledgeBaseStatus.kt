@@ -5,9 +5,11 @@
 package xynolog.types
 
 import kotlinx.serialization.Serializable
+import xynolog.Generated
 import xynolog.identifiers.KbDid
 
 /** One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list. */
+@Generated
 @Serializable
 public data class KnowledgeBaseStatus(
     /** What the snapshot calls the knowledge base: the last segment of its DID, or the whole DID where two would share one, or its key. */
@@ -32,6 +34,8 @@ public data class KnowledgeBaseStatus(
     public val kb: DiscoveredKB? = null,
     /** The runtime its record names. */
     public val runtime: Runtime? = null,
+    /** The runtime a start of it that names none would use: the one its record names, else the machine's choice (runtimes.status's chosen). Absent for a codespace's, and when there is none. */
+    public val startsUnder: Runtime? = null,
     /** The base URL of its gateway, from its record. */
     public val gateway: String? = null,
     /** Where the values the launcher generates for it are kept, as xynolog settings secret-store describes it. */
@@ -65,6 +69,7 @@ public data class KnowledgeBaseStatus(
         private var identityError: String? = null
         private var kb: DiscoveredKB? = null
         private var runtime: Runtime? = null
+        private var startsUnder: Runtime? = null
         private var gateway: String? = null
         private var secretStore: String? = null
         private var lan: String? = null
@@ -81,13 +86,14 @@ public data class KnowledgeBaseStatus(
         public fun identityError(identityError: String?): Builder = apply { this.identityError = identityError }
         public fun kb(kb: DiscoveredKB?): Builder = apply { this.kb = kb }
         public fun runtime(runtime: Runtime?): Builder = apply { this.runtime = runtime }
+        public fun startsUnder(startsUnder: Runtime?): Builder = apply { this.startsUnder = startsUnder }
         public fun gateway(gateway: String?): Builder = apply { this.gateway = gateway }
         public fun secretStore(secretStore: String?): Builder = apply { this.secretStore = secretStore }
         public fun lan(lan: String?): Builder = apply { this.lan = lan }
         public fun session(session: Session?): Builder = apply { this.session = session }
         public fun workload(workload: WorkloadStatus?): Builder = apply { this.workload = workload }
 
-        public fun build(): KnowledgeBaseStatus = KnowledgeBaseStatus(name = name, key = key, recorded = recorded, placement = placement, root = root, repo = repo, did = did, siteName = siteName, identityError = identityError, kb = kb, runtime = runtime, gateway = gateway, secretStore = secretStore, lan = lan, starting = starting, session = session, healthy = healthy, services = services, workload = workload)
+        public fun build(): KnowledgeBaseStatus = KnowledgeBaseStatus(name = name, key = key, recorded = recorded, placement = placement, root = root, repo = repo, did = did, siteName = siteName, identityError = identityError, kb = kb, runtime = runtime, startsUnder = startsUnder, gateway = gateway, secretStore = secretStore, lan = lan, starting = starting, session = session, healthy = healthy, services = services, workload = workload)
     }
 
     public companion object {

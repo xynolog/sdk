@@ -59,8 +59,8 @@ export type ControlNotification = keyof typeof CONTROL_NOTIFICATIONS;
 /** Each method of the control API: the schemas of its params and its result and the `$id` each is read against, whether it runs alone, and the notifications it sends while it runs. */
 export const CONTROL_METHODS = {
   /**
-   * What the launcher is: its version, the API versions it speaks, the runtimes
-   * it detects. It reads none of the machine's state.
+   * What the launcher is: its version and the API versions it speaks. It reads
+   * none of the machine's state.
    */
   'launcher.about': {
     params: 'AboutParams',
@@ -70,6 +70,35 @@ export const CONTROL_METHODS = {
     exclusive: false,
     sends: [],
   },
+  /**
+   * Each container runtime the launcher drives: whether this machine has it,
+   * and whether it answers, every one asked at once and each within 10 seconds;
+   * and the machine's choice. A start asks its runtime the same way before it
+   * reads a secret.
+   */
+  'runtimes.status': {
+    params: 'RuntimesStatusParams',
+    result: 'RuntimesStatusResult',
+    paramsSchema: 'https://xynolog.org/protocol/RuntimesStatusParams.json',
+    resultSchema: 'https://xynolog.org/protocol/RuntimesStatusResult.json',
+    exclusive: false,
+    sends: [],
+  },
+  /**
+   * Start a container runtime this machine has, and answer once it answers, or
+   * fail after 120 seconds: xynolog runtime start. A runtime the launcher
+   * cannot start (another vendor's docker, a daemon the system's service
+   * manager runs) is refused with control.runtime-not-startable, and its
+   * message says how.
+   */
+  'runtime.start': {
+    params: 'RuntimeStartParams',
+    result: 'RuntimeStartResult',
+    paramsSchema: 'https://xynolog.org/protocol/RuntimeStartParams.json',
+    resultSchema: 'https://xynolog.org/protocol/RuntimeStartResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
   /** Every knowledge base this machine knows: xynolog roots. */
   'roots.list': {
     params: 'RootsListParams',
@@ -77,7 +106,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/RootsListParams.json',
     resultSchema: 'https://xynolog.org/protocol/RootsListResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /** Create and register a new local knowledge base: xynolog init. */
   'roots.init': {
@@ -95,10 +124,12 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/RootsForgetParams.json',
     resultSchema: 'https://xynolog.org/protocol/RootsForgetResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
-   * Each knowledge base's stack, and the services they share: xynolog status.
+   * Each knowledge base's stack, and the services they share: xynolog status. A
+   * service under a runtime that does not answer reads unknown, and is not
+   * inspected.
    */
   'status.snapshot': {
     params: 'StatusSnapshotParams',
@@ -106,16 +137,22 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/StatusSnapshotParams.json',
     resultSchema: 'https://xynolog.org/protocol/StatusSnapshotResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
-  /** Start a stack, or some of its services: xynolog start. */
+  /**
+   * Start a stack, or some of its services: xynolog start. Before it reads a
+   * secret, it asks its runtime as runtimes.status does, and refuses with
+   * control.runtime-not-running or control.runtime-not-answering when the
+   * runtime does not answer, and with control.image-missing when an image the
+   * stack's documents name as built on this machine is not here.
+   */
   'stack.start': {
     params: 'StackStartParams',
     result: 'StackStartResult',
     paramsSchema: 'https://xynolog.org/protocol/StackStartParams.json',
     resultSchema: 'https://xynolog.org/protocol/StackStartResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /** Stop a stack, or some of its services: xynolog stop. */
   'stack.stop': {
@@ -124,7 +161,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/StackStopParams.json',
     resultSchema: 'https://xynolog.org/protocol/StackStopResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * Sign in at the issuer a stack's knowledge base trusts, by the device grant,
@@ -137,7 +174,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/AuthLoginParams.json',
     resultSchema: 'https://xynolog.org/protocol/AuthLoginResult.json',
     exclusive: true,
-    sends: ['notifications/userAction'],
+    sends: ['notifications/progress', 'notifications/userAction'],
   },
   /** End the launcher's session for a stack: xynolog logout. */
   'auth.logout': {
@@ -146,7 +183,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/AuthLogoutParams.json',
     resultSchema: 'https://xynolog.org/protocol/AuthLogoutResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * Create an account in a local knowledge base's launcher-managed Keycloak
@@ -160,7 +197,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/IdentityUseraddParams.json',
     resultSchema: 'https://xynolog.org/protocol/IdentityUseraddResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * List accounts in one local knowledge base's launcher-managed Keycloak
@@ -172,7 +209,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/IdentityUsersListParams.json',
     resultSchema: 'https://xynolog.org/protocol/IdentityUsersListResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * Follow a stack's service logs until the client cancels or every source
@@ -185,7 +222,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/LogsFollowParams.json',
     resultSchema: 'https://xynolog.org/protocol/LogsFollowResult.json',
     exclusive: true,
-    sends: ['notifications/log'],
+    sends: ['notifications/progress', 'notifications/log'],
   },
   /** Every setting the launcher keeps: xynolog settings. */
   'settings.list': {
@@ -194,7 +231,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/SettingsListParams.json',
     resultSchema: 'https://xynolog.org/protocol/SettingsListResult.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /** One setting: xynolog settings <name>. */
   'settings.get': {
@@ -203,7 +240,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/SettingsGetParams.json',
     resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * Set a setting, checked as a start would check it: xynolog settings <name>
@@ -215,7 +252,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/SettingsSetParams.json',
     resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /** Return a setting to its default: xynolog settings <name> --unset. */
   'settings.unset': {
@@ -224,7 +261,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/SettingsUnsetParams.json',
     resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /** Where a machine document is: xynolog settings <document> --path. */
   'settings.path': {
@@ -246,7 +283,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/ServiceHostParams.json',
     resultSchema: 'https://xynolog.org/protocol/ServiceHostResult.json',
     exclusive: false,
-    sends: [],
+    sends: ['notifications/progress'],
   },
   /**
    * Run one instance of a knowledge base's own service once, from the image its
@@ -260,7 +297,11 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/ServiceRunParams.json',
     resultSchema: 'https://xynolog.org/protocol/ServiceRunResult.json',
     exclusive: true,
-    sends: ['notifications/serviceStarted', 'notifications/serviceOutput'],
+    sends: [
+      'notifications/progress',
+      'notifications/serviceStarted',
+      'notifications/serviceOutput',
+    ],
   },
   /**
    * Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or
@@ -272,7 +313,7 @@ export const CONTROL_METHODS = {
     paramsSchema: 'https://xynolog.org/protocol/ServiceSignalParams.json',
     resultSchema: 'https://xynolog.org/protocol/ServiceSignalResult.json',
     exclusive: false,
-    sends: [],
+    sends: ['notifications/progress'],
   },
 } as const satisfies {
   [key: string]: {

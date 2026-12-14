@@ -21,7 +21,7 @@ pub struct AboutResult {
     pub version: Option<String>,
     /// Whether this is a development build: one with no version stamped.
     pub development: bool,
-    /// The commit it was built from, when stamped.
+    /// The commit it was built from, when stamped: its full object name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
     /// When it was built, when stamped.
@@ -33,8 +33,6 @@ pub struct AboutResult {
     /// The registry its catalog's images come from.
     #[serde(rename = "imageRegistry")]
     pub image_registry: String,
-    /// Each container runtime it drives, in the order it prefers them, and whether this machine has it.
-    pub runtimes: Vec<RuntimeState>,
 }
 
 impl AboutResult {
@@ -43,7 +41,6 @@ impl AboutResult {
         development: bool,
         api_versions: Vec<String>,
         image_registry: impl Into<String>,
-        runtimes: Vec<RuntimeState>,
     ) -> Self {
         Self {
             version: None,
@@ -52,7 +49,6 @@ impl AboutResult {
             built: None,
             api_versions,
             image_registry: image_registry.into(),
-            runtimes,
         }
     }
 }
@@ -5212,8 +5208,6 @@ pub struct CodespaceRoot {
     pub codespace: String,
     /// Whether the registry (roots.json) records it.
     pub registered: bool,
-    /// Whether a stack of it is recorded on this machine.
-    pub running: bool,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
@@ -5239,18 +5233,12 @@ pub struct CodespaceRoot {
 
 impl CodespaceRoot {
     /// The `CodespaceRoot` that states these and nothing else.
-    pub fn new(
-        repo: impl Into<String>,
-        codespace: impl Into<String>,
-        registered: bool,
-        running: bool,
-    ) -> Self {
+    pub fn new(repo: impl Into<String>, codespace: impl Into<String>, registered: bool) -> Self {
         Self {
             placement: CodespaceRootPlacement::Codespace,
             repo: repo.into(),
             codespace: codespace.into(),
             registered,
-            running,
             did: None,
             site_name: None,
             codespace_state: None,
@@ -14954,6 +14942,10 @@ pub struct KnowledgeBaseStatus {
     /// The runtime its record names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
+    /// The runtime a start of it that names none would use: the one its record names, else the machine's choice (runtimes.status's chosen). Absent for a codespace's, and when there is none.
+    #[serde(rename = "startsUnder")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts_under: Option<Runtime>,
     /// The base URL of its gateway, from its record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gateway: Option<String>,
@@ -15000,6 +14992,7 @@ impl KnowledgeBaseStatus {
             identity_error: None,
             kb: None,
             runtime: None,
+            starts_under: None,
             gateway: None,
             secret_store: None,
             lan: None,
@@ -15784,7 +15777,7 @@ impl LocalEndpointKind {
     }
 }
 
-/// A local root: a clone of a knowledge base on this machine, registered, running, or both.
+/// A local root: a clone of a knowledge base on this machine, registered, with a stack recorded, or both.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalRoot {
@@ -15799,8 +15792,8 @@ pub struct LocalRoot {
     pub current: Option<LocalRootCurrent>,
     /// Whether the registry (roots.json) records it.
     pub registered: bool,
-    /// Whether a stack of it is recorded on this machine.
-    pub running: bool,
+    /// Whether a stack of it is recorded on this machine, whether or not any of its containers run. status.snapshot says whether it runs.
+    pub recorded: bool,
     /// When a command last used it, in RFC 3339, as the registry records it.
     #[serde(rename = "lastUsed")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15826,14 +15819,14 @@ pub struct LocalRoot {
 
 impl LocalRoot {
     /// The `LocalRoot` that states these and nothing else.
-    pub fn new(path: impl Into<String>, present: bool, registered: bool, running: bool) -> Self {
+    pub fn new(path: impl Into<String>, present: bool, registered: bool, recorded: bool) -> Self {
         Self {
             placement: LocalRootPlacement::Local,
             path: path.into(),
             present,
             current: None,
             registered,
-            running,
+            recorded,
             last_used: None,
             did: None,
             site_name: None,
@@ -20196,7 +20189,7 @@ pub struct RetryRulesTransport {
     pub idempotent_methods: Vec<String>,
 }
 
-/// One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.
+/// One knowledge base this machine knows: a local clone that is registered or has a stack recorded here, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum Root {
@@ -20209,14 +20202,14 @@ impl Root {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &["placement", "path", "present", "registered", "running"],
+            required: &["placement", "path", "present", "registered", "recorded"],
             allowed: Some(&[
                 "placement",
                 "path",
                 "present",
                 "current",
                 "registered",
-                "running",
+                "recorded",
                 "lastUsed",
                 "did",
                 "siteName",
@@ -20235,13 +20228,12 @@ impl Root {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["placement", "repo", "codespace", "registered", "running"],
+            required: &["placement", "repo", "codespace", "registered"],
             allowed: Some(&[
                 "placement",
                 "repo",
                 "codespace",
                 "registered",
-                "running",
                 "did",
                 "siteName",
                 "codespaceState",
@@ -20530,17 +20522,109 @@ impl Runtime {
 schema!(Runtime);
 held!(Runtime);
 
-/// One container runtime the launcher drives, and whether this machine has it.
+/// runtime.start's params: what xynolog runtime start takes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeStartParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The container runtime to start.
+    pub runtime: Runtime,
+}
+
+schema!(RuntimeStartParams);
+held!(RuntimeStartParams);
+
+/// runtime.start's result: the runtime, which answers. A runtime that answered already is answered at once.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeStartResult {
+    pub runtime: Runtime,
+}
+
+schema!(RuntimeStartResult);
+held!(RuntimeStartResult);
+
+/// One container runtime the launcher drives: whether this machine has it, and whether it answers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuntimeState {
     pub name: Runtime,
     /// Whether it is on the launcher's PATH.
     pub found: bool,
+    pub verdict: RuntimeVerdict,
 }
 
 schema!(RuntimeState);
 held!(RuntimeState);
+
+/// Whether a container runtime answers the launcher's check of it: answers: the check succeeded. refuses: the check ran and failed: the runtime's service or daemon is not running. no-verdict: the check did not end within its bound, or could not be run, as for a runtime this machine does not have.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum RuntimeVerdict {
+    #[serde(rename = "answers")]
+    Answers,
+    #[serde(rename = "refuses")]
+    Refuses,
+    #[serde(rename = "no-verdict")]
+    NoVerdict,
+}
+
+impl RuntimeVerdict {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            RuntimeVerdict::Answers => "answers",
+            RuntimeVerdict::Refuses => "refuses",
+            RuntimeVerdict::NoVerdict => "no-verdict",
+        }
+    }
+}
+
+schema!(RuntimeVerdict);
+held!(RuntimeVerdict);
+
+/// runtimes.status's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimesStatusParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+}
+
+schema!(RuntimesStatusParams);
+held!(RuntimesStatusParams);
+
+/// The container runtimes the launcher drives, whether each answers, and which one a start that names none would use.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimesStatusResult {
+    /// Each container runtime it drives, in the order it prefers them: whether this machine has it, and whether it answers.
+    pub runtimes: Vec<RuntimeState>,
+    /// The machine's saved choice: xynolog settings runtime. Absent when none is saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preference: Option<Runtime>,
+    /// The runtime a start that names none uses for a knowledge base whose record names none: the preference, else the first of runtimes this machine has. Absent when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen: Option<Runtime>,
+}
+
+impl RuntimesStatusResult {
+    /// The `RuntimesStatusResult` that states these and nothing else.
+    pub fn new(runtimes: Vec<RuntimeState>) -> Self {
+        Self {
+            runtimes,
+            preference: None,
+            chosen: None,
+        }
+    }
+}
+
+schema!(RuntimesStatusResult);
+held!(RuntimesStatusResult);
 
 /// A channel a resource's scope carries, by its name: each of definitions/tables/bus/registry.ml's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource.
 #[derive(
@@ -21572,7 +21656,7 @@ pub struct ServiceStatus {
     #[serde(rename = "runsOn")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runs_on: Option<String>,
-    /// running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none.
+    /// running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected.
     pub state: ServiceStatusState,
     /// The runtime's own word for a container that is not running (exited, created).
     #[serde(rename = "containerState")]
@@ -21591,6 +21675,10 @@ pub struct ServiceStatus {
     /// For the issuer the knowledge base signs in at, when it is the machine's: its realm there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm: Option<String>,
+    /// For a service several knowledge bases share that keeps a record of its own: the runtime a start of it that names none would use, the one its record names, else the machine's choice (runtimes.status's chosen). Absent when there is none.
+    #[serde(rename = "startsUnder")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts_under: Option<Runtime>,
     /// For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub serves: Option<Vec<String>>,
@@ -21617,6 +21705,7 @@ impl ServiceStatus {
             probe: None,
             page: None,
             realm: None,
+            starts_under: None,
             serves: None,
         }
     }
@@ -21625,7 +21714,7 @@ impl ServiceStatus {
 schema!(ServiceStatus);
 held!(ServiceStatus);
 
-/// running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none.
+/// running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -21642,6 +21731,8 @@ pub enum ServiceStatusState {
     Absent,
     #[serde(rename = "not-configured")]
     NotConfigured,
+    #[serde(rename = "unknown")]
+    Unknown,
 }
 
 impl ServiceStatusState {
@@ -21654,6 +21745,7 @@ impl ServiceStatusState {
             ServiceStatusState::Unreachable => "unreachable",
             ServiceStatusState::Absent => "absent",
             ServiceStatusState::NotConfigured => "not-configured",
+            ServiceStatusState::Unknown => "unknown",
         }
     }
 }
@@ -23477,7 +23569,7 @@ pub struct StackStartParams {
     /// Which knowledge base's stack. Absent: the one the command line chooses, standing where the control server was started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<Target>,
-    /// The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else every installed one.
+    /// The container runtime to ask, as --runtime names it; a start that succeeds saves it as the machine's choice. Absent: the one the stack's record names, else runtimes.status's chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
     /// The Inference document to run, as --config names it. Absent: the knowledge base's recorded preference, else the default.

@@ -12,7 +12,7 @@ public sealed record LocalRoot
     [global::Xynolog.Serialization.Wire("present")] public required bool Present { get; init; }
     [global::Xynolog.Serialization.Wire("current")] public global::Xynolog.Types.LocalRootCurrent? Current { get; init; }
     [global::Xynolog.Serialization.Wire("registered")] public required bool Registered { get; init; }
-    [global::Xynolog.Serialization.Wire("running")] public required bool Running { get; init; }
+    [global::Xynolog.Serialization.Wire("recorded")] public required bool Recorded { get; init; }
     [global::Xynolog.Serialization.Wire("lastUsed")] public string? LastUsed { get; init; }
     [global::Xynolog.Serialization.Wire("did")] public global::Xynolog.Identifiers.KbDid? Did { get; init; }
     [global::Xynolog.Serialization.Wire("siteName")] public string? SiteName { get; init; }

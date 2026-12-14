@@ -424,6 +424,18 @@ pub enum ControlErrorCode {
     /// No container runtime the request can use is on the launcher's PATH.
     #[serde(rename = "control.runtime-unavailable")]
     RuntimeUnavailable,
+    /// The container runtime the request needs is on the launcher's PATH, and refuses: its service or daemon is not running. Nothing was read or started. The message names the command that starts it, which runtime.start runs.
+    #[serde(rename = "control.runtime-not-running")]
+    RuntimeNotRunning,
+    /// The container runtime the request needs did not answer within the launcher's bound. Nothing was read or started.
+    #[serde(rename = "control.runtime-not-answering")]
+    RuntimeNotAnswering,
+    /// The launcher cannot start the runtime runtime.start names: another vendor's docker, or a daemon the system's service manager runs. Its message says how to start it.
+    #[serde(rename = "control.runtime-not-startable")]
+    RuntimeNotStartable,
+    /// An image the stack's documents name as built on this machine is not here. Nothing was read or started. The message names each image missing and how to build it.
+    #[serde(rename = "control.image-missing")]
+    ImageMissing,
     /// A program the request needs besides a container runtime (gh, for a codespace) is not on the launcher's PATH.
     #[serde(rename = "control.dependency-unavailable")]
     DependencyUnavailable,
@@ -458,7 +470,7 @@ pub enum ControlErrorCode {
 
 impl ControlErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [ControlErrorCode; 24] = [
+    pub const ALL: [ControlErrorCode; 28] = [
         ControlErrorCode::InvalidParams,
         ControlErrorCode::UnsupportedApiVersion,
         ControlErrorCode::InvalidRequest,
@@ -473,6 +485,10 @@ impl ControlErrorCode {
         ControlErrorCode::StackRunning,
         ControlErrorCode::StartInProgress,
         ControlErrorCode::RuntimeUnavailable,
+        ControlErrorCode::RuntimeNotRunning,
+        ControlErrorCode::RuntimeNotAnswering,
+        ControlErrorCode::RuntimeNotStartable,
+        ControlErrorCode::ImageMissing,
         ControlErrorCode::DependencyUnavailable,
         ControlErrorCode::Unreachable,
         ControlErrorCode::InstanceInUse,
@@ -502,6 +518,10 @@ impl ControlErrorCode {
             ControlErrorCode::StackRunning => "control.stack-running",
             ControlErrorCode::StartInProgress => "control.start-in-progress",
             ControlErrorCode::RuntimeUnavailable => "control.runtime-unavailable",
+            ControlErrorCode::RuntimeNotRunning => "control.runtime-not-running",
+            ControlErrorCode::RuntimeNotAnswering => "control.runtime-not-answering",
+            ControlErrorCode::RuntimeNotStartable => "control.runtime-not-startable",
+            ControlErrorCode::ImageMissing => "control.image-missing",
             ControlErrorCode::DependencyUnavailable => "control.dependency-unavailable",
             ControlErrorCode::Unreachable => "control.unreachable",
             ControlErrorCode::InstanceInUse => "control.instance-in-use",
@@ -547,6 +567,10 @@ impl ControlErrorCode {
             ControlErrorCode::StackRunning => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::StartInProgress => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RuntimeUnavailable => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotRunning => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotAnswering => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotStartable => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::ImageMissing => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::DependencyUnavailable => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::Unreachable => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::InstanceInUse => CONTROL_RPC_OPERATION_FAILED,
@@ -577,6 +601,10 @@ impl ControlErrorCode {
             ControlErrorCode::StackRunning => true,
             ControlErrorCode::StartInProgress => true,
             ControlErrorCode::RuntimeUnavailable => true,
+            ControlErrorCode::RuntimeNotRunning => true,
+            ControlErrorCode::RuntimeNotAnswering => true,
+            ControlErrorCode::RuntimeNotStartable => false,
+            ControlErrorCode::ImageMissing => true,
             ControlErrorCode::DependencyUnavailable => true,
             ControlErrorCode::Unreachable => true,
             ControlErrorCode::InstanceInUse => false,
@@ -675,6 +703,10 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "control.stack-running",
             "control.start-in-progress",
             "control.runtime-unavailable",
+            "control.runtime-not-running",
+            "control.runtime-not-answering",
+            "control.runtime-not-startable",
+            "control.image-missing",
             "control.dependency-unavailable",
             "control.unreachable",
             "control.instance-in-use",

@@ -15,7 +15,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "AboutResult",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["development", "apiVersions", "imageRegistry", "runtimes"],
+            required: &["development", "apiVersions", "imageRegistry"],
             members: &[
                 (
                     "apiVersions",
@@ -26,17 +26,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("built", of(&[Kind::String])),
-                ("commit", of(&[Kind::String])),
-                ("development", of(&[Kind::Boolean])),
-                ("imageRegistry", of(&[Kind::String])),
                 (
-                    "runtimes",
+                    "commit",
                     Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("RuntimeState")),
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[Term::Step(Step {
+                            of: &[(48, 57), (97, 102)],
+                            min: 40,
+                            max: Some(40),
+                        })]),
                         ..NONE
                     },
                 ),
+                ("development", of(&[Kind::Boolean])),
+                ("imageRegistry", of(&[Kind::String])),
                 ("version", of(&[Kind::String])),
             ],
             closed: Some(&[
@@ -45,7 +48,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "commit",
                 "development",
                 "imageRegistry",
-                "runtimes",
                 "version",
             ]),
             ..NONE
@@ -4169,7 +4171,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "CodespaceRoot",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["placement", "repo", "codespace", "registered", "running"],
+            required: &["placement", "repo", "codespace", "registered"],
             members: &[
                 ("codespace", of(&[Kind::String])),
                 ("codespaceState", of(&[Kind::String])),
@@ -4195,7 +4197,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("reachable", of(&[Kind::Boolean])),
                 ("registered", of(&[Kind::Boolean])),
                 ("repo", of(&[Kind::String])),
-                ("running", of(&[Kind::Boolean])),
                 ("siteName", of(&[Kind::String])),
             ],
             closed: Some(&[
@@ -4208,7 +4209,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "reachable",
                 "registered",
                 "repo",
-                "running",
                 "siteName",
             ]),
             ..NONE
@@ -7202,6 +7202,10 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             Listed::Text("control.stack-running"),
                             Listed::Text("control.start-in-progress"),
                             Listed::Text("control.runtime-unavailable"),
+                            Listed::Text("control.runtime-not-running"),
+                            Listed::Text("control.runtime-not-answering"),
+                            Listed::Text("control.runtime-not-startable"),
+                            Listed::Text("control.image-missing"),
                             Listed::Text("control.dependency-unavailable"),
                             Listed::Text("control.unreachable"),
                             Listed::Text("control.instance-in-use"),
@@ -12809,6 +12813,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("session", reference("Session")),
                 ("siteName", of(&[Kind::String])),
                 ("starting", of(&[Kind::Boolean])),
+                ("startsUnder", reference("Runtime")),
                 ("workload", reference("WorkloadStatus")),
             ],
             closed: Some(&[
@@ -12830,6 +12835,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "session",
                 "siteName",
                 "starting",
+                "startsUnder",
                 "workload",
             ]),
             ..NONE
@@ -13662,7 +13668,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "LocalRoot",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["placement", "path", "present", "registered", "running"],
+            required: &["placement", "path", "present", "registered", "recorded"],
             members: &[
                 ("config", of(&[Kind::String])),
                 (
@@ -13694,8 +13700,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("present", of(&[Kind::Boolean])),
+                ("recorded", of(&[Kind::Boolean])),
                 ("registered", of(&[Kind::Boolean])),
-                ("running", of(&[Kind::Boolean])),
                 ("siteName", of(&[Kind::String])),
             ],
             closed: Some(&[
@@ -13708,8 +13714,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "path",
                 "placement",
                 "present",
+                "recorded",
                 "registered",
-                "running",
                 "siteName",
             ]),
             ..NONE
@@ -17171,15 +17177,82 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "RuntimeStartParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "runtime"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("runtime", reference("Runtime")),
+            ],
+            closed: Some(&["apiVersion", "runtime"]),
+            ..NONE
+        },
+    ),
+    (
+        "RuntimeStartResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["runtime"],
+            members: &[("runtime", reference("Runtime"))],
+            closed: Some(&["runtime"]),
+            ..NONE
+        },
+    ),
+    (
         "RuntimeState",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["name", "found"],
+            required: &["name", "found", "verdict"],
             members: &[
                 ("found", of(&[Kind::Boolean])),
                 ("name", reference("Runtime")),
+                ("verdict", reference("RuntimeVerdict")),
             ],
-            closed: Some(&["found", "name"]),
+            closed: Some(&["found", "name", "verdict"]),
+            ..NONE
+        },
+    ),
+    (
+        "RuntimeVerdict",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("answers"),
+                Listed::Text("refuses"),
+                Listed::Text("no-verdict"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "RuntimesStatusParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion"],
+            members: &[("apiVersion", reference("ApiVersion"))],
+            closed: Some(&["apiVersion"]),
+            ..NONE
+        },
+    ),
+    (
+        "RuntimesStatusResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["runtimes"],
+            members: &[
+                ("chosen", reference("Runtime")),
+                ("preference", reference("Runtime")),
+                (
+                    "runtimes",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("RuntimeState")),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["chosen", "preference", "runtimes"]),
             ..NONE
         },
     ),
@@ -18037,6 +18110,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                ("startsUnder", reference("Runtime")),
                 (
                     "state",
                     Shape {
@@ -18048,6 +18122,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             Listed::Text("unreachable"),
                             Listed::Text("absent"),
                             Listed::Text("not-configured"),
+                            Listed::Text("unknown"),
                         ]),
                         ..NONE
                     },
@@ -18065,6 +18140,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "role",
                 "runsOn",
                 "serves",
+                "startsUnder",
                 "state",
             ]),
             ..NONE

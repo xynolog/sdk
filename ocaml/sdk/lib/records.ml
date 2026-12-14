@@ -6968,6 +6968,45 @@ module About_params = struct
     Models.decode Models.about_params (Yojson.Raw.to_string (to_json value))
 end
 
+module About_result = struct
+  type t = {
+    version : string option;
+    development : bool;
+    commit : string option;
+    built : string option;
+    api_versions : string list;
+    image_registry : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      version = maybe reader string "version";
+      development = required reader bool "development";
+      commit = maybe reader string "commit";
+      built = maybe reader string "built";
+      api_versions = required reader (list string) "apiVersions";
+      image_registry = required reader string "imageRegistry";
+    }
+
+  let of_model (model : [ `AboutResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("version", Option.map json_string value.version);
+        ("development", Some (json_bool value.development));
+        ("commit", Option.map json_string value.commit);
+        ("built", Option.map json_string value.built);
+        ("apiVersions", Some ((json_list json_string) value.api_versions));
+        ("imageRegistry", Some (json_string value.image_registry));
+      ]
+
+  let to_model value =
+    Models.decode Models.about_result (Yojson.Raw.to_string (to_json value))
+end
+
 module Auth_login_result = struct
   type t = { key : string; who : string; issuer : string }
 
@@ -7035,7 +7074,6 @@ module Codespace_root = struct
     repo : string;
     codespace : string;
     registered : bool;
-    running : bool;
     did : string option;
     site_name : string option;
     codespace_state : string option;
@@ -7051,7 +7089,6 @@ module Codespace_root = struct
       repo = required reader string "repo";
       codespace = required reader string "codespace";
       registered = required reader bool "registered";
-      running = required reader bool "running";
       did = maybe reader string "did";
       site_name = maybe reader string "siteName";
       codespace_state = maybe reader string "codespaceState";
@@ -7070,7 +7107,6 @@ module Codespace_root = struct
         ("repo", Some (json_string value.repo));
         ("codespace", Some (json_string value.codespace));
         ("registered", Some (json_bool value.registered));
-        ("running", Some (json_bool value.running));
         ("did", Option.map json_string value.did);
         ("siteName", Option.map json_string value.site_name);
         ("codespaceState", Option.map json_string value.codespace_state);
@@ -7192,7 +7228,7 @@ module Local_root = struct
     present : bool;
     current : Current.t option;
     registered : bool;
-    running : bool;
+    recorded : bool;
     last_used : string option;
     did : string option;
     site_name : string option;
@@ -7209,7 +7245,7 @@ module Local_root = struct
       present = required reader bool "present";
       current = maybe reader (enum Current.of_string) "current";
       registered = required reader bool "registered";
-      running = required reader bool "running";
+      recorded = required reader bool "recorded";
       last_used = maybe reader string "lastUsed";
       did = maybe reader string "did";
       site_name = maybe reader string "siteName";
@@ -7229,7 +7265,7 @@ module Local_root = struct
         ("present", Some (json_bool value.present));
         ("current", Option.map (json_enum Current.to_string) value.current);
         ("registered", Some (json_bool value.registered));
-        ("running", Some (json_bool value.running));
+        ("recorded", Some (json_bool value.recorded));
         ("lastUsed", Option.map json_string value.last_used);
         ("did", Option.map json_string value.did);
         ("siteName", Option.map json_string value.site_name);
@@ -7474,14 +7510,65 @@ module Roots_list_params = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Runtime_start_params = struct
+  type t = { api_version : Enums.Api_version.t; runtime : Enums.Runtime.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      runtime = required reader (enum Enums.Runtime.of_string) "runtime";
+    }
+
+  let of_model (model : [ `RuntimeStartParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("runtime", Some ((json_enum Enums.Runtime.to_string) value.runtime));
+      ]
+
+  let to_model value =
+    Models.decode Models.runtime_start_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtime_start_result = struct
+  type t = { runtime : Enums.Runtime.t }
+
+  let project fields =
+    let reader = start fields in
+    { runtime = required reader (enum Enums.Runtime.of_string) "runtime" }
+
+  let of_model (model : [ `RuntimeStartResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("runtime", Some ((json_enum Enums.Runtime.to_string) value.runtime)) ]
+
+  let to_model value =
+    Models.decode Models.runtime_start_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Runtime_state = struct
-  type t = { name : Enums.Runtime.t; found : bool }
+  type t = {
+    name : Enums.Runtime.t;
+    found : bool;
+    verdict : Enums.Runtime_verdict.t;
+  }
 
   let project fields =
     let reader = start fields in
     {
       name = required reader (enum Enums.Runtime.of_string) "name";
       found = required reader bool "found";
+      verdict = required reader (enum Enums.Runtime_verdict.of_string) "verdict";
     }
 
   let of_model (model : [ `RuntimeState ] Models.t) =
@@ -7492,10 +7579,37 @@ module Runtime_state = struct
       [
         ("name", Some ((json_enum Enums.Runtime.to_string) value.name));
         ("found", Some (json_bool value.found));
+        ( "verdict",
+          Some ((json_enum Enums.Runtime_verdict.to_string) value.verdict) );
       ]
 
   let to_model value =
     Models.decode Models.runtime_state (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtimes_status_params = struct
+  type t = { api_version : Enums.Api_version.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+    }
+
+  let of_model (model : [ `RuntimesStatusParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+      ]
+
+  let to_model value =
+    Models.decode Models.runtimes_status_params
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Service_host_params = struct
@@ -7607,6 +7721,7 @@ module Service_status = struct
       | Unreachable
       | Absent
       | Not_configured
+      | Unknown
 
     let to_string = function
       | Running -> "running"
@@ -7615,6 +7730,7 @@ module Service_status = struct
       | Unreachable -> "unreachable"
       | Absent -> "absent"
       | Not_configured -> "not-configured"
+      | Unknown -> "unknown"
 
     let of_string = function
       | "running" -> Some Running
@@ -7623,6 +7739,7 @@ module Service_status = struct
       | "unreachable" -> Some Unreachable
       | "absent" -> Some Absent
       | "not-configured" -> Some Not_configured
+      | "unknown" -> Some Unknown
       | _ -> None
   end
 
@@ -7638,6 +7755,7 @@ module Service_status = struct
     probe : string option;
     page : string option;
     realm : string option;
+    starts_under : Enums.Runtime.t option;
     serves : string list option;
   }
 
@@ -7655,6 +7773,7 @@ module Service_status = struct
       probe = maybe reader string "probe";
       page = maybe reader string "page";
       realm = maybe reader string "realm";
+      starts_under = maybe reader (enum Enums.Runtime.of_string) "startsUnder";
       serves = maybe reader (list string) "serves";
     }
 
@@ -7675,6 +7794,8 @@ module Service_status = struct
         ("probe", Option.map json_string value.probe);
         ("page", Option.map json_string value.page);
         ("realm", Option.map json_string value.realm);
+        ( "startsUnder",
+          Option.map (json_enum Enums.Runtime.to_string) value.starts_under );
         ("serves", Option.map (json_list json_string) value.serves);
       ]
 
@@ -12813,49 +12934,6 @@ module Client_testing = struct
     Models.decode Models.client_testing (Yojson.Raw.to_string (to_json value))
 end
 
-module About_result = struct
-  type t = {
-    version : string option;
-    development : bool;
-    commit : string option;
-    built : string option;
-    api_versions : string list;
-    image_registry : string;
-    runtimes : Runtime_state.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      version = maybe reader string "version";
-      development = required reader bool "development";
-      commit = maybe reader string "commit";
-      built = maybe reader string "built";
-      api_versions = required reader (list string) "apiVersions";
-      image_registry = required reader string "imageRegistry";
-      runtimes =
-        required reader (list (record Runtime_state.project)) "runtimes";
-    }
-
-  let of_model (model : [ `AboutResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("version", Option.map json_string value.version);
-        ("development", Some (json_bool value.development));
-        ("commit", Option.map json_string value.commit);
-        ("built", Option.map json_string value.built);
-        ("apiVersions", Some ((json_list json_string) value.api_versions));
-        ("imageRegistry", Some (json_string value.image_registry));
-        ("runtimes", Some ((json_list Runtime_state.to_json) value.runtimes));
-      ]
-
-  let to_model value =
-    Models.decode Models.about_result (Yojson.Raw.to_string (to_json value))
-end
-
 module Auth_login_params = struct
   type t = {
     api_version : Enums.Api_version.t;
@@ -13205,6 +13283,39 @@ module Progress = struct
 
   let to_model value =
     Models.decode Models.progress (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtimes_status_result = struct
+  type t = {
+    runtimes : Runtime_state.t list;
+    preference : Enums.Runtime.t option;
+    chosen : Enums.Runtime.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      runtimes =
+        required reader (list (record Runtime_state.project)) "runtimes";
+      preference = maybe reader (enum Enums.Runtime.of_string) "preference";
+      chosen = maybe reader (enum Enums.Runtime.of_string) "chosen";
+    }
+
+  let of_model (model : [ `RuntimesStatusResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("runtimes", Some ((json_list Runtime_state.to_json) value.runtimes));
+        ( "preference",
+          Option.map (json_enum Enums.Runtime.to_string) value.preference );
+        ("chosen", Option.map (json_enum Enums.Runtime.to_string) value.chosen);
+      ]
+
+  let to_model value =
+    Models.decode Models.runtimes_status_result
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Service_output = struct
@@ -15673,7 +15784,8 @@ module Root = struct
       [
         {
           kind = Object_kind;
-          required = [ "placement"; "path"; "present"; "registered"; "running" ];
+          required =
+            [ "placement"; "path"; "present"; "registered"; "recorded" ];
           allowed =
             Some
               [
@@ -15682,7 +15794,7 @@ module Root = struct
                 "present";
                 "current";
                 "registered";
-                "running";
+                "recorded";
                 "lastUsed";
                 "did";
                 "siteName";
@@ -15701,8 +15813,7 @@ module Root = struct
       [
         {
           kind = Object_kind;
-          required =
-            [ "placement"; "repo"; "codespace"; "registered"; "running" ];
+          required = [ "placement"; "repo"; "codespace"; "registered" ];
           allowed =
             Some
               [
@@ -15710,7 +15821,6 @@ module Root = struct
                 "repo";
                 "codespace";
                 "registered";
-                "running";
                 "did";
                 "siteName";
                 "codespaceState";
@@ -17462,6 +17572,7 @@ module Knowledge_base_status = struct
     identity_error : string option;
     kb : Discovered_kb.t option;
     runtime : Enums.Runtime.t option;
+    starts_under : Enums.Runtime.t option;
     gateway : string option;
     secret_store : string option;
     lan : string option;
@@ -17487,6 +17598,7 @@ module Knowledge_base_status = struct
       identity_error = maybe reader string "identityError";
       kb = maybe reader (record Discovered_kb.project) "kb";
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
+      starts_under = maybe reader (enum Enums.Runtime.of_string) "startsUnder";
       gateway = maybe reader string "gateway";
       secret_store = maybe reader string "secretStore";
       lan = maybe reader string "lan";
@@ -17516,6 +17628,8 @@ module Knowledge_base_status = struct
         ("identityError", Option.map json_string value.identity_error);
         ("kb", Option.map Discovered_kb.to_json value.kb);
         ("runtime", Option.map (json_enum Enums.Runtime.to_string) value.runtime);
+        ( "startsUnder",
+          Option.map (json_enum Enums.Runtime.to_string) value.starts_under );
         ("gateway", Option.map json_string value.gateway);
         ("secretStore", Option.map json_string value.secret_store);
         ("lan", Option.map json_string value.lan);

@@ -332,7 +332,7 @@ export function annotationsBuilderCases(
 export type AnnotationsIdCasesMotivation =
   'assessing' | 'commenting' | 'highlighting' | 'linking' | 'tagging';
 
-export type AnnotationsIdCasesCasesItem = {
+export type AnnotationsIdCasesDerived = {
   why: string;
   resourceId: string;
   motivation: AnnotationsIdCasesMotivation;
@@ -340,6 +340,18 @@ export type AnnotationsIdCasesCasesItem = {
   body?: Json;
   id: string;
 };
+
+export type AnnotationsIdCasesRefused = {
+  why: string;
+  resourceId: string;
+  motivation: AnnotationsIdCasesMotivation;
+  anchor: string;
+  body: Json;
+  refused: true;
+};
+
+export type AnnotationsIdCasesCasesItem =
+  AnnotationsIdCasesDerived | AnnotationsIdCasesRefused;
 
 export type AnnotationsIdCasesTable = {
   $comment: string;
@@ -351,7 +363,7 @@ const annotationsIdCasesMotivationShape: Shape = {
   enum: ['assessing', 'commenting', 'highlighting', 'linking', 'tagging'],
 };
 
-const annotationsIdCasesCasesItemShape: Shape = {
+const annotationsIdCasesDerivedShape: Shape = {
   kinds: ['object'],
   required: ['why', 'resourceId', 'motivation', 'anchor', 'id'],
   members: {
@@ -363,6 +375,24 @@ const annotationsIdCasesCasesItemShape: Shape = {
     id: { kinds: ['string'] },
   },
   closed: ['why', 'resourceId', 'motivation', 'anchor', 'body', 'id'],
+};
+
+const annotationsIdCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'resourceId', 'motivation', 'anchor', 'body', 'refused'],
+  members: {
+    why: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+    motivation: annotationsIdCasesMotivationShape,
+    anchor: { kinds: ['string'] },
+    body: {},
+    refused: { enum: [true] },
+  },
+  closed: ['why', 'resourceId', 'motivation', 'anchor', 'body', 'refused'],
+};
+
+const annotationsIdCasesCasesItemShape: Shape = {
+  oneOf: [annotationsIdCasesDerivedShape, annotationsIdCasesRefusedShape],
 };
 
 const annotationsIdCasesTableShape: Shape = {
@@ -16481,7 +16511,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/RunInstance.json',
   'https://xynolog.org/protocol/RunService.json',
   'https://xynolog.org/protocol/Runtime.json',
+  'https://xynolog.org/protocol/RuntimeStartParams.json',
+  'https://xynolog.org/protocol/RuntimeStartResult.json',
   'https://xynolog.org/protocol/RuntimeState.json',
+  'https://xynolog.org/protocol/RuntimeVerdict.json',
+  'https://xynolog.org/protocol/RuntimesStatusParams.json',
+  'https://xynolog.org/protocol/RuntimesStatusResult.json',
   'https://xynolog.org/protocol/ServiceGroup.json',
   'https://xynolog.org/protocol/ServiceHostParams.json',
   'https://xynolog.org/protocol/ServiceHostResult.json',
@@ -17588,8 +17623,18 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/RunService.json':
     'specs/src/control/RunService.json',
   'https://xynolog.org/protocol/Runtime.json': 'specs/src/control/Runtime.json',
+  'https://xynolog.org/protocol/RuntimeStartParams.json':
+    'specs/src/control/RuntimeStartParams.json',
+  'https://xynolog.org/protocol/RuntimeStartResult.json':
+    'specs/src/control/RuntimeStartResult.json',
   'https://xynolog.org/protocol/RuntimeState.json':
     'specs/src/control/RuntimeState.json',
+  'https://xynolog.org/protocol/RuntimeVerdict.json':
+    'specs/src/control/RuntimeVerdict.json',
+  'https://xynolog.org/protocol/RuntimesStatusParams.json':
+    'specs/src/control/RuntimesStatusParams.json',
+  'https://xynolog.org/protocol/RuntimesStatusResult.json':
+    'specs/src/control/RuntimesStatusResult.json',
   'https://xynolog.org/protocol/ServiceGroup.json':
     'specs/src/control/ServiceGroup.json',
   'https://xynolog.org/protocol/ServiceHostParams.json':

@@ -7,65 +7,83 @@ package control
 import "github.com/xynolog/sdk/go/api"
 
 var (
-	// LauncherAbout: What the launcher is: its version, the API versions it
-	// speaks, the runtimes it detects. It reads none of the machine's state.
+	// LauncherAbout: What the launcher is: its version and the API versions it
+	// speaks. It reads none of the machine's state.
 	LauncherAbout = Method[api.AboutParams, api.AboutResult]{MethodRow: MethodRow{Name: "launcher.about", Exclusive: false, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/AboutParams.json", ResultSchema: "https://xynolog.org/protocol/AboutResult.json"}}
 
+	// RuntimesStatus: Each container runtime the launcher drives: whether this
+	// machine has it, and whether it answers, every one asked at once and each
+	// within 10 seconds; and the machine's choice. A start asks its runtime the
+	// same way before it reads a secret.
+	RuntimesStatus = Method[api.RuntimesStatusParams, api.RuntimesStatusResult]{MethodRow: MethodRow{Name: "runtimes.status", Exclusive: false, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/RuntimesStatusParams.json", ResultSchema: "https://xynolog.org/protocol/RuntimesStatusResult.json"}}
+
+	// RuntimeStart: Start a container runtime this machine has, and answer once
+	// it answers, or fail after 120 seconds: xynolog runtime start. A runtime
+	// the launcher cannot start (another vendor's docker, a daemon the system's
+	// service manager runs) is refused with control.runtime-not-startable, and
+	// its message says how.
+	RuntimeStart = Method[api.RuntimeStartParams, api.RuntimeStartResult]{MethodRow: MethodRow{Name: "runtime.start", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/RuntimeStartParams.json", ResultSchema: "https://xynolog.org/protocol/RuntimeStartResult.json"}}
+
 	// RootsList: Every knowledge base this machine knows: xynolog roots.
-	RootsList = Method[api.RootsListParams, api.RootsListResult]{MethodRow: MethodRow{Name: "roots.list", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/RootsListParams.json", ResultSchema: "https://xynolog.org/protocol/RootsListResult.json"}}
+	RootsList = Method[api.RootsListParams, api.RootsListResult]{MethodRow: MethodRow{Name: "roots.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/RootsListParams.json", ResultSchema: "https://xynolog.org/protocol/RootsListResult.json"}}
 
 	// RootsInit: Create and register a new local knowledge base: xynolog init.
 	RootsInit = Method[api.RootsInitParams, api.RootsInitResult]{MethodRow: MethodRow{Name: "roots.init", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/RootsInitParams.json", ResultSchema: "https://xynolog.org/protocol/RootsInitResult.json"}}
 
 	// RootsForget: Remove one registry row, and no file: xynolog forget.
-	RootsForget = Method[api.RootsForgetParams, api.RootsForgetResult]{MethodRow: MethodRow{Name: "roots.forget", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/RootsForgetParams.json", ResultSchema: "https://xynolog.org/protocol/RootsForgetResult.json"}}
+	RootsForget = Method[api.RootsForgetParams, api.RootsForgetResult]{MethodRow: MethodRow{Name: "roots.forget", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/RootsForgetParams.json", ResultSchema: "https://xynolog.org/protocol/RootsForgetResult.json"}}
 
 	// StatusSnapshot: Each knowledge base's stack, and the services they share:
-	// xynolog status.
-	StatusSnapshot = Method[api.StatusSnapshotParams, api.StatusSnapshotResult]{MethodRow: MethodRow{Name: "status.snapshot", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/StatusSnapshotParams.json", ResultSchema: "https://xynolog.org/protocol/StatusSnapshotResult.json"}}
+	// xynolog status. A service under a runtime that does not answer reads
+	// unknown, and is not inspected.
+	StatusSnapshot = Method[api.StatusSnapshotParams, api.StatusSnapshotResult]{MethodRow: MethodRow{Name: "status.snapshot", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/StatusSnapshotParams.json", ResultSchema: "https://xynolog.org/protocol/StatusSnapshotResult.json"}}
 
-	// StackStart: Start a stack, or some of its services: xynolog start.
-	StackStart = Method[api.StackStartParams, api.StackStartResult]{MethodRow: MethodRow{Name: "stack.start", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/StackStartParams.json", ResultSchema: "https://xynolog.org/protocol/StackStartResult.json"}}
+	// StackStart: Start a stack, or some of its services: xynolog start. Before
+	// it reads a secret, it asks its runtime as runtimes.status does, and
+	// refuses with control.runtime-not-running or control.runtime-not-answering
+	// when the runtime does not answer, and with control.image-missing when an
+	// image the stack's documents name as built on this machine is not here.
+	StackStart = Method[api.StackStartParams, api.StackStartResult]{MethodRow: MethodRow{Name: "stack.start", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/StackStartParams.json", ResultSchema: "https://xynolog.org/protocol/StackStartResult.json"}}
 
 	// StackStop: Stop a stack, or some of its services: xynolog stop.
-	StackStop = Method[api.StackStopParams, api.StackStopResult]{MethodRow: MethodRow{Name: "stack.stop", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/StackStopParams.json", ResultSchema: "https://xynolog.org/protocol/StackStopResult.json"}}
+	StackStop = Method[api.StackStopParams, api.StackStopResult]{MethodRow: MethodRow{Name: "stack.stop", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/StackStopParams.json", ResultSchema: "https://xynolog.org/protocol/StackStopResult.json"}}
 
 	// AuthLogin: Sign in at the issuer a stack's knowledge base trusts, by the
 	// device grant, and keep the session in the launcher's store: xynolog login.
 	// Exclusive while it finds the stack; the wait for the person is not.
-	AuthLogin = Method[api.AuthLoginParams, api.AuthLoginResult]{MethodRow: MethodRow{Name: "auth.login", Exclusive: true, Sends: []string{"notifications/userAction"}, ParamsSchema: "https://xynolog.org/protocol/AuthLoginParams.json", ResultSchema: "https://xynolog.org/protocol/AuthLoginResult.json"}}
+	AuthLogin = Method[api.AuthLoginParams, api.AuthLoginResult]{MethodRow: MethodRow{Name: "auth.login", Exclusive: true, Sends: []string{"notifications/progress", "notifications/userAction"}, ParamsSchema: "https://xynolog.org/protocol/AuthLoginParams.json", ResultSchema: "https://xynolog.org/protocol/AuthLoginResult.json"}}
 
 	// AuthLogout: End the launcher's session for a stack: xynolog logout.
-	AuthLogout = Method[api.AuthLogoutParams, api.AuthLogoutResult]{MethodRow: MethodRow{Name: "auth.logout", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/AuthLogoutParams.json", ResultSchema: "https://xynolog.org/protocol/AuthLogoutResult.json"}}
+	AuthLogout = Method[api.AuthLogoutParams, api.AuthLogoutResult]{MethodRow: MethodRow{Name: "auth.logout", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/AuthLogoutParams.json", ResultSchema: "https://xynolog.org/protocol/AuthLogoutResult.json"}}
 
 	// IdentityUseradd: Create an account in a local knowledge base's
 	// launcher-managed Keycloak realm: xynolog useradd. A supplied password is
 	// secret request data and is never narrated or persisted; a generated
 	// password is returned once in the result.
-	IdentityUseradd = Method[api.IdentityUseraddParams, api.IdentityUseraddResult]{MethodRow: MethodRow{Name: "identity.useradd", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/IdentityUseraddParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityUseraddResult.json"}}
+	IdentityUseradd = Method[api.IdentityUseraddParams, api.IdentityUseraddResult]{MethodRow: MethodRow{Name: "identity.useradd", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityUseraddParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityUseraddResult.json"}}
 
 	// IdentityUsersList: List accounts in one local knowledge base's
 	// launcher-managed Keycloak realm. Passwords and tokens are never returned.
-	IdentityUsersList = Method[api.IdentityUsersListParams, api.IdentityUsersListResult]{MethodRow: MethodRow{Name: "identity.users.list", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json"}}
+	IdentityUsersList = Method[api.IdentityUsersListParams, api.IdentityUsersListResult]{MethodRow: MethodRow{Name: "identity.users.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json"}}
 
 	// LogsFollow: Follow a stack's service logs until the client cancels or
 	// every source ends: xynolog logs. Exclusive while it finds the containers;
 	// the follow is not.
-	LogsFollow = Method[api.LogsFollowParams, api.LogsFollowResult]{MethodRow: MethodRow{Name: "logs.follow", Exclusive: true, Sends: []string{"notifications/log"}, ParamsSchema: "https://xynolog.org/protocol/LogsFollowParams.json", ResultSchema: "https://xynolog.org/protocol/LogsFollowResult.json"}}
+	LogsFollow = Method[api.LogsFollowParams, api.LogsFollowResult]{MethodRow: MethodRow{Name: "logs.follow", Exclusive: true, Sends: []string{"notifications/progress", "notifications/log"}, ParamsSchema: "https://xynolog.org/protocol/LogsFollowParams.json", ResultSchema: "https://xynolog.org/protocol/LogsFollowResult.json"}}
 
 	// SettingsList: Every setting the launcher keeps: xynolog settings.
-	SettingsList = Method[api.SettingsListParams, api.SettingsListResult]{MethodRow: MethodRow{Name: "settings.list", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/SettingsListParams.json", ResultSchema: "https://xynolog.org/protocol/SettingsListResult.json"}}
+	SettingsList = Method[api.SettingsListParams, api.SettingsListResult]{MethodRow: MethodRow{Name: "settings.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/SettingsListParams.json", ResultSchema: "https://xynolog.org/protocol/SettingsListResult.json"}}
 
 	// SettingsGet: One setting: xynolog settings <name>.
-	SettingsGet = Method[api.SettingsGetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.get", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/SettingsGetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
+	SettingsGet = Method[api.SettingsGetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.get", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/SettingsGetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
 
 	// SettingsSet: Set a setting, checked as a start would check it: xynolog
 	// settings <name> <value>.
-	SettingsSet = Method[api.SettingsSetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.set", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/SettingsSetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
+	SettingsSet = Method[api.SettingsSetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.set", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/SettingsSetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
 
 	// SettingsUnset: Return a setting to its default: xynolog settings <name>
 	// --unset.
-	SettingsUnset = Method[api.SettingsUnsetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.unset", Exclusive: true, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/SettingsUnsetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
+	SettingsUnset = Method[api.SettingsUnsetParams, api.Setting]{MethodRow: MethodRow{Name: "settings.unset", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/SettingsUnsetParams.json", ResultSchema: "https://xynolog.org/protocol/Setting.json"}}
 
 	// SettingsPath: Where a machine document is: xynolog settings <document>
 	// --path.
@@ -75,18 +93,18 @@ var (
 	// the host address an instance's ports are published on and its dials of
 	// this machine go to. A caller asks it before it writes an instance's
 	// document.
-	ServiceHost = Method[api.ServiceHostParams, api.ServiceHostResult]{MethodRow: MethodRow{Name: "service.host", Exclusive: false, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/ServiceHostParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceHostResult.json"}}
+	ServiceHost = Method[api.ServiceHostParams, api.ServiceHostResult]{MethodRow: MethodRow{Name: "service.host", Exclusive: false, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/ServiceHostParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceHostResult.json"}}
 
 	// ServiceRun: Run one instance of a knowledge base's own service once, from
 	// the image its stack documents name, unsupervised, on the caller's
 	// document, arguments, environment and mounts, and answer when it exits:
 	// xynolog run. Exclusive until its container runs; the wait for its exit is
 	// not.
-	ServiceRun = Method[api.ServiceRunParams, api.ServiceRunResult]{MethodRow: MethodRow{Name: "service.run", Exclusive: true, Sends: []string{"notifications/serviceStarted", "notifications/serviceOutput"}, ParamsSchema: "https://xynolog.org/protocol/ServiceRunParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceRunResult.json"}}
+	ServiceRun = Method[api.ServiceRunParams, api.ServiceRunResult]{MethodRow: MethodRow{Name: "service.run", Exclusive: true, Sends: []string{"notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput"}, ParamsSchema: "https://xynolog.org/protocol/ServiceRunParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceRunResult.json"}}
 
 	// ServiceSignal: Send a run's instance SIGTERM, then SIGKILL if it outlives
 	// 15 seconds, or SIGKILL at once: xynolog signal.
-	ServiceSignal = Method[api.ServiceSignalParams, api.ServiceSignalResult]{MethodRow: MethodRow{Name: "service.signal", Exclusive: false, Sends: []string{}, ParamsSchema: "https://xynolog.org/protocol/ServiceSignalParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceSignalResult.json"}}
+	ServiceSignal = Method[api.ServiceSignalParams, api.ServiceSignalResult]{MethodRow: MethodRow{Name: "service.signal", Exclusive: false, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/ServiceSignalParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceSignalResult.json"}}
 )
 
 var (
@@ -116,6 +134,8 @@ const ErrorDataSchema = "https://xynolog.org/protocol/ErrorData.json"
 // Methods: every method's row, in the table's order.
 var Methods = []MethodRow{
 	LauncherAbout.MethodRow,
+	RuntimesStatus.MethodRow,
+	RuntimeStart.MethodRow,
 	RootsList.MethodRow,
 	RootsInit.MethodRow,
 	RootsForget.MethodRow,

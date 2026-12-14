@@ -178,6 +178,14 @@ export type ControlErrorCode =
   | 'control.start-in-progress'
   /** No container runtime the request can use is on the launcher's PATH. */
   | 'control.runtime-unavailable'
+  /** The container runtime the request needs is on the launcher's PATH, and refuses: its service or daemon is not running. Nothing was read or started. The message names the command that starts it, which runtime.start runs. */
+  | 'control.runtime-not-running'
+  /** The container runtime the request needs did not answer within the launcher's bound. Nothing was read or started. */
+  | 'control.runtime-not-answering'
+  /** The launcher cannot start the runtime runtime.start names: another vendor's docker, or a daemon the system's service manager runs. Its message says how to start it. */
+  | 'control.runtime-not-startable'
+  /** An image the stack's documents name as built on this machine is not here. Nothing was read or started. The message names each image missing and how to build it. */
+  | 'control.image-missing'
   /** A program the request needs besides a container runtime (gh, for a codespace) is not on the launcher's PATH. */
   | 'control.dependency-unavailable'
   /** What the request needs to reach did not answer: the knowledge base, its issuer, or a codespace's forward. */
@@ -274,6 +282,22 @@ export const controlErrorCodeAnswers = {
     retryable: true,
   },
   'control.runtime-unavailable': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: true,
+  },
+  'control.runtime-not-running': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: true,
+  },
+  'control.runtime-not-answering': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: true,
+  },
+  'control.runtime-not-startable': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: false,
+  },
+  'control.image-missing': {
     rpc: controlRpcCodes.operationFailed,
     retryable: true,
   },
@@ -406,6 +430,10 @@ export const codeVocabularies: ReadonlyMap<string, readonly string[]> = new Map(
         'control.stack-running',
         'control.start-in-progress',
         'control.runtime-unavailable',
+        'control.runtime-not-running',
+        'control.runtime-not-answering',
+        'control.runtime-not-startable',
+        'control.image-missing',
         'control.dependency-unavailable',
         'control.unreachable',
         'control.instance-in-use',

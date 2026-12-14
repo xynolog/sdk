@@ -480,7 +480,12 @@ val run_instance : [ `RunInstance ] descriptor
 val run_service : [ `RunService ] descriptor
 val runner : [ `Runner ] descriptor
 val runtime : [ `Runtime ] descriptor
+val runtime_start_params : [ `RuntimeStartParams ] descriptor
+val runtime_start_result : [ `RuntimeStartResult ] descriptor
 val runtime_state : [ `RuntimeState ] descriptor
+val runtime_verdict : [ `RuntimeVerdict ] descriptor
+val runtimes_status_params : [ `RuntimesStatusParams ] descriptor
+val runtimes_status_result : [ `RuntimesStatusResult ] descriptor
 val scoped_channel_name : [ `ScopedChannelName ] descriptor
 val scored_resource : [ `ScoredResource ] descriptor
 val sdk_telemetry_telemetry : [ `SdkTelemetryTelemetry ] descriptor

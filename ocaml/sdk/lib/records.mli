@@ -2893,6 +2893,21 @@ module About_params : sig
   val to_model : t -> ([ `AboutParams ] Models.t, Models.decode_error) result
 end
 
+module About_result : sig
+  type t = {
+    version : string option;
+    development : bool;
+    commit : string option;
+    built : string option;
+    api_versions : string list;
+    image_registry : string;
+  }
+
+  val of_model : [ `AboutResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `AboutResult ] Models.t, Models.decode_error) result
+end
+
 module Auth_login_result : sig
   type t = { key : string; who : string; issuer : string }
 
@@ -2926,7 +2941,6 @@ module Codespace_root : sig
     repo : string;
     codespace : string;
     registered : bool;
-    running : bool;
     did : string option;
     site_name : string option;
     codespace_state : string option;
@@ -2992,7 +3006,7 @@ module Local_root : sig
     present : bool;
     current : Current.t option;
     registered : bool;
-    running : bool;
+    recorded : bool;
     last_used : string option;
     did : string option;
     site_name : string option;
@@ -3106,12 +3120,46 @@ module Roots_list_params : sig
     t -> ([ `RootsListParams ] Models.t, Models.decode_error) result
 end
 
+module Runtime_start_params : sig
+  type t = { api_version : Enums.Api_version.t; runtime : Enums.Runtime.t }
+
+  val of_model : [ `RuntimeStartParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimeStartParams ] Models.t, Models.decode_error) result
+end
+
+module Runtime_start_result : sig
+  type t = { runtime : Enums.Runtime.t }
+
+  val of_model : [ `RuntimeStartResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimeStartResult ] Models.t, Models.decode_error) result
+end
+
 module Runtime_state : sig
-  type t = { name : Enums.Runtime.t; found : bool }
+  type t = {
+    name : Enums.Runtime.t;
+    found : bool;
+    verdict : Enums.Runtime_verdict.t;
+  }
 
   val of_model : [ `RuntimeState ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `RuntimeState ] Models.t, Models.decode_error) result
+end
+
+module Runtimes_status_params : sig
+  type t = { api_version : Enums.Api_version.t }
+
+  val of_model : [ `RuntimesStatusParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimesStatusParams ] Models.t, Models.decode_error) result
 end
 
 module Service_host_params : sig
@@ -3166,6 +3214,7 @@ module Service_status : sig
       | Unreachable
       | Absent
       | Not_configured
+      | Unknown
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -3183,6 +3232,7 @@ module Service_status : sig
     probe : string option;
     page : string option;
     realm : string option;
+    starts_under : Enums.Runtime.t option;
     serves : string list option;
   }
 
@@ -5234,22 +5284,6 @@ module Client_testing : sig
   val to_model : t -> ([ `ClientTesting ] Models.t, Models.decode_error) result
 end
 
-module About_result : sig
-  type t = {
-    version : string option;
-    development : bool;
-    commit : string option;
-    built : string option;
-    api_versions : string list;
-    image_registry : string;
-    runtimes : Runtime_state.t list;
-  }
-
-  val of_model : [ `AboutResult ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `AboutResult ] Models.t, Models.decode_error) result
-end
-
 module Auth_login_params : sig
   type t = {
     api_version : Enums.Api_version.t;
@@ -5389,6 +5423,20 @@ module Progress : sig
   val of_model : [ `Progress ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Progress ] Models.t, Models.decode_error) result
+end
+
+module Runtimes_status_result : sig
+  type t = {
+    runtimes : Runtime_state.t list;
+    preference : Enums.Runtime.t option;
+    chosen : Enums.Runtime.t option;
+  }
+
+  val of_model : [ `RuntimesStatusResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimesStatusResult ] Models.t, Models.decode_error) result
 end
 
 module Service_output : sig
@@ -6717,6 +6765,7 @@ module Knowledge_base_status : sig
     identity_error : string option;
     kb : Discovered_kb.t option;
     runtime : Enums.Runtime.t option;
+    starts_under : Enums.Runtime.t option;
     gateway : string option;
     secret_store : string option;
     lan : string option;

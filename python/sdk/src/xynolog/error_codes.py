@@ -353,6 +353,19 @@ type ControlErrorCode = Literal[
     "control.start-in-progress",
     # No container runtime the request can use is on the launcher's PATH.
     "control.runtime-unavailable",
+    # The container runtime the request needs is on the launcher's PATH, and refuses: its
+    # service or daemon is not running. Nothing was read or started. The message names the
+    # command that starts it, which runtime.start runs.
+    "control.runtime-not-running",
+    # The container runtime the request needs did not answer within the launcher's bound.
+    # Nothing was read or started.
+    "control.runtime-not-answering",
+    # The launcher cannot start the runtime runtime.start names: another vendor's docker, or a
+    # daemon the system's service manager runs. Its message says how to start it.
+    "control.runtime-not-startable",
+    # An image the stack's documents name as built on this machine is not here. Nothing was read
+    # or started. The message names each image missing and how to build it.
+    "control.image-missing",
     # A program the request needs besides a container runtime (gh, for a codespace) is not on
     # the launcher's PATH.
     "control.dependency-unavailable",
@@ -397,6 +410,10 @@ CONTROL_ERROR_CODES: Final[tuple[ControlErrorCode, ...]] = (
     "control.stack-running",
     "control.start-in-progress",
     "control.runtime-unavailable",
+    "control.runtime-not-running",
+    "control.runtime-not-answering",
+    "control.runtime-not-startable",
+    "control.image-missing",
     "control.dependency-unavailable",
     "control.unreachable",
     "control.instance-in-use",
@@ -468,6 +485,14 @@ def control_rpc_code(code: ControlErrorCode) -> int:
             return CONTROL_RPC_OPERATION_FAILED
         case "control.runtime-unavailable":
             return CONTROL_RPC_OPERATION_FAILED
+        case "control.runtime-not-running":
+            return CONTROL_RPC_OPERATION_FAILED
+        case "control.runtime-not-answering":
+            return CONTROL_RPC_OPERATION_FAILED
+        case "control.runtime-not-startable":
+            return CONTROL_RPC_OPERATION_FAILED
+        case "control.image-missing":
+            return CONTROL_RPC_OPERATION_FAILED
         case "control.dependency-unavailable":
             return CONTROL_RPC_OPERATION_FAILED
         case "control.unreachable":
@@ -522,6 +547,14 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
         case "control.start-in-progress":
             return True
         case "control.runtime-unavailable":
+            return True
+        case "control.runtime-not-running":
+            return True
+        case "control.runtime-not-answering":
+            return True
+        case "control.runtime-not-startable":
+            return False
+        case "control.image-missing":
             return True
         case "control.dependency-unavailable":
             return True
