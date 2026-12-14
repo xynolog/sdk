@@ -44,9 +44,9 @@ export function parseFragmentSelector(fragment: string): PdfCoordinate | null {
   }
   const page = parameters.get('page');
   const viewrect = parameters.get('viewrect')?.split(',');
-  if (page === undefined || !/^\d+$/.test(page) || Number(page) === 0) {
-    return null;
-  }
+  if (page === undefined || !/^\d+$/.test(page)) return null;
+  const pageNumber = Number(page);
+  if (pageNumber === 0 || pageNumber > Number.MAX_SAFE_INTEGER) return null;
   if (
     viewrect?.length !== 4 ||
     !viewrect.every((n) => viewrectNumber.test(n))
@@ -54,5 +54,6 @@ export function parseFragmentSelector(fragment: string): PdfCoordinate | null {
     return null;
   }
   const [x, y, width, height] = viewrect.map(Number);
-  return { page: Number(page), x, y, width, height };
+  if (![x, y, width, height].every(Number.isFinite)) return null;
+  return { page: pageNumber, x, y, width, height };
 }
