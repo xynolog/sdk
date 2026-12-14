@@ -374,6 +374,7 @@ let redirect () =
       ~issuer:"https://issuer.example"
     |> Result.get_ok
   in
+  let did = Result.get_ok (Identifiers.Kb_did.of_string "did:web:kb.example") in
   let pending =
     R.begin_authorization ~issuer
       ~random:(fun length -> String.make length 'A')
@@ -384,7 +385,7 @@ let redirect () =
             {|{"kind":"http","host":"localhost","port":4010,"protocol":"http"}|}
           |> Result.get_ok;
         kb_id = Some "kb";
-        expected_did = Some "did:web:kb.example";
+        expected_did = Some did;
         expected_name = None;
       }
   in
@@ -398,7 +399,7 @@ let redirect () =
   let restored = R.take b |> Option.get in
   check
     (restored.kb_id = Some "kb"
-    && restored.expected_did = Some "did:web:kb.example")
+    && Option.equal Identifiers.Kb_did.equal restored.expected_did (Some did))
     "shared pending fields round trip";
   check (R.take a = None) "pending record taken once across contexts";
   check
@@ -641,7 +642,7 @@ let real_delivery () =
         ( test.session,
           {
             Records.Connection_identity.did =
-              Result.get_ok (Identifiers.User_id.of_string "did:web:kb.example");
+              Result.get_ok (Identifiers.Kb_did.of_string "did:web:kb.example");
             description;
           } ));
   let factory = Testing.factory scripted in

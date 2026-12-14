@@ -1,4 +1,5 @@
-let knowledge_base_did domain = Identifiers.Kb_did.of_string ("did:web:" ^ domain)
+let knowledge_base_did domain =
+  Identifiers.Kb_did.of_string ("did:web:" ^ domain)
 
 let resource domain =
   "https://" ^ String.map (function ':' -> '/' | char -> char) domain

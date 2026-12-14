@@ -722,7 +722,9 @@ let sign_in () =
             person_key = None;
           };
         kb_id = Some "kb-1";
-        expected_did = Some "did:web:one.example";
+        expected_did =
+          Some
+            (Result.get_ok (Identifiers.Kb_did.of_string "did:web:one.example"));
         expected_name = None;
       }
   in
@@ -815,7 +817,8 @@ let sign_in_belief () =
   in
   let expected (outcome : Records.Sign_in_outcome.t) =
     Option.map
-      (fun (believed : Records.Expected.t) -> (believed.did, believed.name))
+      (fun (believed : Records.Expected.t) ->
+        (Identifiers.Kb_did.to_string believed.did, believed.name))
       outcome.expected
   in
   R.save_knowledge_bases storage
@@ -921,7 +924,10 @@ let redirect () =
       ~target:
         (decode Models.http_endpoint
            (Yojson.Safe.from_string (Models.encode target)))
-      ~expected_did:"did:web:expected.example" ()
+      ~expected_did:
+        (Result.get_ok
+           (Identifiers.Kb_did.of_string "did:web:expected.example"))
+      ()
     |> Result.get_ok |> Uri.of_string
   in
   let described endpoint ~access =
@@ -940,7 +946,9 @@ let redirect () =
   assert (!exchanges = 0);
   ignore (begin_ ());
   let outcome = Result.get_ok (complete callback) in
-  assert ((Option.get outcome.expected).did = "did:web:expected.example");
+  assert (
+    Identifiers.Kb_did.to_string (Option.get outcome.expected).did
+    = "did:web:expected.example");
   assert ((Records.Knowledge_base.of_model outcome.kb).id = "kb-redirect");
   let kept = Option.get ((R.kept_in storage "kb-redirect").held ()) in
   assert (
@@ -3043,8 +3051,7 @@ let errors_kb =
 let errors_identity : Records.Connection_identity.t =
   {
     did =
-      Result.get_ok
-        (Identifiers.User_id.of_string "did:web:kb.example.org:kb-a");
+      Result.get_ok (Identifiers.Kb_did.of_string "did:web:kb.example.org:kb-a");
     description =
       decode Models.kb_description
         (`Assoc [ ("name", text "KB A"); ("domain", text "kb.example.org") ]);
@@ -3306,7 +3313,7 @@ let case_factory ~sw ~clock built (options : R.session_factory_options) =
     ( session,
       {
         errors_identity with
-        did = Result.get_ok (Identifiers.User_id.of_string (case_did id));
+        did = Result.get_ok (Identifiers.Kb_did.of_string (case_did id));
       } )
 
 let case_registry ~sw ~clock ~http storage factory =

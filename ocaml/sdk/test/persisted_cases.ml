@@ -85,8 +85,7 @@ let description id =
 
 let identity id : Records.Connection_identity.t =
   {
-    did =
-      Result.get_ok (Identity.knowledge_base_did (domain id));
+    did = Result.get_ok (Identity.knowledge_base_did (domain id));
     description = description id;
   }
 

@@ -449,6 +449,22 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
               | None, [ only ] -> Some only
               | None, _ -> None
             in
+            (* An entry is read only when its did meets KbDid's pattern, so a
+               believed entry's did parses. *)
+            let expected =
+              match (signed.expected_did, believed) with
+              | Some did, _ ->
+                  Some { Records.Expected.did; name = signed.expected_name }
+              | None, Some kb ->
+                  let entry = Records.Knowledge_base.of_model kb in
+                  Some
+                    {
+                      did =
+                        Result.get_ok (Identifiers.Kb_did.of_string entry.did);
+                      name = Some entry.label;
+                    }
+              | None, None -> None
+            in
             let prior =
               List.find_opt
                 (fun kb -> did kb = Identifiers.Kb_did.to_string identity.did)
@@ -498,15 +514,6 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
             keep_active browser (Some key);
             browser.generation <- ref ();
             disconnect browser;
-            let expected =
-              match (signed.expected_did, believed) with
-              | Some did, _ ->
-                  Some { Records.Expected.did; name = signed.expected_name }
-              | None, Some kb ->
-                  let entry = Records.Knowledge_base.of_model kb in
-                  Some { did = entry.did; name = Some entry.label }
-              | None, None -> None
-            in
             (key, replaced, { Records.Sign_in_outcome.kb; expected }))
       in
       (* A new sign-in names nobody until its gateway names them: the person
