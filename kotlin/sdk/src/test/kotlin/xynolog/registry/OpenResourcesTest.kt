@@ -375,7 +375,7 @@ class OpenResourcesTest {
                 world.opened(KB_A, *case.open.toTypedArray())
                 when (case.kb) {
                     // The domain whose did is the entry's.
-                    SessionOpenResourceCasesKb.Itself -> world.factory.says(KB_A, description(entry.label, entry.did.removePrefix("did:web:")))
+                    SessionOpenResourceCasesKb.Itself -> world.factory.says(KB_A, description(entry.label, entry.did.value.removePrefix("did:web:")))
                     SessionOpenResourceCasesKb.Unanswered -> Unit
                 }
                 for ((id, answer) in case.resources) {

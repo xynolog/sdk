@@ -1242,7 +1242,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -1673,7 +1673,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did: string;
+      did: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -3605,8 +3605,9 @@ export interface components {
       gitBranch?: string;
     };
     /**
-     * A knowledge base's DID: `did:web:` and its domain. No API states one as
-     * such, so it is no component.
+     * A knowledge base's DID: `did:web:` and its domain, with no whitespace in
+     * it. What a knowledge base reports of itself: the knowledge base a
+     * service's health names, and the one a client connected to.
      */
     KbDid: string & { readonly __brand: 'KbDid' };
     /**
@@ -3730,7 +3731,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -4006,7 +4007,7 @@ export interface components {
        * cannot say which KB is which, and an identity alone cannot say which
        * copy.
        */
-      did?: string;
+      did?: components['schemas']['KbDid'];
       /**
        * Human-readable site name from the KB's .xynolog/config.yaml
        * (site.siteName), for display
@@ -4606,7 +4607,7 @@ export interface components {
       label: string;
       endpoint: components['schemas']['KbEndpoint'];
       /** The did the knowledge base reported of itself. */
-      did: string;
+      did: components['schemas']['KbDid'];
       /**
        * The last time the knowledge base described itself. Absent until it has,
        * in an answer that carried this entry's did.
@@ -7338,7 +7339,7 @@ export interface records {
      * The knowledge base's DID the person believed they chose: verified after,
      * never assumed.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The knowledge base's name the person believed they chose: verified after,
      * never assumed.
@@ -7595,7 +7596,7 @@ export interface records {
    */
   ConnectionIdentity: {
     /** The did it reports for itself. */
-    did: components['schemas']['UserId'];
+    did: components['schemas']['KbDid'];
     /** What it says of itself. */
     description: components['schemas']['KbDescription'];
   };
@@ -7742,7 +7743,7 @@ export interface records {
    */
   Expected: {
     /** The did they believed it has. */
-    did: string;
+    did: components['schemas']['KbDid'];
     /** The name they believed it has. Absent when they had none. */
     name?: string;
   };
@@ -7986,9 +7987,9 @@ export interface records {
    */
   KbIdentityConflict: {
     /** The did the entry records. */
-    expectedDid: string;
+    expectedDid: components['schemas']['KbDid'];
     /** The did the knowledge base that answered reported. */
-    observedDid: string;
+    observedDid: components['schemas']['KbDid'];
   };
   /** What reading the active knowledge base against its entry concluded. */
   KbReadKind: 'recorded' | 'conflict' | 'no-verdict';
@@ -8139,7 +8140,7 @@ export interface records {
      * The did of what the person believed they clicked, checked against the
      * answer and never assumed. Absent when they named nothing.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The name of what the person believed they clicked. Absent when they named
      * nothing.
@@ -8285,7 +8286,7 @@ export interface records {
      * The did of what the person believed they clicked. Absent when they named
      * nothing.
      */
-    expectedDid?: string;
+    expectedDid?: components['schemas']['KbDid'];
     /**
      * The name of what the person believed they clicked. Absent when they named
      * nothing.
@@ -10630,6 +10631,13 @@ export type JobType = components['schemas']['JobType'];
  * clients use for a knowledge base's name and domain.
  */
 export type KbDescription = components['schemas']['KbDescription'];
+
+/**
+ * A knowledge base's DID: `did:web:` and its domain, with no whitespace in it.
+ * What a knowledge base reports of itself: the knowledge base a service's
+ * health names, and the one a client connected to.
+ */
+export type KbDid = components['schemas']['KbDid'];
 
 /**
  * How a knowledge base is reached: a gateway over HTTP, or a knowledge base the
@@ -13684,7 +13692,7 @@ export type KbReadVerdictRecordedKind = records['KbReadKind'] & 'recorded';
 export type KbReadVerdictConflict = {
   kind: KbReadVerdictConflictKind;
   /** The did the knowledge base that answered reported. */
-  observedDid: string;
+  observedDid: components['schemas']['KbDid'];
   /** The name the knowledge base that answered gave itself. */
   observedName: string;
 };
@@ -15569,7 +15577,10 @@ export type HttpEndpointProtocol = 'http' | 'https';
 export type IdentifiersKindsKindsItem = {
   /** The component under components/schemas that states the kind, by name. */
   schema: string;
-  /** The property names that always carry the kind. */
+  /**
+   * The property names that always carry the kind: none when every name that
+   * carries it also carries something else.
+   */
   properties: string[];
   /** Strings the kind's rule takes. */
   accepts: IdentifiersKindsKindsItemAcceptsItem[];

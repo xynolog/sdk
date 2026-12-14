@@ -169,7 +169,11 @@ func registeredOn(t *testing.T, ids []string) []api.KnowledgeBase {
 		if err := at.From(api.HttpEndpoint{Host: fmt.Sprintf("kb%d.example", i), Kind: api.HttpEndpointKindHttp, Port: 443, Protocol: api.HttpEndpointProtocolHttps}); err != nil {
 			t.Fatal(err)
 		}
-		kbs = append(kbs, api.KnowledgeBase{Id: id, Label: id, Did: fmt.Sprintf("did:web:kb%d.example", i), Endpoint: at})
+		did, err := api.ParseKbDid(fmt.Sprintf("did:web:kb%d.example", i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		kbs = append(kbs, api.KnowledgeBase{Id: id, Label: id, Did: did, Endpoint: at})
 	}
 	return kbs
 }

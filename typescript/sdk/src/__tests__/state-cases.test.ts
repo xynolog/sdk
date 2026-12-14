@@ -126,6 +126,18 @@ function gatherAnnotationOptions(
   return value;
 }
 
+function isKbIdentityConflict(value: unknown): value is KbIdentityConflict {
+  return faultOf('KbIdentityConflict', value) === undefined;
+}
+
+function kbIdentityConflict(value: protocolData.Json): KbIdentityConflict {
+  if (!isKbIdentityConflict(value))
+    throw new Error(
+      `the conflict is not a KbIdentityConflict: ${JSON.stringify(value)}`,
+    );
+  return value;
+}
+
 /** `value` with each `{"$fixture": name}` replaced by the table's fixture. */
 function resolved(value: protocolData.Json): protocolData.Json {
   if (Array.isArray(value)) return value.map(resolved);
@@ -383,14 +395,10 @@ const MAKERS: Record<string, Make> = {
           unit.notifyPermissionDenied(
             args['detail'] === null ? null : text(args['detail'], 'detail'),
           ),
-        notifyKbIdentityConflict: (args) => {
-          const conflict = object(args['conflict'], 'conflict');
-          const stated: KbIdentityConflict = {
-            expectedDid: text(conflict['expectedDid'], 'expectedDid'),
-            observedDid: text(conflict['observedDid'], 'observedDid'),
-          };
-          unit.notifyKbIdentityConflict(stated);
-        },
+        notifyKbIdentityConflict: (args) =>
+          unit.notifyKbIdentityConflict(
+            kbIdentityConflict(object(args['conflict'], 'conflict')),
+          ),
         acknowledgeSessionEnded: () => unit.acknowledgeSessionEnded(),
         acknowledgePermissionDenied: () => unit.acknowledgePermissionDenied(),
         acknowledgeKbIdentityConflict: () =>

@@ -7,6 +7,9 @@
  * (`protocol/specs/src/principals/cases.json`, `protocol/specs/src/principals/kind-cases.json`).
  */
 
+import * as identifiers from './identifiers';
+import type { KbDid } from './types';
+
 /**
  * The knowledge base's own did:web identity, from its committed
  * `site.domain`, which the gateway states in the description it serves.
@@ -21,10 +24,11 @@
  * while never matching.
  *
  * A KB has no did when it declares no domain; identity is declared, never
- * defaulted or inferred from an address.
+ * defaulted or inferred from an address. Throws a `TypeError` for a domain
+ * no did can hold, as the `KbDid` kind's rule refuses it.
  */
-export function kbDid(domain: string): string {
-  return `did:web:${domain}`;
+export function kbDid(domain: string): KbDid {
+  return identifiers.kbDid(`did:web:${domain}`);
 }
 
 /**

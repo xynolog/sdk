@@ -8,11 +8,11 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbDescription
-import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConnectionIdentity = ConnectionIdentity
-  { connectionIdentityDid :: UserId,
+  { connectionIdentityDid :: KbDid,
     connectionIdentityDescription :: KbDescription
   }
   deriving (Eq, Show)

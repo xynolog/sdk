@@ -2261,10 +2261,10 @@ public struct BeginAuthorizationOptions: Codable, Sendable, Hashable {
   public var target: HttpEndpoint
   public var redirectUri: String
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
-    target: HttpEndpoint, redirectUri: String, kbId: String? = nil, expectedDid: String? = nil,
+    target: HttpEndpoint, redirectUri: String, kbId: String? = nil, expectedDid: KbDid? = nil,
     expectedName: String? = nil
   ) {
     self.target = target
@@ -5467,14 +5467,14 @@ public struct CodespaceRoot: Codable, Sendable, Hashable {
   public var codespace: String
   public var registered: Bool
   public var running: Bool
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var codespaceState: String?
   public var forwardPort: Int?
   public var forwarded: Bool?
   public var reachable: Bool?
   public init(
-    repo: String, codespace: String, registered: Bool, running: Bool, did: String? = nil,
+    repo: String, codespace: String, registered: Bool, running: Bool, did: KbDid? = nil,
     siteName: String? = nil, codespaceState: String? = nil, forwardPort: Int? = nil,
     forwarded: Bool? = nil, reachable: Bool? = nil
   ) {
@@ -7657,9 +7657,9 @@ public enum ConformanceStepWireAt: String, Codable, Sendable, CaseIterable {
 }
 
 public struct ConnectionIdentity: Codable, Sendable, Hashable {
-  public var did: UserId
+  public var did: KbDid
   public var description: KbDescription
-  public init(did: UserId, description: KbDescription) {
+  public init(did: KbDid, description: KbDescription) {
     self.did = did
     self.description = description
   }
@@ -8420,11 +8420,11 @@ public struct DiscoveredKB: Codable, Sendable, Hashable {
   public var port: Int
   public var placement: KbPlacement
   public var repo: String?
-  public var did: String
+  public var did: KbDid
   public var siteName: String?
   public var managedBy: String
   public init(
-    host: String, port: Int, placement: KbPlacement, repo: String? = nil, did: String,
+    host: String, port: Int, placement: KbPlacement, repo: String? = nil, did: KbDid,
     siteName: String? = nil, managedBy: String
   ) {
     self.host = host
@@ -9861,9 +9861,9 @@ extension EventMetadata: Held {
 }
 
 public struct Expected: Codable, Sendable, Hashable {
-  public var did: String
+  public var did: KbDid
   public var name: String?
-  public init(did: String, name: String? = nil) {
+  public init(did: KbDid, name: String? = nil) {
     self.did = did
     self.name = name
   }
@@ -15609,12 +15609,34 @@ extension KbDescription: Held {
   public static var heldShape: Shape { Shape(ref: "KbDescription") }
 }
 
-public struct KbDid: Codable, Sendable, Hashable {
-  public var value: String
-  public init(_ value: String) { self.value = value }
+public struct KbDid: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard value.unicodeScalars.starts(with: "did:web:".unicodeScalars) else {
+      throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value)
+    }
+    let scalars = value.unicodeScalars.dropFirst(8)
+    guard scalars.count >= 1,
+      scalars.allSatisfy({ c in
+        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
+          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
+          || c.value == 8287 || c.value == 12288 || c.value == 65279)
+      })
+    else { throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value) }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.singleValueContainer()
-    self.value = try c.decode(String.self)
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.singleValueContainer()
@@ -15689,9 +15711,9 @@ extension KbIdentity: Held {
 }
 
 public struct KbIdentityConflict: Codable, Sendable, Hashable {
-  public var expectedDid: String
-  public var observedDid: String
-  public init(expectedDid: String, observedDid: String) {
+  public var expectedDid: KbDid
+  public var observedDid: KbDid
+  public init(expectedDid: KbDid, observedDid: KbDid) {
     self.expectedDid = expectedDid
     self.observedDid = observedDid
   }
@@ -15800,9 +15822,9 @@ extension KbReadVerdict: Held {
 
 public struct KbReadVerdictConflict: Codable, Sendable, Hashable {
   public let kind: KbReadKind
-  public var observedDid: String
+  public var observedDid: KbDid
   public var observedName: String
-  public init(observedDid: String, observedName: String) {
+  public init(observedDid: KbDid, observedName: String) {
     self.kind = .conflict
     self.observedDid = observedDid
     self.observedName = observedName
@@ -15895,9 +15917,9 @@ public struct KnowledgeBase: Codable, Sendable, Hashable {
   public var id: String
   public var label: String
   public var endpoint: KbEndpoint
-  public var did: String
+  public var did: KbDid
   public var lastRead: KbRead?
-  public init(id: String, label: String, endpoint: KbEndpoint, did: String, lastRead: KbRead? = nil)
+  public init(id: String, label: String, endpoint: KbEndpoint, did: KbDid, lastRead: KbRead? = nil)
   {
     self.id = id
     self.label = label
@@ -15934,7 +15956,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var placement: KbPlacement
   public var root: String?
   public var repo: String?
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var identityError: String?
   public var kb: DiscoveredKB?
@@ -15949,7 +15971,7 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   public var workload: WorkloadStatus?
   public init(
     name: String, key: String, recorded: Bool, placement: KbPlacement, root: String? = nil,
-    repo: String? = nil, did: String? = nil, siteName: String? = nil, identityError: String? = nil,
+    repo: String? = nil, did: KbDid? = nil, siteName: String? = nil, identityError: String? = nil,
     kb: DiscoveredKB? = nil, runtime: Runtime? = nil, gateway: String? = nil,
     secretStore: String? = nil, lan: String? = nil, starting: Bool, session: Session? = nil,
     healthy: Bool, services: [ServiceStatus], workload: WorkloadStatus? = nil
@@ -16962,14 +16984,14 @@ public struct LocalRoot: Codable, Sendable, Hashable {
   public var registered: Bool
   public var running: Bool
   public var lastUsed: String?
-  public var did: String?
+  public var did: KbDid?
   public var siteName: String?
   public var identityError: String?
   public var config: String?
   public var configs: [String]?
   public init(
     path: String, present: Bool, current: LocalRootCurrent? = nil, registered: Bool, running: Bool,
-    lastUsed: String? = nil, did: String? = nil, siteName: String? = nil,
+    lastUsed: String? = nil, did: KbDid? = nil, siteName: String? = nil,
     identityError: String? = nil, config: String? = nil, configs: [String]? = nil
   ) {
     self.placement = .local
@@ -19107,9 +19129,9 @@ public enum NeptuneGraphConfigType: String, Codable, Sendable, CaseIterable {
 public struct NewKnowledgeBase: Codable, Sendable, Hashable {
   public var label: String
   public var endpoint: KbEndpoint
-  public var did: String
+  public var did: KbDid
   public var lastRead: KbRead?
-  public init(label: String, endpoint: KbEndpoint, did: String, lastRead: KbRead? = nil) {
+  public init(label: String, endpoint: KbEndpoint, did: KbDid, lastRead: KbRead? = nil) {
     self.label = label
     self.endpoint = endpoint
     self.did = did
@@ -19519,11 +19541,11 @@ public struct PendingAuthorization: Codable, Sendable, Hashable {
   public var target: HttpEndpoint
   public var issuer: PendingAuthorizationIssuer
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
     state: String, verifier: String, redirectUri: String, target: HttpEndpoint,
-    issuer: PendingAuthorizationIssuer, kbId: String? = nil, expectedDid: String? = nil,
+    issuer: PendingAuthorizationIssuer, kbId: String? = nil, expectedDid: KbDid? = nil,
     expectedName: String? = nil
   ) {
     self.state = state
@@ -24492,11 +24514,11 @@ public struct SignedIn: Codable, Sendable, Hashable {
   public var description: KbDescription
   public var session: StoredSession
   public var kbId: String?
-  public var expectedDid: String?
+  public var expectedDid: KbDid?
   public var expectedName: String?
   public init(
     endpoint: KbEndpoint, description: KbDescription, session: StoredSession, kbId: String? = nil,
-    expectedDid: String? = nil, expectedName: String? = nil
+    expectedDid: KbDid? = nil, expectedName: String? = nil
   ) {
     self.endpoint = endpoint
     self.description = description
@@ -31401,7 +31423,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BeginAuthorizationOptions"] = Shape(
     kinds: [.object], required: ["target", "redirectUri"],
     members: [
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "redirectUri": Shape(kinds: [.string]),
       "target": Shape(ref: "HttpEndpoint"),
     ], closed: ["expectedDid", "expectedName", "kbId", "redirectUri", "target"])
@@ -32557,7 +32579,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["placement", "repo", "codespace", "registered", "running"],
     members: [
       "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
-      "did": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"),
       "forwardPort": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "forwarded": Shape(kinds: [.boolean]),
       "placement": Shape(kinds: [.string], enumeration: [.string("codespace")]),
@@ -33056,7 +33078,7 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["ConnectionIdentity"] = Shape(
     kinds: [.object], required: ["did", "description"],
-    members: ["description": Shape(ref: "KbDescription"), "did": Shape(ref: "UserId")],
+    members: ["description": Shape(ref: "KbDescription"), "did": Shape(ref: "KbDid")],
     closed: ["description", "did"])
   shapes["ConnectionState"] = Shape(
     kinds: [.string],
@@ -33304,7 +33326,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["DiscoveredKB"] = Shape(
     kinds: [.object], required: ["host", "port", "placement", "did", "managedBy"],
     members: [
-      "did": Shape(kinds: [.string]), "host": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "host": Shape(kinds: [.string]),
       "managedBy": Shape(kinds: [.string]), "placement": Shape(ref: "KbPlacement"),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "repo": Shape(kinds: [.string]), "siteName": Shape(kinds: [.string]),
@@ -33987,8 +34009,7 @@ internal let requiredSchemas: [String: Shape] = {
   )
   shapes["Expected"] = Shape(
     kinds: [.object], required: ["did"],
-    members: ["did": Shape(kinds: [.string]), "name": Shape(kinds: [.string])],
-    closed: ["did", "name"])
+    members: ["did": Shape(ref: "KbDid"), "name": Shape(kinds: [.string])], closed: ["did", "name"])
   shapes["ExtractedText"] = Shape(
     kinds: [.object],
     allOf: [
@@ -34494,7 +34515,7 @@ internal let requiredSchemas: [String: Shape] = {
                     ]),
                 ], closed: ["id", "why"])),
             "properties": Shape(
-              kinds: [.array], minItems: 1,
+              kinds: [.array],
               items: Shape(
                 kinds: [.string],
                 pattern: [
@@ -35142,7 +35163,7 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["domain", "name"])
   shapes["KbIdentityConflict"] = Shape(
     kinds: [.object], required: ["expectedDid", "observedDid"],
-    members: ["expectedDid": Shape(kinds: [.string]), "observedDid": Shape(kinds: [.string])],
+    members: ["expectedDid": Shape(ref: "KbDid"), "observedDid": Shape(ref: "KbDid")],
     closed: ["expectedDid", "observedDid"])
   shapes["KbPlacement"] = Shape(
     kinds: [.string], enumeration: [.string("local"), .string("codespace")])
@@ -35166,7 +35187,7 @@ internal let requiredSchemas: [String: Shape] = {
         members: [
           "kind": Shape(
             kinds: [.string], enumeration: [.string("conflict")], allOf: [Shape(ref: "KbReadKind")]),
-          "observedDid": Shape(kinds: [.string]), "observedName": Shape(kinds: [.string]),
+          "observedDid": Shape(ref: "KbDid"), "observedName": Shape(kinds: [.string]),
         ], closed: ["kind", "observedDid", "observedName"]),
       Shape(
         kinds: [.object], required: ["kind"],
@@ -35193,7 +35214,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: ["name", "key", "recorded", "placement", "starting", "healthy", "services"],
     members: [
-      "did": Shape(kinds: [.string]), "gateway": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "gateway": Shape(kinds: [.string]),
       "healthy": Shape(kinds: [.boolean]), "identityError": Shape(kinds: [.string]),
       "kb": Shape(ref: "DiscoveredKB"), "key": Shape(kinds: [.string]),
       "lan": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
@@ -35445,7 +35466,7 @@ internal let requiredSchemas: [String: Shape] = {
       "config": Shape(kinds: [.string]),
       "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "current": Shape(kinds: [.string], enumeration: [.string("cwd"), .string("xynolog-root")]),
-      "did": Shape(kinds: [.string]), "identityError": Shape(kinds: [.string]),
+      "did": Shape(ref: "KbDid"), "identityError": Shape(kinds: [.string]),
       "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
       "placement": Shape(kinds: [.string], enumeration: [.string("local")]),
       "present": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
@@ -36127,7 +36148,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["NewKnowledgeBase"] = Shape(
     kinds: [.object], required: ["label", "endpoint", "did"],
     members: [
-      "did": Shape(kinds: [.string]), "endpoint": Shape(ref: "KbEndpoint"),
+      "did": Shape(ref: "KbDid"), "endpoint": Shape(ref: "KbEndpoint"),
       "label": Shape(kinds: [.string]), "lastRead": Shape(ref: "KbRead"),
     ])
   shapes["OcrConfidence"] = Shape(
@@ -36220,7 +36241,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["PendingAuthorization"] = Shape(
     kinds: [.object], required: ["state", "verifier", "redirectUri", "target", "issuer"],
     members: [
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "issuer": Shape(
         kinds: [.object], required: ["issuer", "authorization", "token"],
         members: [
@@ -37311,7 +37332,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["endpoint", "description", "session"],
     members: [
       "description": Shape(ref: "KbDescription"), "endpoint": Shape(ref: "KbEndpoint"),
-      "expectedDid": Shape(kinds: [.string]), "expectedName": Shape(kinds: [.string]),
+      "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "session": Shape(ref: "StoredSession"),
     ], closed: ["description", "endpoint", "expectedDid", "expectedName", "kbId", "session"])
   shapes["SmeltRebuildAnchorsCommand"] = Shape(

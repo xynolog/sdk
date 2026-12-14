@@ -19,7 +19,7 @@ import xynolog.errors.IdentityUnverifiableError
 import xynolog.errors.IdentityUnverifiableReason
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
-import xynolog.identifiers.UserId
+import xynolog.identifiers.KbDid
 import xynolog.registry.PENDING_AUTHORIZATION_KEY
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
@@ -32,7 +32,7 @@ import xynolog.types.wireJson
 import java.net.URI
 import java.net.URLDecoder
 
-private const val DID_A = "did:web:example.org:kb-a"
+private val DID_A = KbDid("did:web:example.org:kb-a")
 private const val REDIRECT = "http://127.0.0.1:9/callback"
 
 private val DESCRIBED = buildJsonObject {
@@ -285,7 +285,7 @@ class AuthorizationTest {
             realm.describing(DESCRIBED)
             val asking = tokenFor("asking")
             val identity = withTimeout(10_000) { describeConnection(endpointOf(realm), asking, ClientTiming(), TransportTiming()) }
-            assertEquals(UserId(DID_A), identity.did)
+            assertEquals(DID_A, identity.did)
             assertEquals("KB A" to "main", identity.description.name to identity.description.gitBranch)
             // Asked with the token it was given, for that one operation.
             assertEquals(listOf("Bearer $asking"), realm.of("/bus/emit").map { it.authorization })

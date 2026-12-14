@@ -106,7 +106,7 @@ rig time fixtures = do
                         conflict <- readTVarIO different
                         domain <- case conflict of
                           Just value -> pure value
-                          Nothing -> maybe (ioError (userError "Test KB declares no did:web identity")) pure (Text.stripPrefix "did:web:" (knowledgeBaseDid kb))
+                          Nothing -> maybe (ioError (userError "Test KB declares no did:web identity")) pure (Text.stripPrefix "did:web:" (kbDidValue (knowledgeBaseDid kb)))
                         pure (toJSON (BrowseKbResult description {kbDescriptionDomain = domain, kbDescriptionName = knowledgeBaseLabel kb}))
                       else maybe (ioError (userError "No scripted registry reply")) pure (Map.lookup (Channels.channelSchema answer) fixtures)
                   case payload of
@@ -163,7 +163,7 @@ cases fixtures = do
           (\_ _ -> pure ())
       config = Browser.XynologBrowserConfig storage factory http Settings.protocolClientTiming (pure 1800000000)
       local name = KbEndpointLocalEndpoint (LocalEndpoint {localEndpointKbId = name, localEndpointKind = LocalEndpointKindLocal})
-      proposed name domain = NewKnowledgeBase {newKnowledgeBaseDid = (either error userIdValue (Identity.kbDid domain)), newKnowledgeBaseEndpoint = (local name), newKnowledgeBaseLabel = name, newKnowledgeBaseLastRead = Nothing}
+      proposed name domain = NewKnowledgeBase {newKnowledgeBaseDid = (either error id (Identity.kbDid domain)), newKnowledgeBaseEndpoint = (local name), newKnowledgeBaseLabel = name, newKnowledgeBaseLastRead = Nothing}
   grant <- fixture fixtures "StoredSession"
   resource <- either (ioError . userError) pure (mkResourceId "res-1")
   bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
@@ -214,7 +214,7 @@ cases fixtures = do
     require "activation kept tabs of a different KB" . null =<< atomically (State.current (Browser.openResources browser))
     signals <- atomically (State.current (Browser.activeSignals browser)) >>= maybe (ioError (userError "No active session notices")) pure
     conflict <- atomically (State.current (Signals.kbIdentityConflict signals))
-    require "activation did not surface the expected and observed identities" (conflict == Just (Signals.KbIdentityConflict (knowledgeBaseDid a) "did:web:other.example.test"))
+    require "activation did not surface the expected and observed identities" (conflict == Just (Signals.KbIdentityConflict (knowledgeBaseDid a) (either error id (Identity.kbDid "other.example.test"))))
     atomically (writeTVar different Nothing)
     gate <- newEmptyTMVarIO
     atomically (writeTVar blocked (Just (knowledgeBaseId b, gate)))

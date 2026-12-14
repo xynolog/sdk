@@ -1,4 +1,5 @@
-let knowledge_base_did domain = "did:web:" ^ domain
+let knowledge_base_did domain =
+  Identifiers.Kb_did.of_string ("did:web:" ^ domain)
 
 let resource domain =
   "https://" ^ String.map (function ':' -> '/' | char -> char) domain
@@ -17,4 +18,4 @@ let principal ~domain ~kind subject =
       | char -> Printf.bprintf encoded "%%%02X" (Char.code char))
     subject;
   let segment = match kind with Person -> ":users:" | Agent -> ":agents:" in
-  knowledge_base_did domain ^ segment ^ Buffer.contents encoded
+  "did:web:" ^ domain ^ segment ^ Buffer.contents encoded

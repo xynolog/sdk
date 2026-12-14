@@ -10,6 +10,7 @@ from typing import final, override
 
 from aio import run, soon
 
+from xynolog.identifiers import KbDid
 from xynolog.session_signals import SessionSignals
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
 from xynolog.types import KbIdentityConflict, PermissionDenied, SessionEnded
@@ -44,7 +45,7 @@ class Signals(AxiomSubject[SessionSignals]):
 
     @override
     def invocations(self, unit: SessionSignals) -> Sequence[Callable[[], object]]:
-        conflict = KbIdentityConflict(expected_did="did:web:kb.example.org", observed_did="did:web:other.example.org")
+        conflict = KbIdentityConflict(expected_did=KbDid("did:web:kb.example.org"), observed_did=KbDid("did:web:other.example.org"))
         return (
             lambda: unit.notify_session_ended("refused"),
             lambda: unit.notify_permission_denied("no"),

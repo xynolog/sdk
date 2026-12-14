@@ -194,7 +194,7 @@ public sealed partial class TransportTests
         var signIn = new MemorySignIn(RegistryTokens() with
         {
             Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 })),
-            PersonKey = RegistryStorage.PersonKey(UserId.Parse(kb.Did + ":users:alice")),
+            PersonKey = RegistryStorage.PersonKey(UserId.Parse(kb.Did.Value + ":users:alice")),
         });
         using var server = new Handler();
         using var http = new HttpClient(server);
@@ -203,7 +203,7 @@ public sealed partial class TransportTests
             if (Text(sent, "channel") == BusOperations.BrowseKbRequested.Request.Name)
             {
                 Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
-                    new { response = new { domain = kb.Did["did:web:".Length..], name = kb.Label } });
+                    new { response = new { domain = kb.Did.Value["did:web:".Length..], name = kb.Label } });
                 return;
             }
             Assert.Equal(BusOperations.BrowseResourceRequested.Request.Name, Text(sent, "channel"));
@@ -257,10 +257,10 @@ public sealed partial class TransportTests
         Func<string?, CancellationToken, Task<string?>> renew, Action<SessionSignals, KeptSession> built) =>
         new(async (options, cancellation) =>
         {
-            var domain = options.Kb.Did["did:web:".Length..];
+            var domain = options.Kb.Did.Value["did:web:".Length..];
             var user = Required<UserResponse>(JsonSerializer.SerializeToElement(new
             {
-                did = options.Kb.Did + ":users:alice",
+                did = options.Kb.Did.Value + ":users:alice",
                 domain,
                 email = (string?)null,
                 name = (string?)null,

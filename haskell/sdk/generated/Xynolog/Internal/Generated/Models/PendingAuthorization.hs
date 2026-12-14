@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpEndpoint
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data PendingAuthorization = PendingAuthorization
@@ -18,7 +19,7 @@ data PendingAuthorization = PendingAuthorization
     pendingAuthorizationTarget :: HttpEndpoint,
     pendingAuthorizationIssuer :: PendingAuthorizationIssuer,
     pendingAuthorizationKbId :: Maybe Text,
-    pendingAuthorizationExpectedDid :: Maybe Text,
+    pendingAuthorizationExpectedDid :: Maybe KbDid,
     pendingAuthorizationExpectedName :: Maybe Text
   }
   deriving (Eq, Show)

@@ -18,9 +18,9 @@ class KindsTest {
     private val kinds = ProtocolData.identifiersKinds(PROTOCOL).kinds
 
     /** How each kind is made and parsed: a census of the kinds, held to the table below. */
-    private val made: Map<String, (String) -> Any> = mapOf("ResourceId" to ::ResourceId, "AnnotationId" to ::AnnotationId, "JobId" to ::JobId, "UserId" to ::UserId)
+    private val made: Map<String, (String) -> Any> = mapOf("ResourceId" to ::ResourceId, "AnnotationId" to ::AnnotationId, "JobId" to ::JobId, "UserId" to ::UserId, "KbDid" to ::KbDid)
     private val parsed: Map<String, (String) -> Any?> =
-        mapOf("ResourceId" to ResourceId::parse, "AnnotationId" to AnnotationId::parse, "JobId" to JobId::parse, "UserId" to UserId::parse)
+        mapOf("ResourceId" to ResourceId::parse, "AnnotationId" to AnnotationId::parse, "JobId" to JobId::parse, "UserId" to UserId::parse, "KbDid" to KbDid::parse)
 
     private fun decoded(kind: String, id: String): Any {
         val type: KSerializer<Any> = serializer(Class.forName("xynolog.identifiers.$kind"))

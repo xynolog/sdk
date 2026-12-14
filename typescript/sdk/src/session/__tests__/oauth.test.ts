@@ -11,6 +11,7 @@ import {
   REFRESH_RETRY,
   SignInError,
   faultOf,
+  kbDid,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { APIError, HttpTransport } from '@xynolog/http-transport';
@@ -43,6 +44,7 @@ const DISCOVERY = {
   revocation_endpoint: `${ISSUER}/revoke`,
 };
 const REDIRECT = 'http://localhost:3000/en/auth/callback';
+const KB_DID = kbDid('kb.example');
 
 function reply(json: unknown, status = 200): Response {
   return {
@@ -309,7 +311,7 @@ describe('the authorization-code grant', () => {
         {
           target: TARGET,
           redirectUri: REDIRECT,
-          expectedDid: 'did:web:kb.example',
+          expectedDid: KB_DID,
           expectedName: 'KB',
         },
         pending,
@@ -331,7 +333,7 @@ describe('the authorization-code grant', () => {
     expect(record).toMatchObject({
       target: TARGET,
       redirectUri: REDIRECT,
-      expectedDid: 'did:web:kb.example',
+      expectedDid: KB_DID,
       expectedName: 'KB',
     });
     expect(record.issuer.token).toBe(`${ISSUER}/token`);
@@ -344,7 +346,7 @@ describe('the authorization-code grant', () => {
         target: TARGET,
         redirectUri: REDIRECT,
         kbId: 'kb-1',
-        expectedDid: 'did:web:kb.example',
+        expectedDid: KB_DID,
         expectedName: 'KB',
       },
       believed,

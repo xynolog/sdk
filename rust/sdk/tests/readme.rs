@@ -666,7 +666,7 @@ async fn the_application_renders_the_annotation_being_composed_in_the_active_kno
         &[KnowledgeBase {
             id: "kb".to_owned(),
             label: "A knowledge base".to_owned(),
-            did: "did:web:example.org".to_owned(),
+            did: as_id("did:web:example.org"),
             endpoint: KbEndpoint::HttpEndpoint(endpoint),
             last_read: None,
         }],

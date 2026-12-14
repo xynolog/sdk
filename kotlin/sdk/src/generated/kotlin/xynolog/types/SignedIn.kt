@@ -1,13 +1,13 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
-import xynolog.Generated
+import xynolog.identifiers.KbDid
 
 /** What a completed sign-in learned, as a registry is handed it to record: where it was, who the knowledge base there says it is, the tokens, and what the person believed they were signing in to. */
-@Generated
 @Serializable
 public data class SignedIn(
     /** Where the sign-in was. */
@@ -19,7 +19,8 @@ public data class SignedIn(
     /** The registered knowledge base the person signed in to again. Absent when it is none. */
     public val kbId: String? = null,
     /** The did of what the person believed they clicked. Absent when they named nothing. */
-    public val expectedDid: String? = null,
+    @get:JvmExposeBoxed
+    public val expectedDid: KbDid? = null,
     /** The name of what the person believed they clicked. Absent when they named nothing. */
     public val expectedName: String? = null,
 ) {
@@ -30,11 +31,14 @@ public data class SignedIn(
         private val session: StoredSession,
     ) {
         private var kbId: String? = null
-        private var expectedDid: String? = null
+        private var expectedDid: KbDid? = null
         private var expectedName: String? = null
 
         public fun kbId(kbId: String?): Builder = apply { this.kbId = kbId }
-        public fun expectedDid(expectedDid: String?): Builder = apply { this.expectedDid = expectedDid }
+
+        @JvmExposeBoxed
+        public fun expectedDid(expectedDid: KbDid?): Builder = apply { this.expectedDid = expectedDid }
+
         public fun expectedName(expectedName: String?): Builder = apply { this.expectedName = expectedName }
 
         public fun build(): SignedIn = SignedIn(endpoint = endpoint, description = description, session = session, kbId = kbId, expectedDid = expectedDid, expectedName = expectedName)

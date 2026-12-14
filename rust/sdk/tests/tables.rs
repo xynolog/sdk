@@ -41,7 +41,12 @@ fn kb_identity_cases() {
             "{}",
             case.why
         );
-        assert_eq!(Some(identity::kb_did(domain)), case.did, "{}", case.why);
+        assert_eq!(
+            identity::kb_did(domain).ok().as_deref(),
+            case.did.as_deref(),
+            "{}",
+            case.why
+        );
         checked += 1;
     }
     assert!(checked > 0, "the table has no case with a domain");

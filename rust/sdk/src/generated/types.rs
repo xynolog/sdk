@@ -2127,7 +2127,7 @@ pub struct BeginAuthorizationOptions {
     /// The knowledge base's DID the person believed they chose: verified after, never assumed.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The knowledge base's name the person believed they chose: verified after, never assumed.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5216,7 +5216,7 @@ pub struct CodespaceRoot {
     pub running: bool,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7325,7 +7325,7 @@ impl ConformanceStepWireAt {
 #[serde(deny_unknown_fields)]
 pub struct ConnectionIdentity {
     /// The did it reports for itself.
-    pub did: UserId,
+    pub did: KbDid,
     /// What it says of itself.
     pub description: KbDescription,
 }
@@ -7982,7 +7982,7 @@ pub struct DiscoveredKB {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
-    pub did: String,
+    pub did: KbDid,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7998,7 +7998,7 @@ impl DiscoveredKB {
         host: impl Into<String>,
         port: u16,
         placement: KbPlacement,
-        did: impl Into<String>,
+        did: KbDid,
         managed_by: impl Into<String>,
     ) -> Self {
         Self {
@@ -8006,7 +8006,7 @@ impl DiscoveredKB {
             port,
             placement,
             repo: None,
-            did: did.into(),
+            did,
             site_name: None,
             managed_by: managed_by.into(),
         }
@@ -9146,7 +9146,7 @@ held!(EventMetadata);
 #[serde(deny_unknown_fields)]
 pub struct Expected {
     /// The did they believed it has.
-    pub did: String,
+    pub did: KbDid,
     /// The name they believed it has. Absent when they had none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -9154,11 +9154,8 @@ pub struct Expected {
 
 impl Expected {
     /// The `Expected` that states these and nothing else.
-    pub fn new(did: impl Into<String>) -> Self {
-        Self {
-            did: did.into(),
-            name: None,
-        }
+    pub fn new(did: KbDid) -> Self {
+        Self { did, name: None }
     }
 }
 
@@ -11445,7 +11442,7 @@ held!(IdentifiersKinds);
 pub struct IdentifiersKindsKindsItem {
     /// The component under components/schemas that states the kind, by name.
     pub schema: String,
-    /// The property names that always carry the kind.
+    /// The property names that always carry the kind: none when every name that carries it also carries something else.
     pub properties: Vec<String>,
     /// Strings the kind's rule takes.
     pub accepts: Vec<IdentifiersKindsKindsItemAcceptsItem>,
@@ -14434,12 +14431,109 @@ impl KbDescription {
 schema!(KbDescription);
 held!(KbDescription);
 
-/// A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
+/// A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to.
 #[derive(
-    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-#[serde(transparent)]
-pub struct KbDid(pub String);
+#[serde(try_from = "String", into = "String")]
+pub struct KbDid(String);
+
+impl KbDid {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^did:web:\\S+$";
+
+    /// The pattern as the rule `new` holds a value to.
+    const RULE: Rule = Rule {
+        prefix: "did:web:",
+        admitted: &[
+            ('\u{0}', '\u{8}'),
+            ('\u{e}', '\u{1f}'),
+            ('!', '\u{9f}'),
+            ('\u{a1}', '\u{167f}'),
+            ('\u{1681}', '\u{1fff}'),
+            ('\u{200b}', '\u{2027}'),
+            ('\u{202a}', '\u{202e}'),
+            ('\u{2030}', '\u{205e}'),
+            ('\u{2060}', '\u{2fff}'),
+            ('\u{3001}', '\u{fefe}'),
+            ('\u{ff00}', '\u{10ffff}'),
+        ],
+        least: 1,
+        most: None,
+    };
+
+    /// `value` as a `KbDid`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<KbDid, InvalidIdentifier> {
+        let value = value.into();
+        if KbDid::RULE.admits(&value) {
+            Ok(KbDid(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "KbDid",
+                pattern: KbDid::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for KbDid {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for KbDid {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for KbDid {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for KbDid {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<KbDid, InvalidIdentifier> {
+        KbDid::new(value)
+    }
+}
+
+impl TryFrom<String> for KbDid {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<KbDid, InvalidIdentifier> {
+        KbDid::new(value)
+    }
+}
+
+impl From<KbDid> for String {
+    fn from(id: KbDid) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for KbDid {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for KbDid {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
 
 schema!(KbDid);
 held!(KbDid);
@@ -14500,10 +14594,10 @@ held!(KbIdentity);
 pub struct KbIdentityConflict {
     /// The did the entry records.
     #[serde(rename = "expectedDid")]
-    pub expected_did: String,
+    pub expected_did: KbDid,
     /// The did the knowledge base that answered reported.
     #[serde(rename = "observedDid")]
-    pub observed_did: String,
+    pub observed_did: KbDid,
 }
 
 schema!(KbIdentityConflict);
@@ -14632,7 +14726,7 @@ pub struct KbReadVerdictConflict {
     pub kind: KbReadVerdictConflictKind,
     /// The did the knowledge base that answered reported.
     #[serde(rename = "observedDid")]
-    pub observed_did: String,
+    pub observed_did: KbDid,
     /// The name the knowledge base that answered gave itself.
     #[serde(rename = "observedName")]
     pub observed_name: String,
@@ -14640,10 +14734,10 @@ pub struct KbReadVerdictConflict {
 
 impl KbReadVerdictConflict {
     /// The `KbReadVerdictConflict` that states these and nothing else.
-    pub fn new(observed_did: impl Into<String>, observed_name: impl Into<String>) -> Self {
+    pub fn new(observed_did: KbDid, observed_name: impl Into<String>) -> Self {
         Self {
             kind: KbReadVerdictConflictKind::Conflict,
-            observed_did: observed_did.into(),
+            observed_did,
             observed_name: observed_name.into(),
         }
     }
@@ -14798,7 +14892,7 @@ pub struct KnowledgeBase {
     pub label: String,
     pub endpoint: KbEndpoint,
     /// The did the knowledge base reported of itself.
-    pub did: String,
+    pub did: KbDid,
     /// The last time the knowledge base described itself. Absent until it has, in an answer that carried this entry's did.
     #[serde(rename = "lastRead")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -14811,13 +14905,13 @@ impl KnowledgeBase {
         id: impl Into<String>,
         label: impl Into<String>,
         endpoint: KbEndpoint,
-        did: impl Into<String>,
+        did: KbDid,
     ) -> Self {
         Self {
             id: id.into(),
             label: label.into(),
             endpoint,
-            did: did.into(),
+            did,
             last_read: None,
         }
     }
@@ -14845,7 +14939,7 @@ pub struct KnowledgeBaseStatus {
     pub repo: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15713,7 +15807,7 @@ pub struct LocalRoot {
     pub last_used: Option<String>,
     /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
+    pub did: Option<KbDid>,
     /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -17644,7 +17738,7 @@ pub struct NewKnowledgeBase {
     pub label: String,
     pub endpoint: KbEndpoint,
     /// The did the knowledge base reported of itself.
-    pub did: String,
+    pub did: KbDid,
     /// The last time the knowledge base described itself. Absent until it has, in an answer that carried this entry's did.
     #[serde(rename = "lastRead")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -17653,11 +17747,11 @@ pub struct NewKnowledgeBase {
 
 impl NewKnowledgeBase {
     /// The `NewKnowledgeBase` that states these and nothing else.
-    pub fn new(label: impl Into<String>, endpoint: KbEndpoint, did: impl Into<String>) -> Self {
+    pub fn new(label: impl Into<String>, endpoint: KbEndpoint, did: KbDid) -> Self {
         Self {
             label: label.into(),
             endpoint,
-            did: did.into(),
+            did,
             last_read: None,
         }
     }
@@ -18160,7 +18254,7 @@ pub struct PendingAuthorization {
     /// The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The name of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -22684,7 +22778,7 @@ pub struct SignedIn {
     /// The did of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedDid")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_did: Option<String>,
+    pub expected_did: Option<KbDid>,
     /// The name of what the person believed they clicked. Absent when they named nothing.
     #[serde(rename = "expectedName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

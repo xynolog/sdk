@@ -271,7 +271,7 @@ fn kb(id: &str) -> KnowledgeBase {
     KnowledgeBase {
         id: id.to_owned(),
         label: id.to_owned(),
-        did: format!("did:web:example.org:{id}"),
+        did: as_id(&format!("did:web:example.org:{id}")),
         endpoint: KbEndpoint::HttpEndpoint(endpoint),
         last_read: None,
     }

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data CodespaceRoot = CodespaceRoot
@@ -16,7 +17,7 @@ data CodespaceRoot = CodespaceRoot
     codespaceRootCodespace :: Text,
     codespaceRootRegistered :: Bool,
     codespaceRootRunning :: Bool,
-    codespaceRootDid :: Maybe Text,
+    codespaceRootDid :: Maybe KbDid,
     codespaceRootSiteName :: Maybe Text,
     codespaceRootCodespaceState :: Maybe Text,
     codespaceRootForwardPort :: Maybe Integer,

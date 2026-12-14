@@ -29,6 +29,7 @@ import Xynolog.Types
     DiscoveryState (..),
     DiscoveryUnchanged (..),
     DiscoveryUnchangedKind (..),
+    mkKbDid,
   )
 
 require :: String -> Bool -> IO ()
@@ -41,7 +42,8 @@ discoveryCases sample sampleDocument = do
 
 cases :: DiscoveredKB -> DiscoveryDocument -> IO ()
 cases sample sampleDocument = do
-  let kb = sample {discoveredKBHost = "localhost", discoveredKBPort = 8800, discoveredKBDid = "did:web:example.org"}
+  exampleDid <- either (ioError . userError) pure (mkKbDid "did:web:example.org")
+  let kb = sample {discoveredKBHost = "localhost", discoveredKBPort = 8800, discoveredKBDid = exampleDid}
       other = kb {discoveredKBPort = 8801}
       changed = kb {discoveredKBSiteName = Just "New name"}
       document entries = sampleDocument {discoveryDocumentKbs = entries}

@@ -10,7 +10,7 @@ public static class Identity
     private static readonly JsonElement Principals = JsonSerializer.Deserialize<JsonElement>(ProtocolTables.Principals);
 
     /// <summary>A knowledge base's <c>did:web:</c> DID, from its domain.</summary>
-    public static UserId KbDid(string domain) => UserId.Parse("did:web:" + domain);
+    public static Identifiers.KbDid KbDid(string domain) => Identifiers.KbDid.Parse("did:web:" + domain);
 
     /// <summary>The HTTPS address a knowledge base's did:web domain names, its colons read as path separators.</summary>
     public static string KbResource(string domain) => "https://" + domain.Replace(':', '/');

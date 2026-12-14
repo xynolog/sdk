@@ -27,7 +27,7 @@ end
 
 module Connection_identity : sig
   type t = {
-    did : Identifiers.User_id.t;
+    did : Identifiers.Kb_did.t;
     description : [ `KbDescription ] Models.t;
   }
 
@@ -36,7 +36,7 @@ module Connection_identity : sig
 end
 
 module Expected : sig
-  type t = { did : string; name : string option }
+  type t = { did : Identifiers.Kb_did.t; name : string option }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -45,7 +45,10 @@ end
 module Kb_read_verdict : sig
   type t =
     | Recorded
-    | Conflict of { observed_did : string; observed_name : string }
+    | Conflict of {
+        observed_did : Identifiers.Kb_did.t;
+        observed_name : string;
+      }
     | NoVerdict
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
@@ -74,7 +77,7 @@ module Begin_authorization_options : sig
     target : [ `HttpEndpoint ] Models.t;
     redirect_uri : string;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -301,7 +304,10 @@ module Job_reached : sig
 end
 
 module Kb_identity_conflict : sig
-  type t = { expected_did : string; observed_did : string }
+  type t = {
+    expected_did : Identifiers.Kb_did.t;
+    observed_did : Identifiers.Kb_did.t;
+  }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -497,13 +503,6 @@ module Image : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Kb_did : sig
-  type t = Kb_did of string
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Persisted_event_id : sig
   type t = Persisted_event_id of string
 
@@ -554,7 +553,7 @@ module Pending_authorization : sig
     target : [ `HttpEndpoint ] Models.t;
     issuer : Pending_authorization_issuer.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -663,7 +662,7 @@ module Signed_in : sig
     description : [ `KbDescription ] Models.t;
     session : Stored_session.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -3479,7 +3478,7 @@ module Librarian_health : sig
     val of_string : string -> t option
   end
 
-  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
+  type t = { status : Status.t; kb : string; actors : Actors.t list }
 
   val of_model : [ `LibrarianHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -6848,7 +6847,7 @@ module Weaver_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -7842,7 +7841,7 @@ module Smelter_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;

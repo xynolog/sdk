@@ -50,6 +50,11 @@ var kinds = map[string]kind{
 		decode: func(b []byte) error { var id api.UserId; return json.Unmarshal(b, &id) },
 		zero:   api.UserId{},
 	},
+	"KbDid": {
+		parse:  func(s string) (fmt.Stringer, error) { return api.ParseKbDid(s) },
+		decode: func(b []byte) error { var id api.KbDid; return json.Unmarshal(b, &id) },
+		zero:   api.KbDid{},
+	},
 }
 
 func table(t *testing.T) []api.IdentifiersKindsKindsItem {

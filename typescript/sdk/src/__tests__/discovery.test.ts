@@ -14,6 +14,7 @@ import {
   DISCOVERY_URL_PATH,
   type DiscoveredKB,
   type DiscoveryDiff,
+  kbDid,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import {
@@ -29,7 +30,7 @@ const KB_A: DiscoveredKB = {
   port: 4000,
   placement: 'local',
   managedBy: 'xynolog-launcher',
-  did: 'did:web:kb-a.example',
+  did: kbDid('kb-a.example'),
   siteName: 'KB A',
 };
 const KB_B: DiscoveredKB = {
@@ -38,7 +39,7 @@ const KB_B: DiscoveredKB = {
   placement: 'codespace',
   managedBy: 'xynolog-launcher',
   repo: 'octo/kb-b',
-  did: 'did:web:kb-b.example',
+  did: kbDid('kb-b.example'),
 };
 /** A third live KB. */
 const KB_C: DiscoveredKB = {
@@ -46,7 +47,7 @@ const KB_C: DiscoveredKB = {
   port: 4200,
   placement: 'local',
   managedBy: 'xynolog-launcher',
-  did: 'did:web:example.github.io:kb-c',
+  did: kbDid('example.github.io:kb-c'),
 };
 
 const doc = (kbs: DiscoveredKB[], version = 1) =>
@@ -415,7 +416,7 @@ describe('subscribeDiscovery — poll + diff, keyed host:port', () => {
       port: 4000,
       placement: 'local',
       managedBy: 'xynolog-launcher',
-      did: 'did:web:example.github.io:kb',
+      did: kbDid('example.github.io:kb'),
       siteName: 'KB',
     };
     const CODESPACE: DiscoveredKB = {
@@ -423,7 +424,7 @@ describe('subscribeDiscovery — poll + diff, keyed host:port', () => {
       port: 4100,
       placement: 'codespace',
       managedBy: 'xynolog-launcher',
-      did: 'did:web:example.github.io:kb',
+      did: kbDid('example.github.io:kb'),
       siteName: 'KB',
       repo: 'octo/kb',
     };
@@ -496,7 +497,7 @@ describe('subscribeDiscovery — poll + diff, keyed host:port', () => {
         port: 4000,
         placement: 'local',
         managedBy: 'xynolog-launcher',
-        did: 'did:web:example.github.io:kb-a',
+        did: kbDid('example.github.io:kb-a'),
       };
       const dupB: DiscoveredKB = {
         host: 'localhost',
@@ -504,7 +505,7 @@ describe('subscribeDiscovery — poll + diff, keyed host:port', () => {
         placement: 'codespace',
         managedBy: 'xynolog-launcher',
         repo: 'octo/other',
-        did: 'did:web:example.github.io:other',
+        did: kbDid('example.github.io:other'),
       };
       const { transport } = scripted([{ kind: 'managed', kbs: [dupA, dupB] }]);
 

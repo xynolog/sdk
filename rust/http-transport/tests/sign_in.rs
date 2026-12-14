@@ -838,7 +838,7 @@ async fn beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
     let url = begin_authorization(
         BeginAuthorizationOptions {
             kb_id: Some("kb-a".to_owned()),
-            expected_did: Some("did:web:example.org:kb-a".to_owned()),
+            expected_did: Some(as_id("did:web:example.org:kb-a")),
             expected_name: Some("KB A".to_owned()),
             ..world.begin()
         },
@@ -2595,7 +2595,7 @@ fn registered(world: &World, id: &str, did: &str) -> KnowledgeBase {
     KnowledgeBase {
         id: id.to_owned(),
         label: "KB A".to_owned(),
-        did: did.to_owned(),
+        did: as_id(did),
         endpoint: KbEndpoint::HttpEndpoint(world.target()),
         last_read: None,
     }
@@ -2862,7 +2862,7 @@ async fn a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
         &world,
         &browser,
         BeginAuthorizationOptions {
-            expected_did: Some("did:web:example.org:another".to_owned()),
+            expected_did: Some(as_id("did:web:example.org:another")),
             expected_name: Some("Another".to_owned()),
             ..world.begin()
         },
@@ -2896,7 +2896,7 @@ async fn a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
     // What the person believed they clicked is said back, not acted on.
     assert_eq!(
         outcome.expected.map(|expected| expected.did),
-        Some("did:web:example.org:another".to_owned())
+        Some(as_id("did:web:example.org:another"))
     );
     assert_eq!(*browser.kbs().borrow(), std::slice::from_ref(&outcome.kb));
     // Its session is up, and has recorded the person the gateway named.

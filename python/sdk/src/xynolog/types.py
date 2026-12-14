@@ -13,7 +13,7 @@ from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
-from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, JobId, KbDid, ResourceId, UserId
 from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
@@ -569,7 +569,6 @@ __all__ = [
     "JobsStorageConsumer",
     "JobsStorageStream",
     "KbDescription",
-    "KbDid",
     "KbEndpoint",
     "KbIdentity",
     "KbIdentityConflict",
@@ -2266,7 +2265,7 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
         Field(alias="kbId", description="The registered knowledge base being re-authenticated, rather than a new address connected to."),
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The knowledge base's DID the person believed they chose: verified after, never assumed."),
     ] = None
     expected_name: Annotated[
@@ -4031,7 +4030,7 @@ class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
     registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
     running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -5339,7 +5338,7 @@ class ConnectionIdentity(WireModel, frozen=True, extra="forbid"):
     Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it.
     """
 
-    did: Annotated[UserId, Field(description="The did it reports for itself.")]
+    did: Annotated[KbDid, Field(description="The did it reports for itself.")]
     description: Annotated[KbDescription, Field(description="What it says of itself.")]
 
 
@@ -5675,7 +5674,7 @@ class DiscoveredKB(WireModel, frozen=True):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str,
+        KbDid,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -6300,7 +6299,7 @@ class Expected(WireModel, frozen=True, extra="forbid"):
     What a person believed they were signing in to: the did and the name of the row they clicked, or of the entry they signed in to again.
     """
 
-    did: Annotated[str, Field(description="The did they believed it has.")]
+    did: Annotated[KbDid, Field(description="The did they believed it has.")]
     name: Annotated[str | None, Field(description="The name they believed it has. Absent when they had none.")] = None
 
 
@@ -7071,7 +7070,12 @@ class IdentifiersKindsKindsItemAcceptsItem(WireModel, frozen=True, extra="forbid
 
 class IdentifiersKindsKindsItem(WireModel, frozen=True, extra="forbid"):
     schema_: Annotated[str, Field(alias="schema", description="The component under components/schemas that states the kind, by name.")]
-    properties: Annotated[list[str], Field(description="The property names that always carry the kind.")]
+    properties: Annotated[
+        list[str],
+        Field(
+            description="The property names that always carry the kind: none when every name that carries it also carries something else."
+        ),
+    ]
     accepts: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule takes.")]
     refuses: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule does not take.")]
 
@@ -8493,12 +8497,6 @@ class JobsStorage(WireModel, frozen=True, extra="forbid"):
     bucket: JobsStorageBucket
 
 
-KbDid = NewType("KbDid", str)
-"""
-A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
-"""
-
-
 class LocalEndpoint(WireModel, frozen=True):
     """
     A knowledge base the host process has loaded and reaches through a transport with no wire.
@@ -8524,8 +8522,8 @@ class KbIdentityConflict(WireModel, frozen=True, extra="forbid"):
     A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
-    expected_did: Annotated[str, Field(alias="expectedDid", description="The did the entry records.")]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    expected_did: Annotated[KbDid, Field(alias="expectedDid", description="The did the entry records.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
 
 
 class KbRead(WireModel, frozen=True):
@@ -8562,7 +8560,7 @@ class KbReadVerdictConflict(WireModel, frozen=True, extra="forbid"):
     """
 
     kind: Literal["conflict"]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
     observed_name: Annotated[str, Field(alias="observedName", description="The name the knowledge base that answered gave itself.")]
 
 
@@ -8616,7 +8614,7 @@ class NewKnowledgeBase(WireModel, frozen=True):
         str, Field(description="What a person reads the knowledge base as. Once the knowledge base has described itself, its own name.")
     ]
     endpoint: KbEndpoint
-    did: Annotated[str, Field(description="The did the knowledge base reported of itself.")]
+    did: Annotated[KbDid, Field(description="The did the knowledge base reported of itself.")]
     last_read: Annotated[
         KbRead | None,
         Field(
@@ -8757,7 +8755,7 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -9186,7 +9184,7 @@ class LocalRoot(WireModel, frozen=True, extra="forbid"):
         str | None, Field(alias="lastUsed", description="When a command last used it, in RFC 3339, as the registry records it.")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -9926,7 +9924,7 @@ class PendingAuthorization(WireModel, frozen=True):
         str | None, Field(alias="kbId", description="The registered knowledge base being signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             alias="expectedDid",
             description="The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.",
@@ -11572,7 +11570,7 @@ class SignedIn(WireModel, frozen=True, extra="forbid"):
         str | None, Field(alias="kbId", description="The registered knowledge base the person signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The did of what the person believed they clicked. Absent when they named nothing."),
     ] = None
     expected_name: Annotated[

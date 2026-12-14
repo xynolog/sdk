@@ -1045,7 +1045,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["target", "redirectUri"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 ("kbId", of(&[Kind::String])),
                 ("redirectUri", of(&[Kind::String])),
@@ -4173,7 +4173,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("codespace", of(&[Kind::String])),
                 ("codespaceState", of(&[Kind::String])),
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 (
                     "forwardPort",
                     Shape {
@@ -5810,7 +5810,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["did", "description"],
             members: &[
                 ("description", reference("KbDescription")),
-                ("did", reference("UserId")),
+                ("did", reference("KbDid")),
             ],
             closed: Some(&["description", "did"]),
             ..NONE
@@ -6555,7 +6555,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["host", "port", "placement", "did", "managedBy"],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("host", of(&[Kind::String])),
                 ("managedBy", of(&[Kind::String])),
                 ("placement", reference("KbPlacement")),
@@ -8670,7 +8670,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::Object]),
             required: &["did"],
-            members: &[("did", of(&[Kind::String])), ("name", of(&[Kind::String]))],
+            members: &[("did", reference("KbDid")), ("name", of(&[Kind::String]))],
             closed: Some(&["did", "name"]),
             ..NONE
         },
@@ -10360,7 +10360,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "properties",
                                     Shape {
                                         kinds: Some(&[Kind::Array]),
-                                        min_items: Some(1),
                                         items: Some(&Shape {
                                             kinds: Some(&[Kind::String]),
                                             pattern: Some(&[
@@ -12637,8 +12636,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["expectedDid", "observedDid"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
-                ("observedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
+                ("observedDid", reference("KbDid")),
             ],
             closed: Some(&["expectedDid", "observedDid"]),
             ..NONE
@@ -12709,7 +12708,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 ..NONE
                             },
                         ),
-                        ("observedDid", of(&[Kind::String])),
+                        ("observedDid", reference("KbDid")),
                         ("observedName", of(&[Kind::String])),
                     ],
                     closed: Some(&["kind", "observedDid", "observedName"]),
@@ -12785,7 +12784,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "services",
             ],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("gateway", of(&[Kind::String])),
                 ("healthy", of(&[Kind::Boolean])),
                 ("identityError", of(&[Kind::String])),
@@ -13682,7 +13681,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("identityError", of(&[Kind::String])),
                 ("lastUsed", of(&[Kind::String])),
                 ("path", of(&[Kind::String])),
@@ -15196,7 +15195,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["label", "endpoint", "did"],
             members: &[
-                ("did", of(&[Kind::String])),
+                ("did", reference("KbDid")),
                 ("endpoint", reference("KbEndpoint")),
                 ("label", of(&[Kind::String])),
                 ("lastRead", reference("KbRead")),
@@ -15506,7 +15505,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["state", "verifier", "redirectUri", "target", "issuer"],
             members: &[
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 (
                     "issuer",
@@ -19328,7 +19327,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("description", reference("KbDescription")),
                 ("endpoint", reference("KbEndpoint")),
-                ("expectedDid", of(&[Kind::String])),
+                ("expectedDid", reference("KbDid")),
                 ("expectedName", of(&[Kind::String])),
                 ("kbId", of(&[Kind::String])),
                 ("session", reference("StoredSession")),

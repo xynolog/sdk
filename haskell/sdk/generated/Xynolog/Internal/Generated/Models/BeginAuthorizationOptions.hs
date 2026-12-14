@@ -9,13 +9,14 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpEndpoint
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BeginAuthorizationOptions = BeginAuthorizationOptions
   { beginAuthorizationOptionsTarget :: HttpEndpoint,
     beginAuthorizationOptionsRedirectUri :: Text,
     beginAuthorizationOptionsKbId :: Maybe Text,
-    beginAuthorizationOptionsExpectedDid :: Maybe Text,
+    beginAuthorizationOptionsExpectedDid :: Maybe KbDid,
     beginAuthorizationOptionsExpectedName :: Maybe Text
   }
   deriving (Eq, Show)

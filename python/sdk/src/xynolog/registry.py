@@ -89,7 +89,7 @@ from xynolog._reading import Reading
 from xynolog.errors import BusRequestError, SessionError, TransportError, UnknownKbError, XynologError
 from xynolog.event_bus import EventBus
 from xynolog.events import Events
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import KbDid, ResourceId
 from xynolog.identity import kb_did
 from xynolog.model import json_text, json_value, written
 from xynolog.required import as_read, fault_of, read_as
@@ -1224,7 +1224,7 @@ class XynologBrowser:
         self.update_kb(kb_id, label=description.name, last_read=_read_now(description))
         return KbReadVerdictRecorded(kind="recorded")
 
-    def _void_for_conflict(self, kb_id: str, observed_did: str) -> None:
+    def _void_for_conflict(self, kb_id: str, observed_did: KbDid) -> None:
         """A different knowledge base answered for the active entry.
 
         What claims to be about the entry's contents is voided, both at once,

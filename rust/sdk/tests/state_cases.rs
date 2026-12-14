@@ -607,8 +607,8 @@ fn adapters() -> Vec<Adapter> {
                 let conflict = object(field(args, "conflict")?, "a conflict")?;
                 unit.as_session_signals()?
                     .notify_kb_identity_conflict(KbIdentityConflict {
-                        expected_did: text(field(conflict, "expectedDid")?, "a DID")?.to_owned(),
-                        observed_did: text(field(conflict, "observedDid")?, "a DID")?.to_owned(),
+                        expected_did: id(conflict, "expectedDid")?,
+                        observed_did: id(conflict, "observedDid")?,
                     });
                 Ok(())
             },

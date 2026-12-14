@@ -35,6 +35,7 @@ from xynolog.error_codes import TransportErrorCode, XynologSessionErrorCode
 from xynolog.errors import SessionError, TransportError
 from xynolog.events import Broadcast, Events
 from xynolog.http.session import HttpSessionFactory
+from xynolog.identifiers import KbDid
 from xynolog.model import written
 from xynolog.protocol_data import (
     SessionRegistryErrorsCasesCasesItem,
@@ -99,7 +100,7 @@ async def active_session(browser: XynologBrowser) -> XynologSession[Transport]:
 
 def scripted_kb() -> KnowledgeBase:
     endpoint = HttpEndpoint(kind="http", host="localhost", port=4000, protocol="http")
-    return KnowledgeBase(id=KB, label="KB A", did="did:web:example.org:kb-a", endpoint=endpoint)
+    return KnowledgeBase(id=KB, label="KB A", did=KbDid("did:web:example.org:kb-a"), endpoint=endpoint)
 
 
 def utterance(said: SessionRegistryErrorsCasesSaidItem) -> SessionError | TransportError:
@@ -290,7 +291,7 @@ def answering_entity_types(gateway: GatewayServer) -> None:
 def registered(gateway: GatewayServer) -> KnowledgeBase:
     endpoint = gateway.target(KB).endpoint
     assert isinstance(endpoint, HttpEndpoint)
-    return KnowledgeBase(id=KB, label="KB A", did="did:web:example.org:kb-a", endpoint=endpoint)
+    return KnowledgeBase(id=KB, label="KB A", did=KbDid("did:web:example.org:kb-a"), endpoint=endpoint)
 
 
 async def every_code(errors: Events[SessionError]) -> list[XynologSessionErrorCode]:

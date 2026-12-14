@@ -73,7 +73,15 @@ func TestASessionKeepsTheStateUnitAxiomsAndNeverClosesItsClient(t *testing.T) {
 }
 
 func TestTheSessionSignalsKeepTheStateUnitAxioms(t *testing.T) {
-	conflict := api.KbIdentityConflict{ExpectedDid: "did:web:kb.example.org", ObservedDid: "did:web:other.example.org"}
+	expectedDid, err := api.ParseKbDid("did:web:kb.example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	observedDid, err := api.ParseKbDid("did:web:other.example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conflict := api.KbIdentityConflict{ExpectedDid: expectedDid, ObservedDid: observedDid}
 	detail := "no"
 	xynologtest.AssertStateUnitAxioms(t, xynologtest.AxiomSubject[*xynolog.SessionSignals]{
 		Setup: func(*testing.T) xynologtest.Fresh[*xynolog.SessionSignals] {

@@ -1534,7 +1534,7 @@ type BeginAuthorizationOptions struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The knowledge base's DID the person believed they chose:
 	// verified after, never assumed.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The knowledge base's name the person believed they chose:
 	// verified after, never assumed.
 	ExpectedName *string `json:"expectedName,omitempty"`
@@ -3634,7 +3634,7 @@ type CodespaceRoot struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -4995,7 +4995,7 @@ func (e ConformanceStepWireAt) Valid() bool {
 // with a token just issued, before any entry is made for it.
 type ConnectionIdentity struct {
 	// Did The did it reports for itself.
-	Did UserId `json:"did"`
+	Did KbDid `json:"did"`
 	// Description What it says of itself.
 	Description KbDescription `json:"description"`
 }
@@ -5468,7 +5468,7 @@ type DiscoveredKB struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -6456,7 +6456,7 @@ type EventMetadata struct {
 // name of the row they clicked, or of the entry they signed in to again.
 type Expected struct {
 	// Did The did they believed it has.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// Name The name they believed it has. Absent when they had none.
 	Name *string `json:"name,omitempty"`
 }
@@ -8229,7 +8229,8 @@ type IdentifiersKindsKindsItem struct {
 	// Schema The component under components/schemas that states the kind, by
 	// name.
 	Schema string `json:"schema"`
-	// Properties The property names that always carry the kind.
+	// Properties The property names that always carry the kind: none when every
+	// name that carries it also carries something else.
 	Properties []string `json:"properties"`
 	// Accepts Strings the kind's rule takes.
 	Accepts []IdentifiersKindsKindsItemAcceptsItem `json:"accepts"`
@@ -10193,10 +10194,6 @@ type KbDescription struct {
 	GitBranch *string `json:"gitBranch,omitempty"`
 }
 
-// KbDid A knowledge base's DID: `did:web:` and its domain. No API states one
-// as such, so it is no component.
-type KbDid string
-
 // KbEndpoint How a knowledge base is reached: a gateway over HTTP, or a
 // knowledge base the host process has loaded. Told apart by `kind`. Only what
 // builds a transport, or signs in at an issuer, reads it.
@@ -10243,9 +10240,9 @@ type KbIdentity struct {
 // `sessionSignals`).
 type KbIdentityConflict struct {
 	// ExpectedDid The did the entry records.
-	ExpectedDid string `json:"expectedDid"`
+	ExpectedDid KbDid `json:"expectedDid"`
 	// ObservedDid The did the knowledge base that answered reported.
-	ObservedDid string `json:"observedDid"`
+	ObservedDid KbDid `json:"observedDid"`
 }
 
 // KbPlacement Where a knowledge base's stack runs: on this machine (local),
@@ -10331,7 +10328,7 @@ type KbReadVerdictConflict struct {
 	// Kind What reading the active knowledge base against its entry concluded.
 	Kind KbReadVerdictConflictKind `json:"kind"`
 	// ObservedDid The did the knowledge base that answered reported.
-	ObservedDid string `json:"observedDid"`
+	ObservedDid KbDid `json:"observedDid"`
 	// ObservedName The name the knowledge base that answered gave itself.
 	ObservedName string `json:"observedName"`
 }
@@ -10469,7 +10466,7 @@ type KnowledgeBase struct {
 	Label    string     `json:"label"`
 	Endpoint KbEndpoint `json:"endpoint"`
 	// Did The did the knowledge base reported of itself.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// LastRead The last time the knowledge base described itself. Absent until
 	// it has, in an answer that carried this entry's did.
 	LastRead *KbRead `json:"lastRead,omitempty"`
@@ -10504,7 +10501,7 @@ type KnowledgeBaseStatus struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -11202,7 +11199,7 @@ type LocalRoot struct {
 	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
 	// they reached is the KB they meant — an address alone cannot say which KB
 	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
+	Did *KbDid `json:"did,omitempty"`
 	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
@@ -12585,7 +12582,7 @@ type NewKnowledgeBase struct {
 	Label    string     `json:"label"`
 	Endpoint KbEndpoint `json:"endpoint"`
 	// Did The did the knowledge base reported of itself.
-	Did string `json:"did"`
+	Did KbDid `json:"did"`
 	// LastRead The last time the knowledge base described itself. Absent until
 	// it has, in an answer that carried this entry's did.
 	LastRead *KbRead `json:"lastRead,omitempty"`
@@ -12919,7 +12916,7 @@ type PendingAuthorization struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The did of what the person believed they clicked, checked
 	// against the answer and never assumed. Absent when they named nothing.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The name of what the person believed they clicked. Absent
 	// when they named nothing.
 	ExpectedName *string `json:"expectedName,omitempty"`
@@ -16176,7 +16173,7 @@ type SignedIn struct {
 	KbId *string `json:"kbId,omitempty"`
 	// ExpectedDid The did of what the person believed they clicked. Absent when
 	// they named nothing.
-	ExpectedDid *string `json:"expectedDid,omitempty"`
+	ExpectedDid *KbDid `json:"expectedDid,omitempty"`
 	// ExpectedName The name of what the person believed they clicked. Absent
 	// when they named nothing.
 	ExpectedName *string `json:"expectedName,omitempty"`

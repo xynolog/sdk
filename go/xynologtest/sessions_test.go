@@ -122,7 +122,11 @@ func knowledgeBase(kbID string) api.KnowledgeBase {
 	if err := at.From(api.HttpEndpoint{Kind: api.HttpEndpointKindHttp, Host: "localhost", Port: 4000, Protocol: api.HttpEndpointProtocolHttp}); err != nil {
 		panic(err)
 	}
-	return api.KnowledgeBase{Id: kbID, Label: kbID, Did: "did:web:example.org:" + kbID, Endpoint: at}
+	did, err := api.ParseKbDid("did:web:example.org:" + kbID)
+	if err != nil {
+		panic(err)
+	}
+	return api.KnowledgeBase{Id: kbID, Label: kbID, Did: did, Endpoint: at}
 }
 
 // asked is what a registry asks a factory with, and what the sessions it

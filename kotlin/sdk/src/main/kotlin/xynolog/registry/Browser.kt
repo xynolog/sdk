@@ -37,6 +37,7 @@ import xynolog.errors.TransportErrorCode
 import xynolog.errors.UnknownKbError
 import xynolog.errors.XynologError
 import xynolog.http.waitFor
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.identity.kbDid
 import xynolog.resources.primaryMediaType
@@ -389,7 +390,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * whose domain no did can hold, and nothing is registered.
      */
     public suspend fun signedIn(signedIn: SignedIn): SignInOutcome {
-        val did = kbDid(signedIn.description.domain).value
+        val did = kbDid(signedIn.description.domain)
         val label = signedIn.description.name
         val lastRead = readNow(signedIn.description)
         val kbs = kbsHeld.value
@@ -833,7 +834,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
             return NO_VERDICT
         }
         val observed = try {
-            kbDid(description.domain).value
+            kbDid(description.domain)
         } catch (_: IllegalArgumentException) {
             // A domain no did can hold: a knowledge base that could not say who it is.
             return NO_VERDICT
@@ -845,7 +846,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     }
 
     /** A different knowledge base answered for the active entry: what claims to be about its contents is voided, both at once, and the conflict is raised. Registering the one that answered is a person's act. */
-    private fun voidForConflict(kbId: String, observedDid: String) {
+    private fun voidForConflict(kbId: String, observedDid: KbDid) {
         val signals = synchronized(lock) {
             val entry = kbsHeld.value.firstOrNull { it.id == kbId } ?: return
             changeOpenOf(kbId) { emptyList() }

@@ -44,6 +44,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `xynolog::identity::kb_did` returns `Result<KbDid,
+  InvalidIdentifier>`, the type `LibrarianHealth`, `SmelterHealth` and
+  `WeaverHealth` take for `kb`, where it returned a `String`. `KbDid` is made by
+  `KbDid::new`, `parse` and `TryFrom<String>`, which refuse text that is not
+  `did:web:` and a domain; its field is private. `ConnectionIdentity::did` is a
+  `KbDid`, and `XynologBrowser::signed_in` refuses a description whose domain
+  no did can hold, as the other SDKs do. Protocol now pins d4dc079
+  (protocol#198), where every DID a knowledge base reported or a person
+  expected is a `KbDid`: `NewKnowledgeBase::did`, `KnowledgeBase::did`,
+  `Expected::did`, `DiscoveredKB::did`, the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`, `expected_did` in
+  `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
+  `KbReadVerdictConflict::observed_did`, and `KbIdentityConflict::expected_did`
+  and `observed_did`, where each was a `String`.
 - The published crates no longer carry their tests, which run from the
   repository's checkout and read Protocol's printed tree there through
   `protocol_data`; the `specs/` links they read it through before are gone.

@@ -1,5 +1,6 @@
 package xynolog.identity
 
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.UserId
 
 /** What ECMAScript's `encodeURIComponent` leaves alone, beside ASCII letters and digits. */
@@ -14,7 +15,7 @@ public fun encodeUriComponent(value: String): String = buildString {
 }
 
 /** The knowledge base's DID: `did:web:` and its domain as it is, which is already a colon path. */
-public fun kbDid(domain: String): UserId = UserId("did:web:$domain")
+public fun kbDid(domain: String): KbDid = KbDid("did:web:$domain")
 
 /** The knowledge base's resource identifier, the audience its tokens carry: its DID as an https URL. */
 public fun kbResource(domain: String): String = "https://${domain.replace(':', '/')}"

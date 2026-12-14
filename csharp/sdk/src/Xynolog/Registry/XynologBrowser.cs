@@ -189,7 +189,7 @@ public sealed class XynologBrowser : IAsyncDisposable
     public async Task<SignInOutcome> SignedInAsync(SignedIn signedIn, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
-        var did = Identity.KbDid(signedIn.Description.Domain).Value;
+        var did = Identity.KbDid(signedIn.Description.Domain);
         var read = ReadNow(signedIn.Description);
         SignInOutcome? result = null;
         Task activate;
@@ -494,11 +494,11 @@ public sealed class XynologBrowser : IAsyncDisposable
         lock (gate) entry = state.Kbs.FirstOrDefault(kb => kb.Id == current.KbId);
         if (entry is null) return Unavailable;
         KbDescription description;
-        string did;
+        KbDid did;
         try
         {
             description = await current.Opened.Client.Browse.KbAsync(cancellation).ConfigureAwait(Spawning.Captures);
-            did = Identity.KbDid(description.Domain).Value;
+            did = Identity.KbDid(description.Domain);
         }
         catch (Exception error) when (error is XynologError or FormatException) { return Unavailable; }
         if (did != entry.Did)
@@ -739,7 +739,7 @@ public sealed class XynologBrowser : IAsyncDisposable
     private KbRead ReadNow(KbDescription description) =>
         new() { At = clock.GetUtcNow().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture), GitBranch = description.GitBranch };
 
-    private static KnowledgeBase MakeKb(string label, KbEndpoint endpoint, string did, KbRead? read) =>
+    private static KnowledgeBase MakeKb(string label, KbEndpoint endpoint, KbDid did, KbRead? read) =>
         new() { Id = Guid.NewGuid().ToString(), Label = label, Endpoint = endpoint, Did = did, LastRead = read };
 
     internal static bool SamePlace(KbEndpoint first, KbEndpoint second) => (first, second) switch

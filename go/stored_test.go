@@ -131,7 +131,7 @@ func TestAPendingSignInIsReadAsTheTableRequiresIt(t *testing.T) {
 	granting(s, "an-access-token", "a-refresh-token")
 	begun := NewMemoryStorage()
 	if _, err := BeginAuthorization(context.Background(), issuerOver(s.http), api.BeginAuthorizationOptions{
-		Target: gatewayEndpoint(t, s), RedirectUri: redirectURI, KbId: new("kb-a"), ExpectedDid: new("did:web:example.org:kb-a"), ExpectedName: new("KB A"),
+		Target: gatewayEndpoint(t, s), RedirectUri: redirectURI, KbId: new("kb-a"), ExpectedDid: new(mustKbDid(t, "did:web:example.org:kb-a")), ExpectedName: new("KB A"),
 	}, begun); err != nil {
 		t.Fatal(err)
 	}

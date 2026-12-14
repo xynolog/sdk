@@ -40,6 +40,7 @@ import {
   type ClientTiming,
   type EventMap,
   type KbDescription,
+  type KbDid,
   type ResourceId,
   type TransportTiming,
 } from '@xynolog/core';
@@ -932,7 +933,12 @@ export class XynologBrowser {
     } catch {
       return { kind: 'no-verdict' }; // no answer — a symptom, not a verdict
     }
-    const observedDid = kbDid(description.domain);
+    let observedDid: KbDid;
+    try {
+      observedDid = kbDid(description.domain);
+    } catch {
+      return { kind: 'no-verdict' }; // a domain no did can hold: a KB that could not say who it is
+    }
     if (observedDid !== expectedDid) {
       // The registry entry is left exactly as the user wrote it:
       // overwriting `did`/`label` would erase the only evidence a substitution
@@ -954,7 +960,7 @@ export class XynologBrowser {
    * void the state that is a claim about the entry's contents, and raise the
    * conflict. Re-registering is a deliberate act; the panel has that flow.
    */
-  private voidForConflict(kbId: string, observedDid: string): void {
+  private voidForConflict(kbId: string, observedDid: KbDid): void {
     const expectedDid = this.kbs$.getValue().find((k) => k.id === kbId)?.did;
     if (!expectedDid) return;
 

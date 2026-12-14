@@ -996,7 +996,7 @@ let shape_43 () =
     required = [ "target"; "redirectUri" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ("kbId", { any with kinds = Some [ String ] });
         ("redirectUri", { any with kinds = Some [ String ] });
@@ -4091,7 +4091,7 @@ let shape_110 () =
       [
         ("codespace", { any with kinds = Some [ String ] });
         ("codespaceState", { any with kinds = Some [ String ] });
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ( "forwardPort",
           {
             any with
@@ -5457,7 +5457,7 @@ let shape_121 () =
     members =
       [
         ("description", { any with reference = Some "KbDescription" });
-        ("did", { any with reference = Some "UserId" });
+        ("did", { any with reference = Some "KbDid" });
       ];
     closed = Some [ "description"; "did" ];
   }
@@ -6119,7 +6119,7 @@ let shape_137 () =
     required = [ "host"; "port"; "placement"; "did"; "managedBy" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("host", { any with kinds = Some [ String ] });
         ("managedBy", { any with kinds = Some [ String ] });
         ("placement", { any with reference = Some "KbPlacement" });
@@ -7836,7 +7836,7 @@ let shape_165 () =
     required = [ "did" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("name", { any with kinds = Some [ String ] });
       ];
     closed = Some [ "did"; "name" ];
@@ -9430,7 +9430,6 @@ let shape_219 () =
                         {
                           any with
                           kinds = Some [ Array ];
-                          min_items = Some 1;
                           items =
                             Some
                               {
@@ -11547,8 +11546,8 @@ let shape_294 () =
     required = [ "expectedDid"; "observedDid" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
-        ("observedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
+        ("observedDid", { any with reference = Some "KbDid" });
       ];
     closed = Some [ "expectedDid"; "observedDid" ];
   }
@@ -11621,7 +11620,7 @@ let shape_298 () =
                   enum = Some [ `Stringlit "\"conflict\"" ];
                   all_of = [ { any with reference = Some "KbReadKind" } ];
                 } );
-              ("observedDid", { any with kinds = Some [ String ] });
+              ("observedDid", { any with reference = Some "KbDid" });
               ("observedName", { any with kinds = Some [ String ] });
             ];
           closed = Some [ "kind"; "observedDid"; "observedName" ];
@@ -11701,7 +11700,7 @@ let shape_302 () =
       ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("gateway", { any with kinds = Some [ String ] });
         ("healthy", { any with kinds = Some [ Boolean ] });
         ("identityError", { any with kinds = Some [ String ] });
@@ -12494,7 +12493,7 @@ let shape_316 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"cwd\""; `Stringlit "\"xynolog-root\"" ];
           } );
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("identityError", { any with kinds = Some [ String ] });
         ("lastUsed", { any with kinds = Some [ String ] });
         ("path", { any with kinds = Some [ String ] });
@@ -14576,7 +14575,7 @@ let shape_362 () =
     required = [ "label"; "endpoint"; "did" ];
     members =
       [
-        ("did", { any with kinds = Some [ String ] });
+        ("did", { any with reference = Some "KbDid" });
         ("endpoint", { any with reference = Some "KbEndpoint" });
         ("label", { any with kinds = Some [ String ] });
         ("lastRead", { any with reference = Some "KbRead" });
@@ -14859,7 +14858,7 @@ let shape_375 () =
     required = [ "state"; "verifier"; "redirectUri"; "target"; "issuer" ];
     members =
       [
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ( "issuer",
           {
@@ -18066,7 +18065,7 @@ let shape_467 () =
       [
         ("description", { any with reference = Some "KbDescription" });
         ("endpoint", { any with reference = Some "KbEndpoint" });
-        ("expectedDid", { any with kinds = Some [ String ] });
+        ("expectedDid", { any with reference = Some "KbDid" });
         ("expectedName", { any with kinds = Some [ String ] });
         ("kbId", { any with kinds = Some [ String ] });
         ("session", { any with reference = Some "StoredSession" });

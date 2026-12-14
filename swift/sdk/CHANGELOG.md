@@ -58,6 +58,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `kbDid(_:)` returns a `KbDid`, the type `LibrarianHealth`,
+  `SmelterHealth` and `WeaverHealth` take for `kb`, where it returned a `UserId`.
+  `KbDid` is an `Identifier`, whose initializer throws `InvalidIdentifier` for
+  text that is not `did:web:` and a domain, where it took any text.
+  `ConnectionIdentity.did` is a `KbDid`. Protocol d4dc079 (protocol#198) types
+  the rest the same way. `NewKnowledgeBase.did`, `KnowledgeBase.did`,
+  `Expected.did`, `KbReadVerdictConflict.observedDid`, and
+  `KbIdentityConflict.expectedDid` and `observedDid` are `KbDid`, where they were
+  `String`. So are `expectedDid` in `BeginAuthorizationOptions`, `SignedIn` and
+  `PendingAuthorization`, `DiscoveredKB.did`, and the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`.
 - A request made in no trace is sent in none when nothing records its span:
   with no tracer installed, or with one whose sampler drops the span, an
   emit, a content read and an upload carry no `traceparent` to the gateway,

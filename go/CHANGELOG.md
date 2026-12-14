@@ -44,6 +44,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
+  `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an
+  `api.UserId`. `api.KbDid` is made only by `api.ParseKbDid`, which refuses text
+  that is not `did:web:` and a domain, where it was a string any text made.
+  `api.ConnectionIdentity.Did` is an `api.KbDid`. At Protocol d4dc079
+  (protocol#198), so are `api.NewKnowledgeBase.Did`, `api.KnowledgeBase.Did`,
+  `api.Expected.Did`, `ExpectedDid` in `api.BeginAuthorizationOptions`,
+  `api.SignedIn` and `api.PendingAuthorization`,
+  `api.KbReadVerdictConflict.ObservedDid`,
+  `api.KbIdentityConflict.ExpectedDid` and `ObservedDid`, and the launcher's
+  `api.DiscoveredKB.Did` and the `Did` of `api.CodespaceRoot`,
+  `api.LocalRoot` and `api.KnowledgeBaseStatus`, where each was a `string`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

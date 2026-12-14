@@ -30,9 +30,9 @@ func EncodeUriComponent(value string) string {
 
 // KbDid is the knowledge base's DID: did:web: and its domain as it is, which
 // is already a colon path. A domain no DID can hold is refused, as
-// api.ParseUserId refuses it.
-func KbDid(domain string) (api.UserId, error) {
-	return api.ParseUserId("did:web:" + domain)
+// api.ParseKbDid refuses it.
+func KbDid(domain string) (api.KbDid, error) {
+	return api.ParseKbDid("did:web:" + domain)
 }
 
 // KbResource is the knowledge base's resource identifier, the audience its

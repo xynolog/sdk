@@ -16014,7 +16014,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/CaseTable.json',
   'https://xynolog.org/protocol/HttpStatus.json',
   'https://xynolog.org/protocol/JsonSchema.json',
-  'https://xynolog.org/protocol/KbDid.json',
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json',
@@ -16311,6 +16310,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobStoredResult.json',
   'https://xynolog.org/protocol/JobType.json',
   'https://xynolog.org/protocol/KbDescription.json',
+  'https://xynolog.org/protocol/KbDid.json',
   'https://xynolog.org/protocol/KbEndpoint.json',
   'https://xynolog.org/protocol/KbIdentity.json',
   'https://xynolog.org/protocol/KbRead.json',
@@ -16656,7 +16656,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/CaseTable.json': 'specs/src/CaseTable.json',
   'https://xynolog.org/protocol/HttpStatus.json': 'specs/src/HttpStatus.json',
   'https://xynolog.org/protocol/JsonSchema.json': 'specs/src/JsonSchema.json',
-  'https://xynolog.org/protocol/KbDid.json': 'specs/src/KbDid.json',
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json':
     'specs/src/annotations/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json':
@@ -17249,6 +17248,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobType.json',
   'https://xynolog.org/protocol/KbDescription.json':
     'specs/src/components/schemas/KbDescription.json',
+  'https://xynolog.org/protocol/KbDid.json':
+    'specs/src/components/schemas/KbDid.json',
   'https://xynolog.org/protocol/KbEndpoint.json':
     'specs/src/components/schemas/KbEndpoint.json',
   'https://xynolog.org/protocol/KbIdentity.json':

@@ -34,7 +34,7 @@ from xynolog.http.oauth import (
     complete_authorization,
 )
 from xynolog.http.session import HttpSessionFactory, begin_sign_in, complete_sign_in, describe_connection
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import KbDid, ResourceId
 from xynolog.registry import XynologBrowser, XynologBrowserConfig, save_knowledge_bases, store_session, stored_session
 from xynolog.session import XynologSession
 from xynolog.storage import MemoryStorage, SessionStorage
@@ -47,7 +47,7 @@ from xynolog.watched import Variable, reached
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
 
-DID_A: Final = "did:web:example.org:kb-a"
+DID_A: Final = KbDid("did:web:example.org:kb-a")
 REDIRECT: Final = "http://127.0.0.1:9/callback"
 DESCRIBED: Final[JsonObject] = {"name": "KB A", "domain": "example.org:kb-a", "gitBranch": "main"}
 HEALTHY: Final[JsonObject] = {"status": "ok", "message": "serving", "version": "1", "timestamp": "2026-12-01T00:00:00Z"}
@@ -524,7 +524,7 @@ def test_a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
                 options = BeginAuthorizationOptions(
                     target=endpoint_of(gateway),
                     redirect_uri=REDIRECT,
-                    expected_did="did:web:example.org:another",
+                    expected_did=KbDid("did:web:example.org:another"),
                     expected_name="Another",
                 )
                 outcome = await soon(
@@ -723,7 +723,7 @@ def test_beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
                         target=endpoint_of(gateway),
                         redirect_uri=REDIRECT,
                         kb_id="kb-a",
-                        expected_did="did:web:example.org:kb-a",
+                        expected_did=DID_A,
                         expected_name="KB A",
                     ),
                     storage,
@@ -745,7 +745,7 @@ def test_beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
             }
             assert record.target == endpoint_of(gateway)
             assert record.issuer.token == f"{gateway.origin}{TOKEN}"
-            assert (record.kb_id, record.expected_did, record.expected_name) == ("kb-a", "did:web:example.org:kb-a", "KB A")
+            assert (record.kb_id, record.expected_did, record.expected_name) == ("kb-a", DID_A, "KB A")
             # Neither is guessable, and neither is the other.
             assert len(record.verifier) >= 43
             assert len(record.state) >= 32

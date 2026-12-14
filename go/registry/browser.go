@@ -460,7 +460,7 @@ func (b *XynologBrowser) SignedIn(signedIn api.SignedIn) (api.SignInOutcome, err
 		expected = &api.Expected{Did: believed.Did, Name: new(believed.Label)}
 	}
 
-	if i := slices.IndexFunc(atAddress, func(kb api.KnowledgeBase) bool { return kb.Did == did.String() }); i >= 0 {
+	if i := slices.IndexFunc(atAddress, func(kb api.KnowledgeBase) bool { return kb.Did == did }); i >= 0 {
 		kb := atAddress[i]
 		kb.Label, kb.LastRead = label, &lastRead
 		if err := b.UpdateKb(kb.Id, &label, &lastRead); err != nil {
@@ -468,7 +468,7 @@ func (b *XynologBrowser) SignedIn(signedIn api.SignedIn) (api.SignInOutcome, err
 		}
 		return api.SignInOutcome{Kb: kb, Expected: expected}, b.SignIn(kb.Id, signedIn.Session)
 	}
-	kb, err := b.AddKb(api.NewKnowledgeBase{Label: label, Did: did.String(), Endpoint: signedIn.Endpoint, LastRead: &lastRead}, signedIn.Session)
+	kb, err := b.AddKb(api.NewKnowledgeBase{Label: label, Did: did, Endpoint: signedIn.Endpoint, LastRead: &lastRead}, signedIn.Session)
 	return api.SignInOutcome{Kb: kb, Expected: expected}, err
 }
 
@@ -1222,8 +1222,8 @@ func (b *XynologBrowser) readKb(ctx context.Context, session *xynolog.Session, k
 		return noVerdict()
 	}
 	var verdict api.KbReadVerdict
-	if observed.String() != kbs[i].Did {
-		err := verdict.From(api.KbReadVerdictConflict{ObservedDid: observed.String(), ObservedName: description.Name})
+	if observed != kbs[i].Did {
+		err := verdict.From(api.KbReadVerdictConflict{ObservedDid: observed, ObservedName: description.Name})
 		return verdict, err
 	}
 	if b.closed.Load() {
@@ -1249,7 +1249,7 @@ func noVerdict() (api.KbReadVerdict, error) {
 // answered for the active entry: it voids what claims to be about the entry's
 // contents, both at once, and raises the conflict. Registering the knowledge
 // base that answered is a person's act.
-func (b *XynologBrowser) voidForConflict(kbID, observedDid string) error {
+func (b *XynologBrowser) voidForConflict(kbID string, observedDid api.KbDid) error {
 	kbs := b.knowledgeBases.Value()
 	i := slices.IndexFunc(kbs, func(kb api.KnowledgeBase) bool { return kb.Id == kbID })
 	if i < 0 {

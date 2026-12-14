@@ -14,6 +14,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import { renderInEnglish } from '../../../test-utils';
 import '@testing-library/jest-dom';
 import { BehaviorSubject } from 'rxjs';
+import { kbDid } from '@xynolog/core';
 import { createSessionSignals } from '@xynolog/sdk';
 
 const harness = vi.hoisted(() => ({
@@ -33,8 +34,8 @@ vi.mock('../../../session/XynologProvider', async () => {
 
 import { KbIdentityConflictModal } from '../KbIdentityConflictModal';
 
-const EXPECTED = 'did:web:example.github.io:prod-kb';
-const OBSERVED = 'did:web:example.github.io:scratch-kb';
+const EXPECTED = kbDid('example.github.io:prod-kb');
+const OBSERVED = kbDid('example.github.io:scratch-kb');
 
 function mount(withConflict: boolean) {
   const signals = createSessionSignals();

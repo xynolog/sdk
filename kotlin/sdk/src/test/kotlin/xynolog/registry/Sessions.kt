@@ -22,6 +22,7 @@ import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.http.tokenFor
+import xynolog.identifiers.KbDid
 import xynolog.session.OpenedSession
 import xynolog.session.XynologSession
 import xynolog.storage.SessionStorage
@@ -41,8 +42,8 @@ import xynolog.types.wireJson
 
 internal const val KB_A = "kb-a"
 internal const val KB_B = "kb-b"
-internal const val DID_A = "did:web:example.org:kb-a"
-internal const val DID_B = "did:web:example.org:kb-b"
+internal val DID_A = KbDid("did:web:example.org:kb-a")
+internal val DID_B = KbDid("did:web:example.org:kb-b")
 internal const val KB_REQUESTED = "browse:kb-requested"
 internal const val RESOURCE_REQUESTED = "browse:resource-requested"
 
@@ -172,7 +173,7 @@ internal class RefusedAsItCloses(private val sessions: ScriptedSessions, private
 internal fun endpoint(host: String, port: Long): HttpEndpoint =
     HttpEndpoint(host = host, port = port, protocol = if (host == "localhost" || host == "127.0.0.1") HttpEndpointProtocol.Http else HttpEndpointProtocol.Https)
 
-internal fun kb(kbId: String, label: String, did: String, at: HttpEndpoint, lastRead: KbRead? = null): KnowledgeBase = KnowledgeBase(kbId, label, at, did, lastRead)
+internal fun kb(kbId: String, label: String, did: KbDid, at: HttpEndpoint, lastRead: KbRead? = null): KnowledgeBase = KnowledgeBase(kbId, label, at, did, lastRead)
 
 internal fun kbOfA(): KnowledgeBase = kb(KB_A, "KB A", DID_A, endpoint("localhost", 4000))
 

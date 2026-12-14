@@ -53,6 +53,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `Identity.knowledge_base_did` returns
+  `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.
+  `Records.Connection_identity.did` is an `Identifiers.Kb_did.t`.
+  `Records.Kb_did`, which held any text, is gone, and the `kb` of
+  `Records.Librarian_health`, `Records.Smelter_health` and
+  `Records.Weaver_health` is the text of its DID, as a record holds every other
+  kind of id. Since protocol#198, where Protocol pins d4dc079, more DIDs are
+  `Identifiers.Kb_did.t`: `Records.Expected.did`, the `expected_did` of
+  `Records.Begin_authorization_options`, `Records.Pending_authorization` and
+  `Records.Signed_in`, the `observed_did` of `Records.Kb_read_verdict.Conflict`,
+  and both DIDs of `Records.Kb_identity_conflict`. `Registry.begin_sign_in`
+  takes its `?expected_did` as one. The `did` of `Records.Knowledge_base`,
+  `Records.Discovered_kb`, `Records.Codespace_root`, `Records.Local_root` and
+  `Records.Knowledge_base_status` stays its text, as a record holds every
+  other kind of id.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

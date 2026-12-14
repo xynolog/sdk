@@ -11,12 +11,12 @@ import {
   baseUrl,
   BusRequestError,
   kbDid,
-  isUserId,
   replyChannelsFor,
   type ClientTiming,
   type ConnectionIdentity,
   type IdentityUnverifiableReason,
   type KbDescription,
+  type KbDid,
   type TransportTiming,
 } from '@xynolog/core';
 import { XynologClient } from '../client';
@@ -86,13 +86,16 @@ export async function describeConnection(
         e instanceof Error ? e.message : String(e),
       );
     }
-    const did = kbDid(description.domain);
-    // A domain no did can hold says nothing of who this is.
-    if (!isUserId(did))
+    let did: KbDid;
+    try {
+      did = kbDid(description.domain);
+    } catch (e) {
+      // A domain no did can hold says nothing of who this is.
       throw new IdentityUnverifiableError(
         'not-reported',
-        `${JSON.stringify(did)} is not a did`,
+        e instanceof Error ? e.message : String(e),
       );
+    }
     return { did, description };
   } finally {
     client.dispose();

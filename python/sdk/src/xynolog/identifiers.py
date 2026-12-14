@@ -17,7 +17,7 @@ from typing import ClassVar, final
 
 from xynolog._identifier import Identifier, InvalidIdentifier
 
-__all__ = ["AnnotationId", "InvalidIdentifier", "JobId", "ResourceId", "UserId"]
+__all__ = ["AnnotationId", "InvalidIdentifier", "JobId", "KbDid", "ResourceId", "UserId"]
 
 
 @final
@@ -73,4 +73,18 @@ class UserId(Identifier):
     PATTERN: ClassVar[str] = "^did:\\S+$"
     _RULE: ClassVar[re.Pattern[str]] = re.compile(
         "did:[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028-\\u2029\\u202f\\u205f\\u3000\\ufeff]+"
+    )
+
+
+@final
+class KbDid(Identifier):
+    """A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a
+    knowledge base reports of itself: the knowledge base a service's health names, and the one a
+    client connected to.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = "^did:web:\\S+$"
+    _RULE: ClassVar[re.Pattern[str]] = re.compile(
+        "did:web:[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028-\\u2029\\u202f\\u205f\\u3000\\ufeff]+"
     )

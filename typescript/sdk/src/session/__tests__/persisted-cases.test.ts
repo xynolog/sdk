@@ -27,6 +27,7 @@ import {
   ACTIVE_KEY,
   PERSISTED_QUERIES,
   STORAGE_KEY,
+  kbDid,
   resourceId,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -80,7 +81,7 @@ const jo = personOf('jo');
 const kbNamed = (id: string): KnowledgeBase => ({
   id,
   label: id,
-  did: `did:web:kb.example.org:${id}`,
+  did: kbDid(`kb.example.org:${id}`),
   endpoint: GATEWAY_ENDPOINT,
 });
 const KB_A = kbNamed('kb-a');

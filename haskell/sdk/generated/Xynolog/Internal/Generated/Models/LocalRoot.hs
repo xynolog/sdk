@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LocalRoot = LocalRoot
@@ -18,7 +19,7 @@ data LocalRoot = LocalRoot
     localRootRegistered :: Bool,
     localRootRunning :: Bool,
     localRootLastUsed :: Maybe Text,
-    localRootDid :: Maybe Text,
+    localRootDid :: Maybe KbDid,
     localRootSiteName :: Maybe Text,
     localRootIdentityError :: Maybe Text,
     localRootConfig :: Maybe Text,

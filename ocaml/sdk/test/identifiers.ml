@@ -223,4 +223,31 @@ let () =
   Alcotest.check Alcotest.bool "UserId: no whitespace, before it either" false
     (Result.is_ok
        (Xynolog.Identifiers.User_id.of_string " did:web:kb.example:users:alice"));
+  Alcotest.check Alcotest.bool "KbDid: as xynolog init writes a domain" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:test-kb"));
+  Alcotest.check Alcotest.bool "KbDid: a bare domain" true
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb.example"));
+  Alcotest.check Alcotest.bool "KbDid: a domain with a port, percent-encoded"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:localhost%3A4000"));
+  Alcotest.check Alcotest.bool "KbDid: a DID names something" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string ""));
+  Alcotest.check Alcotest.bool "KbDid: and names it by a domain" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:"));
+  Alcotest.check Alcotest.bool "KbDid: a domain is not its DID" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "kb.example"));
+  Alcotest.check Alcotest.bool "KbDid: nor is the resource its tokens carry"
+    false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "https://kb.example"));
+  Alcotest.check Alcotest.bool "KbDid: a knowledge base is named by did:web"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string
+          "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"));
+  Alcotest.check Alcotest.bool "KbDid: no whitespace" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb example"));
+  Alcotest.check Alcotest.bool "KbDid: a line end is whitespace too" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb.example\n"));
   ()

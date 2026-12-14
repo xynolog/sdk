@@ -648,7 +648,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['target', 'redirectUri'],
     members: {
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       kbId: { kinds: ['string'] },
       redirectUri: { kinds: ['string'] },
@@ -2741,7 +2741,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       codespace: { kinds: ['string'] },
       codespaceState: { kinds: ['string'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       forwardPort: {
         kinds: ['integer'],
         minimum: 1,
@@ -3809,7 +3809,7 @@ export const REQUIRED_SCHEMAS: {
   ConnectionIdentity: {
     kinds: ['object'],
     required: ['did', 'description'],
-    members: { description: { ref: 'KbDescription' }, did: { ref: 'UserId' } },
+    members: { description: { ref: 'KbDescription' }, did: { ref: 'KbDid' } },
     closed: ['description', 'did'],
   },
   ConnectionState: {
@@ -4273,7 +4273,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['host', 'port', 'placement', 'did', 'managedBy'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       host: { kinds: ['string'] },
       managedBy: { kinds: ['string'] },
       placement: { ref: 'KbPlacement' },
@@ -5508,7 +5508,7 @@ export const REQUIRED_SCHEMAS: {
   Expected: {
     kinds: ['object'],
     required: ['did'],
-    members: { did: { kinds: ['string'] }, name: { kinds: ['string'] } },
+    members: { did: { ref: 'KbDid' }, name: { kinds: ['string'] } },
     closed: ['did', 'name'],
   },
   ExtractedText: {
@@ -6453,7 +6453,6 @@ export const REQUIRED_SCHEMAS: {
             },
             properties: {
               kinds: ['array'],
-              minItems: 1,
               items: {
                 kinds: ['string'],
                 pattern: [
@@ -7725,10 +7724,7 @@ export const REQUIRED_SCHEMAS: {
   KbIdentityConflict: {
     kinds: ['object'],
     required: ['expectedDid', 'observedDid'],
-    members: {
-      expectedDid: { kinds: ['string'] },
-      observedDid: { kinds: ['string'] },
-    },
+    members: { expectedDid: { ref: 'KbDid' }, observedDid: { ref: 'KbDid' } },
     closed: ['expectedDid', 'observedDid'],
   },
   KbPlacement: { kinds: ['string'], enum: ['local', 'codespace'] },
@@ -7766,7 +7762,7 @@ export const REQUIRED_SCHEMAS: {
             enum: ['conflict'],
             allOf: [{ ref: 'KbReadKind' }],
           },
-          observedDid: { kinds: ['string'] },
+          observedDid: { ref: 'KbDid' },
           observedName: { kinds: ['string'] },
         },
         closed: ['kind', 'observedDid', 'observedName'],
@@ -7819,7 +7815,7 @@ export const REQUIRED_SCHEMAS: {
       'services',
     ],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       gateway: { kinds: ['string'] },
       healthy: { kinds: ['boolean'] },
       identityError: { kinds: ['string'] },
@@ -8308,7 +8304,7 @@ export const REQUIRED_SCHEMAS: {
       config: { kinds: ['string'] },
       configs: { kinds: ['array'], items: { kinds: ['string'] } },
       current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       identityError: { kinds: ['string'] },
       lastUsed: { kinds: ['string'] },
       path: { kinds: ['string'] },
@@ -9689,7 +9685,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['label', 'endpoint', 'did'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       endpoint: { ref: 'KbEndpoint' },
       label: { kinds: ['string'] },
       lastRead: { ref: 'KbRead' },
@@ -9841,7 +9837,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['state', 'verifier', 'redirectUri', 'target', 'issuer'],
     members: {
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       issuer: {
         kinds: ['object'],
@@ -11994,7 +11990,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       description: { ref: 'KbDescription' },
       endpoint: { ref: 'KbEndpoint' },
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       kbId: { kinds: ['string'] },
       session: { ref: 'StoredSession' },

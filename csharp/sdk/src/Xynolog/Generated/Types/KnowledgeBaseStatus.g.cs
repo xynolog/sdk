@@ -13,7 +13,7 @@ public sealed record KnowledgeBaseStatus
     [global::Xynolog.Serialization.Wire("placement")] public required global::Xynolog.Types.KbPlacement Placement { get; init; }
     [global::Xynolog.Serialization.Wire("root")] public string? Root { get; init; }
     [global::Xynolog.Serialization.Wire("repo")] public string? Repo { get; init; }
-    [global::Xynolog.Serialization.Wire("did")] public string? Did { get; init; }
+    [global::Xynolog.Serialization.Wire("did")] public global::Xynolog.Identifiers.KbDid? Did { get; init; }
     [global::Xynolog.Serialization.Wire("siteName")] public string? SiteName { get; init; }
     [global::Xynolog.Serialization.Wire("identityError")] public string? IdentityError { get; init; }
     [global::Xynolog.Serialization.Wire("kb")] public global::Xynolog.Types.DiscoveredKB? Kb { get; init; }

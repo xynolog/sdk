@@ -1,13 +1,13 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
-import xynolog.Generated
+import xynolog.identifiers.KbDid
 
 /** One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list. */
-@Generated
 @Serializable
 public data class KnowledgeBaseStatus(
     /** What the snapshot calls the knowledge base: the last segment of its DID, or the whole DID where two would share one, or its key. */
@@ -22,7 +22,8 @@ public data class KnowledgeBaseStatus(
     /** owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity */
     public val repo: String? = null,
     /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
-    public val did: String? = null,
+    @get:JvmExposeBoxed
+    public val did: KbDid? = null,
     /** Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display */
     public val siteName: String? = null,
     /** Why its identity could not be read from its clone, when it could not. */
@@ -59,7 +60,7 @@ public data class KnowledgeBaseStatus(
     ) {
         private var root: String? = null
         private var repo: String? = null
-        private var did: String? = null
+        private var did: KbDid? = null
         private var siteName: String? = null
         private var identityError: String? = null
         private var kb: DiscoveredKB? = null
@@ -72,7 +73,10 @@ public data class KnowledgeBaseStatus(
 
         public fun root(root: String?): Builder = apply { this.root = root }
         public fun repo(repo: String?): Builder = apply { this.repo = repo }
-        public fun did(did: String?): Builder = apply { this.did = did }
+
+        @JvmExposeBoxed
+        public fun did(did: KbDid?): Builder = apply { this.did = did }
+
         public fun siteName(siteName: String?): Builder = apply { this.siteName = siteName }
         public fun identityError(identityError: String?): Builder = apply { this.identityError = identityError }
         public fun kb(kb: DiscoveredKB?): Builder = apply { this.kb = kb }

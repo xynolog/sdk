@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record KbIdentityConflict
 {
-    [global::Xynolog.Serialization.Wire("expectedDid")] public required string ExpectedDid { get; init; }
-    [global::Xynolog.Serialization.Wire("observedDid")] public required string ObservedDid { get; init; }
+    [global::Xynolog.Serialization.Wire("expectedDid")] public required global::Xynolog.Identifiers.KbDid ExpectedDid { get; init; }
+    [global::Xynolog.Serialization.Wire("observedDid")] public required global::Xynolog.Identifiers.KbDid ObservedDid { get; init; }
 }

@@ -11,6 +11,6 @@ public sealed record SignedIn
     [global::Xynolog.Serialization.Wire("description")] public required global::Xynolog.Types.KbDescription Description { get; init; }
     [global::Xynolog.Serialization.Wire("session")] public required global::Xynolog.Types.StoredSession Session { get; init; }
     [global::Xynolog.Serialization.Wire("kbId")] public string? KbId { get; init; }
-    [global::Xynolog.Serialization.Wire("expectedDid")] public string? ExpectedDid { get; init; }
+    [global::Xynolog.Serialization.Wire("expectedDid")] public global::Xynolog.Identifiers.KbDid? ExpectedDid { get; init; }
     [global::Xynolog.Serialization.Wire("expectedName")] public string? ExpectedName { get; init; }
 }

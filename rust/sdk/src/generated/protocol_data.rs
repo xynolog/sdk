@@ -14162,10 +14162,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/JsonSchema.json",
     ),
     (
-        "https://xynolog.org/protocol/KbDid.json",
-        "specs/src/KbDid.json",
-    ),
-    (
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
         "specs/src/annotations/AnnotationsBuilderCases.json",
     ),
@@ -15348,6 +15344,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/KbDescription.json",
         "specs/src/components/schemas/KbDescription.json",
+    ),
+    (
+        "https://xynolog.org/protocol/KbDid.json",
+        "specs/src/components/schemas/KbDid.json",
     ),
     (
         "https://xynolog.org/protocol/KbEndpoint.json",

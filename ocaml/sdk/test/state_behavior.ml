@@ -486,11 +486,7 @@ let run_case ~fixture (row : Units.cases_item) =
             | "notifyKbIdentityConflict" ->
                 let row = field "conflict" args in
                 N.notify_kb_identity_conflict unit
-                  {
-                    Records.Kb_identity_conflict.expected_did =
-                      string "expectedDid" row;
-                    observed_did = string "observedDid" row;
-                  }
+                  (Result.get_ok (Records.Kb_identity_conflict.of_json row))
             | "acknowledgeSessionEnded" -> N.acknowledge_session_ended unit
             | "acknowledgePermissionDenied" ->
                 N.acknowledge_permission_denied unit
@@ -514,8 +510,12 @@ let run_case ~fixture (row : Units.cases_item) =
               (nullable (fun (value : Records.Kb_identity_conflict.t) ->
                    assoc
                      [
-                       ("expectedDid", text value.expected_did);
-                       ("observedDid", text value.observed_did);
+                       ( "expectedDid",
+                         text (Identifiers.Kb_did.to_string value.expected_did)
+                       );
+                       ( "observedDid",
+                         text (Identifiers.Kb_did.to_string value.observed_did)
+                       );
                      ]));
           ] )
     | _ -> assert false
