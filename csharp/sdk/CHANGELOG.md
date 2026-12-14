@@ -59,6 +59,19 @@ the coming release's, and gathers its changes as they land.
   raw character below U+0020 in a string (F483) is refused by each of these
   readers, as System.Text.Json already refused it, and the stream refuses a
   line holding one, which `bus/frame-cases.json` now holds.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, at the exact value its text
+  states and whether or not a double holds it (`9007199254740993`,
+  `9007199254740993.0`, `9.007199254740993e15`, `9007199254740994`, 2^63,
+  `1e21`, a `double` 9007199254740994 or a `decimal` or `ulong` past it):
+  no id is derived, and it throws `ArgumentException`, as a number that is
+  not whole does. Before, it wrote the number's digits. One from -2^53 to
+  2^53 is its digits as before, and a number whose exponent is vast is
+  refused without being expanded. The builders' bodies hold no number, so
+  no builder meets the refusal. `Xynolog.Protocol.AnnotationsIdCasesCasesItem`,
+  a case of Protocol's `annotations/id-cases.json`, is a closed record whose
+  cases are `Derived`, a case with its `id`, and `Refused`, one whose body
+  is refused.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
