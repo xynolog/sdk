@@ -161,7 +161,7 @@
     "lib/dune": "19a590b4545241642ecd618834a80340680068485a7d1e6d18c7f1ac69543b4b",
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
-    "lib/enums.ml": "7f21243052f769ddcf51f7da20c9644163e7f80f43ae8ef2aee23ad8308d5b5d",
+    "lib/enums.ml": "52ac920872367fc6d6293e9e2f7112ffe000c8d2103d21f51f30b3f42a1b9285",
     "lib/error_codes.ml": "1138c009d5ded274208f4965960c53c6b6dd2dbf1ed6de0394c2639a7a0abdd1",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
@@ -230,8 +230,8 @@
     "lib/protocol_data.ml": "949e8a0fe42a5c517d1b35af89b2cd6d454977a12db0cf30269bc11355c04661",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "f10e4797e0f5d6af9b4755ba3aeaa90e0f529bb1ac0c17ea00d548cd3df992cb",
-    "lib/records.mli": "3ea62a96f5c2eeeaccae1dc82fa081a4c241d0f3106f73abc7fdd8de61f43ad6",
+    "lib/records.ml": "685d2d9c1c70edb31c9a29aafbe3ca9b1efc41d0239700dc58b7a5d459ddf689",
+    "lib/records.mli": "d8db848acf35ba2138a03ccff637432d21edbd632d0e396c06bef014b1bc3857",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -250,8 +250,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "f35ffa54c86242f216292a1b29123be4f94a98c0c54d0e73b26ee997412cf422",
-    "lib/schema_texts.ml": "885788393510590d54d9f967a36a91d219d52dead8d3ca48f521099ed9517a12",
+    "lib/schema_shapes.ml": "faa161f8746c8f90ded86d9cdad444f67b6a4cb3af0c8f513c7302407711277e",
+    "lib/schema_texts.ml": "2b67c2014e942bae21f72ebb9dc01d05ed7b58bad73954badf3902b34536fb22",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -1406,17 +1406,17 @@
     {
       "kind": "module",
       "path": "Xynolog.Enums.Runtime",
-      "declaration": "module Runtime :\n  sig\n    type t = Container | Docker | Podman\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Runtime :\n  sig\n    type t = Container | Podman | Docker\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Enums.Runtime.t",
-      "declaration": "type t = Container | Docker | Podman",
+      "declaration": "type t = Container | Podman | Docker",
       "representation": "variant",
       "constructors": [
         "Container",
-        "Docker",
-        "Podman"
+        "Podman",
+        "Docker"
       ],
       "variants": [
         {
@@ -1425,12 +1425,12 @@
           "unit": true
         },
         {
-          "name": "Docker",
+          "name": "Podman",
           "fields": [],
           "unit": true
         },
         {
-          "name": "Podman",
+          "name": "Docker",
           "fields": [],
           "unit": true
         }
@@ -19173,7 +19173,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Service_status",
-      "declaration": "module Service_status :\n  sig\n    module State :\n      sig\n        type t =\n            Running\n          | Stopped\n          | Reachable\n          | Unreachable\n          | Absent\n          | Not_configured\n          | Unknown\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      role : Xynolog__.Enums.Service_role.t;\n      group : Xynolog__.Enums.Service_group.t;\n      product : string option;\n      runs_on : string option;\n      state : State.t;\n      container_state : string option;\n      healthy : bool;\n      counted : bool;\n      probe : string option;\n      page : string option;\n      realm : string option;\n      starts_under : Xynolog__.Enums.Runtime.t option;\n      serves : string list option;\n    }\n    val of_model : [ `ServiceStatus ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ServiceStatus ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Service_status :\n  sig\n    module State :\n      sig\n        type t =\n            Running\n          | Stopped\n          | Reachable\n          | Unreachable\n          | Absent\n          | Not_configured\n          | Unknown\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      role : Xynolog__.Enums.Service_role.t;\n      group : Xynolog__.Enums.Service_group.t;\n      product : string option;\n      runs_on : string option;\n      state : State.t;\n      container_state : string option;\n      healthy : bool;\n      counted : bool;\n      probe : string option;\n      page : string option;\n      realm : string option;\n      serves : string list option;\n    }\n    val of_model : [ `ServiceStatus ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ServiceStatus ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -19245,7 +19245,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Records.Service_status.t",
-      "declaration": "type t = {\n  role : Xynolog__.Enums.Service_role.t;\n  group : Xynolog__.Enums.Service_group.t;\n  product : string option;\n  runs_on : string option;\n  state : State.t;\n  container_state : string option;\n  healthy : bool;\n  counted : bool;\n  probe : string option;\n  page : string option;\n  realm : string option;\n  starts_under : Xynolog__.Enums.Runtime.t option;\n  serves : string list option;\n}",
+      "declaration": "type t = {\n  role : Xynolog__.Enums.Service_role.t;\n  group : Xynolog__.Enums.Service_group.t;\n  product : string option;\n  runs_on : string option;\n  state : State.t;\n  container_state : string option;\n  healthy : bool;\n  counted : bool;\n  probe : string option;\n  page : string option;\n  realm : string option;\n  serves : string list option;\n}",
       "representation": "record",
       "fields": [
         "role",
@@ -19259,7 +19259,6 @@
         "probe",
         "page",
         "realm",
-        "starts_under",
         "serves"
       ]
     },
