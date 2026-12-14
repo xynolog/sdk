@@ -186,13 +186,21 @@ public static class ControlErrorCode
     /// <summary>The root the request names is not in the registry.</summary>
     public const string RootNotRegistered = "control.root-not-registered";
     /// <summary>The request needs a stack of its target recorded on this machine, and none is.</summary>
-    public const string StackNotRunning = "control.stack-not-running";
+    public const string StackNotRecorded = "control.stack-not-recorded";
     /// <summary>The request would change what a recorded stack depends on: stop the stack first.</summary>
-    public const string StackRunning = "control.stack-running";
+    public const string StackRecorded = "control.stack-recorded";
     /// <summary>Another xynolog start of the same knowledge base holds its start lock.</summary>
     public const string StartInProgress = "control.start-in-progress";
     /// <summary>No container runtime the request can use is on the launcher's PATH.</summary>
     public const string RuntimeUnavailable = "control.runtime-unavailable";
+    /// <summary>The container runtime the request needs is on the launcher's PATH, and refuses: its service or daemon is not running. Nothing was read or started. The message names the command that starts it, which runtime.start runs.</summary>
+    public const string RuntimeNotRunning = "control.runtime-not-running";
+    /// <summary>The container runtime the request needs did not answer within the launcher's bound. Nothing was read or started.</summary>
+    public const string RuntimeNotAnswering = "control.runtime-not-answering";
+    /// <summary>The launcher cannot start the runtime runtime.start names: another vendor's docker, or a daemon the system's service manager runs. Its message says how to start it.</summary>
+    public const string RuntimeNotStartable = "control.runtime-not-startable";
+    /// <summary>An image the stack's documents name as built on this machine is not here. Nothing was read or started. The message names each image missing and how to build it.</summary>
+    public const string ImageMissing = "control.image-missing";
     /// <summary>A program the request needs besides a container runtime (gh, for a codespace) is not on the launcher's PATH.</summary>
     public const string DependencyUnavailable = "control.dependency-unavailable";
     /// <summary>What the request needs to reach did not answer: the knowledge base, its issuer, or a codespace's forward.</summary>
@@ -226,10 +234,14 @@ public static class ControlErrorCode
         TargetAmbiguous => ControlRpcCode.OperationFailed,
         RootNotFound => ControlRpcCode.OperationFailed,
         RootNotRegistered => ControlRpcCode.OperationFailed,
-        StackNotRunning => ControlRpcCode.OperationFailed,
-        StackRunning => ControlRpcCode.OperationFailed,
+        StackNotRecorded => ControlRpcCode.OperationFailed,
+        StackRecorded => ControlRpcCode.OperationFailed,
         StartInProgress => ControlRpcCode.OperationFailed,
         RuntimeUnavailable => ControlRpcCode.OperationFailed,
+        RuntimeNotRunning => ControlRpcCode.OperationFailed,
+        RuntimeNotAnswering => ControlRpcCode.OperationFailed,
+        RuntimeNotStartable => ControlRpcCode.OperationFailed,
+        ImageMissing => ControlRpcCode.OperationFailed,
         DependencyUnavailable => ControlRpcCode.OperationFailed,
         Unreachable => ControlRpcCode.OperationFailed,
         InstanceInUse => ControlRpcCode.OperationFailed,
@@ -255,10 +267,14 @@ public static class ControlErrorCode
         TargetAmbiguous => false,
         RootNotFound => false,
         RootNotRegistered => false,
-        StackNotRunning => true,
-        StackRunning => true,
+        StackNotRecorded => true,
+        StackRecorded => true,
         StartInProgress => true,
         RuntimeUnavailable => true,
+        RuntimeNotRunning => true,
+        RuntimeNotAnswering => true,
+        RuntimeNotStartable => false,
+        ImageMissing => true,
         DependencyUnavailable => true,
         Unreachable => true,
         InstanceInUse => false,
@@ -301,7 +317,7 @@ public static class CodeVocabularies
         ["signIn"] = ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"],
         ["kbIdentity"] = ["unreachable", "not-reported"],
         ["spanRefusal"] = ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"],
-        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
+        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
     };
 }
 

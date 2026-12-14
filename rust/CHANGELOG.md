@@ -44,6 +44,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `xynolog::identity::kb_did` returns `Result<KbDid,
+  InvalidIdentifier>`, the type `LibrarianHealth`, `SmelterHealth` and
+  `WeaverHealth` take for `kb`, where it returned a `String`. `KbDid` is made by
+  `KbDid::new`, `parse` and `TryFrom<String>`, which refuse text that is not
+  `did:web:` and a domain; its field is private. `ConnectionIdentity::did` is a
+  `KbDid`, and `XynologBrowser::signed_in` refuses a description whose domain
+  no did can hold, as the other SDKs do. Protocol now pins d4dc079
+  (protocol#198), where every DID a knowledge base reported or a person
+  expected is a `KbDid`: `NewKnowledgeBase::did`, `KnowledgeBase::did`,
+  `Expected::did`, `DiscoveredKB::did`, the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`, `expected_did` in
+  `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
+  `KbReadVerdictConflict::observed_did`, and `KbIdentityConflict::expected_did`
+  and `observed_did`, where each was a `String`.
 - The published crates no longer carry their tests, which run from the
   repository's checkout and read Protocol's printed tree there through
   `protocol_data`; the `specs/` links they read it through before are gone.
@@ -94,6 +109,21 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** an annotation's id takes each whole number its body holds at
+  the value it holds, never as the double nearest it, and a body that holds
+  one past 2^53 in magnitude (`9007199254740993`, `9007199254740994`, 2^63,
+  `1e21`), as an integer or as a double, has no id, as
+  `annotations/id-cases.json` now states. A whole double within 2^53 is
+  written as its digits (`9007199254740992.0` as `9007199254740992`), where
+  it was written with its `.0`. The builders' bodies hold no number, so no
+  builder is refused and none changes. `protocol_data::annotations_id_cases`
+  reads a case as an `AnnotationsIdCasesCasesItem`, now `Derived` (an
+  `AnnotationsIdCasesDerived`, the case before) or `Refused` (an
+  `AnnotationsIdCasesRefused`), and `protocol_data` reads a number written
+  with a fraction or an exponent whose value is a whole number a 64-bit
+  integer holds, and its double is not, as that integer
+  (`9.007199254740993e15` as 9007199254740993); every other number it reads
+  as before.
 
 ### Fixed
 

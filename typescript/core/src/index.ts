@@ -35,6 +35,7 @@ export {
   isAnnotationId,
   isJobId,
   isUserId,
+  isKbDid,
 } from './identifiers';
 
 // Whether a job matches a filter: a claim's, or a party's own before it claims.
@@ -379,6 +380,7 @@ export {
 export { base64url } from './base64url';
 export { binaryOf, binaryText } from './binary-text';
 export { refuseNonFinite } from './refuse-non-finite';
+export { pastDouble, readJson } from './read-json';
 export { sha256 } from './sha256';
 export { privateKeyFromPem } from './client-assertion';
 export { SignInError } from './sign-in-error';

@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { kbDid } from '@xynolog/core';
 import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
 import { createSessionSignals, type SessionSignals } from '../session-signals';
 
@@ -67,8 +68,8 @@ describe('SessionSignals — permission denied', () => {
 
 describe('SessionSignals — KB identity conflict', () => {
   const conflict = {
-    expectedDid: 'did:web:a.example',
-    observedDid: 'did:web:b.example',
+    expectedDid: kbDid('a.example'),
+    observedDid: kbDid('b.example'),
   };
 
   it('raising it is one emission that carries both dids', () => {
@@ -99,8 +100,8 @@ describe('SessionSignals — StateUnit axioms', () => {
         () => u.notifyPermissionDenied(null),
         () =>
           u.notifyKbIdentityConflict({
-            expectedDid: 'did:web:kb.example.org',
-            observedDid: 'did:web:other.example.org',
+            expectedDid: kbDid('kb.example.org'),
+            observedDid: kbDid('other.example.org'),
           }),
         () => u.acknowledgeSessionEnded(),
         () => u.acknowledgePermissionDenied(),

@@ -26,7 +26,7 @@ from tokens import expired, token
 
 from xynolog import protocol_data
 from xynolog.errors import TransportError, UnknownKbError
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import KbDid, ResourceId
 from xynolog.protocol_data import SessionOpenResourceCasesCasesItem
 from xynolog.registry import (
     SessionFactory,
@@ -82,8 +82,8 @@ from xynolog.watched import Watched, reached
 
 KB_A: Final = "kb-a"
 KB_B: Final = "kb-b"
-DID_A: Final = "did:web:example.org:kb-a"
-DID_B: Final = "did:web:example.org:kb-b"
+DID_A: Final = KbDid("did:web:example.org:kb-a")
+DID_B: Final = KbDid("did:web:example.org:kb-b")
 
 JO: Final = person_key("did:web:example.org:users:jo")
 ANN: Final = person_key("did:web:example.org:users:ann")
@@ -184,7 +184,7 @@ def endpoint(host: str, port: int) -> HttpEndpoint:
     return HttpEndpoint(kind="http", host=host, port=port, protocol="http" if host in ("localhost", "127.0.0.1") else "https")
 
 
-def kb(kb_id: str, label: str, did: str, at: HttpEndpoint, last_read: KbRead | None = None) -> KnowledgeBase:
+def kb(kb_id: str, label: str, did: KbDid, at: HttpEndpoint, last_read: KbRead | None = None) -> KnowledgeBase:
     return KnowledgeBase(id=kb_id, label=label, did=did, endpoint=at, last_read=last_read)
 
 

@@ -23,6 +23,7 @@ import xynolog.errors.IdentityUnverifiableError
 import xynolog.errors.IdentityUnverifiableReason
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.live.recorded
 import xynolog.registry.XynologBrowser
@@ -46,7 +47,7 @@ import java.net.URI
 import java.net.URLDecoder
 
 private const val KB_A = "kb-a"
-private const val DID_A = "did:web:example.org:kb-a"
+private val DID_A = KbDid("did:web:example.org:kb-a")
 private const val CALLBACK = "http://127.0.0.1:9/callback"
 
 private val ALICE: JsonObject = Json.parseToJsonElement(
@@ -361,14 +362,14 @@ class RegistryHttpTest {
             realm.script("/token", issued(access, "a-refresh-token"))
 
             browserOver(storage).use { browser ->
-                val options = BeginAuthorizationOptions(realm.endpoint(), CALLBACK, expectedDid = "did:web:example.org:another", expectedName = "Another")
+                val options = BeginAuthorizationOptions(realm.endpoint(), CALLBACK, expectedDid = KbDid("did:web:example.org:another"), expectedName = "Another")
                 val address = beginSignIn(browser, options, TransportTiming())
                 val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming()) }
 
                 assertEquals(Triple(DID_A, "KB A", realm.endpoint()), Triple(outcome.kb.did, outcome.kb.label, outcome.kb.endpoint))
                 assertEquals("main", checkNotNull(outcome.kb.lastRead).gitBranch)
                 // What the person believed they clicked is said back, not acted on.
-                assertEquals("did:web:example.org:another" to "Another", checkNotNull(outcome.expected).let { it.did to it.name })
+                assertEquals(KbDid("did:web:example.org:another") to "Another", checkNotNull(outcome.expected).let { it.did to it.name })
                 assertEquals(listOf(outcome.kb.id to DID_A), browser.kbs.value.map { it.id to it.did })
                 // The new sign-in named nobody; its session asked who its token is, and recorded the answer.
                 assertEquals(realm.kept(access, "a-refresh-token").copy(personKey = ALICE_KEY), storedSession(storage, outcome.kb.id))

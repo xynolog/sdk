@@ -1,12 +1,13 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
+import xynolog.identifiers.KbDid
 
 /** One knowledge base the Xynolog launcher manages on this machine, as published in the discovery document (see DiscoveryDocument). Endpoints and identity only — never credentials; login remains the consumer's per-KB business. */
 @Generated
@@ -22,7 +23,8 @@ public data class DiscoveredKB(
     /** owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity */
     public val repo: String? = null,
     /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
-    public val did: String,
+    @get:JvmExposeBoxed
+    public val did: KbDid,
     /** Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display */
     public val siteName: String? = null,
     /** The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher"). Consumers treat managed entries as authoritative for themselves — upsert on appearance, remove on disappearance — and never touch entries they did not write. */
@@ -33,7 +35,7 @@ public data class DiscoveredKB(
         private val host: String,
         private val port: Long,
         private val placement: KbPlacement,
-        private val did: String,
+        private val did: KbDid,
         private val managedBy: String,
     ) {
         private var repo: String? = null
@@ -48,6 +50,7 @@ public data class DiscoveredKB(
     public companion object {
         /** A builder of a `DiscoveredKB` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(host: String, port: Long, placement: KbPlacement, did: String, managedBy: String): Builder = Builder(host, port, placement, did, managedBy)
+        @JvmExposeBoxed
+        public fun builder(host: String, port: Long, placement: KbPlacement, did: KbDid, managedBy: String): Builder = Builder(host, port, placement, did, managedBy)
     }
 }

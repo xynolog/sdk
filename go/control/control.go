@@ -18,8 +18,7 @@ type MethodRow struct {
 	// Exclusive is whether a request of it waits for every other exclusive
 	// request to end, and holds the others off until it does.
 	Exclusive bool
-	// Sends is the notifications a request of it may send besides progress,
-	// which any may.
+	// Sends is every notification a request of it may send.
 	Sends []string
 	// ParamsSchema is the $id of the schema a request's params are read
 	// against: a key of schematexts.ControlSchemas.

@@ -14,7 +14,7 @@ public data class StackStartParams(
     public val apiVersion: ApiVersion,
     /** Which knowledge base's stack. Absent: the one the command line chooses, standing where the control server was started. */
     public val target: Target? = null,
-    /** The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else every installed one. */
+    /** The container runtime to ask, as --runtime names it; a start that succeeds saves it as the machine's choice. Absent: the one the stack's record names, else runtimes.status's chosen. */
     public val runtime: Runtime? = null,
     /** The Inference document to run, as --config names it. Absent: the knowledge base's recorded preference, else the default. */
     public val config: String? = null,

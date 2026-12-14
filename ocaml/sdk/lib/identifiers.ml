@@ -94,3 +94,44 @@ module User_id = struct
   let compare = String.compare
   let equal = String.equal
 end
+
+module Kb_did = struct
+  type t = string
+
+  let of_string value =
+    if
+      Pattern.matches
+        [
+          Step ([ (100, 100) ], 1, Some 1);
+          Step ([ (105, 105) ], 1, Some 1);
+          Step ([ (100, 100) ], 1, Some 1);
+          Step ([ (58, 58) ], 1, Some 1);
+          Step ([ (119, 119) ], 1, Some 1);
+          Step ([ (101, 101) ], 1, Some 1);
+          Step ([ (98, 98) ], 1, Some 1);
+          Step ([ (58, 58) ], 1, Some 1);
+          Step
+            ( [
+                (0, 8);
+                (14, 31);
+                (33, 159);
+                (161, 5759);
+                (5761, 8191);
+                (8203, 8231);
+                (8234, 8238);
+                (8240, 8286);
+                (8288, 12287);
+                (12289, 65278);
+                (65280, 1114111);
+              ],
+              1,
+              None );
+        ]
+        value
+    then Ok value
+    else Error "Invalid KbDid"
+
+  let to_string value = value
+  let compare = String.compare
+  let equal = String.equal
+end

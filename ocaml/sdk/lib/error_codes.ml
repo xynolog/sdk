@@ -200,10 +200,14 @@ module Control = struct
     | Target_ambiguous
     | Root_not_found
     | Root_not_registered
-    | Stack_not_running
-    | Stack_running
+    | Stack_not_recorded
+    | Stack_recorded
     | Start_in_progress
     | Runtime_unavailable
+    | Runtime_not_running
+    | Runtime_not_answering
+    | Runtime_not_startable
+    | Image_missing
     | Dependency_unavailable
     | Unreachable
     | Instance_in_use
@@ -226,10 +230,14 @@ module Control = struct
     | Target_ambiguous -> "control.target-ambiguous"
     | Root_not_found -> "control.root-not-found"
     | Root_not_registered -> "control.root-not-registered"
-    | Stack_not_running -> "control.stack-not-running"
-    | Stack_running -> "control.stack-running"
+    | Stack_not_recorded -> "control.stack-not-recorded"
+    | Stack_recorded -> "control.stack-recorded"
     | Start_in_progress -> "control.start-in-progress"
     | Runtime_unavailable -> "control.runtime-unavailable"
+    | Runtime_not_running -> "control.runtime-not-running"
+    | Runtime_not_answering -> "control.runtime-not-answering"
+    | Runtime_not_startable -> "control.runtime-not-startable"
+    | Image_missing -> "control.image-missing"
     | Dependency_unavailable -> "control.dependency-unavailable"
     | Unreachable -> "control.unreachable"
     | Instance_in_use -> "control.instance-in-use"
@@ -252,10 +260,14 @@ module Control = struct
     | "control.target-ambiguous" -> Some Target_ambiguous
     | "control.root-not-found" -> Some Root_not_found
     | "control.root-not-registered" -> Some Root_not_registered
-    | "control.stack-not-running" -> Some Stack_not_running
-    | "control.stack-running" -> Some Stack_running
+    | "control.stack-not-recorded" -> Some Stack_not_recorded
+    | "control.stack-recorded" -> Some Stack_recorded
     | "control.start-in-progress" -> Some Start_in_progress
     | "control.runtime-unavailable" -> Some Runtime_unavailable
+    | "control.runtime-not-running" -> Some Runtime_not_running
+    | "control.runtime-not-answering" -> Some Runtime_not_answering
+    | "control.runtime-not-startable" -> Some Runtime_not_startable
+    | "control.image-missing" -> Some Image_missing
     | "control.dependency-unavailable" -> Some Dependency_unavailable
     | "control.unreachable" -> Some Unreachable
     | "control.instance-in-use" -> Some Instance_in_use
@@ -331,10 +343,14 @@ let control_rpc = function
   | Control.Target_ambiguous -> Control_rpc.operation_failed
   | Control.Root_not_found -> Control_rpc.operation_failed
   | Control.Root_not_registered -> Control_rpc.operation_failed
-  | Control.Stack_not_running -> Control_rpc.operation_failed
-  | Control.Stack_running -> Control_rpc.operation_failed
+  | Control.Stack_not_recorded -> Control_rpc.operation_failed
+  | Control.Stack_recorded -> Control_rpc.operation_failed
   | Control.Start_in_progress -> Control_rpc.operation_failed
   | Control.Runtime_unavailable -> Control_rpc.operation_failed
+  | Control.Runtime_not_running -> Control_rpc.operation_failed
+  | Control.Runtime_not_answering -> Control_rpc.operation_failed
+  | Control.Runtime_not_startable -> Control_rpc.operation_failed
+  | Control.Image_missing -> Control_rpc.operation_failed
   | Control.Dependency_unavailable -> Control_rpc.operation_failed
   | Control.Unreachable -> Control_rpc.operation_failed
   | Control.Instance_in_use -> Control_rpc.operation_failed
@@ -357,10 +373,14 @@ let control_retryable = function
   | Control.Target_ambiguous -> false
   | Control.Root_not_found -> false
   | Control.Root_not_registered -> false
-  | Control.Stack_not_running -> true
-  | Control.Stack_running -> true
+  | Control.Stack_not_recorded -> true
+  | Control.Stack_recorded -> true
   | Control.Start_in_progress -> true
   | Control.Runtime_unavailable -> true
+  | Control.Runtime_not_running -> true
+  | Control.Runtime_not_answering -> true
+  | Control.Runtime_not_startable -> false
+  | Control.Image_missing -> true
   | Control.Dependency_unavailable -> true
   | Control.Unreachable -> true
   | Control.Instance_in_use -> false
@@ -441,10 +461,14 @@ let code_vocabularies : (string * string list) list =
         "control.target-ambiguous";
         "control.root-not-found";
         "control.root-not-registered";
-        "control.stack-not-running";
-        "control.stack-running";
+        "control.stack-not-recorded";
+        "control.stack-recorded";
         "control.start-in-progress";
         "control.runtime-unavailable";
+        "control.runtime-not-running";
+        "control.runtime-not-answering";
+        "control.runtime-not-startable";
+        "control.image-missing";
         "control.dependency-unavailable";
         "control.unreachable";
         "control.instance-in-use";

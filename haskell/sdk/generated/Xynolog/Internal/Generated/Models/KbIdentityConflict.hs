@@ -6,13 +6,13 @@ module Xynolog.Internal.Generated.Models.KbIdentityConflict (KbIdentityConflict 
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbIdentityConflict = KbIdentityConflict
-  { kbIdentityConflictExpectedDid :: Text,
-    kbIdentityConflictObservedDid :: Text
+  { kbIdentityConflictExpectedDid :: KbDid,
+    kbIdentityConflictObservedDid :: KbDid
   }
   deriving (Eq, Show)
 

@@ -621,7 +621,8 @@ func TestARegistrysSignInRegistersTheKnowledgeBaseUnderWhatItSaysItIs(t *testing
 	access := jwt(time.Hour)
 	s.grant(access, "a-refresh-token")
 	options := s.begin(t)
-	options.ExpectedDid, options.ExpectedName = new("did:web:example.org:another"), new("Another")
+	another := kbDid("did:web:example.org:another")
+	options.ExpectedDid, options.ExpectedName = &another, new("Another")
 
 	callback := s.sentBack(t, browser, options)
 	outcome, err := registry.CompleteSignIn(context.Background(), browser, s.issuerOf(), callback, xynolog.DefaultClientTiming())
@@ -636,7 +637,7 @@ func TestARegistrysSignInRegistersTheKnowledgeBaseUnderWhatItSaysItIs(t *testing
 		t.Errorf("what it last said is %+v", read)
 	}
 	// What the person believed they clicked is said back, not acted on.
-	if outcome.Expected == nil || outcome.Expected.Did != "did:web:example.org:another" {
+	if outcome.Expected == nil || outcome.Expected.Did != another {
 		t.Errorf("expected: %+v", outcome.Expected)
 	}
 	// The session's arrival asks the knowledge base who it is again, and
@@ -717,7 +718,7 @@ func TestAskedWithATokenTheKnowledgeBaseSaysWhoItIs(t *testing.T) {
 	identity, err := xynolog.DescribeConnection(context.Background(), s.target(t), jwt(time.Hour), issuer.HTTP, xynolog.DefaultClientTiming(), issuer.Timing, issuer.Random)
 	must(t, err)
 
-	if identity.Did.String() != didA || identity.Description.Name != "KB A" || identity.Description.GitBranch == nil || *identity.Description.GitBranch != "main" {
+	if identity.Did != didA || identity.Description.Name != "KB A" || identity.Description.GitBranch == nil || *identity.Description.GitBranch != "main" {
 		t.Errorf("it says it is %+v", identity)
 	}
 }

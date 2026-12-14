@@ -204,3 +204,50 @@ func (id *UserId) UnmarshalText(text []byte) error {
 	*id = parsed
 	return nil
 }
+
+// A knowledge base's DID: `did:web:` and its domain, with no whitespace in
+// it. What a knowledge base reports of itself: the knowledge base a service's
+// health names, and the one a client connected to.
+//
+// It is made only by ParseKbDid, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type KbDid struct{ text string }
+
+const kbDidPattern = "^did:web:\\S+$"
+
+var kbDidRule = regexp.MustCompile("^did:web:[^\\x{9}-\\x{d}\\x{20}\\x{a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}-\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}]+$")
+
+// ParseKbDid is text as a KbDid, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParseKbDid(text string) (KbDid, error) {
+	if !kbDidRule.MatchString(text) {
+		return KbDid{}, &InvalidIdentifierError{Kind: "KbDid", Pattern: kbDidPattern, Value: text}
+	}
+	return KbDid{text: text}, nil
+}
+
+// String is the id's text.
+func (id KbDid) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id KbDid) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id KbDid) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "KbDid", Pattern: kbDidPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *KbDid) UnmarshalText(text []byte) error {
+	parsed, err := ParseKbDid(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}

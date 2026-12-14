@@ -22,6 +22,7 @@ import { filter, firstValueFrom, map, take } from 'rxjs';
 import { HttpTransport } from '@xynolog/http-transport';
 import {
   PERSISTED_QUERIES,
+  kbDid,
   resourceId,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -54,7 +55,7 @@ import {
 const KB = {
   id: 'kb-factory',
   label: 'Factory KB',
-  did: 'did:web:example.github.io:test-kb',
+  did: kbDid('example.github.io:test-kb'),
   endpoint: {
     kind: 'http' as const,
     host: 'localhost',
@@ -281,7 +282,7 @@ function issuerReply(json: unknown, status = 200): Response {
   return {
     ok: status < 300,
     status,
-    json: async () => json,
+    text: async () => JSON.stringify(json),
   } as unknown as Response;
 }
 

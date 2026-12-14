@@ -212,23 +212,28 @@ let signal () =
   Xynolog.Client.await_closed client;
   Xynolog.Session.close session
 
-(* 1e400, carried by an emit's payload or written by Json.write as an
-   integer's digits, is refused in the call. *)
+(* 1e400, in the text of an emit's payload, is no JSON, and refused in the
+   call; written by Json.write as an integer's digits, it is refused too. *)
 let past_every_float () =
   (match
      Xynolog.Wire_stream.encode_emit Xynolog.Bus_registry.Channels.yield_create
        (carrying "1e400")
    with
-  | _ -> Alcotest.fail "an emit carrying 1e400 was not refused"
-  | exception Invalid_argument _ -> ());
+  | Error
+      (Xynolog.Wire_stream.Invalid_payload (Xynolog.Bus_registry.Invalid_json _))
+    ->
+      ()
+  | _ -> Alcotest.fail "an emit carrying 1e400 was not refused as no JSON");
   match Xynolog.Json.write (`Intlit ("1" ^ String.make 400 '0')) with
   | _ -> Alcotest.fail "Json.write of 10^400 was not refused"
   | exception Invalid_argument _ -> ()
 
-(* A bare NaN, Infinity or -Infinity is no JSON, wherever a received, stored
-   or claims text holds it: Json.read, the one reader of such text, refuses
-   it. *)
-let bare_words () =
+(* A bare NaN, Infinity or -Infinity, and a number whose text rounds past the
+   greatest finite double, are no JSON, wherever a received, stored or claims
+   text holds one: Json.read, the one reader of such text, refuses it. The
+   greatest finite double is a number, and one that rounds below the least
+   positive double is 0. *)
+let no_number () =
   List.iter
     (fun word ->
       List.iter
@@ -237,7 +242,19 @@ let bare_words () =
             ("refuse " ^ text) true
             (Result.is_error (Xynolog.Json.read text)))
         [ word; "{\"exp\":" ^ word ^ "}"; "[1," ^ word ^ "]" ])
-    [ "NaN"; "Infinity"; "-Infinity" ]
+    [
+      "NaN";
+      "Infinity";
+      "-Infinity";
+      "1e400";
+      "-1e400";
+      "1" ^ String.make 399 '0';
+      "1e9223372036854775808";
+    ];
+  Alcotest.(check (result string string))
+    "the greatest finite double" (Ok "[1.7976931348623157e+308,0]")
+    (Result.map Xynolog.Json.write
+       (Xynolog.Json.read "[1.7976931348623157e308,1e-9223372036854775809]"))
 
 let () =
   if json_number_cases.cases = [] then
@@ -262,5 +279,9 @@ let () =
         ] );
       ( "past every finite float",
         [ Alcotest.test_case "written" `Quick past_every_float ] );
-      ("no JSON", [ Alcotest.test_case "a bare word, read" `Quick bare_words ]);
+      ( "no JSON",
+        [
+          Alcotest.test_case "a bare word or a number no double holds, read"
+            `Quick no_number;
+        ] );
     ]

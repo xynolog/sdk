@@ -468,7 +468,12 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "RunService": return try roundTrip(RunService.self, value)
   case "Runner": return try roundTrip(Runner.self, value)
   case "Runtime": return try roundTrip(Runtime.self, value)
+  case "RuntimeStartParams": return try roundTrip(RuntimeStartParams.self, value)
+  case "RuntimeStartResult": return try roundTrip(RuntimeStartResult.self, value)
   case "RuntimeState": return try roundTrip(RuntimeState.self, value)
+  case "RuntimeVerdict": return try roundTrip(RuntimeVerdict.self, value)
+  case "RuntimesStatusParams": return try roundTrip(RuntimesStatusParams.self, value)
+  case "RuntimesStatusResult": return try roundTrip(RuntimesStatusResult.self, value)
   case "ScopedChannelName": return try roundTrip(ScopedChannelName.self, value)
   case "ScoredResource": return try roundTrip(ScoredResource.self, value)
   case "SdkTelemetryTelemetry": return try roundTrip(SdkTelemetryTelemetry.self, value)
@@ -608,6 +613,7 @@ let identifierKinds:
   [String: (@Sendable (String) throws -> String, @Sendable (String) -> String?)] = [
     "AnnotationId": ({ try AnnotationId($0).value }, { AnnotationId.parse($0)?.value }),
     "JobId": ({ try JobId($0).value }, { JobId.parse($0)?.value }),
+    "KbDid": ({ try KbDid($0).value }, { KbDid.parse($0)?.value }),
     "ResourceId": ({ try ResourceId($0).value }, { ResourceId.parse($0)?.value }),
     "UserId": ({ try UserId($0).value }, { UserId.parse($0)?.value }),
   ]

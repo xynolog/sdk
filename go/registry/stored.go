@@ -81,14 +81,15 @@ func replaceStoredSession(storage xynolog.SessionStorage, kbID string, next *api
 
 // LoadKnowledgeBases is the registered knowledge bases. Each entry is read on
 // its own, and one that is not a knowledge base with a did is dropped: whoever
-// it was is registered again.
+// it was is registered again. A stored value that is no JSON
+// (required.NotJSON), anywhere, registers none.
 func LoadKnowledgeBases(storage xynolog.SessionStorage) []api.KnowledgeBase {
 	stored, ok := storage.Get(KnowledgeBasesKey)
 	if !ok {
 		return []api.KnowledgeBase{}
 	}
 	var entries []json.RawMessage
-	if json.Unmarshal([]byte(stored), &entries) != nil {
+	if required.NotJSON([]byte(stored)) != nil || json.Unmarshal([]byte(stored), &entries) != nil {
 		return []api.KnowledgeBase{}
 	}
 	kbs := []api.KnowledgeBase{}

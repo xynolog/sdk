@@ -93,15 +93,6 @@ export type Image = components['schemas']['Image'];
 export const Image = heldKind<Image, string>();
 
 /**
- * A knowledge base's DID: `did:web:` and its domain. No API states one as such,
- * so it is no component.
- */
-export type KbDid = components['schemas']['KbDid'];
-
-/** `value` held as the type `KbDid`, unchecked: a value is held to its schema where it is read. */
-export const KbDid = heldKind<KbDid, string>();
-
-/**
  * Where a knowledge base's stream was: for each scope, a resource's id, the id
  * of the last recorded event delivered on it.
  */

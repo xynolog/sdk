@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. */
+/** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected. */
 @Generated
 @Serializable
 public enum class ServiceStatusState(
@@ -31,4 +31,7 @@ public enum class ServiceStatusState(
 
     @SerialName("not-configured")
     NotConfigured("not-configured"),
+
+    @SerialName("unknown")
+    Unknown("unknown"),
 }

@@ -11,7 +11,6 @@ import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
-import Xynolog.Internal.Codec (pastDoubles)
 import Xynolog.Timing qualified as Timing
 import Xynolog.WireJson (readJson)
 
@@ -30,7 +29,7 @@ claims token = case Text.splitOn "." token of
         || character == '_'
 
 seconds :: Object -> Key.Key -> Maybe Scientific
-seconds values key = case KM.lookup key values of Just (Number value) | value /= 0, not (pastDoubles value) -> Just value; _ -> Nothing
+seconds values key = case KM.lookup key values of Just (Number value) | value /= 0 -> Just value; _ -> Nothing
 
 textClaim :: Text -> Text -> Maybe Text
 textClaim token name = do

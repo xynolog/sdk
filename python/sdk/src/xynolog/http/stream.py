@@ -24,7 +24,6 @@ one task, in order, so the state has one writer.
 """
 
 import asyncio
-import math
 from collections import OrderedDict
 from collections.abc import Mapping
 from contextlib import suppress
@@ -53,7 +52,7 @@ from xynolog.http.gateway_http import (
 )
 from xynolog.http.sse import SseParser
 from xynolog.identifiers import ResourceId
-from xynolog.model import json_text, json_value
+from xynolog.model import json_text, line_value, past_double
 from xynolog.required import UNDECODED, as_read, decoded_as, read_as, said
 from xynolog.resume import is_place
 from xynolog.retry import equal_jitter, retry_after_ms
@@ -110,31 +109,6 @@ class Unaddressed:
     fault: Fault
 
 
-def _past_double(value: JsonValue, way: str) -> str | None:
-    """The way to the first number `value` holds, in the order the line holds them, that rounds past the greatest finite double.
-
-    Such a number, which no SDK can hold (I-JSON, RFC 7493 § 2.2), is read as
-    an infinity, or as an integer `float` cannot round. Its way is `way` and
-    the names of the members it is within, joined by dots, an array adding no
-    step. None when `value` holds no such number.
-    """
-    match value:
-        case bool() | str() | None:
-            return None
-        case int():
-            try:
-                float(value)
-            except OverflowError:
-                return way
-            return None
-        case float():
-            return way if math.isinf(value) else None
-        case list():
-            return next((found for item in value if (found := _past_double(item, way)) is not None), None)
-        case dict():
-            return next((found for name, member in value.items() if (found := _past_double(member, f"{way}.{name}")) is not None), None)
-
-
 def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
     """`data` read as a frame; or, refused for its first fault, its refusal for the readers it names, or that it names none.
 
@@ -143,12 +117,12 @@ def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
     `malformed`. A refusal whose payload holds one carries no payload.
     """
     try:
-        value = json_value(data)
+        value = line_value(data)
     except ValueError:
         return Unaddressed(UNDECODED)
     read = decoded_as(BusFrame, value, BusFrame.model_validate)
     if not isinstance(read, Fault):
-        member = _past_double(read.payload, BUS_FRAME_PAYLOAD)
+        member = past_double(read.payload, BUS_FRAME_PAYLOAD)
         if member is None:
             return read
         return FrameRefusal(
@@ -162,7 +136,7 @@ def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
     # Carried whenever it can be read: when it is what BusFrame allows, a text of at least one character.
     carries = correlation_id if isinstance(correlation_id, str) and correlation_id != "" else None
     payload = value.get(BUS_FRAME_PAYLOAD)
-    given = None if _past_double(payload, BUS_FRAME_PAYLOAD) is not None else payload
+    given = None if past_double(payload, BUS_FRAME_PAYLOAD) is not None else payload
     if BUS_FRAME_SCOPE not in value:
         return FrameRefusal(channel=channel, member=read.member, reason=read.reason, payload=given, scope=None, correlation_id=carries)
     held = ResourceId.parse(scope) if isinstance(scope, str) else None

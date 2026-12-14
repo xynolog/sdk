@@ -8,6 +8,6 @@ namespace Xynolog.Types;
 public sealed record KbReadVerdictConflict
 {
     [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.KbReadVerdictConflictKind Kind => global::Xynolog.Types.KbReadVerdictConflictKind.Conflict;
-    [global::Xynolog.Serialization.Wire("observedDid")] public required string ObservedDid { get; init; }
+    [global::Xynolog.Serialization.Wire("observedDid")] public required global::Xynolog.Identifiers.KbDid ObservedDid { get; init; }
     [global::Xynolog.Serialization.Wire("observedName")] public required string ObservedName { get; init; }
 }

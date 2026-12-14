@@ -12,7 +12,7 @@ import xynolog.Generated
 public data class ServiceHostParams(
     /** The version of the control API the request is written to. */
     public val apiVersion: ApiVersion,
-    /** The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else the first installed one. */
+    /** The container runtime to ask, as --runtime names it. Absent: the machine's (runtimes.status's chosen). */
     public val runtime: Runtime? = null,
 ) {
     /** How Java makes a `ServiceHostParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

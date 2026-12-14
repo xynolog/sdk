@@ -77,7 +77,10 @@ let knowledge_base id =
        [
          ("id", `String id);
          ("label", `String id);
-         ("did", `String (Identity.knowledge_base_did (domain id)));
+         ( "did",
+           `String
+             (Identifiers.Kb_did.to_string
+                (Result.get_ok (Identity.knowledge_base_did (domain id)))) );
          ("endpoint", Yojson.Safe.from_string (Models.encode endpoint));
        ])
 
@@ -87,10 +90,7 @@ let description id =
 
 let identity id : Records.Connection_identity.t =
   {
-    did =
-      Result.get_ok
-        (Identifiers.User_id.of_string
-           (Identity.knowledge_base_did (domain id)));
+    did = Result.get_ok (Identity.knowledge_base_did (domain id));
     description = description id;
   }
 

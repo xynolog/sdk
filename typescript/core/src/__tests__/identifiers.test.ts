@@ -18,9 +18,12 @@ import {
   type AnnotationId,
   type JobId,
   type ResourceId,
+  isKbDid,
   type UserId,
+  type KbDid,
   type components,
 } from '../index';
+import * as identifiers from '../identifiers';
 import * as protocolData from '../protocol-data';
 
 const table = protocolData.identifiersKinds(inject('protocol'));
@@ -31,12 +34,14 @@ const MAKES: Record<string, (value: string) => string> = {
   AnnotationId: annotationId,
   JobId: jobId,
   UserId: userId,
+  KbDid: identifiers.kbDid,
 };
 const ASKS: Record<string, (value: string) => boolean> = {
   ResourceId: isResourceId,
   AnnotationId: isAnnotationId,
   JobId: isJobId,
   UserId: isUserId,
+  KbDid: isKbDid,
 };
 
 describe('the kinds of id', () => {
@@ -106,6 +111,8 @@ describe('the types', () => {
     };
     // @ts-expect-error a job's id is not whoever asked for it
     const mixed: UserId = job;
-    expect([text, swapped, wrong.resourceId, mixed]).toHaveLength(4);
+    // @ts-expect-error a person is not the knowledge base they act in
+    const kb: KbDid = user;
+    expect([text, swapped, wrong.resourceId, mixed, kb]).toHaveLength(5);
   });
 });

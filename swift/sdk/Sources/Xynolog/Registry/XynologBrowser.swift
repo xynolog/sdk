@@ -323,7 +323,7 @@ public actor XynologBrowser {
 
   public func signedIn(_ signed: SignedIn) async throws -> SignInOutcome {
     try requireOpen()
-    let did = try kbDid(signed.description.domain).value
+    let did = try kbDid(signed.description.domain)
     let result = Mutex<SignInOutcome?>(nil)
     let read = lastRead(signed.description)
     try changeKnowledgeBases { bases in
@@ -481,7 +481,7 @@ public actor XynologBrowser {
     else { return .noVerdict(KbReadVerdictNoVerdict()) }
     let description = try? await opened.client.browse.kb()
     guard !closed, !Task.isCancelled, activeSession.value === opened,
-      let description, let did = try? kbDid(description.domain).value
+      let description, let did = try? kbDid(description.domain)
     else { return .noVerdict(KbReadVerdictNoVerdict()) }
     guard did == kb.did else {
       return .conflict(KbReadVerdictConflict(observedDid: did, observedName: description.name))

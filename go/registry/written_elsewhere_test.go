@@ -40,7 +40,7 @@ func registeredOn(t *testing.T, ids []string) []api.KnowledgeBase {
 		if err := at.From(api.HttpEndpoint{Host: id + ".example", Kind: api.HttpEndpointKindHttp, Port: 443, Protocol: api.HttpEndpointProtocolHttps}); err != nil {
 			t.Fatal(err)
 		}
-		kbs = append(kbs, api.KnowledgeBase{Id: id, Label: id, Did: "did:web:" + id + ".example", Endpoint: at})
+		kbs = append(kbs, api.KnowledgeBase{Id: id, Label: id, Did: kbDid("did:web:" + id + ".example"), Endpoint: at})
 	}
 	return kbs
 }

@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record Expected
 {
-    [global::Xynolog.Serialization.Wire("did")] public required string Did { get; init; }
+    [global::Xynolog.Serialization.Wire("did")] public required global::Xynolog.Identifiers.KbDid Did { get; init; }
     [global::Xynolog.Serialization.Wire("name")] public string? Name { get; init; }
 }

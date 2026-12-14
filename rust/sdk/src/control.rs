@@ -17,8 +17,7 @@ pub trait ControlMethod: 'static {
     /// Whether a request waits for every other exclusive request to end, and
     /// holds the others off until it does.
     const EXCLUSIVE: bool;
-    /// The notifications a request may send besides `notifications/progress`,
-    /// which any may.
+    /// Every notification a request may send.
     const SENDS: &'static [&'static str];
     /// The `$id` of the schema a request's params are read against: a key of
     /// `crate::schema_texts::CONTROL_SCHEMAS`.

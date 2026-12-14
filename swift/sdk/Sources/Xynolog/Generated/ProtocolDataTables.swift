@@ -367,8 +367,8 @@ extension ProtocolData {
     case linking = "linking"
     case tagging = "tagging"
   }
-  /// `cases_item` of the model `annotations_id_cases`.
-  public struct AnnotationsIdCasesCasesItem: Codable, Sendable, Hashable {
+  /// `derived` of the model `annotations_id_cases`.
+  public struct AnnotationsIdCasesDerived: Codable, Sendable, Hashable {
     public let why: String
     public let resourceId: String
     public let motivation: AnnotationsIdCasesMotivation
@@ -379,7 +379,7 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         ["why", "resourceId", "motivation", "anchor", "body", "id"],
-        in: "ProtocolData.AnnotationsIdCasesCasesItem")
+        in: "ProtocolData.AnnotationsIdCasesDerived")
       self.why = try c.value("why")
       self.resourceId = try c.value("resourceId")
       self.motivation = try c.value("motivation")
@@ -395,6 +395,69 @@ extension ProtocolData {
       try c.encode(self.anchor, as: "anchor")
       try c.encodeIfPresent(self.body, as: "body")
       try c.encode(self.id, as: "id")
+    }
+  }
+  /// `refused` of the model `annotations_id_cases`.
+  public struct AnnotationsIdCasesRefused: Codable, Sendable, Hashable {
+    public let why: String
+    public let resourceId: String
+    public let motivation: AnnotationsIdCasesMotivation
+    public let anchor: String
+    public let body: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "resourceId", "motivation", "anchor", "body", "refused"],
+        in: "ProtocolData.AnnotationsIdCasesRefused")
+      self.why = try c.value("why")
+      self.resourceId = try c.value("resourceId")
+      self.motivation = try c.value("motivation")
+      self.anchor = try c.value("anchor")
+      self.body = try c.value("body")
+      try c.fixed("refused", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.motivation, as: "motivation")
+      try c.encode(self.anchor, as: "anchor")
+      try c.encode(self.body, as: "body")
+      try c.encode(true, as: "refused")
+    }
+  }
+  /// `cases_item` of the model `annotations_id_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum AnnotationsIdCasesCasesItem: Codable, Sendable, Hashable {
+    case derived(AnnotationsIdCasesDerived)
+    case refused(AnnotationsIdCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "resourceId", "motivation", "anchor", "id"],
+          allowed: ["why", "resourceId", "motivation", "anchor", "body", "id"], fixed: [],
+          values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object,
+          required: ["why", "resourceId", "motivation", "anchor", "body", "refused"],
+          allowed: ["why", "resourceId", "motivation", "anchor", "body", "refused"],
+          fixed: [.init(property: "refused", values: [.boolean(true)])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.AnnotationsIdCasesCasesItem", members: Self.members,
+        variants: [
+          ("derived", { decoder in try Self.derived(AnnotationsIdCasesDerived(from: decoder)) }),
+          ("refused", { decoder in try Self.refused(AnnotationsIdCasesRefused(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .derived(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
     }
   }
   /// The table, as its schema's model `annotations_id_cases` states it.

@@ -18,6 +18,7 @@ import xynolog.ClientTiming
 import xynolog.PROTOCOL
 import xynolog.TransportTiming
 import xynolog.errors.UnknownKbError
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.protocoldata.ProtocolData
 import xynolog.protocoldata.SessionRegistryCasesBy
@@ -33,7 +34,7 @@ import java.util.concurrent.Executors
 private val table = ProtocolData.sessionRegistryCases(PROTOCOL)
 
 /** A knowledge base as a row registers it. */
-private fun registeredKb(kbId: String) = kb(kbId, kbId, "did:web:example.org:$kbId", endpoint("localhost", 4000))
+private fun registeredKb(kbId: String) = kb(kbId, kbId, KbDid("did:web:example.org:$kbId"), endpoint("localhost", 4000))
 
 /**
  * A registry over one context of a storage another context writes too, its

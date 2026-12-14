@@ -91,11 +91,11 @@ private func signIn(
 
 private let kbDomain = "kb.example.org"
 
-private func knowledgeBase(_ id: String, port: Int) -> KnowledgeBase {
+private func knowledgeBase(_ id: String, port: Int) throws -> KnowledgeBase {
   KnowledgeBase(
     id: id, label: id,
     endpoint: .httpEndpoint(HttpEndpoint(host: "127.0.0.1", port: port, protocol: .http)),
-    did: "did:web:" + kbDomain)
+    did: try kbDid(kbDomain))
 }
 
 private func resource(_ id: ResourceId, named name: String) throws -> ResourceDescriptor {
@@ -863,7 +863,7 @@ private enum SignInChange: Sendable {
       let memory = try MemorySignIn(
         signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer))
       let caches = MemorySessionStorage()
-      let kb = knowledgeBase("kb-a", port: port)
+      let kb = try knowledgeBase("kb-a", port: port)
       // On a clock that never moves, every save waits for the client's close.
       let opened = try await sessionFromKept(
         kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: memory,
@@ -968,7 +968,7 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
     let caches = ListedStorage()
-    let kb = knowledgeBase("kb-a", port: port)
+    let kb = try knowledgeBase("kb-a", port: port)
     let clock = TestClock()
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
@@ -1019,7 +1019,7 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
     let caches = ListedStorage()
-    let kb = knowledgeBase("kb-a", port: port)
+    let kb = try knowledgeBase("kb-a", port: port)
     // On a clock that never moves, the save waits for the client's close.
     let clock = TestClock()
     let opened = try await sessionFromKept(
@@ -1080,7 +1080,7 @@ private struct UnrecordedPerson: Error {}
     let kept = try UnrecordingSignIn(
       MemorySignIn(signIn(personKey: nil, expired: false, tokenEndpoint: unaskedIssuer)))
     let caches = ListedStorage()
-    let kb = knowledgeBase("kb-a", port: port)
+    let kb = try knowledgeBase("kb-a", port: port)
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
       httpClient: http, storage: caches, clientTiming: ClientTiming(),
@@ -1119,7 +1119,7 @@ private struct UnrecordedPerson: Error {}
     let kept = try UnreadableSignIn(
       MemorySignIn(signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer)))
     kept.setReadable(false)
-    let kb = knowledgeBase("kb-a", port: port)
+    let kb = try knowledgeBase("kb-a", port: port)
     await #expect(throws: UnreadableSignInStore.self) {
       try await sessionFromKept(
         kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
@@ -1178,7 +1178,7 @@ private func owingASave(
     let kept = try MemorySignIn(
       signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer))
     let caches = RefusingStorage()
-    let kb = knowledgeBase("kb-a", port: port)
+    let kb = try knowledgeBase("kb-a", port: port)
     let clock = TestClock()
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,

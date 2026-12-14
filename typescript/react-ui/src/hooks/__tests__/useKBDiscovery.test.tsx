@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
+import { kbDid } from '@xynolog/core';
 import type { DiscoveryRead, DiscoveryTransport } from '@xynolog/sdk';
 import { useKBDiscovery } from '../useKBDiscovery';
 
@@ -16,7 +17,7 @@ const KB = {
   port: 4001,
   placement: 'local' as const,
   managedBy: 'xynolog-launcher',
-  did: 'did:web:example',
+  did: kbDid('example'),
   siteName: 'Example KB',
 };
 

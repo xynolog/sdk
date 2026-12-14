@@ -435,7 +435,7 @@ internal sealed class LiveCacheStorage(CachePersistence persistence, TimeProvide
     internal static JsonElement? Parse(string? text)
     {
         if (text is null) return null;
-        try { return JsonSerializer.Deserialize<JsonElement>(text); }
+        try { return ReceivedJson.Read(text); }
         catch (JsonException) { return null; }
     }
 

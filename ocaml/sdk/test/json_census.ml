@@ -21,11 +21,12 @@ let stated =
   [
     ("lib/client_query.ml", 1, "a listing's argument, which the SDK encoded");
     ("lib/http_wire.ml", 1, "the payload the SDK sends, for its bus-log line");
+    ("lib/json_scan.ml", 2, "Strict_json's scan, and its reading of a string");
     ("lib/match_state.ml", 1, "the payload the SDK encoded the line before");
     ("lib/record_reader.ml", 1, literal);
     ("lib/schema_codec.ml", 1, literal);
     ("lib/storage_persister.ml", 2, "the held texts the SDK wrote");
-    ("lib/strict_json.ml", 3, "the reader, and its reading of a string");
+    ("lib/strict_json.ml", 1, "the reader");
     ("lib/tokens.ml", 1, literal);
     ("lib/wire_stream.ml", 1, literal);
     ("test/answer_cases.ml", 1, sent);

@@ -34,9 +34,9 @@ instance ToJSON ServiceStatus where toJSON value = Object (KM.fromList (concat [
 
 instance Held ServiceStatus where heldAs _ = Component "ServiceStatus"
 
-data ServiceStatusState = ServiceStatusStateRunning | ServiceStatusStateStopped | ServiceStatusStateReachable | ServiceStatusStateUnreachable | ServiceStatusStateAbsent | ServiceStatusStateNotConfigured deriving (Eq, Show)
+data ServiceStatusState = ServiceStatusStateRunning | ServiceStatusStateStopped | ServiceStatusStateReachable | ServiceStatusStateUnreachable | ServiceStatusStateAbsent | ServiceStatusStateNotConfigured | ServiceStatusStateUnknown deriving (Eq, Show)
 
-instance FromJSON ServiceStatusState where parseJSON = \value -> if value == String "running" then pure ServiceStatusStateRunning else if value == String "stopped" then pure ServiceStatusStateStopped else if value == String "reachable" then pure ServiceStatusStateReachable else if value == String "unreachable" then pure ServiceStatusStateUnreachable else if value == String "absent" then pure ServiceStatusStateAbsent else if value == String "not-configured" then pure ServiceStatusStateNotConfigured else fail "unknown enumeration member"
+instance FromJSON ServiceStatusState where parseJSON = \value -> if value == String "running" then pure ServiceStatusStateRunning else if value == String "stopped" then pure ServiceStatusStateStopped else if value == String "reachable" then pure ServiceStatusStateReachable else if value == String "unreachable" then pure ServiceStatusStateUnreachable else if value == String "absent" then pure ServiceStatusStateAbsent else if value == String "not-configured" then pure ServiceStatusStateNotConfigured else if value == String "unknown" then pure ServiceStatusStateUnknown else fail "unknown enumeration member"
 
 instance ToJSON ServiceStatusState where
   toJSON ServiceStatusStateRunning = String "running"
@@ -45,6 +45,7 @@ instance ToJSON ServiceStatusState where
   toJSON ServiceStatusStateUnreachable = String "unreachable"
   toJSON ServiceStatusStateAbsent = String "absent"
   toJSON ServiceStatusStateNotConfigured = String "not-configured"
+  toJSON ServiceStatusStateUnknown = String "unknown"
 
 serviceStatusStateText :: ServiceStatusState -> Text
 serviceStatusStateText ServiceStatusStateRunning = "running"
@@ -53,3 +54,4 @@ serviceStatusStateText ServiceStatusStateReachable = "reachable"
 serviceStatusStateText ServiceStatusStateUnreachable = "unreachable"
 serviceStatusStateText ServiceStatusStateAbsent = "absent"
 serviceStatusStateText ServiceStatusStateNotConfigured = "not-configured"
+serviceStatusStateText ServiceStatusStateUnknown = "unknown"

@@ -9,7 +9,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.Internal.Generated.Principals qualified as Policy
-import Xynolog.Types (UserId, mkUserId)
+import Xynolog.Types (KbDid, UserId, mkKbDid, mkUserId)
 
 encodeUriComponent :: Text -> Text
 encodeUriComponent = Text.concat . map escaped . Bytes.unpack . encodeUtf8
@@ -23,8 +23,8 @@ encodeUriComponent = Text.concat . map escaped . Bytes.unpack . encodeUtf8
       | otherwise = Text.pack ['%', hex (fromIntegral byte `div` 16), hex (fromIntegral byte `mod` 16)]
     hex value = "0123456789ABCDEF" !! value
 
-kbDid :: Text -> Either String UserId
-kbDid domain = mkUserId ("did:web:" <> domain)
+kbDid :: Text -> Either String KbDid
+kbDid domain = mkKbDid ("did:web:" <> domain)
 
 kbResource :: Text -> Text
 kbResource domain = "https://" <> Text.replace ":" "/" domain

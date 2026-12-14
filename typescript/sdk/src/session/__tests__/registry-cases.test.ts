@@ -17,6 +17,7 @@ import {
   OPEN_RESOURCES_BY_KB_KEY,
   SESSION_KEY_PREFIX,
   STORAGE_KEY,
+  kbDid,
   resourceId,
   type KbEndpoint,
   type KnowledgeBase,
@@ -65,7 +66,7 @@ const registryOver = (
 const registeredKb = (id: string): KnowledgeBase => ({
   id,
   label: id,
-  did: `did:web:example.org:${id}`,
+  did: kbDid(`example.org:${id}`),
   endpoint: { kind: 'http', host: 'localhost', port: 4000, protocol: 'http' },
 });
 

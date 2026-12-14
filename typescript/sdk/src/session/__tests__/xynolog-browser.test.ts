@@ -97,6 +97,8 @@ import {
   OPEN_RESOURCES_BY_KB_KEY,
   PENDING_AUTHORIZATION_KEY,
   STORAGE_KEY,
+  kbDid,
+  type KbDid,
   resourceId,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -112,7 +114,7 @@ function issuerReply(json: unknown, status = 200): Response {
   return {
     ok: status < 300,
     status,
-    json: async () => json,
+    text: async () => JSON.stringify(json),
   } as unknown as Response;
 }
 
@@ -151,7 +153,7 @@ const tokenEndpointAnswers = (answer: Response | Error) =>
 const KB_A = {
   id: 'kb-a',
   label: 'KB A',
-  did: 'did:web:example.github.io:kb-a',
+  did: kbDid('example.github.io:kb-a'),
   endpoint: {
     kind: 'http' as const,
     host: 'localhost',
@@ -162,7 +164,7 @@ const KB_A = {
 const KB_B = {
   id: 'kb-b',
   label: 'KB B',
-  did: 'did:web:example.github.io:kb-b',
+  did: kbDid('example.github.io:kb-b'),
   endpoint: {
     kind: 'http' as const,
     host: 'example.com',
@@ -301,7 +303,7 @@ describe('XynologBrowser — KB list', () => {
     // registration or in the storage round-trip would not load at all.
     // Pinned here because `loadKnowledgeBases` rebuilds each entry field by
     // field, and a field left out of that projection is gone after a reload.
-    const DID = 'did:web:xynoplex.github.io:xynoplex-caselaw-kb';
+    const DID = kbDid('xynoplex.github.io:xynoplex-caselaw-kb');
     const browser = makeBrowser();
     const kb = browser.addKb(
       { label: KB_A.label, endpoint: KB_A.endpoint, did: DID },
@@ -1252,7 +1254,7 @@ describe('XynologBrowser — open resources (KB-scoped)', () => {
 
     expect(await browser.readActiveKb()).toEqual({
       kind: 'conflict',
-      observedDid: 'did:web:someone-else.github.io:other-kb',
+      observedDid: kbDid('someone-else.github.io:other-kb'),
       observedName: 'Other KB',
     });
     expect(browser.openResources$.getValue().map((r) => r.id)).toEqual(['a1']);
@@ -1308,7 +1310,7 @@ describe('XynologBrowser — open resources (KB-scoped)', () => {
 
   it('raises a conflict signal carrying both dids, and does not decide what to do', async () => {
     seedKbScopedState();
-    const observed = 'did:web:someone-else.github.io:other-kb';
+    const observed = kbDid('someone-else.github.io:other-kb');
     mockKb = async () => ({
       name: 'Other KB',
       domain: 'someone-else.github.io:other-kb',
@@ -1812,7 +1814,7 @@ describe('XynologBrowser — sign-in through the issuer', () => {
 
   async function begin(
     browser: XynologBrowser,
-    extra: { kbId?: string; expectedDid?: string; expectedName?: string } = {},
+    extra: { kbId?: string; expectedDid?: KbDid; expectedName?: string } = {},
   ) {
     const url = await browser.beginSignIn({
       target: TARGET,
@@ -1900,14 +1902,14 @@ describe('XynologBrowser — sign-in through the issuer', () => {
   it('reports what the user believed they clicked, so the host can verify it against who answered', async () => {
     const browser = makeBrowser();
     const { callback } = await begin(browser, {
-      expectedDid: 'did:web:someone-else',
+      expectedDid: kbDid('someone-else'),
       expectedName: 'Other KB',
     });
 
     const outcome = await browser.completeSignIn(callback);
 
     expect(outcome.expected).toEqual({
-      did: 'did:web:someone-else',
+      did: kbDid('someone-else'),
       name: 'Other KB',
     });
     // Registered anyway: verification reports, it never blocks.
@@ -1918,13 +1920,13 @@ describe('XynologBrowser — sign-in through the issuer', () => {
   it('reports an empty name believed as the name believed', async () => {
     const browser = makeBrowser();
     const { callback } = await begin(browser, {
-      expectedDid: 'did:web:someone-else',
+      expectedDid: kbDid('someone-else'),
       expectedName: '',
     });
 
     const outcome = await browser.completeSignIn(callback);
 
-    expect(outcome.expected).toEqual({ did: 'did:web:someone-else', name: '' });
+    expect(outcome.expected).toEqual({ did: kbDid('someone-else'), name: '' });
     await browser.dispose();
   });
 
@@ -2007,7 +2009,7 @@ describe('XynologBrowser — sign-in through the issuer', () => {
   // Look up by address, verify by did. The address, and the row the user
   // clicked, say what they BELIEVED; the did the KB reports decides which
   // entry is signed in.
-  const OTHER_DID = 'did:web:someone-else.github.io:other-kb';
+  const OTHER_DID = kbDid('someone-else.github.io:other-kb');
   const answersAsOther = async () => ({
     name: 'Other KB',
     domain: 'someone-else.github.io:other-kb',

@@ -30,6 +30,7 @@ import {
   BusRequestError,
   gatewayRoutes,
   jobId,
+  kbDid,
   resourceId,
   ServiceToken,
   userId,
@@ -857,7 +858,7 @@ const MANAGED: DiscoveredKB = {
   port: 4000,
   placement: 'local',
   managedBy: 'xynolog-launcher',
-  did: 'did:web:example.org:kb-a',
+  did: kbDid('example.org:kb-a'),
 };
 
 /** A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it. */

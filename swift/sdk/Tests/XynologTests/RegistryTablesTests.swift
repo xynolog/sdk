@@ -273,11 +273,11 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
 }
 
 /// The entry a registry holds of the knowledge base `id`, at the gateway every row's is at.
-private func registeredKb(_ id: String) -> KnowledgeBase {
+private func registeredKb(_ id: String) throws -> KnowledgeBase {
   KnowledgeBase(
     id: id, label: id,
     endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
-    did: "did:web:example.org")
+    did: try KbDid("did:web:example.org"))
 }
 
 /// A sign-in to `id` holding `token`, whose refresh token is `id`.
@@ -297,7 +297,7 @@ private func signInOf(_ id: String, token: String) -> StoredSession {
     let why = row.why
     let activates = row.activates
     let storage = MemorySessionStorage()
-    let bases = row.registered.map(registeredKb)
+    let bases = try row.registered.map(registeredKb)
     try saveKnowledgeBases(storage, knowledgeBases: bases)
     let browser = try await newXynologBrowser(
       XynologBrowserConfig(storage: storage, sessionFactory: unasked))
@@ -781,14 +781,14 @@ private actor DiscoveryScript: DiscoveryTransport {
 }
 
 @Test func launcherDiscoveryReportsChangesAndSkipsUnchangedReads() async throws {
-  let first = DiscoveredKB(
+  let first = try DiscoveredKB(
     host: "localhost", port: 4001, placement: .local,
-    did: "did:web:one.test", siteName: "First", managedBy: "launcher")
+    did: KbDid("did:web:one.test"), siteName: "First", managedBy: "launcher")
   var renamed = first
   renamed.siteName = "Renamed"
-  let second = DiscoveredKB(
+  let second = try DiscoveredKB(
     host: "localhost", port: 4002, placement: .local,
-    did: "did:web:two.test", siteName: "Second", managedBy: "launcher")
+    did: KbDid("did:web:two.test"), siteName: "Second", managedBy: "launcher")
   let script = DiscoveryScript([
     .discoveryManaged(DiscoveryManaged(kbs: [first])), .discoveryUnchanged(DiscoveryUnchanged()),
     .discoveryManaged(DiscoveryManaged(kbs: [first])),

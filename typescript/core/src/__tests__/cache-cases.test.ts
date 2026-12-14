@@ -21,6 +21,7 @@ import {
   type CachePer,
   type PersistedQuery,
 } from '../cache-refresh';
+import { readJson } from '../read-json';
 import { faultOf, isSchemaName } from '../required';
 import * as protocolData from '../protocol-data';
 
@@ -96,7 +97,7 @@ const parsed = (
   source: string,
 ): { ok: true; value: unknown } | { ok: false } => {
   try {
-    return { ok: true, value: JSON.parse(source) };
+    return { ok: true, value: readJson(source) };
   } catch {
     return { ok: false };
   }

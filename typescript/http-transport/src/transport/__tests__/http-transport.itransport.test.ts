@@ -45,7 +45,7 @@ describe('HttpTransport ITransport delegation', () => {
   it('emit posts the channel and payload, and resolves the subscriber count', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: 2 }),
+      text: async () => JSON.stringify({ subscribers: 2 }),
     });
     const transport = new HttpTransport({
       baseUrl: BASE,
@@ -70,7 +70,7 @@ describe('HttpTransport ITransport delegation', () => {
   it('emit carries the resource scope when one is given', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ subscribers: 1 }),
+      text: async () => JSON.stringify({ subscribers: 1 }),
     });
     const transport = new HttpTransport({
       baseUrl: BASE,

@@ -32,6 +32,7 @@ import {
   isString,
   LastEventIds,
   PersistedEventId,
+  readJson,
   refuseNonFinite,
 } from '@xynolog/core';
 import type {
@@ -265,7 +266,7 @@ export function coupledLastEventId(
     if (raw === null) return stored;
     let parsed: unknown;
     try {
-      parsed = JSON.parse(raw);
+      parsed = readJson(raw);
     } catch {
       return stored;
     }
@@ -469,7 +470,7 @@ function storedEntries(raw: string | null): StoredEntry[] | null {
   if (raw === null) return null;
   let document: unknown;
   try {
-    document = JSON.parse(raw);
+    document = readJson(raw);
   } catch {
     return null;
   }

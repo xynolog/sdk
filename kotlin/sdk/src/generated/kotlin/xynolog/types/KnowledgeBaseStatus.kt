@@ -1,10 +1,12 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
 import xynolog.Generated
+import xynolog.identifiers.KbDid
 
 /** One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list. */
 @Generated
@@ -22,7 +24,8 @@ public data class KnowledgeBaseStatus(
     /** owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity */
     public val repo: String? = null,
     /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
-    public val did: String? = null,
+    @get:JvmExposeBoxed
+    public val did: KbDid? = null,
     /** Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display */
     public val siteName: String? = null,
     /** Why its identity could not be read from its clone, when it could not. */
@@ -31,6 +34,8 @@ public data class KnowledgeBaseStatus(
     public val kb: DiscoveredKB? = null,
     /** The runtime its record names. */
     public val runtime: Runtime? = null,
+    /** The runtime a start of it that names none would use: the one its record names, else the machine's choice (runtimes.status's chosen). Absent for a codespace's, and when there is none. */
+    public val startsUnder: Runtime? = null,
     /** The base URL of its gateway, from its record. */
     public val gateway: String? = null,
     /** Where the values the launcher generates for it are kept, as xynolog settings secret-store describes it. */
@@ -59,11 +64,12 @@ public data class KnowledgeBaseStatus(
     ) {
         private var root: String? = null
         private var repo: String? = null
-        private var did: String? = null
+        private var did: KbDid? = null
         private var siteName: String? = null
         private var identityError: String? = null
         private var kb: DiscoveredKB? = null
         private var runtime: Runtime? = null
+        private var startsUnder: Runtime? = null
         private var gateway: String? = null
         private var secretStore: String? = null
         private var lan: String? = null
@@ -72,18 +78,22 @@ public data class KnowledgeBaseStatus(
 
         public fun root(root: String?): Builder = apply { this.root = root }
         public fun repo(repo: String?): Builder = apply { this.repo = repo }
-        public fun did(did: String?): Builder = apply { this.did = did }
+
+        @JvmExposeBoxed
+        public fun did(did: KbDid?): Builder = apply { this.did = did }
+
         public fun siteName(siteName: String?): Builder = apply { this.siteName = siteName }
         public fun identityError(identityError: String?): Builder = apply { this.identityError = identityError }
         public fun kb(kb: DiscoveredKB?): Builder = apply { this.kb = kb }
         public fun runtime(runtime: Runtime?): Builder = apply { this.runtime = runtime }
+        public fun startsUnder(startsUnder: Runtime?): Builder = apply { this.startsUnder = startsUnder }
         public fun gateway(gateway: String?): Builder = apply { this.gateway = gateway }
         public fun secretStore(secretStore: String?): Builder = apply { this.secretStore = secretStore }
         public fun lan(lan: String?): Builder = apply { this.lan = lan }
         public fun session(session: Session?): Builder = apply { this.session = session }
         public fun workload(workload: WorkloadStatus?): Builder = apply { this.workload = workload }
 
-        public fun build(): KnowledgeBaseStatus = KnowledgeBaseStatus(name = name, key = key, recorded = recorded, placement = placement, root = root, repo = repo, did = did, siteName = siteName, identityError = identityError, kb = kb, runtime = runtime, gateway = gateway, secretStore = secretStore, lan = lan, starting = starting, session = session, healthy = healthy, services = services, workload = workload)
+        public fun build(): KnowledgeBaseStatus = KnowledgeBaseStatus(name = name, key = key, recorded = recorded, placement = placement, root = root, repo = repo, did = did, siteName = siteName, identityError = identityError, kb = kb, runtime = runtime, startsUnder = startsUnder, gateway = gateway, secretStore = secretStore, lan = lan, starting = starting, session = session, healthy = healthy, services = services, workload = workload)
     }
 
     public companion object {

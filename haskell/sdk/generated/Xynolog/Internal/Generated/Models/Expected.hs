@@ -8,10 +8,11 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Expected = Expected
-  { expectedDid :: Text,
+  { expectedDid :: KbDid,
     expectedName :: Maybe Text
   }
   deriving (Eq, Show)

@@ -71,7 +71,7 @@ end
 
 module Connection_identity = struct
   type t = {
-    did : Identifiers.User_id.t;
+    did : Identifiers.Kb_did.t;
     description : [ `KbDescription ] Models.t;
   }
 
@@ -80,7 +80,7 @@ module Connection_identity = struct
     function
     | `Assoc members ->
         let* did =
-          required (identifier Identifiers.User_id.of_string) "did" members
+          required (identifier Identifiers.Kb_did.of_string) "did" members
         in
         let* description =
           required (model Models.kb_description) "description" members
@@ -93,19 +93,21 @@ module Connection_identity = struct
     fun value ->
       write
         [
-          ("did", Some ((json_id Identifiers.User_id.to_string) value.did));
+          ("did", Some ((json_id Identifiers.Kb_did.to_string) value.did));
           ("description", Some (json_model value.description));
         ]
 end
 
 module Expected = struct
-  type t = { did : string; name : string option }
+  type t = { did : Identifiers.Kb_did.t; name : string option }
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* did = required string "did" members in
+        let* did =
+          required (identifier Identifiers.Kb_did.of_string) "did" members
+        in
         let* name = optional string "name" members in
         Ok { did; name }
     | _ -> malformed ""
@@ -115,7 +117,7 @@ module Expected = struct
     fun value ->
       write
         [
-          ("did", Some (json_string value.did));
+          ("did", Some ((json_id Identifiers.Kb_did.to_string) value.did));
           ("name", Option.map json_string value.name);
         ]
 end
@@ -123,7 +125,10 @@ end
 module Kb_read_verdict = struct
   type t =
     | Recorded
-    | Conflict of { observed_did : string; observed_name : string }
+    | Conflict of {
+        observed_did : Identifiers.Kb_did.t;
+        observed_name : string;
+      }
     | NoVerdict
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
@@ -134,7 +139,11 @@ module Kb_read_verdict = struct
         match tag with
         | "recorded" -> Ok Recorded
         | "conflict" ->
-            let* observed_did = required string "observedDid" members in
+            let* observed_did =
+              required
+                (identifier Identifiers.Kb_did.of_string)
+                "observedDid" members
+            in
             let* observed_name = required string "observedName" members in
             Ok (Conflict { observed_did; observed_name })
         | "no-verdict" -> Ok NoVerdict
@@ -149,7 +158,9 @@ module Kb_read_verdict = struct
         write
           [
             ("kind", Some (json_string "conflict"));
-            ("observedDid", Some (json_string value.observed_did));
+            ( "observedDid",
+              Some ((json_id Identifiers.Kb_did.to_string) value.observed_did)
+            );
             ("observedName", Some (json_string value.observed_name));
           ]
     | NoVerdict -> write [ ("kind", Some (json_string "no-verdict")) ]
@@ -207,7 +218,7 @@ module Begin_authorization_options = struct
     target : [ `HttpEndpoint ] Models.t;
     redirect_uri : string;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -218,7 +229,11 @@ module Begin_authorization_options = struct
         let* target = required (model Models.http_endpoint) "target" members in
         let* redirect_uri = required string "redirectUri" members in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok { target; redirect_uri; kb_id; expected_did; expected_name }
     | _ -> malformed ""
@@ -231,7 +246,9 @@ module Begin_authorization_options = struct
           ("target", Some (json_model value.target));
           ("redirectUri", Some (json_string value.redirect_uri));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end
@@ -892,14 +909,25 @@ module Job_reached = struct
 end
 
 module Kb_identity_conflict = struct
-  type t = { expected_did : string; observed_did : string }
+  type t = {
+    expected_did : Identifiers.Kb_did.t;
+    observed_did : Identifiers.Kb_did.t;
+  }
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* expected_did = required string "expectedDid" members in
-        let* observed_did = required string "observedDid" members in
+        let* expected_did =
+          required
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
+        let* observed_did =
+          required
+            (identifier Identifiers.Kb_did.of_string)
+            "observedDid" members
+        in
         Ok { expected_did; observed_did }
     | _ -> malformed ""
 
@@ -908,8 +936,10 @@ module Kb_identity_conflict = struct
     fun value ->
       write
         [
-          ("expectedDid", Some (json_string value.expected_did));
-          ("observedDid", Some (json_string value.observed_did));
+          ( "expectedDid",
+            Some ((json_id Identifiers.Kb_did.to_string) value.expected_did) );
+          ( "observedDid",
+            Some ((json_id Identifiers.Kb_did.to_string) value.observed_did) );
         ]
 end
 
@@ -1485,18 +1515,6 @@ module Image = struct
     fun (Image value) -> json_string value
 end
 
-module Kb_did = struct
-  type t = Kb_did of string
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    fun json -> Result.map (fun value -> Kb_did value) (string "" json)
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun (Kb_did value) -> json_string value
-end
-
 module Persisted_event_id = struct
   type t = Persisted_event_id of string
 
@@ -1612,7 +1630,7 @@ module Pending_authorization = struct
     target : [ `HttpEndpoint ] Models.t;
     issuer : Pending_authorization_issuer.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -1630,7 +1648,11 @@ module Pending_authorization = struct
             "issuer" members
         in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok
           {
@@ -1656,7 +1678,9 @@ module Pending_authorization = struct
           ("target", Some (json_model value.target));
           ("issuer", Some (Pending_authorization_issuer.to_json value.issuer));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end
@@ -1937,7 +1961,7 @@ module Signed_in = struct
     description : [ `KbDescription ] Models.t;
     session : Stored_session.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -1955,7 +1979,11 @@ module Signed_in = struct
           required (record Stored_session.of_json) "session" members
         in
         let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
+        let* expected_did =
+          optional
+            (identifier Identifiers.Kb_did.of_string)
+            "expectedDid" members
+        in
         let* expected_name = optional string "expectedName" members in
         Ok
           { endpoint; description; session; kb_id; expected_did; expected_name }
@@ -1970,7 +1998,9 @@ module Signed_in = struct
           ("description", Some (json_model value.description));
           ("session", Some (Stored_session.to_json value.session));
           ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
+          ( "expectedDid",
+            Option.map (json_id Identifiers.Kb_did.to_string) value.expected_did
+          );
           ("expectedName", Option.map json_string value.expected_name);
         ]
 end
@@ -6938,6 +6968,45 @@ module About_params = struct
     Models.decode Models.about_params (Yojson.Raw.to_string (to_json value))
 end
 
+module About_result = struct
+  type t = {
+    version : string option;
+    development : bool;
+    commit : string option;
+    built : string option;
+    api_versions : string list;
+    image_registry : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      version = maybe reader string "version";
+      development = required reader bool "development";
+      commit = maybe reader string "commit";
+      built = maybe reader string "built";
+      api_versions = required reader (list string) "apiVersions";
+      image_registry = required reader string "imageRegistry";
+    }
+
+  let of_model (model : [ `AboutResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("version", Option.map json_string value.version);
+        ("development", Some (json_bool value.development));
+        ("commit", Option.map json_string value.commit);
+        ("built", Option.map json_string value.built);
+        ("apiVersions", Some ((json_list json_string) value.api_versions));
+        ("imageRegistry", Some (json_string value.image_registry));
+      ]
+
+  let to_model value =
+    Models.decode Models.about_result (Yojson.Raw.to_string (to_json value))
+end
+
 module Auth_login_result = struct
   type t = { key : string; who : string; issuer : string }
 
@@ -7005,7 +7074,6 @@ module Codespace_root = struct
     repo : string;
     codespace : string;
     registered : bool;
-    running : bool;
     did : string option;
     site_name : string option;
     codespace_state : string option;
@@ -7021,7 +7089,6 @@ module Codespace_root = struct
       repo = required reader string "repo";
       codespace = required reader string "codespace";
       registered = required reader bool "registered";
-      running = required reader bool "running";
       did = maybe reader string "did";
       site_name = maybe reader string "siteName";
       codespace_state = maybe reader string "codespaceState";
@@ -7040,7 +7107,6 @@ module Codespace_root = struct
         ("repo", Some (json_string value.repo));
         ("codespace", Some (json_string value.codespace));
         ("registered", Some (json_bool value.registered));
-        ("running", Some (json_bool value.running));
         ("did", Option.map json_string value.did);
         ("siteName", Option.map json_string value.site_name);
         ("codespaceState", Option.map json_string value.codespace_state);
@@ -7162,7 +7228,7 @@ module Local_root = struct
     present : bool;
     current : Current.t option;
     registered : bool;
-    running : bool;
+    recorded : bool;
     last_used : string option;
     did : string option;
     site_name : string option;
@@ -7179,7 +7245,7 @@ module Local_root = struct
       present = required reader bool "present";
       current = maybe reader (enum Current.of_string) "current";
       registered = required reader bool "registered";
-      running = required reader bool "running";
+      recorded = required reader bool "recorded";
       last_used = maybe reader string "lastUsed";
       did = maybe reader string "did";
       site_name = maybe reader string "siteName";
@@ -7199,7 +7265,7 @@ module Local_root = struct
         ("present", Some (json_bool value.present));
         ("current", Option.map (json_enum Current.to_string) value.current);
         ("registered", Some (json_bool value.registered));
-        ("running", Some (json_bool value.running));
+        ("recorded", Some (json_bool value.recorded));
         ("lastUsed", Option.map json_string value.last_used);
         ("did", Option.map json_string value.did);
         ("siteName", Option.map json_string value.site_name);
@@ -7444,14 +7510,65 @@ module Roots_list_params = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Runtime_start_params = struct
+  type t = { api_version : Enums.Api_version.t; runtime : Enums.Runtime.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      runtime = required reader (enum Enums.Runtime.of_string) "runtime";
+    }
+
+  let of_model (model : [ `RuntimeStartParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("runtime", Some ((json_enum Enums.Runtime.to_string) value.runtime));
+      ]
+
+  let to_model value =
+    Models.decode Models.runtime_start_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtime_start_result = struct
+  type t = { runtime : Enums.Runtime.t }
+
+  let project fields =
+    let reader = start fields in
+    { runtime = required reader (enum Enums.Runtime.of_string) "runtime" }
+
+  let of_model (model : [ `RuntimeStartResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("runtime", Some ((json_enum Enums.Runtime.to_string) value.runtime)) ]
+
+  let to_model value =
+    Models.decode Models.runtime_start_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Runtime_state = struct
-  type t = { name : Enums.Runtime.t; found : bool }
+  type t = {
+    name : Enums.Runtime.t;
+    found : bool;
+    verdict : Enums.Runtime_verdict.t;
+  }
 
   let project fields =
     let reader = start fields in
     {
       name = required reader (enum Enums.Runtime.of_string) "name";
       found = required reader bool "found";
+      verdict = required reader (enum Enums.Runtime_verdict.of_string) "verdict";
     }
 
   let of_model (model : [ `RuntimeState ] Models.t) =
@@ -7462,10 +7579,37 @@ module Runtime_state = struct
       [
         ("name", Some ((json_enum Enums.Runtime.to_string) value.name));
         ("found", Some (json_bool value.found));
+        ( "verdict",
+          Some ((json_enum Enums.Runtime_verdict.to_string) value.verdict) );
       ]
 
   let to_model value =
     Models.decode Models.runtime_state (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtimes_status_params = struct
+  type t = { api_version : Enums.Api_version.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+    }
+
+  let of_model (model : [ `RuntimesStatusParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+      ]
+
+  let to_model value =
+    Models.decode Models.runtimes_status_params
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Service_host_params = struct
@@ -7577,6 +7721,7 @@ module Service_status = struct
       | Unreachable
       | Absent
       | Not_configured
+      | Unknown
 
     let to_string = function
       | Running -> "running"
@@ -7585,6 +7730,7 @@ module Service_status = struct
       | Unreachable -> "unreachable"
       | Absent -> "absent"
       | Not_configured -> "not-configured"
+      | Unknown -> "unknown"
 
     let of_string = function
       | "running" -> Some Running
@@ -7593,6 +7739,7 @@ module Service_status = struct
       | "unreachable" -> Some Unreachable
       | "absent" -> Some Absent
       | "not-configured" -> Some Not_configured
+      | "unknown" -> Some Unknown
       | _ -> None
   end
 
@@ -8262,13 +8409,13 @@ module Librarian_health = struct
       | _ -> None
   end
 
-  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
+  type t = { status : Status.t; kb : string; actors : Actors.t list }
 
   let project fields =
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       actors = required reader (list (enum Actors.of_string)) "actors";
     }
 
@@ -8279,7 +8426,7 @@ module Librarian_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ("actors", Some ((json_list (json_enum Actors.to_string)) value.actors));
       ]
 
@@ -12783,49 +12930,6 @@ module Client_testing = struct
     Models.decode Models.client_testing (Yojson.Raw.to_string (to_json value))
 end
 
-module About_result = struct
-  type t = {
-    version : string option;
-    development : bool;
-    commit : string option;
-    built : string option;
-    api_versions : string list;
-    image_registry : string;
-    runtimes : Runtime_state.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      version = maybe reader string "version";
-      development = required reader bool "development";
-      commit = maybe reader string "commit";
-      built = maybe reader string "built";
-      api_versions = required reader (list string) "apiVersions";
-      image_registry = required reader string "imageRegistry";
-      runtimes =
-        required reader (list (record Runtime_state.project)) "runtimes";
-    }
-
-  let of_model (model : [ `AboutResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("version", Option.map json_string value.version);
-        ("development", Some (json_bool value.development));
-        ("commit", Option.map json_string value.commit);
-        ("built", Option.map json_string value.built);
-        ("apiVersions", Some ((json_list json_string) value.api_versions));
-        ("imageRegistry", Some (json_string value.image_registry));
-        ("runtimes", Some ((json_list Runtime_state.to_json) value.runtimes));
-      ]
-
-  let to_model value =
-    Models.decode Models.about_result (Yojson.Raw.to_string (to_json value))
-end
-
 module Auth_login_params = struct
   type t = {
     api_version : Enums.Api_version.t;
@@ -13175,6 +13279,39 @@ module Progress = struct
 
   let to_model value =
     Models.decode Models.progress (Yojson.Raw.to_string (to_json value))
+end
+
+module Runtimes_status_result = struct
+  type t = {
+    runtimes : Runtime_state.t list;
+    preference : Enums.Runtime.t option;
+    chosen : Enums.Runtime.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      runtimes =
+        required reader (list (record Runtime_state.project)) "runtimes";
+      preference = maybe reader (enum Enums.Runtime.of_string) "preference";
+      chosen = maybe reader (enum Enums.Runtime.of_string) "chosen";
+    }
+
+  let of_model (model : [ `RuntimesStatusResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("runtimes", Some ((json_list Runtime_state.to_json) value.runtimes));
+        ( "preference",
+          Option.map (json_enum Enums.Runtime.to_string) value.preference );
+        ("chosen", Option.map (json_enum Enums.Runtime.to_string) value.chosen);
+      ]
+
+  let to_model value =
+    Models.decode Models.runtimes_status_result
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Service_output = struct
@@ -15643,7 +15780,8 @@ module Root = struct
       [
         {
           kind = Object_kind;
-          required = [ "placement"; "path"; "present"; "registered"; "running" ];
+          required =
+            [ "placement"; "path"; "present"; "registered"; "recorded" ];
           allowed =
             Some
               [
@@ -15652,7 +15790,7 @@ module Root = struct
                 "present";
                 "current";
                 "registered";
-                "running";
+                "recorded";
                 "lastUsed";
                 "did";
                 "siteName";
@@ -15671,8 +15809,7 @@ module Root = struct
       [
         {
           kind = Object_kind;
-          required =
-            [ "placement"; "repo"; "codespace"; "registered"; "running" ];
+          required = [ "placement"; "repo"; "codespace"; "registered" ];
           allowed =
             Some
               [
@@ -15680,7 +15817,6 @@ module Root = struct
                 "repo";
                 "codespace";
                 "registered";
-                "running";
                 "did";
                 "siteName";
                 "codespaceState";
@@ -17432,6 +17568,7 @@ module Knowledge_base_status = struct
     identity_error : string option;
     kb : Discovered_kb.t option;
     runtime : Enums.Runtime.t option;
+    starts_under : Enums.Runtime.t option;
     gateway : string option;
     secret_store : string option;
     lan : string option;
@@ -17457,6 +17594,7 @@ module Knowledge_base_status = struct
       identity_error = maybe reader string "identityError";
       kb = maybe reader (record Discovered_kb.project) "kb";
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
+      starts_under = maybe reader (enum Enums.Runtime.of_string) "startsUnder";
       gateway = maybe reader string "gateway";
       secret_store = maybe reader string "secretStore";
       lan = maybe reader string "lan";
@@ -17486,6 +17624,8 @@ module Knowledge_base_status = struct
         ("identityError", Option.map json_string value.identity_error);
         ("kb", Option.map Discovered_kb.to_json value.kb);
         ("runtime", Option.map (json_enum Enums.Runtime.to_string) value.runtime);
+        ( "startsUnder",
+          Option.map (json_enum Enums.Runtime.to_string) value.starts_under );
         ("gateway", Option.map json_string value.gateway);
         ("secretStore", Option.map json_string value.secret_store);
         ("lan", Option.map json_string value.lan);
@@ -17788,7 +17928,7 @@ module Weaver_health = struct
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -17797,7 +17937,7 @@ module Weaver_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       following =
         required reader (record Follower_following.project) "following";
       reconcile =
@@ -17811,7 +17951,7 @@ module Weaver_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ("following", Some (Follower_following.to_json value.following));
         ("reconcile", Some (Weaver_health_reconcile.to_json value.reconcile));
       ]
@@ -20953,7 +21093,7 @@ module Smelter_health = struct
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;
@@ -20965,7 +21105,7 @@ module Smelter_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader (tabled Kb_did.of_json) "kb";
+      kb = required reader string "kb";
       stream = required reader (enum Enums.Connection_state.of_string) "stream";
       following =
         required reader (record Follower_following.project) "following";
@@ -20982,7 +21122,7 @@ module Smelter_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
+        ("kb", Some (json_string value.kb));
         ( "stream",
           Some ((json_enum Enums.Connection_state.to_string) value.stream) );
         ("following", Some (Follower_following.to_json value.following));

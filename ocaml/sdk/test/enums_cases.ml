@@ -344,15 +344,30 @@ let () =
     (Model.to_string Model.Container);
   Alcotest.check Alcotest.bool "Runtime decode" true
     (Model.of_string "container" = Some Model.Container);
-  Alcotest.check Alcotest.string "Runtime encode" "docker"
-    (Model.to_string Model.Docker);
-  Alcotest.check Alcotest.bool "Runtime decode" true
-    (Model.of_string "docker" = Some Model.Docker);
   Alcotest.check Alcotest.string "Runtime encode" "podman"
     (Model.to_string Model.Podman);
   Alcotest.check Alcotest.bool "Runtime decode" true
     (Model.of_string "podman" = Some Model.Podman);
+  Alcotest.check Alcotest.string "Runtime encode" "docker"
+    (Model.to_string Model.Docker);
+  Alcotest.check Alcotest.bool "Runtime decode" true
+    (Model.of_string "docker" = Some Model.Docker);
   Alcotest.check Alcotest.bool "Runtime rejects unknown values" true
+    (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Runtime_verdict in
+  Alcotest.check Alcotest.string "Runtime_verdict encode" "answers"
+    (Model.to_string Model.Answers);
+  Alcotest.check Alcotest.bool "Runtime_verdict decode" true
+    (Model.of_string "answers" = Some Model.Answers);
+  Alcotest.check Alcotest.string "Runtime_verdict encode" "refuses"
+    (Model.to_string Model.Refuses);
+  Alcotest.check Alcotest.bool "Runtime_verdict decode" true
+    (Model.of_string "refuses" = Some Model.Refuses);
+  Alcotest.check Alcotest.string "Runtime_verdict encode" "no-verdict"
+    (Model.to_string Model.No_verdict);
+  Alcotest.check Alcotest.bool "Runtime_verdict decode" true
+    (Model.of_string "no-verdict" = Some Model.No_verdict);
+  Alcotest.check Alcotest.bool "Runtime_verdict rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Service_group in
   Alcotest.check Alcotest.string "Service_group encode" "record"

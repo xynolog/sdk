@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveredKB
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbPlacement
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceStatus
@@ -23,11 +24,12 @@ data KnowledgeBaseStatus = KnowledgeBaseStatus
     knowledgeBaseStatusPlacement :: KbPlacement,
     knowledgeBaseStatusRoot :: Maybe Text,
     knowledgeBaseStatusRepo :: Maybe Text,
-    knowledgeBaseStatusDid :: Maybe Text,
+    knowledgeBaseStatusDid :: Maybe KbDid,
     knowledgeBaseStatusSiteName :: Maybe Text,
     knowledgeBaseStatusIdentityError :: Maybe Text,
     knowledgeBaseStatusKb :: Maybe DiscoveredKB,
     knowledgeBaseStatusRuntime :: Maybe Runtime,
+    knowledgeBaseStatusStartsUnder :: Maybe Runtime,
     knowledgeBaseStatusGateway :: Maybe Text,
     knowledgeBaseStatusSecretStore :: Maybe Text,
     knowledgeBaseStatusLan :: Maybe Text,
@@ -39,8 +41,8 @@ data KnowledgeBaseStatus = KnowledgeBaseStatus
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeBaseStatus where parseJSON = checked "KnowledgeBaseStatus" $ withObject "KnowledgeBaseStatus" (\fields -> KnowledgeBaseStatus <$> (fields .: "name") <*> (fields .: "key") <*> (fields .: "recorded") <*> (fields .: "placement") <*> optional fields "root" <*> optional fields "repo" <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "identityError" <*> optional fields "kb" <*> optional fields "runtime" <*> optional fields "gateway" <*> optional fields "secretStore" <*> optional fields "lan" <*> (fields .: "starting") <*> optional fields "session" <*> (fields .: "healthy") <*> (fields .: "services") <*> optional fields "workload")
+instance FromJSON KnowledgeBaseStatus where parseJSON = checked "KnowledgeBaseStatus" $ withObject "KnowledgeBaseStatus" (\fields -> KnowledgeBaseStatus <$> (fields .: "name") <*> (fields .: "key") <*> (fields .: "recorded") <*> (fields .: "placement") <*> optional fields "root" <*> optional fields "repo" <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "identityError" <*> optional fields "kb" <*> optional fields "runtime" <*> optional fields "startsUnder" <*> optional fields "gateway" <*> optional fields "secretStore" <*> optional fields "lan" <*> (fields .: "starting") <*> optional fields "session" <*> (fields .: "healthy") <*> (fields .: "services") <*> optional fields "workload")
 
-instance ToJSON KnowledgeBaseStatus where toJSON value = Object (KM.fromList (concat [[("name", toJSON (knowledgeBaseStatusName value))], [("key", toJSON (knowledgeBaseStatusKey value))], [("recorded", toJSON (knowledgeBaseStatusRecorded value))], [("placement", toJSON (knowledgeBaseStatusPlacement value))], optionalPair "root" (knowledgeBaseStatusRoot value), optionalPair "repo" (knowledgeBaseStatusRepo value), optionalPair "did" (knowledgeBaseStatusDid value), optionalPair "siteName" (knowledgeBaseStatusSiteName value), optionalPair "identityError" (knowledgeBaseStatusIdentityError value), optionalPair "kb" (knowledgeBaseStatusKb value), optionalPair "runtime" (knowledgeBaseStatusRuntime value), optionalPair "gateway" (knowledgeBaseStatusGateway value), optionalPair "secretStore" (knowledgeBaseStatusSecretStore value), optionalPair "lan" (knowledgeBaseStatusLan value), [("starting", toJSON (knowledgeBaseStatusStarting value))], optionalPair "session" (knowledgeBaseStatusSession value), [("healthy", toJSON (knowledgeBaseStatusHealthy value))], [("services", toJSON (knowledgeBaseStatusServices value))], optionalPair "workload" (knowledgeBaseStatusWorkload value)]))
+instance ToJSON KnowledgeBaseStatus where toJSON value = Object (KM.fromList (concat [[("name", toJSON (knowledgeBaseStatusName value))], [("key", toJSON (knowledgeBaseStatusKey value))], [("recorded", toJSON (knowledgeBaseStatusRecorded value))], [("placement", toJSON (knowledgeBaseStatusPlacement value))], optionalPair "root" (knowledgeBaseStatusRoot value), optionalPair "repo" (knowledgeBaseStatusRepo value), optionalPair "did" (knowledgeBaseStatusDid value), optionalPair "siteName" (knowledgeBaseStatusSiteName value), optionalPair "identityError" (knowledgeBaseStatusIdentityError value), optionalPair "kb" (knowledgeBaseStatusKb value), optionalPair "runtime" (knowledgeBaseStatusRuntime value), optionalPair "startsUnder" (knowledgeBaseStatusStartsUnder value), optionalPair "gateway" (knowledgeBaseStatusGateway value), optionalPair "secretStore" (knowledgeBaseStatusSecretStore value), optionalPair "lan" (knowledgeBaseStatusLan value), [("starting", toJSON (knowledgeBaseStatusStarting value))], optionalPair "session" (knowledgeBaseStatusSession value), [("healthy", toJSON (knowledgeBaseStatusHealthy value))], [("services", toJSON (knowledgeBaseStatusServices value))], optionalPair "workload" (knowledgeBaseStatusWorkload value)]))
 
 instance Held KnowledgeBaseStatus where heldAs _ = Component "KnowledgeBaseStatus"

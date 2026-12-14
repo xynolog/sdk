@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace. */
+/** One knowledge base this machine knows: a local clone that is registered or has a stack recorded here, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace. */
 @Generated
 @Serializable(with = RootSerializer::class)
 public sealed interface Root
@@ -18,8 +18,8 @@ internal object RootSerializer : SignatureUnionSerializer<Root>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("placement", "path", "present", "registered", "running"),
-                allowed = listOf("placement", "path", "present", "current", "registered", "running", "lastUsed", "did", "siteName", "identityError", "config", "configs"),
+                required = listOf("placement", "path", "present", "registered", "recorded"),
+                allowed = listOf("placement", "path", "present", "current", "registered", "recorded", "lastUsed", "did", "siteName", "identityError", "config", "configs"),
                 fixed = listOf("placement" to listOf(Literal.Text("local")), "current" to listOf(Literal.Text("cwd"), Literal.Text("xynolog-root"))),
                 values = null,
             ),
@@ -27,8 +27,8 @@ internal object RootSerializer : SignatureUnionSerializer<Root>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("placement", "repo", "codespace", "registered", "running"),
-                allowed = listOf("placement", "repo", "codespace", "registered", "running", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"),
+                required = listOf("placement", "repo", "codespace", "registered"),
+                allowed = listOf("placement", "repo", "codespace", "registered", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"),
                 fixed = listOf("placement" to listOf(Literal.Text("codespace"))),
                 values = null,
             ),

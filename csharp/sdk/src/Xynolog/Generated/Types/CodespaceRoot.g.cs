@@ -11,8 +11,7 @@ public sealed record CodespaceRoot
     [global::Xynolog.Serialization.Wire("repo")] public required string Repo { get; init; }
     [global::Xynolog.Serialization.Wire("codespace")] public required string Codespace { get; init; }
     [global::Xynolog.Serialization.Wire("registered")] public required bool Registered { get; init; }
-    [global::Xynolog.Serialization.Wire("running")] public required bool Running { get; init; }
-    [global::Xynolog.Serialization.Wire("did")] public string? Did { get; init; }
+    [global::Xynolog.Serialization.Wire("did")] public global::Xynolog.Identifiers.KbDid? Did { get; init; }
     [global::Xynolog.Serialization.Wire("siteName")] public string? SiteName { get; init; }
     [global::Xynolog.Serialization.Wire("codespaceState")] public string? CodespaceState { get; init; }
     [global::Xynolog.Serialization.Wire("forwardPort")] public long? ForwardPort { get; init; }

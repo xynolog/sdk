@@ -8,6 +8,6 @@ namespace Xynolog.Types;
 public enum Runtime
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("container")] Container,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("docker")] Docker,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("podman")] Podman,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("docker")] Docker,
 }

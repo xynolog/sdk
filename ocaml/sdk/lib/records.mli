@@ -27,7 +27,7 @@ end
 
 module Connection_identity : sig
   type t = {
-    did : Identifiers.User_id.t;
+    did : Identifiers.Kb_did.t;
     description : [ `KbDescription ] Models.t;
   }
 
@@ -36,7 +36,7 @@ module Connection_identity : sig
 end
 
 module Expected : sig
-  type t = { did : string; name : string option }
+  type t = { did : Identifiers.Kb_did.t; name : string option }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -45,7 +45,10 @@ end
 module Kb_read_verdict : sig
   type t =
     | Recorded
-    | Conflict of { observed_did : string; observed_name : string }
+    | Conflict of {
+        observed_did : Identifiers.Kb_did.t;
+        observed_name : string;
+      }
     | NoVerdict
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
@@ -74,7 +77,7 @@ module Begin_authorization_options : sig
     target : [ `HttpEndpoint ] Models.t;
     redirect_uri : string;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -301,7 +304,10 @@ module Job_reached : sig
 end
 
 module Kb_identity_conflict : sig
-  type t = { expected_did : string; observed_did : string }
+  type t = {
+    expected_did : Identifiers.Kb_did.t;
+    observed_did : Identifiers.Kb_did.t;
+  }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -497,13 +503,6 @@ module Image : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Kb_did : sig
-  type t = Kb_did of string
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Persisted_event_id : sig
   type t = Persisted_event_id of string
 
@@ -554,7 +553,7 @@ module Pending_authorization : sig
     target : [ `HttpEndpoint ] Models.t;
     issuer : Pending_authorization_issuer.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -663,7 +662,7 @@ module Signed_in : sig
     description : [ `KbDescription ] Models.t;
     session : Stored_session.t;
     kb_id : string option;
-    expected_did : string option;
+    expected_did : Identifiers.Kb_did.t option;
     expected_name : string option;
   }
 
@@ -2894,6 +2893,21 @@ module About_params : sig
   val to_model : t -> ([ `AboutParams ] Models.t, Models.decode_error) result
 end
 
+module About_result : sig
+  type t = {
+    version : string option;
+    development : bool;
+    commit : string option;
+    built : string option;
+    api_versions : string list;
+    image_registry : string;
+  }
+
+  val of_model : [ `AboutResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `AboutResult ] Models.t, Models.decode_error) result
+end
+
 module Auth_login_result : sig
   type t = { key : string; who : string; issuer : string }
 
@@ -2927,7 +2941,6 @@ module Codespace_root : sig
     repo : string;
     codespace : string;
     registered : bool;
-    running : bool;
     did : string option;
     site_name : string option;
     codespace_state : string option;
@@ -2993,7 +3006,7 @@ module Local_root : sig
     present : bool;
     current : Current.t option;
     registered : bool;
-    running : bool;
+    recorded : bool;
     last_used : string option;
     did : string option;
     site_name : string option;
@@ -3107,12 +3120,46 @@ module Roots_list_params : sig
     t -> ([ `RootsListParams ] Models.t, Models.decode_error) result
 end
 
+module Runtime_start_params : sig
+  type t = { api_version : Enums.Api_version.t; runtime : Enums.Runtime.t }
+
+  val of_model : [ `RuntimeStartParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimeStartParams ] Models.t, Models.decode_error) result
+end
+
+module Runtime_start_result : sig
+  type t = { runtime : Enums.Runtime.t }
+
+  val of_model : [ `RuntimeStartResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimeStartResult ] Models.t, Models.decode_error) result
+end
+
 module Runtime_state : sig
-  type t = { name : Enums.Runtime.t; found : bool }
+  type t = {
+    name : Enums.Runtime.t;
+    found : bool;
+    verdict : Enums.Runtime_verdict.t;
+  }
 
   val of_model : [ `RuntimeState ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `RuntimeState ] Models.t, Models.decode_error) result
+end
+
+module Runtimes_status_params : sig
+  type t = { api_version : Enums.Api_version.t }
+
+  val of_model : [ `RuntimesStatusParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimesStatusParams ] Models.t, Models.decode_error) result
 end
 
 module Service_host_params : sig
@@ -3167,6 +3214,7 @@ module Service_status : sig
       | Unreachable
       | Absent
       | Not_configured
+      | Unknown
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -3479,7 +3527,7 @@ module Librarian_health : sig
     val of_string : string -> t option
   end
 
-  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
+  type t = { status : Status.t; kb : string; actors : Actors.t list }
 
   val of_model : [ `LibrarianHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -5235,22 +5283,6 @@ module Client_testing : sig
   val to_model : t -> ([ `ClientTesting ] Models.t, Models.decode_error) result
 end
 
-module About_result : sig
-  type t = {
-    version : string option;
-    development : bool;
-    commit : string option;
-    built : string option;
-    api_versions : string list;
-    image_registry : string;
-    runtimes : Runtime_state.t list;
-  }
-
-  val of_model : [ `AboutResult ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `AboutResult ] Models.t, Models.decode_error) result
-end
-
 module Auth_login_params : sig
   type t = {
     api_version : Enums.Api_version.t;
@@ -5390,6 +5422,20 @@ module Progress : sig
   val of_model : [ `Progress ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Progress ] Models.t, Models.decode_error) result
+end
+
+module Runtimes_status_result : sig
+  type t = {
+    runtimes : Runtime_state.t list;
+    preference : Enums.Runtime.t option;
+    chosen : Enums.Runtime.t option;
+  }
+
+  val of_model : [ `RuntimesStatusResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RuntimesStatusResult ] Models.t, Models.decode_error) result
 end
 
 module Service_output : sig
@@ -6718,6 +6764,7 @@ module Knowledge_base_status : sig
     identity_error : string option;
     kb : Discovered_kb.t option;
     runtime : Enums.Runtime.t option;
+    starts_under : Enums.Runtime.t option;
     gateway : string option;
     secret_store : string option;
     lan : string option;
@@ -6848,7 +6895,7 @@ module Weaver_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -7842,7 +7889,7 @@ module Smelter_health : sig
 
   type t = {
     status : Status.t;
-    kb : Kb_did.t;
+    kb : string;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;

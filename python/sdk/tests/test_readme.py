@@ -43,9 +43,10 @@ from xynolog.annotations import QuotedText, target_selector
 from xynolog.bus import reply_channels_for
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
 from xynolog.http import HttpTransport
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, KbDid, ResourceId
 from xynolog.identity import agent_did
 from xynolog.operations import JOB_CLAIM
+from xynolog.protocol_data import AnnotationsIdCasesDerived
 from xynolog.registry import save_knowledge_bases, store_session
 from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
 from xynolog.state import BeckonStateUnit
@@ -402,6 +403,7 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
     printed = printing(capsys)
     # The resource's first line is the span of the first case of the id table: the id it states is the highlight's.
     stated = protocol_data.annotations_id_cases(PROTOCOL).cases[0]
+    assert isinstance(stated, AnnotationsIdCasesDerived)
     assert (stated.resource_id, stated.motivation, stated.anchor) == ("res-1", "highlighting", "0:12:Ada Lovelace")
     assert "body" not in stated.model_fields_set
     page = "Ada Lovelace\nwrote the first algorithm.\n"
@@ -555,7 +557,7 @@ def test_several_knowledge_bases_lists_what_is_registered_brings_up_the_active_o
     kb = KnowledgeBase(
         id="kb-a",
         label="KB A",
-        did="did:web:kb-a.example",
+        did=KbDid("did:web:kb-a.example"),
         endpoint=HttpEndpoint(kind="http", host="localhost", port=4000, protocol="http"),
     )
     save_knowledge_bases(storage, [kb])

@@ -13,7 +13,7 @@ from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
-from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, JobId, KbDid, ResourceId, UserId
 from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
@@ -569,7 +569,6 @@ __all__ = [
     "JobsStorageConsumer",
     "JobsStorageStream",
     "KbDescription",
-    "KbDid",
     "KbEndpoint",
     "KbIdentity",
     "KbIdentityConflict",
@@ -777,7 +776,12 @@ __all__ = [
     "RunService",
     "Runner",
     "Runtime",
+    "RuntimeStartParams",
+    "RuntimeStartResult",
     "RuntimeState",
+    "RuntimeVerdict",
+    "RuntimesStatusParams",
+    "RuntimesStatusResult",
     "ScopedChannelName",
     "ScoredResource",
     "SdkTelemetryTelemetry",
@@ -1021,21 +1025,6 @@ class AboutParams(WireModel, frozen=True, extra="forbid"):
     api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
 
 
-type Runtime = Annotated[
-    Literal["container", "docker", "podman"],
-    Field(description="A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman."),
-]
-
-
-class RuntimeState(WireModel, frozen=True, extra="forbid"):
-    """
-    One container runtime the launcher drives, and whether this machine has it.
-    """
-
-    name: Runtime
-    found: Annotated[bool, Field(description="Whether it is on the launcher's PATH.")]
-
-
 class AboutResult(WireModel, frozen=True, extra="forbid"):
     """
     What the launcher is. A client asks this first, to learn whether it speaks to the launcher it found.
@@ -1045,17 +1034,13 @@ class AboutResult(WireModel, frozen=True, extra="forbid"):
         str | None, Field(description="The version stamped into the launcher at build. Absent from a development build, which states none.")
     ] = None
     development: Annotated[bool, Field(description="Whether this is a development build: one with no version stamped.")]
-    commit: Annotated[str | None, Field(description="The commit it was built from, when stamped.")] = None
+    commit: Annotated[str | None, Field(description="The commit it was built from, when stamped: its full object name.")] = None
     built: Annotated[str | None, Field(description="When it was built, when stamped.")] = None
     api_versions: Annotated[
         list[str],
         Field(alias="apiVersions", description="Each version of the control API it speaks. A client that speaks none of them stops here."),
     ]
     image_registry: Annotated[str, Field(alias="imageRegistry", description="The registry its catalog's images come from.")]
-    runtimes: Annotated[
-        list[RuntimeState],
-        Field(description="Each container runtime it drives, in the order it prefers them, and whether this machine has it."),
-    ]
 
 
 AccessToken = NewType("AccessToken", str)
@@ -2154,6 +2139,14 @@ class Target(WireModel, frozen=True, extra="forbid"):
     repo: Annotated[str | None, Field(description="For a codespace target: the GitHub repository, as --repo takes it.")] = None
 
 
+type Runtime = Annotated[
+    Literal["container", "podman", "docker"],
+    Field(
+        description="A container runtime the launcher drives, as --runtime names it: Apple container, Podman or Docker, listed in the order the launcher prefers them when nothing chooses one, which is the order runtimes.status answers them in."
+    ),
+]
+
+
 class AuthLoginParams(WireModel, frozen=True, extra="forbid"):
     """
     auth.login's params.
@@ -2266,7 +2259,7 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
         Field(alias="kbId", description="The registered knowledge base being re-authenticated, rather than a new address connected to."),
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The knowledge base's DID the person believed they chose: verified after, never assumed."),
     ] = None
     expected_name: Annotated[
@@ -4029,9 +4022,8 @@ class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
     ]
     codespace: Annotated[str, Field(description="The codespace's name.")]
     registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
-    running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -5339,7 +5331,7 @@ class ConnectionIdentity(WireModel, frozen=True, extra="forbid"):
     Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it.
     """
 
-    did: Annotated[UserId, Field(description="The did it reports for itself.")]
+    did: Annotated[KbDid, Field(description="The did it reports for itself.")]
     description: Annotated[KbDescription, Field(description="What it says of itself.")]
 
 
@@ -5675,7 +5667,7 @@ class DiscoveredKB(WireModel, frozen=True):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str,
+        KbDid,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -6300,7 +6292,7 @@ class Expected(WireModel, frozen=True, extra="forbid"):
     What a person believed they were signing in to: the did and the name of the row they clicked, or of the entry they signed in to again.
     """
 
-    did: Annotated[str, Field(description="The did they believed it has.")]
+    did: Annotated[KbDid, Field(description="The did they believed it has.")]
     name: Annotated[str | None, Field(description="The name they believed it has. Absent when they had none.")] = None
 
 
@@ -7071,7 +7063,12 @@ class IdentifiersKindsKindsItemAcceptsItem(WireModel, frozen=True, extra="forbid
 
 class IdentifiersKindsKindsItem(WireModel, frozen=True, extra="forbid"):
     schema_: Annotated[str, Field(alias="schema", description="The component under components/schemas that states the kind, by name.")]
-    properties: Annotated[list[str], Field(description="The property names that always carry the kind.")]
+    properties: Annotated[
+        list[str],
+        Field(
+            description="The property names that always carry the kind: none when every name that carries it also carries something else."
+        ),
+    ]
     accepts: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule takes.")]
     refuses: Annotated[list[IdentifiersKindsKindsItemAcceptsItem], Field(description="Strings the kind's rule does not take.")]
 
@@ -8493,12 +8490,6 @@ class JobsStorage(WireModel, frozen=True, extra="forbid"):
     bucket: JobsStorageBucket
 
 
-KbDid = NewType("KbDid", str)
-"""
-A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
-"""
-
-
 class LocalEndpoint(WireModel, frozen=True):
     """
     A knowledge base the host process has loaded and reaches through a transport with no wire.
@@ -8524,8 +8515,8 @@ class KbIdentityConflict(WireModel, frozen=True, extra="forbid"):
     A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).
     """
 
-    expected_did: Annotated[str, Field(alias="expectedDid", description="The did the entry records.")]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    expected_did: Annotated[KbDid, Field(alias="expectedDid", description="The did the entry records.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
 
 
 class KbRead(WireModel, frozen=True):
@@ -8562,7 +8553,7 @@ class KbReadVerdictConflict(WireModel, frozen=True, extra="forbid"):
     """
 
     kind: Literal["conflict"]
-    observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
+    observed_did: Annotated[KbDid, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
     observed_name: Annotated[str, Field(alias="observedName", description="The name the knowledge base that answered gave itself.")]
 
 
@@ -8616,7 +8607,7 @@ class NewKnowledgeBase(WireModel, frozen=True):
         str, Field(description="What a person reads the knowledge base as. Once the knowledge base has described itself, its own name.")
     ]
     endpoint: KbEndpoint
-    did: Annotated[str, Field(description="The did the knowledge base reported of itself.")]
+    did: Annotated[KbDid, Field(description="The did the knowledge base reported of itself.")]
     last_read: Annotated[
         KbRead | None,
         Field(
@@ -8650,9 +8641,9 @@ class Session(WireModel, frozen=True, extra="forbid"):
 
 
 type ServiceStatusState = Annotated[
-    Literal["running", "stopped", "reachable", "unreachable", "absent", "not-configured"],
+    Literal["running", "stopped", "reachable", "unreachable", "absent", "not-configured", "unknown"],
     Field(
-        description="running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none."
+        description="running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected."
     ),
 ]
 
@@ -8757,7 +8748,7 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
         str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -8771,6 +8762,13 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     ] = None
     kb: Annotated[DiscoveredKB | None, Field(description="The knowledge base as the discovery document publishes it, when it does.")] = None
     runtime: Annotated[Runtime | None, Field(description="The runtime its record names.")] = None
+    starts_under: Annotated[
+        Runtime | None,
+        Field(
+            alias="startsUnder",
+            description="The runtime a start of it that names none would use: the one its record names, else the machine's choice (runtimes.status's chosen). Absent for a codespace's, and when there is none.",
+        ),
+    ] = None
     gateway: Annotated[str | None, Field(description="The base URL of its gateway, from its record.")] = None
     secret_store: Annotated[
         str | None,
@@ -9171,7 +9169,7 @@ type LocalRootCurrent = Annotated[
 
 class LocalRoot(WireModel, frozen=True, extra="forbid"):
     """
-    A local root: a clone of a knowledge base on this machine, registered, running, or both.
+    A local root: a clone of a knowledge base on this machine, registered, with a stack recorded, or both.
     """
 
     placement: Annotated[Literal["local"], Field(description="Its stack runs on this machine.")]
@@ -9181,12 +9179,17 @@ class LocalRoot(WireModel, frozen=True, extra="forbid"):
     ]
     current: LocalRootCurrent | None = None
     registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
-    running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
+    recorded: Annotated[
+        bool,
+        Field(
+            description="Whether a stack of it is recorded on this machine, whether or not any of its containers run. status.snapshot says whether it runs."
+        ),
+    ]
     last_used: Annotated[
         str | None, Field(alias="lastUsed", description="When a command last used it, in RFC 3339, as the registry records it.")
     ] = None
     did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
@@ -9926,7 +9929,7 @@ class PendingAuthorization(WireModel, frozen=True):
         str | None, Field(alias="kbId", description="The registered knowledge base being signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(
             alias="expectedDid",
             description="The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.",
@@ -10582,7 +10585,7 @@ class RetryRules(WireModel, frozen=True, extra="forbid"):
 type Root = Annotated[
     LocalRoot | CodespaceRoot,
     Field(
-        description="One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.",
+        description="One knowledge base this machine knows: a local clone that is registered or has a stack recorded here, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.",
         discriminator="placement",
     ),
 ]
@@ -10681,6 +10684,72 @@ type RunService = Annotated[
         description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as definitions/tables/service_telemetry/telemetry.ml names them. The compiler holds the two lists to each other."
     ),
 ]
+
+
+class RuntimeStartParams(WireModel, frozen=True, extra="forbid"):
+    """
+    runtime.start's params: what xynolog runtime start takes.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    runtime: Annotated[Runtime, Field(description="The container runtime to start.")]
+
+
+class RuntimeStartResult(WireModel, frozen=True, extra="forbid"):
+    """
+    runtime.start's result: the runtime, which answers. A runtime that answered already is answered at once.
+    """
+
+    runtime: Runtime
+
+
+type RuntimeVerdict = Annotated[
+    Literal["answers", "refuses", "no-verdict"],
+    Field(
+        description="Whether a container runtime answers the launcher's check of it: answers: the check succeeded. refuses: the check ran and failed: the runtime's service or daemon is not running. no-verdict: the check did not end within its bound, or could not be run, as for a runtime this machine does not have."
+    ),
+]
+
+
+class RuntimeState(WireModel, frozen=True, extra="forbid"):
+    """
+    One container runtime the launcher drives: whether this machine has it, and whether it answers.
+    """
+
+    name: Runtime
+    found: Annotated[bool, Field(description="Whether it is on the launcher's PATH.")]
+    verdict: RuntimeVerdict
+
+
+class RuntimesStatusParams(WireModel, frozen=True, extra="forbid"):
+    """
+    runtimes.status's params.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+
+
+class RuntimesStatusResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The container runtimes the launcher drives, whether each answers, and which one a start that names none would use.
+    """
+
+    runtimes: Annotated[
+        list[RuntimeState],
+        Field(
+            description="Each container runtime it drives, in the order it prefers them: whether this machine has it, and whether it answers."
+        ),
+    ]
+    preference: Annotated[
+        Runtime | None, Field(description="The machine's saved choice: xynolog settings runtime. Absent when none is saved.")
+    ] = None
+    chosen: Annotated[
+        Runtime | None,
+        Field(
+            description="The runtime a start that names none uses for a knowledge base whose record names none, and for a service several knowledge bases share when no knowledge base's start starts it: the preference, else the first of runtimes this machine has. Absent when there is none."
+        ),
+    ] = None
+
 
 type ScopedChannelName = Annotated[
     Literal[
@@ -10864,9 +10933,7 @@ class ServiceHostParams(WireModel, frozen=True, extra="forbid"):
     api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
     runtime: Annotated[
         Runtime | None,
-        Field(
-            description="The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else the first installed one."
-        ),
+        Field(description="The container runtime to ask, as --runtime names it. Absent: the machine's (runtimes.status's chosen)."),
     ] = None
 
 
@@ -11572,7 +11639,7 @@ class SignedIn(WireModel, frozen=True, extra="forbid"):
         str | None, Field(alias="kbId", description="The registered knowledge base the person signed in to again. Absent when it is none.")
     ] = None
     expected_did: Annotated[
-        str | None,
+        KbDid | None,
         Field(alias="expectedDid", description="The did of what the person believed they clicked. Absent when they named nothing."),
     ] = None
     expected_name: Annotated[
@@ -11977,7 +12044,7 @@ class StackStartParams(WireModel, frozen=True, extra="forbid"):
     runtime: Annotated[
         Runtime | None,
         Field(
-            description="The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else every installed one."
+            description="The container runtime to ask, as --runtime names it; a start that succeeds saves it as the machine's choice. Absent: the one the stack's record names, else runtimes.status's chosen."
         ),
     ] = None
     config: Annotated[

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbDescription
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.KbEndpoint
 import Xynolog.Internal.Generated.Models.StoredSession
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
@@ -18,7 +19,7 @@ data SignedIn = SignedIn
     signedInDescription :: KbDescription,
     signedInSession :: StoredSession,
     signedInKbId :: Maybe Text,
-    signedInExpectedDid :: Maybe Text,
+    signedInExpectedDid :: Maybe KbDid,
     signedInExpectedName :: Maybe Text
   }
   deriving (Eq, Show)

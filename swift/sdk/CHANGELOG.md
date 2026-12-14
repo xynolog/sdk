@@ -58,6 +58,49 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `kbDid(_:)` returns a `KbDid`, the type `LibrarianHealth`,
+  `SmelterHealth` and `WeaverHealth` take for `kb`, where it returned a `UserId`.
+  `KbDid` is an `Identifier`, whose initializer throws `InvalidIdentifier` for
+  text that is not `did:web:` and a domain, where it took any text.
+  `ConnectionIdentity.did` is a `KbDid`. Protocol d4dc079 (protocol#198) types
+  the rest the same way. `NewKnowledgeBase.did`, `KnowledgeBase.did`,
+  `Expected.did`, `KbReadVerdictConflict.observedDid`, and
+  `KbIdentityConflict.expectedDid` and `observedDid` are `KbDid`, where they were
+  `String`. So are `expectedDid` in `BeginAuthorizationOptions`, `SignedIn` and
+  `PendingAuthorization`, `DiscoveredKB.did`, and the `did` of `CodespaceRoot`,
+  `LocalRoot` and `KnowledgeBaseStatus`.
+- **Breaking:** a received or stored JSON text holding a string with a raw
+  character below U+0020, in a value or a member's name, is no JSON wherever
+  it holds it (F483): `readJSON` refuses it with a `DecodingError` that names
+  the way to the string, before JSONDecoder reads the text. A read to a
+  generated type now refuses one in a member the type never reads
+  (`{"message":"m","extra":"a\u0001b"}` with the U+0001 raw), which it read
+  before, since JSONDecoder checks a string only when it decodes it: a
+  response's body is a `TransportError` (`answered invalid`), the gateway's
+  `ProtectedResourceMetadata` and the issuer's user answer a `SignInError`,
+  and a stored sign-in (`storedSession`) none. A kept cache's document, the
+  sign-in store's file, a token's claims, an issuer's token answer, a
+  discovery document and a stream's line, each read as a whole, already
+  refused one, as a `typeMismatch` that named no raw character; now each
+  refuses it by the same check. A raw U+007F and an escaped `\u0001` are read
+  as before. A number past the greatest double (F478) was already no JSON
+  wherever the SDK reads JSON, and still is.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, which a double holds too
+  (`9007199254740994`, 2^63, `1e21`): the derivation throws, and no id is
+  derived, as for a number that is not whole. Before, it wrote the number as
+  Foundation's `%.0f` writes it, which on Linux writes 2^63 as
+  `9223372036854776000`.
+  One from -2^53 to 2^53 is its digits as before, however it is written. A
+  `JSONValue` holds a number as a `Double`, so a body given as values holds
+  no whole number a double does not hold. The builders' bodies hold no
+  number, so no builder meets the refusal, and no signature changes.
+  `ProtocolData.AnnotationsIdCasesCasesItem`, a case of Protocol's
+  `annotations/id-cases.json`, is an enum: `.derived`, a case with its `id`,
+  or `.refused`, one whose body is refused. Its runner reads each body with
+  each whole number at the value its text states, and refuses one whose
+  double is not that number (`9007199254740993`, `9.007199254740993e15`).
 - A request made in no trace is sent in none when nothing records its span:
   with no tracer installed, or with one whose sampler drops the span, an
   emit, a content read and an upload carry no `traceparent` to the gateway,

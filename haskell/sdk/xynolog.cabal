@@ -674,7 +674,12 @@ library internal
     Xynolog.Internal.Generated.Models.RunService
     Xynolog.Internal.Generated.Models.Runner
     Xynolog.Internal.Generated.Models.Runtime
+    Xynolog.Internal.Generated.Models.RuntimeStartParams
+    Xynolog.Internal.Generated.Models.RuntimeStartResult
     Xynolog.Internal.Generated.Models.RuntimeState
+    Xynolog.Internal.Generated.Models.RuntimeVerdict
+    Xynolog.Internal.Generated.Models.RuntimesStatusParams
+    Xynolog.Internal.Generated.Models.RuntimesStatusResult
     Xynolog.Internal.Generated.Models.ScopedChannelName
     Xynolog.Internal.Generated.Models.ScoredResource
     Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry

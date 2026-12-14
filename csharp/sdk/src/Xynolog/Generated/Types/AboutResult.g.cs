@@ -13,5 +13,4 @@ public sealed record AboutResult
     [global::Xynolog.Serialization.Wire("built")] public string? Built { get; init; }
     [global::Xynolog.Serialization.Wire("apiVersions")] public required global::System.Collections.Generic.IReadOnlyList<string> ApiVersions { get; init; }
     [global::Xynolog.Serialization.Wire("imageRegistry")] public required string ImageRegistry { get; init; }
-    [global::Xynolog.Serialization.Wire("runtimes")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.RuntimeState> Runtimes { get; init; }
 }

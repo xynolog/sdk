@@ -28,7 +28,7 @@ private fun claims(token: String): JsonObject? {
 }
 
 /** A numeric claim, in seconds. Absent, or zero, is none. */
-private fun seconds(claims: JsonObject, name: String): Double? = claims[name]?.let(::numberOf)?.takeIf { it != 0.0 && it.isFinite() }
+private fun seconds(claims: JsonObject, name: String): Double? = claims[name]?.let(::numberOf)?.takeIf { it != 0.0 }
 
 /** A claim of a token that is text, when the token carries one. */
 public fun textClaim(token: String, name: String): String? = (claims(token)?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content

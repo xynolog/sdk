@@ -11,7 +11,7 @@ import Data.ByteString.Base64.URL qualified as Base64
 import Data.Char (ord)
 import Data.Foldable (toList)
 import Data.List (sortOn)
-import Data.Scientific (floatingOrInteger)
+import Data.Scientific (Scientific, base10Exponent, coefficient, normalize)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
@@ -23,9 +23,7 @@ canonical (Object fields) = do
   members <- traverse (\(name, value) -> do key <- canonical (String (Key.toText name)); item <- canonical value; pure (key <> ":" <> item)) (sortOn (Key.toText . fst) (KM.toList fields))
   pure ("{" <> Text.intercalate "," members <> "}")
 canonical (Array values) = (\items -> "[" <> Text.intercalate "," items <> "]") <$> traverse canonical (toList values)
-canonical (Number number) = case floatingOrInteger number :: Either Double Integer of
-  Right whole -> Right (Text.pack (show whole))
-  Left _ -> Left "An annotation body contains a fractional number; annotation IDs require whole numbers"
+canonical (Number number) = whole (normalize number)
 canonical (String value) = Right ("\"" <> Text.concatMap quoted value <> "\"")
   where
     quoted '"' = "\\\""
@@ -41,6 +39,16 @@ canonical (String value) = Right ("\"" <> Text.concatMap quoted value <> "\"")
 canonical (Bool True) = Right "true"
 canonical (Bool False) = Right "false"
 canonical Null = Right "null"
+
+-- | A body's number at its exact value, as its digits. An exponent past 15
+-- puts a nonzero coefficient past 2^53 without expanding it.
+whole :: Scientific -> Either String Text
+whole number
+  | base10Exponent number < 0 = Left "An annotation body contains a fractional number; annotation IDs require whole numbers"
+  | base10Exponent number > 15 || abs exact > 2 ^ (53 :: Int) = Left "An annotation body contains a whole number past 2^53 in magnitude; annotation IDs require whole numbers from -2^53 to 2^53"
+  | otherwise = Right (Text.pack (show exact))
+  where
+    exact = coefficient number * 10 ^ base10Exponent number
 
 annotationIdFor :: ResourceId -> Motivation -> Text -> Maybe Value -> Either String AnnotationId
 annotationIdFor resource motivation anchor body = do

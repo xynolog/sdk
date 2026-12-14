@@ -88,7 +88,7 @@ stageHttp stage time = do
 -- | A knowledge base at the stage's gateway, whose did the gateway's description of it makes.
 registered :: Text -> KnowledgeBase
 registered key =
-  KnowledgeBase {knowledgeBaseDid = (either error userIdValue (Identity.kbDid (domainOf key))), knowledgeBaseEndpoint = (KbEndpointHttpEndpoint (HttpEndpoint {httpEndpointHost = "gateway.test", httpEndpointKind = HttpEndpointKindHttp, httpEndpointPort = 80, httpEndpointProtocol = HttpEndpointProtocolHttp})), knowledgeBaseId = key, knowledgeBaseLabel = key, knowledgeBaseLastRead = Nothing}
+  KnowledgeBase {knowledgeBaseDid = (either error id (Identity.kbDid (domainOf key))), knowledgeBaseEndpoint = (KbEndpointHttpEndpoint (HttpEndpoint {httpEndpointHost = "gateway.test", httpEndpointKind = HttpEndpointKindHttp, httpEndpointPort = 80, httpEndpointProtocol = HttpEndpointProtocolHttp})), knowledgeBaseId = key, knowledgeBaseLabel = key, knowledgeBaseLastRead = Nothing}
 
 domainOf :: Text -> Text
 domainOf key = key <> ".example.test"

@@ -367,3 +367,35 @@ func TestReadingGeneratedSchemasPreservesRequiredMembers(t *testing.T) {
 		t.Fatalf("generated required members were not read: %#v", table)
 	}
 }
+
+// Received or stored text is no JSON when it holds a number past the greatest
+// double or a raw character below U+0020 in a string, wherever it holds it.
+func TestTextHoldingANumberNoDoubleHoldsOrARawControlIsNoJSON(t *testing.T) {
+	for _, text := range []string{
+		`{"a":[1,{"b":1e400}]}`,
+		`{"a":-1e400}`,
+		`{"a":1` + strings.Repeat("0", 399) + `}`,
+		`{"a":1e9223372036854775808}`,
+		"{\"a\":\"x\x01y\"}",
+		"{\"x\x1fy\":1}",
+		"{\"a\":\"x\ny\"}",
+		`{"a":`,
+	} {
+		if NotJSON([]byte(text)) == nil {
+			t.Errorf("%q is read as JSON", text)
+		}
+	}
+	for _, text := range []string{
+		`{"a":1.7976931348623157e308}`,
+		`{"a":1e-9223372036854775809}`,
+		"{\"a\":\"x\x7fy\"}",
+		`{"a":"x\u0001y"}`,
+	} {
+		if err := NotJSON([]byte(text)); err != nil {
+			t.Errorf("%q is read as no JSON: %v", text, err)
+		}
+	}
+	if _, read := ReadAs[map[string]any]([]byte(`{"a":1,"b":1e400}`)); read {
+		t.Error("a value holding a number no double holds is read")
+	}
+}

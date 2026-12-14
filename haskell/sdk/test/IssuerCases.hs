@@ -174,7 +174,8 @@ issuerCases fixtures = do
   issuer <- Issuer.discoverIssuer options endpoint
   require "issuer discovery lost an endpoint" (pendingAuthorizationIssuerRevocation issuer == Just "http://issuer.test/revoke")
   storage <- Storage.newMemoryStorage
-  let begin = BeginAuthorizationOptions {beginAuthorizationOptionsExpectedDid = (Just "did:web:knowledge.test"), beginAuthorizationOptionsExpectedName = (Just "Knowledge"), beginAuthorizationOptionsKbId = (Just "kb"), beginAuthorizationOptionsRedirectUri = "app://callback", beginAuthorizationOptionsTarget = endpoint}
+  knowledgeDid <- either (ioError . userError) pure (mkKbDid "did:web:knowledge.test")
+  let begin = BeginAuthorizationOptions {beginAuthorizationOptionsExpectedDid = (Just knowledgeDid), beginAuthorizationOptionsExpectedName = (Just "Knowledge"), beginAuthorizationOptionsKbId = (Just "kb"), beginAuthorizationOptionsRedirectUri = "app://callback", beginAuthorizationOptionsTarget = endpoint}
   url <- Issuer.beginAuthorization options begin storage
   require "authorization URL lost the issuer's own query" ("keep=yes" `Text.isInfixOf` url)
   require "authorization URL did not request PKCE" ("code_challenge_method=S256" `Text.isInfixOf` url)

@@ -12,10 +12,28 @@ use crate::types::{AnnotationBodies, AnnotationId, Motivation, ResourceId};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ring::digest::{SHA256, digest};
-use serde_json::{Value, json};
+use serde_json::{Number, Value, json};
 
 /// How many base64url digits of the digest an id is.
 const DIGITS: usize = 21;
+
+/// The greatest magnitude of a whole number a body may hold: 2^53.
+const GREATEST_WHOLE: u64 = 1 << 53;
+
+/// A whole number past 2^53 in magnitude, which an annotation's body may not
+/// hold: the annotation is not built, and has no id.
+#[derive(Debug)]
+struct PastTwoToThe53(Number);
+
+impl std::fmt::Display for PastTwoToThe53 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the body holds {}, a whole number past 2^53 in magnitude, and an annotation whose body holds one has no id",
+            self.0
+        )
+    }
+}
 
 /// A string as canonical JSON writes it: between double quotes, a double
 /// quote and a backslash each after a backslash, the five characters with a
@@ -39,16 +57,47 @@ fn write_string(string: &str, into: &mut String) {
     into.push('"');
 }
 
+/// A number as canonical JSON writes it. A whole number is taken at the
+/// value it holds, never as the double nearest it, and is its decimal digits
+/// (`9007199254740992.0` is `9007199254740992`); one past 2^53 in magnitude
+/// is refused, whether it is held as an integer or as a double. The rule
+/// states no number that is not whole.
+fn write_number(number: &Number, into: &mut String) -> Result<(), PastTwoToThe53> {
+    let past = || PastTwoToThe53(number.clone());
+    if let Some(whole) = number.as_u64() {
+        if whole > GREATEST_WHOLE {
+            return Err(past());
+        }
+        into.push_str(&whole.to_string());
+    } else if let Some(whole) = number.as_i64() {
+        if whole.unsigned_abs() > GREATEST_WHOLE {
+            return Err(past());
+        }
+        into.push_str(&whole.to_string());
+    } else {
+        match number.as_f64() {
+            Some(double) if double.fract() == 0.0 => {
+                if double.abs() > GREATEST_WHOLE as f64 {
+                    return Err(past());
+                }
+                // Within 2^53 a whole double is an i64 exactly.
+                into.push_str(&(double as i64).to_string());
+            }
+            _ => into.push_str(&number.to_string()),
+        }
+    }
+    Ok(())
+}
+
 /// A value as canonical JSON writes it: no white space between tokens, an
 /// object's members in the order of their names by code point at every
 /// depth, an array's items in the order they have.
-fn write(value: &Value, into: &mut String) {
+fn write(value: &Value, into: &mut String) -> Result<(), PastTwoToThe53> {
     match value {
         Value::Null => into.push_str("null"),
         Value::Bool(true) => into.push_str("true"),
         Value::Bool(false) => into.push_str("false"),
-        // A whole number is its decimal digits, and the rule states no other.
-        Value::Number(number) => into.push_str(&number.to_string()),
+        Value::Number(number) => write_number(number, into)?,
         Value::String(string) => write_string(string, into),
         Value::Array(items) => {
             into.push('[');
@@ -56,7 +105,7 @@ fn write(value: &Value, into: &mut String) {
                 if nth > 0 {
                     into.push(',');
                 }
-                write(item, into);
+                write(item, into)?;
             }
             into.push(']');
         }
@@ -72,26 +121,33 @@ fn write(value: &Value, into: &mut String) {
                 }
                 write_string(name, into);
                 into.push(':');
-                write(member, into);
+                write(member, into)?;
             }
             into.push('}');
         }
     }
+    Ok(())
 }
 
 /// The id of what an annotation is, each part as the wire writes it: the
 /// first 21 base64url digits of the SHA-256 of its canonical JSON, the
-/// `body` left out when the annotation has none.
-fn derived_id(resource_id: &str, motivation: &str, anchor: &str, body: Option<&Value>) -> String {
+/// `body` left out when the annotation has none. A body that holds a whole
+/// number past 2^53 in magnitude is refused.
+fn derived_id(
+    resource_id: &str,
+    motivation: &str,
+    anchor: &str,
+    body: Option<&Value>,
+) -> Result<String, PastTwoToThe53> {
     let mut what = json!({ "resourceId": resource_id, "motivation": motivation, "anchor": anchor });
     if let Some(body) = body {
         what["body"] = body.clone();
     }
     let mut canonical = String::new();
-    write(&what, &mut canonical);
+    write(&what, &mut canonical)?;
     let mut digits = URL_SAFE_NO_PAD.encode(digest(&SHA256, canonical.as_bytes()));
     digits.truncate(DIGITS);
-    digits
+    Ok(digits)
 }
 
 /// The id of the annotation of `motivation` at `anchor` on a resource,
@@ -107,7 +163,10 @@ pub(crate) fn annotation_id(
         Ok(written) => written,
         Err(refused) => unreachable!("a body is written as JSON: {refused}"),
     });
-    let digits = derived_id(resource_id, motivation.as_str(), anchor, body.as_ref());
+    let digits = match derived_id(resource_id, motivation.as_str(), anchor, body.as_ref()) {
+        Ok(digits) => digits,
+        Err(refused) => unreachable!("a body of this crate's types holds no number: {refused}"),
+    };
     match AnnotationId::new(digits) {
         Ok(id) => id,
         Err(refused) => unreachable!("21 base64url digits are an annotation's id: {refused}"),
@@ -117,16 +176,34 @@ pub(crate) fn annotation_id(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::protocol_data::AnnotationsIdCasesCasesItem;
 
     #[test]
-    fn every_annotation_of_the_table_has_the_id_the_table_says() {
+    fn every_annotation_of_the_table_has_the_id_the_table_says_or_is_refused() {
         let table = crate::protocol_data::annotations_id_cases(&crate::protocol::root())
             .expect("the table reads as its type");
-        assert!(!table.cases.is_empty());
-        // How many cases were also given as this crate's types: with a body,
-        // and with none.
-        let (mut with_a_body, mut with_none) = (0, 0);
+        // How many cases were refused, and how many were also given as this
+        // crate's types: with a body, and with none.
+        let (mut refused, mut with_a_body, mut with_none) = (0, 0, 0);
         for case in &table.cases {
+            let case = match case {
+                AnnotationsIdCasesCasesItem::Derived(case) => case,
+                AnnotationsIdCasesCasesItem::Refused(case) => {
+                    let why = &case.why;
+                    assert!(
+                        derived_id(
+                            &case.resource_id,
+                            case.motivation.as_str(),
+                            &case.anchor,
+                            Some(&case.body)
+                        )
+                        .is_err(),
+                        "{why}: refused"
+                    );
+                    refused += 1;
+                    continue;
+                }
+            };
             let why = &case.why;
             assert_eq!(
                 derived_id(
@@ -134,7 +211,8 @@ mod tests {
                     case.motivation.as_str(),
                     &case.anchor,
                     case.body.as_ref()
-                ),
+                )
+                .unwrap_or_else(|refused| panic!("{why}: {refused}")),
                 case.id,
                 "{why}"
             );
@@ -165,6 +243,39 @@ mod tests {
                 None => with_none += 1,
             }
         }
-        assert!(with_a_body > 0 && with_none > 0);
+        assert!(refused > 0 && with_a_body > 0 && with_none > 0);
+    }
+
+    /// The id of a body that holds `n` among its members, or its refusal.
+    fn id_holding(n: Value) -> Result<String, PastTwoToThe53> {
+        let body = json!({ "type": "TextualBody", "value": "seven", "n": [{ "n": n }] });
+        derived_id("res-1", "commenting", "0:12:Ada Lovelace", Some(&body))
+    }
+
+    #[test]
+    fn a_whole_number_a_caller_gives_is_taken_at_the_value_it_holds() {
+        for past in [
+            json!(GREATEST_WHOLE + 1),
+            json!(-((GREATEST_WHOLE + 1) as i64)),
+            json!(u64::MAX),
+            json!(i64::MIN),
+            json!(9007199254740994.0),
+            json!(-9007199254740994.0),
+            json!(1e21),
+        ] {
+            assert!(id_holding(past.clone()).is_err(), "{past} is refused");
+        }
+        for (double, integer) in [
+            (json!(9007199254740992.0), json!(GREATEST_WHOLE)),
+            (json!(-9007199254740992.0), json!(-(GREATEST_WHOLE as i64))),
+            (json!(-0.0), json!(0)),
+            (json!(7.0), json!(7)),
+        ] {
+            assert_eq!(
+                id_holding(double.clone()).expect("within 2^53"),
+                id_holding(integer.clone()).expect("within 2^53"),
+                "{double} is {integer}"
+            );
+        }
     }
 }

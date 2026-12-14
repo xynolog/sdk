@@ -26,6 +26,10 @@ import xynolog.types.RootsInitParams
 import xynolog.types.RootsInitResult
 import xynolog.types.RootsListParams
 import xynolog.types.RootsListResult
+import xynolog.types.RuntimeStartParams
+import xynolog.types.RuntimeStartResult
+import xynolog.types.RuntimesStatusParams
+import xynolog.types.RuntimesStatusResult
 import xynolog.types.ServiceHostParams
 import xynolog.types.ServiceHostResult
 import xynolog.types.ServiceOutput
@@ -132,7 +136,7 @@ public object ControlMethods {
         )
 
     /**
-     * What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads none of the machine's state.
+     * What the launcher is: its version and the API versions it speaks. It reads none of the machine's state.
      */
     @Generated
     @JvmField
@@ -148,6 +152,38 @@ public object ControlMethods {
         )
 
     /**
+     * Each container runtime the launcher drives: whether this machine has it, and whether it answers, every one asked at once and each within 10 seconds; and the machine's choice. A start asks its runtime the same way before it reads a secret.
+     */
+    @Generated
+    @JvmField
+    public val RUNTIMES_STATUS: ControlMethod<RuntimesStatusParams, RuntimesStatusResult> =
+        ControlMethod(
+            name = "runtimes.status",
+            params = RuntimesStatusParams.serializer(),
+            result = RuntimesStatusResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/RuntimesStatusParams.json",
+            resultSchema = "https://xynolog.org/protocol/RuntimesStatusResult.json",
+            exclusive = false,
+            sends = emptyList(),
+        )
+
+    /**
+     * Start a container runtime this machine has, and answer once it answers, or fail after 120 seconds: xynolog runtime start. A runtime the launcher cannot start (another vendor's docker, a daemon the system's service manager runs) is refused with control.runtime-not-startable, and its message says how.
+     */
+    @Generated
+    @JvmField
+    public val RUNTIME_START: ControlMethod<RuntimeStartParams, RuntimeStartResult> =
+        ControlMethod(
+            name = "runtime.start",
+            params = RuntimeStartParams.serializer(),
+            result = RuntimeStartResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/RuntimeStartParams.json",
+            resultSchema = "https://xynolog.org/protocol/RuntimeStartResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
      * Every knowledge base this machine knows: xynolog roots.
      */
     @Generated
@@ -160,7 +196,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/RootsListParams.json",
             resultSchema = "https://xynolog.org/protocol/RootsListResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -192,11 +228,11 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/RootsForgetParams.json",
             resultSchema = "https://xynolog.org/protocol/RootsForgetResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
-     * Each knowledge base's stack, and the services they share: xynolog status.
+     * Each knowledge base's stack, and the services they share: xynolog status. A service under a runtime that does not answer reads unknown, and is not inspected.
      */
     @Generated
     @JvmField
@@ -208,11 +244,11 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/StatusSnapshotParams.json",
             resultSchema = "https://xynolog.org/protocol/StatusSnapshotResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
-     * Start a stack, or some of its services: xynolog start.
+     * Start a stack, or some of its services: xynolog start. Before it reads a secret, it asks its runtime as runtimes.status does, and refuses with control.runtime-not-running or control.runtime-not-answering when the runtime does not answer, and with control.image-missing when an image the stack's documents name as built on this machine is not here.
      */
     @Generated
     @JvmField
@@ -224,7 +260,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/StackStartParams.json",
             resultSchema = "https://xynolog.org/protocol/StackStartResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -240,7 +276,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/StackStopParams.json",
             resultSchema = "https://xynolog.org/protocol/StackStopResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -256,7 +292,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/AuthLoginParams.json",
             resultSchema = "https://xynolog.org/protocol/AuthLoginResult.json",
             exclusive = true,
-            sends = listOf(NOTIFICATIONS_USERACTION),
+            sends = listOf(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_USERACTION),
         )
 
     /**
@@ -272,7 +308,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/AuthLogoutParams.json",
             resultSchema = "https://xynolog.org/protocol/AuthLogoutResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -288,7 +324,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/IdentityUseraddParams.json",
             resultSchema = "https://xynolog.org/protocol/IdentityUseraddResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -304,7 +340,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/IdentityUsersListParams.json",
             resultSchema = "https://xynolog.org/protocol/IdentityUsersListResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -320,7 +356,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/LogsFollowParams.json",
             resultSchema = "https://xynolog.org/protocol/LogsFollowResult.json",
             exclusive = true,
-            sends = listOf(NOTIFICATIONS_LOG),
+            sends = listOf(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_LOG),
         )
 
     /**
@@ -336,7 +372,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/SettingsListParams.json",
             resultSchema = "https://xynolog.org/protocol/SettingsListResult.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -352,7 +388,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/SettingsGetParams.json",
             resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -368,7 +404,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/SettingsSetParams.json",
             resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -384,7 +420,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/SettingsUnsetParams.json",
             resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -416,7 +452,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/ServiceHostParams.json",
             resultSchema = "https://xynolog.org/protocol/ServiceHostResult.json",
             exclusive = false,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -432,7 +468,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/ServiceRunParams.json",
             resultSchema = "https://xynolog.org/protocol/ServiceRunResult.json",
             exclusive = true,
-            sends = listOf(NOTIFICATIONS_SERVICESTARTED, NOTIFICATIONS_SERVICEOUTPUT),
+            sends = listOf(NOTIFICATIONS_PROGRESS, NOTIFICATIONS_SERVICESTARTED, NOTIFICATIONS_SERVICEOUTPUT),
         )
 
     /**
@@ -448,7 +484,7 @@ public object ControlMethods {
             paramsSchema = "https://xynolog.org/protocol/ServiceSignalParams.json",
             resultSchema = "https://xynolog.org/protocol/ServiceSignalResult.json",
             exclusive = false,
-            sends = emptyList(),
+            sends = listOf(NOTIFICATIONS_PROGRESS),
         )
 
     /**
@@ -474,6 +510,8 @@ public object ControlMethods {
     public val METHODS: Map<String, ControlMethod<*, *>> =
         mapOf(
             "launcher.about" to LAUNCHER_ABOUT,
+            "runtimes.status" to RUNTIMES_STATUS,
+            "runtime.start" to RUNTIME_START,
             "roots.list" to ROOTS_LIST,
             "roots.init" to ROOTS_INIT,
             "roots.forget" to ROOTS_FORGET,

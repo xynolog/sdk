@@ -238,14 +238,14 @@ let () =
   Alcotest.check Alcotest.bool "Control of_code" true
     (Model.of_code "control.root-not-registered"
     = Some Model.Root_not_registered);
-  Alcotest.check Alcotest.string "Control code" "control.stack-not-running"
-    (Model.code Model.Stack_not_running);
+  Alcotest.check Alcotest.string "Control code" "control.stack-not-recorded"
+    (Model.code Model.Stack_not_recorded);
   Alcotest.check Alcotest.bool "Control of_code" true
-    (Model.of_code "control.stack-not-running" = Some Model.Stack_not_running);
-  Alcotest.check Alcotest.string "Control code" "control.stack-running"
-    (Model.code Model.Stack_running);
+    (Model.of_code "control.stack-not-recorded" = Some Model.Stack_not_recorded);
+  Alcotest.check Alcotest.string "Control code" "control.stack-recorded"
+    (Model.code Model.Stack_recorded);
   Alcotest.check Alcotest.bool "Control of_code" true
-    (Model.of_code "control.stack-running" = Some Model.Stack_running);
+    (Model.of_code "control.stack-recorded" = Some Model.Stack_recorded);
   Alcotest.check Alcotest.string "Control code" "control.start-in-progress"
     (Model.code Model.Start_in_progress);
   Alcotest.check Alcotest.bool "Control of_code" true
@@ -255,6 +255,25 @@ let () =
   Alcotest.check Alcotest.bool "Control of_code" true
     (Model.of_code "control.runtime-unavailable"
     = Some Model.Runtime_unavailable);
+  Alcotest.check Alcotest.string "Control code" "control.runtime-not-running"
+    (Model.code Model.Runtime_not_running);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.runtime-not-running"
+    = Some Model.Runtime_not_running);
+  Alcotest.check Alcotest.string "Control code" "control.runtime-not-answering"
+    (Model.code Model.Runtime_not_answering);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.runtime-not-answering"
+    = Some Model.Runtime_not_answering);
+  Alcotest.check Alcotest.string "Control code" "control.runtime-not-startable"
+    (Model.code Model.Runtime_not_startable);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.runtime-not-startable"
+    = Some Model.Runtime_not_startable);
+  Alcotest.check Alcotest.string "Control code" "control.image-missing"
+    (Model.code Model.Image_missing);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.image-missing" = Some Model.Image_missing);
   Alcotest.check Alcotest.string "Control code" "control.dependency-unavailable"
     (Model.code Model.Dependency_unavailable);
   Alcotest.check Alcotest.bool "Control of_code" true

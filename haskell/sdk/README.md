@@ -718,7 +718,10 @@ greatest double, as `1e400`, has no JSON text: `wireJson` answers `Left`,
 naming it, and the call that would send or keep it fails.
 `Xynolog.WireJson.readJson` reads JSON text as the SDK reads everything it
 receives and keeps: a number that rounds below the least positive double is 0,
-whatever its exponent, and a bare word, as `NaN`, is no JSON.
+whatever its exponent; and a bare word, as `NaN`, a number past the greatest
+double, as `1e400`, and a string holding a raw character below U+0020 are no
+JSON, so a response's body, a kept document, the sign-in store and a token's
+claims holding one are read as text that is no JSON.
 
 `Xynolog.Channels` provides GADT descriptors. Each channel has its own payload
 type and scope kind; each operation fixes its request, result, and failure

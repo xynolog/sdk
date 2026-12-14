@@ -15,6 +15,7 @@
  */
 
 import { TransportError } from './errors';
+import { readJson } from './read-json';
 import { isObject } from './type-guards';
 
 /** A code or a name as a runtime writes one: an identifier, and so not words. */
@@ -75,8 +76,7 @@ export async function jsonOf(
   unanswered: (error: unknown) => Error,
 ): Promise<unknown> {
   try {
-    const body: unknown = await response.json();
-    return body;
+    return readJson(await response.text());
   } catch (error) {
     if (error instanceof SyntaxError) return undefined;
     throw unanswered(error);

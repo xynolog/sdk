@@ -13,6 +13,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { filter, firstValueFrom, map, take } from 'rxjs';
 import {
   PERSISTED_QUERIES,
+  kbDid,
   resourceId,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -45,7 +46,7 @@ import {
 const KB = {
   id: 'kb-a',
   label: 'KB A',
-  did: 'did:web:example.github.io:kb-a',
+  did: kbDid('example.github.io:kb-a'),
   endpoint: {
     kind: 'http' as const,
     host: 'localhost',

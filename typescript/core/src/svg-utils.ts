@@ -51,74 +51,131 @@ function isWhiteSpace(character: string | undefined): boolean {
 
 const svgNumberPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-/** `value` as SVG writes a number, whole and with no white space; else null. */
+/**
+ * `value` as SVG writes a number, whole and with no white space, read as a
+ * finite double; else null.
+ */
 function svgNumber(value: string): number | null {
-  return svgNumberPattern.test(value) ? Number(value) : null;
+  if (!svgNumberPattern.test(value)) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+const characterReference = /&#(?:x([0-9a-fA-F]+)|([0-9]+));/g;
+
+/**
+ * `value` with each character reference replaced by the character it stands
+ * for; null where one stands for no Unicode scalar value.
+ */
+function withCharacters(value: string): string | null {
+  let scalars = true;
+  const replaced = value.replace(
+    characterReference,
+    (
+      _reference,
+      hexadecimal: string | undefined,
+      decimal: string | undefined,
+    ) => {
+      const code =
+        hexadecimal === undefined ? Number(decimal) : parseInt(hexadecimal, 16);
+      if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+        scalars = false;
+        return '';
+      }
+      return String.fromCodePoint(code);
+    },
+  );
+  return scalars ? replaced : null;
+}
+
+/** Each part of markup that holds no element: what opens it and what closes it. */
+const holdingNoElement = [
+  ['<!--', '-->'],
+  ['<![CDATA[', ']]>'],
+  ['<?', '?>'],
+] as const;
+
+const shapeNames = ['rect', 'circle', 'polygon'] as const;
+
+/** Whether `character` ends an element's name in its start tag. */
+function endsName(character: string | undefined): boolean {
+  return (
+    character !== undefined &&
+    (isWhiteSpace(character) || character === '/' || character === '>')
+  );
 }
 
 /**
- * The first start tag in `svg` named `rect`, `circle` or `polygon`: its name,
- * and its attributes up to the `>` that ends it. A name runs from `<` to white
- * space, `/`, `>` or the next `<`, so each character is read once.
+ * The attributes of the start tag whose name ends at `from`, by their whole
+ * names, up to the `>` that ends it, the first outside a quoted value: each a
+ * name, `=` with white space around it or not, and a value between double or
+ * single quotes, the first of a name given twice. Null where no `>` ends it.
  */
-function firstShapeTag(
+function startTagAttributes(
   svg: string,
-): { name: SvgShape['type']; attributes: string } | null {
-  for (
-    let open = svg.indexOf('<');
-    open !== -1;
-    open = svg.indexOf('<', open + 1)
-  ) {
-    let end = open + 1;
-    while (
-      end < svg.length &&
-      !isWhiteSpace(svg[end]) &&
-      svg[end] !== '/' &&
-      svg[end] !== '>' &&
-      svg[end] !== '<'
-    ) {
-      end++;
-    }
-    const name = svg.slice(open + 1, end);
-    if (name !== 'rect' && name !== 'circle' && name !== 'polygon') continue;
-    const close = svg.indexOf('>', end);
-    if (close === -1) return null;
-    return { name, attributes: svg.slice(end, close) };
-  }
-  return null;
-}
-
-/**
- * The attributes of a start tag, by their whole names: each a name, `=` with
- * white space around it or not, and a value between double or single quotes.
- */
-function attributesOf(tag: string): Map<string, string> {
+  from: number,
+): Map<string, string> | null {
   const attributes = new Map<string, string>();
-  let at = 0;
-  while (at < tag.length) {
-    while (at < tag.length && (isWhiteSpace(tag[at]) || tag[at] === '/')) at++;
+  let at = from;
+  for (;;) {
+    while (at < svg.length && (isWhiteSpace(svg[at]) || svg[at] === '/')) at++;
+    if (at === svg.length) return null;
+    if (svg[at] === '>') return attributes;
     const nameStart = at;
     while (
-      at < tag.length &&
-      !isWhiteSpace(tag[at]) &&
-      tag[at] !== '=' &&
-      tag[at] !== '/'
+      at < svg.length &&
+      !isWhiteSpace(svg[at]) &&
+      svg[at] !== '=' &&
+      svg[at] !== '/' &&
+      svg[at] !== '>'
     ) {
       at++;
     }
-    const name = tag.slice(nameStart, at);
-    while (isWhiteSpace(tag[at])) at++;
-    if (tag[at] !== '=') continue;
+    const name = svg.slice(nameStart, at);
+    while (isWhiteSpace(svg[at])) at++;
+    if (svg[at] !== '=') continue;
     at++;
-    while (isWhiteSpace(tag[at])) at++;
-    const quote = tag[at];
+    while (isWhiteSpace(svg[at])) at++;
+    const quote = svg[at];
     if (quote !== '"' && quote !== "'") continue;
-    const close = tag.indexOf(quote, at + 1);
-    if (close === -1) break;
-    if (!attributes.has(name)) attributes.set(name, tag.slice(at + 1, close));
+    const close = svg.indexOf(quote, at + 1);
+    if (close === -1) return null;
+    if (!attributes.has(name)) attributes.set(name, svg.slice(at + 1, close));
     at = close + 1;
   }
-  return attributes;
+}
+
+/**
+ * The first rect, circle or polygon in `svg`, outside every comment, CDATA
+ * section and processing instruction, with its start tag's attributes. Null
+ * where it has none, or where that one's start tag does not end.
+ */
+function firstShape(
+  svg: string,
+): { name: SvgShape['type']; attributes: Map<string, string> } | null {
+  let at = svg.indexOf('<');
+  while (at !== -1) {
+    const held = holdingNoElement.find(([opening]) =>
+      svg.startsWith(opening, at),
+    );
+    if (held !== undefined) {
+      const [opening, closing] = held;
+      const close = svg.indexOf(closing, at + opening.length);
+      if (close === -1) return null;
+      at = svg.indexOf('<', close + closing.length);
+      continue;
+    }
+    const name = shapeNames.find(
+      (shape) =>
+        svg.startsWith(shape, at + 1) && endsName(svg[at + 1 + shape.length]),
+    );
+    if (name !== undefined) {
+      const attributes = startTagAttributes(svg, at + 1 + name.length);
+      return attributes === null ? null : { name, attributes };
+    }
+    at = svg.indexOf('<', at + 1);
+  }
+  return null;
 }
 
 /**
@@ -157,17 +214,22 @@ function pointsOf(value: string): Point[] | null {
  * The region an SvgSelector's markup draws, as SVG draws it: its first rect,
  * circle or polygon. Null where it has none, or where that one draws nothing:
  * a rect without a width and a height above 0, a circle without an `r` above
- * 0, a polygon of fewer than three points, or a value that is no number.
+ * 0, a polygon of fewer than three points, or a value that is no number once
+ * its character references are replaced.
  */
 export function parseSvgSelector(svg: string): SvgShape | null {
-  const tag = firstShapeTag(svg);
-  if (tag === null) return null;
-  const attributes = attributesOf(tag.attributes);
-  const number = (name: string, absent: number | null): number | null => {
-    const value = attributes.get(name);
-    return value === undefined ? absent : svgNumber(value);
+  const shape = firstShape(svg);
+  if (shape === null) return null;
+  const value = (name: string): string | null | undefined => {
+    const written = shape.attributes.get(name);
+    return written === undefined ? undefined : withCharacters(written);
   };
-  switch (tag.name) {
+  const number = (name: string, absent: number | null): number | null => {
+    const read = value(name);
+    if (read === undefined) return absent;
+    return read === null ? null : svgNumber(read);
+  };
+  switch (shape.name) {
     case 'rect': {
       const x = number('x', 0);
       const y = number('y', 0);
@@ -187,8 +249,9 @@ export function parseSvgSelector(svg: string): SvgShape | null {
       return { type: 'circle', data: { cx, cy, r } };
     }
     case 'polygon': {
-      const value = attributes.get('points');
-      const points = value === undefined ? null : pointsOf(value);
+      const read = value('points');
+      const points =
+        read === undefined || read === null ? null : pointsOf(read);
       if (points === null || points.length < 3) return null;
       return { type: 'polygon', data: { points } };
     }

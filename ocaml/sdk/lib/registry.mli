@@ -283,7 +283,7 @@ val begin_sign_in :
   redirect_uri:string ->
   target:[ `HttpEndpoint ] Models.t ->
   ?kb_id:string ->
-  ?expected_did:string ->
+  ?expected_did:Identifiers.Kb_did.t ->
   ?expected_name:string ->
   unit ->
   (string, Oauth.error) result

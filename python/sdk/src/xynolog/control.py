@@ -84,4 +84,4 @@ class ControlMethod[Params: WireModel, Result: WireModel]:
     exclusive: bool
     """Whether a request waits for every other exclusive request to end, and holds the others off until it does."""
     sends: tuple[AnyControlNotification, ...]
-    """The notifications a request may send besides `notifications/progress`, which any may send."""
+    """Every notification a request may send."""

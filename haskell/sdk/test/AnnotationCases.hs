@@ -4,10 +4,12 @@ module AnnotationCases (annotationCases) where
 
 import Control.Exception (try)
 import Control.Monad (forM_, unless)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.List (isInfixOf)
 import Data.Map.Strict qualified as Map
+import Data.Scientific (scientific)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -140,11 +142,25 @@ annotationCases protocol = do
     require ("reconciled span differs: " ++ show (row, result)) (result == reconciled)
     require ("reconciled span's TextSpan differs: " ++ show row) (toJSON (A.textSpanOf <$> A.reconcile text quoted) == spanOnly reconciled)
   identifiers <- ProtocolData.annotationsIdCases protocol
-  forM_ (ProtocolData.annotationsIdCasesTableCases identifiers) $ \row -> do
-    resource <- decode (String (ProtocolData.annotationsIdCasesCasesItemResourceId row))
-    motivation <- asSdk (ProtocolData.annotationsIdCasesCasesItemMotivation row)
-    identity <- either (ioError . userError) pure (Id.annotationIdFor resource motivation (ProtocolData.annotationsIdCasesCasesItemAnchor row) (ProtocolData.annotationsIdCasesCasesItemBody row))
-    require "annotation ID differs from canonical derivation" (toJSON identity == String (ProtocolData.annotationsIdCasesCasesItemId row))
+  let derivation resourceId stated anchor body = do
+        resource <- decode (String resourceId)
+        motivation <- asSdk stated
+        pure (Id.annotationIdFor resource motivation anchor body)
+      pastBound = either ("past 2^53" `isInfixOf`) (const False)
+  forM_ (ProtocolData.annotationsIdCasesTableCases identifiers) $ \item -> case item of
+    ProtocolData.AnnotationsIdCasesCasesItemDerived row -> do
+      identity <- derivation (ProtocolData.annotationsIdCasesDerivedResourceId row) (ProtocolData.annotationsIdCasesDerivedMotivation row) (ProtocolData.annotationsIdCasesDerivedAnchor row) (ProtocolData.annotationsIdCasesDerivedBody row)
+      require ("annotation ID differs from canonical derivation: " ++ show (row, identity)) ((toJSON <$> identity) == Right (String (ProtocolData.annotationsIdCasesDerivedId row)))
+    ProtocolData.AnnotationsIdCasesCasesItemRefused row -> do
+      identity <- derivation (ProtocolData.annotationsIdCasesRefusedResourceId row) (ProtocolData.annotationsIdCasesRefusedMotivation row) (ProtocolData.annotationsIdCasesRefusedAnchor row) (Just (ProtocolData.annotationsIdCasesRefusedBody row))
+      require ("annotation ID derived of a whole number past 2^53: " ++ show (row, identity)) (pastBound identity)
+  -- A caller's own values: past 2^53 refused whatever their type, and a
+  -- double that is whole at or below it the integer it is.
+  let caller number = derivation "res-1" ProtocolData.AnnotationsIdCasesMotivationCommenting "" (Just (object ["n" .= (number :: Value)]))
+  given <- traverse caller [toJSON (9007199254740994 :: Double), toJSON (-9007199254740994 :: Double), toJSON (1e21 :: Double), toJSON (9007199254740993 :: Integer), toJSON (2 ^ (63 :: Int) :: Integer), Number (scientific 1 999999999)]
+  require ("a caller's whole number past 2^53 was not refused: " ++ show given) (all pastBound given)
+  doubled <- traverse caller [toJSON (-9007199254740992 :: Double), toJSON (-9007199254740992 :: Integer), toJSON (9007199254740992 :: Double), toJSON (9007199254740992 :: Integer)]
+  require ("a caller's whole double at 2^53 is not the integer it is: " ++ show doubled) (case doubled of [Right a, Right b, Right c, Right d] -> a == b && c == d; _ -> False)
   pdf <- ProtocolData.annotationsPdfLocateCases protocol
   forM_ (ProtocolData.annotationsPdfLocateCasesTableCases pdf) $ \row -> do
     anchored <- decode (ProtocolData.annotationsPdfLocateCasesCasesItemAnchored row)

@@ -53,6 +53,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `Identity.knowledge_base_did` returns
+  `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.
+  `Records.Connection_identity.did` is an `Identifiers.Kb_did.t`.
+  `Records.Kb_did`, which held any text, is gone, and the `kb` of
+  `Records.Librarian_health`, `Records.Smelter_health` and
+  `Records.Weaver_health` is the text of its DID, as a record holds every other
+  kind of id. Since protocol#198, where Protocol pins d4dc079, more DIDs are
+  `Identifiers.Kb_did.t`: `Records.Expected.did`, the `expected_did` of
+  `Records.Begin_authorization_options`, `Records.Pending_authorization` and
+  `Records.Signed_in`, the `observed_did` of `Records.Kb_read_verdict.Conflict`,
+  and both DIDs of `Records.Kb_identity_conflict`. `Registry.begin_sign_in`
+  takes its `?expected_did` as one. The `did` of `Records.Knowledge_base`,
+  `Records.Discovered_kb`, `Records.Codespace_root`, `Records.Local_root` and
+  `Records.Knowledge_base_status` stays its text, as a record holds every
+  other kind of id.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
@@ -99,6 +115,44 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`, and `Gateway_messages` holds
   the two refusals. The SDK reads no selector's region, so it runs none of
   the table's cases. What the SDK sends does not change.
+- **Breaking:** A received or stored number whose text
+  IEEE 754's rounding takes past the greatest finite double (`1e400`,
+  `-1e400`, an integer of 400 digits, `1e9223372036854775808`) is no JSON
+  off the stream, as a bare `NaN` is. `Json.parse` and `Json.read` refuse
+  it, wherever the text holds it: a gateway's reply holding one is
+  `Request_outcome.unreadable`, a launcher's discovery document is absent as
+  one that is no JSON is, an issuer's answer is none, the kept cache's
+  document and the kept places keep nothing, a stored session or pending
+  sign-in is none, and a token's claims are none, so it has no `exp`. A
+  reply or a discovery document holding `1e400`, `-1e400` or
+  `1e9223372036854775808` raised `Yojson.Json_error` out of the call, and
+  one holding a 400-digit integer was read as an infinity; the kept cache
+  held one as its text in a member it reads as a number, raised
+  `Invalid_argument` out of `Storage_persister.load` for one in a
+  `Storage_persister.float` value, and skipped only the entry holding one
+  as its key. The greatest finite double is still a number. The stream still
+  refuses a frame holding one `malformed` at the member that holds it.
+  `Wire_stream.encode_emit` handed a payload's text holding one
+  gives `Invalid_payload (Invalid_json _)`; it raised `Invalid_argument`. A
+  raw character below U+0020 in a string, which the same Protocol makes no
+  JSON off the stream too, was already refused by every reader: nothing the
+  SDK does with one changes.
+- **Breaking:** `Annotations.annotation_of_span` and
+  `Annotations.annotation_of_resource` refuse a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, wherever it sits in the body and
+  whether it is an `` `Int ``, an `` `Intlit `` or a `` `Float ``
+  (`9007199254740993`, `9007199254740994`, 2^63, `1e21`): they raise
+  `Invalid_argument`, as for a body number that is not whole, and build no
+  annotation. The id was derived from the number's digits. The id of an
+  annotation whose body holds no such number does not change, and a whole
+  number up to 2^53 is still written as its digits however it is held
+  (`` `Float 9007199254740992. `` as `9007199254740992`).
+  `Protocol_data.Annotations_id_cases.cases_item` is `Derived` or `Refused`,
+  a case whose annotation is not built, and `Protocol_data` reads a table's
+  number written with a point or an exponent that is a whole number an `int`
+  holds, and that the double nearest it is not, as that `` `Int ``:
+  `9007199254740993.0` and `9.007199254740993e15` are 9007199254740993, not
+  the double 2^53.
 
 ### Fixed
 

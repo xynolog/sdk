@@ -413,17 +413,29 @@ pub enum ControlErrorCode {
     #[serde(rename = "control.root-not-registered")]
     RootNotRegistered,
     /// The request needs a stack of its target recorded on this machine, and none is.
-    #[serde(rename = "control.stack-not-running")]
-    StackNotRunning,
+    #[serde(rename = "control.stack-not-recorded")]
+    StackNotRecorded,
     /// The request would change what a recorded stack depends on: stop the stack first.
-    #[serde(rename = "control.stack-running")]
-    StackRunning,
+    #[serde(rename = "control.stack-recorded")]
+    StackRecorded,
     /// Another xynolog start of the same knowledge base holds its start lock.
     #[serde(rename = "control.start-in-progress")]
     StartInProgress,
     /// No container runtime the request can use is on the launcher's PATH.
     #[serde(rename = "control.runtime-unavailable")]
     RuntimeUnavailable,
+    /// The container runtime the request needs is on the launcher's PATH, and refuses: its service or daemon is not running. Nothing was read or started. The message names the command that starts it, which runtime.start runs.
+    #[serde(rename = "control.runtime-not-running")]
+    RuntimeNotRunning,
+    /// The container runtime the request needs did not answer within the launcher's bound. Nothing was read or started.
+    #[serde(rename = "control.runtime-not-answering")]
+    RuntimeNotAnswering,
+    /// The launcher cannot start the runtime runtime.start names: another vendor's docker, or a daemon the system's service manager runs. Its message says how to start it.
+    #[serde(rename = "control.runtime-not-startable")]
+    RuntimeNotStartable,
+    /// An image the stack's documents name as built on this machine is not here. Nothing was read or started. The message names each image missing and how to build it.
+    #[serde(rename = "control.image-missing")]
+    ImageMissing,
     /// A program the request needs besides a container runtime (gh, for a codespace) is not on the launcher's PATH.
     #[serde(rename = "control.dependency-unavailable")]
     DependencyUnavailable,
@@ -458,7 +470,7 @@ pub enum ControlErrorCode {
 
 impl ControlErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [ControlErrorCode; 24] = [
+    pub const ALL: [ControlErrorCode; 28] = [
         ControlErrorCode::InvalidParams,
         ControlErrorCode::UnsupportedApiVersion,
         ControlErrorCode::InvalidRequest,
@@ -469,10 +481,14 @@ impl ControlErrorCode {
         ControlErrorCode::TargetAmbiguous,
         ControlErrorCode::RootNotFound,
         ControlErrorCode::RootNotRegistered,
-        ControlErrorCode::StackNotRunning,
-        ControlErrorCode::StackRunning,
+        ControlErrorCode::StackNotRecorded,
+        ControlErrorCode::StackRecorded,
         ControlErrorCode::StartInProgress,
         ControlErrorCode::RuntimeUnavailable,
+        ControlErrorCode::RuntimeNotRunning,
+        ControlErrorCode::RuntimeNotAnswering,
+        ControlErrorCode::RuntimeNotStartable,
+        ControlErrorCode::ImageMissing,
         ControlErrorCode::DependencyUnavailable,
         ControlErrorCode::Unreachable,
         ControlErrorCode::InstanceInUse,
@@ -498,10 +514,14 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => "control.target-ambiguous",
             ControlErrorCode::RootNotFound => "control.root-not-found",
             ControlErrorCode::RootNotRegistered => "control.root-not-registered",
-            ControlErrorCode::StackNotRunning => "control.stack-not-running",
-            ControlErrorCode::StackRunning => "control.stack-running",
+            ControlErrorCode::StackNotRecorded => "control.stack-not-recorded",
+            ControlErrorCode::StackRecorded => "control.stack-recorded",
             ControlErrorCode::StartInProgress => "control.start-in-progress",
             ControlErrorCode::RuntimeUnavailable => "control.runtime-unavailable",
+            ControlErrorCode::RuntimeNotRunning => "control.runtime-not-running",
+            ControlErrorCode::RuntimeNotAnswering => "control.runtime-not-answering",
+            ControlErrorCode::RuntimeNotStartable => "control.runtime-not-startable",
+            ControlErrorCode::ImageMissing => "control.image-missing",
             ControlErrorCode::DependencyUnavailable => "control.dependency-unavailable",
             ControlErrorCode::Unreachable => "control.unreachable",
             ControlErrorCode::InstanceInUse => "control.instance-in-use",
@@ -543,10 +563,14 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotFound => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotRegistered => CONTROL_RPC_OPERATION_FAILED,
-            ControlErrorCode::StackNotRunning => CONTROL_RPC_OPERATION_FAILED,
-            ControlErrorCode::StackRunning => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::StackNotRecorded => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::StackRecorded => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::StartInProgress => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RuntimeUnavailable => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotRunning => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotAnswering => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::RuntimeNotStartable => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::ImageMissing => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::DependencyUnavailable => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::Unreachable => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::InstanceInUse => CONTROL_RPC_OPERATION_FAILED,
@@ -573,10 +597,14 @@ impl ControlErrorCode {
             ControlErrorCode::TargetAmbiguous => false,
             ControlErrorCode::RootNotFound => false,
             ControlErrorCode::RootNotRegistered => false,
-            ControlErrorCode::StackNotRunning => true,
-            ControlErrorCode::StackRunning => true,
+            ControlErrorCode::StackNotRecorded => true,
+            ControlErrorCode::StackRecorded => true,
             ControlErrorCode::StartInProgress => true,
             ControlErrorCode::RuntimeUnavailable => true,
+            ControlErrorCode::RuntimeNotRunning => true,
+            ControlErrorCode::RuntimeNotAnswering => true,
+            ControlErrorCode::RuntimeNotStartable => false,
+            ControlErrorCode::ImageMissing => true,
             ControlErrorCode::DependencyUnavailable => true,
             ControlErrorCode::Unreachable => true,
             ControlErrorCode::InstanceInUse => false,
@@ -671,10 +699,14 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "control.target-ambiguous",
             "control.root-not-found",
             "control.root-not-registered",
-            "control.stack-not-running",
-            "control.stack-running",
+            "control.stack-not-recorded",
+            "control.stack-recorded",
             "control.start-in-progress",
             "control.runtime-unavailable",
+            "control.runtime-not-running",
+            "control.runtime-not-answering",
+            "control.runtime-not-startable",
+            "control.image-missing",
             "control.dependency-unavailable",
             "control.unreachable",
             "control.instance-in-use",

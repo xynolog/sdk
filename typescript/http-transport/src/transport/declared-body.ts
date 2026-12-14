@@ -8,7 +8,7 @@
  * answer is not its declared body and names the fault.
  */
 
-import { readOfShape, said, type components } from '@xynolog/core';
+import { readJson, readOfShape, said, type components } from '@xynolog/core';
 import { APIError } from './api-error';
 
 type Schemas = components['schemas'];
@@ -16,12 +16,11 @@ type Schemas = components['schemas'];
 /** What every SDK says of a body or a frame that is no JSON. */
 export const MALFORMED = 'it is malformed';
 
-/** The parts of an answer this reads: its status, and its body as JSON. */
+/** The parts of an answer this reads: its status, and its body. */
 interface Answer {
   readonly status: number;
   readonly statusText: string;
-  /** Rejects with a `SyntaxError` when the body is no JSON. */
-  json(): Promise<unknown>;
+  text(): Promise<string>;
 }
 
 /**
@@ -38,7 +37,7 @@ export async function declaredBody<K extends keyof Schemas>(
 ): Promise<Schemas[K]> {
   let body: unknown;
   try {
-    body = await answer.json();
+    body = readJson(await answer.text());
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     throw refused(MALFORMED);

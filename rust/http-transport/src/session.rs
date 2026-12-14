@@ -49,7 +49,7 @@ use xynolog::storage::SessionStorage;
 use xynolog::transport::BoxFuture;
 use xynolog::types::{
     BeginAuthorizationOptions, ConnectionIdentity, DeviceCode, HttpEndpoint, KbEndpoint, KbTarget,
-    SignInOutcome, SignedIn, StoredSession, UserId,
+    SignInOutcome, SignedIn, StoredSession,
 };
 
 /// What a session over a gateway is built with.
@@ -648,11 +648,9 @@ pub async fn describe_connection(
         }
     };
     // A domain no did can hold says nothing of who this is.
-    let did = xynolog::identity::kb_did(&description.domain)
-        .parse::<UserId>()
-        .map_err(|invalid| {
-            unverifiable(IdentityUnverifiableReason::NotReported, invalid.to_string())
-        })?;
+    let did = xynolog::identity::kb_did(&description.domain).map_err(|invalid| {
+        unverifiable(IdentityUnverifiableReason::NotReported, invalid.to_string())
+    })?;
     Ok(ConnectionIdentity { did, description })
 }
 

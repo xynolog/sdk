@@ -2,7 +2,6 @@ using Xynolog.Protocol;
 using Xynolog.Errors;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Net.Http.Json;
@@ -265,7 +264,7 @@ public sealed partial class HttpTransport : IDisposable
             {
                 if (response.IsSuccessStatusCode)
                 {
-                    try { return Required.TryRead<BusEmitAccepted>(await response.Content.ReadFromJsonAsync<JsonElement>(linked.Token).ConfigureAwait(Spawning.Captures), out var accepted, out _) ? accepted.Subscribers : null; }
+                    try { return Required.TryRead<BusEmitAccepted>(await ReceivedJson.ReadAsync(response.Content, linked.Token).ConfigureAwait(Spawning.Captures), out var accepted, out _) ? accepted.Subscribers : null; }
                     catch (JsonException) { return null; }
                 }
                 var failure = await RefusalAsync(response, linked.Token).ConfigureAwait(Spawning.Captures);
@@ -600,7 +599,7 @@ public sealed partial class HttpTransport : IDisposable
         try { value = JsonSerializer.Deserialize<JsonElement>(data); }
         catch (JsonException) { return new Line.Unaddressed(Required.Undecoded); }
         if (TryFrame(value, out var frame, out var fault))
-            return PastDouble(value.GetProperty(BusFrameMember.Payload), BusFrameMember.Payload) is string way
+            return ReceivedJson.PastDouble(value.GetProperty(BusFrameMember.Payload), BusFrameMember.Payload) is string way
                 ? new Line.Refused(new FrameRefusal
                 {
                     Channel = frame.Channel,
@@ -623,7 +622,7 @@ public sealed partial class HttpTransport : IDisposable
             named[BusFrameMember.CorrelationId] = JsonNode.Parse(correlation.GetRawText());
             if (TryFrame(JsonSerializer.SerializeToElement(named), out var correlated, out _)) correlationId = correlated.CorrelationId;
         }
-        JsonElement? payload = value.TryGetProperty(BusFrameMember.Payload, out var carried) && PastDouble(carried, BusFrameMember.Payload) is null
+        JsonElement? payload = value.TryGetProperty(BusFrameMember.Payload, out var carried) && ReceivedJson.PastDouble(carried, BusFrameMember.Payload) is null
             ? carried
             : null;
         return new Line.Refused(new FrameRefusal
@@ -636,18 +635,6 @@ public sealed partial class HttpTransport : IDisposable
             CorrelationId = correlationId,
         });
     }
-
-    /// <summary>The way from the frame to the first number <paramref name="value"/> holds, in the order the line holds
-    /// them, whose text IEEE 754's rounding takes past the greatest finite double to an infinity, which no SDK can hold
-    /// (I-JSON, RFC 7493 § 2.2): <paramref name="way"/> and the names of the members it is within, joined by dots, an
-    /// array adding no step. Null when <paramref name="value"/> holds none.</summary>
-    private static string? PastDouble(JsonElement value, string way) => value.ValueKind switch
-    {
-        JsonValueKind.Number => double.IsFinite(double.Parse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture)) ? null : way,
-        JsonValueKind.Array => value.EnumerateArray().Select(item => PastDouble(item, way)).FirstOrDefault(found => found is not null),
-        JsonValueKind.Object => value.EnumerateObject().Select(member => PastDouble(member.Value, way + "." + member.Name)).FirstOrDefault(found => found is not null),
-        _ => null,
-    };
 
     /// <summary><paramref name="value"/> read as a frame, when BusFrame allows it; or its first fault.</summary>
     private static bool TryFrame(JsonElement value, [NotNullWhen(true)] out BusFrame? frame, [NotNullWhen(false)] out Fault? fault)
@@ -735,8 +722,7 @@ public sealed partial class HttpTransport : IDisposable
         var code = TransportErrorCode.Of(status);
         try
         {
-            using var body = JsonDocument.Parse(text);
-            if (Required.TryRead<LimitRefusal>(body.RootElement, out var refusal, out _) && TransportErrorCode.OfLimitRefusal(status, refusal.Code) is { } limited) code = limited;
+            if (Required.TryRead<LimitRefusal>(ReceivedJson.Read(text), out var refusal, out _) && TransportErrorCode.OfLimitRefusal(status, refusal.Code) is { } limited) code = limited;
         }
         catch (JsonException) { }
         return new TransportError(code, $"HTTP {status}: {text}", status);

@@ -170,14 +170,39 @@ func (e AnnotationsIdCasesMotivation) Valid() bool {
 	return false
 }
 
-// AnnotationsIdCasesCasesItem is cases_item of AnnotationsIdCases's model.
-type AnnotationsIdCasesCasesItem struct {
+// AnnotationsIdCasesDerived is derived of AnnotationsIdCases's model.
+type AnnotationsIdCasesDerived struct {
 	Why        string                       `json:"why"`
 	ResourceId string                       `json:"resourceId"`
 	Motivation AnnotationsIdCasesMotivation `json:"motivation"`
 	Anchor     string                       `json:"anchor"`
 	Body       json.RawMessage              `json:"body,omitempty"`
 	Id         string                       `json:"id"`
+}
+
+// AnnotationsIdCasesRefused is refused of AnnotationsIdCases's model.
+type AnnotationsIdCasesRefused struct {
+	Why        string                       `json:"why"`
+	ResourceId string                       `json:"resourceId"`
+	Motivation AnnotationsIdCasesMotivation `json:"motivation"`
+	Anchor     string                       `json:"anchor"`
+	Body       json.RawMessage              `json:"body"`
+	Refused    bool                         `json:"refused"`
+}
+
+// AnnotationsIdCasesCasesItem is cases_item of AnnotationsIdCases's model:
+// one of its members, the field of the one it is set.
+type AnnotationsIdCasesCasesItem struct {
+	Derived *AnnotationsIdCasesDerived
+	Refused *AnnotationsIdCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *AnnotationsIdCasesCasesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"why", "resourceId", "motivation", "anchor", "id"}, Stated: []string{"why", "resourceId", "motivation", "anchor", "body", "id"}, Into: &v.Derived},
+		{Kind: protocoltable.Object, Required: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, Stated: []string{"why", "resourceId", "motivation", "anchor", "body", "refused"}, Fixed: map[string]string{"refused": "true"}, Into: &v.Refused},
+	})
 }
 
 // AnnotationsIdCases is the table, as its schema's model states it.

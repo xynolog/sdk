@@ -19,14 +19,25 @@ export const REQUIRED_SCHEMAS: {
   },
   AboutResult: {
     kinds: ['object'],
-    required: ['development', 'apiVersions', 'imageRegistry', 'runtimes'],
+    required: ['development', 'apiVersions', 'imageRegistry'],
     members: {
       apiVersions: { kinds: ['array'], items: { kinds: ['string'] } },
       built: { kinds: ['string'] },
-      commit: { kinds: ['string'] },
+      commit: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 40,
+            max: 40,
+          },
+        ],
+      },
       development: { kinds: ['boolean'] },
       imageRegistry: { kinds: ['string'] },
-      runtimes: { kinds: ['array'], items: { ref: 'RuntimeState' } },
       version: { kinds: ['string'] },
     },
     closed: [
@@ -35,7 +46,6 @@ export const REQUIRED_SCHEMAS: {
       'commit',
       'development',
       'imageRegistry',
-      'runtimes',
       'version',
     ],
   },
@@ -648,7 +658,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['target', 'redirectUri'],
     members: {
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       kbId: { kinds: ['string'] },
       redirectUri: { kinds: ['string'] },
@@ -2737,11 +2747,11 @@ export const REQUIRED_SCHEMAS: {
   },
   CodespaceRoot: {
     kinds: ['object'],
-    required: ['placement', 'repo', 'codespace', 'registered', 'running'],
+    required: ['placement', 'repo', 'codespace', 'registered'],
     members: {
       codespace: { kinds: ['string'] },
       codespaceState: { kinds: ['string'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       forwardPort: {
         kinds: ['integer'],
         minimum: 1,
@@ -2752,7 +2762,6 @@ export const REQUIRED_SCHEMAS: {
       reachable: { kinds: ['boolean'] },
       registered: { kinds: ['boolean'] },
       repo: { kinds: ['string'] },
-      running: { kinds: ['boolean'] },
       siteName: { kinds: ['string'] },
     },
     closed: [
@@ -2765,7 +2774,6 @@ export const REQUIRED_SCHEMAS: {
       'reachable',
       'registered',
       'repo',
-      'running',
       'siteName',
     ],
   },
@@ -3809,7 +3817,7 @@ export const REQUIRED_SCHEMAS: {
   ConnectionIdentity: {
     kinds: ['object'],
     required: ['did', 'description'],
-    members: { description: { ref: 'KbDescription' }, did: { ref: 'UserId' } },
+    members: { description: { ref: 'KbDescription' }, did: { ref: 'KbDid' } },
     closed: ['description', 'did'],
   },
   ConnectionState: {
@@ -4273,7 +4281,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['host', 'port', 'placement', 'did', 'managedBy'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       host: { kinds: ['string'] },
       managedBy: { kinds: ['string'] },
       placement: { ref: 'KbPlacement' },
@@ -4588,10 +4596,14 @@ export const REQUIRED_SCHEMAS: {
           'control.target-ambiguous',
           'control.root-not-found',
           'control.root-not-registered',
-          'control.stack-not-running',
-          'control.stack-running',
+          'control.stack-not-recorded',
+          'control.stack-recorded',
           'control.start-in-progress',
           'control.runtime-unavailable',
+          'control.runtime-not-running',
+          'control.runtime-not-answering',
+          'control.runtime-not-startable',
+          'control.image-missing',
           'control.dependency-unavailable',
           'control.unreachable',
           'control.instance-in-use',
@@ -5508,7 +5520,7 @@ export const REQUIRED_SCHEMAS: {
   Expected: {
     kinds: ['object'],
     required: ['did'],
-    members: { did: { kinds: ['string'] }, name: { kinds: ['string'] } },
+    members: { did: { ref: 'KbDid' }, name: { kinds: ['string'] } },
     closed: ['did', 'name'],
   },
   ExtractedText: {
@@ -6453,7 +6465,6 @@ export const REQUIRED_SCHEMAS: {
             },
             properties: {
               kinds: ['array'],
-              minItems: 1,
               items: {
                 kinds: ['string'],
                 pattern: [
@@ -7725,10 +7736,7 @@ export const REQUIRED_SCHEMAS: {
   KbIdentityConflict: {
     kinds: ['object'],
     required: ['expectedDid', 'observedDid'],
-    members: {
-      expectedDid: { kinds: ['string'] },
-      observedDid: { kinds: ['string'] },
-    },
+    members: { expectedDid: { ref: 'KbDid' }, observedDid: { ref: 'KbDid' } },
     closed: ['expectedDid', 'observedDid'],
   },
   KbPlacement: { kinds: ['string'], enum: ['local', 'codespace'] },
@@ -7766,7 +7774,7 @@ export const REQUIRED_SCHEMAS: {
             enum: ['conflict'],
             allOf: [{ ref: 'KbReadKind' }],
           },
-          observedDid: { kinds: ['string'] },
+          observedDid: { ref: 'KbDid' },
           observedName: { kinds: ['string'] },
         },
         closed: ['kind', 'observedDid', 'observedName'],
@@ -7819,7 +7827,7 @@ export const REQUIRED_SCHEMAS: {
       'services',
     ],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       gateway: { kinds: ['string'] },
       healthy: { kinds: ['boolean'] },
       identityError: { kinds: ['string'] },
@@ -7837,6 +7845,7 @@ export const REQUIRED_SCHEMAS: {
       session: { ref: 'Session' },
       siteName: { kinds: ['string'] },
       starting: { kinds: ['boolean'] },
+      startsUnder: { ref: 'Runtime' },
       workload: { ref: 'WorkloadStatus' },
     },
     closed: [
@@ -7858,6 +7867,7 @@ export const REQUIRED_SCHEMAS: {
       'session',
       'siteName',
       'starting',
+      'startsUnder',
       'workload',
     ],
   },
@@ -8303,19 +8313,19 @@ export const REQUIRED_SCHEMAS: {
   },
   LocalRoot: {
     kinds: ['object'],
-    required: ['placement', 'path', 'present', 'registered', 'running'],
+    required: ['placement', 'path', 'present', 'registered', 'recorded'],
     members: {
       config: { kinds: ['string'] },
       configs: { kinds: ['array'], items: { kinds: ['string'] } },
       current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       identityError: { kinds: ['string'] },
       lastUsed: { kinds: ['string'] },
       path: { kinds: ['string'] },
       placement: { kinds: ['string'], enum: ['local'] },
       present: { kinds: ['boolean'] },
+      recorded: { kinds: ['boolean'] },
       registered: { kinds: ['boolean'] },
-      running: { kinds: ['boolean'] },
       siteName: { kinds: ['string'] },
     },
     closed: [
@@ -8328,8 +8338,8 @@ export const REQUIRED_SCHEMAS: {
       'path',
       'placement',
       'present',
+      'recorded',
       'registered',
-      'running',
       'siteName',
     ],
   },
@@ -9689,7 +9699,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['label', 'endpoint', 'did'],
     members: {
-      did: { kinds: ['string'] },
+      did: { ref: 'KbDid' },
       endpoint: { ref: 'KbEndpoint' },
       label: { kinds: ['string'] },
       lastRead: { ref: 'KbRead' },
@@ -9841,7 +9851,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['state', 'verifier', 'redirectUri', 'target', 'issuer'],
     members: {
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       issuer: {
         kinds: ['object'],
@@ -10758,12 +10768,48 @@ export const REQUIRED_SCHEMAS: {
       },
     ],
   },
-  Runtime: { kinds: ['string'], enum: ['container', 'docker', 'podman'] },
+  Runtime: { kinds: ['string'], enum: ['container', 'podman', 'docker'] },
+  RuntimeStartParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'runtime'],
+    members: { apiVersion: { ref: 'ApiVersion' }, runtime: { ref: 'Runtime' } },
+    closed: ['apiVersion', 'runtime'],
+  },
+  RuntimeStartResult: {
+    kinds: ['object'],
+    required: ['runtime'],
+    members: { runtime: { ref: 'Runtime' } },
+    closed: ['runtime'],
+  },
   RuntimeState: {
     kinds: ['object'],
-    required: ['name', 'found'],
-    members: { found: { kinds: ['boolean'] }, name: { ref: 'Runtime' } },
-    closed: ['found', 'name'],
+    required: ['name', 'found', 'verdict'],
+    members: {
+      found: { kinds: ['boolean'] },
+      name: { ref: 'Runtime' },
+      verdict: { ref: 'RuntimeVerdict' },
+    },
+    closed: ['found', 'name', 'verdict'],
+  },
+  RuntimeVerdict: {
+    kinds: ['string'],
+    enum: ['answers', 'refuses', 'no-verdict'],
+  },
+  RuntimesStatusParams: {
+    kinds: ['object'],
+    required: ['apiVersion'],
+    members: { apiVersion: { ref: 'ApiVersion' } },
+    closed: ['apiVersion'],
+  },
+  RuntimesStatusResult: {
+    kinds: ['object'],
+    required: ['runtimes'],
+    members: {
+      chosen: { ref: 'Runtime' },
+      preference: { ref: 'Runtime' },
+      runtimes: { kinds: ['array'], items: { ref: 'RuntimeState' } },
+    },
+    closed: ['chosen', 'preference', 'runtimes'],
   },
   ScopedChannelName: {
     kinds: ['string'],
@@ -11255,6 +11301,7 @@ export const REQUIRED_SCHEMAS: {
           'unreachable',
           'absent',
           'not-configured',
+          'unknown',
         ],
       },
     },
@@ -11994,7 +12041,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       description: { ref: 'KbDescription' },
       endpoint: { ref: 'KbEndpoint' },
-      expectedDid: { kinds: ['string'] },
+      expectedDid: { ref: 'KbDid' },
       expectedName: { kinds: ['string'] },
       kbId: { kinds: ['string'] },
       session: { ref: 'StoredSession' },

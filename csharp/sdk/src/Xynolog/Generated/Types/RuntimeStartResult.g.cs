@@ -4,5 +4,8 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireValue]
-public sealed record KbDid(string Value);
+[global::Xynolog.Serialization.WireObject]
+public sealed record RuntimeStartResult
+{
+    [global::Xynolog.Serialization.Wire("runtime")] public required global::Xynolog.Types.Runtime Runtime { get; init; }
+}

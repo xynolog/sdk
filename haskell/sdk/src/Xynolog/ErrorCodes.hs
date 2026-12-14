@@ -35,7 +35,7 @@ instance ToJSON BusRequestCode where toJSON = String . busRequestCode
 
 instance FromJSON BusRequestCode where parseJSON = withText "BusRequestCode" (\value -> maybe (fail "unknown error code") pure (parseBusRequestCode value))
 
-data ControlCode = ControlInvalidParams | ControlUnsupportedApiVersion | ControlInvalidRequest | ControlInvalidService | ControlInvalidValue | ControlUnknownSetting | ControlTargetRequired | ControlTargetAmbiguous | ControlRootNotFound | ControlRootNotRegistered | ControlStackNotRunning | ControlStackRunning | ControlStartInProgress | ControlRuntimeUnavailable | ControlDependencyUnavailable | ControlUnreachable | ControlInstanceInUse | ControlInstanceNotFound | ControlConfirmationRequired | ControlUnreadableState | ControlAlreadySignedIn | ControlSignInFailed | ControlCancelled | ControlFailed deriving (Eq, Ord, Show, Enum, Bounded)
+data ControlCode = ControlInvalidParams | ControlUnsupportedApiVersion | ControlInvalidRequest | ControlInvalidService | ControlInvalidValue | ControlUnknownSetting | ControlTargetRequired | ControlTargetAmbiguous | ControlRootNotFound | ControlRootNotRegistered | ControlStackNotRecorded | ControlStackRecorded | ControlStartInProgress | ControlRuntimeUnavailable | ControlRuntimeNotRunning | ControlRuntimeNotAnswering | ControlRuntimeNotStartable | ControlImageMissing | ControlDependencyUnavailable | ControlUnreachable | ControlInstanceInUse | ControlInstanceNotFound | ControlConfirmationRequired | ControlUnreadableState | ControlAlreadySignedIn | ControlSignInFailed | ControlCancelled | ControlFailed deriving (Eq, Ord, Show, Enum, Bounded)
 
 controlCode :: ControlCode -> Text
 controlCode ControlInvalidParams = "control.invalid-params"
@@ -48,10 +48,14 @@ controlCode ControlTargetRequired = "control.target-required"
 controlCode ControlTargetAmbiguous = "control.target-ambiguous"
 controlCode ControlRootNotFound = "control.root-not-found"
 controlCode ControlRootNotRegistered = "control.root-not-registered"
-controlCode ControlStackNotRunning = "control.stack-not-running"
-controlCode ControlStackRunning = "control.stack-running"
+controlCode ControlStackNotRecorded = "control.stack-not-recorded"
+controlCode ControlStackRecorded = "control.stack-recorded"
 controlCode ControlStartInProgress = "control.start-in-progress"
 controlCode ControlRuntimeUnavailable = "control.runtime-unavailable"
+controlCode ControlRuntimeNotRunning = "control.runtime-not-running"
+controlCode ControlRuntimeNotAnswering = "control.runtime-not-answering"
+controlCode ControlRuntimeNotStartable = "control.runtime-not-startable"
+controlCode ControlImageMissing = "control.image-missing"
 controlCode ControlDependencyUnavailable = "control.dependency-unavailable"
 controlCode ControlUnreachable = "control.unreachable"
 controlCode ControlInstanceInUse = "control.instance-in-use"
@@ -75,10 +79,14 @@ parseControlCode value = case value of
   "control.target-ambiguous" -> Just ControlTargetAmbiguous
   "control.root-not-found" -> Just ControlRootNotFound
   "control.root-not-registered" -> Just ControlRootNotRegistered
-  "control.stack-not-running" -> Just ControlStackNotRunning
-  "control.stack-running" -> Just ControlStackRunning
+  "control.stack-not-recorded" -> Just ControlStackNotRecorded
+  "control.stack-recorded" -> Just ControlStackRecorded
   "control.start-in-progress" -> Just ControlStartInProgress
   "control.runtime-unavailable" -> Just ControlRuntimeUnavailable
+  "control.runtime-not-running" -> Just ControlRuntimeNotRunning
+  "control.runtime-not-answering" -> Just ControlRuntimeNotAnswering
+  "control.runtime-not-startable" -> Just ControlRuntimeNotStartable
+  "control.image-missing" -> Just ControlImageMissing
   "control.dependency-unavailable" -> Just ControlDependencyUnavailable
   "control.unreachable" -> Just ControlUnreachable
   "control.instance-in-use" -> Just ControlInstanceInUse
@@ -280,10 +288,14 @@ controlRpc ControlTargetRequired = controlRpcOperationFailed
 controlRpc ControlTargetAmbiguous = controlRpcOperationFailed
 controlRpc ControlRootNotFound = controlRpcOperationFailed
 controlRpc ControlRootNotRegistered = controlRpcOperationFailed
-controlRpc ControlStackNotRunning = controlRpcOperationFailed
-controlRpc ControlStackRunning = controlRpcOperationFailed
+controlRpc ControlStackNotRecorded = controlRpcOperationFailed
+controlRpc ControlStackRecorded = controlRpcOperationFailed
 controlRpc ControlStartInProgress = controlRpcOperationFailed
 controlRpc ControlRuntimeUnavailable = controlRpcOperationFailed
+controlRpc ControlRuntimeNotRunning = controlRpcOperationFailed
+controlRpc ControlRuntimeNotAnswering = controlRpcOperationFailed
+controlRpc ControlRuntimeNotStartable = controlRpcOperationFailed
+controlRpc ControlImageMissing = controlRpcOperationFailed
 controlRpc ControlDependencyUnavailable = controlRpcOperationFailed
 controlRpc ControlUnreachable = controlRpcOperationFailed
 controlRpc ControlInstanceInUse = controlRpcOperationFailed
@@ -307,10 +319,14 @@ controlRetryable ControlTargetRequired = False
 controlRetryable ControlTargetAmbiguous = False
 controlRetryable ControlRootNotFound = False
 controlRetryable ControlRootNotRegistered = False
-controlRetryable ControlStackNotRunning = True
-controlRetryable ControlStackRunning = True
+controlRetryable ControlStackNotRecorded = True
+controlRetryable ControlStackRecorded = True
 controlRetryable ControlStartInProgress = True
 controlRetryable ControlRuntimeUnavailable = True
+controlRetryable ControlRuntimeNotRunning = True
+controlRetryable ControlRuntimeNotAnswering = True
+controlRetryable ControlRuntimeNotStartable = False
+controlRetryable ControlImageMissing = True
 controlRetryable ControlDependencyUnavailable = True
 controlRetryable ControlUnreachable = True
 controlRetryable ControlInstanceInUse = False
@@ -324,4 +340,4 @@ controlRetryable ControlFailed = True
 
 -- | Each vocabulary of protocol\/specs\/src\/errors\/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes.
 codeVocabularies :: [(Text, [Text])]
-codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled", "job.stalled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]
+codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled", "job.stalled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]

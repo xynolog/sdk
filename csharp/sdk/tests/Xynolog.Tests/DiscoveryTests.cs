@@ -12,6 +12,8 @@ public sealed partial class TransportTests
 {
     [Theory]
     [InlineData("{", DiscoveryAbsentReason.NotJson)]
+    [InlineData("{\"version\":1,\"kbs\":[],\"unread\":1e400}", DiscoveryAbsentReason.NotJson)]
+    [InlineData("{\"version\":1,\"kbs\":[],\"unread\":\"a\u0001b\"}", DiscoveryAbsentReason.NotJson)]
     [InlineData("[]", DiscoveryAbsentReason.Invalid)]
     [InlineData("{\"version\":2,\"kbs\":[]}", DiscoveryAbsentReason.UnsupportedVersion)]
     [InlineData("{\"version\":1,\"kbs\":[{\"host\":\"localhost\",\"port\":1}]}", DiscoveryAbsentReason.Invalid)]

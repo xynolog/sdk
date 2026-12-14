@@ -18,7 +18,7 @@ public data class ServiceStatus(
     public val product: String? = null,
     /** Where it runs: the runtime its container runs under, external (somebody else runs it), or host (a process on this machine). Absent when nothing runs it. */
     public val runsOn: String? = null,
-    /** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. */
+    /** running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none. unknown: the runtime that would run it did not answer, so nothing of it was inspected. */
     public val state: ServiceStatusState,
     /** The runtime's own word for a container that is not running (exited, created). */
     public val containerState: String? = null,

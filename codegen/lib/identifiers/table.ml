@@ -1,7 +1,7 @@
 (* The kinds of id (protocol/specs/src/identifiers/kinds.json), each with its
-   schema under components/schemas: a kind is named PascalCase ending in Id,
-   and its schema is a string with a description and a pattern anchored at
-   both ends, since Python asks the rule of the whole text and drops the
+   schema under components/schemas: a kind is named PascalCase, and its
+   schema is a string with a description and a pattern anchored at both
+   ends, since Python asks the rule of the whole text and drops the
    anchors. Whether the pattern is a regular expression each SDK's own engine
    decides, when its build compiles it. *)
 
@@ -24,7 +24,6 @@ let is_name name =
   let n = String.length name in
   n > 2
   && (match name.[0] with 'A' .. 'Z' -> true | _ -> false)
-  && String.ends_with ~suffix:"Id" name
   && String.for_all
        (function 'A' .. 'Z' | 'a' .. 'z' -> true | _ -> false)
        name
@@ -89,7 +88,7 @@ let derive (spec : Spec.t) =
     in
     let schema_file = "components/schemas/" ^ k.schema ^ ".json" in
     if not (is_name k.schema) then
-      refuse "which is not a kind's name: PascalCase, ending in Id"
+      refuse "which is not a kind's name: PascalCase"
     else
       match List.assoc_opt schema_file spec.schemas with
       | Some

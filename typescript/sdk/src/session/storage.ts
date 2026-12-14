@@ -26,6 +26,7 @@ import {
   isObject,
   isString,
   jwtPayload,
+  readJson,
   refuseNonFinite,
   secondsClaim,
   sha256,
@@ -112,7 +113,7 @@ export function getStoredSession(
 export function storedSessionIn(raw: string | null): StoredSession | null {
   if (!raw) return null;
   try {
-    const parsed: unknown = JSON.parse(raw);
+    const parsed = readJson(raw);
     if (faultOf('StoredSession', parsed) === undefined)
       return parsed as StoredSession;
   } catch {
@@ -273,7 +274,7 @@ export function loadKnowledgeBases(storage: SessionStorage): KnowledgeBase[] {
   try {
     const raw = storage.get(STORAGE_KEY);
     if (!raw) return [];
-    const entries = JSON.parse(raw) as unknown[];
+    const entries = readJson(raw) as unknown[];
     // PROJECTED, not passed through. A guard proves the known fields are
     // there; it says nothing about what else a record written by an older
     // release carries, and a spread of one of those (`{ ...existing }`) would

@@ -19,6 +19,7 @@ import xynolog.cache.Cache
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
 import xynolog.session.SessionSignals
 import xynolog.session.TARGET
@@ -56,7 +57,7 @@ private object Signals : AxiomSubject<SessionSignals>() {
     override fun invocations(unit: SessionSignals): List<() -> Unit> = listOf(
         { unit.notifySessionEnded(SessionEndReason.Refused) },
         { unit.notifyPermissionDenied("no") },
-        { unit.notifyKbIdentityConflict(KbIdentityConflict("did:web:kb.example.org", "did:web:other.example.org")) },
+        { unit.notifyKbIdentityConflict(KbIdentityConflict(KbDid("did:web:kb.example.org"), KbDid("did:web:other.example.org"))) },
         unit::acknowledgeSessionEnded,
         unit::acknowledgePermissionDenied,
         unit::acknowledgeKbIdentityConflict,

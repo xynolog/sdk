@@ -29,21 +29,17 @@ public static partial class LauncherDiscovery
     /// <summary>Reads a discovery document's text as the knowledge bases it lists, or as why it is not one.</summary>
     public static DiscoveryState ParseDiscoveryDocument(string text)
     {
-        JsonDocument parsed;
-        try { parsed = JsonDocument.Parse(text); }
+        JsonElement root;
+        try { root = ReceivedJson.Read(text); }
         catch (JsonException error) { return Absent(DiscoveryAbsentReason.NotJson, error.Message); }
-        using (parsed)
-        {
-            var root = parsed.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("version", out var stated) ||
-                stated.ValueKind != JsonValueKind.Number || !stated.TryGetInt64(out var version))
-                return Absent(DiscoveryAbsentReason.Invalid, "A discovery document requires a numeric version.");
-            if (version != Version)
-                return Absent(DiscoveryAbsentReason.UnsupportedVersion, $"Discovery document version {version} is unsupported.");
-            return Required.TryRead<DiscoveryDocument>(root, out var document, out var fault)
-                ? new DiscoveryState.DiscoveryManaged(new DiscoveryManaged { Kbs = document.Kbs })
-                : Absent(DiscoveryAbsentReason.Invalid, fault.Said());
-        }
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("version", out var stated) ||
+            stated.ValueKind != JsonValueKind.Number || !stated.TryGetInt64(out var version))
+            return Absent(DiscoveryAbsentReason.Invalid, "A discovery document requires a numeric version.");
+        if (version != Version)
+            return Absent(DiscoveryAbsentReason.UnsupportedVersion, $"Discovery document version {version} is unsupported.");
+        return Required.TryRead<DiscoveryDocument>(root, out var document, out var fault)
+            ? new DiscoveryState.DiscoveryManaged(new DiscoveryManaged { Kbs = document.Kbs })
+            : Absent(DiscoveryAbsentReason.Invalid, fault.Said());
     }
 
     private static DiscoveryState.DiscoveryAbsent Absent(DiscoveryAbsentReason reason, string? diagnostic) =>

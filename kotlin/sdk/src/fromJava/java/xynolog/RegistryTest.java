@@ -21,6 +21,7 @@ import xynolog.discovery.DiscoveryKt;
 import xynolog.discovery.DiscoveryTransport;
 import xynolog.http.AuthorizationKt;
 import xynolog.http.HttpSessionFactory;
+import xynolog.identifiers.KbDid;
 import xynolog.identifiers.ResourceId;
 import xynolog.registry.KeepingKt;
 import xynolog.registry.OpenKt;
@@ -106,7 +107,7 @@ final class RegistryTest {
     @Test
     void aWriteTheStorageRefusedInTheBackgroundIsThrownByClosingFromJava() throws Exception {
         SharedStorage beneath = new SharedStorage();
-        KeepingKt.saveKnowledgeBases(beneath, List.of(KnowledgeBase.builder("kb-a", "KB A", LocalEndpoint.builder("kb-a").build(), "did:web:example.org:kb-a").build()));
+        KeepingKt.saveKnowledgeBases(beneath, List.of(KnowledgeBase.builder("kb-a", "KB A", LocalEndpoint.builder("kb-a").build(), new KbDid("did:web:example.org:kb-a")).build()));
         String open = "{\"kb-a\":[{\"id\":\"res-1\",\"name\":\"One\",\"openedAt\":1,\"order\":0}]}";
         beneath.set(StoredKeysKt.OPEN_RESOURCES_BY_KB_KEY, open);
         CompletableFuture<Void> refused = new CompletableFuture<>();

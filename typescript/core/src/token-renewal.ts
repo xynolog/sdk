@@ -4,6 +4,7 @@
  */
 
 import { MIN_REFRESH_DELAY_MS, REFRESH_BEFORE_EXP_MS } from './client-timing';
+import { readJson } from './read-json';
 import { isObject } from './type-guards';
 
 /**
@@ -39,7 +40,7 @@ export function jwtPayload(token: string): unknown {
   try {
     const parts = token.split('.');
     if (parts.length !== 3 || !parts[1]) return null;
-    return JSON.parse(decodeBase64Url(parts[1]));
+    return readJson(decodeBase64Url(parts[1]));
   } catch {
     return null;
   }
@@ -50,9 +51,7 @@ export function secondsClaim(token: string, name: string): number | undefined {
   const payload = jwtPayload(token);
   if (!isObject(payload)) return undefined;
   const claim = payload[name];
-  return typeof claim === 'number' && Number.isFinite(claim)
-    ? claim
-    : undefined;
+  return typeof claim === 'number' ? claim : undefined;
 }
 
 /**

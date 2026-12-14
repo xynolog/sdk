@@ -203,14 +203,15 @@ type storedEntry struct {
 // documentEntries is the entries of the kept document raw; false when its
 // structure is not `cacheDocument`'s: it is no JSON object, its version is
 // not the number cacheDocumentVersion, its entries are no list, or an entry is not a
-// key, a value and a stamp that is a whole number of at least 0. A number is
+// key, a value and a stamp that is a whole number of at least 0; or it is no
+// JSON (required.NotJSON) anywhere, an entry's key or value too. A number is
 // its value, however it is written: 1.0 is the version and 1e3 a stamp.
 func documentEntries(raw string) ([]storedEntry, bool) {
 	var document struct {
 		Version *float64          `json:"version"`
 		Entries []json.RawMessage `json:"entries"`
 	}
-	if json.Unmarshal([]byte(raw), &document) != nil || document.Version == nil || *document.Version != cacheDocumentVersion || document.Entries == nil {
+	if required.NotJSON([]byte(raw)) != nil || json.Unmarshal([]byte(raw), &document) != nil || document.Version == nil || *document.Version != cacheDocumentVersion || document.Entries == nil {
 		return nil, false
 	}
 	entries := make([]storedEntry, 0, len(document.Entries))

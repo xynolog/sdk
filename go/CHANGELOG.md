@@ -44,6 +44,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
+  `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an
+  `api.UserId`. `api.KbDid` is made only by `api.ParseKbDid`, which refuses text
+  that is not `did:web:` and a domain, where it was a string any text made.
+  `api.ConnectionIdentity.Did` is an `api.KbDid`. At Protocol d4dc079
+  (protocol#198), so are `api.NewKnowledgeBase.Did`, `api.KnowledgeBase.Did`,
+  `api.Expected.Did`, `ExpectedDid` in `api.BeginAuthorizationOptions`,
+  `api.SignedIn` and `api.PendingAuthorization`,
+  `api.KbReadVerdictConflict.ObservedDid`,
+  `api.KbIdentityConflict.ExpectedDid` and `ObservedDid`, and the launcher's
+  `api.DiscoveredKB.Did` and the `Did` of `api.CodespaceRoot`,
+  `api.LocalRoot` and `api.KnowledgeBaseStatus`, where each was a `string`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
@@ -87,6 +100,36 @@ the coming release's, and gathers its changes as they land.
   `GatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** the SDK takes Protocol's F478 and F483: received or stored
+  text that holds a number past the greatest double (`1e400`, `-1e400`, an
+  integer of 400 digits), or a raw character below U+0020 in a string, is
+  no JSON wherever it holds it, off the stream as on it. Each reader holds
+  text to `required.NotJSON` before it reads any of it. A response's body
+  holding such a number in a member its type does not read, or in a union,
+  is refused as `malformed`, where it was read. A kept cache document
+  holding one in an entry's key or value keeps nothing, where it dropped
+  that entry alone and kept the rest. A token's claims holding one are
+  none, so `TextClaim` reads no claim of it, where it read the others. An
+  issuer's answer (a token, a device authorization, its OpenID or
+  protected-resource metadata) holding one is no answer, where a member it
+  did not read was ignored and a lifetime past the greatest double made a
+  token used and not kept. The stored places of a stream and the registered
+  knowledge bases holding one are none, where each entry was read on its
+  own. The sign-in store's file holding one is `not a JSON object`, as a
+  file that is no JSON is, where it said it `holds a number no double
+  holds`. A raw control character was refused by each already, as
+  encoding/json refuses it.
+- **Breaking:** the SDK takes Protocol's F487: an annotation's id takes
+  each whole number its body holds at the exact value its text states, and
+  one whose magnitude is past 2^53 has no id. `annotations.AnnotationOfSpan`
+  and `annotations.AnnotationOfResource` refuse a body holding one with an
+  error, where `9007199254740993`, `-9007199254740993`, `9007199254740994`
+  and every whole number up to the greatest int64 were written as their
+  digits, and `9007199254740993.0` and `9.007199254740993e15` as the double
+  nearest them, 2^53. A number whose text is not whole is refused even
+  where the double nearest it is. Ids at or below 2^53 do not change.
+  `protocoldata.AnnotationsIdCasesCasesItem` is a case `Derived` or
+  `Refused`, each its own type.
 
 ### Fixed
 

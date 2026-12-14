@@ -52,8 +52,8 @@ val encode_envelope :
 (** Validate a payload and construct the body for the gateway emit request, on
     any channel of the registry, those whose payload the gateway does not
     validate among them: an operation's reply, which an answer sends.
-    [Invalid_argument] for a payload holding a number past every finite float,
-    as [1e400], which no JSON number is: nothing is sent. *)
+    [Invalid_payload (Invalid_json _)] for a payload holding a number past every
+    finite float, as [1e400], which is no JSON: nothing is sent. *)
 
 val encode_emit :
   ?scope:Identifiers.Resource_id.t ->

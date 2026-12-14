@@ -77,7 +77,9 @@ __all__ = [
     "AnnotationsBuilderCasesTextRefused",
     "AnnotationsBuilderCasesUnstated",
     "AnnotationsIdCasesCasesItem",
+    "AnnotationsIdCasesDerived",
     "AnnotationsIdCasesMotivation",
+    "AnnotationsIdCasesRefused",
     "AnnotationsIdCasesTable",
     "AnnotationsPdfLocateCasesCasesItem",
     "AnnotationsPdfLocateCasesClaimsItem",
@@ -1010,13 +1012,25 @@ class AnnotationsBuilderCasesTable(WireModel, frozen=True, extra="forbid"):
 type AnnotationsIdCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
 
 
-class AnnotationsIdCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+class AnnotationsIdCasesDerived(WireModel, frozen=True, extra="forbid"):
     why: str
     resource_id: Annotated[str, Field(alias="resourceId")]
     motivation: AnnotationsIdCasesMotivation
     anchor: str
     body: JsonValue | None = None
     id: str
+
+
+class AnnotationsIdCasesRefused(WireModel, frozen=True, extra="forbid"):
+    why: str
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    motivation: AnnotationsIdCasesMotivation
+    anchor: str
+    body: JsonValue
+    refused: Literal[True]
+
+
+type AnnotationsIdCasesCasesItem = AnnotationsIdCasesDerived | AnnotationsIdCasesRefused
 
 
 class AnnotationsIdCasesTable(WireModel, frozen=True, extra="forbid"):
@@ -5356,7 +5370,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/CaseTable.json": "specs/src/CaseTable.json",
         "https://xynolog.org/protocol/HttpStatus.json": "specs/src/HttpStatus.json",
         "https://xynolog.org/protocol/JsonSchema.json": "specs/src/JsonSchema.json",
-        "https://xynolog.org/protocol/KbDid.json": "specs/src/KbDid.json",
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json": "specs/src/annotations/AnnotationsBuilderCases.json",
         "https://xynolog.org/protocol/AnnotationsIdCases.json": "specs/src/annotations/AnnotationsIdCases.json",
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json": "specs/src/annotations/AnnotationsPdfLocateCases.json",
@@ -5653,6 +5666,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobStoredResult.json": "specs/src/components/schemas/JobStoredResult.json",
         "https://xynolog.org/protocol/JobType.json": "specs/src/components/schemas/JobType.json",
         "https://xynolog.org/protocol/KbDescription.json": "specs/src/components/schemas/KbDescription.json",
+        "https://xynolog.org/protocol/KbDid.json": "specs/src/components/schemas/KbDid.json",
         "https://xynolog.org/protocol/KbEndpoint.json": "specs/src/components/schemas/KbEndpoint.json",
         "https://xynolog.org/protocol/KbIdentity.json": "specs/src/components/schemas/KbIdentity.json",
         "https://xynolog.org/protocol/KbRead.json": "specs/src/components/schemas/KbRead.json",
@@ -5823,7 +5837,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/RunInstance.json": "specs/src/control/RunInstance.json",
         "https://xynolog.org/protocol/RunService.json": "specs/src/control/RunService.json",
         "https://xynolog.org/protocol/Runtime.json": "specs/src/control/Runtime.json",
+        "https://xynolog.org/protocol/RuntimeStartParams.json": "specs/src/control/RuntimeStartParams.json",
+        "https://xynolog.org/protocol/RuntimeStartResult.json": "specs/src/control/RuntimeStartResult.json",
         "https://xynolog.org/protocol/RuntimeState.json": "specs/src/control/RuntimeState.json",
+        "https://xynolog.org/protocol/RuntimeVerdict.json": "specs/src/control/RuntimeVerdict.json",
+        "https://xynolog.org/protocol/RuntimesStatusParams.json": "specs/src/control/RuntimesStatusParams.json",
+        "https://xynolog.org/protocol/RuntimesStatusResult.json": "specs/src/control/RuntimesStatusResult.json",
         "https://xynolog.org/protocol/ServiceGroup.json": "specs/src/control/ServiceGroup.json",
         "https://xynolog.org/protocol/ServiceHostParams.json": "specs/src/control/ServiceHostParams.json",
         "https://xynolog.org/protocol/ServiceHostResult.json": "specs/src/control/ServiceHostResult.json",

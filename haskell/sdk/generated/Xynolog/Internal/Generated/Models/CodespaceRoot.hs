@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data CodespaceRoot = CodespaceRoot
@@ -15,8 +16,7 @@ data CodespaceRoot = CodespaceRoot
     codespaceRootRepo :: Text,
     codespaceRootCodespace :: Text,
     codespaceRootRegistered :: Bool,
-    codespaceRootRunning :: Bool,
-    codespaceRootDid :: Maybe Text,
+    codespaceRootDid :: Maybe KbDid,
     codespaceRootSiteName :: Maybe Text,
     codespaceRootCodespaceState :: Maybe Text,
     codespaceRootForwardPort :: Maybe Integer,
@@ -25,9 +25,9 @@ data CodespaceRoot = CodespaceRoot
   }
   deriving (Eq, Show)
 
-instance FromJSON CodespaceRoot where parseJSON = checked "CodespaceRoot" $ withObject "CodespaceRoot" (\fields -> CodespaceRoot <$> (fields .: "placement") <*> (fields .: "repo") <*> (fields .: "codespace") <*> (fields .: "registered") <*> (fields .: "running") <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "codespaceState" <*> optional fields "forwardPort" <*> optional fields "forwarded" <*> optional fields "reachable")
+instance FromJSON CodespaceRoot where parseJSON = checked "CodespaceRoot" $ withObject "CodespaceRoot" (\fields -> CodespaceRoot <$> (fields .: "placement") <*> (fields .: "repo") <*> (fields .: "codespace") <*> (fields .: "registered") <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "codespaceState" <*> optional fields "forwardPort" <*> optional fields "forwarded" <*> optional fields "reachable")
 
-instance ToJSON CodespaceRoot where toJSON value = Object (KM.fromList (concat [[("placement", toJSON (codespaceRootPlacement value))], [("repo", toJSON (codespaceRootRepo value))], [("codespace", toJSON (codespaceRootCodespace value))], [("registered", toJSON (codespaceRootRegistered value))], [("running", toJSON (codespaceRootRunning value))], optionalPair "did" (codespaceRootDid value), optionalPair "siteName" (codespaceRootSiteName value), optionalPair "codespaceState" (codespaceRootCodespaceState value), optionalPair "forwardPort" (codespaceRootForwardPort value), optionalPair "forwarded" (codespaceRootForwarded value), optionalPair "reachable" (codespaceRootReachable value)]))
+instance ToJSON CodespaceRoot where toJSON value = Object (KM.fromList (concat [[("placement", toJSON (codespaceRootPlacement value))], [("repo", toJSON (codespaceRootRepo value))], [("codespace", toJSON (codespaceRootCodespace value))], [("registered", toJSON (codespaceRootRegistered value))], optionalPair "did" (codespaceRootDid value), optionalPair "siteName" (codespaceRootSiteName value), optionalPair "codespaceState" (codespaceRootCodespaceState value), optionalPair "forwardPort" (codespaceRootForwardPort value), optionalPair "forwarded" (codespaceRootForwarded value), optionalPair "reachable" (codespaceRootReachable value)]))
 
 instance Held CodespaceRoot where heldAs _ = Component "CodespaceRoot"
 

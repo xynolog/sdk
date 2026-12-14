@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
@@ -32,6 +31,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/once"
 	"github.com/xynolog/sdk/go/internal/optional"
+	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
@@ -50,12 +50,13 @@ type Issuer struct {
 	Random *rand.Rand
 }
 
-// issuerAnswer is what an issuer answered, when that was a JSON object.
+// issuerAnswer is what an issuer answered, when that was a JSON object
+// (required.NotJSON).
 type issuerAnswer map[string]json.RawMessage
 
 func answerOf(body []byte) issuerAnswer {
 	var object issuerAnswer
-	if json.Unmarshal(body, &object) != nil {
+	if required.NotJSON(body) != nil || json.Unmarshal(body, &object) != nil {
 		return nil
 	}
 	return object
@@ -74,7 +75,7 @@ func (a issuerAnswer) text(name string) (string, bool) {
 // that can be waited.
 func (a issuerAnswer) seconds(name string) (time.Duration, bool) {
 	var seconds float64
-	if raw, ok := a[name]; !ok || json.Unmarshal(raw, &seconds) != nil || seconds < 0 || math.IsInf(seconds, 0) {
+	if raw, ok := a[name]; !ok || json.Unmarshal(raw, &seconds) != nil || seconds < 0 {
 		return 0, false
 	}
 	return time.Duration(seconds * float64(time.Second)), true

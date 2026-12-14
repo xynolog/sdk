@@ -310,14 +310,30 @@ const (
 	ControlErrorCodeRootNotRegistered ControlErrorCode = "control.root-not-registered"
 	// The request needs a stack of its target recorded on this machine, and none
 	// is.
-	ControlErrorCodeStackNotRunning ControlErrorCode = "control.stack-not-running"
+	ControlErrorCodeStackNotRecorded ControlErrorCode = "control.stack-not-recorded"
 	// The request would change what a recorded stack depends on: stop the stack
 	// first.
-	ControlErrorCodeStackRunning ControlErrorCode = "control.stack-running"
+	ControlErrorCodeStackRecorded ControlErrorCode = "control.stack-recorded"
 	// Another xynolog start of the same knowledge base holds its start lock.
 	ControlErrorCodeStartInProgress ControlErrorCode = "control.start-in-progress"
 	// No container runtime the request can use is on the launcher's PATH.
 	ControlErrorCodeRuntimeUnavailable ControlErrorCode = "control.runtime-unavailable"
+	// The container runtime the request needs is on the launcher's PATH, and
+	// refuses: its service or daemon is not running. Nothing was read or
+	// started. The message names the command that starts it, which runtime.start
+	// runs.
+	ControlErrorCodeRuntimeNotRunning ControlErrorCode = "control.runtime-not-running"
+	// The container runtime the request needs did not answer within the
+	// launcher's bound. Nothing was read or started.
+	ControlErrorCodeRuntimeNotAnswering ControlErrorCode = "control.runtime-not-answering"
+	// The launcher cannot start the runtime runtime.start names: another
+	// vendor's docker, or a daemon the system's service manager runs. Its
+	// message says how to start it.
+	ControlErrorCodeRuntimeNotStartable ControlErrorCode = "control.runtime-not-startable"
+	// An image the stack's documents name as built on this machine is not here.
+	// Nothing was read or started. The message names each image missing and how
+	// to build it.
+	ControlErrorCodeImageMissing ControlErrorCode = "control.image-missing"
 	// A program the request needs besides a container runtime (gh, for a
 	// codespace) is not on the launcher's PATH.
 	ControlErrorCodeDependencyUnavailable ControlErrorCode = "control.dependency-unavailable"
@@ -382,7 +398,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 	switch c {
 	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion:
 		return ControlRpcCodeInvalidParams
-	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRunning, ControlErrorCodeStackRunning, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
+	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
 		return ControlRpcCodeOperationFailed
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -394,9 +410,9 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 // code.
 func (c ControlErrorCode) Retryable() bool {
 	switch c {
-	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
+	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
 		return false
-	case ControlErrorCodeStackNotRunning, ControlErrorCodeStackRunning, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
+	case ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
 		return true
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -476,10 +492,14 @@ var CodeVocabularies = map[string][]string{
 		"control.target-ambiguous",
 		"control.root-not-found",
 		"control.root-not-registered",
-		"control.stack-not-running",
-		"control.stack-running",
+		"control.stack-not-recorded",
+		"control.stack-recorded",
 		"control.start-in-progress",
 		"control.runtime-unavailable",
+		"control.runtime-not-running",
+		"control.runtime-not-answering",
+		"control.runtime-not-startable",
+		"control.image-missing",
 		"control.dependency-unavailable",
 		"control.unreachable",
 		"control.instance-in-use",

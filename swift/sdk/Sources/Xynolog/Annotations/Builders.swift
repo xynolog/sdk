@@ -44,7 +44,11 @@ public struct OfResource: Sendable {
     self.body = body
   }
 }
-enum AnnotationIdentityError: Error { case nonWholeNumber }
+/// Why an annotation's body has no id: a number it holds is not whole, or is past 2^53 in magnitude.
+enum AnnotationIdentityError: Error {
+  case nonWholeNumber
+  case wholeNumberPast2To53
+}
 func canonicalAnnotationJSON(_ value: JSONValue) throws -> String {
   switch value {
   case .null: return "null"
@@ -53,6 +57,7 @@ func canonicalAnnotationJSON(_ value: JSONValue) throws -> String {
     guard number.isFinite, number.rounded(.towardZero) == number else {
       throw AnnotationIdentityError.nonWholeNumber
     }
+    guard number.magnitude <= 0x1p53 else { throw AnnotationIdentityError.wholeNumberPast2To53 }
     return number == 0
       ? "0" : String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), number)
   case .string(let text): return stringText(text)

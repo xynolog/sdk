@@ -31,8 +31,8 @@ import xynolog.http.ConnectKt;
 import xynolog.http.EndpointKt;
 import xynolog.http.HttpSessionFactory;
 import xynolog.http.SessionsKt;
+import xynolog.identifiers.KbDid;
 import xynolog.identifiers.ResourceId;
-import xynolog.identifiers.UserId;
 import xynolog.registry.KeepingKt;
 import xynolog.registry.SessionFactoryOptions;
 import xynolog.registry.StoredKeysKt;
@@ -187,7 +187,7 @@ final class ModulesTest {
                     ? "{\"channel\":\"browse:kb-result\",\"payload\":{\"response\":{\"name\":\"A KB\",\"domain\":\"kb.example\"}},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}"
                     : null;
             ConnectionIdentity described = ConnectKt.describeConnectionFuture(target, "a-token", new ClientTiming(), new TransportTiming()).get(10, SECONDS);
-            assertEquals(new UserId("did:web:kb.example"), described.getDid());
+            assertEquals(new KbDid("did:web:kb.example"), described.getDid());
             assertEquals("A KB", described.getDescription().getName());
         }
 
@@ -201,7 +201,7 @@ final class ModulesTest {
     @Test
     void whatTheRegistryKeepsIsReadAndWrittenFromJava() throws Exception {
         MemoryStorage storage = new MemoryStorage();
-        KnowledgeBase kb = KnowledgeBase.builder("kb-a", "A KB", LocalEndpoint.builder("kb-a").build(), "did:web:kb.example").build();
+        KnowledgeBase kb = KnowledgeBase.builder("kb-a", "A KB", LocalEndpoint.builder("kb-a").build(), new KbDid("did:web:kb.example")).build();
         KeepingKt.saveKnowledgeBases(storage, List.of(kb));
         assertEquals(List.of(kb), KeepingKt.loadKnowledgeBases(storage));
         assertNotNull(storage.get(StoredKeysKt.KNOWLEDGE_BASES_KEY));
@@ -213,7 +213,7 @@ final class ModulesTest {
         StoredSession session = StoredSession.builder(new AccessToken("an-access-token"), "a-refresh-token", "xynolog-browser", "https://issuer.example/token").build();
         SignedIn signedIn = SignedIn.builder(kb.getEndpoint(), KbDescription.builder("A KB", "kb.example").build(), session).build();
         assertEquals(session, signedIn.getSession());
-        SignInOutcome outcome = new SignInOutcome(kb, new Expected("did:web:kb.example", "A KB"));
+        SignInOutcome outcome = new SignInOutcome(kb, Expected.builder(new KbDid("did:web:kb.example")).name("A KB").build());
         assertEquals("A KB", outcome.getExpected().getName());
         try (SessionSignals signals = new SessionSignals()) {
             SessionFactoryOptions made = new SessionFactoryOptions(kb, storage, signals);

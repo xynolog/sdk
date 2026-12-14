@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import xynolog.identifiers.KbDid
 import xynolog.types.Expected
 import xynolog.types.HttpEndpoint
 import xynolog.types.KbDescription
@@ -22,7 +23,7 @@ import xynolog.types.SignedIn
 import xynolog.types.wireJson
 import java.util.Collections
 
-private fun signedIn(at: HttpEndpoint, said: JsonObject, refresh: String, kbId: String? = null, expectedDid: String? = null, expectedName: String? = null) =
+private fun signedIn(at: HttpEndpoint, said: JsonObject, refresh: String, kbId: String? = null, expectedDid: KbDid? = null, expectedName: String? = null) =
     SignedIn(at, wireJson.decodeFromJsonElement(KbDescription.serializer(), said), tokens(refresh), kbId, expectedDid, expectedName)
 
 /** A sign-in landing on the registry: new tokens for an entry, a sign-in landing on the entry for the knowledge base that answered, and signing out. */

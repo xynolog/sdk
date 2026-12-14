@@ -45,6 +45,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
+  kind of id. `xynolog.identity.kb_did` returns a `KbDid`, the type
+  `LibrarianHealth`, `SmelterHealth` and `WeaverHealth` take for `kb`, where it
+  returned a `UserId`. `KbDid` is an `Identifier` of `xynolog.identifiers`, whose
+  constructor raises `InvalidIdentifier` for text that is not `did:web:` and a
+  domain, where it was a `NewType` of `str`. `ConnectionIdentity.did` is a
+  `KbDid`. At Protocol d4dc079 (protocol#198), so are `NewKnowledgeBase.did`,
+  `KnowledgeBase.did`, `Expected.did`, `DiscoveredKB.did`, the `did` of
+  `CodespaceRoot`, `LocalRoot` and `KnowledgeBaseStatus`, `expected_did` in
+  `BeginAuthorizationOptions`, `SignedIn` and `PendingAuthorization`,
+  `KbReadVerdictConflict.observed_did`, and `KbIdentityConflict.expected_did`
+  and `observed_did`, where each was a `str`.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
@@ -88,6 +100,40 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** A received number past the greatest
+  finite double (`1e400`, `-1e400`, an integer of 400 digits,
+  `1e9223372036854775808`) is no JSON off the stream as well as on it.
+  `xynolog.model.json_value` refuses a text holding one anywhere, as it
+  refuses a bare `NaN`, where it read it as an infinity or as the integer
+  it is. So a response body holding one is malformed, where a member no
+  schema names read past it; a cache's stored document holding one keeps
+  nothing, where `StoragePersister.load` raised `ValueError` for one in a
+  value or in an integer key, and kept an entry whose stamp had 400 digits;
+  the sign-in store's file holding one is refused with the reader's
+  `ValueError`, where `json_text` refused it; a JWT whose claims hold one
+  has no claims, where those beside it were read; an issuer's answer
+  holding one is no object, where its other members were read; and the
+  discovery document is `not-json`, where it was `invalid`,
+  `unsupported-version`, or read past a member it does not name. The
+  stream reads its lines with `xynolog.model.line_value`, which holds such
+  a number for the frame to be refused at the member that holds it, as
+  before, by `xynolog.model.past_double`. The greatest finite double
+  (`1.7976931348623157e308`) is a number. A raw character below U+0020 in
+  a string, which Protocol now has every reader refuse, was refused by
+  every reader already.
+- **Breaking:** An annotation whose body holds a whole number past 2^53 in
+  magnitude (`9007199254740993`, `9007199254740994`, 2^63, `1e21`) is
+  refused, as `annotations/id-cases.json` now states: the id an annotation
+  is built with raises `ValueError` for one, at the exact value the body
+  holds, as an `int` or as a `float`, where it wrote an `int`'s digits and
+  a `float`'s nearest double's. No builder's body holds a number, so no
+  builder is refused. A whole number from -2^53 to 2^53 is written as its
+  digits as before, so no id changes. `xynolog.protocol_data` reads a
+  number spelled with a point or an exponent that states a whole number
+  past 2^53 whose double is not (`9007199254740993.0`,
+  `9.007199254740993e15`) as the `int` it states, where it read the double
+  2^53. `AnnotationsIdCasesCasesItem` is now `AnnotationsIdCasesDerived`
+  or `AnnotationsIdCasesRefused`.
 
 ### Fixed
 

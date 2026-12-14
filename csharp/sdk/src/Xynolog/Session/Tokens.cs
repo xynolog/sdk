@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 
 namespace Xynolog.Session;
 
@@ -17,8 +18,8 @@ public static class Tokens
         {
             var encoded = segments[1].Replace('-', '+').Replace('_', '/');
             var bytes = Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '='));
-            using var document = JsonDocument.Parse(Utf8.GetString(bytes));
-            return document.RootElement.ValueKind == JsonValueKind.Object ? document.RootElement.Clone() : null;
+            var claims = ReceivedJson.Read(Utf8.GetString(bytes));
+            return claims.ValueKind == JsonValueKind.Object ? claims : null;
         }
         catch (Exception error) when (error is FormatException || error is JsonException || error is DecoderFallbackException) { return null; }
     }
@@ -29,7 +30,7 @@ public static class Tokens
     /// <summary>When the token expires, in Unix seconds, or null when it states no readable expiry.</summary>
     public static double? TokenExpiry(string token) => Claims(token) is JsonElement claims ? Seconds(claims, "exp") : null;
 
-    private static double? Seconds(JsonElement claims, string name) => claims.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var seconds) && seconds != 0 && double.IsFinite(seconds) ? seconds : null;
+    private static double? Seconds(JsonElement claims, string name) => claims.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var seconds) && seconds != 0 ? seconds : null;
 
     /// <summary>Whether the token has expired by <paramref name="now"/>, in Unix seconds; one with no readable expiry
     /// counts as expired.</summary>

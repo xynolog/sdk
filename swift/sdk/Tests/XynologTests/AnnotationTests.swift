@@ -45,14 +45,58 @@ import Testing
     }
   }
 }
+/// The id the derivation gives a case of the id table, its body as its text states it.
+private func derivedID(
+  resourceId: String, motivation: ProtocolData.AnnotationsIdCasesMotivation, anchor: String,
+  body: StatedJSON?
+) throws -> AnnotationId {
+  try annotationID(
+    resourceId: decoded(ResourceId.self, .string(resourceId)),
+    motivation: decoded(Motivation.self, encoded(motivation)), anchor: anchor, body: body?.held())
+}
 @Test func annotationIDsRunEverySharedCase() throws {
-  for row in try ProtocolData.annotationsIdCases(Checkout.tree).cases {
-    let id = try annotationID(
-      resourceId: decoded(ResourceId.self, .string(row.resourceId)),
-      motivation: decoded(Motivation.self, encoded(row.motivation)),
-      anchor: row.anchor, body: row.body)
-    #expect(id.value == row.id)
+  let files = try ProtocolData.tables.filter {
+    try $0.load(Checkout.tree) is ProtocolData.AnnotationsIdCasesTable
+  }.map(\.file)
+  #expect(files.count == 1)
+  let stated: StatedJSON = try readTable(Checkout.tree, try #require(files.first))
+  let statedCases = try #require(try stated.member("cases")).items
+  let rows = try ProtocolData.annotationsIdCases(Checkout.tree).cases
+  #expect(rows.count == statedCases.count)
+  var derived = 0
+  var refused = 0
+  for (row, statedCase) in zip(rows, statedCases) {
+    switch row {
+    case .derived(let row):
+      #expect(try statedCase.member("why") == .string(row.why))
+      let id = try derivedID(
+        resourceId: row.resourceId, motivation: row.motivation, anchor: row.anchor,
+        body: statedCase.member("body"))
+      #expect(id.value == row.id, "\(row.why)")
+      derived += 1
+    case .refused(let row):
+      #expect(try statedCase.member("why") == .string(row.why))
+      let stated = try statedCase.member("body")
+      let body = try #require(stated)
+      do {
+        let id = try derivedID(
+          resourceId: row.resourceId, motivation: row.motivation, anchor: row.anchor, body: body)
+        Issue.record("\(row.why): derived \(id.value)")
+      } catch is UnheldNumber {
+      } catch AnnotationIdentityError.wholeNumberPast2To53 {}
+      refused += 1
+    }
   }
+  #expect(derived > 0 && refused > 0)
+}
+@Test func aWholeNumberACallerGivesPast2To53IsRefused() throws {
+  for number in [0x1p53 + 2, -(0x1p53 + 2), 0x1p63, 1e21] {
+    #expect(throws: AnnotationIdentityError.wholeNumberPast2To53) {
+      try canonicalAnnotationJSON(.object(["n": .number(number)]))
+    }
+  }
+  #expect(try canonicalAnnotationJSON(.number(0x1p53)) == "9007199254740992")
+  #expect(try canonicalAnnotationJSON(.number(-0x1p53)) == "-9007199254740992")
 }
 
 /// What a builder makes of a case: the annotation it builds, as the wire writes it but for the

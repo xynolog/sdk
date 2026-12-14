@@ -326,7 +326,7 @@ class StoredTest {
                 "not an entry"
             ]""",
         )
-        val kbA = KnowledgeBase(KB_A, "KB A", HttpEndpoint(host = "localhost", port = 4000, protocol = HttpEndpointProtocol.Http), "did:web:example.org:kb-a")
+        val kbA = KnowledgeBase(KB_A, "KB A", HttpEndpoint(host = "localhost", port = 4000, protocol = HttpEndpointProtocol.Http), DID_A)
         assertEquals(listOf(kbA), loadKnowledgeBases(storage))
         saveKnowledgeBases(storage, loadKnowledgeBases(storage))
         assertEquals(
