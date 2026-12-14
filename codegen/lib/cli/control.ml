@@ -117,7 +117,7 @@ let derive (protocol : Protocol.t) =
                        (G.prose
                           "controlMethods: each method, the schemas of its \
                            params and its result, whether it is exclusive, and \
-                           the notifications it may send besides progress.")
+                           every notification a request of it may send.")
                      "controlMethods"
                      (G.lines ~of_:(G.Slice (G.Named "controlMethod"))
                         (List.map
