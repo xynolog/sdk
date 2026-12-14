@@ -71,7 +71,11 @@ function withCharacters(value: string): string | null {
   let scalars = true;
   const replaced = value.replace(
     characterReference,
-    (_reference, hexadecimal: string | undefined, decimal: string | undefined) => {
+    (
+      _reference,
+      hexadecimal: string | undefined,
+      decimal: string | undefined,
+    ) => {
       const code =
         hexadecimal === undefined ? Number(decimal) : parseInt(hexadecimal, 16);
       if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
@@ -246,7 +250,8 @@ export function parseSvgSelector(svg: string): SvgShape | null {
     }
     case 'polygon': {
       const read = value('points');
-      const points = read === undefined || read === null ? null : pointsOf(read);
+      const points =
+        read === undefined || read === null ? null : pointsOf(read);
       if (points === null || points.length < 3) return null;
       return { type: 'polygon', data: { points } };
     }
