@@ -77,7 +77,9 @@ __all__ = [
     "AnnotationsBuilderCasesTextRefused",
     "AnnotationsBuilderCasesUnstated",
     "AnnotationsIdCasesCasesItem",
+    "AnnotationsIdCasesDerived",
     "AnnotationsIdCasesMotivation",
+    "AnnotationsIdCasesRefused",
     "AnnotationsIdCasesTable",
     "AnnotationsPdfLocateCasesCasesItem",
     "AnnotationsPdfLocateCasesClaimsItem",
@@ -1010,13 +1012,25 @@ class AnnotationsBuilderCasesTable(WireModel, frozen=True, extra="forbid"):
 type AnnotationsIdCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
 
 
-class AnnotationsIdCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+class AnnotationsIdCasesDerived(WireModel, frozen=True, extra="forbid"):
     why: str
     resource_id: Annotated[str, Field(alias="resourceId")]
     motivation: AnnotationsIdCasesMotivation
     anchor: str
     body: JsonValue | None = None
     id: str
+
+
+class AnnotationsIdCasesRefused(WireModel, frozen=True, extra="forbid"):
+    why: str
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    motivation: AnnotationsIdCasesMotivation
+    anchor: str
+    body: JsonValue
+    refused: Literal[True]
+
+
+type AnnotationsIdCasesCasesItem = AnnotationsIdCasesDerived | AnnotationsIdCasesRefused
 
 
 class AnnotationsIdCasesTable(WireModel, frozen=True, extra="forbid"):

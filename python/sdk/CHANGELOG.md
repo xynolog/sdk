@@ -88,7 +88,7 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
-- **Breaking:** Protocol b3ac4b2: a received number past the greatest
+- **Breaking:** A received number past the greatest
   finite double (`1e400`, `-1e400`, an integer of 400 digits,
   `1e9223372036854775808`) is no JSON off the stream as well as on it.
   `xynolog.model.json_value` refuses a text holding one anywhere, as it
@@ -109,6 +109,19 @@ the coming release's, and gathers its changes as they land.
   (`1.7976931348623157e308`) is a number. A raw character below U+0020 in
   a string, which Protocol now has every reader refuse, was refused by
   every reader already.
+- **Breaking:** An annotation whose body holds a whole number past 2^53 in
+  magnitude (`9007199254740993`, `9007199254740994`, 2^63, `1e21`) is
+  refused, as `annotations/id-cases.json` now states: the id an annotation
+  is built with raises `ValueError` for one, at the exact value the body
+  holds, as an `int` or as a `float`, where it wrote an `int`'s digits and
+  a `float`'s nearest double's. No builder's body holds a number, so no
+  builder is refused. A whole number from -2^53 to 2^53 is written as its
+  digits as before, so no id changes. `xynolog.protocol_data` reads a
+  number spelled with a point or an exponent that states a whole number
+  past 2^53 whose double is not (`9007199254740993.0`,
+  `9.007199254740993e15`) as the `int` it states, where it read the double
+  2^53. `AnnotationsIdCasesCasesItem` is now `AnnotationsIdCasesDerived`
+  or `AnnotationsIdCasesRefused`.
 
 ### Fixed
 
