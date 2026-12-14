@@ -106,6 +106,17 @@ the coming release's, and gathers its changes as they land.
   file that is no JSON is, where it said it `holds a number no double
   holds`. A raw control character was refused by each already, as
   encoding/json refuses it.
+- **Breaking:** the SDK takes Protocol's F487: an annotation's id takes
+  each whole number its body holds at the exact value its text states, and
+  one whose magnitude is past 2^53 has no id. `annotations.AnnotationOfSpan`
+  and `annotations.AnnotationOfResource` refuse a body holding one with an
+  error, where `9007199254740993`, `-9007199254740993`, `9007199254740994`
+  and every whole number up to the greatest int64 were written as their
+  digits, and `9007199254740993.0` and `9.007199254740993e15` as the double
+  nearest them, 2^53. A number whose text is not whole is refused even
+  where the double nearest it is. Ids at or below 2^53 do not change.
+  `protocoldata.AnnotationsIdCasesCasesItem` is a case `Derived` or
+  `Refused`, each its own type.
 
 ### Fixed
 
