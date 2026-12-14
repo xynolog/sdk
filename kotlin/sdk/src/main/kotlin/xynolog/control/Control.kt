@@ -14,7 +14,7 @@ public class ControlNotification<P> internal constructor(
     override fun toString(): String = name
 }
 
-/** A method of the launcher's control API (protocol/specs/src/control/methods.json): its name, what its params and its result are and the schemas they are read against, whether it runs alone, and the notifications it sends besides notifications/progress. [ControlMethods] holds each one. */
+/** A method of the launcher's control API (protocol/specs/src/control/methods.json): its name, what its params and its result are and the schemas they are read against, whether it runs alone, and every notification a request of it may send. [ControlMethods] holds each one. */
 public class ControlMethod<P, R> internal constructor(
     public val name: String,
     public val params: KSerializer<P>,
