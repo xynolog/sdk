@@ -112,7 +112,7 @@
     "dune.lock/zarith.1.14.pkg": "fd76eda421de026914a0de1c4d81d4140fd0d685f596dfe5aae1a5b83f06b75c",
     "lib/agent.ml": "35e1992d9eb34f990af64b2e6d18e53b38f2ba7409f7505f6a7c4543744a3e99",
     "lib/agent.mli": "229b59dac7850d728658ad6608173051ef87de0c4a985196b779c2fa8e4ad05f",
-    "lib/annotation_id.ml": "5b737d261c35db2e649bc00f2ece7cda103e8c08d677be4483171ac9f8453951",
+    "lib/annotation_id.ml": "89b28788c764acd701a41d2c74290dd2748d850aa1d2f794f56740174ccfc7d7",
     "lib/annotations.ml": "567407ec5cab10d3306de1f6845d0d2d50bdf16bd9bb2e63de904c8672d20c48",
     "lib/annotations.mli": "acb22f1dc80068dea42d95541b1be3298d49e695ff52bb7f664bdc957c339041",
     "lib/archivist_default_entity_types.ml": "3b7c243a9329703e98ffe98526560ef2e153b363ba56fc6ab460ef2b16fcbc31",
@@ -158,7 +158,7 @@
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "5e9d6493bc867097e70b50638f1215552e30dbf4b3dafa273998cc5433b5dc11",
     "lib/dispatcher_messages.ml": "5fc9f3b53566ea81faef1c750f50a8276f6e61532dd3e03b1b1932a48f875c85",
-    "lib/dune": "b66434002e25d35daa1f5eef9bc4f85228d31772bb348b9f28c45c944330d53c",
+    "lib/dune": "19a590b4545241642ecd618834a80340680068485a7d1e6d18c7f1ac69543b4b",
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/enums.ml": "945bf3b3fc04bf03de569fc451995724a37dd5295e3a32b0537147ab981a3516",
@@ -189,6 +189,8 @@
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
     "lib/jobs_budgets.ml": "1be15aac2710f311c4c32079dfbbac9f8f2e28576a06f6795bd96d80a749017b",
     "lib/jobs_storage.ml": "74b197068a009c19a5dc483b2f2a1433bfe10b28df98db621aca86026995e33f",
+    "lib/json_scan.ml": "d5e34a0929189ae943218ecc8dcd6a82fd3a33c49edc8317ad503b51f055d1f0",
+    "lib/json_scan.mli": "a3e8f4f3ba335f88cf293ee6f9538428789c8ab734249a1d90353bf7fcf81ee8",
     "lib/kept_cache.ml": "34437a74c4cec533593184c0c534989f8add2e048f125196c189d92f7a2ebdf9",
     "lib/kept_for_first_reader.ml": "6f853f2a44415317489ea3e910cbab9aaf6df0ba1960bed261f3503332f341ae",
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
@@ -224,8 +226,8 @@
     "lib/option_defaults.ml": "c42a5259b2a07849fca3c6b19e3e6d5096308f715cc76532a8b91016617e5c51",
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
-    "lib/printed_tree.ml": "b9633e56045586aa54a12fb359457567330d79823cc2867544e65be2cf87e13d",
-    "lib/protocol_data.ml": "f5d0492d9a3d48de9635b7a25544e05864980b28cc0d5dc596ba044bdacc894b",
+    "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
+    "lib/protocol_data.ml": "97eadb0a57eed23897ae708bb36bf9db26d73a32a2fee325fd7f0f2575ba8de9",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "88c699af95a6beea0e417f42779131f0aa2d4163baa10c213a1781c21703895d",
@@ -290,8 +292,8 @@
     "lib/storage_persister.mli": "e66949568c4078e2bcacdfa9291569c3457b8af68d8154d80c6f12906659b2a8",
     "lib/store_lock.c": "eabd8be0cddddbbc42d15612aca09cadae3faff4b1da1dcb2b78df1c47e6c88f",
     "lib/store_policy.ml": "c7221eaad562a96c2aeed8be431554b75fee2ef1d37e64fa186ec534ecc5b3d8",
-    "lib/strict_json.ml": "511b17be6f9c061f6a92658b5efb3cd70752ad76c1433ca8e3f84051463d5e53",
-    "lib/strict_json.mli": "a7267457c317b043a0253fb040c9ada4fc62c1f7d5168a708a9bf78aaa420d8a",
+    "lib/strict_json.ml": "564f70d90956f29d285dfe929e4c6cdfcf02eb6571944730036337c3ad0a55de",
+    "lib/strict_json.mli": "a50ccda2263db02cbb7fdf002155f0ae373d33eb4153f7dbf7102f3f4fcb4a92",
     "lib/subscription.ml": "0650e4e8ee24586c272dd114324d00cf3eef647a4253efbd4a2aaef5352251b4",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "321f576032563fa1948e932f02d22862239093ca25739d74135c2b6b3b8e32b6",
@@ -313,7 +315,7 @@
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
     "lib/upload.mli": "5e510fb95782d188c6033b01cc5185471fad5925e824c4d944f5bfe0178cf4b3",
     "lib/weaver_folded.ml": "3d2c7a654918802e41fba23fed2af8ec709c368711f9a459eafd940c1f4ca051",
-    "lib/wire_stream.ml": "44a2a0816cf4e1a992c331dab4f9a5e3ce6530696e0936d03f5b4c97724c8962",
+    "lib/wire_stream.ml": "388e6d20998f9e514d35d75b16ce8a1c855e1cadf0b26f06e1e5546dd3e3fd7b",
     "lib/wire_stream.mli": "3aeb20d06d8fd9234f6822c234fa2f6e27c0d33769faebc41c94e233ed96fb03",
     "lib/worker.ml": "9632681a4ce2e43147f1f3fdc3a89f7c4c4d8c17be985ec7a7761f9f6ac6e0c7",
     "lib/worker.mli": "b1d56c53c9fc1945538953d955bcb54f96769547d8a8ff0a6eaa64825a794248",
@@ -6708,11 +6710,6 @@
       "kind": "value",
       "path": "Xynolog.Json.parse",
       "declaration": "val parse : string -> (Yojson.Raw.t, string) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Json.parse_line",
-      "declaration": "val parse_line : string -> (Yojson.Raw.t, string) result"
     },
     {
       "kind": "value",
@@ -46597,7 +46594,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Annotations_id_cases",
-      "declaration": "module Annotations_id_cases :\n  sig\n    type motivation =\n        Assessing\n      | Commenting\n      | Highlighting\n      | Linking\n      | Tagging\n    val motivation_value : motivation -> string\n    val motivation_json : motivation -> [> `String of string ]\n    val motivation_of_value : string -> motivation option\n    type cases_item = {\n      why : string;\n      resource_id : string;\n      motivation : motivation;\n      anchor : string;\n      body : Yojson.Safe.t option;\n      id : string;\n    }\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Annotations_id_cases :\n  sig\n    type motivation =\n        Assessing\n      | Commenting\n      | Highlighting\n      | Linking\n      | Tagging\n    val motivation_value : motivation -> string\n    val motivation_json : motivation -> [> `String of string ]\n    val motivation_of_value : string -> motivation option\n    type derived = {\n      why : string;\n      resource_id : string;\n      motivation : motivation;\n      anchor : string;\n      body : Yojson.Safe.t option;\n      id : string;\n    }\n    val derived_json :\n      derived -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val derived_of_json :\n      Yojson.Safe.t -> (derived, Xynolog__.Fault.t) result\n    type refused = {\n      why : string;\n      resource_id : string;\n      motivation : motivation;\n      anchor : string;\n      body : Yojson.Safe.t;\n      refused : bool;\n    }\n    val refused_json :\n      refused -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val refused_of_json :\n      Yojson.Safe.t -> (refused, Xynolog__.Fault.t) result\n    type cases_item = Derived of derived | Refused of refused\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -46656,8 +46653,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Annotations_id_cases.cases_item",
-      "declaration": "type cases_item = {\n  why : string;\n  resource_id : string;\n  motivation : motivation;\n  anchor : string;\n  body : Yojson.Safe.t option;\n  id : string;\n}",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.derived",
+      "declaration": "type derived = {\n  why : string;\n  resource_id : string;\n  motivation : motivation;\n  anchor : string;\n  body : Yojson.Safe.t option;\n  id : string;\n}",
       "representation": "record",
       "fields": [
         "why",
@@ -46666,6 +46663,62 @@
         "anchor",
         "body",
         "id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.derived_json",
+      "declaration": "val derived_json : derived -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.derived_of_json",
+      "declaration": "val derived_of_json : Yojson.Safe.t -> (derived, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.refused",
+      "declaration": "type refused = {\n  why : string;\n  resource_id : string;\n  motivation : motivation;\n  anchor : string;\n  body : Yojson.Safe.t;\n  refused : bool;\n}",
+      "representation": "record",
+      "fields": [
+        "why",
+        "resource_id",
+        "motivation",
+        "anchor",
+        "body",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.refused_json",
+      "declaration": "val refused_json : refused -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.refused_of_json",
+      "declaration": "val refused_of_json : Yojson.Safe.t -> (refused, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_id_cases.cases_item",
+      "declaration": "type cases_item = Derived of derived | Refused of refused",
+      "representation": "variant",
+      "constructors": [
+        "Derived",
+        "Refused"
+      ],
+      "variants": [
+        {
+          "name": "Derived",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": false
+        }
       ]
     },
     {

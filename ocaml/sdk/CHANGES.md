@@ -99,7 +99,7 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`, and `Gateway_messages` holds
   the two refusals. The SDK reads no selector's region, so it runs none of
   the table's cases. What the SDK sends does not change.
-- **Breaking:** Protocol b3ac4b2: a received or stored number whose text
+- **Breaking:** A received or stored number whose text
   IEEE 754's rounding takes past the greatest finite double (`1e400`,
   `-1e400`, an integer of 400 digits, `1e9223372036854775808`) is no JSON
   off the stream, as a bare `NaN` is. `Json.parse` and `Json.read` refuse
@@ -114,14 +114,29 @@ the coming release's, and gathers its changes as they land.
   held one as its text in a member it reads as a number, raised
   `Invalid_argument` out of `Storage_persister.load` for one in a
   `Storage_persister.float` value, and skipped only the entry holding one
-  as its key. The greatest finite double is still a number. `Json.parse_line`
-  reads a stream's line as `Json.parse` does but holds such a number as its
-  text, so the stream still refuses its frame `malformed` at the member that
-  holds it. `Wire_stream.encode_emit` handed a payload's text holding one
+  as its key. The greatest finite double is still a number. The stream still
+  refuses a frame holding one `malformed` at the member that holds it.
+  `Wire_stream.encode_emit` handed a payload's text holding one
   gives `Invalid_payload (Invalid_json _)`; it raised `Invalid_argument`. A
   raw character below U+0020 in a string, which the same Protocol makes no
   JSON off the stream too, was already refused by every reader: nothing the
   SDK does with one changes.
+- **Breaking:** `Annotations.annotation_of_span` and
+  `Annotations.annotation_of_resource` refuse a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, wherever it sits in the body and
+  whether it is an `` `Int ``, an `` `Intlit `` or a `` `Float ``
+  (`9007199254740993`, `9007199254740994`, 2^63, `1e21`): they raise
+  `Invalid_argument`, as for a body number that is not whole, and build no
+  annotation. The id was derived from the number's digits. The id of an
+  annotation whose body holds no such number does not change, and a whole
+  number up to 2^53 is still written as its digits however it is held
+  (`` `Float 9007199254740992. `` as `9007199254740992`).
+  `Protocol_data.Annotations_id_cases.cases_item` is `Derived` or `Refused`,
+  a case whose annotation is not built, and `Protocol_data` reads a table's
+  number written with a point or an exponent that is a whole number an `int`
+  holds, and that the double nearest it is not, as that `` `Int ``:
+  `9007199254740993.0` and `9.007199254740993e15` are 9007199254740993, not
+  the double 2^53.
 
 ### Fixed
 

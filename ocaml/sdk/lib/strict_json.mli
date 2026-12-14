@@ -4,12 +4,6 @@ val parse : string -> (Yojson.Raw.t, string) result
     so is a number whose text IEEE 754's rounding takes past the greatest finite
     double ([1e400], an integer of 400 digits). *)
 
-val parse_line : string -> (Yojson.Raw.t, string) result
-(** A stream's data line, as {!parse} reads it but holding a number past the
-    greatest finite double as its text: the stream refuses the frame that holds
-    one, [malformed] at the member that holds it, where off the stream it is no
-    JSON. *)
-
 val read : string -> (Yojson.Safe.t, string) result
 (** Strict JSON, as {!parse} reads it, held as a [Yojson.Safe.t]: the one way a
     JSON text received, stored or carried in a token is read. *)
