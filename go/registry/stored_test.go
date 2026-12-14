@@ -312,3 +312,17 @@ func TestARenewalIsKeptAgainstWhatIsStoredThen(t *testing.T) {
 		t.Fatal("a forgotten sign-in is held")
 	}
 }
+
+// Registered knowledge bases stored beside a number no double holds are none:
+// the stored value is no JSON. Beside the greatest double, which is no
+// knowledge base, the one entry that is one is kept.
+func TestKnowledgeBasesStoredBesideANumberNoDoubleHoldsAreNone(t *testing.T) {
+	const kb = `{"id":"kb-a","label":"KB A","did":"did:web:example.org:kb-a","endpoint":{"kind":"http","host":"localhost","port":4000,"protocol":"http"}}`
+	storage := xynolog.NewMemoryStorage()
+	for n, want := range map[string]int{"1e400": 0, "1.7976931348623157e308": 1} {
+		must(t, storage.Set(registry.KnowledgeBasesKey, "["+kb+", "+n+"]"))
+		if got := registry.LoadKnowledgeBases(storage); len(got) != want {
+			t.Errorf("stored beside %s, %d knowledge bases are read, want %d", n, len(got), want)
+		}
+	}
+}

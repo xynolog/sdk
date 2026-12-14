@@ -55,15 +55,84 @@ public sealed partial class TransportTests
     private static T AnnotationAsTheSdkReads<T>(object stated) =>
         JsonSerializer.SerializeToElement(stated, stated.GetType()).Deserialize<T>() is T read ? read : throw new InvalidOperationException("Missing " + typeof(T).Name);
 
+    // Each body as the table's text states it: the loader keeps a number's text, so each whole number is its exact value.
     [Fact]
     public void AnnotationIdsRunTheSharedCases()
     {
+        var kinds = new HashSet<string>();
         foreach (var row in ProtocolData.AnnotationsIdCases(ProtocolTree.Root).Cases)
         {
-            var id = AnnotationIdentity.Derive(ResourceId.Parse(row.ResourceId), AnnotationAsTheSdkReads<Motivation>(row.Motivation), row.Anchor, row.Body);
-            Assert.Equal(row.Id, id.Value);
+            kinds.Add(row.GetType().Name);
+            switch (row)
+            {
+                case AnnotationsIdCasesCasesItem.Derived(var derived):
+                    var id = AnnotationIdentity.Derive(ResourceId.Parse(derived.ResourceId), AnnotationAsTheSdkReads<Motivation>(derived.Motivation), derived.Anchor, derived.Body);
+                    Assert.Equal(derived.Id, id.Value);
+                    break;
+                case AnnotationsIdCasesCasesItem.Refused(var refused):
+                    var refusal = Assert.Throws<ArgumentException>(() =>
+                        AnnotationIdentity.Derive(ResourceId.Parse(refused.ResourceId), AnnotationAsTheSdkReads<Motivation>(refused.Motivation), refused.Anchor, refused.Body));
+                    Assert.Contains("no greater than 2^53", refusal.Message, StringComparison.Ordinal);
+                    break;
+            }
         }
+        Assert.Equal(["Derived", "Refused"], kinds.Order(StringComparer.Ordinal));
     }
+
+    // A whole number is the digits of the number it exactly is, however it is spelled; one past 2^53 is refused, and so
+    // is one too vast to expand.
+    [Theory]
+    [InlineData("9007199254740992", "9007199254740992")]
+    [InlineData("9007199254740992.0", "9007199254740992")]
+    [InlineData("9.007199254740992e15", "9007199254740992")]
+    [InlineData("1e6", "1000000")]
+    [InlineData("-0", "0")]
+    public void AnAnnotationIdTakesAWholeNumberAtItsExactValue(string spelled, string digits) =>
+        Assert.Equal(AnnotationIdOfNumber(digits), AnnotationIdOfNumber(spelled));
+
+    [Theory]
+    [InlineData("9007199254740993")]
+    [InlineData("9007199254740993.0")]
+    [InlineData("9.007199254740993e15")]
+    [InlineData("-9007199254740993")]
+    [InlineData("1e21")]
+    [InlineData("1e999999999")]
+    public void AnAnnotationIdRefusesAWholeNumberPast2To53(string spelled) =>
+        Assert.Contains("no greater than 2^53", Assert.Throws<ArgumentException>(() => AnnotationIdOfNumber(spelled)).Message, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("0.5")]
+    [InlineData("1e-999999999")]
+    public void AnAnnotationIdRefusesANumberThatIsNotWhole(string spelled) =>
+        Assert.Contains("uses whole numbers:", Assert.Throws<ArgumentException>(() => AnnotationIdOfNumber(spelled)).Message, StringComparison.Ordinal);
+
+    // A caller's own values are what C# holds: a double is that double, and past 2^53 is refused whatever the type.
+    [Fact]
+    public void AnAnnotationIdRefusesAWholeNumberACallerGivesPast2To53WhateverItsType()
+    {
+        foreach (var given in new object[] { 9007199254740993L, -9007199254740993L, long.MinValue, ulong.MaxValue, 9007199254740993m, 9007199254740994.0, -9007199254740994.0, 1e21 })
+            Assert.Contains("no greater than 2^53", Assert.Throws<ArgumentException>(() => AnnotationIdOfValue(given)).Message, StringComparison.Ordinal);
+        Assert.Equal(AnnotationIdOfValue(9007199254740992L), AnnotationIdOfValue(9007199254740992.0));
+        Assert.Equal(AnnotationIdOfValue(-9007199254740992L), AnnotationIdOfValue(-9007199254740992.0));
+    }
+
+    // A builder's body holds no number: one beside a textual body's members is not read, so it never reaches the id.
+    [Fact]
+    public void AnAnnotationBuildersBodyCarriesNoNumberToItsId()
+    {
+        var body = Required<AnnotationBodies>(JsonDocument.Parse("""{"type":"TextualBody","value":"x","n":9007199254740993}""").RootElement);
+        var built = AnnotationOfResource(new OfResource(ResourceId.Parse("res-1"), Motivation.Commenting, null, body), new TestClock());
+        Assert.DoesNotContain("9007199254740993", JsonSerializer.Serialize(built.Body), StringComparison.Ordinal);
+    }
+
+    private static AnnotationId AnnotationIdOfNumber(string number) =>
+        AnnotationIdOf(JsonDocument.Parse("{\"n\":" + number + "}").RootElement);
+
+    private static AnnotationId AnnotationIdOfValue(object number) =>
+        AnnotationIdOf(JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["n"] = number }));
+
+    private static AnnotationId AnnotationIdOf(JsonElement body) =>
+        AnnotationIdentity.Derive(ResourceId.Parse("res-1"), Motivation.Commenting, "", body);
 
     [Theory]
     [InlineData("cases")]

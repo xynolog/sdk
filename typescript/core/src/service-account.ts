@@ -247,9 +247,7 @@ export class ServiceToken {
     const expiresIn = body['expires_in'];
     const now = Date.now();
     const lifetimeMs =
-      typeof expiresIn === 'number' &&
-      Number.isFinite(expiresIn) &&
-      expiresIn >= 0
+      typeof expiresIn === 'number' && expiresIn >= 0
         ? expiresIn * 1000
         : undefined;
     const renewInMs =

@@ -11,11 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
 // tokenClaims is the claims of a JWT: its second segment of three, base64url
-// without padding, UTF-8 JSON naming an object.
+// without padding, UTF-8 JSON (required.NotJSON) naming an object.
 func tokenClaims(token string) (map[string]json.RawMessage, bool) {
 	segments := strings.Split(token, ".")
 	if len(segments) != 3 {
@@ -26,7 +27,7 @@ func tokenClaims(token string) (map[string]json.RawMessage, bool) {
 		return nil, false
 	}
 	var claims map[string]json.RawMessage
-	if json.Unmarshal(payload, &claims) != nil || claims == nil {
+	if required.NotJSON(payload) != nil || json.Unmarshal(payload, &claims) != nil || claims == nil {
 		return nil, false
 	}
 	return claims, true

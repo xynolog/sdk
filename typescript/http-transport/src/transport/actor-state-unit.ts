@@ -16,6 +16,8 @@ import {
   isPlace,
   said,
   isObject,
+  pastDouble,
+  readJson,
   refuseNonFinite,
   RESOURCE_SCOPED_CHANNELS,
   type Envelope,
@@ -116,30 +118,6 @@ type RefusedLine = Readers &
     readonly fault: Fault;
     readonly payload?: unknown;
   };
-
-/**
- * The way from the frame to the first number `value` holds, in the order the
- * line holds them, that JSON.parse took past the greatest finite double to an
- * infinity, which no SDK can hold (I-JSON, RFC 7493 § 2.2): `way` and the
- * names of the members it is within, joined by dots, an array adding no step.
- * None when `value` holds no such number.
- */
-function pastDouble(value: unknown, way: string): string | undefined {
-  if (typeof value === 'number')
-    return Number.isFinite(value) ? undefined : way;
-  const members = Array.isArray(value)
-    ? value.map((item) => [way, item] as const)
-    : isObject(value)
-      ? Object.entries(value).map(
-          ([name, member]) => [`${way}.${name}`, member] as const,
-        )
-      : [];
-  for (const [within, member] of members) {
-    const found = pastDouble(member, within);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
 
 /**
  * `data` held to BusFrame: the frame it is; or, for one BusFrame refuses,
@@ -1183,7 +1161,7 @@ export function createActorStateUnit(
               // neither may read as an empty room.
               let accepted: unknown;
               try {
-                accepted = await attempt.json();
+                accepted = readJson(await attempt.text());
               } catch {
                 return undefined;
               }

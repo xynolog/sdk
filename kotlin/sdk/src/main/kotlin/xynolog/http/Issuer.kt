@@ -52,7 +52,7 @@ internal class Answer(val status: Int, private val body: JsonObject?) {
     fun text(name: String): String? = (body?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** A span of time the answer states in seconds, when it states one that can be waited. */
-    fun seconds(name: String): Double? = body?.get(name)?.let(::numberOf)?.takeIf { it >= 0 && it.isFinite() }
+    fun seconds(name: String): Double? = body?.get(name)?.let(::numberOf)?.takeIf { it >= 0 }
 
     /** A span of time the answer states as a whole number of seconds, when it states one that can be waited. */
     fun wholeSeconds(name: String): Long? = body?.get(name)?.let(::integerOf)?.takeIf { it >= 0 }?.toLong()

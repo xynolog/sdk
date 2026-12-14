@@ -16,6 +16,7 @@ import {
   isRetryableRequestError,
   isString,
   limitRefusalTransportCodes,
+  readJson,
   retryAfterMs,
   transportErrorCodeForStatus,
   whyUnanswered,
@@ -50,7 +51,7 @@ export function refusesCredential(status: number, body: unknown): boolean {
 export function refusalBody(text: string): unknown {
   if (text === '') return undefined;
   try {
-    return JSON.parse(text) as unknown;
+    return readJson(text);
   } catch {
     return text;
   }

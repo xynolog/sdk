@@ -42,11 +42,17 @@ let derive ~resource_id ~motivation ~anchor body =
         separated write values;
         Buffer.add_char out ']'
     | `String value -> quote out value
-    | `Intlit value -> Buffer.add_string out (Z.to_string (Z.of_string value))
+    | `Int value -> whole (Z.of_int value)
+    | `Intlit value -> whole (Z.of_string value)
     | `Float value when Float.is_finite value && Float.is_integer value ->
-        Buffer.add_string out (Z.to_string (Z.of_float value))
+        whole (Z.of_float value)
     | `Float _ -> invalid_arg "annotation body numbers must be whole"
-    | value -> Buffer.add_string out (Yojson.Safe.to_string value)
+    | (`Bool _ | `Null) as value ->
+        Buffer.add_string out (Yojson.Safe.to_string value)
+  and whole value =
+    if Z.gt (Z.abs value) (Z.shift_left Z.one 53) then
+      invalid_arg "annotation body numbers must be at most 2^53 in magnitude";
+    Buffer.add_string out (Z.to_string value)
   in
   write
     (`Assoc

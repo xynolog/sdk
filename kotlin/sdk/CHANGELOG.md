@@ -96,6 +96,44 @@ the coming release's, and gathers its changes as they land.
   and `gatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** `jsonOf`, the reader of every
+  response body, stored value, token's claims, issuer's answer and discovery
+  document, refuses as no JSON a text holding, anywhere and whether or not a
+  schema names its member, a number past the greatest finite double
+  (`1e400`, `-1e400`, an integer of 400 digits, `1e9223372036854775808`), or
+  a string holding a raw character below U+0020, in a value or a member's
+  name; kotlinx's reader took each. So a response's body holding one is the
+  transport's `malformed`, where one held in a member its type does not name
+  was dropped and a raw control was read as the string; the kept cache keeps
+  nothing, where it skipped the entry holding the number and kept the rest,
+  and kept a raw control; a token whose claims hold either has no claims, so
+  no `exp`, where one beside its `exp` was read past; an issuer's answer
+  holding either states nothing, where `expires_in` past the double was no
+  lifetime and the rest was read; a discovery document holding either is
+  `NotJson`, where one holding the number was `Invalid` and one holding a
+  raw control was read; and the sign-in store's file holding a
+  raw control is no document, as one holding such a number already was. The
+  stream refuses a line holding a raw control as no JSON, `malformed` with no
+  member, told to the failure report, where it delivered the frame; a number
+  past the double on the stream is still its frame's fault at the member
+  that holds it. A string holding U+007F, or `\u0001` escaped, is read as
+  before. The greatest finite double (`1.7976931348623157e308`) is a number.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, at the exact value it is given
+  and whether or not a double holds it (`9007199254740993`,
+  `9007199254740994`, 2^63, `1e21`, the double `9.007199254740994E15`): no
+  id is derived, and it throws `IllegalArgumentException`, as a number that
+  is not whole does; it wrote the number's digits. One from -2^53 to 2^53 is
+  its digits as before. The builders' bodies hold no number, so no builder
+  meets the refusal. `xynolog.protocoldata.AnnotationsIdCasesCasesItem`, a
+  case of Protocol's `annotations/id-cases.json`, is a sealed interface
+  whose cases are `Derived`, a case with its `id`, and `Refused`, one whose
+  body is refused. `ProtocolData`'s typed loaders read a whole number
+  written with a fraction or an exponent (`9007199254740993.0`,
+  `9.007199254740993e15`), which a `Long` holds and its double does not, as
+  that integer, where they held the literal as written and `Table.written`
+  wrote it back as the double nearest it; no other value of Protocol's
+  tables changes.
 
 ### Fixed
 

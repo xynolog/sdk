@@ -26,6 +26,7 @@ import {
   DISCOVERY_URL_PATH,
   isNumber,
   isObject,
+  readJson,
   readOfShape,
   said,
   withinDeadline,
@@ -64,7 +65,7 @@ const message = (e: unknown): string =>
 export function parseDiscoveryDocument(text: string): DiscoveryState {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = readJson(text);
   } catch (e) {
     return absent('not-json', message(e));
   }

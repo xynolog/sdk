@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Xynolog.Identifiers;
+using Xynolog.Serialization;
 using Xynolog.SignIn;
 using Xynolog.Storage;
 using Xynolog.Types;
@@ -101,7 +102,7 @@ public static partial class RegistryStorage
     internal static T? Read<T>(string? json) where T : class
     {
         if (json is null) return null;
-        try { return JsonSerializer.Deserialize<T>(json, Json); }
+        try { return ReceivedJson.Read(json).Deserialize<T>(Json); }
         catch (JsonException) { return null; }
     }
 

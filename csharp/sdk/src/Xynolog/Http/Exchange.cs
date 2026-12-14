@@ -39,7 +39,7 @@ public sealed partial class HttpTransport
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lifetime.Token, cancellation);
         try
         {
-            var reply = await response.Content.ReadFromJsonAsync<JsonElement>(linked.Token).ConfigureAwait(Spawning.Captures);
+            var reply = await ReceivedJson.ReadAsync(response.Content, linked.Token).ConfigureAwait(Spawning.Captures);
             return Required.TryRead<T>(reply, out var decoded, out var fault)
                 ? decoded
                 : throw Report(new TransportError(TransportErrorCode.Error, $"{path}: the reply is not a {typeof(T).Name}: {fault.Said()}", (int)response.StatusCode));

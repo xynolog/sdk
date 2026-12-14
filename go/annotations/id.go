@@ -13,8 +13,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -29,7 +29,8 @@ const idLength = 21
 // motivation, this anchor and this body. anchor says where on the resource
 // the annotation is, and is empty for an annotation of the resource as a
 // whole. body is the body as the wire carries it, and nil for an annotation
-// that has none: an annotation's body is never null.
+// that has none: an annotation's body is never null. A body holding a whole
+// number past 2^53 has no id, and is refused with errPastTwoTo53.
 func annotationID(resource api.ResourceId, motivation api.Motivation, anchor string, body json.RawMessage) (api.AnnotationId, error) {
 	identity := map[string]any{"resourceId": resource.String(), "motivation": string(motivation), "anchor": anchor}
 	if body != nil {
@@ -103,17 +104,50 @@ func canonical(out *strings.Builder, value any) error {
 	return nil
 }
 
-// wholeNumber is a number written as a whole one, as 2.0 is 2: the rule
-// states how no other is written.
+// errPastTwoTo53 refuses a whole number in an annotation's body whose
+// magnitude is past 2^53: the annotation is not built, and has no id.
+var errPastTwoTo53 = errors.New("a whole number in an annotation's body is past 2^53, and an annotation holding one is not built")
+
+// greatestWhole is the greatest magnitude of a whole number an annotation's
+// body may hold.
+const greatestWhole = 1 << 53
+
+// wholeNumber is number at the exact value its text states, never the double
+// nearest it: 9007199254740993, 9007199254740993.0 and 9.007199254740993e15
+// are one number, and 2.0 is 2. A number that is not whole is refused, as
+// the rule states how no other is written, and so is a whole one past 2^53.
 func wholeNumber(number json.Number) (int64, error) {
-	if whole, err := strconv.ParseInt(number.String(), 10, 64); err == nil {
-		return whole, nil
+	text, negative := strings.CutPrefix(number.String(), "-")
+	var exponent int64
+	if at := strings.IndexAny(text, "eE"); at >= 0 {
+		// An exponent past 32 bits stands at its bound, which puts the
+		// number past 2^53 or short of a whole one as its own would.
+		stated, err := strconv.ParseInt(text[at+1:], 10, 32)
+		if err != nil && !errors.Is(err, strconv.ErrRange) {
+			return 0, fmt.Errorf("%s is no JSON number", number)
+		}
+		exponent, text = stated, text[:at]
 	}
-	float, err := number.Float64()
-	if err != nil || float != math.Trunc(float) || math.Abs(float) > 1<<53 {
+	whole, fraction, _ := strings.Cut(text, ".")
+	digits := strings.TrimLeft(whole+fraction, "0")
+	significant := strings.TrimRight(digits, "0")
+	exponent += int64(len(digits)-len(significant)) - int64(len(fraction))
+	switch {
+	case significant == "":
+		return 0, nil
+	case exponent < 0:
 		return 0, fmt.Errorf("%s is not a whole number, and the rule of an annotation's id states how no other is written", number)
+	case int64(len(significant))+exponent > int64(len(strconv.FormatInt(greatestWhole, 10))):
+		return 0, fmt.Errorf("%s: %w", number, errPastTwoTo53)
 	}
-	return int64(float), nil
+	magnitude, err := strconv.ParseInt(significant+strings.Repeat("0", int(exponent)), 10, 64)
+	if err != nil || magnitude > greatestWhole {
+		return 0, fmt.Errorf("%s: %w", number, errPastTwoTo53)
+	}
+	if negative {
+		return -magnitude, nil
+	}
+	return magnitude, nil
 }
 
 // quoted writes text between double quotes, escaping a double quote, a

@@ -109,7 +109,7 @@ func ParseDiscoveryDocument(text string) (api.DiscoveryState, error) {
 
 func parse(text string) state {
 	data := []byte(text)
-	if err := json.Unmarshal(data, new(any)); err != nil {
+	if err := required.NotJSON(data); err != nil {
 		return absent(api.DiscoveryAbsentReasonNotJson, err.Error())
 	}
 	var members map[string]json.RawMessage

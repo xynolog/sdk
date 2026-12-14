@@ -430,14 +430,25 @@ let quote value : Records.Quoted_text.t =
 let motivation value =
   Enums.Motivation.of_string (Builders.motivation_value value) |> Option.get
 
-(* Shared deterministic IDs from annotations/id-cases.json. *)
-let identity (row : Ids.cases_item) =
-  let actual =
-    Annotation_id.derive ~resource_id:row.resource_id
-      ~motivation:(Ids.motivation_value row.motivation)
-      ~anchor:row.anchor row.body
-  in
-  Alcotest.(check string) "id" row.id actual
+(* The derivation's refusal of a body holding a whole number past 2^53. *)
+let past_2_53 =
+  Invalid_argument "annotation body numbers must be at most 2^53 in magnitude"
+
+(* Shared deterministic IDs from annotations/id-cases.json, each body's whole
+   numbers at the exact values its text states, as Protocol_data reads them. *)
+let identity = function
+  | Ids.Derived row ->
+      Alcotest.(check string)
+        "id" row.id
+        (Annotation_id.derive ~resource_id:row.resource_id
+           ~motivation:(Ids.motivation_value row.motivation)
+           ~anchor:row.anchor row.body)
+  | Ids.Refused row ->
+      Alcotest.check_raises "refused" past_2_53 (fun () ->
+          ignore
+            (Annotation_id.derive ~resource_id:row.resource_id
+               ~motivation:(Ids.motivation_value row.motivation)
+               ~anchor:row.anchor (Some row.body)))
 
 (* A span's offset, which a refused case may state as no integer. *)
 let offset value = if Float.is_integer value then int_of_float value else -1
@@ -458,6 +469,31 @@ let span_of_row ({ start; end_; exact; prefix; suffix } : Builders.span) :
   { start = offset start; end_ = offset end_; exact; prefix; suffix }
 
 let created = "2026-01-01T00:00:00.000Z"
+
+(* A body given as the caller's own values: a double or an int past 2^53 is
+   refused, by a builder too, and 2^53 as a double is written as its digits. *)
+let caller_values () =
+  let derive number =
+    Annotation_id.derive ~resource_id:"res-1" ~motivation:"commenting"
+      ~anchor:"0:12:Ada Lovelace"
+      (Some (`Assoc [ ("n", number) ]))
+  in
+  List.iter
+    (fun number ->
+      Alcotest.check_raises "refused" past_2_53 (fun () ->
+          ignore (derive number)))
+    [ `Float 9007199254740994.; `Float 1e21; `Int ((1 lsl 53) + 1) ];
+  Alcotest.(check string)
+    "2^53 as a double"
+    (derive (`Int (1 lsl 53)))
+    (derive (`Float 0x1p53));
+  Alcotest.check_raises "a builder" past_2_53 (fun () ->
+      ignore
+        (Annotations.annotation_of_resource ~created
+           ~resource:(Identifiers.Resource_id.of_string "res-1" |> Result.get_ok)
+           ~motivation:Enums.Motivation.Commenting
+           ~body:(`Assoc [ ("n", `Float 1e21) ])
+           ()))
 
 (* What a builder made, held to the annotation a case states, or to the
    refusal it states. *)
@@ -668,8 +704,9 @@ let () =
           resource_builder );
       ( "annotation ids",
         cases annotations_id_cases.cases
-          (fun (r : Ids.cases_item) -> r.why)
-          identity );
+          (function Ids.Derived { why; _ } | Refused { why; _ } -> why)
+          identity
+        @ [ Alcotest.test_case "a caller's own values" `Quick caller_values ] );
       ( "reconciliation",
         cases annotations_reconcile_cases.cases
           (fun (r : Reconcile.cases_item) -> r.why)

@@ -360,6 +360,21 @@ func PastDouble(payload []byte, way string) (string, bool) {
 	}
 }
 
+// NotJSON is why text, received or stored, is no JSON, or nil when it is one
+// JSON value: encoding/json's syntax error, which refuses a raw character
+// below U+0020 in a string, or the first number whose text rounds past the
+// greatest finite double, wherever text holds it.
+func NotJSON(text []byte) error {
+	var value json.RawMessage
+	if err := json.Unmarshal(text, &value); err != nil {
+		return err
+	}
+	if way, past := PastDouble(text, ""); past {
+		return fmt.Errorf("the number at %q rounds past the greatest finite double", way)
+	}
+	return nil
+}
+
 // ReadNamed is Read of payload as the schema of that name reads it: one the
 // SDK reads by its name, whose type is no type of package api's. A name the
 // table does not hold is a fault of the SDK's, which panics.
@@ -399,10 +414,13 @@ func Carries(payload []byte, generated reflect.Type) bool {
 	return !faulty
 }
 
-// ReadAs is payload read as T, and whether it is one: JSON with no fault as
-// a T, which Go's decoding reads as Read gives it.
+// ReadAs is payload read as T, and whether it is one: JSON (NotJSON) with no
+// fault as a T, which Go's decoding reads as Read gives it.
 func ReadAs[T any](payload []byte) (T, bool) {
 	var value T
+	if NotJSON(payload) != nil {
+		return value, false
+	}
 	read, _, faulty := Read(payload, reflect.TypeFor[T]())
 	if faulty || json.Unmarshal(read, &value) != nil {
 		return value, false

@@ -98,6 +98,36 @@ the coming release's, and gathers its changes as they land.
   `gatewayMessagesMessagesEmitForbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** a received or kept JSON text holding a number past the
+  greatest double, as `1e400`, `-1e400` or an integer of 400 digits, wherever
+  it holds it, is no JSON off the stream as well as on it (TRANSPORT-CONTRACT
+  § The transport): `Xynolog.WireJson.readJson` answers `Left`, naming the
+  number, as it did for `1e9223372036854775808`. A response's body holding one
+  fails as `malformed`; a kept cache document keeps nothing, the good entries
+  beside it neither; a read of the sign-in store fails as one of a file that
+  is not a JSON object does; a token whose claims hold one has no claims, so
+  no `exp`; an issuer's answer is read as no JSON; and a discovery document is
+  `NotJson`. It was read, the number held as aeson's `Scientific`, and only a
+  later write of it was refused: a kept document's other entries were kept, a
+  device code whose `expires_in` was `1e400` never expired, and the sign-in
+  store's read failed naming the number. The greatest finite double,
+  `1.7976931348623157e308`, is still a number. A string holding a raw
+  character below U+0020, in a value or a member's name, was already no JSON
+  at each of these readers, as aeson reads it.
+- **Breaking:** an annotation's id refuses a body holding a whole number
+  past 2^53 (9007199254740992) in magnitude, at the exact value its
+  `Scientific` holds and whether or not a double holds it
+  (`9007199254740993`, `9007199254740993.0`, `9.007199254740993e15`,
+  `9007199254740994`, 2^63, `1e21`, or a `Double` 9007199254740994 given as
+  `toJSON`): no id is derived, and the derivation answers `Left`, as it does
+  for a number that is not whole. Before, it wrote the number's digits, and
+  a number whose exponent is vast, as `1e999999999`, was expanded; it is now
+  refused without being expanded. One from -2^53 to 2^53 is its digits as
+  before, however it is written. The builders' bodies hold no number, so no
+  builder meets the refusal. `Xynolog.ProtocolData.AnnotationsIdCasesCasesItem`,
+  a case of Protocol's `annotations/id-cases.json`, is
+  `AnnotationsIdCasesCasesItemDerived`, a case with its `id`, or
+  `AnnotationsIdCasesCasesItemRefused`, one whose body is refused.
 
 ### Fixed
 

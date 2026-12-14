@@ -11,14 +11,9 @@ let claims token =
       | Error _ -> [])
   | _ -> []
 
-let filter predicate = function
-  | Some value when predicate value -> Some value
-  | _ -> None
-
 let timestamp name fields =
   match List.assoc_opt name fields with
-  | Some (`Intlit literal | `Floatlit literal) ->
-      filter Float.is_finite (float_of_string_opt literal)
+  | Some (`Intlit literal | `Floatlit literal) -> Some (float_of_string literal)
   | _ -> None
 
 let token_expiry token = timestamp "exp" (claims token)

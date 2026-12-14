@@ -50,12 +50,8 @@ function reply(json: unknown, status = 200): Response {
   return {
     ok: status < 300,
     status,
-    json: async () => {
-      // What the runtime says of a body that is no JSON: an answer with no body is one.
-      if (json === undefined)
-        throw new SyntaxError('Unexpected end of JSON input');
-      return json;
-    },
+    // An answer with no body is one that is no JSON.
+    text: async () => (json === undefined ? '' : JSON.stringify(json)),
   } as unknown as Response;
 }
 

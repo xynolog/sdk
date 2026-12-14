@@ -85,7 +85,7 @@ func (b *CoupledBookmarks) Load() api.LastEventIds {
 		return places
 	}
 	var pairs map[string]json.RawMessage
-	if json.Unmarshal([]byte(stored), &pairs) != nil {
+	if required.NotJSON([]byte(stored)) != nil || json.Unmarshal([]byte(stored), &pairs) != nil {
 		return places
 	}
 	for scope, place := range pairs {

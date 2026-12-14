@@ -33,6 +33,7 @@ import {
   faultOf,
   isObject,
   ownerOnlyDirectoryAccessList,
+  readJson,
   refuseNonFinite,
   type SignIn,
 } from '@xynolog/core';
@@ -291,22 +292,12 @@ export class SignInStore {
 
   /**
    * The document as it is now. A file that is not there holds nothing; one
-   * that is no JSON object, or that holds anywhere a number no double holds
-   * (`1e400`, which `JSON.parse` reads as an infinity), is an error.
+   * that is no JSON (`readJson`), or no JSON object, is an error.
    */
   private read(): Map<string, unknown> {
     const text = this.files.read(SIGN_IN_STORE_FILE);
     if (text === null) return new Map();
-    const document: unknown = JSON.parse(text, (key, value: unknown) => {
-      try {
-        return refuseNonFinite(key, value);
-      } catch (cause) {
-        throw new Error(
-          `${SIGN_IN_STORE_FILE} holds a number no double holds`,
-          { cause },
-        );
-      }
-    });
+    const document = readJson(text);
     if (!isObject(document))
       throw new Error(`${SIGN_IN_STORE_FILE} holds no JSON object`);
     return new Map(Object.entries(document));

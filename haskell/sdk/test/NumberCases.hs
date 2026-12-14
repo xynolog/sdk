@@ -6,7 +6,9 @@
 -- without naming it, through the stream's reader of a frame. A number beyond
 -- the greatest double has no JSON text: written as a `number` member it is
 -- refused, an emit of a payload holding one fails in its call and sends
--- nothing, and the stream refuses a frame holding one.
+-- nothing, the stream refuses a frame holding one, and a text holding one is
+-- no JSON to 'readJson', as one holding a raw character below U+0020 in a
+-- string is.
 module NumberCases (numberCases) where
 
 import Control.Exception (bracket, try)
@@ -87,6 +89,28 @@ pastTheGreatestDouble = do
     Accepted _ -> pure ()
     unread -> ioError (userError ("the frame carrying 1e-400 was not delivered: " ++ show unread))
 
+-- | 'readJson', which every reader off the stream reads through, refuses a
+-- text holding a number past the greatest double wherever it holds it, and
+-- one holding a raw character below U+0020 in a string or a member's name;
+-- it reads the greatest double, U+007F, and an escaped U+0001.
+readJsonRefusals :: IO ()
+readJsonRefusals = do
+  let noJson text = case readJson text :: Either String Value of
+        Left _ -> pure ()
+        Right value -> ioError (userError (Char8.unpack text ++ " was read as " ++ show value))
+      json text = either (\problem -> ioError (userError (Char8.unpack text ++ " was refused: " ++ problem))) (const (pure ())) (readJson text :: Either String Value)
+  forM_ ["1e400", "-1e400", "1" <> Char8.replicate 399 '0', "1e9223372036854775808"] $ \number -> do
+    noJson number
+    noJson ("{\"a\":[1,{\"b\":" <> number <> "}]}")
+    noJson ("[" <> number <> ",\"after\"]")
+  json "1.7976931348623157e308"
+  forM_ ["\x00", "\x01", "\x0a", "\x1f"] $ \control -> do
+    noJson ("{\"text\":\"a" <> control <> "b\"}")
+    noJson ("{\"a" <> control <> "b\":1}")
+  json "{\"text\":\"a\x7f\&b\"}"
+  json "{\"a\x7f\&b\":1}"
+  json "{\"text\":\"a\\u0001b\"}"
+
 -- | An emit of a payload carrying @1e400@ fails in its call with the
 -- transport's error, and its carrier is handed nothing.
 emitPastTheGreatestDouble :: IO ()
@@ -120,4 +144,5 @@ numberCases protocol = do
   putStrLn ("PASS json/number-cases.json: " ++ show (length cases) ++ " numbers written as ECMA-262 writes them, as a number member and as a member an open payload carries")
   pastTheGreatestDouble
   emitPastTheGreatestDouble
-  putStrLn "PASS a number beyond the greatest double is refused as a number member, an emit of one sends nothing, and the stream refuses a frame holding one"
+  readJsonRefusals
+  putStrLn "PASS a number beyond the greatest double is refused as a number member, an emit of one sends nothing, the stream refuses a frame holding one, and readJson refuses a text holding one or a raw control character in a string"

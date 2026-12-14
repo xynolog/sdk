@@ -445,7 +445,10 @@ describe.each(PROPAGATORS)(
     it("of an emit made inside a span is that span's, its exact traceparent and tracestate on the request", async () => {
       installTracer(new AlwaysOnSampler());
       mockFetch.mockReset();
-      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => JSON.stringify({}),
+      });
       const transport = new HttpTransport({
         baseUrl: baseUrl('http://localhost:4000'),
         channels: [TRACELESS_CHANNEL],
@@ -494,7 +497,10 @@ describe('the trace an emit given one is sent in', () => {
     emitting: (transport: HttpTransport) => Promise<unknown>,
   ) {
     mockFetch.mockReset();
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({}),
+    });
     const transport = new HttpTransport({
       baseUrl: baseUrl('http://localhost:4000'),
       channels: [TRACELESS_CHANNEL],

@@ -37,15 +37,31 @@ internal val JSON_NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[
 
 /**
  * `text` read as JSON (RFC 8259): the SDK's one reader of a JSON text. Every
- * line, response body, stored value and token's claims the SDK reads is read
- * by it, and so is each line a conformance driver is sent. Text that is no
- * JSON is refused with a [SerializationException], and so is text holding a
- * bare word anywhere (`NaN`, `Infinity`, `undefined`), which kotlinx's reader
- * takes for a literal.
+ * response body, stored value and token's claims the SDK reads is read by it,
+ * and so is each line a conformance driver is sent. Text that is no JSON is
+ * refused with a [SerializationException], as [lineJsonOf] refuses it, and so
+ * is text holding, anywhere, a number whose text rounds past the greatest
+ * finite double (`1e400`), which no SDK can hold (I-JSON, RFC 7493 § 2.2).
  */
 public fun jsonOf(text: String): JsonElement {
+    val value = lineJsonOf(text)
+    if (holdsPastDouble(value)) throw SerializationException("a number past the greatest finite double is no JSON")
+    return value
+}
+
+/**
+ * `text`, a line of the stream, read as JSON: as [jsonOf] reads it, but a
+ * number past the greatest finite double is held as its text, so that the
+ * stream refuses its frame at the member that holds it. Text that is no JSON
+ * is refused with a [SerializationException], and so is text holding a bare
+ * word anywhere (`NaN`, `Infinity`, `undefined`), which kotlinx's reader takes
+ * for a literal, or a string holding a raw character below U+0020, in a value
+ * or a member's name, which kotlinx's reader takes as it came.
+ */
+internal fun lineJsonOf(text: String): JsonElement {
     val value = wireJson.parseToJsonElement(text)
     bareWordIn(value)?.let { throw SerializationException("$it is no JSON") }
+    rawControlIn(text)?.let { throw SerializationException("a raw U+%04X in a string is no JSON".format(it.code)) }
     return value
 }
 
@@ -55,6 +71,32 @@ private fun bareWordIn(value: JsonElement): String? = when (value) {
     is JsonArray -> value.firstNotNullOfOrNull(::bareWordIn)
     is JsonPrimitive -> value.content.takeUnless { value.isString || value is JsonNull || it == "true" || it == "false" || JSON_NUMBER.matches(it) }
 }
+
+/** The first character below U+0020 a string of the JSON `text` holds raw, which RFC 8259 (§ 7) has escaped. */
+private fun rawControlIn(text: String): Char? {
+    var inString = false
+    var escaped = false
+    for (c in text) {
+        when {
+            !inString -> inString = c == '"'
+            escaped -> escaped = false
+            c == '\\' -> escaped = true
+            c == '"' -> inString = false
+            c < ' ' -> return c
+        }
+    }
+    return null
+}
+
+/** Whether `value` holds, anywhere, a number whose text rounds past the greatest finite double, to an infinity. */
+private fun holdsPastDouble(value: JsonElement): Boolean = when (value) {
+    is JsonObject -> value.values.any(::holdsPastDouble)
+    is JsonArray -> value.any(::holdsPastDouble)
+    is JsonPrimitive -> isPastDouble(value)
+}
+
+/** Whether `value` is a number whose text rounds past the greatest finite double, to an infinity. */
+internal fun isPastDouble(value: JsonPrimitive): Boolean = numberOf(value)?.isInfinite() == true
 
 /**
  * The number `value` is, when it is one: the double nearest its text, however

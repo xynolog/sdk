@@ -25,7 +25,8 @@ record the package built for itself would be the table's, whatever the caller
 set.
 
 Every JSON text the package reads, received or stored, is read by
-`xynolog.model.json_value`. A decoder of JSON text called anywhere else, in
+`xynolog.model.json_value`, and a line of the stream by `line_value`, which
+`json_value` reads with. A decoder of JSON text called anywhere else, in
 `src`, the conformance drivers or the tests, is one `JSON_READERS` states,
 with why; one a source no longer calls fails as one it newly calls does.
 """
@@ -503,7 +504,7 @@ _LITERAL = "the test's own JSON text, read by the model it tests"
 # Each source that reads JSON text other than through `json_value`, how many times, and why. Nothing else may.
 JSON_READERS: Final[dict[str, tuple[int, str]]] = {
     "src/xynolog/_printed.py": (1, "Protocol's printed tree, which only a test reads, each file as the type protocol_data names"),
-    "src/xynolog/model.py": (1, "json_value, the reader"),
+    "src/xynolog/model.py": (1, "line_value, the reader of the stream's lines, which json_value reads with"),
     "src/xynolog/required.py": (1, "the required-shape table the generator wrote into the package"),
     "tests/gateway_server.py": (1, _SENT),
     "tests/test_bus_log.py": (1, "a bus-log line the package wrote"),
@@ -516,7 +517,6 @@ JSON_READERS: Final[dict[str, tuple[int, str]]] = {
     "tests/test_persisted_cases.py": (2, _STORED),
     "tests/test_registry.py": (2, _STORED),
     "tests/test_registry_http.py": (3, _STORED),
-    "tests/test_required.py": (1, "a test's own text, which the table passes and the generated decoder refuses"),
     "tests/test_sign_in.py": (2, _STORED),
     "tests/test_storage.py": (4, _STORED),
     "tests/test_types.py": (3, _LITERAL),

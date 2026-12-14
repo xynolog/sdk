@@ -7,7 +7,7 @@ from typing import final
 from pydantic import BaseModel, JsonValue
 from pydantic_core import from_json
 
-__all__ = ["Empty", "Response", "WireModel", "json_text", "json_value", "number_text", "stated", "written"]
+__all__ = ["Empty", "Response", "WireModel", "json_text", "json_value", "line_value", "number_text", "past_double", "stated", "written"]
 
 
 class WireModel(
@@ -83,16 +83,51 @@ def _nearest(value: int) -> float:
         return math.inf if value > 0 else -math.inf
 
 
+def past_double(value: JsonValue, way: str) -> str | None:
+    """The way to the first number `value` holds, in the order its text holds them, that rounds past the greatest finite double.
+
+    Such a number, which no SDK can hold (I-JSON, RFC 7493 § 2.2), is read by
+    `line_value` as an infinity, or as an integer `float` cannot round. Its
+    way is `way` and the names of the members it is within, joined by dots,
+    an array adding no step. None when `value` holds no such number.
+    """
+    match value:
+        case bool() | str() | None:
+            return None
+        case int():
+            return way if math.isinf(_nearest(value)) else None
+        case float():
+            return way if math.isinf(value) else None
+        case list():
+            return next((found for item in value if (found := past_double(item, way)) is not None), None)
+        case dict():
+            return next((found for name, member in value.items() if (found := past_double(member, f"{way}.{name}")) is not None), None)
+
+
+def line_value(text: str | bytes) -> JsonValue:
+    """The value a line of the stream holds. Raises `ValueError` for text that is no JSON, as `json_value` does.
+
+    A number past the greatest double is held, as an infinity or as the
+    integer it is, so the frame that holds it is refused for it at the
+    member that holds it (`past_double`).
+    """
+    value: JsonValue = from_json(text, allow_inf_nan=False)
+    return value
+
+
 def json_value(text: str | bytes) -> JsonValue:
     """The value the JSON `text` holds. Raises `ValueError` for text that is no JSON.
 
-    Every text the package reads as JSON is read here: a line of the stream,
-    a body, a stored value, a token's claims. A bare `NaN`, `Infinity` or
-    `-Infinity` is no JSON (RFC 8259 § 6), and is refused as any other text
-    that is no JSON is. A number past the greatest double is read as an
-    infinity.
+    Every text the package reads as JSON off the stream is read here: a body,
+    a stored value, a token's claims. A bare `NaN`, `Infinity` or `-Infinity`
+    is no JSON (RFC 8259 § 6), nor is a string holding a raw character below
+    U+0020 (§ 7), and each is refused as any other text that is no JSON is.
+    So is a text holding, anywhere, a number past the greatest double
+    (`1e400`).
     """
-    value: JsonValue = from_json(text, allow_inf_nan=False)
+    value = line_value(text)
+    if past_double(value, "") is not None:
+        raise ValueError("a number past the greatest finite double is no JSON")
     return value
 
 

@@ -102,6 +102,39 @@ describe('annotationIdFor — content-addressed annotation identity', () => {
     expect(annotationIdFor(bodiless)).not.toBe(annotationIdFor(base));
   });
 
+  // ── a whole number a body holds ───────────────────────────────────────
+
+  const holding = (n: number | bigint) => ({
+    ...base,
+    body: { type: 'TextualBody', value: 'seven', n },
+  });
+
+  it('writes a whole number up to 2^53 as its digits, as a bigint or as a number', () => {
+    expect(annotationIdFor(holding(2n ** 53n))).toBe(
+      annotationIdFor(holding(2 ** 53)),
+    );
+    expect(annotationIdFor(holding(-(2n ** 53n)))).toBe(
+      annotationIdFor(holding(-(2 ** 53))),
+    );
+  });
+
+  it.each([
+    ['2^53 + 1 as a bigint', 2n ** 53n + 1n],
+    ['-(2^53 + 1) as a bigint', -(2n ** 53n) - 1n],
+    ['2^63 as a bigint', 2n ** 63n],
+    ['2^53 + 2 as a number', 2 ** 53 + 2],
+    ['-(2^53 + 2) as a number', -(2 ** 53) - 2],
+    ['1e21 as a number', 1e21],
+  ])('refuses a body that holds %s, past 2^53 in magnitude', (_, n) => {
+    expect(() => annotationIdFor(holding(n))).toThrow(RangeError);
+    expect(() => annotationIdFor(holding(n))).toThrow('past 2^53 in magnitude');
+  });
+
+  it('refuses a body that holds a NaN or an infinity as no JSON', () => {
+    expect(() => annotationIdFor(holding(Number.NaN))).toThrow(TypeError);
+    expect(() => annotationIdFor(holding(Infinity))).toThrow(TypeError);
+  });
+
   // ── what must NOT ─────────────────────────────────────────────────────
 
   it('ignores everything not passed to it — no clock, no counter, no randomness', () => {

@@ -51,7 +51,7 @@ import xynolog.transport.Refused
 import xynolog.types.BeckonFocusEvent
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
-import xynolog.types.jsonOf
+import xynolog.types.lineJsonOf
 import xynolog.types.wireJson
 
 /** The channel every case told to its readers is on but a request's and a number's no double holds, read here by type. */
@@ -76,10 +76,10 @@ private fun isAfter(heard: Heard<BeckonFocusEvent>): Boolean = heard is Heard.De
 
 private fun isTheFrameAfter(carried: Carried): Boolean = carried is Frame && carried.payload["resourceId"] == JsonPrimitive("after")
 
-/** The members of a line a case states as `data`: none for a line that is no JSON object. */
+/** The members of a line a case states as `data`, read as the stream reads it: none for a line that is no JSON object. */
 private fun membersOf(data: String): JsonObject? =
     try {
-        jsonOf(data) as? JsonObject
+        lineJsonOf(data) as? JsonObject
     } catch (_: IllegalArgumentException) {
         null
     }
