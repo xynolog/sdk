@@ -130,6 +130,15 @@ describe('annotationIdFor — content-addressed annotation identity', () => {
     expect(() => annotationIdFor(holding(n))).toThrow('past 2^53 in magnitude');
   });
 
+  it.each([
+    ['1.5', 1.5],
+    ['-0.5', -0.5],
+    ['2^-1074', Number.MIN_VALUE],
+  ])('refuses a body that holds %s, a number that is not whole', (_, n) => {
+    expect(() => annotationIdFor(holding(n))).toThrow(RangeError);
+    expect(() => annotationIdFor(holding(n))).toThrow('not whole');
+  });
+
   it('refuses a body that holds a NaN or an infinity as no JSON', () => {
     expect(() => annotationIdFor(holding(Number.NaN))).toThrow(TypeError);
     expect(() => annotationIdFor(holding(Infinity))).toThrow(TypeError);

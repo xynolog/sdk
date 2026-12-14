@@ -147,8 +147,10 @@ the coming release's, and gathers its changes as they land.
   refused, as `annotations/id-cases.json` now states: the id an annotation
   is built with throws a `RangeError` for one, a `bigint` or a `number`,
   where it wrote a `number`'s digits as `JSON.stringify` does (`1e+21`)
-  and threw `JSON.stringify`'s `TypeError` for a `bigint`. A whole number
-  from -2^53 to 2^53 is written as its digits as before, so no id changes.
+  and threw `JSON.stringify`'s `TypeError` for a `bigint`. A `number` that
+  is not whole (`1.5`), which the rule states no way to write, throws a
+  `RangeError` too, where it was written as `JSON.stringify` writes it. A
+  whole number from -2^53 to 2^53 is written as its digits as before.
   No builder's body holds a number, so no builder is refused.
   `AnnotationsIdCasesCasesItem` of `@xynolog/core/protocol-data` is now
   `AnnotationsIdCasesDerived` or `AnnotationsIdCasesRefused`. A table's
