@@ -20495,17 +20495,17 @@ pub struct Runner {}
 schema!(Runner);
 held!(Runner);
 
-/// A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman.
+/// A container runtime the launcher drives, as --runtime names it: Apple container, Podman or Docker, listed in the order the launcher prefers them when nothing chooses one, which is the order runtimes.status answers them in.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum Runtime {
     #[serde(rename = "container")]
     Container,
-    #[serde(rename = "docker")]
-    Docker,
     #[serde(rename = "podman")]
     Podman,
+    #[serde(rename = "docker")]
+    Docker,
 }
 
 impl Runtime {
@@ -20513,8 +20513,8 @@ impl Runtime {
     pub const fn as_str(&self) -> &'static str {
         match self {
             Runtime::Container => "container",
-            Runtime::Docker => "docker",
             Runtime::Podman => "podman",
+            Runtime::Docker => "docker",
         }
     }
 }
@@ -20607,7 +20607,7 @@ pub struct RuntimesStatusResult {
     /// The machine's saved choice: xynolog settings runtime. Absent when none is saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preference: Option<Runtime>,
-    /// The runtime a start that names none uses for a knowledge base whose record names none: the preference, else the first of runtimes this machine has. Absent when there is none.
+    /// The runtime a start that names none uses for a knowledge base whose record names none, and for a service several knowledge bases share when no knowledge base's start starts it: the preference, else the first of runtimes this machine has. Absent when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen: Option<Runtime>,
 }
@@ -21325,7 +21325,7 @@ pub struct ServiceHostParams {
     /// The version of the control API the request is written to.
     #[serde(rename = "apiVersion")]
     pub api_version: ApiVersion,
-    /// The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else the first installed one.
+    /// The container runtime to ask, as --runtime names it. Absent: the machine's (runtimes.status's chosen).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
 }
@@ -21675,10 +21675,6 @@ pub struct ServiceStatus {
     /// For the issuer the knowledge base signs in at, when it is the machine's: its realm there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm: Option<String>,
-    /// For a service several knowledge bases share that keeps a record of its own: the runtime a start of it that names none would use, the one its record names, else the machine's choice (runtimes.status's chosen). Absent when there is none.
-    #[serde(rename = "startsUnder")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub starts_under: Option<Runtime>,
     /// For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub serves: Option<Vec<String>>,
@@ -21705,7 +21701,6 @@ impl ServiceStatus {
             probe: None,
             page: None,
             realm: None,
-            starts_under: None,
             serves: None,
         }
     }

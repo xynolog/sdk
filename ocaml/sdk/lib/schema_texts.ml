@@ -7497,8 +7497,10 @@ let control_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/Runtime.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Runtime.json\",\"title\":\"Runtime\",\"description\":\"A \
        container runtime the launcher drives, as --runtime names it: Apple \
-       container, Docker or \
-       Podman.\",\"type\":\"string\",\"enum\":[\"container\",\"docker\",\"podman\"]}"
+       container, Podman or Docker, listed in the order the launcher prefers \
+       them when nothing chooses one, which is the order runtimes.status \
+       answers them \
+       in.\",\"type\":\"string\",\"enum\":[\"container\",\"podman\",\"docker\"]}"
     );
     ( "https://xynolog.org/protocol/RuntimeStartParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RuntimeStartParams.json\",\"title\":\"RuntimeStartParams\",\"description\":\"runtime.start's \
@@ -7548,8 +7550,9 @@ let control_schemas : (string * string) list =
        machine's saved choice: xynolog settings runtime. Absent when none is \
        saved.\"},\"chosen\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
        runtime a start that names none uses for a knowledge base whose record \
-       names none: the preference, else the first of runtimes this machine \
-       has. Absent when there is \
+       names none, and for a service several knowledge bases share when no \
+       knowledge base's start starts it: the preference, else the first of \
+       runtimes this machine has. Absent when there is \
        none.\"}},\"required\":[\"runtimes\"],\"additionalProperties\":false}" );
     ( "https://xynolog.org/protocol/ServiceGroup.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"title\":\"ServiceGroup\",\"description\":\"A \
@@ -7564,9 +7567,9 @@ let control_schemas : (string * string) list =
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
        version of the control API the request is written \
        to.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
-       container runtime to ask, as --runtime names it. Absent: the one the \
-       stack's record names, else the first installed \
-       one.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
+       container runtime to ask, as --runtime names it. Absent: the machine's \
+       (runtimes.status's \
+       chosen).\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/ServiceHostResult.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceHostResult.json\",\"title\":\"ServiceHostResult\",\"description\":\"Where \
@@ -7723,12 +7726,8 @@ let control_schemas : (string * string) list =
        The collector's OTLP receiver is never \
        one.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the issuer \
        the knowledge base signs in at, when it is the machine's: its realm \
-       there.\",\"type\":\"string\"},\"startsUnder\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"For \
-       a service several knowledge bases share that keeps a record of its own: \
-       the runtime a start of it that names none would use, the one its record \
-       names, else the machine's choice (runtimes.status's chosen). Absent \
-       when there is none.\"},\"serves\":{\"description\":\"For a service \
-       several knowledge bases share: the name of each it serves, as \
+       there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
+       service several knowledge bases share: the name of each it serves, as \
        knowledgeBases names \
        them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"role\",\"group\",\"state\",\"healthy\",\"counted\"],\"additionalProperties\":false}"
     );

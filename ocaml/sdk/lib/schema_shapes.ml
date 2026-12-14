@@ -16276,8 +16276,8 @@ let shape_423 () =
       Some
         [
           `Stringlit "\"container\"";
-          `Stringlit "\"docker\"";
           `Stringlit "\"podman\"";
+          `Stringlit "\"docker\"";
         ];
   }
 
@@ -17117,7 +17117,6 @@ let shape_449 () =
             kinds = Some [ Array ];
             items = Some { any with kinds = Some [ String ] };
           } );
-        ("startsUnder", { any with reference = Some "Runtime" });
         ( "state",
           {
             any with
@@ -17149,7 +17148,6 @@ let shape_449 () =
           "role";
           "runsOn";
           "serves";
-          "startsUnder";
           "state";
         ];
   }

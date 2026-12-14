@@ -7755,7 +7755,6 @@ module Service_status = struct
     probe : string option;
     page : string option;
     realm : string option;
-    starts_under : Enums.Runtime.t option;
     serves : string list option;
   }
 
@@ -7773,7 +7772,6 @@ module Service_status = struct
       probe = maybe reader string "probe";
       page = maybe reader string "page";
       realm = maybe reader string "realm";
-      starts_under = maybe reader (enum Enums.Runtime.of_string) "startsUnder";
       serves = maybe reader (list string) "serves";
     }
 
@@ -7794,8 +7792,6 @@ module Service_status = struct
         ("probe", Option.map json_string value.probe);
         ("page", Option.map json_string value.page);
         ("realm", Option.map json_string value.realm);
-        ( "startsUnder",
-          Option.map (json_enum Enums.Runtime.to_string) value.starts_under );
         ("serves", Option.map (json_list json_string) value.serves);
       ]
 

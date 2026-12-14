@@ -17170,8 +17170,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::String]),
             enumeration: Some(&[
                 Listed::Text("container"),
-                Listed::Text("docker"),
                 Listed::Text("podman"),
+                Listed::Text("docker"),
             ]),
             ..NONE
         },
@@ -18110,7 +18110,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("startsUnder", reference("Runtime")),
                 (
                     "state",
                     Shape {
@@ -18140,7 +18139,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "role",
                 "runsOn",
                 "serves",
-                "startsUnder",
                 "state",
             ]),
             ..NONE

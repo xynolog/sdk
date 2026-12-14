@@ -32,8 +32,6 @@ public data class ServiceStatus(
     public val page: String? = null,
     /** For the issuer the knowledge base signs in at, when it is the machine's: its realm there. */
     public val realm: String? = null,
-    /** For a service several knowledge bases share that keeps a record of its own: the runtime a start of it that names none would use, the one its record names, else the machine's choice (runtimes.status's chosen). Absent when there is none. */
-    public val startsUnder: Runtime? = null,
     /** For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them. */
     public val serves: kotlin.collections.List<String>? = null,
 ) {
@@ -51,7 +49,6 @@ public data class ServiceStatus(
         private var probe: String? = null
         private var page: String? = null
         private var realm: String? = null
-        private var startsUnder: Runtime? = null
         private var serves: kotlin.collections.List<String>? = null
 
         public fun product(product: String?): Builder = apply { this.product = product }
@@ -60,10 +57,9 @@ public data class ServiceStatus(
         public fun probe(probe: String?): Builder = apply { this.probe = probe }
         public fun page(page: String?): Builder = apply { this.page = page }
         public fun realm(realm: String?): Builder = apply { this.realm = realm }
-        public fun startsUnder(startsUnder: Runtime?): Builder = apply { this.startsUnder = startsUnder }
         public fun serves(serves: kotlin.collections.List<String>?): Builder = apply { this.serves = serves }
 
-        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, startsUnder = startsUnder, serves = serves)
+        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
     }
 
     public companion object {

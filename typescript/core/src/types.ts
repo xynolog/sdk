@@ -5392,9 +5392,11 @@ export interface components {
     Runner: Record<string, never>;
     /**
      * A container runtime the launcher drives, as --runtime names it: Apple
-     * container, Docker or Podman.
+     * container, Podman or Docker, listed in the order the launcher prefers
+     * them when nothing chooses one, which is the order runtimes.status answers
+     * them in.
      */
-    Runtime: 'container' | 'docker' | 'podman';
+    Runtime: 'container' | 'podman' | 'docker';
     /** runtime.start's params: what xynolog runtime start takes. */
     RuntimeStartParams: {
       /** The version of the control API the request is written to. */
@@ -5449,8 +5451,9 @@ export interface components {
       preference?: components['schemas']['Runtime'];
       /**
        * The runtime a start that names none uses for a knowledge base whose
-       * record names none: the preference, else the first of runtimes this
-       * machine has. Absent when there is none.
+       * record names none, and for a service several knowledge bases share when
+       * no knowledge base's start starts it: the preference, else the first of
+       * runtimes this machine has. Absent when there is none.
        */
       chosen?: components['schemas']['Runtime'];
     };
@@ -5543,8 +5546,8 @@ export interface components {
       /** The version of the control API the request is written to. */
       apiVersion: components['schemas']['ApiVersion'];
       /**
-       * The container runtime to ask, as --runtime names it. Absent: the one
-       * the stack's record names, else the first installed one.
+       * The container runtime to ask, as --runtime names it. Absent: the
+       * machine's (runtimes.status's chosen).
        */
       runtime?: components['schemas']['Runtime'];
     };
@@ -5793,13 +5796,6 @@ export interface components {
        * machine's: its realm there.
        */
       realm?: string;
-      /**
-       * For a service several knowledge bases share that keeps a record of its
-       * own: the runtime a start of it that names none would use, the one its
-       * record names, else the machine's choice (runtimes.status's chosen).
-       * Absent when there is none.
-       */
-      startsUnder?: components['schemas']['Runtime'];
       /**
        * For a service several knowledge bases share: the name of each it
        * serves, as knowledgeBases names them.
@@ -11364,7 +11360,8 @@ export type Runner = components['schemas']['Runner'];
 
 /**
  * A container runtime the launcher drives, as --runtime names it: Apple
- * container, Docker or Podman.
+ * container, Podman or Docker, listed in the order the launcher prefers them
+ * when nothing chooses one, which is the order runtimes.status answers them in.
  */
 export type Runtime = components['schemas']['Runtime'];
 

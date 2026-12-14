@@ -298,17 +298,17 @@ module Run_service = struct
 end
 
 module Runtime = struct
-  type t = Container | Docker | Podman
+  type t = Container | Podman | Docker
 
   let to_string = function
     | Container -> "container"
-    | Docker -> "docker"
     | Podman -> "podman"
+    | Docker -> "docker"
 
   let of_string = function
     | "container" -> Some Container
-    | "docker" -> Some Docker
     | "podman" -> Some Podman
+    | "docker" -> Some Docker
     | _ -> None
 end
 

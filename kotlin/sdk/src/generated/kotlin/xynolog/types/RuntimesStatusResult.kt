@@ -14,7 +14,7 @@ public data class RuntimesStatusResult(
     public val runtimes: kotlin.collections.List<RuntimeState>,
     /** The machine's saved choice: xynolog settings runtime. Absent when none is saved. */
     public val preference: Runtime? = null,
-    /** The runtime a start that names none uses for a knowledge base whose record names none: the preference, else the first of runtimes this machine has. Absent when there is none. */
+    /** The runtime a start that names none uses for a knowledge base whose record names none, and for a service several knowledge bases share when no knowledge base's start starts it: the preference, else the first of runtimes this machine has. Absent when there is none. */
     public val chosen: Runtime? = null,
 ) {
     /** How Java makes a `RuntimesStatusResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

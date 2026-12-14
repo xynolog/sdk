@@ -344,14 +344,14 @@ let () =
     (Model.to_string Model.Container);
   Alcotest.check Alcotest.bool "Runtime decode" true
     (Model.of_string "container" = Some Model.Container);
-  Alcotest.check Alcotest.string "Runtime encode" "docker"
-    (Model.to_string Model.Docker);
-  Alcotest.check Alcotest.bool "Runtime decode" true
-    (Model.of_string "docker" = Some Model.Docker);
   Alcotest.check Alcotest.string "Runtime encode" "podman"
     (Model.to_string Model.Podman);
   Alcotest.check Alcotest.bool "Runtime decode" true
     (Model.of_string "podman" = Some Model.Podman);
+  Alcotest.check Alcotest.string "Runtime encode" "docker"
+    (Model.to_string Model.Docker);
+  Alcotest.check Alcotest.bool "Runtime decode" true
+    (Model.of_string "docker" = Some Model.Docker);
   Alcotest.check Alcotest.bool "Runtime rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Runtime_verdict in

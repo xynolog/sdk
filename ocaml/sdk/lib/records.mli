@@ -3232,7 +3232,6 @@ module Service_status : sig
     probe : string option;
     page : string option;
     realm : string option;
-    starts_under : Enums.Runtime.t option;
     serves : string list option;
   }
 

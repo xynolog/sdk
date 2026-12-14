@@ -21980,8 +21980,8 @@ extension Runner: Held {
 
 public enum Runtime: String, Codable, Sendable, CaseIterable {
   case container = "container"
-  case docker = "docker"
   case podman = "podman"
+  case docker = "docker"
 }
 
 extension Runtime: Held {
@@ -23229,13 +23229,11 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var probe: String?
   public var page: String?
   public var realm: String?
-  public var startsUnder: Runtime?
   public var serves: [String]?
   public init(
     role: ServiceRole, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
     state: ServiceStatusState, containerState: String? = nil, healthy: Bool, counted: Bool,
-    probe: String? = nil, page: String? = nil, realm: String? = nil, startsUnder: Runtime? = nil,
-    serves: [String]? = nil
+    probe: String? = nil, page: String? = nil, realm: String? = nil, serves: [String]? = nil
   ) {
     self.role = role
     self.group = group
@@ -23248,7 +23246,6 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.probe = probe
     self.page = page
     self.realm = realm
-    self.startsUnder = startsUnder
     self.serves = serves
   }
   public init(from decoder: any Decoder) throws {
@@ -23256,7 +23253,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.refuseUnknown(
       [
         "role", "group", "product", "runsOn", "state", "containerState", "healthy", "counted",
-        "probe", "page", "realm", "startsUnder", "serves",
+        "probe", "page", "realm", "serves",
       ], in: "ServiceStatus")
     self.role = try c.value("role")
     self.group = try c.value("group")
@@ -23269,7 +23266,6 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.probe = try c.ifPresent("probe")
     self.page = try c.ifPresent("page")
     self.realm = try c.ifPresent("realm")
-    self.startsUnder = try c.ifPresent("startsUnder")
     self.serves = try c.ifPresent("serves")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -23285,7 +23281,6 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.probe, as: "probe")
     try c.encodeIfPresent(self.page, as: "page")
     try c.encodeIfPresent(self.realm, as: "realm")
-    try c.encodeIfPresent(self.startsUnder, as: "startsUnder")
     try c.encodeIfPresent(self.serves, as: "serves")
   }
 }
@@ -36815,7 +36810,7 @@ internal let requiredSchemas: [String: Shape] = {
       Shape(kinds: [.object], required: ["external"], notAll: [["image"], ["resources"]]),
     ])
   shapes["Runtime"] = Shape(
-    kinds: [.string], enumeration: [.string("container"), .string("docker"), .string("podman")])
+    kinds: [.string], enumeration: [.string("container"), .string("podman"), .string("docker")])
   shapes["RuntimeStartParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "runtime"],
     members: ["apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime")],
@@ -37101,7 +37096,6 @@ internal let requiredSchemas: [String: Shape] = {
       "product": Shape(kinds: [.string]), "realm": Shape(kinds: [.string]),
       "role": Shape(ref: "ServiceRole"), "runsOn": Shape(kinds: [.string]),
       "serves": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "startsUnder": Shape(ref: "Runtime"),
       "state": Shape(
         kinds: [.string],
         enumeration: [
@@ -37111,7 +37105,7 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     closed: [
       "containerState", "counted", "group", "healthy", "page", "probe", "product", "realm", "role",
-      "runsOn", "serves", "startsUnder", "state",
+      "runsOn", "serves", "state",
     ])
   shapes["Session"] = Shape(
     kinds: [.object], required: ["state"],

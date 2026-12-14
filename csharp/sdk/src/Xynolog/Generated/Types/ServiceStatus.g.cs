@@ -18,6 +18,5 @@ public sealed record ServiceStatus
     [global::Xynolog.Serialization.Wire("probe")] public string? Probe { get; init; }
     [global::Xynolog.Serialization.Wire("page")] public string? Page { get; init; }
     [global::Xynolog.Serialization.Wire("realm")] public string? Realm { get; init; }
-    [global::Xynolog.Serialization.Wire("startsUnder")] public global::Xynolog.Types.Runtime? StartsUnder { get; init; }
     [global::Xynolog.Serialization.Wire("serves")] public global::System.Collections.Generic.IReadOnlyList<string>? Serves { get; init; }
 }

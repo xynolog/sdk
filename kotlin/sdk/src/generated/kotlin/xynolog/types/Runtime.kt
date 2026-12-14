@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman. */
+/** A container runtime the launcher drives, as --runtime names it: Apple container, Podman or Docker, listed in the order the launcher prefers them when nothing chooses one, which is the order runtimes.status answers them in. */
 @Generated
 @Serializable
 public enum class Runtime(
@@ -17,9 +17,9 @@ public enum class Runtime(
     @SerialName("container")
     Container("container"),
 
-    @SerialName("docker")
-    Docker("docker"),
-
     @SerialName("podman")
     Podman("podman"),
+
+    @SerialName("docker")
+    Docker("docker"),
 }

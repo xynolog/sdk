@@ -10768,7 +10768,7 @@ export const REQUIRED_SCHEMAS: {
       },
     ],
   },
-  Runtime: { kinds: ['string'], enum: ['container', 'docker', 'podman'] },
+  Runtime: { kinds: ['string'], enum: ['container', 'podman', 'docker'] },
   RuntimeStartParams: {
     kinds: ['object'],
     required: ['apiVersion', 'runtime'],
@@ -11292,7 +11292,6 @@ export const REQUIRED_SCHEMAS: {
       role: { ref: 'ServiceRole' },
       runsOn: { kinds: ['string'] },
       serves: { kinds: ['array'], items: { kinds: ['string'] } },
-      startsUnder: { ref: 'Runtime' },
       state: {
         kinds: ['string'],
         enum: [
@@ -11318,7 +11317,6 @@ export const REQUIRED_SCHEMAS: {
       'role',
       'runsOn',
       'serves',
-      'startsUnder',
       'state',
     ],
   },

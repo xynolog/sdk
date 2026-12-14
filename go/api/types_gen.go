@@ -14459,20 +14459,22 @@ func (e RunService) Valid() bool {
 type Runner struct{}
 
 // Runtime A container runtime the launcher drives, as --runtime names it:
-// Apple container, Docker or Podman.
+// Apple container, Podman or Docker, listed in the order the launcher prefers
+// them when nothing chooses one, which is the order runtimes.status answers
+// them in.
 type Runtime string
 
 // The values of Runtime.
 const (
 	RuntimeContainer Runtime = "container"
-	RuntimeDocker    Runtime = "docker"
 	RuntimePodman    Runtime = "podman"
+	RuntimeDocker    Runtime = "docker"
 )
 
 // Valid is whether e is one of Runtime's values.
 func (e Runtime) Valid() bool {
 	switch e {
-	case RuntimeContainer, RuntimeDocker, RuntimePodman:
+	case RuntimeContainer, RuntimePodman, RuntimeDocker:
 		return true
 	}
 	return false
@@ -14541,8 +14543,9 @@ type RuntimesStatusResult struct {
 	// when none is saved.
 	Preference *Runtime `json:"preference,omitempty"`
 	// Chosen The runtime a start that names none uses for a knowledge base whose
-	// record names none: the preference, else the first of runtimes this machine
-	// has. Absent when there is none.
+	// record names none, and for a service several knowledge bases share when no
+	// knowledge base's start starts it: the preference, else the first of
+	// runtimes this machine has. Absent when there is none.
 	Chosen *Runtime `json:"chosen,omitempty"`
 }
 
@@ -15104,7 +15107,7 @@ type ServiceHostParams struct {
 	// ApiVersion The version of the control API the request is written to.
 	ApiVersion ApiVersion `json:"apiVersion"`
 	// Runtime The container runtime to ask, as --runtime names it. Absent: the
-	// one the stack's record names, else the first installed one.
+	// machine's (runtimes.status's chosen).
 	Runtime *Runtime `json:"runtime,omitempty"`
 }
 
@@ -15340,11 +15343,6 @@ type ServiceStatus struct {
 	// Realm For the issuer the knowledge base signs in at, when it is the
 	// machine's: its realm there.
 	Realm *string `json:"realm,omitempty"`
-	// StartsUnder For a service several knowledge bases share that keeps a
-	// record of its own: the runtime a start of it that names none would use,
-	// the one its record names, else the machine's choice (runtimes.status's
-	// chosen). Absent when there is none.
-	StartsUnder *Runtime `json:"startsUnder,omitempty"`
 	// Serves For a service several knowledge bases share: the name of each it
 	// serves, as knowledgeBases names them.
 	Serves *[]string `json:"serves,omitempty"`
