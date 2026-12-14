@@ -94,6 +94,21 @@ the coming release's, and gathers its changes as they land.
   `gateway_messages_messages_emit_forbidden`. The SDK reads no selector's
   region, so it runs none of the table's cases. What the SDK sends does not
   change.
+- **Breaking:** an annotation's id takes each whole number its body holds at
+  the value it holds, never as the double nearest it, and a body that holds
+  one past 2^53 in magnitude (`9007199254740993`, `9007199254740994`, 2^63,
+  `1e21`), as an integer or as a double, has no id, as
+  `annotations/id-cases.json` now states. A whole double within 2^53 is
+  written as its digits (`9007199254740992.0` as `9007199254740992`), where
+  it was written with its `.0`. The builders' bodies hold no number, so no
+  builder is refused and none changes. `protocol_data::annotations_id_cases`
+  reads a case as an `AnnotationsIdCasesCasesItem`, now `Derived` (an
+  `AnnotationsIdCasesDerived`, the case before) or `Refused` (an
+  `AnnotationsIdCasesRefused`), and `protocol_data` reads a number written
+  with a fraction or an exponent whose value is a whole number a 64-bit
+  integer holds, and its double is not, as that integer
+  (`9.007199254740993e15` as 9007199254740993); every other number it reads
+  as before.
 
 ### Fixed
 

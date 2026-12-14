@@ -363,7 +363,7 @@ impl AnnotationsIdCasesMotivation {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct AnnotationsIdCasesCasesItem {
+pub struct AnnotationsIdCasesDerived {
     pub why: String,
     #[serde(rename = "resourceId")]
     pub resource_id: String,
@@ -377,6 +377,66 @@ pub struct AnnotationsIdCasesCasesItem {
     pub body: Option<Value>,
     pub id: String,
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AnnotationsIdCasesRefusedRefused;
+
+constant!(AnnotationsIdCasesRefusedRefused, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsIdCasesRefused {
+    pub why: String,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub motivation: AnnotationsIdCasesMotivation,
+    pub anchor: String,
+    pub body: Value,
+    pub refused: AnnotationsIdCasesRefusedRefused,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum AnnotationsIdCasesCasesItem {
+    Derived(AnnotationsIdCasesDerived),
+    Refused(AnnotationsIdCasesRefused),
+}
+
+impl AnnotationsIdCasesCasesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "resourceId", "motivation", "anchor", "id"],
+            allowed: Some(&["why", "resourceId", "motivation", "anchor", "body", "id"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &[
+                "why",
+                "resourceId",
+                "motivation",
+                "anchor",
+                "body",
+                "refused",
+            ],
+            allowed: Some(&[
+                "why",
+                "resourceId",
+                "motivation",
+                "anchor",
+                "body",
+                "refused",
+            ]),
+            fixed: &[("refused", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+    ];
+}
+
+union!(AnnotationsIdCasesCasesItem, Derived, Refused);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
