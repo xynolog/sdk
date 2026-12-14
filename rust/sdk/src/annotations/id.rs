@@ -20,18 +20,28 @@ const DIGITS: usize = 21;
 /// The greatest magnitude of a whole number a body may hold: 2^53.
 const GREATEST_WHOLE: u64 = 1 << 53;
 
-/// A whole number past 2^53 in magnitude, which an annotation's body may not
-/// hold: the annotation is not built, and has no id.
+/// A number an annotation's body may not hold: the annotation is not built,
+/// and has no id.
 #[derive(Debug)]
-struct PastTwoToThe53(Number);
+enum Unwritable {
+    /// A whole number past 2^53 in magnitude.
+    PastTwoToThe53(Number),
+    /// A number that is not whole, which the rule states no way to write.
+    NotWhole(Number),
+}
 
-impl std::fmt::Display for PastTwoToThe53 {
+impl std::fmt::Display for Unwritable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "the body holds {}, a whole number past 2^53 in magnitude, and an annotation whose body holds one has no id",
-            self.0
-        )
+        match self {
+            Unwritable::PastTwoToThe53(number) => write!(
+                f,
+                "the body holds {number}, a whole number past 2^53 in magnitude, and an annotation whose body holds one has no id"
+            ),
+            Unwritable::NotWhole(number) => write!(
+                f,
+                "the body holds {number}, a number that is not whole, and the rule of an annotation's id states how no other is written"
+            ),
+        }
     }
 }
 
@@ -60,10 +70,10 @@ fn write_string(string: &str, into: &mut String) {
 /// A number as canonical JSON writes it. A whole number is taken at the
 /// value it holds, never as the double nearest it, and is its decimal digits
 /// (`9007199254740992.0` is `9007199254740992`); one past 2^53 in magnitude
-/// is refused, whether it is held as an integer or as a double. The rule
-/// states no number that is not whole.
-fn write_number(number: &Number, into: &mut String) -> Result<(), PastTwoToThe53> {
-    let past = || PastTwoToThe53(number.clone());
+/// is refused, whether it is held as an integer or as a double. A number
+/// that is not whole is refused: the rule states how no other is written.
+fn write_number(number: &Number, into: &mut String) -> Result<(), Unwritable> {
+    let past = || Unwritable::PastTwoToThe53(number.clone());
     if let Some(whole) = number.as_u64() {
         if whole > GREATEST_WHOLE {
             return Err(past());
@@ -83,7 +93,7 @@ fn write_number(number: &Number, into: &mut String) -> Result<(), PastTwoToThe53
                 // Within 2^53 a whole double is an i64 exactly.
                 into.push_str(&(double as i64).to_string());
             }
-            _ => into.push_str(&number.to_string()),
+            _ => return Err(Unwritable::NotWhole(number.clone())),
         }
     }
     Ok(())
@@ -92,7 +102,7 @@ fn write_number(number: &Number, into: &mut String) -> Result<(), PastTwoToThe53
 /// A value as canonical JSON writes it: no white space between tokens, an
 /// object's members in the order of their names by code point at every
 /// depth, an array's items in the order they have.
-fn write(value: &Value, into: &mut String) -> Result<(), PastTwoToThe53> {
+fn write(value: &Value, into: &mut String) -> Result<(), Unwritable> {
     match value {
         Value::Null => into.push_str("null"),
         Value::Bool(true) => into.push_str("true"),
@@ -132,13 +142,13 @@ fn write(value: &Value, into: &mut String) -> Result<(), PastTwoToThe53> {
 /// The id of what an annotation is, each part as the wire writes it: the
 /// first 21 base64url digits of the SHA-256 of its canonical JSON, the
 /// `body` left out when the annotation has none. A body that holds a whole
-/// number past 2^53 in magnitude is refused.
+/// number past 2^53 in magnitude, or a number that is not whole, is refused.
 fn derived_id(
     resource_id: &str,
     motivation: &str,
     anchor: &str,
     body: Option<&Value>,
-) -> Result<String, PastTwoToThe53> {
+) -> Result<String, Unwritable> {
     let mut what = json!({ "resourceId": resource_id, "motivation": motivation, "anchor": anchor });
     if let Some(body) = body {
         what["body"] = body.clone();
@@ -247,7 +257,7 @@ mod tests {
     }
 
     /// The id of a body that holds `n` among its members, or its refusal.
-    fn id_holding(n: Value) -> Result<String, PastTwoToThe53> {
+    fn id_holding(n: Value) -> Result<String, Unwritable> {
         let body = json!({ "type": "TextualBody", "value": "seven", "n": [{ "n": n }] });
         derived_id("res-1", "commenting", "0:12:Ada Lovelace", Some(&body))
     }
@@ -263,7 +273,10 @@ mod tests {
             json!(-9007199254740994.0),
             json!(1e21),
         ] {
-            assert!(id_holding(past.clone()).is_err(), "{past} is refused");
+            assert!(
+                matches!(id_holding(past.clone()), Err(Unwritable::PastTwoToThe53(_))),
+                "{past} is refused"
+            );
         }
         for (double, integer) in [
             (json!(9007199254740992.0), json!(GREATEST_WHOLE)),
@@ -275,6 +288,16 @@ mod tests {
                 id_holding(double.clone()).expect("within 2^53"),
                 id_holding(integer.clone()).expect("within 2^53"),
                 "{double} is {integer}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_number_that_is_not_whole_is_refused() {
+        for not_whole in [json!(1.5), json!(-0.5), json!(f64::MIN_POSITIVE)] {
+            assert!(
+                matches!(id_holding(not_whole.clone()), Err(Unwritable::NotWhole(_))),
+                "{not_whole} is refused"
             );
         }
     }

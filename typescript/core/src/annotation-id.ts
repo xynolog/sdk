@@ -67,12 +67,17 @@ function whole(value: bigint): string {
  * point, at every depth, so a body built by one code path hashes the same as
  * an equivalent body built by another, in any language. Array order is
  * preserved — it is meaningful (a tagging body is [category, schema]). A
- * whole number, a bigint or a number, is taken at the value it is.
+ * whole number, a bigint or a number, is taken at the value it is, and a
+ * number that is not whole is refused.
  */
 function canonical(value: unknown): string {
   if (typeof value === 'bigint') return whole(value);
   if (typeof value === 'number' && Number.isInteger(value))
     return whole(BigInt(value));
+  if (typeof value === 'number' && Number.isFinite(value))
+    throw new RangeError(
+      `The body holds ${value}, a number that is not whole, and the rule of an annotation's id states how no other is written`,
+    );
   if (value === null || typeof value !== 'object')
     return JSON.stringify(value, refuseNonFinite) ?? 'null';
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -124,8 +129,9 @@ function canonical(value: unknown): string {
  * *per stamp generation*, and a release is the event that could end one.
  *
  * Throws a `RangeError` for a body that holds a whole number past 2^53 in
- * magnitude, as a bigint or as a number, and the `TypeError` of
- * `refuseNonFinite` for one that holds a NaN or an infinity.
+ * magnitude, as a bigint or as a number, or a number that is not whole, and
+ * the `TypeError` of `refuseNonFinite` for one that holds a NaN or an
+ * infinity.
  */
 export function annotationIdFor(identity: AnnotationIdentity): AnnotationId {
   const material = canonical({

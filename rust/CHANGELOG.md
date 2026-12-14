@@ -113,7 +113,9 @@ the coming release's, and gathers its changes as they land.
   the value it holds, never as the double nearest it, and a body that holds
   one past 2^53 in magnitude (`9007199254740993`, `9007199254740994`, 2^63,
   `1e21`), as an integer or as a double, has no id, as
-  `annotations/id-cases.json` now states. A whole double within 2^53 is
+  `annotations/id-cases.json` now states. Nor does a body that holds a
+  number that is not whole (`1.5`), which the rule states no way to write,
+  where it was written as `serde_json` writes it. A whole double within 2^53 is
   written as its digits (`9007199254740992.0` as `9007199254740992`), where
   it was written with its `.0`. The builders' bodies hold no number, so no
   builder is refused and none changes. `protocol_data::annotations_id_cases`
