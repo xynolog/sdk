@@ -490,8 +490,7 @@ let derive ~ids ~component ~user_field (reg : R.t) =
 let in_schemas_order (bus : t) =
   List.map bus.channel bus.registry.channel_order.schemas
 
-(* The stored event [c] carries, where [c] is a channel of the record: the
-   one place a generator decides which channels those are. *)
+(* The stored event [c] carries, where [c] is a channel of the record. *)
 let recorded_event (c : channel) =
   match c.shape with
   | Stored_event event -> Some event
