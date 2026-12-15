@@ -886,9 +886,7 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
             type_ = Some (D.One Schema.Object);
             additional_properties = Some (D.Bool false);
           }));
-  let rows = Hashtbl.create 128
-  and stored_events = ref []
-  and payload_shapes = ref [] in
+  let rows = Hashtbl.create 128 and payload_shapes = ref [] in
   let channel_decls =
     List.map
       (fun (c : Bus.Registry.channel) ->
@@ -918,7 +916,6 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
                          (S.Inline, [ (S.String "response", component schema) ]));
                   ] )
           | Stored_event { payload; enriched; _ } ->
-              stored_events := n :: !stored_events;
               ignore (M.schema models payload);
               let p = Bus.Registry.stored_event_component ~enriched in
               ignore (M.named models p);
@@ -1121,7 +1118,7 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
             ]
           [ "public" ] "resourceScopedChannels" None (strings scoped);
         constant [ "public" ] "persistedEventTypes" None
-          (strings (List.rev !stored_events));
+          (strings (List.map fst (Bus.Registry.recorded bus)));
         constant
           ~doc:
             [
@@ -1132,13 +1129,10 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
           (Some (M.dictionary_of M.string_type))
           (S.Dictionary
              ( S.Lines,
-               List.filter_map
-                 (fun (c : Bus.Registry.channel) ->
-                   match c.shape with
-                   | Stored_event { payload; _ } ->
-                       Some (S.String c.name, S.String payload)
-                   | Schema _ | Envelope _ | Void | Empty -> None)
-                 bus.channels ));
+               List.map
+                 (fun (event, (stored : Bus.Registry.stored_event)) ->
+                   (S.String event, S.String stored.payload))
+                 (Bus.Registry.recorded bus) ));
         constant
           ~doc:
             [

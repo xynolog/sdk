@@ -190,14 +190,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
           (fun (o : R.operations_item) -> [ o.result; o.failure ])
           registry.operations)
   in
-  let events =
-    List.filter_map
-      (fun (c : Bus.Registry.channel) ->
-        match c.shape with
-        | Stored_event { payload; _ } -> Some (c.name, payload)
-        | Schema _ | Envelope _ | Void | Empty -> None)
-      t.bus.channels
-  in
+  let events = Bus.Registry.recorded t.bus in
   let body =
     [
       H.data "Scope" [ H.constructor "Global"; H.constructor "Scoped" ];
@@ -254,7 +247,8 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
         (T_list (T_tuple [ t_name "Text"; t_name "Text" ]))
         (H.List
            (List.map
-              (fun (event, payload) -> H.Tuple [ H.Str event; H.Str payload ])
+              (fun (event, (stored : Bus.Registry.stored_event)) ->
+                H.Tuple [ H.Str event; H.Str stored.payload ])
               events));
       H.value
         ~about:

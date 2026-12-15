@@ -137,13 +137,10 @@ let persisted_payloads (bus : Registry.t) =
          init =
            Some
              (Keyed
-                (List.filter_map
-                   (fun (c : Registry.channel) ->
-                     match c.shape with
-                     | Stored_event { payload; _ } ->
-                         Some (C.Str c.name, C.Str payload)
-                     | Schema _ | Envelope _ | Void | Empty -> None)
-                   bus.channels));
+                (List.map
+                   (fun (event, (stored : Registry.stored_event)) ->
+                     (C.Str event, C.Str stored.payload))
+                   (Registry.recorded bus)));
        })
 
 (* Each channel, by its name, and the component schema the gateway validates a
@@ -345,13 +342,7 @@ let file (bus : Registry.t) =
                    }
                 :: named "Scoped" bus.registry.audience.scoped
                 :: named "Everyone" bus.registry.audience.everyone
-                :: named "Recorded"
-                     (List.filter_map
-                        (fun (c : Registry.channel) ->
-                          match c.shape with
-                          | Stored_event _ -> Some c.name
-                          | Schema _ | Envelope _ | Void | Empty -> None)
-                        bus.channels)
+                :: named "Recorded" (List.map fst (Registry.recorded bus))
                 :: persisted_payloads bus :: channel_schemas bus :: channels bus
                 );
               static_class "BusOperations" (operations bus);

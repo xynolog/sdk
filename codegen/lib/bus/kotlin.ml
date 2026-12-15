@@ -121,14 +121,7 @@ let channels_file ~types (bus : Registry.t) =
       []
       (reg.audience.everyone @ replies)
   in
-  let persisted =
-    List.filter_map
-      (fun (c : Registry.channel) ->
-        match c.shape with
-        | Stored_event { payload; _ } -> Some (c.name, payload)
-        | Schema _ | Envelope _ | Void | Empty -> None)
-      bus.channels
-  in
+  let persisted = Registry.recorded bus in
   Kotlin_sdk.table ~from_:Registry.file __FILE__ ~package:"xynolog.channels"
     ~name:"Channels"
     ~imports:("xynolog.Generated" :: imports ~types (List.map snd rows))
@@ -176,8 +169,8 @@ let channels_file ~types (bus : Registry.t) =
           (K.Same_line
              (K.call ~layout:K.Lines (K.Name "mapOf")
                 (List.map
-                   (fun (event, payload) ->
-                     K.Binary (K.Str event, K.To, K.Str payload))
+                   (fun (event, (stored : Registry.stored_event)) ->
+                     K.Binary (K.Str event, K.To, K.Str stored.payload))
                    persisted)))
         "PERSISTED_EVENT_PAYLOADS";
       K.property

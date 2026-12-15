@@ -181,13 +181,9 @@ let protocol (bus : Registry.t) =
             ~about:[ Doc_prose (Registry.prose reg.docs.enriched_events) ]
             ~of_:"PersistedEventType"
             (List.filter_map
-               (fun (c : Registry.channel) ->
-                 match c.shape with
-                 | Stored_event { enriched = true; _ } -> Some c.name
-                 | Stored_event { enriched = false; _ }
-                 | Schema _ | Envelope _ | Void | Empty ->
-                     None)
-               bus.channels);
+               (fun (event, (stored : Registry.stored_event)) ->
+                 if stored.enriched then Some event else None)
+               (Registry.recorded bus));
           T.type_alias "EnrichedEventType"
             (T_index (T_typeof "ENRICHED_EVENT_TYPES", T_name "number"));
           T.const "CHANNEL_SCHEMAS" ~as_const:true
@@ -283,22 +279,10 @@ let protocol (bus : Registry.t) =
         ];
     }
 
-(* The catalog is the registry's stored-event channels, in their order: the
-   payload each names, and the system flag of those that belong to no
-   resource. *)
-type stored = { event : string; payload : string; system : bool }
-
-let stored (bus : Registry.t) =
-  List.filter_map
-    (fun (c : Registry.channel) ->
-      match c.shape with
-      | Stored_event { payload; system; _ } ->
-          Some { event = c.name; payload; system }
-      | Schema _ | Envelope _ | Void | Empty -> None)
-    bus.channels
-
+(* The catalog is the channels of the record, in their order: the payload
+   each names, and the system flag of those that belong to no resource. *)
 let persisted (bus : Registry.t) =
-  let stored = stored bus in
+  let recorded = Registry.recorded bus in
   let catalog_k = T.T_index (T_name "PersistedEventCatalog", T_name "K") in
   let event members =
     T.T_intersection [ T_name "EventBase"; T_object (Inline, members) ]
@@ -337,8 +321,9 @@ let persisted (bus : Registry.t) =
               (T_generic ("Record", [ T_name "string"; component_name ]))
             (T.rows
                (List.map
-                  (fun s -> T.entry (channel_key s.event) (word s.payload))
-                  stored));
+                  (fun (event, (stored : Registry.stored_event)) ->
+                    T.entry (channel_key event) (word stored.payload))
+                  recorded));
           T.type_alias "PersistedEventCatalog" ~export:false
             ~about:
               [ Doc "Each persisted event type and the payload it carries." ]
@@ -364,8 +349,9 @@ let persisted (bus : Registry.t) =
               ]
             (T_union
                (List.filter_map
-                  (fun s -> if s.system then Some (str s.event) else None)
-                  stored));
+                  (fun (event, (stored : Registry.stored_event)) ->
+                    if stored.system then Some (str event) else None)
+                  recorded));
           T.type_alias "EventOfType"
             ~about:
               [
@@ -425,8 +411,7 @@ let persisted (bus : Registry.t) =
                   "Every persisted event type, for code that enumerates them \
                    at runtime.";
               ]
-            ~of_:"PersistedEventType"
-            (List.map (fun s -> s.event) stored);
+            ~of_:"PersistedEventType" (List.map fst recorded);
           T.type_alias "EventInput"
             ~about:
               [
@@ -716,11 +701,7 @@ let classification (bus : Registry.t) =
         layout = Inline;
         entries =
           [
-            field "recorded"
-              (Bool
-                 (match c.shape with
-                 | Stored_event _ -> true
-                 | Schema _ | Envelope _ | Void | Empty -> false));
+            field "recorded" (Bool (Option.is_some (Registry.recorded_event c)));
             field "direction" (word (direction c));
           ]
           @ Option.to_list
