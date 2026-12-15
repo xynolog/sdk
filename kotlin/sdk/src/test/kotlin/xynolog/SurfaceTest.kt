@@ -239,7 +239,7 @@ class SurfaceTest {
             when (route) {
                 "local" -> {
                     val heard = client.bus.framesOn(name, null)
-                    call(client, args)
+                    val _ = call(client, args)
                     val frame = withTimeout(5_000) { heard.first() }.frame()
                     assertEquals(sends, frame.payload, "published ${frame.payload}, not $sends")
                 }
@@ -255,7 +255,7 @@ class SurfaceTest {
                 }
                 else -> {
                     case.answers?.let { recording.answer(name, resolved(it, fixtures)) }
-                    val running = launch(Dispatchers.Default) { call(client, args) }
+                    val running = launch(Dispatchers.Default) { val _ = call(client, args) }
                     for ((at, step) in (listOf(first) + thenOf(case)).withIndex()) {
                         withTimeout(5_000) { while (recording.did.size <= at) delay(5) }
                         val did = recording.did[at]

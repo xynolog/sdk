@@ -153,7 +153,7 @@ class StoredTest {
                     // A query per nothing keeps its one entry under the table's whole key, and under no other.
                     null -> {
                         assertEquals(wholeKey, wireJson.decodeFromJsonElement(kept.key, JsonPrimitive(wholeKey)))
-                        assertThrows(SerializationException::class.java) { wireJson.decodeFromJsonElement(kept.key, JsonPrimitive("$wholeKey$wholeKey")) }
+                        assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromJsonElement(kept.key, JsonPrimitive("$wholeKey$wholeKey")) }
                     }
                     else -> throw AssertionError("${kept.query.wire} is kept, and is per $of, which no kept query is")
                 }
@@ -221,9 +221,9 @@ class StoredTest {
             DynamicTest.dynamicTest(member) {
                 val lacking = JsonObject(full - member)
                 if (member in openRequired) {
-                    assertThrows(SerializationException::class.java) { wireJson.decodeFromJsonElement(OpenResource.serializer(), lacking) }
+                    assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromJsonElement(OpenResource.serializer(), lacking) }
                 } else {
-                    wireJson.decodeFromJsonElement(OpenResource.serializer(), lacking)
+                    val _ = wireJson.decodeFromJsonElement(OpenResource.serializer(), lacking)
                 }
             }
         }

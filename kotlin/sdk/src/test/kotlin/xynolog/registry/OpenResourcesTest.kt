@@ -39,7 +39,7 @@ private class RefusingUpdates(private val beneath: SessionStorage) : SessionStor
     val refused = CompletableDeferred<Unit>()
 
     override fun update(key: String, change: (String?) -> String?) {
-        change(beneath.get(key))
+        val _ = change(beneath.get(key))
         refused.complete(Unit)
         throw IOException("the storage is full")
     }
