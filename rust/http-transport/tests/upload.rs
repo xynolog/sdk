@@ -181,7 +181,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
 
 /// A transport whose token is `first`.
 fn transport(origin: String, refresher: Option<Arc<dyn TokenRefresher>>) -> HttpTransport {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     HttpTransport::new(HttpTransportConfig {
         base_url: origin,
         token: watch::channel(Some("first".to_owned())).1,

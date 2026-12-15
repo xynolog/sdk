@@ -63,7 +63,7 @@ async fn a_transport_makes_its_stream_its_emits_its_requests_and_its_content_wit
     let router = Router::new().fallback(gateway).with_state(arrived.clone());
     let serving = tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let mut marked = reqwest::header::HeaderMap::new();
     marked.insert(MARK, reqwest::header::HeaderValue::from_static("yes"));
     let callers = reqwest::Client::builder()

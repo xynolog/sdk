@@ -127,7 +127,7 @@ impl Gateway {
     /// A transport to this gateway whose stream is open, bridged into the
     /// client's own bus.
     pub async fn client(&self) -> HttpTransport {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let transport = HttpTransport::new(HttpTransportConfig {
             base_url: self.origin.clone(),
             token: watch::channel(Some("a-token".to_owned())).1,

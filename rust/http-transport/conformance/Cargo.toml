@@ -16,7 +16,7 @@ opentelemetry = { workspace = true, features = ["trace", "metrics"] }
 opentelemetry_sdk = { workspace = true, features = ["trace", "metrics"] }
 opentelemetry-otlp = { workspace = true, features = ["http-proto", "reqwest-blocking-client", "trace", "metrics"] }
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
-rustls = { workspace = true, features = ["ring", "std"] }
+rustls = { workspace = true, features = ["aws_lc_rs", "std"] }
 xynolog.workspace = true
 xynolog-http-transport.workspace = true
 serde.workspace = true

@@ -54,7 +54,7 @@ serde = { workspace = true, features = ["derive"] }
 proptest.workspace = true
 # As an application builds its client: TLS on, and the provider its own choice.
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
-rustls = { workspace = true, features = ["ring", "std"] }
+rustls = { workspace = true, features = ["aws_lc_rs", "std"] }
 # The liveness harness and the bus log's capture.
 xynolog = { workspace = true, features = ["testing"] }
 # This crate's own tests sign people in.
