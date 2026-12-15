@@ -267,7 +267,7 @@ impl Gateway {
 
     fn client_timed(&self, timing: TransportTiming) -> HttpTransport {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         HttpTransport::new(HttpTransportConfig {
             base_url: self.origin.clone(),
             token: watch::channel(Some("a-token".to_owned())).1,

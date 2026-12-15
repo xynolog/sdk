@@ -435,7 +435,7 @@ impl Exporting {
 /// arrives, and at the end have exported whatever telemetry the suite asked
 /// for.
 pub async fn serve<D: Driver>(driver: D) {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     // The exporters' HTTP client blocks, and runs threads of its own: it is
     // made, and the last of the telemetry sent, outside the runtime.
     let exporting = std::thread::spawn(Exporting::installed)

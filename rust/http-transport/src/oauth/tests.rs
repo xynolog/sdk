@@ -117,7 +117,7 @@ impl Issuer {
     /// Over TCP it may not have arrived when the clock moves.
     async fn on_its_own_socket() -> Issuer {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let socket = Socket(
             std::env::temp_dir().join(format!("xynolog-renewal-{}.sock", uuid::Uuid::new_v4())),
         );
@@ -139,7 +139,7 @@ impl Issuer {
 
     async fn start() -> Issuer {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("a port");

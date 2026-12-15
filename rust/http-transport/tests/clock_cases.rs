@@ -214,7 +214,7 @@ impl Network {
     /// Serve `app` on a Unix socket of its own.
     async fn serve(ledger: Arc<Ledger>, app: impl FnOnce(String) -> Router) -> Network {
         // Already installed by another case of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let socket = Socket::new();
         let listener = socket.listen();
         let origin = format!("http://{NETWORK_HOST}:{NETWORK_PORT}");

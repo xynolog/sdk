@@ -527,7 +527,7 @@ impl World {
     /// TCP it may not have arrived when the clock moves.
     async fn on_its_own_socket() -> World {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let socket = Socket(
             std::env::temp_dir().join(format!("xynolog-sign-in-{}.sock", uuid::Uuid::new_v4())),
         );
@@ -571,7 +571,7 @@ impl World {
 
     async fn start() -> World {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("a port");
@@ -3207,7 +3207,7 @@ async fn what_is_not_a_document_at_the_address_is_absent() {
 
 #[tokio::test]
 async fn the_loopback_redirect_gives_the_url_the_person_was_sent_back_to() {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let redirect = LoopbackRedirect::bind().await.expect("a port");
     let redirect_uri = redirect.redirect_uri();
     assert!(
@@ -3860,7 +3860,7 @@ async fn an_answer_that_begins_and_never_ends_fails_at_the_deadline() {
 #[tokio::test]
 async fn a_who_am_i_ask_whose_connection_closed_before_any_answer_is_sent_once_more_as_one_ask() {
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let asked = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -4048,7 +4048,7 @@ fn sent_to(sent: &Sent, path: &str) -> Vec<usize> {
 #[tokio::test]
 async fn a_who_am_i_ask_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_gateway_twice()
  {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let (origin, sent, serving) = a_gateway_that_answers_only_its_first_request().await;
     let port = origin.rsplit(':').next().unwrap().parse().unwrap();
     let http = reqwest::Client::new();
@@ -4098,7 +4098,7 @@ async fn a_who_am_i_ask_closed_unanswered_every_time_on_a_pooled_connection_reac
 /// a connection reqwest pooled.
 #[tokio::test]
 async fn a_read_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_gateway_twice() {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let (origin, sent, serving) = a_gateway_that_answers_only_its_first_request().await;
     let http = reqwest::Client::new();
     warmed(&http, &origin).await;

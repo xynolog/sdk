@@ -47,7 +47,7 @@ async fn an_answer_that_is_not_its_declared_body_fails_as_error_naming_its_first
         .with_state(answering.clone());
     let serving = tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let transport = HttpTransport::new(HttpTransportConfig {
         base_url: origin,
         token: watch::channel(Some("a-token".to_owned())).1,

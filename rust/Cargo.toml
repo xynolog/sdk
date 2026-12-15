@@ -53,7 +53,7 @@ serde_json = { version = "1.0.151", features = ["float_roundtrip"] }
 tokio = "1.53.1"
 tokio-stream = { version = "0.1.19", default-features = false }
 uuid = "1.26.1"
-windows-sys = "0.61.2"
+windows-sys = "0.101.0"
 
 [profile.release]
 strip = true

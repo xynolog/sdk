@@ -482,7 +482,7 @@ impl Drop for Gateway {
 impl Gateway {
     async fn start(who: Who, who_am_i: Value) -> Gateway {
         // Already installed by another test of this process: one is enough.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("a port");
