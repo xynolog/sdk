@@ -45,6 +45,14 @@ the coming release's, and gathers its changes as they land.
   record, in the registry's order, generated from it as the other eight SDKs'
   lists are. A follower of the record subscribes to each by its name, which
   the `Recorded` trait, telling one channel's events apart, cannot list.
+- `xynolog::text_offsets::Offsets`, public: where an offset into a text,
+  in Unicode code points, meets the index of a `&str`, in bytes of UTF-8.
+  `Offsets::of(text)` is made once for a text, and answers its length in
+  code points (`len`, `is_empty`), an offset's index (`index_at`), an
+  index's offset (`offset_at`) and the text between two offsets
+  (`between`), as TypeScript's `textOffsets` does. The builders of an
+  annotation convert with it, and a service that reads a text by its
+  offsets need not count them itself.
 
 ### Changed
 

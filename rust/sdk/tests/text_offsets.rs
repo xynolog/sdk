@@ -62,3 +62,13 @@ fn what_is_no_offset_of_the_text_converts_to_nothing() {
     assert_eq!(offsets.between(2, 1), None);
     assert_eq!(offsets.between(2, 4), None);
 }
+
+#[test]
+fn an_empty_text_is_empty_and_has_the_one_offset_0() {
+    let offsets = Offsets::of("");
+    assert!(offsets.is_empty());
+    assert_eq!(offsets.len(), 0);
+    assert_eq!(offsets.index_at(0), Some(0));
+    assert_eq!(offsets.between(0, 0), Some(""));
+    assert!(!Offsets::of("a😀b").is_empty());
+}

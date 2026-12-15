@@ -795,7 +795,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
               "typescript/react-ui/src/lib/__tests__/code-point-offsets.test.ts";
             ]
       | Python -> Run_by [ "python/sdk/tests/test_offsets.py" ]
-      | Rust -> Run_by [ "rust/sdk/src/text_offsets.rs" ]
+      | Rust -> Run_by [ "rust/sdk/tests/text_offsets.rs" ]
       | Go -> Run_by [ "go/annotations/offsets_test.go" ]
       | Csharp ->
           Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnnotationCasesTests.cs" ]
