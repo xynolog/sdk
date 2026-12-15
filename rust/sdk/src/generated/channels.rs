@@ -145,6 +145,17 @@ pub enum ChannelDelivery {
     Passing,
 }
 
+/// Who may emit a channel through the gateway's `POST /bus/emit` (protocol/contract/RBAC.md § Who may emit a channel).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MayEmit {
+    /// Any principal.
+    Anyone,
+    /// A principal whose token carries this role.
+    Role(&'static str),
+    /// No principal: the channel never leaves a process, or the gateway publishes it itself.
+    Nobody,
+}
+
 /// A channel's attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChannelAttributes {
@@ -155,6 +166,8 @@ pub struct ChannelAttributes {
     pub writes: Option<bool>,
     /// Absent exactly when the channel never crosses the wire.
     pub delivery: Option<ChannelDelivery>,
+    /// Who may emit it through the gateway, as the registry's `mayEmit` decides.
+    pub may_emit: MayEmit,
 }
 
 /// Each channel's attributes, by its name.
@@ -166,6 +179,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -175,6 +189,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -184,6 +199,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -193,6 +209,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -202,6 +219,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -211,6 +229,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -220,6 +239,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -229,6 +249,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -238,6 +259,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -247,6 +269,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -256,6 +279,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -265,6 +289,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -274,6 +299,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -283,6 +309,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -292,6 +319,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -301,6 +329,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -310,6 +339,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -319,6 +349,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -328,6 +359,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -337,6 +369,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -346,6 +379,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -355,6 +389,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -364,6 +399,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -373,6 +409,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -382,6 +419,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -391,6 +429,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -400,6 +439,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -409,6 +449,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -418,6 +459,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -427,6 +469,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -436,6 +479,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -445,6 +489,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -454,6 +499,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -463,6 +509,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -472,6 +519,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -481,6 +529,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -490,6 +539,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -499,6 +549,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -508,6 +559,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -517,6 +569,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -526,6 +579,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -535,6 +589,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -544,6 +599,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -553,6 +609,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -562,6 +619,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -571,6 +629,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -580,6 +639,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -589,6 +649,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -598,6 +659,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -607,6 +669,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -616,6 +679,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -625,6 +689,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -634,6 +699,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -643,6 +709,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -652,6 +719,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -661,6 +729,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -670,6 +739,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -679,6 +749,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -688,6 +759,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -697,6 +769,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -706,6 +779,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -715,6 +789,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -724,6 +799,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -733,6 +809,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -742,6 +819,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -751,6 +829,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -760,6 +839,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -769,6 +849,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -778,6 +859,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -787,6 +869,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -796,6 +879,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -805,6 +889,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -814,6 +899,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -823,6 +909,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -832,6 +919,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -841,6 +929,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -850,6 +939,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -859,6 +949,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -868,6 +959,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -877,6 +969,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -886,6 +979,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -895,6 +989,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -904,6 +999,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -913,6 +1009,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -922,6 +1019,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -931,6 +1029,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -940,6 +1039,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -949,6 +1049,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -958,6 +1059,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -967,6 +1069,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -976,6 +1079,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -985,6 +1089,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -994,6 +1099,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1003,6 +1109,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1012,6 +1119,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1021,6 +1129,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1030,6 +1139,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1039,6 +1149,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1048,6 +1159,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1057,6 +1169,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1066,6 +1179,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1075,6 +1189,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1084,6 +1199,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1093,6 +1209,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1102,6 +1219,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1111,6 +1229,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1120,6 +1239,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1129,6 +1249,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1138,6 +1259,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1147,6 +1269,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1156,6 +1279,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1165,6 +1289,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1174,6 +1299,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1183,6 +1309,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1192,6 +1319,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1201,6 +1329,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1210,6 +1339,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1219,6 +1349,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1228,6 +1359,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1237,6 +1369,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1246,6 +1379,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1255,6 +1389,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1264,6 +1399,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1273,6 +1409,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1282,6 +1419,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1291,6 +1429,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1300,6 +1439,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1309,6 +1449,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1318,6 +1459,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1327,6 +1469,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1336,6 +1479,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1345,6 +1489,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1354,6 +1499,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1363,6 +1509,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1372,6 +1519,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1381,6 +1529,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1390,6 +1539,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1399,6 +1549,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1408,6 +1559,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1417,6 +1569,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1426,6 +1579,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1435,6 +1589,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1444,6 +1599,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1453,6 +1609,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1462,6 +1619,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1471,6 +1629,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1480,6 +1639,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1489,6 +1649,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1498,6 +1659,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1507,6 +1669,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1516,6 +1679,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1525,6 +1689,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1534,6 +1699,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1543,6 +1709,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1552,6 +1719,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1561,6 +1729,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1570,6 +1739,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1579,6 +1749,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1588,6 +1759,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1597,6 +1769,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1606,6 +1779,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1615,6 +1789,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(false),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1624,6 +1799,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1633,6 +1809,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1642,6 +1819,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1651,6 +1829,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1660,6 +1839,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1669,6 +1849,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1678,6 +1859,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1687,6 +1869,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1696,6 +1879,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1705,6 +1889,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1714,6 +1899,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1723,6 +1909,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1732,6 +1919,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1741,6 +1929,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1750,6 +1939,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1759,6 +1949,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
         },
     ),
     (
@@ -1768,6 +1959,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1777,6 +1969,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
         },
     ),
     (
@@ -1786,6 +1979,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1795,6 +1989,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1804,6 +1999,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1813,6 +2009,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::InProcess,
             writes: None,
             delivery: None,
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1822,6 +2019,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1831,6 +2029,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1840,6 +2039,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Nobody,
         },
     ),
 ];
