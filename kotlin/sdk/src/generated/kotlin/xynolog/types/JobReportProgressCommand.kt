@@ -40,7 +40,7 @@ public data class JobReportProgressCommand(
         private val resourceId: ResourceId,
         private val jobId: JobId,
         private val jobType: JobType,
-        private val percentage: WireNumber,
+        private val percentage: Double,
     ) {
         private var userId: UserId? = null
         private var attempt: Long? = null
@@ -64,6 +64,6 @@ public data class JobReportProgressCommand(
         /** A builder of a `JobReportProgressCommand` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(resourceId: ResourceId, jobId: JobId, jobType: JobType, percentage: WireNumber): Builder = Builder(resourceId, jobId, jobType, percentage)
+        public fun builder(resourceId: ResourceId, jobId: JobId, jobType: JobType, percentage: Double): Builder = Builder(resourceId, jobId, jobType, percentage)
     }
 }

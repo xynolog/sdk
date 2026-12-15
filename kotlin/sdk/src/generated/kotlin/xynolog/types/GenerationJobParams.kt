@@ -50,7 +50,7 @@ public data class GenerationJobParams(
         private var entityTypes: kotlin.collections.List<String>? = null
         private var language: String? = null
         private var sourceLanguage: String? = null
-        private var temperature: WireNumber? = null
+        private var temperature: Double? = null
         private var maxTokens: Long? = null
         private var outputMediaType: SupportedMediaType? = null
         private var task: String? = null
@@ -61,7 +61,7 @@ public data class GenerationJobParams(
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
-        public fun temperature(temperature: WireNumber?): Builder = apply { this.temperature = temperature }
+        public fun temperature(temperature: Double?): Builder = apply { this.temperature = temperature }
         public fun maxTokens(maxTokens: Long?): Builder = apply { this.maxTokens = maxTokens }
         public fun outputMediaType(outputMediaType: SupportedMediaType?): Builder = apply { this.outputMediaType = outputMediaType }
         public fun task(task: String?): Builder = apply { this.task = task }

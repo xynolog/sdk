@@ -14,8 +14,8 @@ public data class LibrarianPromptScore(
 ) {
     /** How Java makes a `LibrarianPromptScore`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val candidate: WireNumber,
-        private val score: WireNumber,
+        private val candidate: Double,
+        private val score: Double,
     ) {
         public fun build(): LibrarianPromptScore = LibrarianPromptScore(candidate = candidate, score = score)
     }
@@ -23,6 +23,6 @@ public data class LibrarianPromptScore(
     public companion object {
         /** A builder of a `LibrarianPromptScore` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(candidate: WireNumber, score: WireNumber): Builder = Builder(candidate, score)
+        public fun builder(candidate: Double, score: Double): Builder = Builder(candidate, score)
     }
 }

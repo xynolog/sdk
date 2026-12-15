@@ -22,9 +22,9 @@ public data class AnchoredTextExtractedEntryLinesItem(
     /** How Java makes a `AnchoredTextExtractedEntryLinesItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val p: Long,
-        private val y: WireNumber,
-        private val h: WireNumber,
-        private val words: kotlin.collections.List<kotlin.collections.List<WireNumber>>,
+        private val y: Double,
+        private val h: Double,
+        private val words: kotlin.collections.List<kotlin.collections.List<Double>>,
     ) {
         public fun build(): AnchoredTextExtractedEntryLinesItem = AnchoredTextExtractedEntryLinesItem(p = p, y = y, h = h, words = words)
     }
@@ -32,6 +32,6 @@ public data class AnchoredTextExtractedEntryLinesItem(
     public companion object {
         /** A builder of a `AnchoredTextExtractedEntryLinesItem` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(p: Long, y: WireNumber, h: WireNumber, words: kotlin.collections.List<kotlin.collections.List<WireNumber>>): Builder = Builder(p, y, h, words)
+        public fun builder(p: Long, y: Double, h: Double, words: kotlin.collections.List<kotlin.collections.List<Double>>): Builder = Builder(p, y, h, words)
     }
 }

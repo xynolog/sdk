@@ -36,7 +36,7 @@ public data class SemanticMatch(
         private val text: String,
         private val resourceId: ResourceId,
         private val resourceName: String,
-        private val score: WireNumber,
+        private val score: Double,
     ) {
         private var annotationId: AnnotationId? = null
         private var entityTypes: kotlin.collections.List<String>? = null
@@ -55,6 +55,6 @@ public data class SemanticMatch(
         /** A builder of a `SemanticMatch` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(text: String, resourceId: ResourceId, resourceName: String, score: WireNumber): Builder = Builder(text, resourceId, resourceName, score)
+        public fun builder(text: String, resourceId: ResourceId, resourceName: String, score: Double): Builder = Builder(text, resourceId, resourceName, score)
     }
 }

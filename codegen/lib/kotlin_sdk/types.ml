@@ -199,6 +199,16 @@ let rec holds_number = function
       List.exists holds_number (result :: params)
   | K.Star | K.Type_parameter _ -> false
 
+(* [type_], each number within it a [Double]: the same type, without the
+   serializer [WireNumber] names. *)
+let rec unserialized = function
+  | K.Type name when name = wire_number -> K.Type "Double"
+  | K.Generic (name, args) -> K.Generic (name, List.map unserialized args)
+  | K.Nullable inner -> K.Nullable (unserialized inner)
+  | K.Function_type (params, result) ->
+      K.Function_type (List.map unserialized params, unserialized result)
+  | (K.Type _ | K.Star | K.Type_parameter _) as type_ -> type_
+
 let empty_json_object =
   K.call (K.Name "JsonObject") [ K.call (K.Name "emptyMap") [] ]
 
@@ -756,11 +766,13 @@ and declared p =
   in
   K.param ?about:p.about ~annotations ~binding:public_val ?default p.name type_
 
-(* The type a builder takes it as. *)
+(* The type a builder takes it as: each number a [Double], as the serializer
+   [WireNumber] names is taken into account on a serializable class's
+   property alone. *)
 and taken p =
   match p.form with
-  | Stated_nullable | Optional -> K.Nullable p.type_
-  | Single _ | Required -> p.type_
+  | Stated_nullable | Optional -> K.Nullable (unserialized p.type_)
+  | Single _ | Required -> unserialized p.type_
 
 (* What Java makes one with: the builder, and the companion's [builder]. *)
 (* [members] a line apart where none is annotated: each annotated one

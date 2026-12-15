@@ -15,7 +15,7 @@ public data class LibrarianConfigSearch(
 ) {
     /** How Java makes a `LibrarianConfigSearch`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val semanticFloor: WireNumber,
+        private val semanticFloor: Double,
     ) {
         public fun build(): LibrarianConfigSearch = LibrarianConfigSearch(semanticFloor = semanticFloor)
     }
@@ -23,6 +23,6 @@ public data class LibrarianConfigSearch(
     public companion object {
         /** A builder of a `LibrarianConfigSearch` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(semanticFloor: WireNumber): Builder = Builder(semanticFloor)
+        public fun builder(semanticFloor: Double): Builder = Builder(semanticFloor)
     }
 }
