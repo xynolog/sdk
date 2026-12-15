@@ -220,7 +220,8 @@ let no_channel =
    the hub, emitted toward it (the channels with an effect: the requests and
    the commands), never on the wire, or delivered from it (every other);
    whether the record keeps it, its shape; whether emitting it changes the
-   knowledge base, its effect; and how it is delivered. *)
+   knowledge base, its effect; how it is delivered; and who may emit it
+   through the gateway, as Protocol's May_emit decides. *)
 let attributes (bus : Registry.t) =
   let copy =
     R.List
@@ -255,6 +256,11 @@ let attributes (bus : Registry.t) =
     | Some v -> R.Call (R.p "Some", [ f v ])
     | None -> R.p "None"
   in
+  let may_emit = function
+    | May_emit.Anyone -> R.p "MayEmit::Anyone"
+    | May_emit.Role role -> R.Call (R.p "MayEmit::Role", [ R.Str role ])
+    | May_emit.Nobody -> R.p "MayEmit::Nobody"
+  in
   [
     enum "ChannelDirection" "Where a channel sits relative to the hub."
       [
@@ -275,6 +281,33 @@ let attributes (bus : Registry.t) =
            again while it is retained." );
         ("Passing", "Every other frame. Nothing replays it.");
       ];
+    R.Blank;
+    R.Enum
+      {
+        doc =
+          [
+            "Who may emit a channel through the gateway's `POST /bus/emit` \
+             (protocol/contract/RBAC.md § Who may emit a channel).";
+          ];
+        attrs = [ copy ];
+        vis = Pub;
+        name = "MayEmit";
+        generics = [];
+        variants =
+          [
+            R.variant ~doc:[ "Any principal." ] "Anyone";
+            R.variant
+              ~doc:[ "A principal whose token carries this role." ]
+              ~body:(R.Tuple_fields [ R.static_str ]) "Role";
+            R.variant
+              ~doc:
+                [
+                  "No principal: the channel never leaves a process, or the \
+                   gateway publishes it itself.";
+                ]
+              "Nobody";
+          ];
+      };
     R.Blank;
     R.Struct_def
       {
@@ -303,6 +336,13 @@ let attributes (bus : Registry.t) =
                   [ "Absent exactly when the channel never crosses the wire." ]
                 "delivery"
                 (R.named ~args:[ R.named "ChannelDelivery" ] "Option");
+              R.field
+                ~doc:
+                  [
+                    "Who may emit it through the gateway, as the registry's \
+                     `mayEmit` decides.";
+                  ]
+                "may_emit" (R.named "MayEmit");
             ];
       };
     R.Blank;
@@ -338,6 +378,7 @@ let attributes (bus : Registry.t) =
                              option
                                (fun d -> R.p ("ChannelDelivery::" ^ delivery d))
                                c.delivery );
+                           ("may_emit", may_emit c.may_emit);
                          ],
                          None );
                    ])

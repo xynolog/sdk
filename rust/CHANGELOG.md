@@ -48,6 +48,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `channels::ChannelAttributes` gains `may_emit`, a
+  `channels::MayEmit`: who may emit the channel through the gateway's
+  `POST /bus/emit`, as the bus registry's `mayEmit` decides it (protocol#194,
+  protocol#195). It is `Anyone`, `Role` with the role a principal's token
+  must carry, or `Nobody`. An operation's result and failure need the role
+  `mayEmit.replies` names, and an in-process channel is emitted by nobody. A
+  gateway reads it to refuse an emit by a principal the channel does not
+  admit. A `ChannelAttributes` written as a literal, or destructured whole,
+  names it.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `xynolog::identity::kb_did` returns `Result<KbDid,
   InvalidIdentifier>`, the type `LibrarianHealth`, `SmelterHealth` and
