@@ -41,6 +41,10 @@ the coming release's, and gathers its changes as they land.
 - `types::ConformanceHeldJob`, with its `description` of either verb:
   the job a worker driver's claimed line reports (protocol#184), every member of
   `types::HeldJobRecord` and the held job's `description`.
+- `channels::PERSISTED_EVENT_TYPES`: the channels of the events of the
+  record, in the registry's order, generated from it as the other eight SDKs'
+  lists are. A follower of the record subscribes to each by its name, which
+  the `Recorded` trait, telling one channel's events apart, cannot list.
 
 ### Changed
 

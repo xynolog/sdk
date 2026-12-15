@@ -119,6 +119,31 @@ pub const RESOURCE_SCOPED_CHANNELS: &[&str] = &[
     "job:completed",
     "job:failed",
 ];
+/// The channels of the events of the record, each named for the event it carries: every event the event log
+/// holds. A follower of the record receives each of them (protocol/contract/TRANSPORT-CONTRACT.md § What repairs
+/// a passing frame).
+pub const PERSISTED_EVENT_TYPES: &[&str] = &[
+    "yield:created",
+    "yield:cloned",
+    "yield:updated",
+    "yield:moved",
+    "yield:representation-added",
+    "yield:representation-removed",
+    "mark:added",
+    "mark:removed",
+    "mark:body-updated",
+    "mark:entity-tag-added",
+    "mark:entity-tag-removed",
+    "mark:archived",
+    "mark:unarchived",
+    "frame:entity-type-added",
+    "frame:tag-schema-added",
+    "principal:profiled",
+    "job:started",
+    "job:assigned",
+    "job:completed",
+    "job:failed",
+];
 /// The field of a relayed frame's payload that carries the trace the frame was published under: a definitions/schemas/client/types/trace_carrier.ml: W3C's `traceparent` and, when it has one, `tracestate`. A frame the gateway relays over the stream has no headers of its own, so the gateway writes the field on its payload, and a receiver takes it off before the payload is delivered and continues the trace from it. No payload schema declares it, and no subscriber sees it. An emit carries its trace in its request's `traceparent` header, and its payload carries no such field.
 pub const TRACE_FIELD: &str = "_trace";
 /// The member a gateway stamps a payload's emitter under: no part of what was asked.
