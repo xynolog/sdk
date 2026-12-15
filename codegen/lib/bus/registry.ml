@@ -23,13 +23,18 @@ type kind = Command | Event
 type audience = Everyone | Scoped | Declared
 type effect_ = Writes | Reads
 
+(* What the registry states of a stored event of the record: the component
+   schema of its payload, whether it is carried enriched, and whether it is a
+   system event, of no resource. *)
+type stored_event = { payload : string; enriched : bool; system : bool }
+
 (* What a channel's payload is: a component schema, a [{ response }] whose
    response is one, a stored event of the record, or nothing a schema states,
    void or empty. *)
 type shape =
   | Schema of { component : string }
   | Envelope of { component : string }
-  | Stored_event of { payload : string; enriched : bool; system : bool }
+  | Stored_event of stored_event
   | Void
   | Empty
 
@@ -484,6 +489,20 @@ let derive ~ids ~component ~user_field (reg : R.t) =
    against. *)
 let in_schemas_order (bus : t) =
   List.map bus.channel bus.registry.channel_order.schemas
+
+(* The stored event [c] carries, where [c] is a channel of the record. *)
+let recorded_event (c : channel) =
+  match c.shape with
+  | Stored_event event -> Some event
+  | Schema _ | Envelope _ | Void | Empty -> None
+
+(* The channels of the record, in channelOrder.eventMap's order, each named
+   for the event it carries: every event the event log holds. *)
+let recorded (bus : t) =
+  List.filter_map
+    (fun (c : channel) ->
+      Option.map (fun event -> (c.name, event)) (recorded_event c))
+    bus.channels
 
 (* The registry Protocol's [spec] states, and the stamp its UserId kind
    names. *)

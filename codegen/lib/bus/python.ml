@@ -241,12 +241,7 @@ let channels (bus : Registry.t) =
                   (protocol/contract/TRANSPORT-CONTRACT.md § What repairs\n\
                   a passing frame).")
             "PERSISTED_EVENT_TYPES"
-            (List.filter_map
-               (fun (c : Registry.channel) ->
-                 match c.shape with
-                 | Stored_event _ -> Some c.name
-                 | Schema _ | Envelope _ | Void | Empty -> None)
-               bus.channels);
+            (List.map fst (Registry.recorded bus));
           P.assign
             ~about:[ Prose reg.trace.meaning ]
             "TRACE_FIELD" ~annotation:(P.Name "Final")

@@ -362,10 +362,7 @@ let attributes (bus : Registry.t) =
                        ( [ "ChannelAttributes" ],
                          [
                            ( "recorded",
-                             R.Bool
-                               (match c.shape with
-                               | Stored_event _ -> true
-                               | Schema _ | Envelope _ | Void | Empty -> false)
+                             R.Bool (Option.is_some (Registry.recorded_event c))
                            );
                            ( "direction",
                              R.p ("ChannelDirection::" ^ direction c) );
@@ -487,13 +484,7 @@ let channels (bus : Registry.t) =
                       a passing frame).";
                    ]
                  "PERSISTED_EVENT_TYPES" str_slice
-                 (strings
-                    (List.filter_map
-                       (fun (c : Registry.channel) ->
-                         match c.shape with
-                         | Stored_event _ -> Some c.name
-                         | Schema _ | Envelope _ | Void | Empty -> None)
-                       bus.channels));
+                 (strings (List.map fst (Registry.recorded bus)));
                constant ~doc:[ reg.trace.meaning ] "TRACE_FIELD" R.str_ty
                  (R.Str reg.trace.field);
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty

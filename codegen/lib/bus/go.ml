@@ -257,12 +257,7 @@ let bridged (bus : Registry.t) =
              (protocol/contract/TRANSPORT-CONTRACT.md § What\n\
              repairs a passing frame)."
             "PersistedEventTypes"
-            (List.filter_map
-               (fun (c : Registry.channel) ->
-                 match c.shape with
-                 | Stored_event _ -> Some c.name
-                 | Schema _ | Envelope _ | Void | Empty -> None)
-               bus.channels);
+            (List.map fst (Registry.recorded bus));
         ];
     }
 
