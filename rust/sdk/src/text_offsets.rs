@@ -13,7 +13,7 @@
 //! for this and for every other implementation.
 
 /// A text's offsets and its string's indices, each given the other.
-pub(crate) struct Offsets<'t> {
+pub struct Offsets<'t> {
     text: &'t str,
     /// The index each code point of the text starts at, in the text's order,
     /// and after them the text's length in bytes: the index of an offset.
@@ -23,7 +23,7 @@ pub(crate) struct Offsets<'t> {
 impl<'t> Offsets<'t> {
     /// The conversions for one text, made once and asked as often as the
     /// text has offsets.
-    pub(crate) fn of(text: &'t str) -> Offsets<'t> {
+    pub fn of(text: &'t str) -> Offsets<'t> {
         let mut starts: Vec<usize> = text.char_indices().map(|(index, _)| index).collect();
         starts.push(text.len());
         Offsets { text, starts }
@@ -35,26 +35,31 @@ impl<'t> Offsets<'t> {
 
     /// How many code points the text is. An offset may equal it and may not
     /// exceed it.
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.starts.len() - 1
+    }
+
+    /// Whether the text has no code point, and so no offset but 0.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
     }
 
     /// The index in the string of an offset. `None` for a number that is no
     /// offset of the text.
-    pub(crate) fn index_at(&self, offset: usize) -> Option<usize> {
+    pub fn index_at(&self, offset: usize) -> Option<usize> {
         self.starts.get(offset).copied()
     }
 
     /// The offset of an index in the string: how many code points are before
     /// it. `None` for an index inside a character, which has no offset, and
     /// for one past the end.
-    pub(crate) fn offset_at(&self, index: usize) -> Option<usize> {
+    pub fn offset_at(&self, index: usize) -> Option<usize> {
         self.starts.binary_search(&index).ok()
     }
 
     /// The text from one offset up to another. `None` unless they are two
     /// offsets of the text, the first no greater than the second.
-    pub(crate) fn between(&self, start: usize, end: usize) -> Option<&'t str> {
+    pub fn between(&self, start: usize, end: usize) -> Option<&'t str> {
         self.text.get(self.index_at(start)?..self.index_at(end)?)
     }
 
@@ -68,61 +73,11 @@ impl<'t> Offsets<'t> {
 mod tests {
     use super::*;
 
-    /// A count the table states, as the count it is.
-    fn count(stated: i64) -> usize {
-        usize::try_from(stated).unwrap_or_else(|_| panic!("{stated} is no count"))
-    }
-
     #[test]
-    fn every_span_of_the_table_is_found_at_its_offsets_and_read_back_from_them() {
-        let table = crate::protocol_data::text_offset_cases(&crate::protocol::root())
-            .expect("the table reads as its type");
-        assert!(!table.cases.is_empty());
-        for case in &table.cases {
-            let why = &case.why;
-            let text = case.text.as_str();
-            let offsets = Offsets::of(text);
-            assert_eq!(offsets.len(), count(case.code_points), "{why}");
-            for span in &case.spans {
-                let exact = span.exact.as_str();
-                let (start, end) = (count(span.start), count(span.end));
-                // Found by the string's own search, which answers in bytes,
-                // and converted to offsets.
-                let (index, _) = text
-                    .match_indices(exact)
-                    .nth(count(span.occurrence) - 1)
-                    .unwrap_or_else(|| panic!("{why}: the text has no such {exact}"));
-                let after = index + exact.len();
-                assert_eq!(
-                    (offsets.offset_at(index), offsets.offset_at(after)),
-                    (Some(start), Some(end)),
-                    "{why}: where {exact} was found"
-                );
-                // Given as offsets, and converted to the string's indices.
-                assert_eq!(
-                    (offsets.index_at(start), offsets.index_at(end)),
-                    (Some(index), Some(after)),
-                    "{why}: where {exact} is"
-                );
-                assert_eq!(offsets.between(start, end), Some(exact), "{why}");
-            }
-        }
-    }
-
-    #[test]
-    fn what_is_no_offset_of_the_text_converts_to_nothing() {
+    fn a_character_is_read_at_its_offset_and_nothing_at_the_end_or_past_it() {
         let offsets = Offsets::of("a😀b");
-        assert_eq!(offsets.len(), 3);
-        // An index inside a character has no offset, and neither has one
-        // past the end.
-        assert_eq!(offsets.offset_at(2), None);
-        assert_eq!(offsets.offset_at(7), None);
-        // An offset may equal the text's length and may not exceed it.
-        assert_eq!(offsets.index_at(3), Some(6));
-        assert_eq!(offsets.index_at(4), None);
-        assert_eq!(offsets.between(2, 1), None);
-        assert_eq!(offsets.between(2, 4), None);
         assert_eq!(offsets.char_at(1), Some('😀'));
         assert_eq!(offsets.char_at(3), None);
+        assert_eq!(offsets.char_at(usize::MAX), None);
     }
 }

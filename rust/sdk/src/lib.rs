@@ -27,7 +27,8 @@
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
 //! runs work in it (`trace`); a JSON number as every Xynolog SDK writes
-//! it (`json_number`); and Protocol's printed tree, laid over a checkout,
+//! it (`json_number`); where an offset into a text, in code points, meets
+//! the text's string (`text_offsets`); and Protocol's printed tree, laid over a checkout,
 //! read into these types (`protocol_data`). It does no HTTP and records no span:
 //! `xynolog-http-transport` carries it over a gateway.
 
@@ -94,7 +95,7 @@ pub mod storage;
 pub mod telemetry;
 #[cfg(feature = "testing")]
 pub mod testing;
-mod text_offsets;
+pub mod text_offsets;
 pub mod timing;
 pub mod trace;
 pub mod transport;
