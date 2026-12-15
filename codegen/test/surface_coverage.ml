@@ -208,13 +208,6 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
             "Subscription.request returns the Unsubscribed constructor \
              directly." );
       ] );
-    ( Module_member ("bus", "persistedEventTypes"),
-      [
-        ( Rust,
-          Absent
-            "Rust tells the record's events by their channels' type, \
-             `Recorded`." );
-      ] );
     ( Module_member ("bus", "FrameRefusalReason"),
       [
         ( Typescript,
