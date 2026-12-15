@@ -1,9 +1,10 @@
 (* The bus as the Rust SDK reads it: the operations and what their replies
    state (rust/sdk/src/bus.rs), and the channels (rust/sdk/src/channels.rs):
-   which a client hears globally and which a resource's scope carries, the
-   trace's field, a type per channel naming its payload's, each operation's
-   request tied to its replies, and what each channel's payload must be; and
-   every channel's reader of what it carries, for the corpus walk. *)
+   which a client hears globally, which a resource's scope carries and which
+   carry the events of the record, the trace's field, a type per channel
+   naming its payload's, each operation's request tied to its replies, and
+   what each channel's payload must be; and every channel's reader of what it
+   carries, for the corpus walk. *)
 
 module R = Rust_syntax
 module Reg = Tables.Bus_registry
@@ -435,6 +436,23 @@ let channels (bus : Registry.t) =
                    ]
                  "RESOURCE_SCOPED_CHANNELS" str_slice
                  (strings reg.audience.scoped);
+               constant
+                 ~doc:
+                   [
+                     "The channels of the events of the record, each named for \
+                      the event it carries: every event the event log\n\
+                      holds. A follower of the record receives each of them \
+                      (protocol/contract/TRANSPORT-CONTRACT.md § What repairs\n\
+                      a passing frame).";
+                   ]
+                 "PERSISTED_EVENT_TYPES" str_slice
+                 (strings
+                    (List.filter_map
+                       (fun (c : Registry.channel) ->
+                         match c.shape with
+                         | Stored_event _ -> Some c.name
+                         | Schema _ | Envelope _ | Void | Empty -> None)
+                       bus.channels));
                constant ~doc:[ reg.trace.meaning ] "TRACE_FIELD" R.str_ty
                  (R.Str reg.trace.field);
                constant ~doc:[ User_stamp.about ] "USER_FIELD" R.str_ty

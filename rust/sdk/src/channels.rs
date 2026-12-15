@@ -4,6 +4,9 @@
 //! - Which channels a client hears globally, and which a resource's scope
 //!   carries. The two are disjoint: a channel in both would reach a client
 //!   twice, under two ids.
+//! - Which channels carry the events of the record (`PERSISTED_EVENT_TYPES`),
+//!   in the registry's order: each one a follower of the record subscribes
+//!   to by its name.
 //! - The field of a relayed frame's payload its trace rides in
 //!   (`TRACE_FIELD`), which a transport takes off before the frame is
 //!   delivered.
