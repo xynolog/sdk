@@ -234,6 +234,7 @@ async fn keep_renewed(agent: Weak<AgentToken>, token: watch::Receiver<Option<Str
                 || agent.renew(Some(due.as_str())),
                 worth_another,
                 |_| None,
+                std::future::pending(),
             )
             .await;
         }

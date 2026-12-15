@@ -488,6 +488,7 @@ pub async fn renew_kept(
             })
         },
         |_| None,
+        std::future::pending(),
     )
     .await;
     match renewed {
