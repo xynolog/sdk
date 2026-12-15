@@ -613,6 +613,7 @@ impl Shared {
                         }
                 },
                 |error| error.retry_after,
+                std::future::pending(),
             )
             .await;
             match emitted {

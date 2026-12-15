@@ -173,18 +173,28 @@ pub fn equal_jitter(cap: Duration, random: Option<&Mutex<dyn Rng + Send>>) -> Du
 /// fails in a way `retryable` does not accept. The wait before each further
 /// attempt is the budget's jittered backoff, drawn from `random`
 /// (`equal_jitter`), and never less than the wait the failure itself stated
-/// (`stated_wait`: a refusal's `Retry-After`). The last failure is returned
-/// as it was.
+/// (`stated_wait`: a refusal's `Retry-After`). Once `give_up` is ready no
+/// further attempt is made, and a wait in progress ends at once; the attempt
+/// in flight then finishes, and what it ends with is returned. The last
+/// failure is returned as it was.
+///
+/// `give_up` is whatever is ready once the caller gives up: a
+/// `CancellationToken`'s `cancelled()`, a `Notify`'s `notified()`, a
+/// deadline's `sleep`. A caller with nothing to give up on but dropping the
+/// retry, which ends the attempt in flight with it, passes
+/// `std::future::pending()`.
 pub async fn retry_with_backoff<T, E, F>(
     budget: &RetryBudget,
     random: Option<&Mutex<dyn Rng + Send>>,
     mut attempt: impl FnMut() -> F,
     retryable: impl Fn(&E) -> bool,
     stated_wait: impl Fn(&E) -> Option<Duration>,
+    give_up: impl Future<Output = ()>,
 ) -> Result<T, E>
 where
     F: Future<Output = Result<T, E>>,
 {
+    let mut give_up = std::pin::pin!(give_up);
     let mut cap = Duration::from_millis(budget.initial_delay_ms);
     let mut made = 1;
     loop {
@@ -196,7 +206,12 @@ where
             return Err(error);
         }
         let wait = equal_jitter(cap, random).max(stated_wait(&error).unwrap_or_default());
-        tokio::time::sleep(wait).await;
+        tokio::select! {
+            // A caller that had given up before the wait is not made to wait.
+            biased;
+            () = &mut give_up => return Err(error),
+            () = tokio::time::sleep(wait) => {}
+        }
         cap = (cap * 2).min(Duration::from_millis(budget.max_delay_ms));
         made += 1;
     }
@@ -258,6 +273,7 @@ mod tests {
             || async { Err(()) },
             |_| true,
             |_| None,
+            std::future::pending(),
         )
         .await;
         assert_eq!(outcome, Err(()));
@@ -282,6 +298,7 @@ mod tests {
             },
             |_| true,
             |_| None,
+            std::future::pending(),
         )
         .await;
         assert_eq!(outcome, Err(3));
@@ -304,6 +321,7 @@ mod tests {
             },
             |status| *status == 429,
             |_| None,
+            std::future::pending(),
         )
         .await;
         assert_eq!(outcome, Err(400));
@@ -329,9 +347,84 @@ mod tests {
             },
             |_| true,
             |_| Some(Duration::from_secs(5)),
+            std::future::pending(),
         )
         .await;
         assert_eq!(outcome, Ok(2));
         assert!(started.elapsed() >= Duration::from_secs(5));
+    }
+
+    /// A budget that would make five attempts, ten seconds apart at least.
+    const FIVE_SLOW: RetryBudget = RetryBudget {
+        attempts: 5,
+        initial_delay_ms: 20_000,
+        max_delay_ms: 20_000,
+    };
+
+    #[tokio::test(start_paused = true)]
+    async fn a_wait_ends_at_once_when_the_caller_gives_up_and_the_failure_that_began_it_is_returned()
+     {
+        let started = tokio::time::Instant::now();
+        let mut made = 0;
+        let outcome: Result<(), u32> = retry_with_backoff(
+            &FIVE_SLOW,
+            None,
+            || {
+                made += 1;
+                let n = made;
+                async move { Err(n) }
+            },
+            |_| true,
+            |_| None,
+            tokio::time::sleep(Duration::from_secs(1)),
+        )
+        .await;
+        assert_eq!(outcome, Err(1));
+        assert_eq!(made, 1);
+        assert_eq!(started.elapsed(), Duration::from_secs(1));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_caller_that_has_given_up_has_its_first_attempt_made_and_no_other() {
+        let started = tokio::time::Instant::now();
+        let mut made = 0;
+        let outcome: Result<(), u32> = retry_with_backoff(
+            &FIVE_SLOW,
+            None,
+            || {
+                made += 1;
+                let n = made;
+                async move { Err(n) }
+            },
+            |_| true,
+            |_| None,
+            std::future::ready(()),
+        )
+        .await;
+        assert_eq!(outcome, Err(1));
+        assert_eq!(made, 1);
+        assert_eq!(started.elapsed(), Duration::ZERO);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_attempt_in_flight_when_the_caller_gives_up_finishes_and_is_what_is_returned() {
+        let mut made = 0;
+        let outcome: Result<u32, u32> = retry_with_backoff(
+            &FIVE_SLOW,
+            None,
+            || {
+                made += 1;
+                let n = made;
+                async move {
+                    tokio::time::sleep(Duration::from_secs(3)).await;
+                    Ok(n)
+                }
+            },
+            |_| true,
+            |_| None,
+            tokio::time::sleep(Duration::from_secs(1)),
+        )
+        .await;
+        assert_eq!(outcome, Ok(1));
     }
 }
