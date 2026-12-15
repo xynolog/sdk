@@ -48,6 +48,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
+  ready once its caller gives up, as Python's takes an `asyncio.Event`,
+  TypeScript's an `AbortSignal` and Go's a context. Once it is ready no
+  further attempt is made and a wait in progress ends at once, with the
+  failure that began it; the attempt in flight finishes, and what it ends
+  with is returned. A `CancellationToken`'s `cancelled()` is one. A caller
+  with nothing to give up on but dropping the retry passes
+  `std::future::pending()`, as the transport's emit and both renewals do.
 - **Breaking:** `channels::ChannelAttributes` gains `may_emit`, a
   `channels::MayEmit`: who may emit the channel through the gateway's
   `POST /bus/emit`, as the bus registry's `mayEmit` decides it (protocol#194,

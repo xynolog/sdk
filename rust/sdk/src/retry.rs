@@ -189,11 +189,12 @@ pub async fn retry_with_backoff<T, E, F>(
     mut attempt: impl FnMut() -> F,
     retryable: impl Fn(&E) -> bool,
     stated_wait: impl Fn(&E) -> Option<Duration>,
-    _give_up: impl Future<Output = ()>,
+    give_up: impl Future<Output = ()>,
 ) -> Result<T, E>
 where
     F: Future<Output = Result<T, E>>,
 {
+    let mut give_up = std::pin::pin!(give_up);
     let mut cap = Duration::from_millis(budget.initial_delay_ms);
     let mut made = 1;
     loop {
@@ -205,7 +206,12 @@ where
             return Err(error);
         }
         let wait = equal_jitter(cap, random).max(stated_wait(&error).unwrap_or_default());
-        tokio::time::sleep(wait).await;
+        tokio::select! {
+            // A caller that had given up before the wait is not made to wait.
+            biased;
+            () = &mut give_up => return Err(error),
+            () = tokio::time::sleep(wait) => {}
+        }
         cap = (cap * 2).min(Duration::from_millis(budget.max_delay_ms));
         made += 1;
     }
