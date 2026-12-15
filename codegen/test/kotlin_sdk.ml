@@ -242,7 +242,7 @@ let cases =
              ]));
     case
       "a number is a WireNumber: alone, left out, in a list and as a union's \
-       member" (fun () ->
+       member; a builder takes it as a Double" (fun () ->
         let code =
           generated
             [
@@ -281,7 +281,23 @@ let cases =
           "WrapperSerializer<Number, WireNumber>(Number::class, \
            WireNumberSerializer, { Number(it) }, Number::value)"
           code;
-        if contains code "Double" then Alcotest.failf "wrote %s" code);
+        says ~what:"builder"
+          "public fun builder(mean: Double, words: \
+           kotlin.collections.List<kotlin.collections.List<Double>>): Builder"
+          code;
+        says ~what:"setter" "public fun low(low: Double?): Builder" code;
+        let outside_builder =
+          List.filter
+            (fun line ->
+              contains line "Double"
+              && not
+                   (contains line "private val "
+                   || contains line "private var "
+                   || contains line "): Builder"))
+            (String.split_on_char '\n' code)
+        in
+        if outside_builder <> [] then
+          Alcotest.failf "wrote %s" (String.concat "\n" outside_builder));
     case "a union member that holds numbers within a list is refused" (fun () ->
         says ~what:"refusal"
           "Amounts.List: a union member that holds numbers within another value"

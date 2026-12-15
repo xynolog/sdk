@@ -410,7 +410,7 @@ public final class xynolog/errors/IdentityUnverifiableReason$Companion {
 }
 
 public final class xynolog/errors/JobError : xynolog/errors/XynologError, xynolog/errors/DelegationFailure {
-	public synthetic fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FailureClass;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FailureClass;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Lxynolog/identifiers/JobId;Lxynolog/types/FailureClass;)V
 	public fun getCode ()Ljava/lang/String;
 	public final fun getFailureClass ()Lxynolog/types/FailureClass;
@@ -1423,7 +1423,7 @@ public final class xynolog/signin/StateHomeKt {
 }
 
 public final class xynolog/state/BeckonStateUnit : xynolog/StateUnit {
-	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/XynologClient;Lxynolog/identifiers/ResourceId;)V
 	public fun close ()V
 	public final fun focus (Lxynolog/identifiers/AnnotationId;)V
@@ -1432,7 +1432,7 @@ public final class xynolog/state/BeckonStateUnit : xynolog/StateUnit {
 }
 
 public final class xynolog/state/GatherStateUnit : xynolog/StateUnit {
-	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/XynologClient;Lxynolog/identifiers/ResourceId;)V
 	public fun close ()V
 	public final fun gatherAnnotation (Lxynolog/identifiers/AnnotationId;)V
@@ -1466,7 +1466,7 @@ public final class xynolog/state/HoverDwell : xynolog/StateUnit {
 }
 
 public final class xynolog/state/MarkStateUnit : xynolog/StateUnit {
-	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/XynologClient;Lxynolog/identifiers/ResourceId;)V
 	public final fun cancelPending ()V
 	public fun close ()V
@@ -1859,8 +1859,8 @@ public final class xynolog/transport/Events : java/lang/AutoCloseable, kotlinx/c
 }
 
 public final class xynolog/transport/Frame : xynolog/transport/Carried {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;Lkotlin/jvm/internal/BoxingConstructorMarker;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lxynolog/identifiers/ResourceId;Lxynolog/types/TraceCarrier;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
