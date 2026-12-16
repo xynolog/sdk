@@ -29,7 +29,7 @@ class ErrorCodesTest {
             assertEquals(JsonPrimitive(code), wireJson.encodeToJsonElement(serializer, read), "$name $code")
         }
         for (code in VOCABULARIES.values.flatten() - codes.toSet()) {
-            assertThrows(SerializationException::class.java, { wireJson.decodeFromJsonElement(serializer, JsonPrimitive(code)) }, "$name $code")
+            assertThrows(SerializationException::class.java, { val _ = wireJson.decodeFromJsonElement(serializer, JsonPrimitive(code)) }, "$name $code")
         }
     }
 

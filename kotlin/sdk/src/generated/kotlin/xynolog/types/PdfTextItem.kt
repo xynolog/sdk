@@ -29,10 +29,10 @@ public data class PdfTextItem(
         private val start: Long,
         private val end: Long,
         private val page: Long,
-        private val x: WireNumber,
-        private val y: WireNumber,
-        private val width: WireNumber,
-        private val height: WireNumber,
+        private val x: Double,
+        private val y: Double,
+        private val width: Double,
+        private val height: Double,
     ) {
         public fun build(): PdfTextItem = PdfTextItem(start = start, end = end, page = page, x = x, y = y, width = width, height = height)
     }
@@ -40,6 +40,6 @@ public data class PdfTextItem(
     public companion object {
         /** A builder of a `PdfTextItem` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(start: Long, end: Long, page: Long, x: WireNumber, y: WireNumber, width: WireNumber, height: WireNumber): Builder = Builder(start, end, page, x, y, width, height)
+        public fun builder(start: Long, end: Long, page: Long, x: Double, y: Double, width: Double, height: Double): Builder = Builder(start, end, page, x, y, width, height)
     }
 }

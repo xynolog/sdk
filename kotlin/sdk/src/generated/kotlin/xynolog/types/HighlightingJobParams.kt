@@ -24,11 +24,11 @@ public data class HighlightingJobParams(
     /** How Java makes a `HighlightingJobParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor() {
         private var instructions: String? = null
-        private var density: WireNumber? = null
+        private var density: Double? = null
         private var sourceLanguage: String? = null
 
         public fun instructions(instructions: String?): Builder = apply { this.instructions = instructions }
-        public fun density(density: WireNumber?): Builder = apply { this.density = density }
+        public fun density(density: Double?): Builder = apply { this.density = density }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
 
         public fun build(): HighlightingJobParams = HighlightingJobParams(instructions = instructions, density = density, sourceLanguage = sourceLanguage)

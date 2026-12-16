@@ -29,13 +29,13 @@ public data class AssessingJobParams(
     public class Builder internal constructor() {
         private var instructions: String? = null
         private var tone: AssessingJobParamsTone? = null
-        private var density: WireNumber? = null
+        private var density: Double? = null
         private var language: String? = null
         private var sourceLanguage: String? = null
 
         public fun instructions(instructions: String?): Builder = apply { this.instructions = instructions }
         public fun tone(tone: AssessingJobParamsTone?): Builder = apply { this.tone = tone }
-        public fun density(density: WireNumber?): Builder = apply { this.density = density }
+        public fun density(density: Double?): Builder = apply { this.density = density }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
 

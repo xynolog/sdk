@@ -32,14 +32,14 @@ public data class AnchorRect(
 ) {
     /** How Java makes a `AnchorRect`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val x: WireNumber,
-        private val y: WireNumber,
-        private val width: WireNumber,
-        private val height: WireNumber,
-        private val top: WireNumber,
-        private val right: WireNumber,
-        private val bottom: WireNumber,
-        private val left: WireNumber,
+        private val x: Double,
+        private val y: Double,
+        private val width: Double,
+        private val height: Double,
+        private val top: Double,
+        private val right: Double,
+        private val bottom: Double,
+        private val left: Double,
     ) {
         public fun build(): AnchorRect = AnchorRect(x = x, y = y, width = width, height = height, top = top, right = right, bottom = bottom, left = left)
     }
@@ -47,6 +47,6 @@ public data class AnchorRect(
     public companion object {
         /** A builder of a `AnchorRect` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(x: WireNumber, y: WireNumber, width: WireNumber, height: WireNumber, top: WireNumber, right: WireNumber, bottom: WireNumber, left: WireNumber): Builder = Builder(x, y, width, height, top, right, bottom, left)
+        public fun builder(x: Double, y: Double, width: Double, height: Double, top: Double, right: Double, bottom: Double, left: Double): Builder = Builder(x, y, width, height, top, right, bottom, left)
     }
 }

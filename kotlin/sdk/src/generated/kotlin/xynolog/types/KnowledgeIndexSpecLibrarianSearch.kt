@@ -15,7 +15,7 @@ public data class KnowledgeIndexSpecLibrarianSearch(
 ) {
     /** How Java makes a `KnowledgeIndexSpecLibrarianSearch`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val semanticFloor: WireNumber,
+        private val semanticFloor: Double,
     ) {
         public fun build(): KnowledgeIndexSpecLibrarianSearch = KnowledgeIndexSpecLibrarianSearch(semanticFloor = semanticFloor)
     }
@@ -23,6 +23,6 @@ public data class KnowledgeIndexSpecLibrarianSearch(
     public companion object {
         /** A builder of a `KnowledgeIndexSpecLibrarianSearch` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(semanticFloor: WireNumber): Builder = Builder(semanticFloor)
+        public fun builder(semanticFloor: Double): Builder = Builder(semanticFloor)
     }
 }

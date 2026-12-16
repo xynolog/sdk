@@ -29,7 +29,7 @@ class ConstantsTest {
         constants.forEach { (constant, serializer) ->
             assertSame(constant, wireJson.decodeFromString(serializer, serializer.wire.toString()), serializer.descriptor.serialName)
             val other = serializer.wire.booleanOrNull?.let { JsonPrimitive(!it) } ?: JsonPrimitive(serializer.wire.long + 1)
-            val refused = assertThrows(SerializationException::class.java) { wireJson.decodeFromString(serializer, other.toString()) }
+            val refused = assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromString(serializer, other.toString()) }
             assertEquals("a ${constant::class.simpleName} is ${serializer.wire}", refused.message)
         }
     }
@@ -42,7 +42,7 @@ class ConstantsTest {
             for (spelled in listOf("${serializer.wire}.0", "${serializer.wire}e0")) {
                 assertSame(constant, wireJson.decodeFromString(serializer, spelled), "${serializer.descriptor.serialName} as $spelled")
             }
-            assertThrows(SerializationException::class.java) { wireJson.decodeFromString(serializer, "abc") }
+            assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromString(serializer, "abc") }
         }
     }
 
@@ -51,7 +51,7 @@ class ConstantsTest {
         assertEquals("""{"ready":true}""", wireJson.encodeToString(ConformanceDriverLineReady.serializer(), ConformanceDriverLineReady()))
         assertSame(ConformanceDriverLineReadyReady, wireJson.decodeFromString(ConformanceDriverLineReady.serializer(), """{"ready":true}""").ready)
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(ConformanceDriverLineReady.serializer(), """{"ready":false}""")
+            val _ = wireJson.decodeFromString(ConformanceDriverLineReady.serializer(), """{"ready":false}""")
         }
     }
 }

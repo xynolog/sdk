@@ -43,7 +43,7 @@ class TypesTest {
     @Test
     fun aDiscriminatedUnionNamesWhatIsWrongWithTheMemberItsTagNames() {
         val refused = assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromJsonElement(JobProgressMessage.serializer(), JsonObject(mapOf("code" to JsonPrimitive("no-such-code"))))
+            val _ = wireJson.decodeFromJsonElement(JobProgressMessage.serializer(), JsonObject(mapOf("code" to JsonPrimitive("no-such-code"))))
         }
         assertTrue(refused.message.orEmpty().contains("a JobProgressMessage states a `code` that is one of"), refused.message)
     }
