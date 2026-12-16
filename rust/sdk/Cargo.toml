@@ -27,7 +27,7 @@ testing = ["dep:proptest", "tokio/test-util"]
 # Text in any charset of the Encoding Standard that every reader decodes, as a
 # browser reads it: the standard's legacy multi-byte charsets are refused.
 # Without it a resource's text is decoded only when it is UTF-8. A service
-# reads no resource as text, and does not enable it.
+# that reads a resource's text enables it, as the Smelter does.
 charsets = ["dep:encoding_rs"]
 
 [dependencies]
