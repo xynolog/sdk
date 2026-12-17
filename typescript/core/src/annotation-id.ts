@@ -122,11 +122,12 @@ function canonical(value: unknown): string {
  *   or because the text layer moved: every stored field would be identical.
  *
  * The derivation is cached per content checksum, but the entry is gated by a stamp
- * over the Smelter's version, its PDF reader and its OCR engine
- * (`xynolog_smelter.stamp`, in images/smelter), and that stamp is deliberately
- * over-eager — **a release busts it and the same bytes are re-extracted by
- * different code.** So the honest statement is: the PDF path's guarantee holds
- * *per stamp generation*, and a release is the event that could end one.
+ * over the Smelter's PDF reader and its OCR engine, each read from what is
+ * installed (`stamp_of`, in images' `smelter/follow/src/anchored.rs`), and that
+ * stamp is deliberately over-eager — **another PDFium, binding, `tesseract` or
+ * language data busts it and the same bytes are re-extracted by different
+ * code.** So the honest statement is: the PDF path's guarantee holds *per stamp
+ * generation*, and a change of reader or engine is the event that could end one.
  *
  * Throws a `RangeError` for a body that holds a whole number past 2^53 in
  * magnitude, as a bigint or as a number, or a number that is not whole, and
