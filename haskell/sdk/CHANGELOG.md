@@ -128,6 +128,15 @@ the coming release's, and gathers its changes as they land.
   a case of Protocol's `annotations/id-cases.json`, is
   `AnnotationsIdCasesCasesItemDerived`, a case with its `id`, or
   `AnnotationsIdCasesCasesItemRefused`, one whose body is refused.
+- Protocol 397f540 (protocol#221): an account has one token in a process.
+  `Xynolog.ProtocolData.ClientClockCasesSubject` gains
+  `ClientClockCasesSubjectSharedAccountToken` and
+  `ClientClockCasesSubjectRefusedAccountToken`, Protocol's clock cases of an
+  agent and another client of its `ServiceToken` signing in on one grant, and
+  of a token that falls due or is refused renewed for both by one; the SDK's
+  tests run them. An agent's session already renewed its token by naming the
+  one it holds to `Xynolog.ServiceToken.renew`, so nothing the SDK does
+  changes.
 
 ### Fixed
 

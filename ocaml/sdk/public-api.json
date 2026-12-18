@@ -266,7 +266,7 @@
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
     "lib/service_texts.ml": "061fb5f334345ffd066b8e1117e90f06d2c74ca7784fbfdb43fd5e40d3b9e5a2",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
-    "lib/service_token.mli": "b7405b8ba6bd6924030e0334b16e7a783ac5aeb55de944b44badfc2d8865332a",
+    "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
     "lib/session.mli": "76e764a07072568dcc599e1e51a95c3ecd19fded4ff0b11b1183fc56851bb2fb",
     "lib/session_notices.ml": "cccea843423b06e5802f1675a614063b9533b8a5ea8038fa19d76db1f8eeec59",

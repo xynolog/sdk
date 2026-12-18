@@ -131,6 +131,13 @@ the coming release's, and gathers its changes as they land.
   through `ProtocolData`, from the printed tree the test project names once,
   and no longer copy `specs/src` and `conformance` into their output. A
   conformance case is named by its name in its suite, not its file.
+- Protocol 397f540 (protocol#221): an account has one token in a process.
+  `ClientClockCasesSubject` gains `SharedAccountToken` and
+  `RefusedAccountToken`, Protocol's clock cases of an agent and another
+  client of its `ServiceToken` signing in on one grant, and of a token that
+  falls due or is refused renewed for both by one; `ClockCasesTests` runs
+  them. `AgentToken` already renewed its token by naming the one it holds,
+  so nothing the SDK does changes.
 
 ### Fixed
 

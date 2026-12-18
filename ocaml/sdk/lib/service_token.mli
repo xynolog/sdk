@@ -27,5 +27,6 @@ val renew : service_token -> refused:string -> (string, failure) result
     token renewed while they waited is given what that grant brought, so an
     agent and every other client of the account that name one token cost one
     grant (protocol/contract/TRANSPORT-HTTP.md § An agent's sign-in). *)
+
 val authorization : service_token -> (string, failure) result
 val dispose : service_token -> unit
