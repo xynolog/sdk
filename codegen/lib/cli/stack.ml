@@ -12,9 +12,10 @@
    project file. The launcher validates a document against its schema and
    only then reads it, so a type states the schema's shape and no rule of its
    own: [oneOf], [allOf] of a rule, a bound and the like are the validator's.
-   A reference into components/schemas is the Go SDK's type. A schema form
-   this group does not render is refused by name, rather than rendered as a
-   guess. *)
+   A reference into components/schemas, or to any other schema outside
+   stack/ that the Go SDK declares a type for, is the Go SDK's type. A
+   schema form this group does not render is refused by name, rather than
+   rendered as a guess. *)
 
 module G = Go_syntax
 open Schema_files
@@ -87,17 +88,21 @@ let rec type_of st ~from_ ?prefix ?(document = false) name (s : Schema.t) =
   match l with
   | { ref_ = Some r; _ } -> (
       let file, fragment, referred = resolve st.spec r in
-      if String.starts_with ~prefix:components file then (
+      let ours = String.starts_with ~prefix:stack file || file = project in
+      if
+        String.starts_with ~prefix:components file
+        || ((not ours) && List.mem_assoc file st.api.components)
+      then (
         st.uses_api <- true;
         G.Named (api_type st.api ~from_ file fragment))
       else if fragment <> "" then
         refuse from_
           (Printf.sprintf "%s refers to %s#%s, which this group does not render"
              name file fragment)
-      else if not (String.starts_with ~prefix:stack file || file = project) then
+      else if not ours then
         refuse from_
           (Printf.sprintf
-             "%s refers to %s, outside the stack's schemas and the components"
+             "%s refers to %s, outside the stack's schemas and the Go SDK's"
              name file)
       else
         let rl = layer file referred in
