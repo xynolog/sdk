@@ -483,6 +483,9 @@ __all__ = [
     "InferenceLimitsResult",
     "InferenceLimitsResultResponse",
     "InferenceProvider",
+    "InferenceProviderKeys",
+    "InferenceProviderKeysProvidersValue",
+    "InferenceProviderKeysProvidersValueKey",
     "InferenceSpec",
     "IssuedTokens",
     "Issuer",
@@ -613,6 +616,7 @@ __all__ = [
     "LibrarianHealth",
     "LibrarianHealthActorsItem",
     "LibrarianHealthStatus",
+    "LibrarianMessages",
     "LibrarianPromptScore",
     "LibrarianPromptSuggestion",
     "LimitRefusal",
@@ -978,8 +982,11 @@ __all__ = [
     "WorkerMessagesBootItemSharedBootRefusal",
     "WorkerMessagesDetailsItem",
     "WorkerMessagesErrorsItem",
+    "WorkerMessagesFactoryItem",
     "WorkerMessagesJob",
     "WorkerMessagesReasonsItem",
+    "WorkerMessagesSaidItem",
+    "WorkerMessagesStopDetailsItem",
     "WorkerMessagesWaitsItem",
     "WorkerPool",
     "WorkerPoolKind",
@@ -1604,7 +1611,7 @@ class ServiceIdentity(WireModel, frozen=True, extra="forbid"):
 type InferenceProvider = Annotated[
     Literal["anthropic", "google", "llamacpp", "ollama", "openai", "together", "vllm"],
     Field(
-        description="The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software."
+        description="The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key, and what each is called, is definitions/tables/inference/provider_keys.ml's to say."
     ),
 ]
 
@@ -4886,7 +4893,12 @@ class GenerationJobRequest(WireModel, frozen=True):
             description="Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47.",
         ),
     ] = None
-    temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
+    temperature: Annotated[
+        float | None,
+        Field(
+            description="Sampling temperature for the generation, sent where the engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job says (D20)."
+        ),
+    ] = None
     max_tokens: Annotated[
         int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
     ] = None
@@ -6007,7 +6019,7 @@ class EmbeddingRequests(WireModel, frozen=True, extra="forbid"):
 
 class InferenceLimits(WireModel, frozen=True):
     """
-    A provider's actual ceilings for a model, discovered from the provider itself (Anthropic Models API; Ollama /api/show) — never hand-maintained constants. Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+    A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
     """
 
     context_tokens: Annotated[
@@ -6028,7 +6040,7 @@ class InferenceLimits(WireModel, frozen=True):
         bool | None,
         Field(
             alias="acceptsTemperature",
-            description="Whether this engine accepts a caller-supplied sampling temperature, measured against the provider (Anthropic: an active probe at discovery, because some models reject the parameter outright and the Models API does not say; Ollama: always true). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
+            description="Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
         ),
     ] = None
 
@@ -6829,7 +6841,7 @@ class GraphCiter(WireModel, frozen=True, extra="forbid"):
 
 Neo4jUri = NewType("Neo4jUri", str)
 """
-Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
 """
 
 
@@ -7218,6 +7230,36 @@ class InferenceLimitsResult(WireModel, frozen=True):
     """
 
     response: InferenceLimitsResultResponse
+
+
+type InferenceProviderKeysProvidersValueKey = Annotated[
+    Literal["always", "where-set", "never"],
+    Field(
+        description="Whether it takes a key. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one."
+    ),
+]
+
+
+class InferenceProviderKeysProvidersValue(WireModel, frozen=True, extra="forbid"):
+    key: InferenceProviderKeysProvidersValueKey
+    called: Annotated[
+        str,
+        Field(
+            description="What the provider is called where a service's words name it, as its makers write its name: no two providers are called one name."
+        ),
+    ]
+
+
+class InferenceProviderKeys(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/inference/provider_keys.ml: which inference providers take a key, and what each is called.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    providers: Annotated[
+        dict[str, InferenceProviderKeysProvidersValue],
+        Field(description="Each provider, by its name (InferenceProvider): every provider, and no other."),
+    ]
 
 
 class IssuedTokens(WireModel, frozen=True, extra="forbid"):
@@ -9041,7 +9083,10 @@ class LibrarianEngineConfig(WireModel, frozen=True, extra="forbid"):
     base_url: Annotated[str, Field(alias="baseUrl", description="The address the provider's API is reached at.")]
     api_key_env: Annotated[
         str | None,
-        Field(alias="apiKeyEnv", description="The environment variable holding the provider's API key, when the provider requires one."),
+        Field(
+            alias="apiKeyEnv",
+            description="The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.",
+        ),
     ] = None
 
 
@@ -9127,6 +9172,46 @@ class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
         ),
     ]
     actors: Annotated[list[LibrarianHealthActorsItem], Field(description="The two actors it runs, `matcher` and `gatherer`.")]
+
+
+class WorkerMessagesBootItemOwnBootRefusal(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    refusal: Annotated[
+        str,
+        Field(
+            description="The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+        ),
+    ]
+
+
+class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written. What fills its text is the shared row's.")]
+    boot_refusal: Annotated[
+        str,
+        Field(
+            alias="bootRefusal",
+            description="The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` and `{schema}` the service's and its document's, as its table's `$comment` names them.",
+        ),
+    ]
+
+
+type WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal
+
+
+class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    boot: Annotated[
+        list[WorkerMessagesBootItem],
+        Field(
+            description="Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
+        ),
+    ]
 
 
 class LibrarianPromptScore(WireModel, frozen=True, extra="forbid"):
@@ -12768,7 +12853,10 @@ class WorkerEngineConfig(WireModel, frozen=True, extra="forbid"):
     base_url: Annotated[str, Field(alias="baseUrl", description="The address the provider's API is reached at.")]
     api_key_env: Annotated[
         str | None,
-        Field(alias="apiKeyEnv", description="The environment variable holding the provider's API key, when the provider requires one."),
+        Field(
+            alias="apiKeyEnv",
+            description="The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.",
+        ),
     ] = None
 
 
@@ -12878,32 +12966,6 @@ class WorkerHealth(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-class WorkerMessagesBootItemOwnBootRefusal(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
-    refusal: Annotated[
-        str,
-        Field(
-            description="The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
-    ]
-
-
-class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    situation: Annotated[str, Field(description="When it is written. What fills its text is the shared row's.")]
-    boot_refusal: Annotated[
-        str,
-        Field(
-            alias="bootRefusal",
-            description="The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.",
-        ),
-    ]
-
-
-type WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal
-
-
 class WorkerMessagesReasonsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The situation's name.")]
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
@@ -12935,6 +12997,15 @@ class WorkerMessagesErrorsItem(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class WorkerMessagesFactoryItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    refused: Annotated[
+        str,
+        Field(description="The refusal. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."),
+    ]
+
+
 class WorkerMessagesDetailsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The situation's name.")]
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
@@ -12955,9 +13026,28 @@ class WorkerMessagesWaitsItem(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class WorkerMessagesSaidItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    said: Annotated[
+        str,
+        Field(
+            description="What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+        ),
+    ]
+
+
+class WorkerMessagesStopDetailsItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    said: Annotated[
+        str, Field(description="The part. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.")
+    ]
+
+
 class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
+    definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, of the refusals of the factory that makes an engine's client, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -12971,10 +13061,29 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
         list[WorkerMessagesErrorsItem],
         Field(description="Each error a job is failed with that is the worker's own: the `error` of its `job:fail`."),
     ]
+    factory: Annotated[
+        list[WorkerMessagesFactoryItem],
+        Field(
+            description="Each refusal of the factory that makes an engine's client, which a service's refusal to start carries as its `{refused}`."
+        ),
+    ]
     details: Annotated[list[WorkerMessagesDetailsItem], Field(description="Each `{detail}` of `unreadable`.")]
     waits: Annotated[list[WorkerMessagesWaitsItem], Field(description="Each `{said}` of `wait-stated`.")]
+    said: Annotated[
+        list[WorkerMessagesSaidItem], Field(description="Each `{said}` of `anthropic-refused`: what a provider's refusal says.")
+    ]
+    stop_details: Annotated[
+        list[WorkerMessagesStopDetailsItem],
+        Field(
+            alias="stopDetails",
+            description="Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
+        ),
+    ]
     logged: Annotated[
-        list[SmelterMessagesLoggedItem], Field(description="Each message a Worker service logs that a reader of its output relies on.")
+        list[SmelterMessagesLoggedItem],
+        Field(
+            description="Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too."
+        ),
     ]
 
 

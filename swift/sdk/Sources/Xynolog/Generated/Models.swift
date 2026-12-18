@@ -12877,6 +12877,52 @@ extension InferenceProvider: Held {
   public static var heldShape: Shape { Shape(ref: "InferenceProvider") }
 }
 
+public struct InferenceProviderKeys: Codable, Sendable, Hashable {
+  public var comment: String
+  public var providers: [String: InferenceProviderKeysProvidersValue]
+  public init(comment: String, providers: [String: InferenceProviderKeysProvidersValue]) {
+    self.comment = comment
+    self.providers = providers
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "providers"], in: "InferenceProviderKeys")
+    self.comment = try c.value("$comment")
+    self.providers = try c.value("providers")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.providers, as: "providers")
+  }
+}
+
+public struct InferenceProviderKeysProvidersValue: Codable, Sendable, Hashable {
+  public var key: InferenceProviderKeysProvidersValueKey
+  public var called: String
+  public init(key: InferenceProviderKeysProvidersValueKey, called: String) {
+    self.key = key
+    self.called = called
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["key", "called"], in: "InferenceProviderKeysProvidersValue")
+    self.key = try c.value("key")
+    self.called = try c.value("called")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.key, as: "key")
+    try c.encode(self.called, as: "called")
+  }
+}
+
+public enum InferenceProviderKeysProvidersValueKey: String, Codable, Sendable, CaseIterable {
+  case always = "always"
+  case whereSet = "where-set"
+  case never = "never"
+}
+
 public struct InferenceSpec: Codable, Sendable, Hashable {
   public var providers: [InferenceProvider: Provider]
   public var engines: ArchivistEngines
@@ -16764,6 +16810,26 @@ public enum LibrarianHealthActorsItem: String, Codable, Sendable, CaseIterable {
 
 public enum LibrarianHealthStatus: String, Codable, Sendable, CaseIterable {
   case ok = "ok"
+}
+
+public struct LibrarianMessages: Codable, Sendable, Hashable {
+  public var comment: String
+  public var boot: [WorkerMessagesBootItem]
+  public init(comment: String, boot: [WorkerMessagesBootItem]) {
+    self.comment = comment
+    self.boot = boot
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "boot"], in: "LibrarianMessages")
+    self.comment = try c.value("$comment")
+    self.boot = try c.value("boot")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.boot, as: "boot")
+  }
 }
 
 public struct LibrarianPromptScore: Codable, Sendable, Hashable {
@@ -27912,36 +27978,48 @@ public struct WorkerMessages: Codable, Sendable, Hashable {
   public var reasons: [WorkerMessagesReasonsItem]
   public var job: WorkerMessagesJob
   public var errors: [WorkerMessagesErrorsItem]
+  public var factory: [WorkerMessagesFactoryItem]
   public var details: [WorkerMessagesDetailsItem]
   public var waits: [WorkerMessagesWaitsItem]
+  public var said: [WorkerMessagesSaidItem]
+  public var stopDetails: [WorkerMessagesStopDetailsItem]
   public var logged: [SmelterMessagesLoggedItem]
   public init(
     comment: String, boot: [WorkerMessagesBootItem], reasons: [WorkerMessagesReasonsItem],
     job: WorkerMessagesJob, errors: [WorkerMessagesErrorsItem],
-    details: [WorkerMessagesDetailsItem], waits: [WorkerMessagesWaitsItem],
-    logged: [SmelterMessagesLoggedItem]
+    factory: [WorkerMessagesFactoryItem], details: [WorkerMessagesDetailsItem],
+    waits: [WorkerMessagesWaitsItem], said: [WorkerMessagesSaidItem],
+    stopDetails: [WorkerMessagesStopDetailsItem], logged: [SmelterMessagesLoggedItem]
   ) {
     self.comment = comment
     self.boot = boot
     self.reasons = reasons
     self.job = job
     self.errors = errors
+    self.factory = factory
     self.details = details
     self.waits = waits
+    self.said = said
+    self.stopDetails = stopDetails
     self.logged = logged
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["$comment", "boot", "reasons", "job", "errors", "details", "waits", "logged"],
-      in: "WorkerMessages")
+      [
+        "$comment", "boot", "reasons", "job", "errors", "factory", "details", "waits", "said",
+        "stopDetails", "logged",
+      ], in: "WorkerMessages")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
     self.reasons = try c.value("reasons")
     self.job = try c.value("job")
     self.errors = try c.value("errors")
+    self.factory = try c.value("factory")
     self.details = try c.value("details")
     self.waits = try c.value("waits")
+    self.said = try c.value("said")
+    self.stopDetails = try c.value("stopDetails")
     self.logged = try c.value("logged")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -27951,8 +28029,11 @@ public struct WorkerMessages: Codable, Sendable, Hashable {
     try c.encode(self.reasons, as: "reasons")
     try c.encode(self.job, as: "job")
     try c.encode(self.errors, as: "errors")
+    try c.encode(self.factory, as: "factory")
     try c.encode(self.details, as: "details")
     try c.encode(self.waits, as: "waits")
+    try c.encode(self.said, as: "said")
+    try c.encode(self.stopDetails, as: "stopDetails")
     try c.encode(self.logged, as: "logged")
   }
 }
@@ -28095,6 +28176,30 @@ public struct WorkerMessagesErrorsItem: Codable, Sendable, Hashable {
   }
 }
 
+public struct WorkerMessagesFactoryItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var situation: String
+  public var refused: String
+  public init(name: String, situation: String, refused: String) {
+    self.name = name
+    self.situation = situation
+    self.refused = refused
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "situation", "refused"], in: "WorkerMessagesFactoryItem")
+    self.name = try c.value("name")
+    self.situation = try c.value("situation")
+    self.refused = try c.value("refused")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.situation, as: "situation")
+    try c.encode(self.refused, as: "refused")
+  }
+}
+
 public struct WorkerMessagesJob: Codable, Sendable, Hashable {
   public var mark: String
   public var yield: String
@@ -28136,6 +28241,54 @@ public struct WorkerMessagesReasonsItem: Codable, Sendable, Hashable {
     try c.encode(self.name, as: "name")
     try c.encode(self.situation, as: "situation")
     try c.encode(self.line, as: "line")
+  }
+}
+
+public struct WorkerMessagesSaidItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var situation: String
+  public var said: String
+  public init(name: String, situation: String, said: String) {
+    self.name = name
+    self.situation = situation
+    self.said = said
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "situation", "said"], in: "WorkerMessagesSaidItem")
+    self.name = try c.value("name")
+    self.situation = try c.value("situation")
+    self.said = try c.value("said")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.situation, as: "situation")
+    try c.encode(self.said, as: "said")
+  }
+}
+
+public struct WorkerMessagesStopDetailsItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var situation: String
+  public var said: String
+  public init(name: String, situation: String, said: String) {
+    self.name = name
+    self.situation = situation
+    self.said = said
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "situation", "said"], in: "WorkerMessagesStopDetailsItem")
+    self.name = try c.value("name")
+    self.situation = try c.value("situation")
+    self.said = try c.value("said")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.situation, as: "situation")
+    try c.encode(self.said, as: "said")
   }
 }
 

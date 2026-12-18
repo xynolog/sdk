@@ -149,6 +149,36 @@ the coming release's, and gathers its changes as they land.
   history of writes, as `GraphStoreCasesTable`. No SDK reaches a graph store,
   so the SDK runs none of its cases. protocol#223 and protocol#224 change
   nothing the SDK holds.
+- Protocol ae8a5b1 (protocol#228, protocol#231): the inference drivers' words
+  and log lines, the providers that take a key and what each is called, and a
+  Librarian's refusals to start are rows. `WorkerMessages.Factory` is new, of
+  `WorkerMessagesFactoryItem`: the refusals of the factory that makes an
+  engine's client. So are `WorkerMessages.Said`, of `WorkerMessagesSaidItem`,
+  and `WorkerMessages.StopDetails`, of `WorkerMessagesStopDetailsItem`: the
+  words an Anthropic refusal's `{said}` and a withheld answer's `{why}` are
+  made of. `ServiceTables.LibrarianMessages`, a `LibrarianMessages`, holds the
+  words of the Librarian's refusals to start.
+  `ServiceTables.InferenceProviderKeys`, an `InferenceProviderKeys`, says of
+  each provider, by its name, whether it takes a key (`always`, `where-set` or
+  `never`) and what it is called, each an
+  `InferenceProviderKeysProvidersValue` whose `Key` is an
+  `InferenceProviderKeysProvidersValueKey` and whose `Called` is a text.
+  `ProtocolData.LibrarianMessages` and `ProtocolData.InferenceProviderKeys`
+  read the two tables from Protocol's tree. `ServiceTexts` gains a function
+  for each new text: the factory's, such as
+  `WorkerMessagesFactoryKeyRequired(called)`; the Librarian's own refusals to
+  start, `LibrarianMessagesBoot*`; the Worker's
+  `WorkerMessagesBootApiKeyUnnamed`, `WorkerMessagesBootCatalogueRefused` and
+  `WorkerMessagesBootProviderUnmade`; `WorkerMessagesErrorsNoCeilings`,
+  `WorkerMessagesErrorsAnthropicLimitsUnanswered` and
+  `WorkerMessagesDetailsNotAnObject`; `WorkerMessagesSaidAnthropic`,
+  `WorkerMessagesStopDetailsCategory` and
+  `WorkerMessagesStopDetailsExplanation`; and the fields of the inference
+  drivers' and limits answers' logged rows. The doc comments of
+  `InferenceLimits`, `InferenceProvider`, a generation's `temperature` and
+  each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and
+  protocol#229 leave `Neo4jUri`'s pattern as it was, and its doc comment says
+  why no `bolt+ssc://` is reached.
 
 ### Fixed
 

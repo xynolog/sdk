@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 156] {
+pub fn rows() -> [Row; 213] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -633,6 +633,68 @@ pub fn rows() -> [Row; 156] {
             filled: gateway_messages_challenges_refused("{origin}"),
         },
         Row {
+            function: "librarian_messages_boot_invalid",
+            table: "librarian/messages.json",
+            place: &["boot", "3", "refusal"],
+            filled: librarian_messages_boot_invalid("{path}", "{reasons}"),
+        },
+        Row {
+            function: "librarian_messages_boot_graph_in_memory",
+            table: "librarian/messages.json",
+            place: &["boot", "4", "refusal"],
+            filled: librarian_messages_boot_graph_in_memory(),
+        },
+        Row {
+            function: "librarian_messages_boot_vectors_in_memory",
+            table: "librarian/messages.json",
+            place: &["boot", "5", "refusal"],
+            filled: librarian_messages_boot_vectors_in_memory(),
+        },
+        Row {
+            function: "librarian_messages_boot_settle_too_long",
+            table: "librarian/messages.json",
+            place: &["boot", "6", "refusal"],
+            filled: librarian_messages_boot_settle_too_long(
+                "{bound}",
+                "{graphWaitMs}",
+                "{heldJobStallMs}",
+            ),
+        },
+        Row {
+            function: "librarian_messages_boot_service_account_unset",
+            table: "librarian/messages.json",
+            place: &["boot", "7", "refusal"],
+            filled: librarian_messages_boot_service_account_unset("{variable}"),
+        },
+        Row {
+            function: "librarian_messages_boot_secret_unset",
+            table: "librarian/messages.json",
+            place: &["boot", "8", "refusal"],
+            filled: librarian_messages_boot_secret_unset("{member}"),
+        },
+        Row {
+            function: "librarian_messages_boot_api_key_unnamed",
+            table: "librarian/messages.json",
+            place: &["boot", "9", "refusal"],
+            filled: librarian_messages_boot_api_key_unnamed("{actor}", "{provider}", "{refused}"),
+        },
+        Row {
+            function: "librarian_messages_boot_catalogue_refused",
+            table: "librarian/messages.json",
+            place: &["boot", "10", "refusal"],
+            filled: librarian_messages_boot_catalogue_refused(
+                "{catalogue}",
+                "{actor}",
+                "{refused}",
+            ),
+        },
+        Row {
+            function: "librarian_messages_boot_provider_unmade",
+            table: "librarian/messages.json",
+            place: &["boot", "11", "refusal"],
+            filled: librarian_messages_boot_provider_unmade("{actor}", "{provider}", "{refused}"),
+        },
+        Row {
             function: "service_environment_boot_refusals_line",
             table: "service-environment/boot-refusals.json",
             place: &["line"],
@@ -836,21 +898,54 @@ pub fn rows() -> [Row; 156] {
             filled: worker_messages_boot_api_key_unset("{knowledgeBase}", "{engine}"),
         },
         Row {
-            function: "worker_messages_boot_domain_twice",
+            function: "worker_messages_boot_api_key_unnamed",
             table: "worker/messages.json",
             place: &["boot", "8", "refusal"],
+            filled: worker_messages_boot_api_key_unnamed(
+                "{knowledgeBase}",
+                "{engine}",
+                "{provider}",
+                "{refused}",
+            ),
+        },
+        Row {
+            function: "worker_messages_boot_catalogue_refused",
+            table: "worker/messages.json",
+            place: &["boot", "9", "refusal"],
+            filled: worker_messages_boot_catalogue_refused(
+                "{catalogue}",
+                "{knowledgeBase}",
+                "{engine}",
+                "{refused}",
+            ),
+        },
+        Row {
+            function: "worker_messages_boot_provider_unmade",
+            table: "worker/messages.json",
+            place: &["boot", "10", "refusal"],
+            filled: worker_messages_boot_provider_unmade(
+                "{knowledgeBase}",
+                "{engine}",
+                "{provider}",
+                "{refused}",
+            ),
+        },
+        Row {
+            function: "worker_messages_boot_domain_twice",
+            table: "worker/messages.json",
+            place: &["boot", "11", "refusal"],
             filled: worker_messages_boot_domain_twice("{later}", "{earlier}"),
         },
         Row {
             function: "worker_messages_boot_none_admits",
             table: "worker/messages.json",
-            place: &["boot", "9", "refusal"],
+            place: &["boot", "12", "refusal"],
             filled: worker_messages_boot_none_admits(),
         },
         Row {
             function: "worker_messages_boot_cannot_listen",
             table: "worker/messages.json",
-            place: &["boot", "10", "refusal"],
+            place: &["boot", "13", "refusal"],
             filled: worker_messages_boot_cannot_listen("{port}", "{why}"),
         },
         Row {
@@ -968,21 +1063,61 @@ pub fn rows() -> [Row; 156] {
             filled: worker_messages_errors_no_context_length("{model}"),
         },
         Row {
-            function: "worker_messages_errors_unsupported_output",
+            function: "worker_messages_errors_no_ceilings",
             table: "worker/messages.json",
             place: &["errors", "15", "error"],
+            filled: worker_messages_errors_no_ceilings("{model}"),
+        },
+        Row {
+            function: "worker_messages_errors_anthropic_limits_unanswered",
+            table: "worker/messages.json",
+            place: &["errors", "16", "error"],
+            filled: worker_messages_errors_anthropic_limits_unanswered("{model}"),
+        },
+        Row {
+            function: "worker_messages_errors_unsupported_output",
+            table: "worker/messages.json",
+            place: &["errors", "17", "error"],
             filled: worker_messages_errors_unsupported_output("{mediaType}", "{generatable}"),
         },
         Row {
             function: "worker_messages_errors_over_window",
             table: "worker/messages.json",
-            place: &["errors", "16", "error"],
+            place: &["errors", "18", "error"],
             filled: worker_messages_errors_over_window(
                 "{promptTokens}",
                 "{maxTokens}",
                 "{model}",
                 "{contextTokens}",
             ),
+        },
+        Row {
+            function: "worker_messages_factory_key_required",
+            table: "worker/messages.json",
+            place: &["factory", "0", "refused"],
+            filled: worker_messages_factory_key_required("{called}"),
+        },
+        Row {
+            function: "worker_messages_factory_catalogue_unreadable",
+            table: "worker/messages.json",
+            place: &["factory", "1", "refused"],
+            filled: worker_messages_factory_catalogue_unreadable("{why}"),
+        },
+        Row {
+            function: "worker_messages_factory_catalogue_lacks_model",
+            table: "worker/messages.json",
+            place: &["factory", "2", "refused"],
+            filled: worker_messages_factory_catalogue_lacks_model(
+                "{generatedAt}",
+                "{model}",
+                "{provider}",
+            ),
+        },
+        Row {
+            function: "worker_messages_factory_not_made",
+            table: "worker/messages.json",
+            place: &["factory", "3", "refused"],
+            filled: worker_messages_factory_not_made("{provider}"),
         },
         Row {
             function: "worker_messages_details_not_json",
@@ -1003,6 +1138,12 @@ pub fn rows() -> [Row; 156] {
             filled: worker_messages_details_empty(),
         },
         Row {
+            function: "worker_messages_details_not_an_object",
+            table: "worker/messages.json",
+            place: &["details", "3", "detail"],
+            filled: worker_messages_details_not_an_object(),
+        },
+        Row {
             function: "worker_messages_waits_seconds",
             table: "worker/messages.json",
             place: &["waits", "0", "said"],
@@ -1015,6 +1156,24 @@ pub fn rows() -> [Row; 156] {
             filled: worker_messages_waits_milliseconds("{milliseconds}"),
         },
         Row {
+            function: "worker_messages_said_anthropic",
+            table: "worker/messages.json",
+            place: &["said", "0", "said"],
+            filled: worker_messages_said_anthropic("{status}", "{message}"),
+        },
+        Row {
+            function: "worker_messages_stop_details_category",
+            table: "worker/messages.json",
+            place: &["stopDetails", "0", "said"],
+            filled: worker_messages_stop_details_category("{category}"),
+        },
+        Row {
+            function: "worker_messages_stop_details_explanation",
+            table: "worker/messages.json",
+            place: &["stopDetails", "1", "said"],
+            filled: worker_messages_stop_details_explanation("{explanation}"),
+        },
+        Row {
             function: "worker_messages_logged_refused_fields_domain",
             table: "worker/messages.json",
             place: &["logged", "0", "fields", "domain"],
@@ -1025,6 +1184,222 @@ pub fn rows() -> [Row; 156] {
             table: "worker/messages.json",
             place: &["logged", "1", "fields", "domain"],
             filled: worker_messages_logged_trouble_fields_domain("{domain}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_asked_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "2", "fields", "model"],
+            filled: worker_messages_logged_ollama_asked_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_asked_fields_prompt_length",
+            table: "worker/messages.json",
+            place: &["logged", "2", "fields", "promptLength"],
+            filled: worker_messages_logged_ollama_asked_fields_prompt_length("{promptLength}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_asked_fields_max_tokens",
+            table: "worker/messages.json",
+            place: &["logged", "2", "fields", "maxTokens"],
+            filled: worker_messages_logged_ollama_asked_fields_max_tokens("{maxTokens}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_thinking_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "3", "fields", "model"],
+            filled: worker_messages_logged_ollama_thinking_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_thinking_fields_thinking_chars",
+            table: "worker/messages.json",
+            place: &["logged", "3", "fields", "thinkingChars"],
+            filled: worker_messages_logged_ollama_thinking_fields_thinking_chars("{thinkingChars}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_refused_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "4", "fields", "model"],
+            filled: worker_messages_logged_ollama_refused_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_refused_fields_status",
+            table: "worker/messages.json",
+            place: &["logged", "4", "fields", "status"],
+            filled: worker_messages_logged_ollama_refused_fields_status("{status}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_refused_fields_body",
+            table: "worker/messages.json",
+            place: &["logged", "4", "fields", "body"],
+            filled: worker_messages_logged_ollama_refused_fields_body("{body}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_empty_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "5", "fields", "model"],
+            filled: worker_messages_logged_ollama_empty_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_empty_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "5", "fields", "stopReason"],
+            filled: worker_messages_logged_ollama_empty_fields_stop_reason("{stopReason}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_answered_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "6", "fields", "model"],
+            filled: worker_messages_logged_ollama_answered_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_answered_fields_text_length",
+            table: "worker/messages.json",
+            place: &["logged", "6", "fields", "textLength"],
+            filled: worker_messages_logged_ollama_answered_fields_text_length("{textLength}"),
+        },
+        Row {
+            function: "worker_messages_logged_ollama_answered_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "6", "fields", "stopReason"],
+            filled: worker_messages_logged_ollama_answered_fields_stop_reason("{stopReason}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "7", "fields", "model"],
+            filled: worker_messages_logged_anthropic_asked_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_fields_prompt_length",
+            table: "worker/messages.json",
+            place: &["logged", "7", "fields", "promptLength"],
+            filled: worker_messages_logged_anthropic_asked_fields_prompt_length("{promptLength}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_fields_max_tokens",
+            table: "worker/messages.json",
+            place: &["logged", "7", "fields", "maxTokens"],
+            filled: worker_messages_logged_anthropic_asked_fields_max_tokens("{maxTokens}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_structured_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "8", "fields", "model"],
+            filled: worker_messages_logged_anthropic_asked_structured_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_structured_fields_prompt_length",
+            table: "worker/messages.json",
+            place: &["logged", "8", "fields", "promptLength"],
+            filled: worker_messages_logged_anthropic_asked_structured_fields_prompt_length(
+                "{promptLength}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_asked_structured_fields_max_tokens",
+            table: "worker/messages.json",
+            place: &["logged", "8", "fields", "maxTokens"],
+            filled: worker_messages_logged_anthropic_asked_structured_fields_max_tokens(
+                "{maxTokens}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "9", "fields", "model"],
+            filled: worker_messages_logged_anthropic_answered_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_fields_text_length",
+            table: "worker/messages.json",
+            place: &["logged", "9", "fields", "textLength"],
+            filled: worker_messages_logged_anthropic_answered_fields_text_length("{textLength}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "9", "fields", "stopReason"],
+            filled: worker_messages_logged_anthropic_answered_fields_stop_reason("{stopReason}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_structured_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "10", "fields", "model"],
+            filled: worker_messages_logged_anthropic_answered_structured_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_structured_fields_items",
+            table: "worker/messages.json",
+            place: &["logged", "10", "fields", "items"],
+            filled: worker_messages_logged_anthropic_answered_structured_fields_items("{items}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_answered_structured_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "10", "fields", "stopReason"],
+            filled: worker_messages_logged_anthropic_answered_structured_fields_stop_reason(
+                "{stopReason}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_empty_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "11", "fields", "model"],
+            filled: worker_messages_logged_anthropic_empty_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_anthropic_empty_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "11", "fields", "stopReason"],
+            filled: worker_messages_logged_anthropic_empty_fields_stop_reason("{stopReason}"),
+        },
+        Row {
+            function: "worker_messages_logged_withheld_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "12", "fields", "model"],
+            filled: worker_messages_logged_withheld_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_withheld_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "12", "fields", "stopReason"],
+            filled: worker_messages_logged_withheld_fields_stop_reason(),
+        },
+        Row {
+            function: "worker_messages_logged_unreadable_fields_model",
+            table: "worker/messages.json",
+            place: &["logged", "13", "fields", "model"],
+            filled: worker_messages_logged_unreadable_fields_model("{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_unreadable_fields_text_length",
+            table: "worker/messages.json",
+            place: &["logged", "13", "fields", "textLength"],
+            filled: worker_messages_logged_unreadable_fields_text_length("{textLength}"),
+        },
+        Row {
+            function: "worker_messages_logged_unreadable_fields_stop_reason",
+            table: "worker/messages.json",
+            place: &["logged", "13", "fields", "stopReason"],
+            filled: worker_messages_logged_unreadable_fields_stop_reason("{stopReason}"),
+        },
+        Row {
+            function: "worker_messages_logged_limits_unlearned_fields_engine",
+            table: "worker/messages.json",
+            place: &["logged", "14", "fields", "engine"],
+            filled: worker_messages_logged_limits_unlearned_fields_engine("{provider}", "{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_limits_late_fields_engine",
+            table: "worker/messages.json",
+            place: &["logged", "15", "fields", "engine"],
+            filled: worker_messages_logged_limits_late_fields_engine("{provider}", "{model}"),
+        },
+        Row {
+            function: "worker_messages_logged_limits_unsent_fields_operation",
+            table: "worker/messages.json",
+            place: &["logged", "16", "fields", "operation"],
+            filled: worker_messages_logged_limits_unsent_fields_operation("{operation}"),
         },
     ]
 }

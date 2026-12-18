@@ -2579,8 +2579,10 @@ let tools : tool list =
          in the prompt so the LLM understands embedded source-context snippets \
          when source \226\137\160 target language. \
          BCP-47.\",\"type\":\"string\"},\"temperature\":{\"description\":\"Sampling \
-         temperature forwarded to the \
-         model.\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output \
+         temperature for the generation, sent where the engine's provider \
+         takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends none, \
+         whatever the job says \
+         (D20).\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output \
          token budget forwarded to the model. Length never determines \
          structure.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"outputMediaType\":{\"$ref\":\"#/$defs/SupportedMediaType\",\"description\":\"Requested \
          media type of the generated resource's content. Default \

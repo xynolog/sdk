@@ -40,10 +40,12 @@ from xynolog.types import (
     GatewayResponseHeaders,
     GraphSchema,
     IdentifiersKinds,
+    InferenceProviderKeys,
     JobsBudgets,
     JobsStorage,
     LibrarianAnswerFormats,
     LibrarianFollowed,
+    LibrarianMessages,
     McpTools,
     MediaTypesRegistry,
     PrincipalsRoles,
@@ -865,6 +867,7 @@ __all__ = [
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
     "jobs_retry_cases",
@@ -876,6 +879,7 @@ __all__ = [
     "librarian_derive_views_cases",
     "librarian_followed",
     "librarian_knowledge_graph_cases",
+    "librarian_messages",
     "librarian_prompt_cases",
     "librarian_reply_cases",
     "librarian_score_cases",
@@ -6065,6 +6069,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Neo4jGraphConfig.json": "specs/src/graph/Neo4jGraphConfig.json",
         "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
         "https://xynolog.org/protocol/IdentifiersKinds.json": "specs/src/identifiers/IdentifiersKinds.json",
+        "https://xynolog.org/protocol/InferenceProviderKeys.json": "specs/src/inference/InferenceProviderKeys.json",
         "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
         "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
         "https://xynolog.org/protocol/JobsRetryCases.json": "specs/src/jobs/JobsRetryCases.json",
@@ -6080,6 +6085,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LibrarianFollowed.json": "specs/src/librarian/LibrarianFollowed.json",
         "https://xynolog.org/protocol/LibrarianHealth.json": "specs/src/librarian/LibrarianHealth.json",
         "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json": "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
+        "https://xynolog.org/protocol/LibrarianMessages.json": "specs/src/librarian/LibrarianMessages.json",
         "https://xynolog.org/protocol/LibrarianPromptCases.json": "specs/src/librarian/LibrarianPromptCases.json",
         "https://xynolog.org/protocol/LibrarianReplyCases.json": "specs/src/librarian/LibrarianReplyCases.json",
         "https://xynolog.org/protocol/LibrarianScoreCases.json": "specs/src/librarian/LibrarianScoreCases.json",
@@ -6542,6 +6548,11 @@ def identifiers_kinds(root: Path) -> IdentifiersKinds:
     return read_model(root, "specs/src/identifiers/kinds.json", IdentifiersKinds)
 
 
+def inference_provider_keys(root: Path) -> InferenceProviderKeys:
+    """`inference/provider-keys.json`, read as `InferenceProviderKeys`."""
+    return read_model(root, "specs/src/inference/provider-keys.json", InferenceProviderKeys)
+
+
 def jobs_budgets(root: Path) -> JobsBudgets:
     """`jobs/budgets.json`, read as `JobsBudgets`."""
     return read_model(root, "specs/src/jobs/budgets.json", JobsBudgets)
@@ -6595,6 +6606,11 @@ def librarian_followed(root: Path) -> LibrarianFollowed:
 def librarian_knowledge_graph_cases(root: Path) -> LibrarianKnowledgeGraphCasesTable:
     """`librarian/knowledge-graph-cases.json`, read as `LibrarianKnowledgeGraphCasesTable`."""
     return read_model(root, "specs/src/librarian/knowledge-graph-cases.json", LibrarianKnowledgeGraphCasesTable)
+
+
+def librarian_messages(root: Path) -> LibrarianMessages:
+    """`librarian/messages.json`, read as `LibrarianMessages`."""
+    return read_model(root, "specs/src/librarian/messages.json", LibrarianMessages)
 
 
 def librarian_prompt_cases(root: Path) -> LibrarianPromptCasesTable:
@@ -6948,6 +6964,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "graph_schema": graph_schema,
         "graph_store_cases": graph_store_cases,
         "identifiers_kinds": identifiers_kinds,
+        "inference_provider_keys": inference_provider_keys,
         "jobs_budgets": jobs_budgets,
         "jobs_filter_cases": jobs_filter_cases,
         "jobs_retry_cases": jobs_retry_cases,
@@ -6959,6 +6976,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "librarian_derive_views_cases": librarian_derive_views_cases,
         "librarian_followed": librarian_followed,
         "librarian_knowledge_graph_cases": librarian_knowledge_graph_cases,
+        "librarian_messages": librarian_messages,
         "librarian_prompt_cases": librarian_prompt_cases,
         "librarian_reply_cases": librarian_reply_cases,
         "librarian_score_cases": librarian_score_cases,

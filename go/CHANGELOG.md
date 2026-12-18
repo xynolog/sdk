@@ -63,6 +63,37 @@ the coming release's, and gathers its changes as they land.
   history of writes, as `protocoldata.GraphStoreCases`. No SDK reaches a graph
   store, so the SDK runs none of its cases. protocol#223 and protocol#224
   change nothing the SDK holds.
+- Protocol ae8a5b1 (protocol#228, protocol#231): the inference drivers' words
+  and log lines, the providers that take a key and what each is called, and a
+  Librarian's refusals to start are rows. `api.WorkerMessages.Factory` is new,
+  of `api.WorkerMessagesFactoryItem`: the refusals of the factory that makes
+  an engine's client. So are `api.WorkerMessages.Said`, of
+  `api.WorkerMessagesSaidItem`, and `api.WorkerMessages.StopDetails`, of
+  `api.WorkerMessagesStopDetailsItem`: the words an Anthropic refusal's
+  `{said}` and a withheld answer's `{why}` are made of.
+  `servicetables.LibrarianMessages`, an `api.LibrarianMessages`, holds the
+  words of the Librarian's refusals to start.
+  `servicetables.InferenceProviderKeys`, an `api.InferenceProviderKeys`, says
+  of each provider, by its name, whether it takes a key (`always`, `where-set`
+  or `never`) and what it is called, each an
+  `api.InferenceProviderKeysProvidersValue` whose `Key` is an
+  `api.InferenceProviderKeysProvidersValueKey` and whose `Called` is a text.
+  `protocoldata.LoadLibrarianMessages` and
+  `protocoldata.LoadInferenceProviderKeys` read the two tables from Protocol's
+  tree. `servicetexts` gains a function for each new text: the factory's, such
+  as `WorkerMessagesFactoryKeyRequired(called)`; the Librarian's own refusals
+  to start, `LibrarianMessagesBoot*`; the Worker's
+  `WorkerMessagesBootApiKeyUnnamed`, `WorkerMessagesBootCatalogueRefused` and
+  `WorkerMessagesBootProviderUnmade`; `WorkerMessagesErrorsNoCeilings`,
+  `WorkerMessagesErrorsAnthropicLimitsUnanswered` and
+  `WorkerMessagesDetailsNotAnObject`; `WorkerMessagesSaidAnthropic`,
+  `WorkerMessagesStopDetailsCategory` and
+  `WorkerMessagesStopDetailsExplanation`; and the fields of the inference
+  drivers' and limits answers' logged rows. The doc comments of
+  `InferenceLimits`, `InferenceProvider`, a generation's `temperature` and
+  each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and
+  protocol#229 leave `Neo4jUri`'s pattern as it was, and its doc comment says
+  why no `bolt+ssc://` is reached.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

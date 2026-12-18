@@ -184,6 +184,7 @@
     "lib/identifiers.ml": "7a32b41ce8d3ede29609908c62b00654e02cea28378786c61c94328aadfd2107",
     "lib/identifiers.mli": "27e3719971e75e7eeab8e14ae518d9736aef22a2b9d2d38f9e2b05cc70c65150",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
+    "lib/inference_provider_keys.ml": "72254de25a6ffb7cb68ef6c99d174bfbaf84eba667c1ccab95898b1e0c05923a",
     "lib/job.ml": "d8c2226179d275d78dc4c8ea0efc940ff4143f24e5ca74b9021b7979342ed681",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
@@ -200,6 +201,7 @@
     "lib/knowledge_graph_views.mli": "e8027f3f54c774cd4f43f0f66d98e64d43f5a53dfd5dcdf8037d4192c2f577b1",
     "lib/librarian_answer_formats.ml": "3a2033c41f11994c9866f57bf5279a2d35217dcf723ae21104f7cd8b6a5493bb",
     "lib/librarian_followed.ml": "9a41e9f7a8bcba98026e8484a2042913e859b28592a68974368606ee5ddc80af",
+    "lib/librarian_messages.ml": "f76ef32a8f8466d0f655fdd2214ad7057e57c1b00ed9db6edf325816d0d89972",
     "lib/live_facts.ml": "fc65ea4a0f69678e3dd9fd36bc72ae457cb535b1770ed017f30ec6b2466638ee",
     "lib/live_query.ml": "a8f262a3b8b26db25c0b2675bba550ed0f7c109cf5ae7b6e2311dde2f3902a97",
     "lib/live_query.mli": "e1c16b290cfa21d2581d0bf1a413aa1aee95610fa5e5b43d386ca5c460a50ef3",
@@ -213,7 +215,7 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "cf0ecdc446c3c03f297e89671eb8f9f8090f51164ca81f1629012adfe7cc8c7f",
+    "lib/mcp_tools.ml": "53b94aa3b504aa49166ad555a46bdb42fca314eb11aff147c336ecc7189b13aa",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
@@ -227,7 +229,7 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "0c7207bf60544e331a4b7c4ec86f0f87a6571dd3b3ce98c64f8873a2e1c67e94",
+    "lib/protocol_data.ml": "de3659be6a7e838d3855439991427339266ce08ebe85ee36e4c622b27dde007c",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "bfddb3c2be4edd8bcdff6895abb6a403b8ddebc22a5903dbfe6a69b33015bed4",
@@ -251,20 +253,20 @@
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
     "lib/schema_shapes.ml": "3efd8ffd98ba567e22589cc71becf12857d4313636ff8a6ce09e50b8630ebf15",
-    "lib/schema_texts.ml": "398dd0cc3ea9cb12ed5df4736f217d3e9c13fae3690a0d5388c38399e031ccbc",
+    "lib/schema_texts.ml": "8b7d2e325f778889f616a6455f0ff5fa9515be299eac126503fa2a7c24ef9e5e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
     "lib/selector_codec.ml": "52eee990c4afbe10977fab6871ad3917516f1c43e2c0a75f19b460088a1e0300",
     "lib/selector_codec.mli": "877510c3925a038d673f6c617d4d7c057603d4a72c7d8f1e8e996d84c1363068",
     "lib/service_environment.ml": "3e4eacc38c73c3582c7e3028eb93c991fd4be2384dd6f43173db335011440333",
-    "lib/service_environment_boot_refusals.ml": "d3a9ca79183066fda761851befd57d71352aea65fc8dded5987bb4bc65855e8c",
+    "lib/service_environment_boot_refusals.ml": "108b75d43ab0e7d0b5da0b8cbf91c2937ac264d401afd07bc6aa59abc73ccbd8",
     "lib/service_environment_variables.ml": "0114f900014801cc7955a201ab7262e54fb2a73df187ef361342f2d8b52d6bd0",
-    "lib/service_tables.ml": "31bf62ebbb43eefadc83e52b37a8229ca1aff1332631bf438992cf3d6d54ee9c",
+    "lib/service_tables.ml": "e063e2547f72ede731305b94b090e06cd57206674cbd15d463cb58aa1b5cf09a",
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
-    "lib/service_telemetry_messages.ml": "9db181cc7cea7ecbc0f264d3d8588c047b942d3148133f2586be805908a6c1ef",
+    "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
-    "lib/service_texts.ml": "061fb5f334345ffd066b8e1117e90f06d2c74ca7784fbfdb43fd5e40d3b9e5a2",
+    "lib/service_texts.ml": "44464ddb39f13aefcf939fea64e13f99ead13897144defdf59f1eb244b09d95b",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -321,7 +323,7 @@
     "lib/worker.mli": "b1d56c53c9fc1945538953d955bcb54f96769547d8a8ff0a6eaa64825a794248",
     "lib/worker_answer_formats.ml": "893bc96fbbb401109840a0036a0f77ce5674aa85f9977dd3e886a6aca695ee5f",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
-    "lib/worker_messages.ml": "de92198f0ed8214b6c8c35e49485eeb830c8e4595089973c8ca7b11e1346ded3",
+    "lib/worker_messages.ml": "861d86f733921a96faf373cba4c3676344b7bf76f2f195b17159df8fc9e669b6",
     "lib/xynolog.ml": "ea1c0c57ceffafa9f66340092cf5e400140eb315c3a28495e2935c9c6cb71147",
     "lib/xynolog.mli": "b2b0882be6797bd156c59bf2e0555e1db9fa55d42b5622a303883f2a9a9e67b7",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
@@ -44086,6 +44088,100 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Service_tables.Inference_provider_keys",
+      "declaration": "module Inference_provider_keys = Xynolog__.Inference_provider_keys",
+      "alias": "Xynolog__.Inference_provider_keys"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key",
+      "declaration": "type key = Always | Where_set | Never",
+      "representation": "variant",
+      "constructors": [
+        "Always",
+        "Where_set",
+        "Never"
+      ],
+      "variants": [
+        {
+          "name": "Always",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Where_set",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Never",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_value",
+      "declaration": "val key_value : key -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_json",
+      "declaration": "val key_json : key -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_of_value",
+      "declaration": "val key_of_value : string -> key option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value",
+      "declaration": "type providers_value = { key : key; called : string; }",
+      "representation": "record",
+      "fields": [
+        "key",
+        "called"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_json",
+      "declaration": "val providers_value_json :\n  providers_value -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_of_json",
+      "declaration": "val providers_value_of_json :\n  Yojson.Safe.t -> (providers_value, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.t",
+      "declaration": "type t = { comment : string; providers : (string * providers_value) list; }",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "providers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string * [> `Assoc of (string * [> `String of string ]) list ])\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.table",
+      "declaration": "val table : t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Service_tables.Jobs_budgets",
       "declaration": "module Jobs_budgets = Xynolog__.Jobs_budgets",
       "alias": "Xynolog__.Jobs_budgets"
@@ -44345,6 +44441,111 @@
     {
       "kind": "value",
       "path": "Xynolog.Service_tables.Librarian_followed.table",
+      "declaration": "val table : t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Service_tables.Librarian_messages",
+      "declaration": "module Librarian_messages = Xynolog__.Librarian_messages",
+      "alias": "Xynolog__.Librarian_messages"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_messages.own_boot_refusal",
+      "declaration": "type own_boot_refusal = {\n  name : string;\n  situation : string;\n  refusal : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "refusal"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.own_boot_refusal_json",
+      "declaration": "val own_boot_refusal_json :\n  own_boot_refusal -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.own_boot_refusal_of_json",
+      "declaration": "val own_boot_refusal_of_json :\n  Yojson.Safe.t -> (own_boot_refusal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_messages.shared_boot_refusal",
+      "declaration": "type shared_boot_refusal = {\n  name : string;\n  situation : string;\n  boot_refusal : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "boot_refusal"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.shared_boot_refusal_json",
+      "declaration": "val shared_boot_refusal_json :\n  shared_boot_refusal ->\n  [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.shared_boot_refusal_of_json",
+      "declaration": "val shared_boot_refusal_of_json :\n  Yojson.Safe.t -> (shared_boot_refusal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_messages.worker_messages_boot_item",
+      "declaration": "type worker_messages_boot_item =\n    Own_boot_refusal of own_boot_refusal\n  | Shared_boot_refusal of shared_boot_refusal",
+      "representation": "variant",
+      "constructors": [
+        "Own_boot_refusal",
+        "Shared_boot_refusal"
+      ],
+      "variants": [
+        {
+          "name": "Own_boot_refusal",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Shared_boot_refusal",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.worker_messages_boot_item_json",
+      "declaration": "val worker_messages_boot_item_json :\n  worker_messages_boot_item ->\n  [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.worker_messages_boot_item_of_json",
+      "declaration": "val worker_messages_boot_item_of_json :\n  Yojson.Safe.t -> (worker_messages_boot_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_messages.t",
+      "declaration": "type t = { comment : string; boot : worker_messages_boot_item list; }",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "boot"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of (string * [> `String of string ]) list ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_messages.table",
       "declaration": "val table : t"
     },
     {
@@ -45921,6 +46122,27 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Worker_messages.factory_item",
+      "declaration": "type factory_item = { name : string; situation : string; refused : string; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.factory_item_json",
+      "declaration": "val factory_item_json :\n  factory_item -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.factory_item_of_json",
+      "declaration": "val factory_item_of_json :\n  Yojson.Safe.t -> (factory_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Worker_messages.details_item",
       "declaration": "type details_item = { name : string; situation : string; detail : string; }",
       "representation": "record",
@@ -45960,6 +46182,48 @@
       "kind": "value",
       "path": "Xynolog.Service_tables.Worker_messages.waits_item_of_json",
       "declaration": "val waits_item_of_json :\n  Yojson.Safe.t -> (waits_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item",
+      "declaration": "type said_item = { name : string; situation : string; said : string; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "said"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item_json",
+      "declaration": "val said_item_json :\n  said_item -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item_of_json",
+      "declaration": "val said_item_of_json :\n  Yojson.Safe.t -> (said_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item",
+      "declaration": "type stop_details_item = {\n  name : string;\n  situation : string;\n  said : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "said"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item_json",
+      "declaration": "val stop_details_item_json :\n  stop_details_item -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item_of_json",
+      "declaration": "val stop_details_item_of_json :\n  Yojson.Safe.t -> (stop_details_item, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -46043,7 +46307,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Worker_messages.t",
-      "declaration": "type t = {\n  comment : string;\n  boot : boot_item list;\n  reasons : reasons_item list;\n  job : job;\n  errors : errors_item list;\n  details : details_item list;\n  waits : waits_item list;\n  logged : smelter_messages_logged_item list;\n}",
+      "declaration": "type t = {\n  comment : string;\n  boot : boot_item list;\n  reasons : reasons_item list;\n  job : job;\n  errors : errors_item list;\n  factory : factory_item list;\n  details : details_item list;\n  waits : waits_item list;\n  said : said_item list;\n  stop_details : stop_details_item list;\n  logged : smelter_messages_logged_item list;\n}",
       "representation": "record",
       "fields": [
         "comment",
@@ -46051,8 +46315,11 @@
         "reasons",
         "job",
         "errors",
+        "factory",
         "details",
         "waits",
+        "said",
+        "stop_details",
         "logged"
       ]
     },
@@ -66421,6 +66688,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Protocol_data.inference_provider_keys",
+      "declaration": "val inference_provider_keys : string -> Xynolog__.Inference_provider_keys.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Protocol_data.jobs_budgets",
       "declaration": "val jobs_budgets : string -> Xynolog__.Jobs_budgets.t"
     },
@@ -66473,6 +66745,11 @@
       "kind": "value",
       "path": "Xynolog.Protocol_data.librarian_knowledge_graph_cases",
       "declaration": "val librarian_knowledge_graph_cases :\n  string -> Librarian_knowledge_graph_cases.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.librarian_messages",
+      "declaration": "val librarian_messages : string -> Xynolog__.Librarian_messages.t"
     },
     {
       "kind": "value",
@@ -67298,6 +67575,51 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_invalid",
+      "declaration": "val librarian_messages_boot_invalid : path:string -> reasons:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_graph_in_memory",
+      "declaration": "val librarian_messages_boot_graph_in_memory : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_vectors_in_memory",
+      "declaration": "val librarian_messages_boot_vectors_in_memory : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_settle_too_long",
+      "declaration": "val librarian_messages_boot_settle_too_long :\n  bound:string -> graph_wait_ms:string -> held_job_stall_ms:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_service_account_unset",
+      "declaration": "val librarian_messages_boot_service_account_unset : variable:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_secret_unset",
+      "declaration": "val librarian_messages_boot_secret_unset : member:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_api_key_unnamed",
+      "declaration": "val librarian_messages_boot_api_key_unnamed :\n  actor:string -> provider:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_catalogue_refused",
+      "declaration": "val librarian_messages_boot_catalogue_refused :\n  catalogue:string -> actor:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.librarian_messages_boot_provider_unmade",
+      "declaration": "val librarian_messages_boot_provider_unmade :\n  actor:string -> provider:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.service_environment_boot_refusals_line",
       "declaration": "val service_environment_boot_refusals_line : refusal:string -> string"
     },
@@ -67453,6 +67775,21 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_api_key_unnamed",
+      "declaration": "val worker_messages_boot_api_key_unnamed :\n  knowledge_base:string ->\n  engine:string -> provider:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_catalogue_refused",
+      "declaration": "val worker_messages_boot_catalogue_refused :\n  catalogue:string ->\n  knowledge_base:string -> engine:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_provider_unmade",
+      "declaration": "val worker_messages_boot_provider_unmade :\n  knowledge_base:string ->\n  engine:string -> provider:string -> refused:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_boot_domain_twice",
       "declaration": "val worker_messages_boot_domain_twice :\n  later:string -> earlier:string -> string"
     },
@@ -67558,6 +67895,16 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_no_ceilings",
+      "declaration": "val worker_messages_errors_no_ceilings : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_anthropic_limits_unanswered",
+      "declaration": "val worker_messages_errors_anthropic_limits_unanswered :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_errors_unsupported_output",
       "declaration": "val worker_messages_errors_unsupported_output :\n  media_type:string -> generatable:string -> string"
     },
@@ -67565,6 +67912,26 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_errors_over_window",
       "declaration": "val worker_messages_errors_over_window :\n  prompt_tokens:string ->\n  max_tokens:string -> model:string -> context_tokens:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_factory_key_required",
+      "declaration": "val worker_messages_factory_key_required : called:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_factory_catalogue_unreadable",
+      "declaration": "val worker_messages_factory_catalogue_unreadable : why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_factory_catalogue_lacks_model",
+      "declaration": "val worker_messages_factory_catalogue_lacks_model :\n  generated_at:string -> model:string -> provider:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_factory_not_made",
+      "declaration": "val worker_messages_factory_not_made : provider:string -> string"
     },
     {
       "kind": "value",
@@ -67583,6 +67950,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_details_not_an_object",
+      "declaration": "val worker_messages_details_not_an_object : unit -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_waits_seconds",
       "declaration": "val worker_messages_waits_seconds : seconds:string -> string"
     },
@@ -67593,6 +67965,21 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_said_anthropic",
+      "declaration": "val worker_messages_said_anthropic :\n  status:string -> message:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_stop_details_category",
+      "declaration": "val worker_messages_stop_details_category : category:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_stop_details_explanation",
+      "declaration": "val worker_messages_stop_details_explanation : explanation:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_logged_refused_fields_domain",
       "declaration": "val worker_messages_logged_refused_fields_domain : domain:string -> string"
     },
@@ -67600,6 +67987,181 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_logged_trouble_fields_domain",
       "declaration": "val worker_messages_logged_trouble_fields_domain : domain:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_asked_fields_model",
+      "declaration": "val worker_messages_logged_ollama_asked_fields_model : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_asked_fields_prompt_length",
+      "declaration": "val worker_messages_logged_ollama_asked_fields_prompt_length :\n  prompt_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_asked_fields_max_tokens",
+      "declaration": "val worker_messages_logged_ollama_asked_fields_max_tokens :\n  max_tokens:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_thinking_fields_model",
+      "declaration": "val worker_messages_logged_ollama_thinking_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_thinking_fields_thinking_chars",
+      "declaration": "val worker_messages_logged_ollama_thinking_fields_thinking_chars :\n  thinking_chars:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_refused_fields_model",
+      "declaration": "val worker_messages_logged_ollama_refused_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_refused_fields_status",
+      "declaration": "val worker_messages_logged_ollama_refused_fields_status :\n  status:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_refused_fields_body",
+      "declaration": "val worker_messages_logged_ollama_refused_fields_body : body:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_empty_fields_model",
+      "declaration": "val worker_messages_logged_ollama_empty_fields_model : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_empty_fields_stop_reason",
+      "declaration": "val worker_messages_logged_ollama_empty_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_answered_fields_model",
+      "declaration": "val worker_messages_logged_ollama_answered_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_answered_fields_text_length",
+      "declaration": "val worker_messages_logged_ollama_answered_fields_text_length :\n  text_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_ollama_answered_fields_stop_reason",
+      "declaration": "val worker_messages_logged_ollama_answered_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_fields_model",
+      "declaration": "val worker_messages_logged_anthropic_asked_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_fields_prompt_length",
+      "declaration": "val worker_messages_logged_anthropic_asked_fields_prompt_length :\n  prompt_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_fields_max_tokens",
+      "declaration": "val worker_messages_logged_anthropic_asked_fields_max_tokens :\n  max_tokens:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_structured_fields_model",
+      "declaration": "val worker_messages_logged_anthropic_asked_structured_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_structured_fields_prompt_length",
+      "declaration": "val worker_messages_logged_anthropic_asked_structured_fields_prompt_length :\n  prompt_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_asked_structured_fields_max_tokens",
+      "declaration": "val worker_messages_logged_anthropic_asked_structured_fields_max_tokens :\n  max_tokens:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_fields_model",
+      "declaration": "val worker_messages_logged_anthropic_answered_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_fields_text_length",
+      "declaration": "val worker_messages_logged_anthropic_answered_fields_text_length :\n  text_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_fields_stop_reason",
+      "declaration": "val worker_messages_logged_anthropic_answered_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_structured_fields_model",
+      "declaration": "val worker_messages_logged_anthropic_answered_structured_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_structured_fields_items",
+      "declaration": "val worker_messages_logged_anthropic_answered_structured_fields_items :\n  items:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_answered_structured_fields_stop_reason",
+      "declaration": "val worker_messages_logged_anthropic_answered_structured_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_empty_fields_model",
+      "declaration": "val worker_messages_logged_anthropic_empty_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_anthropic_empty_fields_stop_reason",
+      "declaration": "val worker_messages_logged_anthropic_empty_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_withheld_fields_model",
+      "declaration": "val worker_messages_logged_withheld_fields_model : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_withheld_fields_stop_reason",
+      "declaration": "val worker_messages_logged_withheld_fields_stop_reason : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_unreadable_fields_model",
+      "declaration": "val worker_messages_logged_unreadable_fields_model : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_unreadable_fields_text_length",
+      "declaration": "val worker_messages_logged_unreadable_fields_text_length :\n  text_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_unreadable_fields_stop_reason",
+      "declaration": "val worker_messages_logged_unreadable_fields_stop_reason :\n  stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_limits_unlearned_fields_engine",
+      "declaration": "val worker_messages_logged_limits_unlearned_fields_engine :\n  provider:string -> model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_limits_late_fields_engine",
+      "declaration": "val worker_messages_logged_limits_late_fields_engine :\n  provider:string -> model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_limits_unsent_fields_operation",
+      "declaration": "val worker_messages_logged_limits_unsent_fields_operation :\n  operation:string -> string"
     },
     {
       "kind": "module",

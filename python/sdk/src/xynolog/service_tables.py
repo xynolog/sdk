@@ -23,10 +23,12 @@ from xynolog.types import (
     GatewayMessages,
     GatewayResponseHeaders,
     GraphSchema,
+    InferenceProviderKeys,
     JobsBudgets,
     JobsStorage,
     LibrarianAnswerFormats,
     LibrarianFollowed,
+    LibrarianMessages,
     ServiceEnvironmentBootRefusals,
     ServiceEnvironmentVariables,
     ServiceTelemetryLogLines,
@@ -50,10 +52,12 @@ __all__ = [
     "GATEWAY_MESSAGES",
     "GATEWAY_RESPONSE_HEADERS",
     "GRAPH_SCHEMA",
+    "INFERENCE_PROVIDER_KEYS",
     "JOBS_BUDGETS",
     "JOBS_STORAGE",
     "LIBRARIAN_ANSWER_FORMATS",
     "LIBRARIAN_FOLLOWED",
+    "LIBRARIAN_MESSAGES",
     "SERVICE_ENVIRONMENT_BOOT_REFUSALS",
     "SERVICE_ENVIRONMENT_VARIABLES",
     "SERVICE_TABLES",
@@ -532,6 +536,22 @@ GRAPH_SCHEMA: Final = GraphSchema.model_validate_json(
 )
 """protocol/specs/src/graph/schema.json, read as `GraphSchema`."""
 
+INFERENCE_PROVIDER_KEYS: Final = InferenceProviderKeys.model_validate_json(
+    '{"$comment":"Which inference providers take a key (WORKER-SERVICE.md B4, LIBRARI'
+    "AN.md \\u00a7 Settings), as each factory that makes an engine's client decides it"
+    ": a key is the value of the variable an engine's `apiKeyEnv` names. A client of "
+    "a provider that `always` takes one is refused where none is given (definitions/t"
+    "ables/worker/messages.ml's `key-required`). The companies' APIs always take one."
+    " A llama.cpp server and a vLLM server take one where whoever runs it set one. An"
+    " Ollama takes none. `called` is what a service's words call a provider, `key-req"
+    'uired`\'s `{called}` among them.","providers":{"anthropic":{"key":"always","calle'
+    'd":"Anthropic"},"google":{"key":"always","called":"Google"},"llamacpp":{"key":"w'
+    'here-set","called":"llama.cpp"},"ollama":{"key":"never","called":"Ollama"},"open'
+    'ai":{"key":"always","called":"OpenAI"},"together":{"key":"always","called":"Toge'
+    'ther"},"vllm":{"key":"where-set","called":"vLLM"}}}'
+)
+"""protocol/specs/src/inference/provider-keys.json, read as `InferenceProviderKeys`."""
+
 JOBS_BUDGETS: Final = JobsBudgets.model_validate_json(
     '{"$comment":"The retry budget of each job type (JOBS.md \\u00a7 The record): the '
     "`maxRetries` the dispatcher writes into a new job's record, by its type. One row"
@@ -588,6 +608,64 @@ LIBRARIAN_FOLLOWED: Final = LibrarianFollowed.model_validate_json(
 )
 """protocol/specs/src/librarian/followed.json, read as `LibrarianFollowed`."""
 
+LIBRARIAN_MESSAGES: Final = LibrarianMessages.model_validate_json(
+    '{"$comment":"The words of a Librarian\'s refusals to start on its document or its'
+    " environment (LIBRARIAN.md \\u00a7 Settings), word for word. A text's `{name}` is"
+    " filled as the row's `situation` says, and nothing else in it varies. `boot` is "
+    "each such refusal, written in definitions/tables/service_environment/boot_refusa"
+    "ls.ml's `line`, once, to stderr, before the service exits with that table's `exi"
+    "tCode`: a row that names `bootRefusal` is that table's refusal of that name, its"
+    " `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is "
+    "the Librarian's own. A refusal names the member of the document that is refused,"
+    " and never a variable the document names: a secret written where its variable's "
+    'name belongs is a value found in the document.","boot":[{"name":"unnamed","situa'
+    'tion":"Started without `--config <path>` or `--config=<path>` naming a path.","b'
+    'ootRefusal":"unnamed"},{"name":"unreadable","situation":"The path names no file '
+    'the service can read.","bootRefusal":"unreadable"},{"name":"not-json","situation'
+    '":"The file is not JSON.","bootRefusal":"not-json"},{"name":"invalid","situation'
+    '":"The document is not a LibrarianConfig: `{path}` is the path as it was given, '
+    "and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, f"
+    'or the first way it is not.","refusal":"{path} is not a librarian configuration '
+    'document (LibrarianConfig):\\n{reasons}"},{"name":"graph-in-memory","situation":"'
+    'A graph whose `type` is `memory`.","refusal":"graph.type is memory: a graph held'
+    ' in the librarian\'s own memory is not the graph the Weaver writes"},{"name":"vec'
+    'tors-in-memory","situation":"A vector index whose `type` is `memory`.","refusal"'
+    ":\"vectors.type is memory: an index held in the librarian's own memory is not the"
+    ' index the Smelter writes"},{"name":"settle-too-long","situation":"A `gather.set'
+    "tleTimeoutMs` that, with the milliseconds a gather can wait for the graph (LIBRA"
+    "RIAN.md \\u00a7 The knowledge graph), is not less than `heldJobStallMs` of defini"
+    "tions/tables/client/timing.ml: `{heldJobStallMs}` is that, `{graphWaitMs}` the w"
+    "ait for the graph, and `{bound}` the first less the second, each in decimal digi"
+    'ts.","refusal":"gather.settleTimeoutMs must be less than {bound}: with the {grap'
+    "hWaitMs} milliseconds a gather can wait for the graph, it is to end before a hel"
+    'd job is called stalled (heldJobStallMs, {heldJobStallMs})"},{"name":"service-ac'
+    'count-unset","situation":"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRE'
+    "T` is unset or empty: `{variable}` is the first of the two that is, in that orde"
+    'r.","refusal":"{variable} is not set in the librarian\'s environment: a librarian'
+    ' signs in as a service account"},{"name":"secret-unset","situation":"A member of'
+    " the document names a variable that is unset or empty: `{member}` is that member"
+    ", `graph.passwordEnv`, `embedding.apiKeyEnv`, `vectors.tokenEnv`, `matcher.apiKe"
+    'yEnv` or `gatherer.apiKeyEnv`.","refusal":"{member} names a variable that is not'
+    ' set in the librarian\'s environment"},{"name":"api-key-unnamed","situation":"An '
+    "actor whose provider always takes a key (definitions/tables/inference/provider_k"
+    "eys.ml) names no variable for one by its `apiKeyEnv`: `{actor}` is the actor, `m"
+    "atcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/ta"
+    'bles/worker/messages.ml\'s `factory` row `key-required`.","refusal":"{actor}.apiK'
+    'eyEnv is not stated, and {actor}.engine.provider is {provider}: {refused}"},{"na'
+    'me":"catalogue-refused","situation":"An actor whose client is made with what the'
+    " model catalogue says of its model, where the file `modelCatalogue` names cannot"
+    " be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{ac"
+    "tor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/wor"
+    "ker/messages.ml's `factory` row `catalogue-unreadable` or `catalogue-lacks-model"
+    '`.","refusal":"modelCatalogue names {catalogue}, which does not serve the {actor'
+    '}: {refused}"},{"name":"provider-unmade","situation":"An actor of a provider the'
+    " implementation makes no client of: `{actor}` is the actor, `matcher` or `gather"
+    "er`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messag"
+    'es.ml\'s `factory` row `not-made`.","refusal":"{actor}.engine.provider is {provid'
+    'er}: {refused}"}]}'
+)
+"""protocol/specs/src/librarian/messages.json, read as `LibrarianMessages`."""
+
 SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_validate_json(
     '{"$comment":"What a service that reads a configuration document writes when it w'
     "ill not start on that document or on its environment: `line`, once, to stderr, w"
@@ -596,41 +674,45 @@ SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_
     " of `refusals`, word for word, with each `{name}` filled as the row's `situation"
     "` says and nothing else varying. `{service}` is the service's name, as `services"
     "` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistCo"
-    "nfig` or `DispatcherConfig`. The refusals are checked in the order they are list"
-    "ed, and the first that fails is the one written. A refusal never carries a value"
-    ' of the document or of the environment: it names members and variables.","servic'
-    'es":["gateway","archivist","dispatcher"],"line":"[fatal] {refusal}","exitCode":1'
-    ',"refusals":[{"name":"unnamed","situation":"Started without `--config <path>` or'
-    ' `--config=<path>` naming a path.","refusal":"The {service}\'s configuration docu'
-    'ment is not named: start it with --config <path>"},{"name":"unreadable","situati'
-    'on":"The path names no file the service can read: `{path}` is the path as it was'
-    ' given, and `{reason}` the system\'s reason, which varies.","refusal":"Cannot rea'
-    "d the {service}'s configuration document at {path} ({reason}). The launcher writ"
-    "es it; a {service} started another way is given one ({schema} in protocol/specs/"
-    ')."},{"name":"not-json","situation":"The file is not JSON: `{path}` is the path '
-    'as it was given, and `{reason}` the parser\'s reason, which varies.","refusal":"{'
-    'path} is not JSON: {reason}"},{"name":"invalid","situation":"The document is not'
-    " its schema's: `{path}` is the path as it was given, and `{members}` is one line"
-    ' of `members` for each way it is not, each on a line of its own.","refusal":"{pa'
-    'th} is not a {service} configuration document ({schema}):\\n{members}"},{"name":"'
-    'no-service-account","situation":"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIEN'
-    "T_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined "
-    'by ` and `.","refusal":"{missing} not set \\u2014 this {service} has no service a'
-    "ccount to sign in with.\\nThe launcher passes both for each service it starts; a "
-    "{service} started another way needs the client its realm registers for it (XYNOL"
-    'OG_OIDC_CLIENT_ID=xynolog-{service})."},{"name":"unset","situation":"A member of'
-    " the document names an environment variable that is unset or empty: `{field}` is"
-    ' the member\'s JSON pointer, and `{name}` the variable.","refusal":"{field} names'
-    ' the environment variable {name}, which is not set"}],"members":[{"name":"missin'
-    'g","situation":"An object without a member its schema requires: `{pointer}` is t'
-    "he object's JSON pointer, `/` for the document itself, and `{member}` the member"
-    '.","line":"  {pointer} is missing {member}"},{"name":"undeclared","situation":"A'
-    "n object with members its schema does not declare: `{pointer}` is the object's J"
-    "SON pointer, `/` for the document itself, and `{members}` the members, joined by"
-    ' `, `.","line":"  {pointer} does not declare {members}"},{"name":"other","situat'
-    "ion\":\"Any other way a member is not its schema's: `{pointer}` is the member's JS"
-    "ON pointer, and `{why}` the validator's words, which vary and never carry the me"
-    'mber\'s value.","line":"  {pointer} {why}"}]}'
+    "nfig` or `DispatcherConfig`. A Worker service and a Librarian refuse in `line` t"
+    "oo, and exit with `exitCode`, in the words of their own tables' `boot` (definiti"
+    "ons/tables/worker/messages.ml, definitions/tables/librarian/messages.ml), a row "
+    "of which may be one of `refusals`, with `{service}` `worker` or `librarian` and "
+    "`{schema}` `WorkerConfig` or `LibrarianConfig`. The refusals are checked in the "
+    "order they are listed, and the first that fails is the one written. A refusal ne"
+    "ver carries a value of the document or of the environment: it names members and "
+    'variables.","services":["gateway","archivist","dispatcher"],"line":"[fatal] {ref'
+    'usal}","exitCode":1,"refusals":[{"name":"unnamed","situation":"Started without `'
+    '--config <path>` or `--config=<path>` naming a path.","refusal":"The {service}\'s'
+    ' configuration document is not named: start it with --config <path>"},{"name":"u'
+    'nreadable","situation":"The path names no file the service can read: `{path}` is'
+    ' the path as it was given, and `{reason}` the system\'s reason, which varies.","r'
+    'efusal":"Cannot read the {service}\'s configuration document at {path} ({reason})'
+    ". The launcher writes it; a {service} started another way is given one ({schema}"
+    ' in protocol/specs/)."},{"name":"not-json","situation":"The file is not JSON: `{'
+    "path}` is the path as it was given, and `{reason}` the parser's reason, which va"
+    'ries.","refusal":"{path} is not JSON: {reason}"},{"name":"invalid","situation":"'
+    "The document is not its schema's: `{path}` is the path as it was given, and `{me"
+    "mbers}` is one line of `members` for each way it is not, each on a line of its o"
+    'wn.","refusal":"{path} is not a {service} configuration document ({schema}):\\n{m'
+    'embers}"},{"name":"no-service-account","situation":"`XYNOLOG_OIDC_CLIENT_ID` or '
+    "`XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in "
+    'that order, joined by ` and `.","refusal":"{missing} not set \\u2014 this {servic'
+    "e} has no service account to sign in with.\\nThe launcher passes both for each se"
+    "rvice it starts; a {service} started another way needs the client its realm regi"
+    'sters for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-{service})."},{"name":"unset","situ'
+    'ation":"A member of the document names an environment variable that is unset or '
+    'empty: `{field}` is the member\'s JSON pointer, and `{name}` the variable.","refu'
+    'sal":"{field} names the environment variable {name}, which is not set"}],"member'
+    's":[{"name":"missing","situation":"An object without a member its schema require'
+    "s: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{"
+    'member}` the member.","line":"  {pointer} is missing {member}"},{"name":"undecla'
+    'red","situation":"An object with members its schema does not declare: `{pointer}'
+    "` is the object's JSON pointer, `/` for the document itself, and `{members}` the"
+    ' members, joined by `, `.","line":"  {pointer} does not declare {members}"},{"na'
+    'me":"other","situation":"Any other way a member is not its schema\'s: `{pointer}`'
+    " is the member's JSON pointer, and `{why}` the validator's words, which vary and"
+    ' never carry the member\'s value.","line":"  {pointer} {why}"}]}'
 )
 """protocol/specs/src/service-environment/boot-refusals.json, read as
 `ServiceEnvironmentBootRefusals`.
@@ -773,17 +855,19 @@ SERVICE_TELEMETRY_LOG_LINES: Final = ServiceTelemetryLogLines.model_validate_jso
 SERVICE_TELEMETRY_MESSAGES: Final = ServiceTelemetryMessages.model_validate_json(
     '{"$comment":"The messages more than one service logs that a reader of its output'
     " relies on, word for word: each service's own messages.ml in definitions/tables/"
-    " holds the messages it alone logs. `services` is each service that logs every ro"
-    "w of `logged`. `logged` is each such message, at its `level`, with the facts nam"
-    "ed in `fields`, each of the form given, and the facts named in `carries` beside "
-    "them. A field's `{name}` is filled as the row's `situation` says, and nothing el"
-    'se in it varies.","services":["librarian","smelter","weaver","worker"],"logged":'
-    '[{"name":"confirmed","level":"info","situation":"A knowledge base that answered '
-    "`browse:kb-requested` with the domain the service's document names for it, which"
-    " the service then serves (LIBRARIAN.md \\u00a7 Boot, SMELTER.md \\u00a7 Boot, WEAV"
-    "ER.md \\u00a7 Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}`"
-    ' the DID the knowledge base names the service\'s agent by.","message":"Knowledge '
-    'base confirmed","fields":{"domain":"{domain}","did":"{did}"},"carries":[]}]}'
+    " holds the messages it alone logs, and definitions/tables/worker/messages.ml hol"
+    "ds what the inference drivers and a limits answer log, which a Worker service an"
+    "d a Librarian both log. `services` is each service that logs every row of `logge"
+    "d`. `logged` is each such message, at its `level`, with the facts named in `fiel"
+    "ds`, each of the form given, and the facts named in `carries` beside them. A fie"
+    "ld's `{name}` is filled as the row's `situation` says, and nothing else in it va"
+    'ries.","services":["librarian","smelter","weaver","worker"],"logged":[{"name":"c'
+    'onfirmed","level":"info","situation":"A knowledge base that answered `browse:kb-'
+    "requested` with the domain the service's document names for it, which the servic"
+    "e then serves (LIBRARIAN.md \\u00a7 Boot, SMELTER.md \\u00a7 Boot, WEAVER.md \\u00a"
+    "7 Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID th"
+    'e knowledge base names the service\'s agent by.","message":"Knowledge base confir'
+    'med","fields":{"domain":"{domain}","did":"{did}"},"carries":[]}]}'
 )
 """protocol/specs/src/service-telemetry/messages.json, read as `ServiceTelemetryMessages`."""
 
@@ -1111,123 +1195,272 @@ WORKER_MESSAGES: Final = WorkerMessages.model_validate_json(
     "a clause of WORKER-SERVICE.md names; an error no clause names is the implementat"
     "ion's to word; an error that repeats what another said (the record's refusal of "
     "a resource or of a commit, the claim's of a job the worker stopped holding) is t"
-    "hat one's words, not these. `logged` is each message a Worker service logs that "
-    "no other service logs, at its `level`, with the facts named in `fields`, each of"
-    " the form given, and the facts named in `carries` beside them. A message other s"
-    "ervices log too, such as `confirmed`, is definitions/tables/service_telemetry/me"
-    'ssages.ml\'s.","boot":[{"name":"unnamed","situation":"Started without `--config <'
-    'path>` or `--config=<path>` naming a path.","bootRefusal":"unnamed"},{"name":"un'
-    'readable","situation":"The path names no file the service can read.","bootRefusa'
-    'l":"unreadable"},{"name":"not-json","situation":"The file is not JSON.","bootRef'
-    'usal":"not-json"},{"name":"invalid","situation":"The document is not a WorkerCon'
-    "fig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`"
-    ', for the first way it is not.","refusal":"{path} is not a worker configuration '
-    'document (WorkerConfig):\\n{reasons}"},{"name":"key-unset","situation":"`XYNOLOG_'
-    'OIDC_CLIENT_KEY` is unset or empty.","refusal":"XYNOLOG_OIDC_CLIENT_KEY is not s'
-    'et in the worker\'s environment: a worker signs in as a service account"},{"name"'
-    ':"key-unreadable","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is not a PEM private ke'
-    'y the service can read without a passphrase.","refusal":"XYNOLOG_OIDC_CLIENT_KEY'
-    ' in the worker\'s environment is not an unencrypted PEM private key"},{"name":"ke'
-    'y-not-rsa","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is a private key that is not R'
-    'SA.","refusal":"XYNOLOG_OIDC_CLIENT_KEY in the worker\'s environment is not an RS'
-    'A key: a worker signs its assertions with RS256"},{"name":"api-key-unset","situa'
-    'tion":"An engine names, by its `apiKeyEnv`, a variable that is unset or empty: `'
-    "{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{e"
-    'ngine}` its index in that one\'s `engines`, each in decimal digits.","refusal":"k'
-    "nowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv names a variable that"
-    ' is not set in the worker\'s environment"},{"name":"domain-twice","situation":"Tw'
-    "o of `knowledgeBases` name one `domain`: `{later}` is the index of the later, an"
-    'd `{earlier}` of the earlier, each in decimal digits.","refusal":"knowledgeBases'
-    "[{later}].domain is the domain of knowledgeBases[{earlier}]: a worker serves a k"
-    'nowledge base once"},{"name":"none-admits","situation":"Every knowledge base ref'
-    'used the service before any was confirmed.","refusal":"No knowledge base admits '
-    'this worker: each of its knowledgeBases refused it"},{"name":"cannot-listen","si'
-    'tuation":"The service cannot listen on its `port`: `{port}` is the port, in deci'
-    'mal digits, and `{why}` the system\'s reason, which varies.","refusal":"Cannot li'
-    'sten on port {port}: {why}"}],"reasons":[{"name":"missing","situation":"An objec'
-    't without a member its schema requires: `{member}` is the member\'s name.","line"'
-    ':"  Missing required property: {member}"},{"name":"other","situation":"Any other'
-    " way the document is not its schema's: `{member}` is the names on the way from t"
-    'he document to the member, joined by `.`, with no index of an array.","line":"  '
-    '{member}: is not what the schema states"}],"job":{"mark":"mark ({motivation})","'
-    'yield":"yield"},"errors":[{"name":"unextractable","situation":"A job on a resour'
-    "ce whose media type has no text the worker can read: `{resourceId}` is the resou"
-    'rce, and `{mediaType}` its media type.","error":"Cannot run {job} on resource {r'
-    "esourceId}: media type '{mediaType}' has no extractable text to analyze\"},{\"name"
-    '":"not-settled","situation":"A job on a resource whose anchored text the Smelter'
-    ' has not yet settled: `{resourceId}` is the resource.","error":"Anchored text no'
-    "t yet derived for resource {resourceId} \\u2014 Smelter has not settled; retrying"
-    '"},{"name":"anchored-declined","situation":"A job on a resource the anchored-tex'
-    "t consult declines: `{resourceId}` is the resource, and `{declined}` what the co"
-    'nsult answered, `no-map` or `unknown`.","error":"Cannot run {job} on resource {r'
-    'esourceId}: anchored-text consult returned \'{declined}\'"},{"name":"not-served","'
-    'situation":"A job of a motivation the engine that took it does not serve.","erro'
-    'r":"Worker not configured for job: {job}"},{"name":"no-processor","situation":"A'
-    ' tagging job handed over without the schema it names.","error":"No processor for'
-    ' job: {job}"},{"name":"window-too-small","situation":"A model whose window leave'
-    "s a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}"
-    "` the tokens of the prompt without its piece, and `{inputBudget}` what is left, "
-    'each in decimal digits.","error":"Inference window too small for detection: cont'
-    "ext {contextTokens} tokens minus scaffold {scaffoldTokens} leaves an input budge"
-    "t of {inputBudget} (need > 64). Use a model with a larger context window or redu"
-    'ce the prompt scaffold."},{"name":"ollama-refused","situation":"An Ollama engine'
-    "'s generation refused: `{status}` is the status, and `{body}` the body, as it wa"
-    's sent.","error":"Ollama API error ({status}): {body}"},{"name":"anthropic-refus'
-    'ed","situation":"An Anthropic engine\'s request refused: `{said}` is what its cli'
-    "ent says of the refusal, which varies, and carries the refusal's status and the "
-    'words of its body\'s `error.message`.","error":"{said}"},{"name":"unreadable","si'
-    'tuation":"An answer that cannot be read: `{detail}` is one of `details`, and `{s'
-    "topReason}` why the model stopped, `end_turn` where an Ollama engine's says `sto"
-    'p`.","error":"Structured response could not be read: {detail} (stop_reason: {sto'
-    'pReason})"},{"name":"wait-stated","situation":"A refusal whose stated wait is ov'
-    "er 120 seconds: `{failure}` is the refusal's error, `anthropic-refused` or `anth"
-    'ropic-limits-refused`, and `{said}` one of `waits`.","error":"{failure}; the pro'
-    "vider said to wait ({said}), which is longer than the 120 seconds this driver wa"
-    'its"},{"name":"withheld","situation":"An answer the provider withheld: `{why}` i'
-    "s ` ({category})` where it states a category and `: {explanation}` where it stat"
-    'es an explanation, in that order, each left out where it states none.","error":"'
-    'The provider withheld its answer: refusal{why}"},{"name":"no-structured-outputs"'
-    ',"situation":"A mark job on an Anthropic model the Models API does not report st'
-    'rict structured outputs for: `{model}` is the model.","error":"Model \'{model}\' d'
-    "oes not report support for strict structured outputs (Models API capabilities.st"
-    "ructured_outputs). It is refused: a generation the provider does not hold to the"
-    " schema can come back unreadable. Give the agent that does this work a model tha"
-    't reports supported: true."},{"name":"ollama-limits-refused","situation":"`/api/'
-    "show` refused: `{model}` is the model, `{status}` the status, and `{said}` the b"
-    'ody, as it was sent.","error":"Failed to discover model limits for \'{model}\' fro'
-    'm Ollama\'s /api/show: refused with status {status}: {said}"},{"name":"anthropic-'
-    'limits-refused","situation":"The Models API refused: `{model}` is the model, `{s'
-    'tatus}` the status, and `{said}` what `anthropic-refused` says of the refusal.",'
-    '"error":"Failed to discover model limits for \'{model}\' from the Models API: refu'
-    'sed with status {status}: {said}"},{"name":"no-context-length","situation":"`/ap'
-    'i/show` answered with no context length: `{model}` is the model.","error":"/api/'
-    'show reports no context length for \'{model}\'"},{"name":"unsupported-output","sit'
-    'uation":"A yield job for a media type the worker does not generate: `{mediaType}'
-    "` is the job's `outputMediaType`, and `{generatable}` each media type definition"
-    "s/tables/media_types/registry.ml says is generatable, in its order, joined by ` "
-    'or `.","error":"Unsupported outputMediaType for generation: {mediaType}. Generat'
-    'ion produces {generatable}."},{"name":"over-window","situation":"A yield job who'
-    "se prompt and length are together over its model's window: `{promptTokens}` is t"
-    "he tokens of the prompt, `{maxTokens}` the job's `maxTokens`, `{model}` the mode"
-    'l, and `{contextTokens}` its window, each number in decimal digits.","error":"Th'
-    "e prompt (~{promptTokens} tokens) and the {maxTokens} tokens asked for are toget"
-    'her over the context window of \'{model}\' ({contextTokens} tokens)"}],"details":['
-    '{"name":"not-json","situation":"An answer that is not JSON.","detail":"response '
-    'is not valid JSON"},{"name":"not-array","situation":"An answer that is JSON and '
-    "not an array: `{kind}` is what it is, `object`, `string`, `number`, `boolean` or"
-    ' `null`.","detail":"parsed to {kind}, not an array"},{"name":"empty","situation"'
-    ':"An answer with no text.","detail":"response is empty"}],"waits":[{"name":"seco'
-    'nds","situation":"A `retry-after` of `{seconds}`, as it was sent.","said":"retry'
-    '-after: {seconds}"},{"name":"milliseconds","situation":"A `retry-after-ms` of `{'
-    'milliseconds}`, as it was sent.","said":"retry-after-ms: {milliseconds}"}],"logg'
-    'ed":[{"name":"refused","level":"error","situation":"A knowledge base that refuse'
-    'd the worker: `{domain}` is its domain. `reason` says why.","message":"Knowledge'
-    ' base refused the worker","fields":{"domain":"{domain}"},"carries":["reason"]},{'
-    '"name":"trouble","level":"warn","situation":"A knowledge base in trouble, which '
-    "the worker starts again: `{domain}` is its domain. `error` says what the trouble"
-    ' was, and `waitMs` how long it waits, in milliseconds.","message":"Knowledge bas'
-    'e in trouble \\u2014 starting it again","fields":{"domain":"{domain}"},"carries":'
-    '["error","waitMs"]}]}'
+    "hat one's words, not these. `factory` is each refusal of the factory that makes "
+    "an engine's client, carried as the `{refused}` of a refusal to start, of this ta"
+    "ble's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `wait"
+    "s`, `said` and `stopDetails` are the words a hole of an error is made of: `unrea"
+    "dable`'s `{detail}`, `wait-stated`'s `{said}`, `anthropic-refused`'s `{said}` an"
+    "d `withheld`'s `{why}`. `logged` is each message a Worker service logs that no o"
+    "ther service logs, at its `level`, with the facts named in `fields`, each of the"
+    " form given, and the facts named in `carries` beside them. A message other servi"
+    "ces log too, such as `confirmed`, is definitions/tables/service_telemetry/messag"
+    "es.ml's, but for what an engine's driver logs of its generations and what a limi"
+    "ts answer logs of the engines it leaves out: a Librarian asks its models through"
+    " the same drivers and answers its limits requests the same way, and logs these r"
+    "ows as they are, as an error a driver fails with is one of `errors` in a Librari"
+    'an too.","boot":[{"name":"unnamed","situation":"Started without `--config <path>'
+    '` or `--config=<path>` naming a path.","bootRefusal":"unnamed"},{"name":"unreada'
+    'ble","situation":"The path names no file the service can read.","bootRefusal":"u'
+    'nreadable"},{"name":"not-json","situation":"The file is not JSON.","bootRefusal"'
+    ':"not-json"},{"name":"invalid","situation":"The document is not a WorkerConfig: '
+    "`{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for"
+    ' the first way it is not.","refusal":"{path} is not a worker configuration docum'
+    'ent (WorkerConfig):\\n{reasons}"},{"name":"key-unset","situation":"`XYNOLOG_OIDC_'
+    'CLIENT_KEY` is unset or empty.","refusal":"XYNOLOG_OIDC_CLIENT_KEY is not set in'
+    ' the worker\'s environment: a worker signs in as a service account"},{"name":"key'
+    '-unreadable","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is not a PEM private key the'
+    ' service can read without a passphrase.","refusal":"XYNOLOG_OIDC_CLIENT_KEY in t'
+    'he worker\'s environment is not an unencrypted PEM private key"},{"name":"key-not'
+    '-rsa","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is a private key that is not RSA.",'
+    '"refusal":"XYNOLOG_OIDC_CLIENT_KEY in the worker\'s environment is not an RSA key'
+    ': a worker signs its assertions with RS256"},{"name":"api-key-unset","situation"'
+    ':"An engine names, by its `apiKeyEnv`, a variable that is unset or empty: `{know'
+    "ledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine"
+    '}` its index in that one\'s `engines`, each in decimal digits.","refusal":"knowle'
+    "dgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv names a variable that is n"
+    'ot set in the worker\'s environment"},{"name":"api-key-unnamed","situation":"An e'
+    "ngine whose provider always takes a key (definitions/tables/inference/provider_k"
+    "eys.ml) names no variable for one by its `apiKeyEnv`: `{knowledgeBase}` is the i"
+    "ndex of its knowledge base in `knowledgeBases`, and `{engine}` its index in that"
+    " one's `engines`, each in decimal digits, `{provider}` its provider, and `{refus"
+    'ed}` `factory`\'s `key-required`.","refusal":"knowledgeBases[{knowledgeBase}].eng'
+    "ines[{engine}].apiKeyEnv is not stated, and knowledgeBases[{knowledgeBase}].engi"
+    'nes[{engine}].engine.provider is {provider}: {refused}"},{"name":"catalogue-refu'
+    'sed","situation":"An engine whose client is made with what the model catalogue s'
+    "ays of its model, where the file `modelCatalogue` names cannot be read or states"
+    " nothing of the model: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the "
+    "index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its ind"
+    "ex in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s "
+    '`catalogue-unreadable` or `catalogue-lacks-model`.","refusal":"modelCatalogue na'
+    "mes {catalogue}, which does not serve knowledgeBases[{knowledgeBase}].engines[{e"
+    'ngine}]: {refused}"},{"name":"provider-unmade","situation":"An engine of a provi'
+    "der the implementation makes no client of: `{knowledgeBase}` is the index of its"
+    " knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `eng"
+    "ines`, each in decimal digits, `{provider}` its provider, and `{refused}` `facto"
+    'ry`\'s `not-made`.","refusal":"knowledgeBases[{knowledgeBase}].engines[{engine}].'
+    'engine.provider is {provider}: {refused}"},{"name":"domain-twice","situation":"T'
+    "wo of `knowledgeBases` name one `domain`: `{later}` is the index of the later, a"
+    'nd `{earlier}` of the earlier, each in decimal digits.","refusal":"knowledgeBase'
+    "s[{later}].domain is the domain of knowledgeBases[{earlier}]: a worker serves a "
+    'knowledge base once"},{"name":"none-admits","situation":"Every knowledge base re'
+    'fused the service before any was confirmed.","refusal":"No knowledge base admits'
+    ' this worker: each of its knowledgeBases refused it"},{"name":"cannot-listen","s'
+    'ituation":"The service cannot listen on its `port`: `{port}` is the port, in dec'
+    'imal digits, and `{why}` the system\'s reason, which varies.","refusal":"Cannot l'
+    'isten on port {port}: {why}"}],"reasons":[{"name":"missing","situation":"An obje'
+    'ct without a member its schema requires: `{member}` is the member\'s name.","line'
+    '":"  Missing required property: {member}"},{"name":"other","situation":"Any othe'
+    "r way the document is not its schema's: `{member}` is the names on the way from "
+    'the document to the member, joined by `.`, with no index of an array.","line":" '
+    ' {member}: is not what the schema states"}],"job":{"mark":"mark ({motivation})",'
+    '"yield":"yield"},"errors":[{"name":"unextractable","situation":"A job on a resou'
+    "rce whose media type has no text the worker can read: `{resourceId}` is the reso"
+    'urce, and `{mediaType}` its media type.","error":"Cannot run {job} on resource {'
+    "resourceId}: media type '{mediaType}' has no extractable text to analyze\"},{\"nam"
+    'e":"not-settled","situation":"A job on a resource whose anchored text the Smelte'
+    'r has not yet settled: `{resourceId}` is the resource.","error":"Anchored text n'
+    "ot yet derived for resource {resourceId} \\u2014 Smelter has not settled; retryin"
+    'g"},{"name":"anchored-declined","situation":"A job on a resource the anchored-te'
+    "xt consult declines: `{resourceId}` is the resource, and `{declined}` what the c"
+    'onsult answered, `no-map` or `unknown`.","error":"Cannot run {job} on resource {'
+    'resourceId}: anchored-text consult returned \'{declined}\'"},{"name":"not-served",'
+    '"situation":"A job of a motivation the engine that took it does not serve.","err'
+    'or":"Worker not configured for job: {job}"},{"name":"no-processor","situation":"'
+    'A tagging job handed over without the schema it names.","error":"No processor fo'
+    'r job: {job}"},{"name":"window-too-small","situation":"A model whose window leav'
+    "es a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens"
+    "}` the tokens of the prompt without its piece, and `{inputBudget}` what is left,"
+    ' each in decimal digits.","error":"Inference window too small for detection: con'
+    "text {contextTokens} tokens minus scaffold {scaffoldTokens} leaves an input budg"
+    "et of {inputBudget} (need > 64). Use a model with a larger context window or red"
+    'uce the prompt scaffold."},{"name":"ollama-refused","situation":"An Ollama engin'
+    "e's generation refused: `{status}` is the status, and `{body}` the body, as it w"
+    'as sent.","error":"Ollama API error ({status}): {body}"},{"name":"anthropic-refu'
+    'sed","situation":"An Anthropic engine\'s request refused: `{said}` is `said`\'s `a'
+    'nthropic`.","error":"{said}"},{"name":"unreadable","situation":"An answer that c'
+    "annot be read: `{detail}` is one of `details`, and `{stopReason}` why the model "
+    'stopped, `end_turn` where an Ollama engine\'s says `stop`.","error":"Structured r'
+    'esponse could not be read: {detail} (stop_reason: {stopReason})"},{"name":"wait-'
+    'stated","situation":"A refusal whose stated wait is over 120 seconds: `{failure}'
+    "` is the refusal's error, `anthropic-refused` or `anthropic-limits-refused`, and"
+    ' `{said}` one of `waits`.","error":"{failure}; the provider said to wait ({said}'
+    '), which is longer than the 120 seconds this driver waits"},{"name":"withheld","'
+    'situation":"An answer the provider withheld, an Anthropic `stop_reason` of `refu'
+    "sal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A"
+    " streamed answer states its `stop_details` on its `message_delta` event, beside "
+    'its `stop_reason`.","error":"The provider withheld its answer: refusal{why}"},{"'
+    'name":"no-structured-outputs","situation":"A mark job on an Anthropic model the '
+    "Models API does not report strict structured outputs for: `{model}` is the model"
+    '.","error":"Model \'{model}\' does not report support for strict structured output'
+    "s (Models API capabilities.structured_outputs). It is refused: a generation the "
+    "provider does not hold to the schema can come back unreadable. Give the agent th"
+    'at does this work a model that reports supported: true."},{"name":"ollama-limits'
+    '-refused","situation":"`/api/show` refused: `{model}` is the model, `{status}` t'
+    'he status, and `{said}` the body, as it was sent.","error":"Failed to discover m'
+    "odel limits for '{model}' from Ollama's /api/show: refused with status {status}:"
+    ' {said}"},{"name":"anthropic-limits-refused","situation":"The Models API refused'
+    ": `{model}` is the model, `{status}` the status, and `{said}` what `anthropic-re"
+    'fused` says of the refusal.","error":"Failed to discover model limits for \'{mode'
+    'l}\' from the Models API: refused with status {status}: {said}"},{"name":"no-cont'
+    'ext-length","situation":"`/api/show` answered with no context length: `{model}` '
+    'is the model.","error":"/api/show reports no context length for \'{model}\'"},{"na'
+    'me":"no-ceilings","situation":"The Models API answered without a `max_input_toke'
+    'ns` or without a `max_tokens`, or with either null: `{model}` is the model.","er'
+    'ror":"Models API reports no context/output ceilings for \'{model}\'"},{"name":"ant'
+    'hropic-limits-unanswered","situation":"A request that learns an Anthropic model\''
+    "s limits that ended with no answer and no status on every asking, as a connectio"
+    'n that ends unanswered does: `{model}` is the model.","error":"Failed to discove'
+    'r model limits for \'{model}\' from the Models API"},{"name":"unsupported-output",'
+    '"situation":"A yield job for a media type the worker does not generate: `{mediaT'
+    "ype}` is the job's `outputMediaType`, and `{generatable}` each media type defini"
+    "tions/tables/media_types/registry.ml says is generatable, in its order, joined b"
+    'y ` or `.","error":"Unsupported outputMediaType for generation: {mediaType}. Gen'
+    'eration produces {generatable}."},{"name":"over-window","situation":"A generatio'
+    "n on an Ollama engine whose prompt and length are together over its model's wind"
+    "ow, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a"
+    " yield job's (Y2), and any other the engine's driver is asked for, a Librarian's"
+    " among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tok"
+    "ens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextToke"
+    'ns}` its window, each number in decimal digits.","error":"The prompt (~{promptTo'
+    "kens} tokens) and the {maxTokens} tokens asked for are together over the context"
+    ' window of \'{model}\' ({contextTokens} tokens)"}],"factory":[{"name":"key-require'
+    'd","situation":"A provider that always takes a key, given none: `{called}` is th'
+    'e provider\'s `called` in definitions/tables/inference/provider_keys.ml.","refuse'
+    'd":"api_key is required for the {called} inference client"},{"name":"catalogue-u'
+    'nreadable","situation":"A provider whose client is made with what the model cata'
+    "logue says of its model, where the catalogue's file cannot be read as one: `{why"
+    '}` is the reader\'s reason, which varies.","refused":"the model catalogue cannot '
+    'be read: {why}"},{"name":"catalogue-lacks-model","situation":"A provider whose c'
+    "lient is made with what the model catalogue says of its model, where the catalog"
+    "ue states nothing of that model: `{generatedAt}` is when the catalogue says it w"
+    'as made, as it says it, `{model}` the model, and `{provider}` the provider.","re'
+    'fused":"the model catalogue (models.dev, {generatedAt}) states nothing of the mo'
+    'del {model} of the provider {provider}"},{"name":"not-made","situation":"A provi'
+    'der the implementation makes no client of: `{provider}` is the provider.","refus'
+    'ed":"this implementation makes no client of the provider {provider}"}],"details"'
+    ':[{"name":"not-json","situation":"An answer that is not JSON.","detail":"respons'
+    'e is not valid JSON"},{"name":"not-array","situation":"An answer that is JSON an'
+    "d not an array: `{kind}` is what it is, `object`, `string`, `number`, `boolean` "
+    'or `null`.","detail":"parsed to {kind}, not an array"},{"name":"empty","situatio'
+    'n":"An answer with no text.","detail":"response is empty"},{"name":"not-an-objec'
+    't","situation":"An Ollama engine\'s answer whose body is not a JSON object, so th'
+    'at it states no text and no reason the model stopped, which is then `unknown`.",'
+    '"detail":"the provider\'s answer is not a JSON object"}],"waits":[{"name":"second'
+    's","situation":"A `retry-after` of `{seconds}`, as it was sent.","said":"retry-a'
+    'fter: {seconds}"},{"name":"milliseconds","situation":"A `retry-after-ms` of `{mi'
+    'lliseconds}`, as it was sent.","said":"retry-after-ms: {milliseconds}"}],"said":'
+    '[{"name":"anthropic","situation":"An Anthropic engine\'s request refused: `{statu'
+    "s}` is the refusal's status, in decimal digits, and `{message}` the words of its"
+    " body's `error.message`, or the body as it was sent where it is not JSON whose `"
+    'error` has a `message` that is a text.","said":"Anthropic API error ({status}): '
+    '{message}"}],"stopDetails":[{"name":"category","situation":"The withheld answer\''
+    "s `stop_details.category` is a text that is not empty: `{category}` is that text"
+    ". It is null or absent where the refusal maps to no category the provider names."
+    '","said":" ({category})"},{"name":"explanation","situation":"The withheld answer'
+    "'s `stop_details.explanation` is a text that is not empty: `{explanation}` is th"
+    "at text. It is null or absent where the refusal maps to no category the provider"
+    ' names.","said":": {explanation}"}],"logged":[{"name":"refused","level":"error",'
+    '"situation":"A knowledge base that refused the worker: `{domain}` is its domain.'
+    ' `reason` says why.","message":"Knowledge base refused the worker","fields":{"do'
+    'main":"{domain}"},"carries":["reason"]},{"name":"trouble","level":"warn","situat'
+    'ion":"A knowledge base in trouble, which the worker starts again: `{domain}` is '
+    "its domain. `error` says what the trouble was, and `waitMs` how long it waits, i"
+    'n milliseconds.","message":"Knowledge base in trouble \\u2014 starting it again",'
+    '"fields":{"domain":"{domain}"},"carries":["error","waitMs"]},{"name":"ollama-ask'
+    'ed","level":"debug","situation":"An Ollama engine\'s generation, before it is ask'
+    "ed (WORKER-SERVICE.md D1): `{model}` is the model, `{promptLength}` the prompt's"
+    " length in code points, and `{maxTokens}` the tokens asked for, each number in d"
+    "ecimal digits. `temperature` is the temperature asked for, and `structured` whet"
+    'her the answer is to be an array of objects.","message":"Generating text with Ol'
+    'lama","fields":{"model":"{model}","promptLength":"{promptLength}","maxTokens":"{'
+    'maxTokens}"},"carries":["temperature","structured"]},{"name":"ollama-thinking","'
+    'level":"warn","situation":"An Ollama engine\'s answer that carries a `thinking` a'
+    "lthough it was asked with `think: false`, said once for the answer: `{model}` is"
+    " the model, and `{thinkingChars}` the length of its `thinking` in code points, i"
+    'n decimal digits.","message":"Model produced hidden thinking despite think:false'
+    '","fields":{"model":"{model}","thinkingChars":"{thinkingChars}"},"carries":[]},{'
+    '"name":"ollama-refused","level":"error","situation":"An Ollama engine\'s generati'
+    "on refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in"
+    ' decimal digits, and `{body}` the body, as it was sent.","message":"Ollama API e'
+    'rror","fields":{"model":"{model}","status":"{status}","body":"{body}"},"carries"'
+    ':[]},{"name":"ollama-empty","level":"error","situation":"An Ollama engine\'s answ'
+    "er with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}`"
+    " why the model stopped, as `unreadable` says it. `thinkingChars` is the length o"
+    'f its `thinking` in code points, or null where it carries none.","message":"Empt'
+    'y response from Ollama","fields":{"model":"{model}","stopReason":"{stopReason}"}'
+    ',"carries":["thinkingChars"]},{"name":"ollama-answered","level":"info","situatio'
+    'n":"An Ollama engine\'s generation answered with text: `{model}` is the model, `{'
+    "textLength}` the text's length in code points, in decimal digits, and `{stopReas"
+    'on}` why the model stopped, as `unreadable` says it.","message":"Text generation'
+    ' completed","fields":{"model":"{model}","textLength":"{textLength}","stopReason"'
+    ':"{stopReason}"},"carries":[]},{"name":"anthropic-asked","level":"debug","situat'
+    'ion":"An Anthropic engine\'s generation of text, before it is asked (WORKER-SERVI'
+    "CE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in "
+    "code points, and `{maxTokens}` the tokens asked for, each number in decimal digi"
+    'ts. `temperature` is the temperature the caller asked for, which is not sent.","'
+    'message":"Generating text with inference client","fields":{"model":"{model}","pr'
+    'omptLength":"{promptLength}","maxTokens":"{maxTokens}"},"carries":["temperature"'
+    ']},{"name":"anthropic-asked-structured","level":"debug","situation":"An Anthropi'
+    "c engine's generation of an array of objects, once its model is known to hold a "
+    "reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{"
+    "promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens "
+    "asked for, each number in decimal digits. `temperature` is the temperature the c"
+    'aller asked for, which is not sent.","message":"Generating structured output wit'
+    'h inference client","fields":{"model":"{model}","promptLength":"{promptLength}",'
+    '"maxTokens":"{maxTokens}"},"carries":["temperature"]},{"name":"anthropic-answere'
+    'd","level":"info","situation":"An Anthropic engine\'s generation of text answered'
+    ", whether asked with `stream` or not: `{model}` is the model, `{textLength}` the"
+    " text's length in code points, in decimal digits, and `{stopReason}` its `stop_r"
+    "eason`. `requestId` is the answer's `request-id` header, or null where it has no"
+    'ne.","message":"Text generation completed","fields":{"model":"{model}","textLeng'
+    'th":"{textLength}","stopReason":"{stopReason}"},"carries":["requestId"]},{"name"'
+    ':"anthropic-answered-structured","level":"info","situation":"An Anthropic engine'
+    "'s generation of an array of objects answered with one: `{model}` is the model, "
+    "`{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `"
+    "stop_reason`. `requestId` is the answer's `request-id` header, or null where it "
+    'has none.","message":"Structured generation completed","fields":{"model":"{model'
+    '}","items":"{items}","stopReason":"{stopReason}"},"carries":["requestId"]},{"nam'
+    'e":"anthropic-empty","level":"error","situation":"An Anthropic engine\'s answer w'
+    "ith no text block, or an empty one (`details`' `empty`): `{model}` is the model,"
+    " and `{stopReason}` its `stop_reason`. `contentTypes` is the `type` of each bloc"
+    'k of its `content`, in order.","message":"Empty response from Anthropic","fields'
+    '":{"model":"{model}","stopReason":"{stopReason}"},"carries":["contentTypes"]},{"'
+    'name":"withheld","level":"error","situation":"An answer the provider withheld (`'
+    "withheld`): `{model}` is the model. `category` is its `stop_details.category`, o"
+    'r null where it states none.","message":"The provider withheld its answer","fiel'
+    'ds":{"model":"{model}","stopReason":"refusal"},"carries":["category"]},{"name":"'
+    'unreadable","level":"error","situation":"An answer an Ollama or an Anthropic eng'
+    "ine was asked for as an array of objects that cannot be read as one (`unreadable"
+    "`): `{model}` is the model, `{textLength}` the length of its text in code points"
+    ", in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` s"
+    'ays it. `reason` is the failure\'s words.","message":"Structured response could n'
+    'ot be read","fields":{"model":"{model}","textLength":"{textLength}","stopReason"'
+    ':"{stopReason}"},"carries":["reason"]},{"name":"limits-unlearned","level":"debug'
+    '","situation":"An engine left out of a limits answer because its limits could no'
+    "t be learned (WORKER-SERVICE.md M3, LIBRARIAN.md \\u00a7 Limits): `{provider}` is"
+    ' its provider and `{model}` its model. `reason` is the failure\'s words.","messag'
+    'e":"Limits report: consult failed \\u2014 engine left out","fields":{"engine":"{p'
+    'rovider} {model}"},"carries":["reason"]},{"name":"limits-late","level":"debug","'
+    'situation":"An engine left out of a limits answer because its limits were not le'
+    "arned within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md \\u00a7 Limits): `{p"
+    'rovider}` is its provider and `{model}` its model.","message":"Limits report: co'
+    'nsult exceeded budget \\u2014 engine left out","fields":{"engine":"{provider} {mo'
+    'del}","budgetMs":"1500"},"carries":[]},{"name":"limits-unsent","level":"error","'
+    'situation":"A limits answer the bus did not take, after which the service goes o'
+    "n answering: `{operation}` is the request's channel, `job:limits-requested`, `ma"
+    "tch:limits-requested` or `gather:limits-requested`. `error` is the failure's wor"
+    'ds.","message":"Limits report could not be sent","fields":{"operation":"{operati'
+    'on}"},"carries":["error"]}]}'
 )
 """protocol/specs/src/worker/messages.json, read as `WorkerMessages`."""
 
@@ -1302,10 +1535,12 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "gateway/messages.json": GATEWAY_MESSAGES,
         "gateway/response-headers.json": GATEWAY_RESPONSE_HEADERS,
         "graph/schema.json": GRAPH_SCHEMA,
+        "inference/provider-keys.json": INFERENCE_PROVIDER_KEYS,
         "jobs/budgets.json": JOBS_BUDGETS,
         "jobs/storage.json": JOBS_STORAGE,
         "librarian/answer-formats.json": LIBRARIAN_ANSWER_FORMATS,
         "librarian/followed.json": LIBRARIAN_FOLLOWED,
+        "librarian/messages.json": LIBRARIAN_MESSAGES,
         "service-environment/boot-refusals.json": SERVICE_ENVIRONMENT_BOOT_REFUSALS,
         "service-environment/variables.json": SERVICE_ENVIRONMENT_VARIABLES,
         "service-telemetry/log-lines.json": SERVICE_TELEMETRY_LOG_LINES,

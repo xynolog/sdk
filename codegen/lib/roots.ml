@@ -23,11 +23,12 @@ let sign_in_name = Filename.remove_extension (Filename.basename sign_in_entry)
 (* The tables the services keep to, which every SDK carries for them, each
    read as its own schema's model ([Places.schema_of]): every table of a
    service's area ([Places.services]) and of the services' shared
-   environment, telemetry and jobs that is no case table, and the bounds of
-   the bus's replies. *)
+   environment, telemetry, jobs and inference that is no case table, and the
+   bounds of the bus's replies. *)
 let service_tables (spec : Spec.t) =
   let areas =
-    Places.services @ [ "service-environment"; "service-telemetry"; "jobs" ]
+    Places.services
+    @ [ "service-environment"; "service-telemetry"; "jobs"; "inference" ]
   in
   List.filter
     (fun table ->

@@ -2379,7 +2379,11 @@ export interface components {
        * snippets when source ≠ target language. BCP-47.
        */
       sourceLanguage?: string;
-      /** Sampling temperature forwarded to the model. */
+      /**
+       * Sampling temperature for the generation, sent where the engine's
+       * provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends
+       * none, whatever the job says (D20).
+       */
       temperature?: number;
       /**
        * Output token budget forwarded to the model. Length never determines
@@ -2699,13 +2703,15 @@ export interface components {
       spec: InferenceSpec;
     };
     /**
-     * A provider's actual ceilings for a model, discovered from the provider
-     * itself (Anthropic Models API; Ollama /api/show) — never hand-maintained
-     * constants. Semantics differ by provider shape: Anthropic reports maximum
-     * input tokens in contextTokens with a separate output ceiling in
-     * maxOutputTokens; Ollama reports the shared input+output window and
-     * mirrors it into both fields (there is no separate output ceiling), so
-     * maxOutputTokens === contextTokens signals a shared window.
+     * A model's ceilings as its engine has learned them: from the provider
+     * itself where the provider states them (Anthropic's Models API,
+     * WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the
+     * model catalogue the service's document names (B4). Semantics differ by
+     * provider shape: Anthropic reports maximum input tokens in contextTokens
+     * with a separate output ceiling in maxOutputTokens; Ollama reports the
+     * shared input+output window and mirrors it into both fields (there is no
+     * separate output ceiling), so maxOutputTokens === contextTokens signals a
+     * shared window.
      */
     InferenceLimits: {
       /**
@@ -2719,11 +2725,12 @@ export interface components {
        */
       maxOutputTokens: number;
       /**
-       * Whether this engine accepts a caller-supplied sampling temperature,
-       * measured against the provider (Anthropic: an active probe at discovery,
-       * because some models reject the parameter outright and the Models API
-       * does not say; Ollama: always true). Consumers treat only an explicit
-       * false as 'hide temperature controls' — absence means no claim.
+       * Whether this engine accepts a caller-supplied sampling temperature
+       * (Anthropic: false, since under version 2026-10-21 of its API, which
+       * every request of an Anthropic engine names, the provider refuses a
+       * temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
+       * M2). Consumers treat only an explicit false as 'hide temperature
+       * controls' — absence means no claim.
        */
       acceptsTemperature?: boolean;
     };
@@ -2746,7 +2753,8 @@ export interface components {
      * The inference provider: who serves the model. `anthropic`, `google`,
      * `openai` and `together` are those companies' own APIs. `llamacpp`,
      * `ollama` and `vllm` are servers a deployment runs or reaches, each named
-     * for the server's software.
+     * for the server's software. Which of them take a key, and what each is
+     * called, is definitions/tables/inference/provider_keys.ml's to say.
      */
     InferenceProvider:
       | 'anthropic'
@@ -3895,8 +3903,9 @@ export interface components {
       /** The address the provider's API is reached at. */
       baseUrl: string;
       /**
-       * The environment variable holding the provider's API key, when the
-       * provider requires one.
+       * The environment variable holding the provider's API key, for a provider
+       * that takes one (definitions/tables/inference/provider_keys.ml):
+       * required for one that always does.
        */
       apiKeyEnv?: string;
     };
@@ -4584,10 +4593,15 @@ export interface components {
     };
     /**
      * Where a Neo4j listens, and how it is reached: the scheme picks the
-     * connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`);
-     * `http://` or `https://` is the server's Query API (`http://host:7474`).
-     * The Python Weaver and Librarian speak Bolt only, and refuse an HTTP
-     * address when they start.
+     * connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt
+     * encrypted, with the server's certificate verified. There is no
+     * `bolt+ssc://`: a server's certificate is verified or the connection is
+     * refused, since encryption to a server nobody verified proves nothing
+     * about who answers. A private certificate authority is trusted through the
+     * system certificates of the container that connects. `http://` or
+     * `https://` is the server's Query API (`http://host:7474`). The Python
+     * Weaver and Librarian speak Bolt only, and refuse an HTTP address when
+     * they start.
      */
     Neo4jUri: string & { readonly __brand: 'Neo4jUri' };
     /**
@@ -6950,8 +6964,9 @@ export interface components {
       /** The address the provider's API is reached at. */
       baseUrl: string;
       /**
-       * The environment variable holding the provider's API key, when the
-       * provider requires one.
+       * The environment variable holding the provider's API key, for a provider
+       * that takes one (definitions/tables/inference/provider_keys.ml):
+       * required for one that always does.
        */
       apiKeyEnv?: string;
     };
@@ -8848,6 +8863,19 @@ export interface tables {
      */
     stub: GraphSchemaStub;
   };
+  /**
+   * definitions/tables/inference/provider_keys.ml: which inference providers
+   * take a key, and what each is called.
+   */
+  InferenceProviderKeys: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /**
+     * Each provider, by its name (InferenceProvider): every provider, and no
+     * other.
+     */
+    providers: { [key: string]: InferenceProviderKeysProvidersValue };
+  };
   /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
   JobsBudgets: {
     /** The rule the table states, in prose. */
@@ -8889,6 +8917,19 @@ export interface tables {
     $comment: string;
     /** Each signal the Librarian follows. */
     signals: string[];
+  };
+  /**
+   * definitions/tables/librarian/messages.ml: the words of a Librarian's
+   * refusals to start on its document or its environment.
+   */
+  LibrarianMessages: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /**
+     * Each refusal to start on its document or its environment, written in
+     * definitions/tables/service_environment/boot_refusals.ml's `line`.
+     */
+    boot: WorkerMessagesBootItem[];
   };
   /**
    * definitions/tables/retry/rules.ml: what each of the five retry rules
@@ -9044,8 +9085,9 @@ export interface tables {
   };
   /**
    * definitions/tables/worker/messages.ml: the words of a Worker service's
-   * refusals to start, of the errors it fails a job with, and of the messages
-   * it logs that a reader relies on.
+   * refusals to start, of the errors it fails a job with, of the refusals of
+   * the factory that makes an engine's client, and of the messages it logs that
+   * a reader relies on.
    */
   WorkerMessages: {
     /** The rule the table states, in prose. */
@@ -9067,12 +9109,26 @@ export interface tables {
      * its `job:fail`.
      */
     errors: WorkerMessagesErrorsItem[];
+    /**
+     * Each refusal of the factory that makes an engine's client, which a
+     * service's refusal to start carries as its `{refused}`.
+     */
+    factory: WorkerMessagesFactoryItem[];
     /** Each `{detail}` of `unreadable`. */
     details: WorkerMessagesDetailsItem[];
     /** Each `{said}` of `wait-stated`. */
     waits: WorkerMessagesWaitsItem[];
+    /** Each `{said}` of `anthropic-refused`: what a provider's refusal says. */
+    said: WorkerMessagesSaidItem[];
     /**
-     * Each message a Worker service logs that a reader of its output relies on.
+     * Each part of `withheld`'s `{why}`, in the order of its rows: a part is
+     * there where its `situation` holds, and `{why}` is empty where none does.
+     */
+    stopDetails: WorkerMessagesStopDetailsItem[];
+    /**
+     * Each message a Worker service logs that a reader of its output relies on,
+     * among them what its inference drivers and its limits answers log, which a
+     * Librarian logs too.
      */
     logged: SmelterMessagesLoggedItem[];
   };
@@ -10318,13 +10374,14 @@ export type IdentityUsersListResult =
 export type Inference = components['schemas']['Inference'];
 
 /**
- * A provider's actual ceilings for a model, discovered from the provider itself
- * (Anthropic Models API; Ollama /api/show) — never hand-maintained constants.
- * Semantics differ by provider shape: Anthropic reports maximum input tokens in
- * contextTokens with a separate output ceiling in maxOutputTokens; Ollama
- * reports the shared input+output window and mirrors it into both fields (there
- * is no separate output ceiling), so maxOutputTokens === contextTokens signals
- * a shared window.
+ * A model's ceilings as its engine has learned them: from the provider itself
+ * where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5;
+ * Ollama's /api/show, M2), and otherwise from the model catalogue the service's
+ * document names (B4). Semantics differ by provider shape: Anthropic reports
+ * maximum input tokens in contextTokens with a separate output ceiling in
+ * maxOutputTokens; Ollama reports the shared input+output window and mirrors it
+ * into both fields (there is no separate output ceiling), so maxOutputTokens
+ * === contextTokens signals a shared window.
  */
 export type InferenceLimits = components['schemas']['InferenceLimits'];
 
@@ -10349,7 +10406,8 @@ export type InferenceLimitsResult =
  * The inference provider: who serves the model. `anthropic`, `google`, `openai`
  * and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm`
  * are servers a deployment runs or reaches, each named for the server's
- * software.
+ * software. Which of them take a key, and what each is called, is
+ * definitions/tables/inference/provider_keys.ml's to say.
  */
 export type InferenceProvider = components['schemas']['InferenceProvider'];
 
@@ -13292,6 +13350,30 @@ export type GraphSchemaStub = {
   marker: string;
 };
 
+export type InferenceProviderKeysProvidersValue = {
+  /**
+   * Whether it takes a key. `always`: it takes one, and a client of it is not
+   * made without one. `where-set`: it takes one where whoever runs its server
+   * set one, and a client of it is made with one or without. `never`: it takes
+   * none, and a client of it is made without one.
+   */
+  key: InferenceProviderKeysProvidersValueKey;
+  /**
+   * What the provider is called where a service's words name it, as its makers
+   * write its name: no two providers are called one name.
+   */
+  called: string;
+};
+
+/**
+ * Whether it takes a key. `always`: it takes one, and a client of it is not
+ * made without one. `where-set`: it takes one where whoever runs its server set
+ * one, and a client of it is made with one or without. `never`: it takes none,
+ * and a client of it is made without one.
+ */
+export type InferenceProviderKeysProvidersValueKey =
+  'always' | 'where-set' | 'never';
+
 export type JobsBudgetsBudgetsItem = {
   jobType: components['schemas']['JobType'];
   /**
@@ -13336,6 +13418,36 @@ export type LibrarianAnswerFormatsFormatsItem = {
   about: string;
   /** The JSON Schema of one element of the answer. */
   element: unknown;
+};
+
+export type WorkerMessagesBootItem =
+  | WorkerMessagesBootItemOwnBootRefusal
+  | WorkerMessagesBootItemSharedBootRefusal;
+
+export type WorkerMessagesBootItemOwnBootRefusal = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled
+   * with what the row's `situation` names, and nothing else in it varies.
+   */
+  refusal: string;
+};
+
+export type WorkerMessagesBootItemSharedBootRefusal = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written. What fills its text is the shared row's. */
+  situation: string;
+  /**
+   * The `name` of the row of
+   * definitions/tables/service_environment/boot_refusals.ml's `refusals` that
+   * is this refusal, with `{service}` and `{schema}` the service's and its
+   * document's, as its table's `$comment` names them.
+   */
+  bootRefusal: string;
 };
 
 /** A boot pass or a bus request, asked about a response's status. */
@@ -13669,35 +13781,6 @@ export type WorkerAnswerFormatsFormatsItem = {
   element: unknown;
 };
 
-export type WorkerMessagesBootItem =
-  | WorkerMessagesBootItemOwnBootRefusal
-  | WorkerMessagesBootItemSharedBootRefusal;
-
-export type WorkerMessagesBootItemOwnBootRefusal = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /**
-   * The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled
-   * with what the row's `situation` names, and nothing else in it varies.
-   */
-  refusal: string;
-};
-
-export type WorkerMessagesBootItemSharedBootRefusal = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written. What fills its text is the shared row's. */
-  situation: string;
-  /**
-   * The `name` of the row of
-   * definitions/tables/service_environment/boot_refusals.ml's `refusals` that
-   * is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
-   */
-  bootRefusal: string;
-};
-
 export type WorkerMessagesReasonsItem = {
   /** The situation's name. */
   name: string;
@@ -13732,6 +13815,18 @@ export type WorkerMessagesErrorsItem = {
   error: string;
 };
 
+export type WorkerMessagesFactoryItem = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * The refusal. A `{name}` in it is filled with what the row's `situation`
+   * names, and nothing else in it varies.
+   */
+  refused: string;
+};
+
 export type WorkerMessagesDetailsItem = {
   /** The situation's name. */
   name: string;
@@ -13752,6 +13847,30 @@ export type WorkerMessagesWaitsItem = {
   /**
    * The wait, as the header stated it. A `{name}` in it is filled with what the
    * row's `situation` names, and nothing else in it varies.
+   */
+  said: string;
+};
+
+export type WorkerMessagesSaidItem = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * What the refusal says. A `{name}` in it is filled with what the row's
+   * `situation` names, and nothing else in it varies.
+   */
+  said: string;
+};
+
+export type WorkerMessagesStopDetailsItem = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * The part. A `{name}` in it is filled with what the row's `situation` names,
+   * and nothing else in it varies.
    */
   said: string;
 };

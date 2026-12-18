@@ -980,6 +980,42 @@ export const GRAPH_SCHEMA: tables['GraphSchema'] = {
   },
 };
 
+/** protocol/specs/src/inference/provider-keys.json, as `InferenceProviderKeys` types it. */
+export const INFERENCE_PROVIDER_KEYS: tables['InferenceProviderKeys'] = {
+  $comment:
+    "Which inference providers take a key (WORKER-SERVICE.md B4, LIBRARIAN.md § Settings), as each factory that makes an engine's client decides it: a key is the value of the variable an engine's `apiKeyEnv` names. A client of a provider that `always` takes one is refused where none is given (definitions/tables/worker/messages.ml's `key-required`). The companies' APIs always take one. A llama.cpp server and a vLLM server take one where whoever runs it set one. An Ollama takes none. `called` is what a service's words call a provider, `key-required`'s `{called}` among them.",
+  providers: {
+    anthropic: {
+      key: 'always',
+      called: 'Anthropic',
+    },
+    google: {
+      key: 'always',
+      called: 'Google',
+    },
+    llamacpp: {
+      key: 'where-set',
+      called: 'llama.cpp',
+    },
+    ollama: {
+      key: 'never',
+      called: 'Ollama',
+    },
+    openai: {
+      key: 'always',
+      called: 'OpenAI',
+    },
+    together: {
+      key: 'always',
+      called: 'Together',
+    },
+    vllm: {
+      key: 'where-set',
+      called: 'vLLM',
+    },
+  },
+};
+
 /** protocol/specs/src/jobs/budgets.json, as `JobsBudgets` types it. */
 export const JOBS_BUDGETS: tables['JobsBudgets'] = {
   $comment:
@@ -1061,11 +1097,95 @@ export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
   signals: ['weave:applied', 'smelt:settled'],
 };
 
+/** protocol/specs/src/librarian/messages.json, as `LibrarianMessages` types it. */
+export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
+  $comment:
+    "The words of a Librarian's refusals to start on its document or its environment (LIBRARIAN.md § Settings), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each such refusal, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian's own. A refusal names the member of the document that is refused, and never a variable the document names: a secret written where its variable's name belongs is a value found in the document.",
+  boot: [
+    {
+      name: 'unnamed',
+      situation:
+        'Started without `--config <path>` or `--config=<path>` naming a path.',
+      bootRefusal: 'unnamed',
+    },
+    {
+      name: 'unreadable',
+      situation: 'The path names no file the service can read.',
+      bootRefusal: 'unreadable',
+    },
+    {
+      name: 'not-json',
+      situation: 'The file is not JSON.',
+      bootRefusal: 'not-json',
+    },
+    {
+      name: 'invalid',
+      situation:
+        "The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.",
+      refusal:
+        '{path} is not a librarian configuration document (LibrarianConfig):\n{reasons}',
+    },
+    {
+      name: 'graph-in-memory',
+      situation: 'A graph whose `type` is `memory`.',
+      refusal:
+        "graph.type is memory: a graph held in the librarian's own memory is not the graph the Weaver writes",
+    },
+    {
+      name: 'vectors-in-memory',
+      situation: 'A vector index whose `type` is `memory`.',
+      refusal:
+        "vectors.type is memory: an index held in the librarian's own memory is not the index the Smelter writes",
+    },
+    {
+      name: 'settle-too-long',
+      situation:
+        'A `gather.settleTimeoutMs` that, with the milliseconds a gather can wait for the graph (LIBRARIAN.md § The knowledge graph), is not less than `heldJobStallMs` of definitions/tables/client/timing.ml: `{heldJobStallMs}` is that, `{graphWaitMs}` the wait for the graph, and `{bound}` the first less the second, each in decimal digits.',
+      refusal:
+        'gather.settleTimeoutMs must be less than {bound}: with the {graphWaitMs} milliseconds a gather can wait for the graph, it is to end before a held job is called stalled (heldJobStallMs, {heldJobStallMs})',
+    },
+    {
+      name: 'service-account-unset',
+      situation:
+        '`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{variable}` is the first of the two that is, in that order.',
+      refusal:
+        "{variable} is not set in the librarian's environment: a librarian signs in as a service account",
+    },
+    {
+      name: 'secret-unset',
+      situation:
+        'A member of the document names a variable that is unset or empty: `{member}` is that member, `graph.passwordEnv`, `embedding.apiKeyEnv`, `vectors.tokenEnv`, `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`.',
+      refusal:
+        "{member} names a variable that is not set in the librarian's environment",
+    },
+    {
+      name: 'api-key-unnamed',
+      situation:
+        "An actor whose provider always takes a key (definitions/tables/inference/provider_keys.ml) names no variable for one by its `apiKeyEnv`: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `key-required`.",
+      refusal:
+        '{actor}.apiKeyEnv is not stated, and {actor}.engine.provider is {provider}: {refused}',
+    },
+    {
+      name: 'catalogue-refused',
+      situation:
+        "An actor whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable` or `catalogue-lacks-model`.",
+      refusal:
+        'modelCatalogue names {catalogue}, which does not serve the {actor}: {refused}',
+    },
+    {
+      name: 'provider-unmade',
+      situation:
+        "An actor of a provider the implementation makes no client of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`.",
+      refusal: '{actor}.engine.provider is {provider}: {refused}',
+    },
+  ],
+};
+
 /** protocol/specs/src/service-environment/boot-refusals.json, as `ServiceEnvironmentBootRefusals` types it. */
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
     $comment:
-      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
+      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker service and a Librarian refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker` or `librarian` and `{schema}` `WorkerConfig` or `LibrarianConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
     services: ['gateway', 'archivist', 'dispatcher'],
     line: '[fatal] {refusal}',
     exitCode: 1,
@@ -1420,7 +1540,7 @@ export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
 /** protocol/specs/src/service-telemetry/messages.json, as `ServiceTelemetryMessages` types it. */
 export const SERVICE_TELEMETRY_MESSAGES: tables['ServiceTelemetryMessages'] = {
   $comment:
-    "The messages more than one service logs that a reader of its output relies on, word for word: each service's own messages.ml in definitions/tables/ holds the messages it alone logs. `services` is each service that logs every row of `logged`. `logged` is each such message, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies.",
+    "The messages more than one service logs that a reader of its output relies on, word for word: each service's own messages.ml in definitions/tables/ holds the messages it alone logs, and definitions/tables/worker/messages.ml holds what the inference drivers and a limits answer log, which a Worker service and a Librarian both log. `services` is each service that logs every row of `logged`. `logged` is each such message, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies.",
   services: ['librarian', 'smelter', 'weaver', 'worker'],
   logged: [
     {
@@ -2563,7 +2683,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's.",
+    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
   boot: [
     {
       name: 'unnamed',
@@ -2613,6 +2733,27 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         "An engine names, by its `apiKeyEnv`, a variable that is unset or empty: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits.",
       refusal:
         "knowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv names a variable that is not set in the worker's environment",
+    },
+    {
+      name: 'api-key-unnamed',
+      situation:
+        "An engine whose provider always takes a key (definitions/tables/inference/provider_keys.ml) names no variable for one by its `apiKeyEnv`: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `key-required`.",
+      refusal:
+        'knowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv is not stated, and knowledgeBases[{knowledgeBase}].engines[{engine}].engine.provider is {provider}: {refused}',
+    },
+    {
+      name: 'catalogue-refused',
+      situation:
+        "An engine whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s `catalogue-unreadable` or `catalogue-lacks-model`.",
+      refusal:
+        'modelCatalogue names {catalogue}, which does not serve knowledgeBases[{knowledgeBase}].engines[{engine}]: {refused}',
+    },
+    {
+      name: 'provider-unmade',
+      situation:
+        "An engine of a provider the implementation makes no client of: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `not-made`.",
+      refusal:
+        'knowledgeBases[{knowledgeBase}].engines[{engine}].engine.provider is {provider}: {refused}',
     },
     {
       name: 'domain-twice',
@@ -2702,7 +2843,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'anthropic-refused',
       situation:
-        "An Anthropic engine's request refused: `{said}` is what its client says of the refusal, which varies, and carries the refusal's status and the words of its body's `error.message`.",
+        "An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`.",
       error: '{said}',
     },
     {
@@ -2722,7 +2863,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'withheld',
       situation:
-        'An answer the provider withheld: `{why}` is ` ({category})` where it states a category and `: {explanation}` where it states an explanation, in that order, each left out where it states none.',
+        "An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.",
       error: 'The provider withheld its answer: refusal{why}',
     },
     {
@@ -2753,6 +2894,19 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       error: "/api/show reports no context length for '{model}'",
     },
     {
+      name: 'no-ceilings',
+      situation:
+        'The Models API answered without a `max_input_tokens` or without a `max_tokens`, or with either null: `{model}` is the model.',
+      error: "Models API reports no context/output ceilings for '{model}'",
+    },
+    {
+      name: 'anthropic-limits-unanswered',
+      situation:
+        "A request that learns an Anthropic model's limits that ended with no answer and no status on every asking, as a connection that ends unanswered does: `{model}` is the model.",
+      error:
+        "Failed to discover model limits for '{model}' from the Models API",
+    },
+    {
       name: 'unsupported-output',
       situation:
         "A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `.",
@@ -2762,9 +2916,36 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'over-window',
       situation:
-        "A yield job whose prompt and length are together over its model's window: `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits.",
+        "A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits.",
       error:
         "The prompt (~{promptTokens} tokens) and the {maxTokens} tokens asked for are together over the context window of '{model}' ({contextTokens} tokens)",
+    },
+  ],
+  factory: [
+    {
+      name: 'key-required',
+      situation:
+        "A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.",
+      refused: 'api_key is required for the {called} inference client',
+    },
+    {
+      name: 'catalogue-unreadable',
+      situation:
+        "A provider whose client is made with what the model catalogue says of its model, where the catalogue's file cannot be read as one: `{why}` is the reader's reason, which varies.",
+      refused: 'the model catalogue cannot be read: {why}',
+    },
+    {
+      name: 'catalogue-lacks-model',
+      situation:
+        'A provider whose client is made with what the model catalogue says of its model, where the catalogue states nothing of that model: `{generatedAt}` is when the catalogue says it was made, as it says it, `{model}` the model, and `{provider}` the provider.',
+      refused:
+        'the model catalogue (models.dev, {generatedAt}) states nothing of the model {model} of the provider {provider}',
+    },
+    {
+      name: 'not-made',
+      situation:
+        'A provider the implementation makes no client of: `{provider}` is the provider.',
+      refused: 'this implementation makes no client of the provider {provider}',
     },
   ],
   details: [
@@ -2784,6 +2965,12 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       situation: 'An answer with no text.',
       detail: 'response is empty',
     },
+    {
+      name: 'not-an-object',
+      situation:
+        "An Ollama engine's answer whose body is not a JSON object, so that it states no text and no reason the model stopped, which is then `unknown`.",
+      detail: "the provider's answer is not a JSON object",
+    },
   ],
   waits: [
     {
@@ -2795,6 +2982,28 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'milliseconds',
       situation: 'A `retry-after-ms` of `{milliseconds}`, as it was sent.',
       said: 'retry-after-ms: {milliseconds}',
+    },
+  ],
+  said: [
+    {
+      name: 'anthropic',
+      situation:
+        "An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.",
+      said: 'Anthropic API error ({status}): {message}',
+    },
+  ],
+  stopDetails: [
+    {
+      name: 'category',
+      situation:
+        "The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+      said: ' ({category})',
+    },
+    {
+      name: 'explanation',
+      situation:
+        "The withheld answer's `stop_details.explanation` is a text that is not empty: `{explanation}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+      said: ': {explanation}',
     },
   ],
   logged: [
@@ -2819,6 +3028,192 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         domain: '{domain}',
       },
       carries: ['error', 'waitMs'],
+    },
+    {
+      name: 'ollama-asked',
+      level: 'debug',
+      situation:
+        "An Ollama engine's generation, before it is asked (WORKER-SERVICE.md D1): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature asked for, and `structured` whether the answer is to be an array of objects.",
+      message: 'Generating text with Ollama',
+      fields: {
+        model: '{model}',
+        promptLength: '{promptLength}',
+        maxTokens: '{maxTokens}',
+      },
+      carries: ['temperature', 'structured'],
+    },
+    {
+      name: 'ollama-thinking',
+      level: 'warn',
+      situation:
+        "An Ollama engine's answer that carries a `thinking` although it was asked with `think: false`, said once for the answer: `{model}` is the model, and `{thinkingChars}` the length of its `thinking` in code points, in decimal digits.",
+      message: 'Model produced hidden thinking despite think:false',
+      fields: {
+        model: '{model}',
+        thinkingChars: '{thinkingChars}',
+      },
+      carries: [],
+    },
+    {
+      name: 'ollama-refused',
+      level: 'error',
+      situation:
+        "An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in decimal digits, and `{body}` the body, as it was sent.",
+      message: 'Ollama API error',
+      fields: {
+        model: '{model}',
+        status: '{status}',
+        body: '{body}',
+      },
+      carries: [],
+    },
+    {
+      name: 'ollama-empty',
+      level: 'error',
+      situation:
+        "An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `thinking` in code points, or null where it carries none.",
+      message: 'Empty response from Ollama',
+      fields: {
+        model: '{model}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['thinkingChars'],
+    },
+    {
+      name: 'ollama-answered',
+      level: 'info',
+      situation:
+        "An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.",
+      message: 'Text generation completed',
+      fields: {
+        model: '{model}',
+        textLength: '{textLength}',
+        stopReason: '{stopReason}',
+      },
+      carries: [],
+    },
+    {
+      name: 'anthropic-asked',
+      level: 'debug',
+      situation:
+        "An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent.",
+      message: 'Generating text with inference client',
+      fields: {
+        model: '{model}',
+        promptLength: '{promptLength}',
+        maxTokens: '{maxTokens}',
+      },
+      carries: ['temperature'],
+    },
+    {
+      name: 'anthropic-asked-structured',
+      level: 'debug',
+      situation:
+        "An Anthropic engine's generation of an array of objects, once its model is known to hold a reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent.",
+      message: 'Generating structured output with inference client',
+      fields: {
+        model: '{model}',
+        promptLength: '{promptLength}',
+        maxTokens: '{maxTokens}',
+      },
+      carries: ['temperature'],
+    },
+    {
+      name: 'anthropic-answered',
+      level: 'info',
+      situation:
+        "An Anthropic engine's generation of text answered, whether asked with `stream` or not: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.",
+      message: 'Text generation completed',
+      fields: {
+        model: '{model}',
+        textLength: '{textLength}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['requestId'],
+    },
+    {
+      name: 'anthropic-answered-structured',
+      level: 'info',
+      situation:
+        "An Anthropic engine's generation of an array of objects answered with one: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.",
+      message: 'Structured generation completed',
+      fields: {
+        model: '{model}',
+        items: '{items}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['requestId'],
+    },
+    {
+      name: 'anthropic-empty',
+      level: 'error',
+      situation:
+        "An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type` of each block of its `content`, in order.",
+      message: 'Empty response from Anthropic',
+      fields: {
+        model: '{model}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['contentTypes'],
+    },
+    {
+      name: 'withheld',
+      level: 'error',
+      situation:
+        'An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its `stop_details.category`, or null where it states none.',
+      message: 'The provider withheld its answer',
+      fields: {
+        model: '{model}',
+        stopReason: 'refusal',
+      },
+      carries: ['category'],
+    },
+    {
+      name: 'unreadable',
+      level: 'error',
+      situation:
+        "An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words.",
+      message: 'Structured response could not be read',
+      fields: {
+        model: '{model}',
+        textLength: '{textLength}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['reason'],
+    },
+    {
+      name: 'limits-unlearned',
+      level: 'debug',
+      situation:
+        "An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words.",
+      message: 'Limits report: consult failed — engine left out',
+      fields: {
+        engine: '{provider} {model}',
+      },
+      carries: ['reason'],
+    },
+    {
+      name: 'limits-late',
+      level: 'debug',
+      situation:
+        'An engine left out of a limits answer because its limits were not learned within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model.',
+      message: 'Limits report: consult exceeded budget — engine left out',
+      fields: {
+        engine: '{provider} {model}',
+        budgetMs: '1500',
+      },
+      carries: [],
+    },
+    {
+      name: 'limits-unsent',
+      level: 'error',
+      situation:
+        "A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words.",
+      message: 'Limits report could not be sent',
+      fields: {
+        operation: '{operation}',
+      },
+      carries: ['error'],
     },
   ],
 };
@@ -2999,10 +3394,12 @@ export const SERVICE_TABLES = {
   'gateway/messages.json': GATEWAY_MESSAGES,
   'gateway/response-headers.json': GATEWAY_RESPONSE_HEADERS,
   'graph/schema.json': GRAPH_SCHEMA,
+  'inference/provider-keys.json': INFERENCE_PROVIDER_KEYS,
   'jobs/budgets.json': JOBS_BUDGETS,
   'jobs/storage.json': JOBS_STORAGE,
   'librarian/answer-formats.json': LIBRARIAN_ANSWER_FORMATS,
   'librarian/followed.json': LIBRARIAN_FOLLOWED,
+  'librarian/messages.json': LIBRARIAN_MESSAGES,
   'service-environment/boot-refusals.json': SERVICE_ENVIRONMENT_BOOT_REFUSALS,
   'service-environment/variables.json': SERVICE_ENVIRONMENT_VARIABLES,
   'service-telemetry/log-lines.json': SERVICE_TELEMETRY_LOG_LINES,

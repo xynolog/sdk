@@ -195,6 +195,10 @@ public enum ProtocolData: Sendable {
   public static func identifiersKinds(_ root: URL) throws -> IdentifiersKinds {
     return try readTable(root, "specs/src/identifiers/kinds.json")
   }
+  /// specs/src/inference/provider-keys.json of the tree laid at `root`.
+  public static func inferenceProviderKeys(_ root: URL) throws -> InferenceProviderKeys {
+    return try readTable(root, "specs/src/inference/provider-keys.json")
+  }
   /// specs/src/jobs/budgets.json of the tree laid at `root`.
   public static func jobsBudgets(_ root: URL) throws -> JobsBudgets {
     return try readTable(root, "specs/src/jobs/budgets.json")
@@ -241,6 +245,10 @@ public enum ProtocolData: Sendable {
     -> LibrarianKnowledgeGraphCasesTable
   {
     return try readTable(root, "specs/src/librarian/knowledge-graph-cases.json")
+  }
+  /// specs/src/librarian/messages.json of the tree laid at `root`.
+  public static func librarianMessages(_ root: URL) throws -> LibrarianMessages {
+    return try readTable(root, "specs/src/librarian/messages.json")
   }
   /// specs/src/librarian/prompt-cases.json of the tree laid at `root`.
   public static func librarianPromptCases(_ root: URL) throws -> LibrarianPromptCasesTable {
@@ -530,6 +538,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/graph/schema.json", load: ProtocolData.graphSchema),
     Table(file: "specs/src/graph/store-cases.json", load: ProtocolData.graphStoreCases),
     Table(file: "specs/src/identifiers/kinds.json", load: ProtocolData.identifiersKinds),
+    Table(file: "specs/src/inference/provider-keys.json", load: ProtocolData.inferenceProviderKeys),
     Table(file: "specs/src/jobs/budgets.json", load: ProtocolData.jobsBudgets),
     Table(file: "specs/src/jobs/filter-cases.json", load: ProtocolData.jobsFilterCases),
     Table(file: "specs/src/jobs/retry-cases.json", load: ProtocolData.jobsRetryCases),
@@ -546,6 +555,7 @@ public enum ProtocolData: Sendable {
     Table(
       file: "specs/src/librarian/knowledge-graph-cases.json",
       load: ProtocolData.librarianKnowledgeGraphCases),
+    Table(file: "specs/src/librarian/messages.json", load: ProtocolData.librarianMessages),
     Table(file: "specs/src/librarian/prompt-cases.json", load: ProtocolData.librarianPromptCases),
     Table(file: "specs/src/librarian/reply-cases.json", load: ProtocolData.librarianReplyCases),
     Table(file: "specs/src/librarian/score-cases.json", load: ProtocolData.librarianScoreCases),
@@ -1157,6 +1167,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Neo4jGraphConfig.json",
     "https://xynolog.org/protocol/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json",
+    "https://xynolog.org/protocol/InferenceProviderKeys.json",
     "https://xynolog.org/protocol/JobsBudgets.json",
     "https://xynolog.org/protocol/JobsFilterCases.json",
     "https://xynolog.org/protocol/JobsRetryCases.json",
@@ -1172,6 +1183,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LibrarianFollowed.json",
     "https://xynolog.org/protocol/LibrarianHealth.json",
     "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json",
+    "https://xynolog.org/protocol/LibrarianMessages.json",
     "https://xynolog.org/protocol/LibrarianPromptCases.json",
     "https://xynolog.org/protocol/LibrarianReplyCases.json",
     "https://xynolog.org/protocol/LibrarianScoreCases.json",
@@ -2179,6 +2191,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json":
       "specs/src/identifiers/IdentifiersKinds.json",
+    "https://xynolog.org/protocol/InferenceProviderKeys.json":
+      "specs/src/inference/InferenceProviderKeys.json",
     "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
     "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
     "https://xynolog.org/protocol/JobsRetryCases.json": "specs/src/jobs/JobsRetryCases.json",
@@ -2200,6 +2214,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LibrarianHealth.json": "specs/src/librarian/LibrarianHealth.json",
     "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json":
       "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
+    "https://xynolog.org/protocol/LibrarianMessages.json":
+      "specs/src/librarian/LibrarianMessages.json",
     "https://xynolog.org/protocol/LibrarianPromptCases.json":
       "specs/src/librarian/LibrarianPromptCases.json",
     "https://xynolog.org/protocol/LibrarianReplyCases.json":

@@ -6188,6 +6188,45 @@ export function identifiersKinds(
   );
 }
 
+const inferenceProviderKeysKeyShape: Shape = {
+  kinds: ['string'],
+  enum: ['always', 'where-set', 'never'],
+};
+
+const inferenceProviderKeysProvidersValueShape: Shape = {
+  kinds: ['object'],
+  required: ['key', 'called'],
+  members: {
+    key: inferenceProviderKeysKeyShape,
+    called: { kinds: ['string'] },
+  },
+  closed: ['key', 'called'],
+};
+
+const inferenceProviderKeysTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'providers'],
+  members: {
+    $comment: { kinds: ['string'] },
+    providers: {
+      kinds: ['object'],
+      values: inferenceProviderKeysProvidersValueShape,
+    },
+  },
+  closed: ['$comment', 'providers'],
+};
+
+/** protocol/specs/src/inference/provider-keys.json, read as its table's model. */
+export function inferenceProviderKeys(
+  root: string,
+): tables['InferenceProviderKeys'] {
+  return printed<tables['InferenceProviderKeys']>(
+    root,
+    'specs/src/inference/provider-keys.json',
+    inferenceProviderKeysTableShape,
+  );
+}
+
 const jobsBudgetsJobTypeShape: Shape = {
   kinds: ['string'],
   enum: ['mark', 'yield'],
@@ -6975,6 +7014,57 @@ export function librarianKnowledgeGraphCases(
     root,
     'specs/src/librarian/knowledge-graph-cases.json',
     librarianKnowledgeGraphCasesTableShape,
+  );
+}
+
+const librarianMessagesOwnBootRefusalShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'refusal'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    refusal: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'refusal'],
+};
+
+const librarianMessagesSharedBootRefusalShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'bootRefusal'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    bootRefusal: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'bootRefusal'],
+};
+
+const librarianMessagesWorkerMessagesBootItemShape: Shape = {
+  oneOf: [
+    librarianMessagesOwnBootRefusalShape,
+    librarianMessagesSharedBootRefusalShape,
+  ],
+};
+
+const librarianMessagesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'boot'],
+  members: {
+    $comment: { kinds: ['string'] },
+    boot: {
+      kinds: ['array'],
+      items: librarianMessagesWorkerMessagesBootItemShape,
+    },
+  },
+  closed: ['$comment', 'boot'],
+};
+
+/** protocol/specs/src/librarian/messages.json, read as its table's model. */
+export function librarianMessages(root: string): tables['LibrarianMessages'] {
+  return printed<tables['LibrarianMessages']>(
+    root,
+    'specs/src/librarian/messages.json',
+    librarianMessagesTableShape,
   );
 }
 
@@ -15732,6 +15822,17 @@ const workerMessagesErrorsItemShape: Shape = {
   closed: ['name', 'situation', 'error'],
 };
 
+const workerMessagesFactoryItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'refused'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    refused: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'refused'],
+};
+
 const workerMessagesDetailsItemShape: Shape = {
   kinds: ['object'],
   required: ['name', 'situation', 'detail'],
@@ -15744,6 +15845,28 @@ const workerMessagesDetailsItemShape: Shape = {
 };
 
 const workerMessagesWaitsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'said'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    said: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'said'],
+};
+
+const workerMessagesSaidItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'said'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    said: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'said'],
+};
+
+const workerMessagesStopDetailsItemShape: Shape = {
   kinds: ['object'],
   required: ['name', 'situation', 'said'],
   members: {
@@ -15781,8 +15904,11 @@ const workerMessagesTableShape: Shape = {
     'reasons',
     'job',
     'errors',
+    'factory',
     'details',
     'waits',
+    'said',
+    'stopDetails',
     'logged',
   ],
   members: {
@@ -15791,8 +15917,14 @@ const workerMessagesTableShape: Shape = {
     reasons: { kinds: ['array'], items: workerMessagesReasonsItemShape },
     job: workerMessagesJobShape,
     errors: { kinds: ['array'], items: workerMessagesErrorsItemShape },
+    factory: { kinds: ['array'], items: workerMessagesFactoryItemShape },
     details: { kinds: ['array'], items: workerMessagesDetailsItemShape },
     waits: { kinds: ['array'], items: workerMessagesWaitsItemShape },
+    said: { kinds: ['array'], items: workerMessagesSaidItemShape },
+    stopDetails: {
+      kinds: ['array'],
+      items: workerMessagesStopDetailsItemShape,
+    },
     logged: {
       kinds: ['array'],
       items: workerMessagesSmelterMessagesLoggedItemShape,
@@ -15804,8 +15936,11 @@ const workerMessagesTableShape: Shape = {
     'reasons',
     'job',
     'errors',
+    'factory',
     'details',
     'waits',
+    'said',
+    'stopDetails',
     'logged',
   ],
 };
@@ -16361,6 +16496,7 @@ export const TABLES = {
   graphSchema: graphSchema,
   graphStoreCases: graphStoreCases,
   identifiersKinds: identifiersKinds,
+  inferenceProviderKeys: inferenceProviderKeys,
   jobsBudgets: jobsBudgets,
   jobsFilterCases: jobsFilterCases,
   jobsRetryCases: jobsRetryCases,
@@ -16372,6 +16508,7 @@ export const TABLES = {
   librarianDeriveViewsCases: librarianDeriveViewsCases,
   librarianFollowed: librarianFollowed,
   librarianKnowledgeGraphCases: librarianKnowledgeGraphCases,
+  librarianMessages: librarianMessages,
   librarianPromptCases: librarianPromptCases,
   librarianReplyCases: librarianReplyCases,
   librarianScoreCases: librarianScoreCases,
@@ -16965,6 +17102,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Neo4jGraphConfig.json',
   'https://xynolog.org/protocol/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json',
   'https://xynolog.org/protocol/JobsRetryCases.json',
@@ -16980,6 +17118,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LibrarianFollowed.json',
   'https://xynolog.org/protocol/LibrarianHealth.json',
   'https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json',
+  'https://xynolog.org/protocol/LibrarianMessages.json',
   'https://xynolog.org/protocol/LibrarianPromptCases.json',
   'https://xynolog.org/protocol/LibrarianReplyCases.json',
   'https://xynolog.org/protocol/LibrarianScoreCases.json',
@@ -18137,6 +18276,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Neo4jUri.json': 'specs/src/graph/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json':
     'specs/src/identifiers/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/InferenceProviderKeys.json':
+    'specs/src/inference/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json':
     'specs/src/jobs/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json':
@@ -18167,6 +18308,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/LibrarianHealth.json',
   'https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json':
     'specs/src/librarian/LibrarianKnowledgeGraphCases.json',
+  'https://xynolog.org/protocol/LibrarianMessages.json':
+    'specs/src/librarian/LibrarianMessages.json',
   'https://xynolog.org/protocol/LibrarianPromptCases.json':
     'specs/src/librarian/LibrarianPromptCases.json',
   'https://xynolog.org/protocol/LibrarianReplyCases.json':

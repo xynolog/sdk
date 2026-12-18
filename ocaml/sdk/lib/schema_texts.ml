@@ -1297,9 +1297,10 @@ let gateway_openapi =
    prompt so the LLM understands embedded source-context snippets when source \
    \226\137\160 target language. \
    BCP-47.\",\"type\":\"string\"},\"temperature\":{\"description\":\"Sampling \
-   temperature forwarded to the \
-   model.\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output token \
-   budget forwarded to the model. Length never determines \
+   temperature for the generation, sent where the engine's provider takes one \
+   (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job \
+   says (D20).\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output \
+   token budget forwarded to the model. Length never determines \
    structure.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"outputMediaType\":{\"$ref\":\"#/components/schemas/SupportedMediaType\",\"description\":\"Requested \
    media type of the generated resource's content. Default `text/markdown` at \
    the worker, which validates it against its supported output set and FAILS \
@@ -1401,13 +1402,14 @@ let gateway_openapi =
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
-   provider's actual ceilings for a model, discovered from the provider itself \
-   (Anthropic Models API; Ollama /api/show) \226\128\148 never hand-maintained \
-   constants. Semantics differ by provider shape: Anthropic reports maximum \
-   input tokens in contextTokens with a separate output ceiling in \
-   maxOutputTokens; Ollama reports the shared input+output window and mirrors \
-   it into both fields (there is no separate output ceiling), so \
-   maxOutputTokens === contextTokens signals a shared \
+   model's ceilings as its engine has learned them: from the provider itself \
+   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
+   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
+   service's document names (B4). Semantics differ by provider shape: \
+   Anthropic reports maximum input tokens in contextTokens with a separate \
+   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
+   window and mirrors it into both fields (there is no separate output \
+   ceiling), so maxOutputTokens === contextTokens signals a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
    context window in tokens. Anthropic: maximum input tokens (output has its \
    own ceiling). Ollama: the shared input+output \
@@ -1415,11 +1417,11 @@ let gateway_openapi =
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"acceptsTemperature\":{\"description\":\"Whether \
-   this engine accepts a caller-supplied sampling temperature, measured \
-   against the provider (Anthropic: an active probe at discovery, because some \
-   models reject the parameter outright and the Models API does not say; \
-   Ollama: always true). Consumers treat only an explicit false as 'hide \
-   temperature controls' \226\128\148 absence means no \
+   this engine accepts a caller-supplied sampling temperature (Anthropic: \
+   false, since under version 2026-10-21 of its API, which every request of an \
+   Anthropic engine names, the provider refuses a temperature on every model, \
+   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
+   explicit false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -1433,8 +1435,9 @@ let gateway_openapi =
    inference provider: who serves the model. `anthropic`, `google`, `openai` \
    and `together` are those companies' own APIs. `llamacpp`, `ollama` and \
    `vllm` are servers a deployment runs or reaches, each named for the \
-   server's \
-   software.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Job\":{\"description\":\"A \
+   server's software. Which of them take a key, and what each is called, is \
+   definitions/tables/inference/provider_keys.ml's to \
+   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
    outcome fields it carries. It is what a claim returns (`job:claimed`, \
    always `running`) and what the queue stores, inside a \
@@ -4988,9 +4991,10 @@ let service_schemas =
    prompt so the LLM understands embedded source-context snippets when source \
    \226\137\160 target language. \
    BCP-47.\",\"type\":\"string\"},\"temperature\":{\"description\":\"Sampling \
-   temperature forwarded to the \
-   model.\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output token \
-   budget forwarded to the model. Length never determines \
+   temperature for the generation, sent where the engine's provider takes one \
+   (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job \
+   says (D20).\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output \
+   token budget forwarded to the model. Length never determines \
    structure.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"outputMediaType\":{\"$ref\":\"#/definitions/SupportedMediaType\",\"description\":\"Requested \
    media type of the generated resource's content. Default `text/markdown` at \
    the worker, which validates it against its supported output set and FAILS \
@@ -5097,13 +5101,14 @@ let service_schemas =
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
-   provider's actual ceilings for a model, discovered from the provider itself \
-   (Anthropic Models API; Ollama /api/show) \226\128\148 never hand-maintained \
-   constants. Semantics differ by provider shape: Anthropic reports maximum \
-   input tokens in contextTokens with a separate output ceiling in \
-   maxOutputTokens; Ollama reports the shared input+output window and mirrors \
-   it into both fields (there is no separate output ceiling), so \
-   maxOutputTokens === contextTokens signals a shared \
+   model's ceilings as its engine has learned them: from the provider itself \
+   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
+   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
+   service's document names (B4). Semantics differ by provider shape: \
+   Anthropic reports maximum input tokens in contextTokens with a separate \
+   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
+   window and mirrors it into both fields (there is no separate output \
+   ceiling), so maxOutputTokens === contextTokens signals a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
    context window in tokens. Anthropic: maximum input tokens (output has its \
    own ceiling). Ollama: the shared input+output \
@@ -5111,11 +5116,11 @@ let service_schemas =
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"acceptsTemperature\":{\"description\":\"Whether \
-   this engine accepts a caller-supplied sampling temperature, measured \
-   against the provider (Anthropic: an active probe at discovery, because some \
-   models reject the parameter outright and the Models API does not say; \
-   Ollama: always true). Consumers treat only an explicit false as 'hide \
-   temperature controls' \226\128\148 absence means no \
+   this engine accepts a caller-supplied sampling temperature (Anthropic: \
+   false, since under version 2026-10-21 of its API, which every request of an \
+   Anthropic engine names, the provider refuses a temperature on every model, \
+   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
+   explicit false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -5129,8 +5134,9 @@ let service_schemas =
    inference provider: who serves the model. `anthropic`, `google`, `openai` \
    and `together` are those companies' own APIs. `llamacpp`, `ollama` and \
    `vllm` are servers a deployment runs or reaches, each named for the \
-   server's \
-   software.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"JanusGraphConfig\":{\"description\":\"A \
+   server's software. Which of them take a key, and what each is called, is \
+   definitions/tables/inference/provider_keys.ml's to \
+   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"JanusGraphConfig\":{\"description\":\"A \
    graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the \
    server must serve HTTP. No service has been run against \
    one.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"janusgraph\"]},\"host\":{\"description\":\"The \
@@ -5758,9 +5764,10 @@ let service_schemas =
    reached.\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"baseUrl\":{\"description\":\"The \
    address the provider's API is reached \
    at.\",\"type\":\"string\",\"minLength\":1},\"apiKeyEnv\":{\"description\":\"The \
-   environment variable holding the provider's API key, when the provider \
-   requires \
-   one.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"baseUrl\"],\"additionalProperties\":false},\"LibrarianHealth\":{\"description\":\"The \
+   environment variable holding the provider's API key, for a provider that \
+   takes one (definitions/tables/inference/provider_keys.ml): required for one \
+   that always \
+   does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"baseUrl\"],\"additionalProperties\":false},\"LibrarianHealth\":{\"description\":\"The \
    Librarian's health answer (LIBRARIAN.md \194\167 Health). Its port opens \
    last, after it has begun to take requests from the bus, so a Librarian \
    whose health answers is \
@@ -6039,9 +6046,14 @@ let service_schemas =
    of the server's databases holds the \
    graph.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"type\",\"uri\",\"username\",\"passwordEnv\",\"database\"],\"additionalProperties\":false},\"Neo4jUri\":{\"description\":\"Where \
    a Neo4j listens, and how it is reached: the scheme picks the connection. \
-   `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or \
-   `https://` is the server's Query API (`http://host:7474`). The Python \
-   Weaver and Librarian speak Bolt only, and refuse an HTTP address when they \
+   `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with \
+   the server's certificate verified. There is no `bolt+ssc://`: a server's \
+   certificate is verified or the connection is refused, since encryption to a \
+   server nobody verified proves nothing about who answers. A private \
+   certificate authority is trusted through the system certificates of the \
+   container that connects. `http://` or `https://` is the server's Query API \
+   (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and \
+   refuse an HTTP address when they \
    start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
    registering a knowledge base takes: everything a registered one holds but \
    its id, which the client's list makes. It has a did, because registering \
@@ -6844,9 +6856,10 @@ let service_schemas =
    other.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"baseUrl\":{\"description\":\"The \
    address the provider's API is reached \
    at.\",\"type\":\"string\",\"minLength\":1},\"apiKeyEnv\":{\"description\":\"The \
-   environment variable holding the provider's API key, when the provider \
-   requires \
-   one.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"jobs\",\"baseUrl\"],\"additionalProperties\":false},\"WorkerEngineHealth\":{\"description\":\"One \
+   environment variable holding the provider's API key, for a provider that \
+   takes one (definitions/tables/inference/provider_keys.ml): required for one \
+   that always \
+   does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"jobs\",\"baseUrl\"],\"additionalProperties\":false},\"WorkerEngineHealth\":{\"description\":\"One \
    engine at one knowledge base: which it is, the jobs it claims, and what its \
    claims can say of themselves (WORKER-CONTRACT \
    V1).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"jobs\":{\"description\":\"The \
@@ -8110,8 +8123,9 @@ let stack_schemas : (string * string) list =
        inference provider: who serves the model. `anthropic`, `google`, \
        `openai` and `together` are those companies' own APIs. `llamacpp`, \
        `ollama` and `vllm` are servers a deployment runs or reaches, each \
-       named for the server's \
-       software.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]}"
+       named for the server's software. Which of them take a key, and what \
+       each is called, is definitions/tables/inference/provider_keys.ml's to \
+       say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]}"
     );
     ( "https://xynolog.org/protocol/LogLevel.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/LogLevel.json\",\"description\":\"How \
@@ -8122,10 +8136,15 @@ let stack_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/Neo4jUri.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Neo4jUri.json\",\"description\":\"Where \
        a Neo4j listens, and how it is reached: the scheme picks the \
-       connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); \
-       `http://` or `https://` is the server's Query API (`http://host:7474`). \
-       The Python Weaver and Librarian speak Bolt only, and refuse an HTTP \
-       address when they \
+       connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt \
+       encrypted, with the server's certificate verified. There is no \
+       `bolt+ssc://`: a server's certificate is verified or the connection is \
+       refused, since encryption to a server nobody verified proves nothing \
+       about who answers. A private certificate authority is trusted through \
+       the system certificates of the container that connects. `http://` or \
+       `https://` is the server's Query API (`http://host:7474`). The Python \
+       Weaver and Librarian speak Bolt only, and refuse an HTTP address when \
+       they \
        start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
     );
     ( "https://xynolog.org/protocol/ProjectConfig.json",

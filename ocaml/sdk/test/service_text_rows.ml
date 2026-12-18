@@ -1022,6 +1022,103 @@ let rows : row list =
           ~origin:"{origin}";
     };
     {
+      function_ = "librarian_messages_boot_invalid";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "3"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_invalid ~path:"{path}"
+          ~reasons:"{reasons}";
+    };
+    {
+      function_ = "librarian_messages_boot_graph_in_memory";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "4"; "refusal" ];
+      filled = Xynolog.Service_texts.librarian_messages_boot_graph_in_memory ();
+    };
+    {
+      function_ = "librarian_messages_boot_vectors_in_memory";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "5"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_vectors_in_memory ();
+    };
+    {
+      function_ = "librarian_messages_boot_settle_too_long";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "6"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_settle_too_long
+          ~bound:"{bound}" ~graph_wait_ms:"{graphWaitMs}"
+          ~held_job_stall_ms:"{heldJobStallMs}";
+    };
+    {
+      function_ = "librarian_messages_boot_service_account_unset";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "7"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_service_account_unset
+          ~variable:"{variable}";
+    };
+    {
+      function_ = "librarian_messages_boot_secret_unset";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "8"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_secret_unset
+          ~member:"{member}";
+    };
+    {
+      function_ = "librarian_messages_boot_api_key_unnamed";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "9"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_api_key_unnamed
+          ~actor:"{actor}" ~provider:"{provider}" ~refused:"{refused}";
+    };
+    {
+      function_ = "librarian_messages_boot_catalogue_refused";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "10"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_catalogue_refused
+          ~catalogue:"{catalogue}" ~actor:"{actor}" ~refused:"{refused}";
+    };
+    {
+      function_ = "librarian_messages_boot_provider_unmade";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "boot"; "11"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.librarian_messages_boot_provider_unmade
+          ~actor:"{actor}" ~provider:"{provider}" ~refused:"{refused}";
+    };
+    {
       function_ = "service_environment_boot_refusals_line";
       table = "service-environment/boot-refusals.json";
       json =
@@ -1371,12 +1468,48 @@ let rows : row list =
           ~knowledge_base:"{knowledgeBase}" ~engine:"{engine}";
     };
     {
-      function_ = "worker_messages_boot_domain_twice";
+      function_ = "worker_messages_boot_api_key_unnamed";
       table = "worker/messages.json";
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
       place = [ "boot"; "8"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_boot_api_key_unnamed
+          ~knowledge_base:"{knowledgeBase}" ~engine:"{engine}"
+          ~provider:"{provider}" ~refused:"{refused}";
+    };
+    {
+      function_ = "worker_messages_boot_catalogue_refused";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "boot"; "9"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_boot_catalogue_refused
+          ~catalogue:"{catalogue}" ~knowledge_base:"{knowledgeBase}"
+          ~engine:"{engine}" ~refused:"{refused}";
+    };
+    {
+      function_ = "worker_messages_boot_provider_unmade";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "boot"; "10"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_boot_provider_unmade
+          ~knowledge_base:"{knowledgeBase}" ~engine:"{engine}"
+          ~provider:"{provider}" ~refused:"{refused}";
+    };
+    {
+      function_ = "worker_messages_boot_domain_twice";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "boot"; "11"; "refusal" ];
       filled =
         Xynolog.Service_texts.worker_messages_boot_domain_twice ~later:"{later}"
           ~earlier:"{earlier}";
@@ -1387,7 +1520,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "boot"; "9"; "refusal" ];
+      place = [ "boot"; "12"; "refusal" ];
       filled = Xynolog.Service_texts.worker_messages_boot_none_admits ();
     };
     {
@@ -1396,7 +1529,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "boot"; "10"; "refusal" ];
+      place = [ "boot"; "13"; "refusal" ];
       filled =
         Xynolog.Service_texts.worker_messages_boot_cannot_listen ~port:"{port}"
           ~why:"{why}";
@@ -1596,12 +1729,34 @@ let rows : row list =
           ~model:"{model}";
     };
     {
-      function_ = "worker_messages_errors_unsupported_output";
+      function_ = "worker_messages_errors_no_ceilings";
       table = "worker/messages.json";
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
       place = [ "errors"; "15"; "error" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_errors_no_ceilings
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_errors_anthropic_limits_unanswered";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "errors"; "16"; "error" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_errors_anthropic_limits_unanswered
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_errors_unsupported_output";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "errors"; "17"; "error" ];
       filled =
         Xynolog.Service_texts.worker_messages_errors_unsupported_output
           ~media_type:"{mediaType}" ~generatable:"{generatable}";
@@ -1612,11 +1767,55 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "errors"; "16"; "error" ];
+      place = [ "errors"; "18"; "error" ];
       filled =
         Xynolog.Service_texts.worker_messages_errors_over_window
           ~prompt_tokens:"{promptTokens}" ~max_tokens:"{maxTokens}"
           ~model:"{model}" ~context_tokens:"{contextTokens}";
+    };
+    {
+      function_ = "worker_messages_factory_key_required";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "factory"; "0"; "refused" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_factory_key_required
+          ~called:"{called}";
+    };
+    {
+      function_ = "worker_messages_factory_catalogue_unreadable";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "factory"; "1"; "refused" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_factory_catalogue_unreadable
+          ~why:"{why}";
+    };
+    {
+      function_ = "worker_messages_factory_catalogue_lacks_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "factory"; "2"; "refused" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_factory_catalogue_lacks_model
+          ~generated_at:"{generatedAt}" ~model:"{model}" ~provider:"{provider}";
+    };
+    {
+      function_ = "worker_messages_factory_not_made";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "factory"; "3"; "refused" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_factory_not_made
+          ~provider:"{provider}";
     };
     {
       function_ = "worker_messages_details_not_json";
@@ -1647,6 +1846,15 @@ let rows : row list =
       filled = Xynolog.Service_texts.worker_messages_details_empty ();
     };
     {
+      function_ = "worker_messages_details_not_an_object";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "details"; "3"; "detail" ];
+      filled = Xynolog.Service_texts.worker_messages_details_not_an_object ();
+    };
+    {
       function_ = "worker_messages_waits_seconds";
       table = "worker/messages.json";
       json =
@@ -1666,6 +1874,39 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.worker_messages_waits_milliseconds
           ~milliseconds:"{milliseconds}";
+    };
+    {
+      function_ = "worker_messages_said_anthropic";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "said"; "0"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_said_anthropic ~status:"{status}"
+          ~message:"{message}";
+    };
+    {
+      function_ = "worker_messages_stop_details_category";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "stopDetails"; "0"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_stop_details_category
+          ~category:"{category}";
+    };
+    {
+      function_ = "worker_messages_stop_details_explanation";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "stopDetails"; "1"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_stop_details_explanation
+          ~explanation:"{explanation}";
     };
     {
       function_ = "worker_messages_logged_refused_fields_domain";
@@ -1688,6 +1929,418 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.worker_messages_logged_trouble_fields_domain
           ~domain:"{domain}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_asked_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "2"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_ollama_asked_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_asked_fields_prompt_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "2"; "fields"; "promptLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_asked_fields_prompt_length
+          ~prompt_length:"{promptLength}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_asked_fields_max_tokens";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "2"; "fields"; "maxTokens" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_asked_fields_max_tokens
+          ~max_tokens:"{maxTokens}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_thinking_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "3"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_thinking_fields_model ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_thinking_fields_thinking_chars";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "3"; "fields"; "thinkingChars" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_thinking_fields_thinking_chars
+          ~thinking_chars:"{thinkingChars}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_refused_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "4"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_ollama_refused_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_refused_fields_status";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "4"; "fields"; "status" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_refused_fields_status ~status:"{status}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_refused_fields_body";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "4"; "fields"; "body" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_ollama_refused_fields_body
+          ~body:"{body}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_empty_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "5"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_ollama_empty_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_empty_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "5"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_empty_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_answered_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "6"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_answered_fields_model ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_answered_fields_text_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "6"; "fields"; "textLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_answered_fields_text_length
+          ~text_length:"{textLength}";
+    };
+    {
+      function_ = "worker_messages_logged_ollama_answered_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "6"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_ollama_answered_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_asked_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "7"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_fields_model ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_asked_fields_prompt_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "7"; "fields"; "promptLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_fields_prompt_length
+          ~prompt_length:"{promptLength}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_asked_fields_max_tokens";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "7"; "fields"; "maxTokens" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_fields_max_tokens
+          ~max_tokens:"{maxTokens}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_asked_structured_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "8"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_structured_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_asked_structured_fields_prompt_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "8"; "fields"; "promptLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_structured_fields_prompt_length
+          ~prompt_length:"{promptLength}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_asked_structured_fields_max_tokens";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "8"; "fields"; "maxTokens" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_asked_structured_fields_max_tokens
+          ~max_tokens:"{maxTokens}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_answered_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "9"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_fields_model ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_answered_fields_text_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "9"; "fields"; "textLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_fields_text_length
+          ~text_length:"{textLength}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_answered_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "9"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_answered_structured_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "10"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_structured_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_answered_structured_fields_items";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "10"; "fields"; "items" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_structured_fields_items
+          ~items:"{items}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_anthropic_answered_structured_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "10"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_answered_structured_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_empty_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "11"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_empty_fields_model ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_anthropic_empty_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "11"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_anthropic_empty_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ = "worker_messages_logged_withheld_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "12"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_withheld_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_withheld_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "12"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_withheld_fields_stop_reason
+          ();
+    };
+    {
+      function_ = "worker_messages_logged_unreadable_fields_model";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "13"; "fields"; "model" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_unreadable_fields_model
+          ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_unreadable_fields_text_length";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "13"; "fields"; "textLength" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_unreadable_fields_text_length
+          ~text_length:"{textLength}";
+    };
+    {
+      function_ = "worker_messages_logged_unreadable_fields_stop_reason";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "13"; "fields"; "stopReason" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_unreadable_fields_stop_reason
+          ~stop_reason:"{stopReason}";
+    };
+    {
+      function_ = "worker_messages_logged_limits_unlearned_fields_engine";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "14"; "fields"; "engine" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_limits_unlearned_fields_engine
+          ~provider:"{provider}" ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_limits_late_fields_engine";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "15"; "fields"; "engine" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_logged_limits_late_fields_engine
+          ~provider:"{provider}" ~model:"{model}";
+    };
+    {
+      function_ = "worker_messages_logged_limits_unsent_fields_operation";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "16"; "fields"; "operation" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_limits_unsent_fields_operation
+          ~operation:"{operation}";
     };
   ]
 
