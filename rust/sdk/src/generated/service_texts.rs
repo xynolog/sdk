@@ -1543,7 +1543,7 @@ pub fn worker_messages_errors_ollama_refused(status: &str, body: &str) -> String
     ["Ollama API error (", status, "): ", body].concat()
 }
 
-/// An Anthropic engine's request refused: `{said}` is `Anthropic API error ({status}): {message}`, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.
+/// An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/7/error.
 pub fn worker_messages_errors_anthropic_refused(said: &str) -> String {
@@ -1577,7 +1577,7 @@ pub fn worker_messages_errors_wait_stated(failure: &str, said: &str) -> String {
     .concat()
 }
 
-/// An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is ` ({category})` where the answer's `stop_details.category` is a text that is not empty, and `: {explanation}` where its `stop_details.explanation` is, in that order, each left out where it is null or absent, as each is where the refusal maps to no category the provider names. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.
+/// An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/10/error.
 pub fn worker_messages_errors_withheld(why: &str) -> String {
@@ -1706,7 +1706,7 @@ pub fn worker_messages_errors_over_window(
     .concat()
 }
 
-/// A provider that always takes a key (definitions/tables/inference/provider_keys.ml), given none: `{called}` is what the provider is called, `Anthropic`, `Google`, `OpenAI` or `Together`.
+/// A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.
 ///
 /// protocol/specs/src/worker/messages.json, /factory/0/refused.
 pub fn worker_messages_factory_key_required(called: &str) -> String {
@@ -1790,6 +1790,27 @@ pub fn worker_messages_waits_seconds(seconds: &str) -> String {
 /// protocol/specs/src/worker/messages.json, /waits/1/said.
 pub fn worker_messages_waits_milliseconds(milliseconds: &str) -> String {
     ["retry-after-ms: ", milliseconds].concat()
+}
+
+/// An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.
+///
+/// protocol/specs/src/worker/messages.json, /said/0/said.
+pub fn worker_messages_said_anthropic(status: &str, message: &str) -> String {
+    ["Anthropic API error (", status, "): ", message].concat()
+}
+
+/// The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.
+///
+/// protocol/specs/src/worker/messages.json, /stopDetails/0/said.
+pub fn worker_messages_stop_details_category(category: &str) -> String {
+    [" (", category, ")"].concat()
+}
+
+/// The withheld answer's `stop_details.explanation` is a text that is not empty: `{explanation}` is that text. It is null or absent where the refusal maps to no category the provider names.
+///
+/// protocol/specs/src/worker/messages.json, /stopDetails/1/said.
+pub fn worker_messages_stop_details_explanation(explanation: &str) -> String {
+    [": ", explanation].concat()
 }
 
 /// A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why.

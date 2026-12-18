@@ -1111,6 +1111,24 @@ ROWS: Final = (
         filled=service_texts.worker_messages_waits_milliseconds(milliseconds="{milliseconds}"),
     ),
     Row(
+        function="worker_messages_said_anthropic",
+        table="worker/messages.json",
+        place=("said", "0", "said"),
+        filled=service_texts.worker_messages_said_anthropic(status="{status}", message="{message}"),
+    ),
+    Row(
+        function="worker_messages_stop_details_category",
+        table="worker/messages.json",
+        place=("stopDetails", "0", "said"),
+        filled=service_texts.worker_messages_stop_details_category(category="{category}"),
+    ),
+    Row(
+        function="worker_messages_stop_details_explanation",
+        table="worker/messages.json",
+        place=("stopDetails", "1", "said"),
+        filled=service_texts.worker_messages_stop_details_explanation(explanation="{explanation}"),
+    ),
+    Row(
         function="worker_messages_logged_refused_fields_domain",
         table="worker/messages.json",
         place=("logged", "0", "fields", "domain"),

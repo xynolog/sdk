@@ -8411,8 +8411,9 @@ func (v InferenceLimitsResultResponse) MarshalJSON() ([]byte, error) {
 // InferenceProvider The inference provider: who serves the model.
 // `anthropic`, `google`, `openai` and `together` are those companies' own
 // APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or
-// reaches, each named for the server's software. Which of them take a key is
-// definitions/tables/inference/provider_keys.ml's to say.
+// reaches, each named for the server's software. Which of them take a key,
+// and what each is called, is definitions/tables/inference/provider_keys.ml's
+// to say.
 type InferenceProvider string
 
 // The values of InferenceProvider.
@@ -8436,32 +8437,45 @@ func (e InferenceProvider) Valid() bool {
 }
 
 // InferenceProviderKeys definitions/tables/inference/provider_keys.ml: which
-// inference providers take a key.
+// inference providers take a key, and what each is called.
 type InferenceProviderKeys struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// Providers Whether each provider takes a key, by its name
-	// (InferenceProvider): every provider, and no other. `always`: it takes one,
-	// and a client of it is not made without one. `where-set`: it takes one
-	// where whoever runs its server set one, and a client of it is made with one
-	// or without. `never`: it takes none, and a client of it is made without
-	// one.
+	// Providers Each provider, by its name (InferenceProvider): every provider,
+	// and no other.
 	Providers map[string]InferenceProviderKeysProvidersValue `json:"providers"`
 }
 
-type InferenceProviderKeysProvidersValue string
+type InferenceProviderKeysProvidersValue struct {
+	// Key Whether it takes a key. `always`: it takes one, and a client of it is
+	// not made without one. `where-set`: it takes one where whoever runs its
+	// server set one, and a client of it is made with one or without. `never`:
+	// it takes none, and a client of it is made without one.
+	Key InferenceProviderKeysProvidersValueKey `json:"key"`
+	// Called What the provider is called where a service's words name it, as its
+	// makers write its name: no two providers are called one name.
+	Called string `json:"called"`
+}
 
-// The values of InferenceProviderKeysProvidersValue.
+// InferenceProviderKeysProvidersValueKey Whether it takes a key. `always`: it
+// takes one, and a client of it is not made without one. `where-set`: it
+// takes one where whoever runs its server set one, and a client of it is made
+// with one or without. `never`: it takes none, and a client of it is made
+// without one.
+type InferenceProviderKeysProvidersValueKey string
+
+// The values of InferenceProviderKeysProvidersValueKey.
 const (
-	InferenceProviderKeysProvidersValueAlways   InferenceProviderKeysProvidersValue = "always"
-	InferenceProviderKeysProvidersValueWhereSet InferenceProviderKeysProvidersValue = "where-set"
-	InferenceProviderKeysProvidersValueNever    InferenceProviderKeysProvidersValue = "never"
+	InferenceProviderKeysProvidersValueKeyAlways   InferenceProviderKeysProvidersValueKey = "always"
+	InferenceProviderKeysProvidersValueKeyWhereSet InferenceProviderKeysProvidersValueKey = "where-set"
+	InferenceProviderKeysProvidersValueKeyNever    InferenceProviderKeysProvidersValueKey = "never"
 )
 
-// Valid is whether e is one of InferenceProviderKeysProvidersValue's values.
-func (e InferenceProviderKeysProvidersValue) Valid() bool {
+// Valid is whether e is one of InferenceProviderKeysProvidersValueKey's
+// values.
+func (e InferenceProviderKeysProvidersValueKey) Valid() bool {
 	switch e {
-	case InferenceProviderKeysProvidersValueAlways, InferenceProviderKeysProvidersValueWhereSet, InferenceProviderKeysProvidersValueNever:
+	case InferenceProviderKeysProvidersValueKeyAlways, InferenceProviderKeysProvidersValueKeyWhereSet, InferenceProviderKeysProvidersValueKeyNever:
 		return true
 	}
 	return false
@@ -18478,6 +18492,12 @@ type WorkerMessages struct {
 	Details []WorkerMessagesDetailsItem `json:"details"`
 	// Waits Each `{said}` of `wait-stated`.
 	Waits []WorkerMessagesWaitsItem `json:"waits"`
+	// Said Each `{said}` of `anthropic-refused`: what a provider's refusal says.
+	Said []WorkerMessagesSaidItem `json:"said"`
+	// StopDetails Each part of `withheld`'s `{why}`, in the order of its rows: a
+	// part is there where its `situation` holds, and `{why}` is empty where none
+	// does.
+	StopDetails []WorkerMessagesStopDetailsItem `json:"stopDetails"`
 	// Logged Each message a Worker service logs that a reader of its output
 	// relies on, among them what its inference drivers and its limits answers
 	// log, which a Librarian logs too.
@@ -18494,6 +18514,8 @@ func (v WorkerMessages) MarshalJSON() ([]byte, error) {
 	v.Factory = listOf(v.Factory)
 	v.Details = listOf(v.Details)
 	v.Waits = listOf(v.Waits)
+	v.Said = listOf(v.Said)
+	v.StopDetails = listOf(v.StopDetails)
 	v.Logged = listOf(v.Logged)
 	return json.Marshal(written(v))
 }
@@ -18594,6 +18616,26 @@ type WorkerMessagesReasonsItem struct {
 	// Line The line, indented by two spaces. A `{name}` in it is filled with
 	// what the row's `situation` names, and nothing else in it varies.
 	Line string `json:"line"`
+}
+
+type WorkerMessagesSaidItem struct {
+	// Name The situation's name.
+	Name string `json:"name"`
+	// Situation When it is written, and what fills each `{name}` of its text.
+	Situation string `json:"situation"`
+	// Said What the refusal says. A `{name}` in it is filled with what the row's
+	// `situation` names, and nothing else in it varies.
+	Said string `json:"said"`
+}
+
+type WorkerMessagesStopDetailsItem struct {
+	// Name The situation's name.
+	Name string `json:"name"`
+	// Situation When it is written, and what fills each `{name}` of its text.
+	Situation string `json:"situation"`
+	// Said The part. A `{name}` in it is filled with what the row's `situation`
+	// names, and nothing else in it varies.
+	Said string `json:"said"`
 }
 
 type WorkerMessagesWaitsItem struct {

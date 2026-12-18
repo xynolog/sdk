@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 210] {
+pub fn rows() -> [Row; 213] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -1154,6 +1154,24 @@ pub fn rows() -> [Row; 210] {
             table: "worker/messages.json",
             place: &["waits", "1", "said"],
             filled: worker_messages_waits_milliseconds("{milliseconds}"),
+        },
+        Row {
+            function: "worker_messages_said_anthropic",
+            table: "worker/messages.json",
+            place: &["said", "0", "said"],
+            filled: worker_messages_said_anthropic("{status}", "{message}"),
+        },
+        Row {
+            function: "worker_messages_stop_details_category",
+            table: "worker/messages.json",
+            place: &["stopDetails", "0", "said"],
+            filled: worker_messages_stop_details_category("{category}"),
+        },
+        Row {
+            function: "worker_messages_stop_details_explanation",
+            table: "worker/messages.json",
+            place: &["stopDetails", "1", "said"],
+            filled: worker_messages_stop_details_explanation("{explanation}"),
         },
         Row {
             function: "worker_messages_logged_refused_fields_domain",

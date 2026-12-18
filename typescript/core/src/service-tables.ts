@@ -983,15 +983,36 @@ export const GRAPH_SCHEMA: tables['GraphSchema'] = {
 /** protocol/specs/src/inference/provider-keys.json, as `InferenceProviderKeys` types it. */
 export const INFERENCE_PROVIDER_KEYS: tables['InferenceProviderKeys'] = {
   $comment:
-    "Which inference providers take a key (WORKER-SERVICE.md B4, LIBRARIAN.md § Settings), as each factory that makes an engine's client decides it: a key is the value of the variable an engine's `apiKeyEnv` names. A client of a provider that `always` takes one is refused where none is given (definitions/tables/worker/messages.ml's `key-required`). The companies' APIs always take one. A llama.cpp server and a vLLM server take one where whoever runs it set one. An Ollama takes none.",
+    "Which inference providers take a key (WORKER-SERVICE.md B4, LIBRARIAN.md § Settings), as each factory that makes an engine's client decides it: a key is the value of the variable an engine's `apiKeyEnv` names. A client of a provider that `always` takes one is refused where none is given (definitions/tables/worker/messages.ml's `key-required`). The companies' APIs always take one. A llama.cpp server and a vLLM server take one where whoever runs it set one. An Ollama takes none. `called` is what a service's words call a provider, `key-required`'s `{called}` among them.",
   providers: {
-    anthropic: 'always',
-    google: 'always',
-    llamacpp: 'where-set',
-    ollama: 'never',
-    openai: 'always',
-    together: 'always',
-    vllm: 'where-set',
+    anthropic: {
+      key: 'always',
+      called: 'Anthropic',
+    },
+    google: {
+      key: 'always',
+      called: 'Google',
+    },
+    llamacpp: {
+      key: 'where-set',
+      called: 'llama.cpp',
+    },
+    ollama: {
+      key: 'never',
+      called: 'Ollama',
+    },
+    openai: {
+      key: 'always',
+      called: 'OpenAI',
+    },
+    together: {
+      key: 'always',
+      called: 'Together',
+    },
+    vllm: {
+      key: 'where-set',
+      called: 'vLLM',
+    },
   },
 };
 
@@ -2662,7 +2683,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
+    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
   boot: [
     {
       name: 'unnamed',
@@ -2822,7 +2843,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'anthropic-refused',
       situation:
-        "An Anthropic engine's request refused: `{said}` is `Anthropic API error ({status}): {message}`, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.",
+        "An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`.",
       error: '{said}',
     },
     {
@@ -2842,7 +2863,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'withheld',
       situation:
-        "An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is ` ({category})` where the answer's `stop_details.category` is a text that is not empty, and `: {explanation}` where its `stop_details.explanation` is, in that order, each left out where it is null or absent, as each is where the refusal maps to no category the provider names. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.",
+        "An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.",
       error: 'The provider withheld its answer: refusal{why}',
     },
     {
@@ -2904,7 +2925,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'key-required',
       situation:
-        'A provider that always takes a key (definitions/tables/inference/provider_keys.ml), given none: `{called}` is what the provider is called, `Anthropic`, `Google`, `OpenAI` or `Together`.',
+        "A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.",
       refused: 'api_key is required for the {called} inference client',
     },
     {
@@ -2961,6 +2982,28 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'milliseconds',
       situation: 'A `retry-after-ms` of `{milliseconds}`, as it was sent.',
       said: 'retry-after-ms: {milliseconds}',
+    },
+  ],
+  said: [
+    {
+      name: 'anthropic',
+      situation:
+        "An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.",
+      said: 'Anthropic API error ({status}): {message}',
+    },
+  ],
+  stopDetails: [
+    {
+      name: 'category',
+      situation:
+        "The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+      said: ' ({category})',
+    },
+    {
+      name: 'explanation',
+      situation:
+        "The withheld answer's `stop_details.explanation` is a text that is not empty: `{explanation}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+      said: ': {explanation}',
     },
   ],
   logged: [

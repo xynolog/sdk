@@ -176,6 +176,9 @@ import {
   workerMessagesDetailsNotAnObject,
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
+  workerMessagesSaidAnthropic,
+  workerMessagesStopDetailsCategory,
+  workerMessagesStopDetailsExplanation,
   workerMessagesLoggedRefusedFieldsDomain,
   workerMessagesLoggedTroubleFieldsDomain,
   workerMessagesLoggedOllamaAskedFieldsModel,
@@ -1496,6 +1499,29 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['waits', '1', 'said'],
     filled: workerMessagesWaitsMilliseconds({ milliseconds: '{milliseconds}' }),
+  },
+  {
+    function: 'workerMessagesSaidAnthropic',
+    table: 'worker/messages.json',
+    place: ['said', '0', 'said'],
+    filled: workerMessagesSaidAnthropic({
+      status: '{status}',
+      message: '{message}',
+    }),
+  },
+  {
+    function: 'workerMessagesStopDetailsCategory',
+    table: 'worker/messages.json',
+    place: ['stopDetails', '0', 'said'],
+    filled: workerMessagesStopDetailsCategory({ category: '{category}' }),
+  },
+  {
+    function: 'workerMessagesStopDetailsExplanation',
+    table: 'worker/messages.json',
+    place: ['stopDetails', '1', 'said'],
+    filled: workerMessagesStopDetailsExplanation({
+      explanation: '{explanation}',
+    }),
   },
   {
     function: 'workerMessagesLoggedRefusedFieldsDomain',

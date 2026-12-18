@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key is definitions/tables/inference/provider_keys.ml's to say. */
+/** The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key, and what each is called, is definitions/tables/inference/provider_keys.ml's to say. */
 @Generated
 @Serializable
 public enum class InferenceProvider(

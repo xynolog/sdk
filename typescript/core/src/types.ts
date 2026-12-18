@@ -2753,8 +2753,8 @@ export interface components {
      * The inference provider: who serves the model. `anthropic`, `google`,
      * `openai` and `together` are those companies' own APIs. `llamacpp`,
      * `ollama` and `vllm` are servers a deployment runs or reaches, each named
-     * for the server's software. Which of them take a key is
-     * definitions/tables/inference/provider_keys.ml's to say.
+     * for the server's software. Which of them take a key, and what each is
+     * called, is definitions/tables/inference/provider_keys.ml's to say.
      */
     InferenceProvider:
       | 'anthropic'
@@ -8865,17 +8865,14 @@ export interface tables {
   };
   /**
    * definitions/tables/inference/provider_keys.ml: which inference providers
-   * take a key.
+   * take a key, and what each is called.
    */
   InferenceProviderKeys: {
     /** The rule the table states, in prose. */
     $comment: string;
     /**
-     * Whether each provider takes a key, by its name (InferenceProvider): every
-     * provider, and no other. `always`: it takes one, and a client of it is not
-     * made without one. `where-set`: it takes one where whoever runs its server
-     * set one, and a client of it is made with one or without. `never`: it
-     * takes none, and a client of it is made without one.
+     * Each provider, by its name (InferenceProvider): every provider, and no
+     * other.
      */
     providers: { [key: string]: InferenceProviderKeysProvidersValue };
   };
@@ -9121,6 +9118,13 @@ export interface tables {
     details: WorkerMessagesDetailsItem[];
     /** Each `{said}` of `wait-stated`. */
     waits: WorkerMessagesWaitsItem[];
+    /** Each `{said}` of `anthropic-refused`: what a provider's refusal says. */
+    said: WorkerMessagesSaidItem[];
+    /**
+     * Each part of `withheld`'s `{why}`, in the order of its rows: a part is
+     * there where its `situation` holds, and `{why}` is empty where none does.
+     */
+    stopDetails: WorkerMessagesStopDetailsItem[];
     /**
      * Each message a Worker service logs that a reader of its output relies on,
      * among them what its inference drivers and its limits answers log, which a
@@ -10402,7 +10406,7 @@ export type InferenceLimitsResult =
  * The inference provider: who serves the model. `anthropic`, `google`, `openai`
  * and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm`
  * are servers a deployment runs or reaches, each named for the server's
- * software. Which of them take a key is
+ * software. Which of them take a key, and what each is called, is
  * definitions/tables/inference/provider_keys.ml's to say.
  */
 export type InferenceProvider = components['schemas']['InferenceProvider'];
@@ -13346,7 +13350,28 @@ export type GraphSchemaStub = {
   marker: string;
 };
 
-export type InferenceProviderKeysProvidersValue =
+export type InferenceProviderKeysProvidersValue = {
+  /**
+   * Whether it takes a key. `always`: it takes one, and a client of it is not
+   * made without one. `where-set`: it takes one where whoever runs its server
+   * set one, and a client of it is made with one or without. `never`: it takes
+   * none, and a client of it is made without one.
+   */
+  key: InferenceProviderKeysProvidersValueKey;
+  /**
+   * What the provider is called where a service's words name it, as its makers
+   * write its name: no two providers are called one name.
+   */
+  called: string;
+};
+
+/**
+ * Whether it takes a key. `always`: it takes one, and a client of it is not
+ * made without one. `where-set`: it takes one where whoever runs its server set
+ * one, and a client of it is made with one or without. `never`: it takes none,
+ * and a client of it is made without one.
+ */
+export type InferenceProviderKeysProvidersValueKey =
   'always' | 'where-set' | 'never';
 
 export type JobsBudgetsBudgetsItem = {
@@ -13822,6 +13847,30 @@ export type WorkerMessagesWaitsItem = {
   /**
    * The wait, as the header stated it. A `{name}` in it is filled with what the
    * row's `situation` names, and nothing else in it varies.
+   */
+  said: string;
+};
+
+export type WorkerMessagesSaidItem = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * What the refusal says. A `{name}` in it is filled with what the row's
+   * `situation` names, and nothing else in it varies.
+   */
+  said: string;
+};
+
+export type WorkerMessagesStopDetailsItem = {
+  /** The situation's name. */
+  name: string;
+  /** When it is written, and what fills each `{name}` of its text. */
+  situation: string;
+  /**
+   * The part. A `{name}` in it is filled with what the row's `situation` names,
+   * and nothing else in it varies.
    */
   said: string;
 };

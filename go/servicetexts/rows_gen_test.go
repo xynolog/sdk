@@ -1262,6 +1262,27 @@ var rows = []row{
 		filled:   WorkerMessagesWaitsMilliseconds("{milliseconds}"),
 	},
 	{
+		function: "WorkerMessagesSaidAnthropic",
+		file:     "worker/messages.json",
+		table:    servicetables.WorkerMessages,
+		place:    []string{"said", "0", "said"},
+		filled:   WorkerMessagesSaidAnthropic("{status}", "{message}"),
+	},
+	{
+		function: "WorkerMessagesStopDetailsCategory",
+		file:     "worker/messages.json",
+		table:    servicetables.WorkerMessages,
+		place:    []string{"stopDetails", "0", "said"},
+		filled:   WorkerMessagesStopDetailsCategory("{category}"),
+	},
+	{
+		function: "WorkerMessagesStopDetailsExplanation",
+		file:     "worker/messages.json",
+		table:    servicetables.WorkerMessages,
+		place:    []string{"stopDetails", "1", "said"},
+		filled:   WorkerMessagesStopDetailsExplanation("{explanation}"),
+	},
+	{
 		function: "WorkerMessagesLoggedRefusedFieldsDomain",
 		file:     "worker/messages.json",
 		table:    servicetables.WorkerMessages,

@@ -4,10 +4,9 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireEnum]
-public enum InferenceProviderKeysProvidersValue
+[global::Xynolog.Serialization.WireObject]
+public sealed record InferenceProviderKeysProvidersValue
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("always")] Always,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("where-set")] WhereSet,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("never")] Never,
+    [global::Xynolog.Serialization.Wire("key")] public required global::Xynolog.Types.InferenceProviderKeysProvidersValueKey Key { get; init; }
+    [global::Xynolog.Serialization.Wire("called")] public required string Called { get; init; }
 }

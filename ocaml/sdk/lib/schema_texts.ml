@@ -1435,7 +1435,7 @@ let gateway_openapi =
    inference provider: who serves the model. `anthropic`, `google`, `openai` \
    and `together` are those companies' own APIs. `llamacpp`, `ollama` and \
    `vllm` are servers a deployment runs or reaches, each named for the \
-   server's software. Which of them take a key is \
+   server's software. Which of them take a key, and what each is called, is \
    definitions/tables/inference/provider_keys.ml's to \
    say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
@@ -5134,7 +5134,7 @@ let service_schemas =
    inference provider: who serves the model. `anthropic`, `google`, `openai` \
    and `together` are those companies' own APIs. `llamacpp`, `ollama` and \
    `vllm` are servers a deployment runs or reaches, each named for the \
-   server's software. Which of them take a key is \
+   server's software. Which of them take a key, and what each is called, is \
    definitions/tables/inference/provider_keys.ml's to \
    say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"JanusGraphConfig\":{\"description\":\"A \
    graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the \
@@ -8123,8 +8123,8 @@ let stack_schemas : (string * string) list =
        inference provider: who serves the model. `anthropic`, `google`, \
        `openai` and `together` are those companies' own APIs. `llamacpp`, \
        `ollama` and `vllm` are servers a deployment runs or reaches, each \
-       named for the server's software. Which of them take a key is \
-       definitions/tables/inference/provider_keys.ml's to \
+       named for the server's software. Which of them take a key, and what \
+       each is called, is definitions/tables/inference/provider_keys.ml's to \
        say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]}"
     );
     ( "https://xynolog.org/protocol/LogLevel.json",

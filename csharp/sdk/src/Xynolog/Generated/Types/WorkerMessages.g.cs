@@ -15,5 +15,7 @@ public sealed record WorkerMessages
     [global::Xynolog.Serialization.Wire("factory")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesFactoryItem> Factory { get; init; }
     [global::Xynolog.Serialization.Wire("details")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesDetailsItem> Details { get; init; }
     [global::Xynolog.Serialization.Wire("waits")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesWaitsItem> Waits { get; init; }
+    [global::Xynolog.Serialization.Wire("said")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesSaidItem> Said { get; init; }
+    [global::Xynolog.Serialization.Wire("stopDetails")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesStopDetailsItem> StopDetails { get; init; }
     [global::Xynolog.Serialization.Wire("logged")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.SmelterMessagesLoggedItem> Logged { get; init; }
 }

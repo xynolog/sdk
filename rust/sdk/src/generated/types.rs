@@ -11657,7 +11657,7 @@ pub struct InferenceLimitsResultResponse {
     pub limits: Vec<EngineLimits>,
 }
 
-/// The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key is definitions/tables/inference/provider_keys.ml's to say.
+/// The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key, and what each is called, is definitions/tables/inference/provider_keys.ml's to say.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -11696,23 +11696,33 @@ impl InferenceProvider {
 schema!(InferenceProvider);
 held!(InferenceProvider);
 
-/// definitions/tables/inference/provider_keys.ml: which inference providers take a key.
+/// definitions/tables/inference/provider_keys.ml: which inference providers take a key, and what each is called.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InferenceProviderKeys {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// Whether each provider takes a key, by its name (InferenceProvider): every provider, and no other. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one.
+    /// Each provider, by its name (InferenceProvider): every provider, and no other.
     pub providers: std::collections::BTreeMap<String, InferenceProviderKeysProvidersValue>,
 }
 
 schema!(InferenceProviderKeys);
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceProviderKeysProvidersValue {
+    /// Whether it takes a key. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one.
+    pub key: InferenceProviderKeysProvidersValueKey,
+    /// What the provider is called where a service's words name it, as its makers write its name: no two providers are called one name.
+    pub called: String,
+}
+
+/// Whether it takes a key. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum InferenceProviderKeysProvidersValue {
+pub enum InferenceProviderKeysProvidersValueKey {
     #[serde(rename = "always")]
     Always,
     #[serde(rename = "where-set")]
@@ -11721,13 +11731,13 @@ pub enum InferenceProviderKeysProvidersValue {
     Never,
 }
 
-impl InferenceProviderKeysProvidersValue {
+impl InferenceProviderKeysProvidersValueKey {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            InferenceProviderKeysProvidersValue::Always => "always",
-            InferenceProviderKeysProvidersValue::WhereSet => "where-set",
-            InferenceProviderKeysProvidersValue::Never => "never",
+            InferenceProviderKeysProvidersValueKey::Always => "always",
+            InferenceProviderKeysProvidersValueKey::WhereSet => "where-set",
+            InferenceProviderKeysProvidersValueKey::Never => "never",
         }
     }
 }
@@ -26228,6 +26238,11 @@ pub struct WorkerMessages {
     pub details: Vec<WorkerMessagesDetailsItem>,
     /// Each `{said}` of `wait-stated`.
     pub waits: Vec<WorkerMessagesWaitsItem>,
+    /// Each `{said}` of `anthropic-refused`: what a provider's refusal says.
+    pub said: Vec<WorkerMessagesSaidItem>,
+    /// Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.
+    #[serde(rename = "stopDetails")]
+    pub stop_details: Vec<WorkerMessagesStopDetailsItem>,
     /// Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too.
     pub logged: Vec<SmelterMessagesLoggedItem>,
 }
@@ -26336,6 +26351,28 @@ pub struct WorkerMessagesReasonsItem {
     pub situation: String,
     /// The line, indented by two spaces. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub line: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerMessagesSaidItem {
+    /// The situation's name.
+    pub name: String,
+    /// When it is written, and what fills each `{name}` of its text.
+    pub situation: String,
+    /// What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    pub said: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerMessagesStopDetailsItem {
+    /// The situation's name.
+    pub name: String,
+    /// When it is written, and what fills each `{name}` of its text.
+    pub situation: String,
+    /// The part. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    pub said: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

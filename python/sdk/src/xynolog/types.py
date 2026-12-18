@@ -485,6 +485,7 @@ __all__ = [
     "InferenceProvider",
     "InferenceProviderKeys",
     "InferenceProviderKeysProvidersValue",
+    "InferenceProviderKeysProvidersValueKey",
     "InferenceSpec",
     "IssuedTokens",
     "Issuer",
@@ -984,6 +985,8 @@ __all__ = [
     "WorkerMessagesFactoryItem",
     "WorkerMessagesJob",
     "WorkerMessagesReasonsItem",
+    "WorkerMessagesSaidItem",
+    "WorkerMessagesStopDetailsItem",
     "WorkerMessagesWaitsItem",
     "WorkerPool",
     "WorkerPoolKind",
@@ -1608,7 +1611,7 @@ class ServiceIdentity(WireModel, frozen=True, extra="forbid"):
 type InferenceProvider = Annotated[
     Literal["anthropic", "google", "llamacpp", "ollama", "openai", "together", "vllm"],
     Field(
-        description="The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key is definitions/tables/inference/provider_keys.ml's to say."
+        description="The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key, and what each is called, is definitions/tables/inference/provider_keys.ml's to say."
     ),
 ]
 
@@ -7229,20 +7232,33 @@ class InferenceLimitsResult(WireModel, frozen=True):
     response: InferenceLimitsResultResponse
 
 
-type InferenceProviderKeysProvidersValue = Literal["always", "where-set", "never"]
+type InferenceProviderKeysProvidersValueKey = Annotated[
+    Literal["always", "where-set", "never"],
+    Field(
+        description="Whether it takes a key. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one."
+    ),
+]
+
+
+class InferenceProviderKeysProvidersValue(WireModel, frozen=True, extra="forbid"):
+    key: InferenceProviderKeysProvidersValueKey
+    called: Annotated[
+        str,
+        Field(
+            description="What the provider is called where a service's words name it, as its makers write its name: no two providers are called one name."
+        ),
+    ]
 
 
 class InferenceProviderKeys(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/inference/provider_keys.ml: which inference providers take a key.
+    definitions/tables/inference/provider_keys.ml: which inference providers take a key, and what each is called.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     providers: Annotated[
         dict[str, InferenceProviderKeysProvidersValue],
-        Field(
-            description="Whether each provider takes a key, by its name (InferenceProvider): every provider, and no other. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one."
-        ),
+        Field(description="Each provider, by its name (InferenceProvider): every provider, and no other."),
     ]
 
 
@@ -13010,6 +13026,25 @@ class WorkerMessagesWaitsItem(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class WorkerMessagesSaidItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    said: Annotated[
+        str,
+        Field(
+            description="What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+        ),
+    ]
+
+
+class WorkerMessagesStopDetailsItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
+    said: Annotated[
+        str, Field(description="The part. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.")
+    ]
+
+
 class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, of the refusals of the factory that makes an engine's client, and of the messages it logs that a reader relies on.
@@ -13034,6 +13069,16 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     ]
     details: Annotated[list[WorkerMessagesDetailsItem], Field(description="Each `{detail}` of `unreadable`.")]
     waits: Annotated[list[WorkerMessagesWaitsItem], Field(description="Each `{said}` of `wait-stated`.")]
+    said: Annotated[
+        list[WorkerMessagesSaidItem], Field(description="Each `{said}` of `anthropic-refused`: what a provider's refusal says.")
+    ]
+    stop_details: Annotated[
+        list[WorkerMessagesStopDetailsItem],
+        Field(
+            alias="stopDetails",
+            description="Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
+        ),
+    ]
     logged: Annotated[
         list[SmelterMessagesLoggedItem],
         Field(

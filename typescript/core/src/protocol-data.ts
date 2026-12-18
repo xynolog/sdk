@@ -6188,9 +6188,19 @@ export function identifiersKinds(
   );
 }
 
-const inferenceProviderKeysProvidersValueShape: Shape = {
+const inferenceProviderKeysKeyShape: Shape = {
   kinds: ['string'],
   enum: ['always', 'where-set', 'never'],
+};
+
+const inferenceProviderKeysProvidersValueShape: Shape = {
+  kinds: ['object'],
+  required: ['key', 'called'],
+  members: {
+    key: inferenceProviderKeysKeyShape,
+    called: { kinds: ['string'] },
+  },
+  closed: ['key', 'called'],
 };
 
 const inferenceProviderKeysTableShape: Shape = {
@@ -15845,6 +15855,28 @@ const workerMessagesWaitsItemShape: Shape = {
   closed: ['name', 'situation', 'said'],
 };
 
+const workerMessagesSaidItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'said'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    said: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'said'],
+};
+
+const workerMessagesStopDetailsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'said'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    said: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'said'],
+};
+
 const workerMessagesLogLevelShape: Shape = {
   kinds: ['string'],
   enum: ['error', 'warn', 'info', 'http', 'debug'],
@@ -15875,6 +15907,8 @@ const workerMessagesTableShape: Shape = {
     'factory',
     'details',
     'waits',
+    'said',
+    'stopDetails',
     'logged',
   ],
   members: {
@@ -15886,6 +15920,11 @@ const workerMessagesTableShape: Shape = {
     factory: { kinds: ['array'], items: workerMessagesFactoryItemShape },
     details: { kinds: ['array'], items: workerMessagesDetailsItemShape },
     waits: { kinds: ['array'], items: workerMessagesWaitsItemShape },
+    said: { kinds: ['array'], items: workerMessagesSaidItemShape },
+    stopDetails: {
+      kinds: ['array'],
+      items: workerMessagesStopDetailsItemShape,
+    },
     logged: {
       kinds: ['array'],
       items: workerMessagesSmelterMessagesLoggedItemShape,
@@ -15900,6 +15939,8 @@ const workerMessagesTableShape: Shape = {
     'factory',
     'details',
     'waits',
+    'said',
+    'stopDetails',
     'logged',
   ],
 };

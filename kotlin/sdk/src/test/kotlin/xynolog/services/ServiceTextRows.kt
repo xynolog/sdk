@@ -1072,6 +1072,24 @@ internal object ServiceTextRows {
             filled = ServiceTexts.workerMessagesWaitsMilliseconds(milliseconds = "{milliseconds}"),
         ),
         ServiceTextRow(
+            function = "workerMessagesSaidAnthropic",
+            table = "worker/messages.json",
+            place = listOf("said", "0", "said"),
+            filled = ServiceTexts.workerMessagesSaidAnthropic(status = "{status}", message = "{message}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesStopDetailsCategory",
+            table = "worker/messages.json",
+            place = listOf("stopDetails", "0", "said"),
+            filled = ServiceTexts.workerMessagesStopDetailsCategory(category = "{category}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesStopDetailsExplanation",
+            table = "worker/messages.json",
+            place = listOf("stopDetails", "1", "said"),
+            filled = ServiceTexts.workerMessagesStopDetailsExplanation(explanation = "{explanation}"),
+        ),
+        ServiceTextRow(
             function = "workerMessagesLoggedRefusedFieldsDomain",
             table = "worker/messages.json",
             place = listOf("logged", "0", "fields", "domain"),

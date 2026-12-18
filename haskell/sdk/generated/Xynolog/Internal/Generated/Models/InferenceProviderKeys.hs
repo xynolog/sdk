@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.InferenceProviderKeys (InferenceProviderKeys (..), InferenceProviderKeysProvidersValue (..), inferenceProviderKeysProvidersValueText) where
+module Xynolog.Internal.Generated.Models.InferenceProviderKeys (InferenceProviderKeys (..), InferenceProviderKeysProvidersValue (..), InferenceProviderKeysProvidersValueKey (..), inferenceProviderKeysProvidersValueKeyText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -18,16 +18,26 @@ instance FromJSON InferenceProviderKeys where parseJSON = withObject "InferenceP
 
 instance ToJSON InferenceProviderKeys where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (inferenceProviderKeysComment value))], [("providers", toJSON (inferenceProviderKeysProviders value))]]))
 
-data InferenceProviderKeysProvidersValue = InferenceProviderKeysProvidersValueAlways | InferenceProviderKeysProvidersValueWhereSet | InferenceProviderKeysProvidersValueNever deriving (Eq, Show)
+data InferenceProviderKeysProvidersValue = InferenceProviderKeysProvidersValue
+  { inferenceProviderKeysProvidersValueKey :: InferenceProviderKeysProvidersValueKey,
+    inferenceProviderKeysProvidersValueCalled :: Text
+  }
+  deriving (Eq, Show)
 
-instance FromJSON InferenceProviderKeysProvidersValue where parseJSON = \value -> if value == String "always" then pure InferenceProviderKeysProvidersValueAlways else if value == String "where-set" then pure InferenceProviderKeysProvidersValueWhereSet else if value == String "never" then pure InferenceProviderKeysProvidersValueNever else fail "unknown enumeration member"
+instance FromJSON InferenceProviderKeysProvidersValue where parseJSON = withObject "InferenceProviderKeysProvidersValue" (\fields -> InferenceProviderKeysProvidersValue <$> (fields .: "key") <*> (fields .: "called"))
 
-instance ToJSON InferenceProviderKeysProvidersValue where
-  toJSON InferenceProviderKeysProvidersValueAlways = String "always"
-  toJSON InferenceProviderKeysProvidersValueWhereSet = String "where-set"
-  toJSON InferenceProviderKeysProvidersValueNever = String "never"
+instance ToJSON InferenceProviderKeysProvidersValue where toJSON value = Object (KM.fromList (concat [[("key", toJSON (inferenceProviderKeysProvidersValueKey value))], [("called", toJSON (inferenceProviderKeysProvidersValueCalled value))]]))
 
-inferenceProviderKeysProvidersValueText :: InferenceProviderKeysProvidersValue -> Text
-inferenceProviderKeysProvidersValueText InferenceProviderKeysProvidersValueAlways = "always"
-inferenceProviderKeysProvidersValueText InferenceProviderKeysProvidersValueWhereSet = "where-set"
-inferenceProviderKeysProvidersValueText InferenceProviderKeysProvidersValueNever = "never"
+data InferenceProviderKeysProvidersValueKey = InferenceProviderKeysProvidersValueKeyAlways | InferenceProviderKeysProvidersValueKeyWhereSet | InferenceProviderKeysProvidersValueKeyNever deriving (Eq, Show)
+
+instance FromJSON InferenceProviderKeysProvidersValueKey where parseJSON = \value -> if value == String "always" then pure InferenceProviderKeysProvidersValueKeyAlways else if value == String "where-set" then pure InferenceProviderKeysProvidersValueKeyWhereSet else if value == String "never" then pure InferenceProviderKeysProvidersValueKeyNever else fail "unknown enumeration member"
+
+instance ToJSON InferenceProviderKeysProvidersValueKey where
+  toJSON InferenceProviderKeysProvidersValueKeyAlways = String "always"
+  toJSON InferenceProviderKeysProvidersValueKeyWhereSet = String "where-set"
+  toJSON InferenceProviderKeysProvidersValueKeyNever = String "never"
+
+inferenceProviderKeysProvidersValueKeyText :: InferenceProviderKeysProvidersValueKey -> Text
+inferenceProviderKeysProvidersValueKeyText InferenceProviderKeysProvidersValueKeyAlways = "always"
+inferenceProviderKeysProvidersValueKeyText InferenceProviderKeysProvidersValueKeyWhereSet = "where-set"
+inferenceProviderKeysProvidersValueKeyText InferenceProviderKeysProvidersValueKeyNever = "never"

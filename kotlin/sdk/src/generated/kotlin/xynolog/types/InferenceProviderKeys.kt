@@ -7,14 +7,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** definitions/tables/inference/provider_keys.ml: which inference providers take a key. */
+/** definitions/tables/inference/provider_keys.ml: which inference providers take a key, and what each is called. */
 @Generated
 @Serializable
 public data class InferenceProviderKeys(
     /** The rule the table states, in prose. */
     @SerialName("\$comment")
     public val comment: String,
-    /** Whether each provider takes a key, by its name (InferenceProvider): every provider, and no other. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one. */
+    /** Each provider, by its name (InferenceProvider): every provider, and no other. */
     public val providers: kotlin.collections.Map<String, InferenceProviderKeysProvidersValue>,
 ) {
     /** How Java makes a `InferenceProviderKeys`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

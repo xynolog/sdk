@@ -681,6 +681,18 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["waits", "1", "said"],
     filled: workerMessagesWaitsMilliseconds(milliseconds: "{milliseconds}")),
   ServiceTextRow(
+    function: "workerMessagesSaidAnthropic", table: "worker/messages.json",
+    place: ["said", "0", "said"],
+    filled: workerMessagesSaidAnthropic(status: "{status}", message: "{message}")),
+  ServiceTextRow(
+    function: "workerMessagesStopDetailsCategory", table: "worker/messages.json",
+    place: ["stopDetails", "0", "said"],
+    filled: workerMessagesStopDetailsCategory(category: "{category}")),
+  ServiceTextRow(
+    function: "workerMessagesStopDetailsExplanation", table: "worker/messages.json",
+    place: ["stopDetails", "1", "said"],
+    filled: workerMessagesStopDetailsExplanation(explanation: "{explanation}")),
+  ServiceTextRow(
     function: "workerMessagesLoggedRefusedFieldsDomain", table: "worker/messages.json",
     place: ["logged", "0", "fields", "domain"],
     filled: workerMessagesLoggedRefusedFieldsDomain(domain: "{domain}")),

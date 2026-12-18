@@ -1876,6 +1876,39 @@ let rows : row list =
           ~milliseconds:"{milliseconds}";
     };
     {
+      function_ = "worker_messages_said_anthropic";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "said"; "0"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_said_anthropic ~status:"{status}"
+          ~message:"{message}";
+    };
+    {
+      function_ = "worker_messages_stop_details_category";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "stopDetails"; "0"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_stop_details_category
+          ~category:"{category}";
+    };
+    {
+      function_ = "worker_messages_stop_details_explanation";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "stopDetails"; "1"; "said" ];
+      filled =
+        Xynolog.Service_texts.worker_messages_stop_details_explanation
+          ~explanation:"{explanation}";
+    };
+    {
       function_ = "worker_messages_logged_refused_fields_domain";
       table = "worker/messages.json";
       json =
