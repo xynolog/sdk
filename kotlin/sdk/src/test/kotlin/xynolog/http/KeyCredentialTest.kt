@@ -81,7 +81,9 @@ class KeyCredentialTest {
         val service = ServiceToken(KeyCredential.fromPem(realm.origin, CLIENT, pem("PRIVATE KEY", pair.private.encoded)), TransportTiming())
 
         assertEquals("Bearer $first", service.authorization())
-        assertEquals(second, service.token(renewed = true))
+        assertEquals(second, service.renew(first))
+        // A token already renewed is answered with the one held: no third grant.
+        assertEquals(second, service.renew(first))
 
         val key = privateKeyOf(pair)
         val grants = realm.of("/token")

@@ -134,6 +134,17 @@ the coming release's, and gathers its changes as they land.
   that integer, where they held the literal as written and `Table.written`
   wrote it back as the double nearest it; no other value of Protocol's
   tables changes.
+- Protocol 397f540 (protocol#221): an account has one token in a process.
+  `AgentToken` renews its token, on its schedule and when the gateway
+  refuses it, by naming the one it holds to its `ServiceToken`, which grants
+  another only while that token is the one it holds, and otherwise gives the
+  one held, once any grant under way has ended; the agent had a grant made
+  each time. So one grant serves the agent and any other user of its
+  `ServiceToken`: an agent and a client asking that `ServiceToken` for
+  `authorization()` sign in on one grant, and a token that falls due is
+  renewed for both by one, as Protocol's clock cases `sharedAccountToken`
+  and `refusedAccountToken`, which `ClockCasesTest` runs, hold. No signature
+  changes.
 
 ### Fixed
 

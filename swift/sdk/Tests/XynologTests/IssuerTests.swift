@@ -409,7 +409,7 @@ private func sent(to path: String, of sent: [Sent]) -> [Int] {
       #expect(agent.token.value == access)
       #expect(asks.withLock { $0 } == 1)
       do {
-        _ = try await service.token(renewed: true)
+        _ = try await service.renew(refused: access)
         Issue.record("Refused grant succeeded")
       } catch let error as SignInError { #expect(!error.description.contains("secret")) }
     })
@@ -545,7 +545,7 @@ private func sent(to path: String, of sent: [Sent]) -> [Int] {
       #expect(try await agent.refresh(first) == nil)
       // The answer that comes later is not taken.
       granting.signal()
-      #expect(try await withinTestDeadline { try await service.token(renewed: false) } == late)
+      #expect(try await withinTestDeadline { try await service.token() } == late)
       #expect(agent.token.value == second)
       #expect(grants.withLock { $0 } == 3)
     })

@@ -86,11 +86,23 @@ public actor ServiceToken {
     self.clock = clock
   }
   public func authorization() async throws -> String {
-    "Bearer " + (try await token(renewed: false))
+    "Bearer " + (try await token())
   }
-  func token(renewed: Bool) async throws -> String {
+  /// The account's token: the one held until it is due, and a new grant after.
+  func token() async throws -> String {
+    try await acquire(refused: nil)
+  }
+  /// The account's token in place of `refused`: the one held while it is not due and is not
+  /// `refused`, and a new grant otherwise. So a token already renewed, by whichever of the
+  /// account's clients had it renewed, is answered with the one held, and the issuer is not asked.
+  func renew(refused: String) async throws -> String {
+    try await acquire(refused: refused)
+  }
+  /// The token held, unless it is due or is `refused`, and a new grant otherwise. Whoever asks
+  /// while a grant is under way is given what it brings.
+  private func acquire(refused: String?) async throws -> String {
     if let asking { return try await sharedValue(asking, lifetime: lifetime) }
-    if !renewed, let held, held.age() < held.until { return held.token }
+    if let held, held.token != refused, held.age() < held.until { return held.token }
     let task = spawn(on: self) { service in
       defer { service.asking = nil }
       return try await service.grant()
@@ -174,7 +186,7 @@ public actor AgentToken {
     let id = UUID()
     let task = spawn(on: self) { agent in
       defer { agent.lifetime.forget(id) }
-      let current = try await agent.service.token(renewed: false)
+      let current = try await agent.service.token()
       // The agent's naming request is sent once (TRANSPORT-HTTP.md § An agent's sign-in).
       let named = try await askWhoIs(
         current, baseUrl: agent.gateway, http: agent.http, timing: agent.timing,
@@ -192,7 +204,7 @@ public actor AgentToken {
       task.cancel()
     }
   }
-  /// The gateway refused `refused`: ask the issuer for another. The new token, or nil when the
+  /// The gateway refused `refused`: have the service renew it. The new token, or nil when the
   /// issuer gave none. Once the agent is disposed, a refusal is given nil and the issuer is not
   /// asked, and one waiting on the renewal the dispose ended is given nil too.
   public func refresh(_ refused: String?) async throws -> String? {
@@ -201,6 +213,8 @@ public actor AgentToken {
   }
   /// Renews `held` while it is the token the agent holds, in the renewal in flight or in one it
   /// starts. A token the agent no longer holds was renewed already: the token it holds is given.
+  /// A renewal names `held` to the service, which grants another only while `held` is the token
+  /// it holds; an agent that holds none asks it for its token.
   private func renew(_ held: String?) async throws -> String? {
     if token.value != held { return token.value }
     if let renewal { return try await sharedAnswer(renewal, lifetime: lifetime) }
@@ -210,7 +224,12 @@ public actor AgentToken {
         agent.renewal = nil
         agent.lifetime.forget(id)
       }
-      let next = try await agent.service.token(renewed: true)
+      let next: String
+      if let held {
+        next = try await agent.service.renew(refused: held)
+      } else {
+        next = try await agent.service.token()
+      }
       // Taken in one step with the check that the agent is open: a grant is its token before the
       // dispose or never.
       var taken = false

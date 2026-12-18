@@ -1,11 +1,11 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module IssuerCases (issuerCases, serviceTokenCases, deviceClockCases, agentClockCases, peer, httpPeer, streamingPeer, jsonReply, route, bodyOf, form) where
+module IssuerCases (issuerCases, serviceTokenCases, deviceClockCases, agentClockCases, accountTokenClockCases, peer, httpPeer, streamingPeer, jsonReply, route, bodyOf, form) where
 
 -- Runs the clock table's cases through the shared clock runner.
 import ClockCases (Scenario (..), clockCasesFor)
-import Control.Concurrent.Async (async, cancel, poll, replicateConcurrently, wait)
+import Control.Concurrent.Async (async, cancel, concurrently, poll, replicateConcurrently, wait)
 import Control.Concurrent.STM
 import Control.Exception (bracket, try)
 import Control.Monad (unless, void, when)
@@ -467,6 +467,61 @@ agentClockCases protocol fixtures = do
           poll signing >>= mapM_ (either (const (pure ())) Session.closeOpenedSession)
           Service.dispose service
     pure (Scenario (pure ()) (readTVarIO asked) stop)
+
+-- | An agent signed in as the case begins, and the ServiceToken it was made with, which the runner asks directly as a
+-- second client of the account. The issuer grants another token each time it is asked, issued now by a wall clock that
+-- follows the case's and living an hour; the gateway names the agent. It counts grants.
+accountTokenClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]
+accountTokenClockCases protocol fixtures = do
+  table <- ProtocolData.clientClockCases protocol
+  clockCasesFor table [ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectRefusedAccountToken] $ \time row -> do
+    agent <- maybe (ioError (userError "account token clock cases have no UserResponse fixture")) pure (Map.lookup "UserResponse" fixtures)
+    grants <- newTVarIO (0 :: Integer)
+    let now = (1800000000 +) . (/ 1000000000) . fromInteger <$> Time.now time
+        grant = do
+          -- The grant's ordinal tells apart two tokens granted in one second.
+          count <- atomically $ do modifyTVar' grants (+ 1); readTVar grants
+          issued <- now
+          let claims = object ["iat" .= issued, "exp" .= (issued + 3600), "n" .= count]
+              access = "e30." <> decodeUtf8 (Base64.encodeUnpadded (Lazy.toStrict (encode claims))) <> "."
+          pure (jsonReply 200 (object ["access_token" .= String access, "token_type" .= String "Bearer", "expires_in" .= Number 3600]))
+        answer request = case route request of
+          "/.well-known/openid-configuration" -> pure (jsonReply 200 discovery)
+          "/token" -> grant
+          path | path == gatewayPath GetCurrentUser -> pure (jsonReply 200 agent)
+          _ -> ioError (userError "unhandled account token clock request")
+    pool <- httpPeer answer
+    kept <- SignIn.newMemorySignIn
+    let waits = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
+        http =
+          Http.HttpOptions
+            "http://unused.test:1"
+            pool
+            (ioError (userError "the agent's sign-in did not replace the original token reader"))
+            (const (ioError (userError "the agent's sign-in did not replace the original renewer")))
+            waits
+            Settings.protocolTransportTiming
+            (pure (UUID.fromWords 0 0 0 1))
+            Set.empty
+            (pure Map.empty)
+            (\_ _ -> pure ())
+        target = KbTarget {kbTargetEndpoint = (KbEndpointHttpEndpoint endpoint), kbTargetId = "account-token-clock", kbTargetLabel = "Account token clock"}
+        options = Session.SessionOptions "account-token-clock" target kept Nothing Nothing Nothing (const (pure ())) now
+    service <- Service.newServiceTokenSecret (Issuer.IssuerOptions pool waits Settings.protocolTransportTiming) "http://issuer.test" "account" "test-only-secret"
+    opened <- Session.signInAgent http Settings.protocolClientTiming options service
+    let session = Session.openedSession opened
+    action <-
+      if ProtocolData.clientClockCasesCasesItemSubject row == ClientClockCasesSubjectRefusedAccountToken
+        then do
+          held <- newIORef =<< Service.token service
+          pure $ do
+            refused <- readIORef held
+            holding <- atomically (State.current (Session.token session))
+            (_, renewed) <- concurrently (Session.refresh session holding) (Service.renew service refused)
+            writeIORef held renewed
+            void (Service.renew service refused)
+        else pure (void (Service.token service))
+    pure (Scenario action (readTVarIO grants) (Session.closeOpenedSession opened >> Service.dispose service))
 
 serviceTokenCases :: FilePath -> IO ()
 serviceTokenCases root = do
