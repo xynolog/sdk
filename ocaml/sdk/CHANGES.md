@@ -75,16 +75,20 @@ the coming release's, and gathers its changes as they land.
   history of writes, as a `Protocol_data.Graph_store_cases.t`. No SDK reaches
   a graph store, so the SDK runs none of its cases. protocol#223 and
   protocol#224 change nothing the SDK holds.
-- Protocol e4ce73c (protocol#228): the inference drivers' words and log lines,
-  the providers that take a key, and a Librarian's refusals to start are rows.
-  `Worker_messages.t`'s `factory` is new, of `Worker_messages.factory_item`:
-  the refusals of the factory that makes an engine's client.
+- Protocol ae8a5b1 (protocol#228, protocol#231): the inference drivers' words
+  and log lines, the providers that take a key and what each is called, and a
+  Librarian's refusals to start are rows. `Worker_messages.t`'s `factory` is
+  new, of `Worker_messages.factory_item`: the refusals of the factory that
+  makes an engine's client. So are its `said`, of `Worker_messages.said_item`,
+  and its `stop_details`, of `Worker_messages.stop_details_item`: the words an
+  Anthropic refusal's `{said}` and a withheld answer's `{why}` are made of.
   `Service_tables.Librarian_messages.table`, a `Librarian_messages.t`, holds
   the words of the Librarian's refusals to start.
   `Service_tables.Inference_provider_keys.table`, an
-  `Inference_provider_keys.t`, says whether each provider takes a key, by its
-  name: `always`, `where-set` or `never`, each an
-  `Inference_provider_keys.providers_value`.
+  `Inference_provider_keys.t`, says of each provider, by its name, whether it
+  takes a key (`always`, `where-set` or `never`) and what it is called, each
+  an `Inference_provider_keys.providers_value` whose `key` is an
+  `Inference_provider_keys.key` and whose `called` is a text.
   `Protocol_data.librarian_messages` and
   `Protocol_data.inference_provider_keys` read the two tables from Protocol's
   tree. `Service_texts` gains a function for each new text: the factory's,
@@ -93,7 +97,9 @@ the coming release's, and gathers its changes as they land.
   `worker_messages_boot_api_key_unnamed`, `_catalogue_refused` and
   `_provider_unmade`; `worker_messages_errors_no_ceilings`,
   `worker_messages_errors_anthropic_limits_unanswered` and
-  `worker_messages_details_not_an_object`; and the fields of the inference
+  `worker_messages_details_not_an_object`; `worker_messages_said_anthropic`,
+  `worker_messages_stop_details_category` and
+  `worker_messages_stop_details_explanation`; and the fields of the inference
   drivers' and limits answers' logged rows. The doc comments of
   `InferenceLimits`, `InferenceProvider`, a generation's `temperature` and
   each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and

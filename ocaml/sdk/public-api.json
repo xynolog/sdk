@@ -184,7 +184,7 @@
     "lib/identifiers.ml": "7a32b41ce8d3ede29609908c62b00654e02cea28378786c61c94328aadfd2107",
     "lib/identifiers.mli": "27e3719971e75e7eeab8e14ae518d9736aef22a2b9d2d38f9e2b05cc70c65150",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
-    "lib/inference_provider_keys.ml": "d2c3c06777137f145642116f402bfd9498abfa11f06ed148e0e3e5bd15e1136e",
+    "lib/inference_provider_keys.ml": "72254de25a6ffb7cb68ef6c99d174bfbaf84eba667c1ccab95898b1e0c05923a",
     "lib/job.ml": "d8c2226179d275d78dc4c8ea0efc940ff4143f24e5ca74b9021b7979342ed681",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
@@ -253,7 +253,7 @@
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
     "lib/schema_shapes.ml": "3efd8ffd98ba567e22589cc71becf12857d4313636ff8a6ce09e50b8630ebf15",
-    "lib/schema_texts.ml": "5cf55e7dbc4eb7a99a2e03cf7fbc868ff32a7e7659c95ccfba528a650900fc3d",
+    "lib/schema_texts.ml": "8b7d2e325f778889f616a6455f0ff5fa9515be299eac126503fa2a7c24ef9e5e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -266,7 +266,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
-    "lib/service_texts.ml": "9792ac0ca588e6981479b08981dfc94b728f9996f062345ec7f00a44996b1716",
+    "lib/service_texts.ml": "44464ddb39f13aefcf939fea64e13f99ead13897144defdf59f1eb244b09d95b",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -323,7 +323,7 @@
     "lib/worker.mli": "b1d56c53c9fc1945538953d955bcb54f96769547d8a8ff0a6eaa64825a794248",
     "lib/worker_answer_formats.ml": "893bc96fbbb401109840a0036a0f77ce5674aa85f9977dd3e886a6aca695ee5f",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
-    "lib/worker_messages.ml": "d80b48698b77b5fb9b36febb9d5ede32f70fca951d3d342ac9f77cfb914dfe4e",
+    "lib/worker_messages.ml": "861d86f733921a96faf373cba4c3676344b7bf76f2f195b17159df8fc9e669b6",
     "lib/xynolog.ml": "ea1c0c57ceffafa9f66340092cf5e400140eb315c3a28495e2935c9c6cb71147",
     "lib/xynolog.mli": "b2b0882be6797bd156c59bf2e0555e1db9fa55d42b5622a303883f2a9a9e67b7",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
@@ -44094,8 +44094,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value",
-      "declaration": "type providers_value = Always | Where_set | Never",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key",
+      "declaration": "type key = Always | Where_set | Never",
       "representation": "variant",
       "constructors": [
         "Always",
@@ -44122,18 +44122,38 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_value",
-      "declaration": "val providers_value_value : providers_value -> string"
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_value",
+      "declaration": "val key_value : key -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_json",
+      "declaration": "val key_json : key -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.key_of_value",
+      "declaration": "val key_of_value : string -> key option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value",
+      "declaration": "type providers_value = { key : key; called : string; }",
+      "representation": "record",
+      "fields": [
+        "key",
+        "called"
+      ]
     },
     {
       "kind": "value",
       "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_json",
-      "declaration": "val providers_value_json : providers_value -> [> `String of string ]"
+      "declaration": "val providers_value_json :\n  providers_value -> [> `Assoc of (string * [> `String of string ]) list ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_of_value",
-      "declaration": "val providers_value_of_value : string -> providers_value option"
+      "path": "Xynolog.Service_tables.Inference_provider_keys.providers_value_of_json",
+      "declaration": "val providers_value_of_json :\n  Yojson.Safe.t -> (providers_value, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -44148,7 +44168,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Service_tables.Inference_provider_keys.t_json",
-      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `String of string ]) list\n         | `String of string ])\n       list ]"
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string * [> `Assoc of (string * [> `String of string ]) list ])\n             list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
@@ -46165,6 +46185,48 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item",
+      "declaration": "type said_item = { name : string; situation : string; said : string; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "said"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item_json",
+      "declaration": "val said_item_json :\n  said_item -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.said_item_of_json",
+      "declaration": "val said_item_of_json :\n  Yojson.Safe.t -> (said_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item",
+      "declaration": "type stop_details_item = {\n  name : string;\n  situation : string;\n  said : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "said"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item_json",
+      "declaration": "val stop_details_item_json :\n  stop_details_item -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Worker_messages.stop_details_item_of_json",
+      "declaration": "val stop_details_item_of_json :\n  Yojson.Safe.t -> (stop_details_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Worker_messages.log_level",
       "declaration": "type log_level = Error | Warn | Info | Http | Debug",
       "representation": "variant",
@@ -46245,7 +46307,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Worker_messages.t",
-      "declaration": "type t = {\n  comment : string;\n  boot : boot_item list;\n  reasons : reasons_item list;\n  job : job;\n  errors : errors_item list;\n  factory : factory_item list;\n  details : details_item list;\n  waits : waits_item list;\n  logged : smelter_messages_logged_item list;\n}",
+      "declaration": "type t = {\n  comment : string;\n  boot : boot_item list;\n  reasons : reasons_item list;\n  job : job;\n  errors : errors_item list;\n  factory : factory_item list;\n  details : details_item list;\n  waits : waits_item list;\n  said : said_item list;\n  stop_details : stop_details_item list;\n  logged : smelter_messages_logged_item list;\n}",
       "representation": "record",
       "fields": [
         "comment",
@@ -46256,6 +46318,8 @@
         "factory",
         "details",
         "waits",
+        "said",
+        "stop_details",
         "logged"
       ]
     },
@@ -67898,6 +67962,21 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.worker_messages_waits_milliseconds",
       "declaration": "val worker_messages_waits_milliseconds : milliseconds:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_said_anthropic",
+      "declaration": "val worker_messages_said_anthropic :\n  status:string -> message:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_stop_details_category",
+      "declaration": "val worker_messages_stop_details_category : category:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_stop_details_explanation",
+      "declaration": "val worker_messages_stop_details_explanation : explanation:string -> string"
     },
     {
       "kind": "value",
