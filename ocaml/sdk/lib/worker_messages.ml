@@ -166,6 +166,31 @@ let errors_item_of_json : Yojson.Safe.t -> (errors_item, Fault.t) Stdlib.result
           : errors_item)
   | _ -> malformed ""
 
+type factory_item = { name : string; situation : string; refused : string }
+
+let factory_item_json (r : factory_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("name", (fun s -> `String s) r.name);
+         Option.Some ("situation", (fun s -> `String s) r.situation);
+         Option.Some ("refused", (fun s -> `String s) r.refused);
+       ])
+
+let factory_item_of_json :
+    Yojson.Safe.t -> (factory_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "refused" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_refused = required string "refused" members in
+      Ok
+        ({ name = v_name; situation = v_situation; refused = v_refused }
+          : factory_item)
+  | _ -> malformed ""
+
 type details_item = { name : string; situation : string; detail : string }
 
 let details_item_json (r : details_item) =
@@ -294,6 +319,7 @@ type t = {
   reasons : reasons_item list;
   job : job;
   errors : errors_item list;
+  factory : factory_item list;
   details : details_item list;
   waits : waits_item list;
   logged : smelter_messages_logged_item list;
@@ -311,6 +337,8 @@ let t_json (r : t) =
          Option.Some ("job", job_json r.job);
          Option.Some
            ("errors", (fun l -> `List (List.map errors_item_json l)) r.errors);
+         Option.Some
+           ("factory", (fun l -> `List (List.map factory_item_json l)) r.factory);
          Option.Some
            ("details", (fun l -> `List (List.map details_item_json l)) r.details);
          Option.Some
@@ -333,6 +361,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
             "reasons";
             "job";
             "errors";
+            "factory";
             "details";
             "waits";
             "logged";
@@ -347,6 +376,9 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       let* v_job = required (record job_of_json) "job" members in
       let* v_errors =
         required (list (record errors_item_of_json)) "errors" members
+      in
+      let* v_factory =
+        required (list (record factory_item_of_json)) "factory" members
       in
       let* v_details =
         required (list (record details_item_of_json)) "details" members
@@ -366,6 +398,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
            reasons = v_reasons;
            job = v_job;
            errors = v_errors;
+           factory = v_factory;
            details = v_details;
            waits = v_waits;
            logged = v_logged;
@@ -393,11 +426,19 @@ let table : t =
         the implementation's to word; an error that repeats what another said \
         (the record's refusal of a resource or of a commit, the claim's of a \
         job the worker stopped holding) is that one's words, not these. \
+        `factory` is each refusal of the factory that makes an engine's \
+        client, carried as the `{refused}` of a refusal to start, of this \
+        table's `boot` and of definitions/tables/librarian/messages.ml's. \
         `logged` is each message a Worker service logs that no other service \
         logs, at its `level`, with the facts named in `fields`, each of the \
         form given, and the facts named in `carries` beside them. A message \
         other services log too, such as `confirmed`, is \
-        definitions/tables/service_telemetry/messages.ml's.";
+        definitions/tables/service_telemetry/messages.ml's, but for what an \
+        engine's driver logs of its generations and what a limits answer logs \
+        of the engines it leaves out: a Librarian asks its models through the \
+        same drivers and answers its limits requests the same way, and logs \
+        these rows as they are, as an error a driver fails with is one of \
+        `errors` in a Librarian too.";
      boot =
        [
          (Shared_boot_refusal
@@ -483,6 +524,58 @@ let table : t =
                refusal =
                  "knowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv \
                   names a variable that is not set in the worker's environment";
+             }
+              : own_boot_refusal)
+           : boot_item);
+         (Own_boot_refusal
+            ({
+               name = "api-key-unnamed";
+               situation =
+                 "An engine whose provider always takes a key \
+                  (definitions/tables/inference/provider_keys.ml) names no \
+                  variable for one by its `apiKeyEnv`: `{knowledgeBase}` is \
+                  the index of its knowledge base in `knowledgeBases`, and \
+                  `{engine}` its index in that one's `engines`, each in \
+                  decimal digits, `{provider}` its provider, and `{refused}` \
+                  `factory`'s `key-required`.";
+               refusal =
+                 "knowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv \
+                  is not stated, and \
+                  knowledgeBases[{knowledgeBase}].engines[{engine}].engine.provider \
+                  is {provider}: {refused}";
+             }
+              : own_boot_refusal)
+           : boot_item);
+         (Own_boot_refusal
+            ({
+               name = "catalogue-refused";
+               situation =
+                 "An engine whose client is made with what the model catalogue \
+                  says of its model, where the file `modelCatalogue` names \
+                  cannot be read or states nothing of the model: `{catalogue}` \
+                  is `modelCatalogue`, `{knowledgeBase}` the index of the \
+                  engine's knowledge base in `knowledgeBases`, and `{engine}` \
+                  its index in that one's `engines`, each in decimal digits, \
+                  and `{refused}` `factory`'s `catalogue-unreadable` or \
+                  `catalogue-lacks-model`.";
+               refusal =
+                 "modelCatalogue names {catalogue}, which does not serve \
+                  knowledgeBases[{knowledgeBase}].engines[{engine}]: {refused}";
+             }
+              : own_boot_refusal)
+           : boot_item);
+         (Own_boot_refusal
+            ({
+               name = "provider-unmade";
+               situation =
+                 "An engine of a provider the implementation makes no client \
+                  of: `{knowledgeBase}` is the index of its knowledge base in \
+                  `knowledgeBases`, and `{engine}` its index in that one's \
+                  `engines`, each in decimal digits, `{provider}` its \
+                  provider, and `{refused}` `factory`'s `not-made`.";
+               refusal =
+                 "knowledgeBases[{knowledgeBase}].engines[{engine}].engine.provider \
+                  is {provider}: {refused}";
              }
               : own_boot_refusal)
            : boot_item);
@@ -617,9 +710,11 @@ let table : t =
          ({
             name = "anthropic-refused";
             situation =
-              "An Anthropic engine's request refused: `{said}` is what its \
-               client says of the refusal, which varies, and carries the \
-               refusal's status and the words of its body's `error.message`.";
+              "An Anthropic engine's request refused: `{said}` is `Anthropic \
+               API error ({status}): {message}`, `{status}` the refusal's \
+               status, in decimal digits, and `{message}` the words of its \
+               body's `error.message`, or the body as it was sent where it is \
+               not JSON whose `error` has a `message` that is a text.";
             error = "{said}";
           }
            : errors_item);
@@ -648,10 +743,14 @@ let table : t =
          ({
             name = "withheld";
             situation =
-              "An answer the provider withheld: `{why}` is ` ({category})` \
-               where it states a category and `: {explanation}` where it \
-               states an explanation, in that order, each left out where it \
-               states none.";
+              "An answer the provider withheld, an Anthropic `stop_reason` of \
+               `refusal`: `{why}` is ` ({category})` where the answer's \
+               `stop_details.category` is a text that is not empty, and `: \
+               {explanation}` where its `stop_details.explanation` is, in that \
+               order, each left out where it is null or absent, as each is \
+               where the refusal maps to no category the provider names. A \
+               streamed answer states its `stop_details` on its \
+               `message_delta` event, beside its `stop_reason`.";
             error = "The provider withheld its answer: refusal{why}";
           }
            : errors_item);
@@ -698,6 +797,26 @@ let table : t =
           }
            : errors_item);
          ({
+            name = "no-ceilings";
+            situation =
+              "The Models API answered without a `max_input_tokens` or without \
+               a `max_tokens`, or with either null: `{model}` is the model.";
+            error =
+              "Models API reports no context/output ceilings for '{model}'";
+          }
+           : errors_item);
+         ({
+            name = "anthropic-limits-unanswered";
+            situation =
+              "A request that learns an Anthropic model's limits that ended \
+               with no answer and no status on every asking, as a connection \
+               that ends unanswered does: `{model}` is the model.";
+            error =
+              "Failed to discover model limits for '{model}' from the Models \
+               API";
+          }
+           : errors_item);
+         ({
             name = "unsupported-output";
             situation =
               "A yield job for a media type the worker does not generate: \
@@ -713,16 +832,64 @@ let table : t =
          ({
             name = "over-window";
             situation =
-              "A yield job whose prompt and length are together over its \
-               model's window: `{promptTokens}` is the tokens of the prompt, \
-               `{maxTokens}` the job's `maxTokens`, `{model}` the model, and \
-               `{contextTokens}` its window, each number in decimal digits.";
+              "A generation on an Ollama engine whose prompt and length are \
+               together over its model's window, in tokens as \
+               WORKER-SERVICE.md D3 counts them, refused before it is asked: a \
+               yield job's (Y2), and any other the engine's driver is asked \
+               for, a Librarian's among them. `{promptTokens}` is the tokens \
+               of the prompt, `{maxTokens}` the tokens asked for, a yield \
+               job's `maxTokens`, `{model}` the model, and `{contextTokens}` \
+               its window, each number in decimal digits.";
             error =
               "The prompt (~{promptTokens} tokens) and the {maxTokens} tokens \
                asked for are together over the context window of '{model}' \
                ({contextTokens} tokens)";
           }
            : errors_item);
+       ];
+     factory =
+       [
+         ({
+            name = "key-required";
+            situation =
+              "A provider that always takes a key \
+               (definitions/tables/inference/provider_keys.ml), given none: \
+               `{called}` is what the provider is called, `Anthropic`, \
+               `Google`, `OpenAI` or `Together`.";
+            refused = "api_key is required for the {called} inference client";
+          }
+           : factory_item);
+         ({
+            name = "catalogue-unreadable";
+            situation =
+              "A provider whose client is made with what the model catalogue \
+               says of its model, where the catalogue's file cannot be read as \
+               one: `{why}` is the reader's reason, which varies.";
+            refused = "the model catalogue cannot be read: {why}";
+          }
+           : factory_item);
+         ({
+            name = "catalogue-lacks-model";
+            situation =
+              "A provider whose client is made with what the model catalogue \
+               says of its model, where the catalogue states nothing of that \
+               model: `{generatedAt}` is when the catalogue says it was made, \
+               as it says it, `{model}` the model, and `{provider}` the \
+               provider.";
+            refused =
+              "the model catalogue (models.dev, {generatedAt}) states nothing \
+               of the model {model} of the provider {provider}";
+          }
+           : factory_item);
+         ({
+            name = "not-made";
+            situation =
+              "A provider the implementation makes no client of: `{provider}` \
+               is the provider.";
+            refused =
+              "this implementation makes no client of the provider {provider}";
+          }
+           : factory_item);
        ];
      details =
        [
@@ -744,6 +911,15 @@ let table : t =
             name = "empty";
             situation = "An answer with no text.";
             detail = "response is empty";
+          }
+           : details_item);
+         ({
+            name = "not-an-object";
+            situation =
+              "An Ollama engine's answer whose body is not a JSON object, so \
+               that it states no text and no reason the model stopped, which \
+               is then `unknown`.";
+            detail = "the provider's answer is not a JSON object";
           }
            : details_item);
        ];
@@ -786,6 +962,252 @@ let table : t =
             message = "Knowledge base in trouble \226\128\148 starting it again";
             fields = [ ("domain", "{domain}") ];
             carries = [ "error"; "waitMs" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "ollama-asked";
+            level = (Debug : log_level);
+            situation =
+              "An Ollama engine's generation, before it is asked \
+               (WORKER-SERVICE.md D1): `{model}` is the model, \
+               `{promptLength}` the prompt's length in code points, and \
+               `{maxTokens}` the tokens asked for, each number in decimal \
+               digits. `temperature` is the temperature asked for, and \
+               `structured` whether the answer is to be an array of objects.";
+            message = "Generating text with Ollama";
+            fields =
+              [
+                ("model", "{model}");
+                ("promptLength", "{promptLength}");
+                ("maxTokens", "{maxTokens}");
+              ];
+            carries = [ "temperature"; "structured" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "ollama-thinking";
+            level = (Warn : log_level);
+            situation =
+              "An Ollama engine's answer that carries a `thinking` although it \
+               was asked with `think: false`, said once for the answer: \
+               `{model}` is the model, and `{thinkingChars}` the length of its \
+               `thinking` in code points, in decimal digits.";
+            message = "Model produced hidden thinking despite think:false";
+            fields =
+              [ ("model", "{model}"); ("thinkingChars", "{thinkingChars}") ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "ollama-refused";
+            level = (Error : log_level);
+            situation =
+              "An Ollama engine's generation refused (`ollama-refused`): \
+               `{model}` is the model, `{status}` the status, in decimal \
+               digits, and `{body}` the body, as it was sent.";
+            message = "Ollama API error";
+            fields =
+              [
+                ("model", "{model}"); ("status", "{status}"); ("body", "{body}");
+              ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "ollama-empty";
+            level = (Error : log_level);
+            situation =
+              "An Ollama engine's answer with no text (`details`' `empty`): \
+               `{model}` is the model, and `{stopReason}` why the model \
+               stopped, as `unreadable` says it. `thinkingChars` is the length \
+               of its `thinking` in code points, or null where it carries \
+               none.";
+            message = "Empty response from Ollama";
+            fields = [ ("model", "{model}"); ("stopReason", "{stopReason}") ];
+            carries = [ "thinkingChars" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "ollama-answered";
+            level = (Info : log_level);
+            situation =
+              "An Ollama engine's generation answered with text: `{model}` is \
+               the model, `{textLength}` the text's length in code points, in \
+               decimal digits, and `{stopReason}` why the model stopped, as \
+               `unreadable` says it.";
+            message = "Text generation completed";
+            fields =
+              [
+                ("model", "{model}");
+                ("textLength", "{textLength}");
+                ("stopReason", "{stopReason}");
+              ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "anthropic-asked";
+            level = (Debug : log_level);
+            situation =
+              "An Anthropic engine's generation of text, before it is asked \
+               (WORKER-SERVICE.md D20, Y9): `{model}` is the model, \
+               `{promptLength}` the prompt's length in code points, and \
+               `{maxTokens}` the tokens asked for, each number in decimal \
+               digits. `temperature` is the temperature the caller asked for, \
+               which is not sent.";
+            message = "Generating text with inference client";
+            fields =
+              [
+                ("model", "{model}");
+                ("promptLength", "{promptLength}");
+                ("maxTokens", "{maxTokens}");
+              ];
+            carries = [ "temperature" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "anthropic-asked-structured";
+            level = (Debug : log_level);
+            situation =
+              "An Anthropic engine's generation of an array of objects, once \
+               its model is known to hold a reply to a schema (F13) and before \
+               it is asked (D20): `{model}` is the model, `{promptLength}` the \
+               prompt's length in code points, and `{maxTokens}` the tokens \
+               asked for, each number in decimal digits. `temperature` is the \
+               temperature the caller asked for, which is not sent.";
+            message = "Generating structured output with inference client";
+            fields =
+              [
+                ("model", "{model}");
+                ("promptLength", "{promptLength}");
+                ("maxTokens", "{maxTokens}");
+              ];
+            carries = [ "temperature" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "anthropic-answered";
+            level = (Info : log_level);
+            situation =
+              "An Anthropic engine's generation of text answered, whether \
+               asked with `stream` or not: `{model}` is the model, \
+               `{textLength}` the text's length in code points, in decimal \
+               digits, and `{stopReason}` its `stop_reason`. `requestId` is \
+               the answer's `request-id` header, or null where it has none.";
+            message = "Text generation completed";
+            fields =
+              [
+                ("model", "{model}");
+                ("textLength", "{textLength}");
+                ("stopReason", "{stopReason}");
+              ];
+            carries = [ "requestId" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "anthropic-answered-structured";
+            level = (Info : log_level);
+            situation =
+              "An Anthropic engine's generation of an array of objects \
+               answered with one: `{model}` is the model, `{items}` how many \
+               objects it holds, in decimal digits, and `{stopReason}` its \
+               `stop_reason`. `requestId` is the answer's `request-id` header, \
+               or null where it has none.";
+            message = "Structured generation completed";
+            fields =
+              [
+                ("model", "{model}");
+                ("items", "{items}");
+                ("stopReason", "{stopReason}");
+              ];
+            carries = [ "requestId" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "anthropic-empty";
+            level = (Error : log_level);
+            situation =
+              "An Anthropic engine's answer with no text block, or an empty \
+               one (`details`' `empty`): `{model}` is the model, and \
+               `{stopReason}` its `stop_reason`. `contentTypes` is the `type` \
+               of each block of its `content`, in order.";
+            message = "Empty response from Anthropic";
+            fields = [ ("model", "{model}"); ("stopReason", "{stopReason}") ];
+            carries = [ "contentTypes" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "withheld";
+            level = (Error : log_level);
+            situation =
+              "An answer the provider withheld (`withheld`): `{model}` is the \
+               model. `category` is its `stop_details.category`, or null where \
+               it states none.";
+            message = "The provider withheld its answer";
+            fields = [ ("model", "{model}"); ("stopReason", "refusal") ];
+            carries = [ "category" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "unreadable";
+            level = (Error : log_level);
+            situation =
+              "An answer an Ollama or an Anthropic engine was asked for as an \
+               array of objects that cannot be read as one (`unreadable`): \
+               `{model}` is the model, `{textLength}` the length of its text \
+               in code points, in decimal digits, and `{stopReason}` why the \
+               model stopped, as `unreadable` says it. `reason` is the \
+               failure's words.";
+            message = "Structured response could not be read";
+            fields =
+              [
+                ("model", "{model}");
+                ("textLength", "{textLength}");
+                ("stopReason", "{stopReason}");
+              ];
+            carries = [ "reason" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "limits-unlearned";
+            level = (Debug : log_level);
+            situation =
+              "An engine left out of a limits answer because its limits could \
+               not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md \194\167 \
+               Limits): `{provider}` is its provider and `{model}` its model. \
+               `reason` is the failure's words.";
+            message =
+              "Limits report: consult failed \226\128\148 engine left out";
+            fields = [ ("engine", "{provider} {model}") ];
+            carries = [ "reason" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "limits-late";
+            level = (Debug : log_level);
+            situation =
+              "An engine left out of a limits answer because its limits were \
+               not learned within 1.5 seconds (WORKER-SERVICE.md M4, \
+               LIBRARIAN.md \194\167 Limits): `{provider}` is its provider and \
+               `{model}` its model.";
+            message =
+              "Limits report: consult exceeded budget \226\128\148 engine left \
+               out";
+            fields = [ ("engine", "{provider} {model}"); ("budgetMs", "1500") ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "limits-unsent";
+            level = (Error : log_level);
+            situation =
+              "A limits answer the bus did not take, after which the service \
+               goes on answering: `{operation}` is the request's channel, \
+               `job:limits-requested`, `match:limits-requested` or \
+               `gather:limits-requested`. `error` is the failure's words.";
+            message = "Limits report could not be sent";
+            fields = [ ("operation", "{operation}") ];
+            carries = [ "error" ];
           }
            : smelter_messages_logged_item);
        ];

@@ -2,12 +2,12 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.WorkerMessages (WorkerMessages (..), WorkerMessagesBootItem (..), WorkerMessagesBootItemOwnBootRefusal (..), WorkerMessagesBootItemSharedBootRefusal (..), WorkerMessagesDetailsItem (..), WorkerMessagesErrorsItem (..), WorkerMessagesJob (..), WorkerMessagesReasonsItem (..), WorkerMessagesWaitsItem (..)) where
+module Xynolog.Internal.Generated.Models.WorkerMessages (WorkerMessages (..), WorkerMessagesDetailsItem (..), WorkerMessagesErrorsItem (..), WorkerMessagesFactoryItem (..), WorkerMessagesJob (..), WorkerMessagesReasonsItem (..), WorkerMessagesWaitsItem (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.LibrarianMessages
 import Xynolog.Internal.Generated.Models.ServiceTelemetryMessages
 
 data WorkerMessages = WorkerMessages
@@ -16,45 +16,16 @@ data WorkerMessages = WorkerMessages
     workerMessagesReasons :: [WorkerMessagesReasonsItem],
     workerMessagesJob :: WorkerMessagesJob,
     workerMessagesErrors :: [WorkerMessagesErrorsItem],
+    workerMessagesFactory :: [WorkerMessagesFactoryItem],
     workerMessagesDetails :: [WorkerMessagesDetailsItem],
     workerMessagesWaits :: [WorkerMessagesWaitsItem],
     workerMessagesLogged :: [SmelterMessagesLoggedItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkerMessages where parseJSON = withObject "WorkerMessages" (\fields -> WorkerMessages <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "reasons") <*> (fields .: "job") <*> (fields .: "errors") <*> (fields .: "details") <*> (fields .: "waits") <*> (fields .: "logged"))
+instance FromJSON WorkerMessages where parseJSON = withObject "WorkerMessages" (\fields -> WorkerMessages <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "reasons") <*> (fields .: "job") <*> (fields .: "errors") <*> (fields .: "factory") <*> (fields .: "details") <*> (fields .: "waits") <*> (fields .: "logged"))
 
-instance ToJSON WorkerMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (workerMessagesComment value))], [("boot", toJSON (workerMessagesBoot value))], [("reasons", toJSON (workerMessagesReasons value))], [("job", toJSON (workerMessagesJob value))], [("errors", toJSON (workerMessagesErrors value))], [("details", toJSON (workerMessagesDetails value))], [("waits", toJSON (workerMessagesWaits value))], [("logged", toJSON (workerMessagesLogged value))]]))
-
-data WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal WorkerMessagesBootItemSharedBootRefusal deriving (Eq, Show)
-
-instance FromJSON WorkerMessagesBootItem where parseJSON = \value -> readMember "WorkerMessagesBootItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "situation", "refusal"], signatureAllowed = Just ["name", "situation", "refusal"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], WorkerMessagesBootItemOwnBootRefusal <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "situation", "bootRefusal"], signatureAllowed = Just ["name", "situation", "bootRefusal"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], WorkerMessagesBootItemSharedBootRefusal <$> parseJSON value)] value
-
-instance ToJSON WorkerMessagesBootItem where
-  toJSON (WorkerMessagesBootItemOwnBootRefusal value) = toJSON value
-  toJSON (WorkerMessagesBootItemSharedBootRefusal value) = toJSON value
-
-data WorkerMessagesBootItemOwnBootRefusal = MkWorkerMessagesBootItemOwnBootRefusal
-  { workerMessagesBootItemOwnBootRefusalName :: Text,
-    workerMessagesBootItemOwnBootRefusalSituation :: Text,
-    workerMessagesBootItemOwnBootRefusalRefusal :: Text
-  }
-  deriving (Eq, Show)
-
-instance FromJSON WorkerMessagesBootItemOwnBootRefusal where parseJSON = withObject "WorkerMessagesBootItemOwnBootRefusal" (\fields -> MkWorkerMessagesBootItemOwnBootRefusal <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "refusal"))
-
-instance ToJSON WorkerMessagesBootItemOwnBootRefusal where toJSON value = Object (KM.fromList (concat [[("name", toJSON (workerMessagesBootItemOwnBootRefusalName value))], [("situation", toJSON (workerMessagesBootItemOwnBootRefusalSituation value))], [("refusal", toJSON (workerMessagesBootItemOwnBootRefusalRefusal value))]]))
-
-data WorkerMessagesBootItemSharedBootRefusal = MkWorkerMessagesBootItemSharedBootRefusal
-  { workerMessagesBootItemSharedBootRefusalName :: Text,
-    workerMessagesBootItemSharedBootRefusalSituation :: Text,
-    workerMessagesBootItemSharedBootRefusalBootRefusal :: Text
-  }
-  deriving (Eq, Show)
-
-instance FromJSON WorkerMessagesBootItemSharedBootRefusal where parseJSON = withObject "WorkerMessagesBootItemSharedBootRefusal" (\fields -> MkWorkerMessagesBootItemSharedBootRefusal <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "bootRefusal"))
-
-instance ToJSON WorkerMessagesBootItemSharedBootRefusal where toJSON value = Object (KM.fromList (concat [[("name", toJSON (workerMessagesBootItemSharedBootRefusalName value))], [("situation", toJSON (workerMessagesBootItemSharedBootRefusalSituation value))], [("bootRefusal", toJSON (workerMessagesBootItemSharedBootRefusalBootRefusal value))]]))
+instance ToJSON WorkerMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (workerMessagesComment value))], [("boot", toJSON (workerMessagesBoot value))], [("reasons", toJSON (workerMessagesReasons value))], [("job", toJSON (workerMessagesJob value))], [("errors", toJSON (workerMessagesErrors value))], [("factory", toJSON (workerMessagesFactory value))], [("details", toJSON (workerMessagesDetails value))], [("waits", toJSON (workerMessagesWaits value))], [("logged", toJSON (workerMessagesLogged value))]]))
 
 data WorkerMessagesDetailsItem = WorkerMessagesDetailsItem
   { workerMessagesDetailsItemName :: Text,
@@ -77,6 +48,17 @@ data WorkerMessagesErrorsItem = WorkerMessagesErrorsItem
 instance FromJSON WorkerMessagesErrorsItem where parseJSON = withObject "WorkerMessagesErrorsItem" (\fields -> WorkerMessagesErrorsItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "error"))
 
 instance ToJSON WorkerMessagesErrorsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (workerMessagesErrorsItemName value))], [("situation", toJSON (workerMessagesErrorsItemSituation value))], [("error", toJSON (workerMessagesErrorsItemError value))]]))
+
+data WorkerMessagesFactoryItem = WorkerMessagesFactoryItem
+  { workerMessagesFactoryItemName :: Text,
+    workerMessagesFactoryItemSituation :: Text,
+    workerMessagesFactoryItemRefused :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON WorkerMessagesFactoryItem where parseJSON = withObject "WorkerMessagesFactoryItem" (\fields -> WorkerMessagesFactoryItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "refused"))
+
+instance ToJSON WorkerMessagesFactoryItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (workerMessagesFactoryItemName value))], [("situation", toJSON (workerMessagesFactoryItemSituation value))], [("refused", toJSON (workerMessagesFactoryItemRefused value))]]))
 
 data WorkerMessagesJob = WorkerMessagesJob
   { workerMessagesJobMark :: Text,

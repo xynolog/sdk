@@ -12877,6 +12877,32 @@ extension InferenceProvider: Held {
   public static var heldShape: Shape { Shape(ref: "InferenceProvider") }
 }
 
+public struct InferenceProviderKeys: Codable, Sendable, Hashable {
+  public var comment: String
+  public var providers: [String: InferenceProviderKeysProvidersValue]
+  public init(comment: String, providers: [String: InferenceProviderKeysProvidersValue]) {
+    self.comment = comment
+    self.providers = providers
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "providers"], in: "InferenceProviderKeys")
+    self.comment = try c.value("$comment")
+    self.providers = try c.value("providers")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.providers, as: "providers")
+  }
+}
+
+public enum InferenceProviderKeysProvidersValue: String, Codable, Sendable, CaseIterable {
+  case always = "always"
+  case whereSet = "where-set"
+  case never = "never"
+}
+
 public struct InferenceSpec: Codable, Sendable, Hashable {
   public var providers: [InferenceProvider: Provider]
   public var engines: ArchivistEngines
@@ -16764,6 +16790,26 @@ public enum LibrarianHealthActorsItem: String, Codable, Sendable, CaseIterable {
 
 public enum LibrarianHealthStatus: String, Codable, Sendable, CaseIterable {
   case ok = "ok"
+}
+
+public struct LibrarianMessages: Codable, Sendable, Hashable {
+  public var comment: String
+  public var boot: [WorkerMessagesBootItem]
+  public init(comment: String, boot: [WorkerMessagesBootItem]) {
+    self.comment = comment
+    self.boot = boot
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "boot"], in: "LibrarianMessages")
+    self.comment = try c.value("$comment")
+    self.boot = try c.value("boot")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.boot, as: "boot")
+  }
 }
 
 public struct LibrarianPromptScore: Codable, Sendable, Hashable {
@@ -27912,20 +27958,22 @@ public struct WorkerMessages: Codable, Sendable, Hashable {
   public var reasons: [WorkerMessagesReasonsItem]
   public var job: WorkerMessagesJob
   public var errors: [WorkerMessagesErrorsItem]
+  public var factory: [WorkerMessagesFactoryItem]
   public var details: [WorkerMessagesDetailsItem]
   public var waits: [WorkerMessagesWaitsItem]
   public var logged: [SmelterMessagesLoggedItem]
   public init(
     comment: String, boot: [WorkerMessagesBootItem], reasons: [WorkerMessagesReasonsItem],
     job: WorkerMessagesJob, errors: [WorkerMessagesErrorsItem],
-    details: [WorkerMessagesDetailsItem], waits: [WorkerMessagesWaitsItem],
-    logged: [SmelterMessagesLoggedItem]
+    factory: [WorkerMessagesFactoryItem], details: [WorkerMessagesDetailsItem],
+    waits: [WorkerMessagesWaitsItem], logged: [SmelterMessagesLoggedItem]
   ) {
     self.comment = comment
     self.boot = boot
     self.reasons = reasons
     self.job = job
     self.errors = errors
+    self.factory = factory
     self.details = details
     self.waits = waits
     self.logged = logged
@@ -27933,13 +27981,14 @@ public struct WorkerMessages: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["$comment", "boot", "reasons", "job", "errors", "details", "waits", "logged"],
+      ["$comment", "boot", "reasons", "job", "errors", "factory", "details", "waits", "logged"],
       in: "WorkerMessages")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
     self.reasons = try c.value("reasons")
     self.job = try c.value("job")
     self.errors = try c.value("errors")
+    self.factory = try c.value("factory")
     self.details = try c.value("details")
     self.waits = try c.value("waits")
     self.logged = try c.value("logged")
@@ -27951,6 +28000,7 @@ public struct WorkerMessages: Codable, Sendable, Hashable {
     try c.encode(self.reasons, as: "reasons")
     try c.encode(self.job, as: "job")
     try c.encode(self.errors, as: "errors")
+    try c.encode(self.factory, as: "factory")
     try c.encode(self.details, as: "details")
     try c.encode(self.waits, as: "waits")
     try c.encode(self.logged, as: "logged")
@@ -28092,6 +28142,30 @@ public struct WorkerMessagesErrorsItem: Codable, Sendable, Hashable {
     try c.encode(self.name, as: "name")
     try c.encode(self.situation, as: "situation")
     try c.encode(self.error, as: "error")
+  }
+}
+
+public struct WorkerMessagesFactoryItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var situation: String
+  public var refused: String
+  public init(name: String, situation: String, refused: String) {
+    self.name = name
+    self.situation = situation
+    self.refused = refused
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "situation", "refused"], in: "WorkerMessagesFactoryItem")
+    self.name = try c.value("name")
+    self.situation = try c.value("situation")
+    self.refused = try c.value("refused")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.situation, as: "situation")
+    try c.encode(self.refused, as: "refused")
   }
 }
 

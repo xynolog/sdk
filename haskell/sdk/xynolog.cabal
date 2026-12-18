@@ -471,6 +471,7 @@ library internal
     Xynolog.Internal.Generated.Models.InferenceLimitsRequest
     Xynolog.Internal.Generated.Models.InferenceLimitsResult
     Xynolog.Internal.Generated.Models.InferenceProvider
+    Xynolog.Internal.Generated.Models.InferenceProviderKeys
     Xynolog.Internal.Generated.Models.IssuedTokens
     Xynolog.Internal.Generated.Models.Issuer
     Xynolog.Internal.Generated.Models.JanusGraphConfig
@@ -555,6 +556,7 @@ library internal
     Xynolog.Internal.Generated.Models.LibrarianEngineConfig
     Xynolog.Internal.Generated.Models.LibrarianFollowed
     Xynolog.Internal.Generated.Models.LibrarianHealth
+    Xynolog.Internal.Generated.Models.LibrarianMessages
     Xynolog.Internal.Generated.Models.LibrarianPromptScore
     Xynolog.Internal.Generated.Models.LibrarianPromptSuggestion
     Xynolog.Internal.Generated.Models.LimitRefusal

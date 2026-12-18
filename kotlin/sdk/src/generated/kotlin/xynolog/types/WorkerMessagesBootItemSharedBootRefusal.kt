@@ -13,7 +13,7 @@ public data class WorkerMessagesBootItemSharedBootRefusal(
     public val name: String,
     /** When it is written. What fills its text is the shared row's. */
     public val situation: String,
-    /** The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`. */
+    /** The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` and `{schema}` the service's and its document's, as its table's `$comment` names them. */
     public val bootRefusal: String,
 ) : WorkerMessagesBootItem {
     /** How Java makes a `WorkerMessagesBootItemSharedBootRefusal`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

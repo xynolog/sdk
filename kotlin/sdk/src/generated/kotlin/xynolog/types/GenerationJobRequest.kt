@@ -25,7 +25,7 @@ public data class GenerationJobRequest(
     public val language: String? = null,
     /** Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47. */
     public val sourceLanguage: String? = null,
-    /** Sampling temperature forwarded to the model. */
+    /** Sampling temperature for the generation, sent where the engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job says (D20). */
     public val temperature: WireNumber? = null,
     /** Output token budget forwarded to the model. Length never determines structure. */
     public val maxTokens: Long? = null,

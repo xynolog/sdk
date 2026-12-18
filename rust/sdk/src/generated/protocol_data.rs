@@ -5744,6 +5744,11 @@ pub fn identifiers_kinds(root: &Path) -> Result<types::IdentifiersKinds, Error> 
     read(root, "specs/src/identifiers/kinds.json")
 }
 
+/// `specs/src/inference/provider-keys.json`, read as `types::InferenceProviderKeys`.
+pub fn inference_provider_keys(root: &Path) -> Result<types::InferenceProviderKeys, Error> {
+    read(root, "specs/src/inference/provider-keys.json")
+}
+
 /// `specs/src/jobs/budgets.json`, read as `types::JobsBudgets`.
 pub fn jobs_budgets(root: &Path) -> Result<types::JobsBudgets, Error> {
     read(root, "specs/src/jobs/budgets.json")
@@ -6271,6 +6276,11 @@ pub struct LibrarianKnowledgeGraphCases {
 /// `specs/src/librarian/knowledge-graph-cases.json`, read as `LibrarianKnowledgeGraphCases`.
 pub fn librarian_knowledge_graph_cases(root: &Path) -> Result<LibrarianKnowledgeGraphCases, Error> {
     read(root, "specs/src/librarian/knowledge-graph-cases.json")
+}
+
+/// `specs/src/librarian/messages.json`, read as `types::LibrarianMessages`.
+pub fn librarian_messages(root: &Path) -> Result<types::LibrarianMessages, Error> {
+    read(root, "specs/src/librarian/messages.json")
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -16932,6 +16942,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/identifiers/IdentifiersKinds.json",
     ),
     (
+        "https://xynolog.org/protocol/InferenceProviderKeys.json",
+        "specs/src/inference/InferenceProviderKeys.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobsBudgets.json",
         "specs/src/jobs/JobsBudgets.json",
     ),
@@ -16990,6 +17004,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json",
         "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/LibrarianMessages.json",
+        "specs/src/librarian/LibrarianMessages.json",
     ),
     (
         "https://xynolog.org/protocol/LibrarianPromptCases.json",
@@ -17783,6 +17801,7 @@ pub const TABLES: &[&str] = &[
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
     "jobs_retry_cases",
@@ -17794,6 +17813,7 @@ pub const TABLES: &[&str] = &[
     "librarian_derive_views_cases",
     "librarian_followed",
     "librarian_knowledge_graph_cases",
+    "librarian_messages",
     "librarian_prompt_cases",
     "librarian_reply_cases",
     "librarian_score_cases",
@@ -17900,6 +17920,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "graph_schema" => Some(graph_schema(root).map(drop)),
         "graph_store_cases" => Some(graph_store_cases(root).map(drop)),
         "identifiers_kinds" => Some(identifiers_kinds(root).map(drop)),
+        "inference_provider_keys" => Some(inference_provider_keys(root).map(drop)),
         "jobs_budgets" => Some(jobs_budgets(root).map(drop)),
         "jobs_filter_cases" => Some(jobs_filter_cases(root).map(drop)),
         "jobs_retry_cases" => Some(jobs_retry_cases(root).map(drop)),
@@ -17911,6 +17932,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "librarian_derive_views_cases" => Some(librarian_derive_views_cases(root).map(drop)),
         "librarian_followed" => Some(librarian_followed(root).map(drop)),
         "librarian_knowledge_graph_cases" => Some(librarian_knowledge_graph_cases(root).map(drop)),
+        "librarian_messages" => Some(librarian_messages(root).map(drop)),
         "librarian_prompt_cases" => Some(librarian_prompt_cases(root).map(drop)),
         "librarian_reply_cases" => Some(librarian_reply_cases(root).map(drop)),
         "librarian_score_cases" => Some(librarian_score_cases(root).map(drop)),

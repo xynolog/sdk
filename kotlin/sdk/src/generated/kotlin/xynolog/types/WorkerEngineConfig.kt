@@ -15,7 +15,7 @@ public data class WorkerEngineConfig(
     public val jobs: kotlin.collections.List<JobFilter>,
     /** The address the provider's API is reached at. */
     public val baseUrl: String,
-    /** The environment variable holding the provider's API key, when the provider requires one. */
+    /** The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does. */
     public val apiKeyEnv: String? = null,
 ) {
     /** How Java makes a `WorkerEngineConfig`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

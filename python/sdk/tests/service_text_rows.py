@@ -625,6 +625,62 @@ ROWS: Final = (
         filled=service_texts.gateway_messages_challenges_refused(origin="{origin}"),
     ),
     Row(
+        function="librarian_messages_boot_invalid",
+        table="librarian/messages.json",
+        place=("boot", "3", "refusal"),
+        filled=service_texts.librarian_messages_boot_invalid(path="{path}", reasons="{reasons}"),
+    ),
+    Row(
+        function="librarian_messages_boot_graph_in_memory",
+        table="librarian/messages.json",
+        place=("boot", "4", "refusal"),
+        filled=service_texts.librarian_messages_boot_graph_in_memory(),
+    ),
+    Row(
+        function="librarian_messages_boot_vectors_in_memory",
+        table="librarian/messages.json",
+        place=("boot", "5", "refusal"),
+        filled=service_texts.librarian_messages_boot_vectors_in_memory(),
+    ),
+    Row(
+        function="librarian_messages_boot_settle_too_long",
+        table="librarian/messages.json",
+        place=("boot", "6", "refusal"),
+        filled=service_texts.librarian_messages_boot_settle_too_long(
+            bound="{bound}", graph_wait_ms="{graphWaitMs}", held_job_stall_ms="{heldJobStallMs}"
+        ),
+    ),
+    Row(
+        function="librarian_messages_boot_service_account_unset",
+        table="librarian/messages.json",
+        place=("boot", "7", "refusal"),
+        filled=service_texts.librarian_messages_boot_service_account_unset(variable="{variable}"),
+    ),
+    Row(
+        function="librarian_messages_boot_secret_unset",
+        table="librarian/messages.json",
+        place=("boot", "8", "refusal"),
+        filled=service_texts.librarian_messages_boot_secret_unset(member="{member}"),
+    ),
+    Row(
+        function="librarian_messages_boot_api_key_unnamed",
+        table="librarian/messages.json",
+        place=("boot", "9", "refusal"),
+        filled=service_texts.librarian_messages_boot_api_key_unnamed(actor="{actor}", provider="{provider}", refused="{refused}"),
+    ),
+    Row(
+        function="librarian_messages_boot_catalogue_refused",
+        table="librarian/messages.json",
+        place=("boot", "10", "refusal"),
+        filled=service_texts.librarian_messages_boot_catalogue_refused(catalogue="{catalogue}", actor="{actor}", refused="{refused}"),
+    ),
+    Row(
+        function="librarian_messages_boot_provider_unmade",
+        table="librarian/messages.json",
+        place=("boot", "11", "refusal"),
+        filled=service_texts.librarian_messages_boot_provider_unmade(actor="{actor}", provider="{provider}", refused="{refused}"),
+    ),
+    Row(
         function="service_environment_boot_refusals_line",
         table="service-environment/boot-refusals.json",
         place=("line",),
@@ -815,21 +871,45 @@ ROWS: Final = (
         filled=service_texts.worker_messages_boot_api_key_unset(knowledge_base="{knowledgeBase}", engine="{engine}"),
     ),
     Row(
-        function="worker_messages_boot_domain_twice",
+        function="worker_messages_boot_api_key_unnamed",
         table="worker/messages.json",
         place=("boot", "8", "refusal"),
+        filled=service_texts.worker_messages_boot_api_key_unnamed(
+            knowledge_base="{knowledgeBase}", engine="{engine}", provider="{provider}", refused="{refused}"
+        ),
+    ),
+    Row(
+        function="worker_messages_boot_catalogue_refused",
+        table="worker/messages.json",
+        place=("boot", "9", "refusal"),
+        filled=service_texts.worker_messages_boot_catalogue_refused(
+            catalogue="{catalogue}", knowledge_base="{knowledgeBase}", engine="{engine}", refused="{refused}"
+        ),
+    ),
+    Row(
+        function="worker_messages_boot_provider_unmade",
+        table="worker/messages.json",
+        place=("boot", "10", "refusal"),
+        filled=service_texts.worker_messages_boot_provider_unmade(
+            knowledge_base="{knowledgeBase}", engine="{engine}", provider="{provider}", refused="{refused}"
+        ),
+    ),
+    Row(
+        function="worker_messages_boot_domain_twice",
+        table="worker/messages.json",
+        place=("boot", "11", "refusal"),
         filled=service_texts.worker_messages_boot_domain_twice(later="{later}", earlier="{earlier}"),
     ),
     Row(
         function="worker_messages_boot_none_admits",
         table="worker/messages.json",
-        place=("boot", "9", "refusal"),
+        place=("boot", "12", "refusal"),
         filled=service_texts.worker_messages_boot_none_admits(),
     ),
     Row(
         function="worker_messages_boot_cannot_listen",
         table="worker/messages.json",
-        place=("boot", "10", "refusal"),
+        place=("boot", "13", "refusal"),
         filled=service_texts.worker_messages_boot_cannot_listen(port="{port}", why="{why}"),
     ),
     Row(
@@ -943,18 +1023,56 @@ ROWS: Final = (
         filled=service_texts.worker_messages_errors_no_context_length(model="{model}"),
     ),
     Row(
-        function="worker_messages_errors_unsupported_output",
+        function="worker_messages_errors_no_ceilings",
         table="worker/messages.json",
         place=("errors", "15", "error"),
+        filled=service_texts.worker_messages_errors_no_ceilings(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_errors_anthropic_limits_unanswered",
+        table="worker/messages.json",
+        place=("errors", "16", "error"),
+        filled=service_texts.worker_messages_errors_anthropic_limits_unanswered(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_errors_unsupported_output",
+        table="worker/messages.json",
+        place=("errors", "17", "error"),
         filled=service_texts.worker_messages_errors_unsupported_output(media_type="{mediaType}", generatable="{generatable}"),
     ),
     Row(
         function="worker_messages_errors_over_window",
         table="worker/messages.json",
-        place=("errors", "16", "error"),
+        place=("errors", "18", "error"),
         filled=service_texts.worker_messages_errors_over_window(
             prompt_tokens="{promptTokens}", max_tokens="{maxTokens}", model="{model}", context_tokens="{contextTokens}"
         ),
+    ),
+    Row(
+        function="worker_messages_factory_key_required",
+        table="worker/messages.json",
+        place=("factory", "0", "refused"),
+        filled=service_texts.worker_messages_factory_key_required(called="{called}"),
+    ),
+    Row(
+        function="worker_messages_factory_catalogue_unreadable",
+        table="worker/messages.json",
+        place=("factory", "1", "refused"),
+        filled=service_texts.worker_messages_factory_catalogue_unreadable(why="{why}"),
+    ),
+    Row(
+        function="worker_messages_factory_catalogue_lacks_model",
+        table="worker/messages.json",
+        place=("factory", "2", "refused"),
+        filled=service_texts.worker_messages_factory_catalogue_lacks_model(
+            generated_at="{generatedAt}", model="{model}", provider="{provider}"
+        ),
+    ),
+    Row(
+        function="worker_messages_factory_not_made",
+        table="worker/messages.json",
+        place=("factory", "3", "refused"),
+        filled=service_texts.worker_messages_factory_not_made(provider="{provider}"),
     ),
     Row(
         function="worker_messages_details_not_json",
@@ -973,6 +1091,12 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("details", "2", "detail"),
         filled=service_texts.worker_messages_details_empty(),
+    ),
+    Row(
+        function="worker_messages_details_not_an_object",
+        table="worker/messages.json",
+        place=("details", "3", "detail"),
+        filled=service_texts.worker_messages_details_not_an_object(),
     ),
     Row(
         function="worker_messages_waits_seconds",
@@ -997,6 +1121,216 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("logged", "1", "fields", "domain"),
         filled=service_texts.worker_messages_logged_trouble_fields_domain(domain="{domain}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_asked_fields_model",
+        table="worker/messages.json",
+        place=("logged", "2", "fields", "model"),
+        filled=service_texts.worker_messages_logged_ollama_asked_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_asked_fields_prompt_length",
+        table="worker/messages.json",
+        place=("logged", "2", "fields", "promptLength"),
+        filled=service_texts.worker_messages_logged_ollama_asked_fields_prompt_length(prompt_length="{promptLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_asked_fields_max_tokens",
+        table="worker/messages.json",
+        place=("logged", "2", "fields", "maxTokens"),
+        filled=service_texts.worker_messages_logged_ollama_asked_fields_max_tokens(max_tokens="{maxTokens}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_thinking_fields_model",
+        table="worker/messages.json",
+        place=("logged", "3", "fields", "model"),
+        filled=service_texts.worker_messages_logged_ollama_thinking_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_thinking_fields_thinking_chars",
+        table="worker/messages.json",
+        place=("logged", "3", "fields", "thinkingChars"),
+        filled=service_texts.worker_messages_logged_ollama_thinking_fields_thinking_chars(thinking_chars="{thinkingChars}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_refused_fields_model",
+        table="worker/messages.json",
+        place=("logged", "4", "fields", "model"),
+        filled=service_texts.worker_messages_logged_ollama_refused_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_refused_fields_status",
+        table="worker/messages.json",
+        place=("logged", "4", "fields", "status"),
+        filled=service_texts.worker_messages_logged_ollama_refused_fields_status(status="{status}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_refused_fields_body",
+        table="worker/messages.json",
+        place=("logged", "4", "fields", "body"),
+        filled=service_texts.worker_messages_logged_ollama_refused_fields_body(body="{body}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_empty_fields_model",
+        table="worker/messages.json",
+        place=("logged", "5", "fields", "model"),
+        filled=service_texts.worker_messages_logged_ollama_empty_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_empty_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "5", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_ollama_empty_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_answered_fields_model",
+        table="worker/messages.json",
+        place=("logged", "6", "fields", "model"),
+        filled=service_texts.worker_messages_logged_ollama_answered_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_answered_fields_text_length",
+        table="worker/messages.json",
+        place=("logged", "6", "fields", "textLength"),
+        filled=service_texts.worker_messages_logged_ollama_answered_fields_text_length(text_length="{textLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_ollama_answered_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "6", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_ollama_answered_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_fields_model",
+        table="worker/messages.json",
+        place=("logged", "7", "fields", "model"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_fields_prompt_length",
+        table="worker/messages.json",
+        place=("logged", "7", "fields", "promptLength"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_fields_prompt_length(prompt_length="{promptLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_fields_max_tokens",
+        table="worker/messages.json",
+        place=("logged", "7", "fields", "maxTokens"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_fields_max_tokens(max_tokens="{maxTokens}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_structured_fields_model",
+        table="worker/messages.json",
+        place=("logged", "8", "fields", "model"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_structured_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_structured_fields_prompt_length",
+        table="worker/messages.json",
+        place=("logged", "8", "fields", "promptLength"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_structured_fields_prompt_length(prompt_length="{promptLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_asked_structured_fields_max_tokens",
+        table="worker/messages.json",
+        place=("logged", "8", "fields", "maxTokens"),
+        filled=service_texts.worker_messages_logged_anthropic_asked_structured_fields_max_tokens(max_tokens="{maxTokens}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_fields_model",
+        table="worker/messages.json",
+        place=("logged", "9", "fields", "model"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_fields_text_length",
+        table="worker/messages.json",
+        place=("logged", "9", "fields", "textLength"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_fields_text_length(text_length="{textLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "9", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_structured_fields_model",
+        table="worker/messages.json",
+        place=("logged", "10", "fields", "model"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_structured_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_structured_fields_items",
+        table="worker/messages.json",
+        place=("logged", "10", "fields", "items"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_structured_fields_items(items="{items}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_answered_structured_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "10", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_anthropic_answered_structured_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_empty_fields_model",
+        table="worker/messages.json",
+        place=("logged", "11", "fields", "model"),
+        filled=service_texts.worker_messages_logged_anthropic_empty_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_anthropic_empty_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "11", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_anthropic_empty_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_withheld_fields_model",
+        table="worker/messages.json",
+        place=("logged", "12", "fields", "model"),
+        filled=service_texts.worker_messages_logged_withheld_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_withheld_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "12", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_withheld_fields_stop_reason(),
+    ),
+    Row(
+        function="worker_messages_logged_unreadable_fields_model",
+        table="worker/messages.json",
+        place=("logged", "13", "fields", "model"),
+        filled=service_texts.worker_messages_logged_unreadable_fields_model(model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_unreadable_fields_text_length",
+        table="worker/messages.json",
+        place=("logged", "13", "fields", "textLength"),
+        filled=service_texts.worker_messages_logged_unreadable_fields_text_length(text_length="{textLength}"),
+    ),
+    Row(
+        function="worker_messages_logged_unreadable_fields_stop_reason",
+        table="worker/messages.json",
+        place=("logged", "13", "fields", "stopReason"),
+        filled=service_texts.worker_messages_logged_unreadable_fields_stop_reason(stop_reason="{stopReason}"),
+    ),
+    Row(
+        function="worker_messages_logged_limits_unlearned_fields_engine",
+        table="worker/messages.json",
+        place=("logged", "14", "fields", "engine"),
+        filled=service_texts.worker_messages_logged_limits_unlearned_fields_engine(provider="{provider}", model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_limits_late_fields_engine",
+        table="worker/messages.json",
+        place=("logged", "15", "fields", "engine"),
+        filled=service_texts.worker_messages_logged_limits_late_fields_engine(provider="{provider}", model="{model}"),
+    ),
+    Row(
+        function="worker_messages_logged_limits_unsent_fields_operation",
+        table="worker/messages.json",
+        place=("logged", "16", "fields", "operation"),
+        filled=service_texts.worker_messages_logged_limits_unsent_fields_operation(operation="{operation}"),
     ),
 )
 """Each text's function that takes no number."""

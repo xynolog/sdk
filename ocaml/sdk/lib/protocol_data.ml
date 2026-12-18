@@ -29218,6 +29218,10 @@ let identifiers_kinds root =
     (Printed_tree.modelled root "specs/src/identifiers/kinds.json"
        Models.identifiers_kinds)
 
+let inference_provider_keys root =
+  Printed_tree.decoded root "specs/src/inference/provider-keys.json"
+    Inference_provider_keys.t_of_json
+
 let jobs_budgets root =
   Printed_tree.decoded root "specs/src/jobs/budgets.json" Jobs_budgets.t_of_json
 
@@ -29259,6 +29263,10 @@ let librarian_followed root =
 let librarian_knowledge_graph_cases root =
   Printed_tree.decoded root "specs/src/librarian/knowledge-graph-cases.json"
     Librarian_knowledge_graph_cases.t_of_json
+
+let librarian_messages root =
+  Printed_tree.decoded root "specs/src/librarian/messages.json"
+    Librarian_messages.t_of_json
 
 let librarian_prompt_cases root =
   Printed_tree.decoded root "specs/src/librarian/prompt-cases.json"
@@ -29837,6 +29845,15 @@ let tables : table list =
         (fun root -> Printed_tree.json root "specs/src/identifiers/kinds.json");
     };
     {
+      path = "specs/src/inference/provider-keys.json";
+      read =
+        (fun root ->
+          Inference_provider_keys.t_json (inference_provider_keys root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/inference/provider-keys.json");
+    };
+    {
       path = "specs/src/jobs/budgets.json";
       read = (fun root -> Jobs_budgets.t_json (jobs_budgets root));
       stated =
@@ -29913,6 +29930,12 @@ let tables : table list =
         (fun root ->
           Printed_tree.json root
             "specs/src/librarian/knowledge-graph-cases.json");
+    };
+    {
+      path = "specs/src/librarian/messages.json";
+      read = (fun root -> Librarian_messages.t_json (librarian_messages root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/librarian/messages.json");
     };
     {
       path = "specs/src/librarian/prompt-cases.json";
@@ -30903,6 +30926,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Neo4jGraphConfig.json";
     "https://xynolog.org/protocol/Neo4jUri.json";
     "https://xynolog.org/protocol/IdentifiersKinds.json";
+    "https://xynolog.org/protocol/InferenceProviderKeys.json";
     "https://xynolog.org/protocol/JobsBudgets.json";
     "https://xynolog.org/protocol/JobsFilterCases.json";
     "https://xynolog.org/protocol/JobsRetryCases.json";
@@ -30918,6 +30942,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/LibrarianFollowed.json";
     "https://xynolog.org/protocol/LibrarianHealth.json";
     "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json";
+    "https://xynolog.org/protocol/LibrarianMessages.json";
     "https://xynolog.org/protocol/LibrarianPromptCases.json";
     "https://xynolog.org/protocol/LibrarianReplyCases.json";
     "https://xynolog.org/protocol/LibrarianScoreCases.json";
@@ -32085,6 +32110,8 @@ let schema root id =
         "specs/src/graph/Neo4jUri.json"
     | "https://xynolog.org/protocol/IdentifiersKinds.json" ->
         "specs/src/identifiers/IdentifiersKinds.json"
+    | "https://xynolog.org/protocol/InferenceProviderKeys.json" ->
+        "specs/src/inference/InferenceProviderKeys.json"
     | "https://xynolog.org/protocol/JobsBudgets.json" ->
         "specs/src/jobs/JobsBudgets.json"
     | "https://xynolog.org/protocol/JobsFilterCases.json" ->
@@ -32115,6 +32142,8 @@ let schema root id =
         "specs/src/librarian/LibrarianHealth.json"
     | "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json" ->
         "specs/src/librarian/LibrarianKnowledgeGraphCases.json"
+    | "https://xynolog.org/protocol/LibrarianMessages.json" ->
+        "specs/src/librarian/LibrarianMessages.json"
     | "https://xynolog.org/protocol/LibrarianPromptCases.json" ->
         "specs/src/librarian/LibrarianPromptCases.json"
     | "https://xynolog.org/protocol/LibrarianReplyCases.json" ->

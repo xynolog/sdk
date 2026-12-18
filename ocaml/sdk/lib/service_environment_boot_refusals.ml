@@ -157,10 +157,15 @@ let table : t =
         each `{name}` filled as the row's `situation` says and nothing else \
         varying. `{service}` is the service's name, as `services` writes it, \
         and `{schema}` its document's schema: `GatewayConfig`, \
-        `ArchivistConfig` or `DispatcherConfig`. The refusals are checked in \
-        the order they are listed, and the first that fails is the one \
-        written. A refusal never carries a value of the document or of the \
-        environment: it names members and variables.";
+        `ArchivistConfig` or `DispatcherConfig`. A Worker service and a \
+        Librarian refuse in `line` too, and exit with `exitCode`, in the words \
+        of their own tables' `boot` (definitions/tables/worker/messages.ml, \
+        definitions/tables/librarian/messages.ml), a row of which may be one \
+        of `refusals`, with `{service}` `worker` or `librarian` and `{schema}` \
+        `WorkerConfig` or `LibrarianConfig`. The refusals are checked in the \
+        order they are listed, and the first that fails is the one written. A \
+        refusal never carries a value of the document or of the environment: \
+        it names members and variables.";
      services =
        [
          (Gateway : service_telemetry_telemetry_services_item);

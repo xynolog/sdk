@@ -10648,7 +10648,7 @@ pub struct GenerationJobParams {
     #[serde(rename = "sourceLanguage")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_language: Option<String>,
-    /// Sampling temperature forwarded to the model.
+    /// Sampling temperature for the generation, sent where the engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job says (D20).
     #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
@@ -10723,7 +10723,7 @@ pub struct GenerationJobRequest {
     #[serde(rename = "sourceLanguage")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_language: Option<String>,
-    /// Sampling temperature forwarded to the model.
+    /// Sampling temperature for the generation, sent where the engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine sends none, whatever the job says (D20).
     #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
@@ -11607,7 +11607,7 @@ impl InferenceKind {
     }
 }
 
-/// A provider's actual ceilings for a model, discovered from the provider itself (Anthropic Models API; Ollama /api/show) — never hand-maintained constants. Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+/// A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimits {
     /// The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.
@@ -11616,7 +11616,7 @@ pub struct InferenceLimits {
     /// Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window.
     #[serde(rename = "maxOutputTokens")]
     pub max_output_tokens: u64,
-    /// Whether this engine accepts a caller-supplied sampling temperature, measured against the provider (Anthropic: an active probe at discovery, because some models reject the parameter outright and the Models API does not say; Ollama: always true). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
+    /// Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
     #[serde(rename = "acceptsTemperature")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepts_temperature: Option<bool>,
@@ -11657,7 +11657,7 @@ pub struct InferenceLimitsResultResponse {
     pub limits: Vec<EngineLimits>,
 }
 
-/// The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software.
+/// The inference provider: who serves the model. `anthropic`, `google`, `openai` and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or reaches, each named for the server's software. Which of them take a key is definitions/tables/inference/provider_keys.ml's to say.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -11695,6 +11695,42 @@ impl InferenceProvider {
 
 schema!(InferenceProvider);
 held!(InferenceProvider);
+
+/// definitions/tables/inference/provider_keys.ml: which inference providers take a key.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceProviderKeys {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Whether each provider takes a key, by its name (InferenceProvider): every provider, and no other. `always`: it takes one, and a client of it is not made without one. `where-set`: it takes one where whoever runs its server set one, and a client of it is made with one or without. `never`: it takes none, and a client of it is made without one.
+    pub providers: std::collections::BTreeMap<String, InferenceProviderKeysProvidersValue>,
+}
+
+schema!(InferenceProviderKeys);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum InferenceProviderKeysProvidersValue {
+    #[serde(rename = "always")]
+    Always,
+    #[serde(rename = "where-set")]
+    WhereSet,
+    #[serde(rename = "never")]
+    Never,
+}
+
+impl InferenceProviderKeysProvidersValue {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            InferenceProviderKeysProvidersValue::Always => "always",
+            InferenceProviderKeysProvidersValue::WhereSet => "where-set",
+            InferenceProviderKeysProvidersValue::Never => "never",
+        }
+    }
+}
 
 /// The providers, and the engine for each job and each Librarian actor.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15455,7 +15491,7 @@ pub struct LibrarianEngineConfig {
     /// The address the provider's API is reached at.
     #[serde(rename = "baseUrl")]
     pub base_url: String,
-    /// The environment variable holding the provider's API key, when the provider requires one.
+    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
     #[serde(rename = "apiKeyEnv")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key_env: Option<String>,
@@ -15549,6 +15585,19 @@ impl LibrarianHealthStatus {
         }
     }
 }
+
+/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianMessages {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
+    pub boot: Vec<WorkerMessagesBootItem>,
+}
+
+schema!(LibrarianMessages);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -17670,7 +17719,7 @@ impl Neo4jGraphConfigType {
     }
 }
 
-/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -25984,7 +26033,7 @@ pub struct WorkerEngineConfig {
     /// The address the provider's API is reached at.
     #[serde(rename = "baseUrl")]
     pub base_url: String,
-    /// The environment variable holding the provider's API key, when the provider requires one.
+    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
     #[serde(rename = "apiKeyEnv")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key_env: Option<String>,
@@ -26158,7 +26207,7 @@ impl WorkerKnowledgeBaseHealthState {
     }
 }
 
-/// definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.
+/// definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, of the refusals of the factory that makes an engine's client, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerMessages {
@@ -26173,11 +26222,13 @@ pub struct WorkerMessages {
     pub job: WorkerMessagesJob,
     /// Each error a job is failed with that is the worker's own: the `error` of its `job:fail`.
     pub errors: Vec<WorkerMessagesErrorsItem>,
+    /// Each refusal of the factory that makes an engine's client, which a service's refusal to start carries as its `{refused}`.
+    pub factory: Vec<WorkerMessagesFactoryItem>,
     /// Each `{detail}` of `unreadable`.
     pub details: Vec<WorkerMessagesDetailsItem>,
     /// Each `{said}` of `wait-stated`.
     pub waits: Vec<WorkerMessagesWaitsItem>,
-    /// Each message a Worker service logs that a reader of its output relies on.
+    /// Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too.
     pub logged: Vec<SmelterMessagesLoggedItem>,
 }
 
@@ -26230,7 +26281,7 @@ pub struct WorkerMessagesBootItemSharedBootRefusal {
     pub name: String,
     /// When it is written. What fills its text is the shared row's.
     pub situation: String,
-    /// The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
+    /// The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` and `{schema}` the service's and its document's, as its table's `$comment` names them.
     #[serde(rename = "bootRefusal")]
     pub boot_refusal: String,
 }
@@ -26255,6 +26306,17 @@ pub struct WorkerMessagesErrorsItem {
     pub situation: String,
     /// The error. `{job}` in it is the job, as `job` names it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub error: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerMessagesFactoryItem {
+    /// The situation's name.
+    pub name: String,
+    /// When it is written, and what fills each `{name}` of its text.
+    pub situation: String,
+    /// The refusal. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    pub refused: String,
 }
 
 /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.

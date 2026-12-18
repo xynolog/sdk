@@ -104,6 +104,15 @@ __all__ = [
     "gateway_messages_failures_peer_unavailable",
     "gateway_messages_challenges_no_credential",
     "gateway_messages_challenges_refused",
+    "librarian_messages_boot_invalid",
+    "librarian_messages_boot_graph_in_memory",
+    "librarian_messages_boot_vectors_in_memory",
+    "librarian_messages_boot_settle_too_long",
+    "librarian_messages_boot_service_account_unset",
+    "librarian_messages_boot_secret_unset",
+    "librarian_messages_boot_api_key_unnamed",
+    "librarian_messages_boot_catalogue_refused",
+    "librarian_messages_boot_provider_unmade",
     "service_environment_boot_refusals_line",
     "service_environment_boot_refusals_refusals_unnamed",
     "service_environment_boot_refusals_refusals_unreadable",
@@ -135,6 +144,9 @@ __all__ = [
     "worker_messages_boot_key_unreadable",
     "worker_messages_boot_key_not_rsa",
     "worker_messages_boot_api_key_unset",
+    "worker_messages_boot_api_key_unnamed",
+    "worker_messages_boot_catalogue_refused",
+    "worker_messages_boot_provider_unmade",
     "worker_messages_boot_domain_twice",
     "worker_messages_boot_none_admits",
     "worker_messages_boot_cannot_listen",
@@ -156,15 +168,57 @@ __all__ = [
     "worker_messages_errors_ollama_limits_refused",
     "worker_messages_errors_anthropic_limits_refused",
     "worker_messages_errors_no_context_length",
+    "worker_messages_errors_no_ceilings",
+    "worker_messages_errors_anthropic_limits_unanswered",
     "worker_messages_errors_unsupported_output",
     "worker_messages_errors_over_window",
+    "worker_messages_factory_key_required",
+    "worker_messages_factory_catalogue_unreadable",
+    "worker_messages_factory_catalogue_lacks_model",
+    "worker_messages_factory_not_made",
     "worker_messages_details_not_json",
     "worker_messages_details_not_array",
     "worker_messages_details_empty",
+    "worker_messages_details_not_an_object",
     "worker_messages_waits_seconds",
     "worker_messages_waits_milliseconds",
     "worker_messages_logged_refused_fields_domain",
     "worker_messages_logged_trouble_fields_domain",
+    "worker_messages_logged_ollama_asked_fields_model",
+    "worker_messages_logged_ollama_asked_fields_prompt_length",
+    "worker_messages_logged_ollama_asked_fields_max_tokens",
+    "worker_messages_logged_ollama_thinking_fields_model",
+    "worker_messages_logged_ollama_thinking_fields_thinking_chars",
+    "worker_messages_logged_ollama_refused_fields_model",
+    "worker_messages_logged_ollama_refused_fields_status",
+    "worker_messages_logged_ollama_refused_fields_body",
+    "worker_messages_logged_ollama_empty_fields_model",
+    "worker_messages_logged_ollama_empty_fields_stop_reason",
+    "worker_messages_logged_ollama_answered_fields_model",
+    "worker_messages_logged_ollama_answered_fields_text_length",
+    "worker_messages_logged_ollama_answered_fields_stop_reason",
+    "worker_messages_logged_anthropic_asked_fields_model",
+    "worker_messages_logged_anthropic_asked_fields_prompt_length",
+    "worker_messages_logged_anthropic_asked_fields_max_tokens",
+    "worker_messages_logged_anthropic_asked_structured_fields_model",
+    "worker_messages_logged_anthropic_asked_structured_fields_prompt_length",
+    "worker_messages_logged_anthropic_asked_structured_fields_max_tokens",
+    "worker_messages_logged_anthropic_answered_fields_model",
+    "worker_messages_logged_anthropic_answered_fields_text_length",
+    "worker_messages_logged_anthropic_answered_fields_stop_reason",
+    "worker_messages_logged_anthropic_answered_structured_fields_model",
+    "worker_messages_logged_anthropic_answered_structured_fields_items",
+    "worker_messages_logged_anthropic_answered_structured_fields_stop_reason",
+    "worker_messages_logged_anthropic_empty_fields_model",
+    "worker_messages_logged_anthropic_empty_fields_stop_reason",
+    "worker_messages_logged_withheld_fields_model",
+    "worker_messages_logged_withheld_fields_stop_reason",
+    "worker_messages_logged_unreadable_fields_model",
+    "worker_messages_logged_unreadable_fields_text_length",
+    "worker_messages_logged_unreadable_fields_stop_reason",
+    "worker_messages_logged_limits_unlearned_fields_engine",
+    "worker_messages_logged_limits_late_fields_engine",
+    "worker_messages_logged_limits_unsent_fields_operation",
 ]
 
 
@@ -898,6 +952,91 @@ def gateway_messages_challenges_refused(*, origin: str) -> str:
     return 'Bearer error="invalid_token", resource_metadata="' + origin + '/.well-known/oauth-protected-resource"'
 
 
+def librarian_messages_boot_invalid(*, path: str, reasons: str) -> str:
+    """The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}`
+    one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
+    protocol/specs/src/librarian/messages.json, /boot/3/refusal.
+    """
+    return path + " is not a librarian configuration document (LibrarianConfig):\n" + reasons
+
+
+def librarian_messages_boot_graph_in_memory() -> str:
+    """A graph whose `type` is `memory`. protocol/specs/src/librarian/messages.json,
+    /boot/4/refusal.
+    """
+    return "graph.type is memory: a graph held in the librarian's own memory is not the graph the Weaver writes"
+
+
+def librarian_messages_boot_vectors_in_memory() -> str:
+    """A vector index whose `type` is `memory`. protocol/specs/src/librarian/messages.json,
+    /boot/5/refusal.
+    """
+    return "vectors.type is memory: an index held in the librarian's own memory is not the index the Smelter writes"
+
+
+def librarian_messages_boot_settle_too_long(*, bound: str, graph_wait_ms: str, held_job_stall_ms: str) -> str:
+    """A `gather.settleTimeoutMs` that, with the milliseconds a gather can wait for the graph
+    (LIBRARIAN.md § The knowledge graph), is not less than `heldJobStallMs` of
+    definitions/tables/client/timing.ml: `{heldJobStallMs}` is that, `{graphWaitMs}` the wait
+    for the graph, and `{bound}` the first less the second, each in decimal digits.
+    protocol/specs/src/librarian/messages.json, /boot/6/refusal.
+    """
+    return (
+        "gather.settleTimeoutMs must be less than "
+        + bound
+        + ": with the "
+        + graph_wait_ms
+        + " milliseconds a gather can wait for the graph, it is to end before a held job is called stalled (heldJobStallMs, "
+        + held_job_stall_ms
+        + ")"
+    )
+
+
+def librarian_messages_boot_service_account_unset(*, variable: str) -> str:
+    """`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{variable}` is
+    the first of the two that is, in that order. protocol/specs/src/librarian/messages.json,
+    /boot/7/refusal.
+    """
+    return variable + " is not set in the librarian's environment: a librarian signs in as a service account"
+
+
+def librarian_messages_boot_secret_unset(*, member: str) -> str:
+    """A member of the document names a variable that is unset or empty: `{member}` is that member,
+    `graph.passwordEnv`, `embedding.apiKeyEnv`, `vectors.tokenEnv`, `matcher.apiKeyEnv` or
+    `gatherer.apiKeyEnv`. protocol/specs/src/librarian/messages.json, /boot/8/refusal.
+    """
+    return member + " names a variable that is not set in the librarian's environment"
+
+
+def librarian_messages_boot_api_key_unnamed(*, actor: str, provider: str, refused: str) -> str:
+    """An actor whose provider always takes a key (definitions/tables/inference/provider_keys.ml)
+    names no variable for one by its `apiKeyEnv`: `{actor}` is the actor, `matcher` or
+    `gatherer`, `{provider}` its provider, and `{refused}`
+    definitions/tables/worker/messages.ml's `factory` row `key-required`.
+    protocol/specs/src/librarian/messages.json, /boot/9/refusal.
+    """
+    return actor + ".apiKeyEnv is not stated, and " + actor + ".engine.provider is " + provider + ": " + refused
+
+
+def librarian_messages_boot_catalogue_refused(*, catalogue: str, actor: str, refused: str) -> str:
+    """An actor whose client is made with what the model catalogue says of its model, where the
+    file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is
+    `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}`
+    definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable` or
+    `catalogue-lacks-model`. protocol/specs/src/librarian/messages.json, /boot/10/refusal.
+    """
+    return "modelCatalogue names " + catalogue + ", which does not serve the " + actor + ": " + refused
+
+
+def librarian_messages_boot_provider_unmade(*, actor: str, provider: str, refused: str) -> str:
+    """An actor of a provider the implementation makes no client of: `{actor}` is the actor,
+    `matcher` or `gatherer`, `{provider}` its provider, and `{refused}`
+    definitions/tables/worker/messages.ml's `factory` row `not-made`.
+    protocol/specs/src/librarian/messages.json, /boot/11/refusal.
+    """
+    return actor + ".engine.provider is " + provider + ": " + refused
+
+
 def service_environment_boot_refusals_line(*, refusal: str) -> str:
     """The one line the service writes to stderr, its refusal in place of `{refusal}`, before it
     exits. protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -1182,17 +1321,69 @@ def worker_messages_boot_api_key_unset(*, knowledge_base: str, engine: str) -> s
     )
 
 
+def worker_messages_boot_api_key_unnamed(*, knowledge_base: str, engine: str, provider: str, refused: str) -> str:
+    """An engine whose provider always takes a key (definitions/tables/inference/provider_keys.ml)
+    names no variable for one by its `apiKeyEnv`: `{knowledgeBase}` is the index of its
+    knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each
+    in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `key-required`.
+    protocol/specs/src/worker/messages.json, /boot/8/refusal.
+    """
+    return (
+        "knowledgeBases["
+        + knowledge_base
+        + "].engines["
+        + engine
+        + "].apiKeyEnv is not stated, and knowledgeBases["
+        + knowledge_base
+        + "].engines["
+        + engine
+        + "].engine.provider is "
+        + provider
+        + ": "
+        + refused
+    )
+
+
+def worker_messages_boot_catalogue_refused(*, catalogue: str, knowledge_base: str, engine: str, refused: str) -> str:
+    """An engine whose client is made with what the model catalogue says of its model, where the
+    file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is
+    `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in
+    `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits,
+    and `{refused}` `factory`'s `catalogue-unreadable` or `catalogue-lacks-model`.
+    protocol/specs/src/worker/messages.json, /boot/9/refusal.
+    """
+    return (
+        "modelCatalogue names "
+        + catalogue
+        + ", which does not serve knowledgeBases["
+        + knowledge_base
+        + "].engines["
+        + engine
+        + "]: "
+        + refused
+    )
+
+
+def worker_messages_boot_provider_unmade(*, knowledge_base: str, engine: str, provider: str, refused: str) -> str:
+    """An engine of a provider the implementation makes no client of: `{knowledgeBase}` is the
+    index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's
+    `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s
+    `not-made`. protocol/specs/src/worker/messages.json, /boot/10/refusal.
+    """
+    return "knowledgeBases[" + knowledge_base + "].engines[" + engine + "].engine.provider is " + provider + ": " + refused
+
+
 def worker_messages_boot_domain_twice(*, later: str, earlier: str) -> str:
     """Two of `knowledgeBases` name one `domain`: `{later}` is the index of the later, and
     `{earlier}` of the earlier, each in decimal digits. protocol/specs/src/worker/messages.json,
-    /boot/8/refusal.
+    /boot/11/refusal.
     """
     return "knowledgeBases[" + later + "].domain is the domain of knowledgeBases[" + earlier + "]: a worker serves a knowledge base once"
 
 
 def worker_messages_boot_none_admits() -> str:
     """Every knowledge base refused the service before any was confirmed.
-    protocol/specs/src/worker/messages.json, /boot/9/refusal.
+    protocol/specs/src/worker/messages.json, /boot/12/refusal.
     """
     return "No knowledge base admits this worker: each of its knowledgeBases refused it"
 
@@ -1200,7 +1391,7 @@ def worker_messages_boot_none_admits() -> str:
 def worker_messages_boot_cannot_listen(*, port: str, why: str) -> str:
     """The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and
     `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json,
-    /boot/10/refusal.
+    /boot/13/refusal.
     """
     return "Cannot listen on port " + port + ": " + why
 
@@ -1288,9 +1479,10 @@ def worker_messages_errors_ollama_refused(*, status: str, body: str) -> str:
 
 
 def worker_messages_errors_anthropic_refused(*, said: str) -> str:
-    """An Anthropic engine's request refused: `{said}` is what its client says of the refusal,
-    which varies, and carries the refusal's status and the words of its body's `error.message`.
-    protocol/specs/src/worker/messages.json, /errors/7/error.
+    """An Anthropic engine's request refused: `{said}` is `Anthropic API error ({status}):
+    {message}`, `{status}` the refusal's status, in decimal digits, and `{message}` the words of
+    its body's `error.message`, or the body as it was sent where it is not JSON whose `error`
+    has a `message` that is a text. protocol/specs/src/worker/messages.json, /errors/7/error.
     """
     return said
 
@@ -1312,9 +1504,12 @@ def worker_messages_errors_wait_stated(*, failure: str, said: str) -> str:
 
 
 def worker_messages_errors_withheld(*, why: str) -> str:
-    """An answer the provider withheld: `{why}` is ` ({category})` where it states a category and
-    `: {explanation}` where it states an explanation, in that order, each left out where it
-    states none. protocol/specs/src/worker/messages.json, /errors/10/error.
+    """An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is `
+    ({category})` where the answer's `stop_details.category` is a text that is not empty, and `:
+    {explanation}` where its `stop_details.explanation` is, in that order, each left out where
+    it is null or absent, as each is where the refusal maps to no category the provider names. A
+    streamed answer states its `stop_details` on its `message_delta` event, beside its
+    `stop_reason`. protocol/specs/src/worker/messages.json, /errors/10/error.
     """
     return "The provider withheld its answer: refusal" + why
 
@@ -1352,20 +1547,38 @@ def worker_messages_errors_no_context_length(*, model: str) -> str:
     return "/api/show reports no context length for '" + model + "'"
 
 
+def worker_messages_errors_no_ceilings(*, model: str) -> str:
+    """The Models API answered without a `max_input_tokens` or without a `max_tokens`, or with
+    either null: `{model}` is the model. protocol/specs/src/worker/messages.json,
+    /errors/15/error.
+    """
+    return "Models API reports no context/output ceilings for '" + model + "'"
+
+
+def worker_messages_errors_anthropic_limits_unanswered(*, model: str) -> str:
+    """A request that learns an Anthropic model's limits that ended with no answer and no status on
+    every asking, as a connection that ends unanswered does: `{model}` is the model.
+    protocol/specs/src/worker/messages.json, /errors/16/error.
+    """
+    return "Failed to discover model limits for '" + model + "' from the Models API"
+
+
 def worker_messages_errors_unsupported_output(*, media_type: str, generatable: str) -> str:
     """A yield job for a media type the worker does not generate: `{mediaType}` is the job's
     `outputMediaType`, and `{generatable}` each media type
     definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or
-    `. protocol/specs/src/worker/messages.json, /errors/15/error.
+    `. protocol/specs/src/worker/messages.json, /errors/17/error.
     """
     return "Unsupported outputMediaType for generation: " + media_type + ". Generation produces " + generatable + "."
 
 
 def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, model: str, context_tokens: str) -> str:
-    """A yield job whose prompt and length are together over its model's window: `{promptTokens}`
-    is the tokens of the prompt, `{maxTokens}` the job's `maxTokens`, `{model}` the model, and
-    `{contextTokens}` its window, each number in decimal digits.
-    protocol/specs/src/worker/messages.json, /errors/16/error.
+    """A generation on an Ollama engine whose prompt and length are together over its model's
+    window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield
+    job's (Y2), and any other the engine's driver is asked for, a Librarian's among them.
+    `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield
+    job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in
+    decimal digits. protocol/specs/src/worker/messages.json, /errors/18/error.
     """
     return (
         "The prompt (~"
@@ -1378,6 +1591,38 @@ def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, m
         + context_tokens
         + " tokens)"
     )
+
+
+def worker_messages_factory_key_required(*, called: str) -> str:
+    """A provider that always takes a key (definitions/tables/inference/provider_keys.ml), given
+    none: `{called}` is what the provider is called, `Anthropic`, `Google`, `OpenAI` or
+    `Together`. protocol/specs/src/worker/messages.json, /factory/0/refused.
+    """
+    return "api_key is required for the " + called + " inference client"
+
+
+def worker_messages_factory_catalogue_unreadable(*, why: str) -> str:
+    """A provider whose client is made with what the model catalogue says of its model, where the
+    catalogue's file cannot be read as one: `{why}` is the reader's reason, which varies.
+    protocol/specs/src/worker/messages.json, /factory/1/refused.
+    """
+    return "the model catalogue cannot be read: " + why
+
+
+def worker_messages_factory_catalogue_lacks_model(*, generated_at: str, model: str, provider: str) -> str:
+    """A provider whose client is made with what the model catalogue says of its model, where the
+    catalogue states nothing of that model: `{generatedAt}` is when the catalogue says it was
+    made, as it says it, `{model}` the model, and `{provider}` the provider.
+    protocol/specs/src/worker/messages.json, /factory/2/refused.
+    """
+    return "the model catalogue (models.dev, " + generated_at + ") states nothing of the model " + model + " of the provider " + provider
+
+
+def worker_messages_factory_not_made(*, provider: str) -> str:
+    """A provider the implementation makes no client of: `{provider}` is the provider.
+    protocol/specs/src/worker/messages.json, /factory/3/refused.
+    """
+    return "this implementation makes no client of the provider " + provider
 
 
 def worker_messages_details_not_json() -> str:
@@ -1395,6 +1640,14 @@ def worker_messages_details_not_array(*, kind: str) -> str:
 def worker_messages_details_empty() -> str:
     """An answer with no text. protocol/specs/src/worker/messages.json, /details/2/detail."""
     return "response is empty"
+
+
+def worker_messages_details_not_an_object() -> str:
+    """An Ollama engine's answer whose body is not a JSON object, so that it states no text and no
+    reason the model stopped, which is then `unknown`. protocol/specs/src/worker/messages.json,
+    /details/3/detail.
+    """
+    return "the provider's answer is not a JSON object"
 
 
 def worker_messages_waits_seconds(*, seconds: str) -> str:
@@ -1424,3 +1677,325 @@ def worker_messages_logged_trouble_fields_domain(*, domain: str) -> str:
     protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
     """
     return domain
+
+
+def worker_messages_logged_ollama_asked_fields_model(*, model: str) -> str:
+    """An Ollama engine's generation, before it is asked (WORKER-SERVICE.md D1): `{model}` is the
+    model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens
+    asked for, each number in decimal digits. `temperature` is the temperature asked for, and
+    `structured` whether the answer is to be an array of objects.
+    protocol/specs/src/worker/messages.json, /logged/2/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_ollama_asked_fields_prompt_length(*, prompt_length: str) -> str:
+    """An Ollama engine's generation, before it is asked (WORKER-SERVICE.md D1): `{model}` is the
+    model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens
+    asked for, each number in decimal digits. `temperature` is the temperature asked for, and
+    `structured` whether the answer is to be an array of objects.
+    protocol/specs/src/worker/messages.json, /logged/2/fields/promptLength.
+    """
+    return prompt_length
+
+
+def worker_messages_logged_ollama_asked_fields_max_tokens(*, max_tokens: str) -> str:
+    """An Ollama engine's generation, before it is asked (WORKER-SERVICE.md D1): `{model}` is the
+    model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens
+    asked for, each number in decimal digits. `temperature` is the temperature asked for, and
+    `structured` whether the answer is to be an array of objects.
+    protocol/specs/src/worker/messages.json, /logged/2/fields/maxTokens.
+    """
+    return max_tokens
+
+
+def worker_messages_logged_ollama_thinking_fields_model(*, model: str) -> str:
+    """An Ollama engine's answer that carries a `thinking` although it was asked with `think:
+    false`, said once for the answer: `{model}` is the model, and `{thinkingChars}` the length
+    of its `thinking` in code points, in decimal digits.
+    protocol/specs/src/worker/messages.json, /logged/3/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_ollama_thinking_fields_thinking_chars(*, thinking_chars: str) -> str:
+    """An Ollama engine's answer that carries a `thinking` although it was asked with `think:
+    false`, said once for the answer: `{model}` is the model, and `{thinkingChars}` the length
+    of its `thinking` in code points, in decimal digits.
+    protocol/specs/src/worker/messages.json, /logged/3/fields/thinkingChars.
+    """
+    return thinking_chars
+
+
+def worker_messages_logged_ollama_refused_fields_model(*, model: str) -> str:
+    """An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}`
+    the status, in decimal digits, and `{body}` the body, as it was sent.
+    protocol/specs/src/worker/messages.json, /logged/4/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_ollama_refused_fields_status(*, status: str) -> str:
+    """An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}`
+    the status, in decimal digits, and `{body}` the body, as it was sent.
+    protocol/specs/src/worker/messages.json, /logged/4/fields/status.
+    """
+    return status
+
+
+def worker_messages_logged_ollama_refused_fields_body(*, body: str) -> str:
+    """An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}`
+    the status, in decimal digits, and `{body}` the body, as it was sent.
+    protocol/specs/src/worker/messages.json, /logged/4/fields/body.
+    """
+    return body
+
+
+def worker_messages_logged_ollama_empty_fields_model(*, model: str) -> str:
+    """An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and
+    `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length
+    of its `thinking` in code points, or null where it carries none.
+    protocol/specs/src/worker/messages.json, /logged/5/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_ollama_empty_fields_stop_reason(*, stop_reason: str) -> str:
+    """An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and
+    `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length
+    of its `thinking` in code points, or null where it carries none.
+    protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_ollama_answered_fields_model(*, model: str) -> str:
+    """An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the
+    text's length in code points, in decimal digits, and `{stopReason}` why the model stopped,
+    as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/6/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_ollama_answered_fields_text_length(*, text_length: str) -> str:
+    """An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the
+    text's length in code points, in decimal digits, and `{stopReason}` why the model stopped,
+    as `unreadable` says it. protocol/specs/src/worker/messages.json,
+    /logged/6/fields/textLength.
+    """
+    return text_length
+
+
+def worker_messages_logged_ollama_answered_fields_stop_reason(*, stop_reason: str) -> str:
+    """An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the
+    text's length in code points, in decimal digits, and `{stopReason}` why the model stopped,
+    as `unreadable` says it. protocol/specs/src/worker/messages.json,
+    /logged/6/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_anthropic_asked_fields_model(*, model: str) -> str:
+    """An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9):
+    `{model}` is the model, `{promptLength}` the prompt's length in code points, and
+    `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the
+    temperature the caller asked for, which is not sent.
+    protocol/specs/src/worker/messages.json, /logged/7/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_anthropic_asked_fields_prompt_length(*, prompt_length: str) -> str:
+    """An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9):
+    `{model}` is the model, `{promptLength}` the prompt's length in code points, and
+    `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the
+    temperature the caller asked for, which is not sent.
+    protocol/specs/src/worker/messages.json, /logged/7/fields/promptLength.
+    """
+    return prompt_length
+
+
+def worker_messages_logged_anthropic_asked_fields_max_tokens(*, max_tokens: str) -> str:
+    """An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9):
+    `{model}` is the model, `{promptLength}` the prompt's length in code points, and
+    `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the
+    temperature the caller asked for, which is not sent.
+    protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens.
+    """
+    return max_tokens
+
+
+def worker_messages_logged_anthropic_asked_structured_fields_model(*, model: str) -> str:
+    """An Anthropic engine's generation of an array of objects, once its model is known to hold a
+    reply to a schema (F13) and before it is asked (D20): `{model}` is the model,
+    `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for,
+    each number in decimal digits. `temperature` is the temperature the caller asked for, which
+    is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_anthropic_asked_structured_fields_prompt_length(*, prompt_length: str) -> str:
+    """An Anthropic engine's generation of an array of objects, once its model is known to hold a
+    reply to a schema (F13) and before it is asked (D20): `{model}` is the model,
+    `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for,
+    each number in decimal digits. `temperature` is the temperature the caller asked for, which
+    is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/promptLength.
+    """
+    return prompt_length
+
+
+def worker_messages_logged_anthropic_asked_structured_fields_max_tokens(*, max_tokens: str) -> str:
+    """An Anthropic engine's generation of an array of objects, once its model is known to hold a
+    reply to a schema (F13) and before it is asked (D20): `{model}` is the model,
+    `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for,
+    each number in decimal digits. `temperature` is the temperature the caller asked for, which
+    is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/maxTokens.
+    """
+    return max_tokens
+
+
+def worker_messages_logged_anthropic_answered_fields_model(*, model: str) -> str:
+    """An Anthropic engine's generation of text answered, whether asked with `stream` or not:
+    `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits,
+    and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or
+    null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_anthropic_answered_fields_text_length(*, text_length: str) -> str:
+    """An Anthropic engine's generation of text answered, whether asked with `stream` or not:
+    `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits,
+    and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or
+    null where it has none. protocol/specs/src/worker/messages.json,
+    /logged/9/fields/textLength.
+    """
+    return text_length
+
+
+def worker_messages_logged_anthropic_answered_fields_stop_reason(*, stop_reason: str) -> str:
+    """An Anthropic engine's generation of text answered, whether asked with `stream` or not:
+    `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits,
+    and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or
+    null where it has none. protocol/specs/src/worker/messages.json,
+    /logged/9/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_anthropic_answered_structured_fields_model(*, model: str) -> str:
+    """An Anthropic engine's generation of an array of objects answered with one: `{model}` is the
+    model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its
+    `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.
+    protocol/specs/src/worker/messages.json, /logged/10/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_anthropic_answered_structured_fields_items(*, items: str) -> str:
+    """An Anthropic engine's generation of an array of objects answered with one: `{model}` is the
+    model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its
+    `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.
+    protocol/specs/src/worker/messages.json, /logged/10/fields/items.
+    """
+    return items
+
+
+def worker_messages_logged_anthropic_answered_structured_fields_stop_reason(*, stop_reason: str) -> str:
+    """An Anthropic engine's generation of an array of objects answered with one: `{model}` is the
+    model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its
+    `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.
+    protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_anthropic_empty_fields_model(*, model: str) -> str:
+    """An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`):
+    `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type`
+    of each block of its `content`, in order. protocol/specs/src/worker/messages.json,
+    /logged/11/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_anthropic_empty_fields_stop_reason(*, stop_reason: str) -> str:
+    """An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`):
+    `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type`
+    of each block of its `content`, in order. protocol/specs/src/worker/messages.json,
+    /logged/11/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_withheld_fields_model(*, model: str) -> str:
+    """An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its
+    `stop_details.category`, or null where it states none.
+    protocol/specs/src/worker/messages.json, /logged/12/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_withheld_fields_stop_reason() -> str:
+    """An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its
+    `stop_details.category`, or null where it states none.
+    protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason.
+    """
+    return "refusal"
+
+
+def worker_messages_logged_unreadable_fields_model(*, model: str) -> str:
+    """An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot
+    be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text
+    in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable`
+    says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json,
+    /logged/13/fields/model.
+    """
+    return model
+
+
+def worker_messages_logged_unreadable_fields_text_length(*, text_length: str) -> str:
+    """An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot
+    be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text
+    in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable`
+    says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json,
+    /logged/13/fields/textLength.
+    """
+    return text_length
+
+
+def worker_messages_logged_unreadable_fields_stop_reason(*, stop_reason: str) -> str:
+    """An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot
+    be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text
+    in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable`
+    says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json,
+    /logged/13/fields/stopReason.
+    """
+    return stop_reason
+
+
+def worker_messages_logged_limits_unlearned_fields_engine(*, provider: str, model: str) -> str:
+    """An engine left out of a limits answer because its limits could not be learned
+    (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
+    its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json,
+    /logged/14/fields/engine.
+    """
+    return provider + " " + model
+
+
+def worker_messages_logged_limits_late_fields_engine(*, provider: str, model: str) -> str:
+    """An engine left out of a limits answer because its limits were not learned within 1.5 seconds
+    (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
+    its model. protocol/specs/src/worker/messages.json, /logged/15/fields/engine.
+    """
+    return provider + " " + model
+
+
+def worker_messages_logged_limits_unsent_fields_operation(*, operation: str) -> str:
+    """A limits answer the bus did not take, after which the service goes on answering:
+    `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or
+    `gather:limits-requested`. `error` is the failure's words.
+    protocol/specs/src/worker/messages.json, /logged/16/fields/operation.
+    """
+    return operation

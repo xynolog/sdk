@@ -98,6 +98,15 @@ import {
   gatewayMessagesFailuresPeerUnavailable,
   gatewayMessagesChallengesNoCredential,
   gatewayMessagesChallengesRefused,
+  librarianMessagesBootInvalid,
+  librarianMessagesBootGraphInMemory,
+  librarianMessagesBootVectorsInMemory,
+  librarianMessagesBootSettleTooLong,
+  librarianMessagesBootServiceAccountUnset,
+  librarianMessagesBootSecretUnset,
+  librarianMessagesBootApiKeyUnnamed,
+  librarianMessagesBootCatalogueRefused,
+  librarianMessagesBootProviderUnmade,
   serviceEnvironmentBootRefusalsLine,
   serviceEnvironmentBootRefusalsRefusalsUnnamed,
   serviceEnvironmentBootRefusalsRefusalsUnreadable,
@@ -129,6 +138,9 @@ import {
   workerMessagesBootKeyUnreadable,
   workerMessagesBootKeyNotRsa,
   workerMessagesBootApiKeyUnset,
+  workerMessagesBootApiKeyUnnamed,
+  workerMessagesBootCatalogueRefused,
+  workerMessagesBootProviderUnmade,
   workerMessagesBootDomainTwice,
   workerMessagesBootNoneAdmits,
   workerMessagesBootCannotListen,
@@ -150,15 +162,57 @@ import {
   workerMessagesErrorsOllamaLimitsRefused,
   workerMessagesErrorsAnthropicLimitsRefused,
   workerMessagesErrorsNoContextLength,
+  workerMessagesErrorsNoCeilings,
+  workerMessagesErrorsAnthropicLimitsUnanswered,
   workerMessagesErrorsUnsupportedOutput,
   workerMessagesErrorsOverWindow,
+  workerMessagesFactoryKeyRequired,
+  workerMessagesFactoryCatalogueUnreadable,
+  workerMessagesFactoryCatalogueLacksModel,
+  workerMessagesFactoryNotMade,
   workerMessagesDetailsNotJson,
   workerMessagesDetailsNotArray,
   workerMessagesDetailsEmpty,
+  workerMessagesDetailsNotAnObject,
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
   workerMessagesLoggedRefusedFieldsDomain,
   workerMessagesLoggedTroubleFieldsDomain,
+  workerMessagesLoggedOllamaAskedFieldsModel,
+  workerMessagesLoggedOllamaAskedFieldsPromptLength,
+  workerMessagesLoggedOllamaAskedFieldsMaxTokens,
+  workerMessagesLoggedOllamaThinkingFieldsModel,
+  workerMessagesLoggedOllamaThinkingFieldsThinkingChars,
+  workerMessagesLoggedOllamaRefusedFieldsModel,
+  workerMessagesLoggedOllamaRefusedFieldsStatus,
+  workerMessagesLoggedOllamaRefusedFieldsBody,
+  workerMessagesLoggedOllamaEmptyFieldsModel,
+  workerMessagesLoggedOllamaEmptyFieldsStopReason,
+  workerMessagesLoggedOllamaAnsweredFieldsModel,
+  workerMessagesLoggedOllamaAnsweredFieldsTextLength,
+  workerMessagesLoggedOllamaAnsweredFieldsStopReason,
+  workerMessagesLoggedAnthropicAskedFieldsModel,
+  workerMessagesLoggedAnthropicAskedFieldsPromptLength,
+  workerMessagesLoggedAnthropicAskedFieldsMaxTokens,
+  workerMessagesLoggedAnthropicAskedStructuredFieldsModel,
+  workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength,
+  workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens,
+  workerMessagesLoggedAnthropicAnsweredFieldsModel,
+  workerMessagesLoggedAnthropicAnsweredFieldsTextLength,
+  workerMessagesLoggedAnthropicAnsweredFieldsStopReason,
+  workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel,
+  workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems,
+  workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason,
+  workerMessagesLoggedAnthropicEmptyFieldsModel,
+  workerMessagesLoggedAnthropicEmptyFieldsStopReason,
+  workerMessagesLoggedWithheldFieldsModel,
+  workerMessagesLoggedWithheldFieldsStopReason,
+  workerMessagesLoggedUnreadableFieldsModel,
+  workerMessagesLoggedUnreadableFieldsTextLength,
+  workerMessagesLoggedUnreadableFieldsStopReason,
+  workerMessagesLoggedLimitsUnlearnedFieldsEngine,
+  workerMessagesLoggedLimitsLateFieldsEngine,
+  workerMessagesLoggedLimitsUnsentFieldsOperation,
 } from '../service-texts';
 
 /** A text's function, called as `ROWS` says. */
@@ -834,6 +888,81 @@ export const ROWS: readonly Row[] = [
     filled: gatewayMessagesChallengesRefused({ origin: '{origin}' }),
   },
   {
+    function: 'librarianMessagesBootInvalid',
+    table: 'librarian/messages.json',
+    place: ['boot', '3', 'refusal'],
+    filled: librarianMessagesBootInvalid({
+      path: '{path}',
+      reasons: '{reasons}',
+    }),
+  },
+  {
+    function: 'librarianMessagesBootGraphInMemory',
+    table: 'librarian/messages.json',
+    place: ['boot', '4', 'refusal'],
+    filled: librarianMessagesBootGraphInMemory(),
+  },
+  {
+    function: 'librarianMessagesBootVectorsInMemory',
+    table: 'librarian/messages.json',
+    place: ['boot', '5', 'refusal'],
+    filled: librarianMessagesBootVectorsInMemory(),
+  },
+  {
+    function: 'librarianMessagesBootSettleTooLong',
+    table: 'librarian/messages.json',
+    place: ['boot', '6', 'refusal'],
+    filled: librarianMessagesBootSettleTooLong({
+      bound: '{bound}',
+      graphWaitMs: '{graphWaitMs}',
+      heldJobStallMs: '{heldJobStallMs}',
+    }),
+  },
+  {
+    function: 'librarianMessagesBootServiceAccountUnset',
+    table: 'librarian/messages.json',
+    place: ['boot', '7', 'refusal'],
+    filled: librarianMessagesBootServiceAccountUnset({
+      variable: '{variable}',
+    }),
+  },
+  {
+    function: 'librarianMessagesBootSecretUnset',
+    table: 'librarian/messages.json',
+    place: ['boot', '8', 'refusal'],
+    filled: librarianMessagesBootSecretUnset({ member: '{member}' }),
+  },
+  {
+    function: 'librarianMessagesBootApiKeyUnnamed',
+    table: 'librarian/messages.json',
+    place: ['boot', '9', 'refusal'],
+    filled: librarianMessagesBootApiKeyUnnamed({
+      actor: '{actor}',
+      provider: '{provider}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'librarianMessagesBootCatalogueRefused',
+    table: 'librarian/messages.json',
+    place: ['boot', '10', 'refusal'],
+    filled: librarianMessagesBootCatalogueRefused({
+      catalogue: '{catalogue}',
+      actor: '{actor}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'librarianMessagesBootProviderUnmade',
+    table: 'librarian/messages.json',
+    place: ['boot', '11', 'refusal'],
+    filled: librarianMessagesBootProviderUnmade({
+      actor: '{actor}',
+      provider: '{provider}',
+      refused: '{refused}',
+    }),
+  },
+  {
     function: 'serviceEnvironmentBootRefusalsLine',
     table: 'service-environment/boot-refusals.json',
     place: ['line'],
@@ -1082,9 +1211,42 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesBootDomainTwice',
+    function: 'workerMessagesBootApiKeyUnnamed',
     table: 'worker/messages.json',
     place: ['boot', '8', 'refusal'],
+    filled: workerMessagesBootApiKeyUnnamed({
+      knowledgeBase: '{knowledgeBase}',
+      engine: '{engine}',
+      provider: '{provider}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'workerMessagesBootCatalogueRefused',
+    table: 'worker/messages.json',
+    place: ['boot', '9', 'refusal'],
+    filled: workerMessagesBootCatalogueRefused({
+      catalogue: '{catalogue}',
+      knowledgeBase: '{knowledgeBase}',
+      engine: '{engine}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'workerMessagesBootProviderUnmade',
+    table: 'worker/messages.json',
+    place: ['boot', '10', 'refusal'],
+    filled: workerMessagesBootProviderUnmade({
+      knowledgeBase: '{knowledgeBase}',
+      engine: '{engine}',
+      provider: '{provider}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'workerMessagesBootDomainTwice',
+    table: 'worker/messages.json',
+    place: ['boot', '11', 'refusal'],
     filled: workerMessagesBootDomainTwice({
       later: '{later}',
       earlier: '{earlier}',
@@ -1093,13 +1255,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesBootNoneAdmits',
     table: 'worker/messages.json',
-    place: ['boot', '9', 'refusal'],
+    place: ['boot', '12', 'refusal'],
     filled: workerMessagesBootNoneAdmits(),
   },
   {
     function: 'workerMessagesBootCannotListen',
     table: 'worker/messages.json',
-    place: ['boot', '10', 'refusal'],
+    place: ['boot', '13', 'refusal'],
     filled: workerMessagesBootCannotListen({ port: '{port}', why: '{why}' }),
   },
   {
@@ -1240,9 +1402,21 @@ export const ROWS: readonly Row[] = [
     filled: workerMessagesErrorsNoContextLength({ model: '{model}' }),
   },
   {
-    function: 'workerMessagesErrorsUnsupportedOutput',
+    function: 'workerMessagesErrorsNoCeilings',
     table: 'worker/messages.json',
     place: ['errors', '15', 'error'],
+    filled: workerMessagesErrorsNoCeilings({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesErrorsAnthropicLimitsUnanswered',
+    table: 'worker/messages.json',
+    place: ['errors', '16', 'error'],
+    filled: workerMessagesErrorsAnthropicLimitsUnanswered({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesErrorsUnsupportedOutput',
+    table: 'worker/messages.json',
+    place: ['errors', '17', 'error'],
     filled: workerMessagesErrorsUnsupportedOutput({
       mediaType: '{mediaType}',
       generatable: '{generatable}',
@@ -1251,13 +1425,41 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsOverWindow',
     table: 'worker/messages.json',
-    place: ['errors', '16', 'error'],
+    place: ['errors', '18', 'error'],
     filled: workerMessagesErrorsOverWindow({
       promptTokens: '{promptTokens}',
       maxTokens: '{maxTokens}',
       model: '{model}',
       contextTokens: '{contextTokens}',
     }),
+  },
+  {
+    function: 'workerMessagesFactoryKeyRequired',
+    table: 'worker/messages.json',
+    place: ['factory', '0', 'refused'],
+    filled: workerMessagesFactoryKeyRequired({ called: '{called}' }),
+  },
+  {
+    function: 'workerMessagesFactoryCatalogueUnreadable',
+    table: 'worker/messages.json',
+    place: ['factory', '1', 'refused'],
+    filled: workerMessagesFactoryCatalogueUnreadable({ why: '{why}' }),
+  },
+  {
+    function: 'workerMessagesFactoryCatalogueLacksModel',
+    table: 'worker/messages.json',
+    place: ['factory', '2', 'refused'],
+    filled: workerMessagesFactoryCatalogueLacksModel({
+      generatedAt: '{generatedAt}',
+      model: '{model}',
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesFactoryNotMade',
+    table: 'worker/messages.json',
+    place: ['factory', '3', 'refused'],
+    filled: workerMessagesFactoryNotMade({ provider: '{provider}' }),
   },
   {
     function: 'workerMessagesDetailsNotJson',
@@ -1276,6 +1478,12 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['details', '2', 'detail'],
     filled: workerMessagesDetailsEmpty(),
+  },
+  {
+    function: 'workerMessagesDetailsNotAnObject',
+    table: 'worker/messages.json',
+    place: ['details', '3', 'detail'],
+    filled: workerMessagesDetailsNotAnObject(),
   },
   {
     function: 'workerMessagesWaitsSeconds',
@@ -1300,6 +1508,266 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['logged', '1', 'fields', 'domain'],
     filled: workerMessagesLoggedTroubleFieldsDomain({ domain: '{domain}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAskedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '2', 'fields', 'model'],
+    filled: workerMessagesLoggedOllamaAskedFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAskedFieldsPromptLength',
+    table: 'worker/messages.json',
+    place: ['logged', '2', 'fields', 'promptLength'],
+    filled: workerMessagesLoggedOllamaAskedFieldsPromptLength({
+      promptLength: '{promptLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAskedFieldsMaxTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '2', 'fields', 'maxTokens'],
+    filled: workerMessagesLoggedOllamaAskedFieldsMaxTokens({
+      maxTokens: '{maxTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaThinkingFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '3', 'fields', 'model'],
+    filled: workerMessagesLoggedOllamaThinkingFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaThinkingFieldsThinkingChars',
+    table: 'worker/messages.json',
+    place: ['logged', '3', 'fields', 'thinkingChars'],
+    filled: workerMessagesLoggedOllamaThinkingFieldsThinkingChars({
+      thinkingChars: '{thinkingChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaRefusedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '4', 'fields', 'model'],
+    filled: workerMessagesLoggedOllamaRefusedFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaRefusedFieldsStatus',
+    table: 'worker/messages.json',
+    place: ['logged', '4', 'fields', 'status'],
+    filled: workerMessagesLoggedOllamaRefusedFieldsStatus({
+      status: '{status}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaRefusedFieldsBody',
+    table: 'worker/messages.json',
+    place: ['logged', '4', 'fields', 'body'],
+    filled: workerMessagesLoggedOllamaRefusedFieldsBody({ body: '{body}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaEmptyFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '5', 'fields', 'model'],
+    filled: workerMessagesLoggedOllamaEmptyFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaEmptyFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '5', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedOllamaEmptyFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAnsweredFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'model'],
+    filled: workerMessagesLoggedOllamaAnsweredFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAnsweredFieldsTextLength',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'textLength'],
+    filled: workerMessagesLoggedOllamaAnsweredFieldsTextLength({
+      textLength: '{textLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOllamaAnsweredFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedOllamaAnsweredFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '7', 'fields', 'model'],
+    filled: workerMessagesLoggedAnthropicAskedFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedFieldsPromptLength',
+    table: 'worker/messages.json',
+    place: ['logged', '7', 'fields', 'promptLength'],
+    filled: workerMessagesLoggedAnthropicAskedFieldsPromptLength({
+      promptLength: '{promptLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedFieldsMaxTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '7', 'fields', 'maxTokens'],
+    filled: workerMessagesLoggedAnthropicAskedFieldsMaxTokens({
+      maxTokens: '{maxTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '8', 'fields', 'model'],
+    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength',
+    table: 'worker/messages.json',
+    place: ['logged', '8', 'fields', 'promptLength'],
+    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength({
+      promptLength: '{promptLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '8', 'fields', 'maxTokens'],
+    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens({
+      maxTokens: '{maxTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '9', 'fields', 'model'],
+    filled: workerMessagesLoggedAnthropicAnsweredFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredFieldsTextLength',
+    table: 'worker/messages.json',
+    place: ['logged', '9', 'fields', 'textLength'],
+    filled: workerMessagesLoggedAnthropicAnsweredFieldsTextLength({
+      textLength: '{textLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '9', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedAnthropicAnsweredFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '10', 'fields', 'model'],
+    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems',
+    table: 'worker/messages.json',
+    place: ['logged', '10', 'fields', 'items'],
+    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems({
+      items: '{items}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '10', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicEmptyFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '11', 'fields', 'model'],
+    filled: workerMessagesLoggedAnthropicEmptyFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedAnthropicEmptyFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '11', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedAnthropicEmptyFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedWithheldFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '12', 'fields', 'model'],
+    filled: workerMessagesLoggedWithheldFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedWithheldFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '12', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedWithheldFieldsStopReason(),
+  },
+  {
+    function: 'workerMessagesLoggedUnreadableFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '13', 'fields', 'model'],
+    filled: workerMessagesLoggedUnreadableFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedUnreadableFieldsTextLength',
+    table: 'worker/messages.json',
+    place: ['logged', '13', 'fields', 'textLength'],
+    filled: workerMessagesLoggedUnreadableFieldsTextLength({
+      textLength: '{textLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedUnreadableFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '13', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedUnreadableFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedLimitsUnlearnedFieldsEngine',
+    table: 'worker/messages.json',
+    place: ['logged', '14', 'fields', 'engine'],
+    filled: workerMessagesLoggedLimitsUnlearnedFieldsEngine({
+      provider: '{provider}',
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedLimitsLateFieldsEngine',
+    table: 'worker/messages.json',
+    place: ['logged', '15', 'fields', 'engine'],
+    filled: workerMessagesLoggedLimitsLateFieldsEngine({
+      provider: '{provider}',
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedLimitsUnsentFieldsOperation',
+    table: 'worker/messages.json',
+    place: ['logged', '16', 'fields', 'operation'],
+    filled: workerMessagesLoggedLimitsUnsentFieldsOperation({
+      operation: '{operation}',
+    }),
   },
 ];
 

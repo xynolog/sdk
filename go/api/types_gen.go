@@ -7584,7 +7584,9 @@ type GenerationJobParams struct {
 	// referenced, used in the prompt so the LLM understands embedded
 	// source-context snippets when source ≠ target language. BCP-47.
 	SourceLanguage *string `json:"sourceLanguage,omitempty"`
-	// Temperature Sampling temperature forwarded to the model.
+	// Temperature Sampling temperature for the generation, sent where the
+	// engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine
+	// sends none, whatever the job says (D20).
 	Temperature *float64 `json:"temperature,omitempty"`
 	// MaxTokens Output token budget forwarded to the model. Length never
 	// determines structure.
@@ -7653,7 +7655,9 @@ type GenerationJobRequest struct {
 	// referenced, used in the prompt so the LLM understands embedded
 	// source-context snippets when source ≠ target language. BCP-47.
 	SourceLanguage *string `json:"sourceLanguage,omitempty"`
-	// Temperature Sampling temperature forwarded to the model.
+	// Temperature Sampling temperature for the generation, sent where the
+	// engine's provider takes one (WORKER-SERVICE.md Y2). An Anthropic engine
+	// sends none, whatever the job says (D20).
 	Temperature *float64 `json:"temperature,omitempty"`
 	// MaxTokens Output token budget forwarded to the model. Length never
 	// determines structure.
@@ -8352,13 +8356,15 @@ func (e InferenceKind) Valid() bool {
 	return false
 }
 
-// InferenceLimits A provider's actual ceilings for a model, discovered from
-// the provider itself (Anthropic Models API; Ollama /api/show) — never
-// hand-maintained constants. Semantics differ by provider shape: Anthropic
-// reports maximum input tokens in contextTokens with a separate output
-// ceiling in maxOutputTokens; Ollama reports the shared input+output window
-// and mirrors it into both fields (there is no separate output ceiling), so
-// maxOutputTokens === contextTokens signals a shared window.
+// InferenceLimits A model's ceilings as its engine has learned them: from the
+// provider itself where the provider states them (Anthropic's Models API,
+// WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model
+// catalogue the service's document names (B4). Semantics differ by provider
+// shape: Anthropic reports maximum input tokens in contextTokens with a
+// separate output ceiling in maxOutputTokens; Ollama reports the shared
+// input+output window and mirrors it into both fields (there is no separate
+// output ceiling), so maxOutputTokens === contextTokens signals a shared
+// window.
 type InferenceLimits struct {
 	// ContextTokens The context window in tokens. Anthropic: maximum input
 	// tokens (output has its own ceiling). Ollama: the shared input+output
@@ -8368,10 +8374,11 @@ type InferenceLimits struct {
 	// contextTokens when the provider has a single shared window.
 	MaxOutputTokens int `json:"maxOutputTokens"`
 	// AcceptsTemperature Whether this engine accepts a caller-supplied sampling
-	// temperature, measured against the provider (Anthropic: an active probe at
-	// discovery, because some models reject the parameter outright and the
-	// Models API does not say; Ollama: always true). Consumers treat only an
-	// explicit false as 'hide temperature controls' — absence means no claim.
+	// temperature (Anthropic: false, since under version 2026-10-21 of its API,
+	// which every request of an Anthropic engine names, the provider refuses a
+	// temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
+	// M2). Consumers treat only an explicit false as 'hide temperature controls'
+	// — absence means no claim.
 	AcceptsTemperature *bool `json:"acceptsTemperature,omitempty"`
 }
 
@@ -8404,7 +8411,8 @@ func (v InferenceLimitsResultResponse) MarshalJSON() ([]byte, error) {
 // InferenceProvider The inference provider: who serves the model.
 // `anthropic`, `google`, `openai` and `together` are those companies' own
 // APIs. `llamacpp`, `ollama` and `vllm` are servers a deployment runs or
-// reaches, each named for the server's software.
+// reaches, each named for the server's software. Which of them take a key is
+// definitions/tables/inference/provider_keys.ml's to say.
 type InferenceProvider string
 
 // The values of InferenceProvider.
@@ -8422,6 +8430,38 @@ const (
 func (e InferenceProvider) Valid() bool {
 	switch e {
 	case InferenceProviderAnthropic, InferenceProviderGoogle, InferenceProviderLlamacpp, InferenceProviderOllama, InferenceProviderOpenai, InferenceProviderTogether, InferenceProviderVllm:
+		return true
+	}
+	return false
+}
+
+// InferenceProviderKeys definitions/tables/inference/provider_keys.ml: which
+// inference providers take a key.
+type InferenceProviderKeys struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Providers Whether each provider takes a key, by its name
+	// (InferenceProvider): every provider, and no other. `always`: it takes one,
+	// and a client of it is not made without one. `where-set`: it takes one
+	// where whoever runs its server set one, and a client of it is made with one
+	// or without. `never`: it takes none, and a client of it is made without
+	// one.
+	Providers map[string]InferenceProviderKeysProvidersValue `json:"providers"`
+}
+
+type InferenceProviderKeysProvidersValue string
+
+// The values of InferenceProviderKeysProvidersValue.
+const (
+	InferenceProviderKeysProvidersValueAlways   InferenceProviderKeysProvidersValue = "always"
+	InferenceProviderKeysProvidersValueWhereSet InferenceProviderKeysProvidersValue = "where-set"
+	InferenceProviderKeysProvidersValueNever    InferenceProviderKeysProvidersValue = "never"
+)
+
+// Valid is whether e is one of InferenceProviderKeysProvidersValue's values.
+func (e InferenceProviderKeysProvidersValue) Valid() bool {
+	switch e {
+	case InferenceProviderKeysProvidersValueAlways, InferenceProviderKeysProvidersValueWhereSet, InferenceProviderKeysProvidersValueNever:
 		return true
 	}
 	return false
@@ -10904,8 +10944,9 @@ type LibrarianEngineConfig struct {
 	Engine Engine `json:"engine"`
 	// BaseUrl The address the provider's API is reached at.
 	BaseUrl string `json:"baseUrl"`
-	// ApiKeyEnv The environment variable holding the provider's API key, when
-	// the provider requires one.
+	// ApiKeyEnv The environment variable holding the provider's API key, for a
+	// provider that takes one (definitions/tables/inference/provider_keys.ml):
+	// required for one that always does.
 	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
 }
 
@@ -10978,6 +11019,24 @@ func (e LibrarianHealthStatus) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// LibrarianMessages definitions/tables/librarian/messages.ml: the words of a
+// Librarian's refusals to start on its document or its environment.
+type LibrarianMessages struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Boot Each refusal to start on its document or its environment, written in
+	// definitions/tables/service_environment/boot_refusals.ml's `line`.
+	Boot []WorkerMessagesBootItem `json:"boot"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v LibrarianMessages) MarshalJSON() ([]byte, error) {
+	type written LibrarianMessages
+	v.Boot = listOf(v.Boot)
+	return json.Marshal(written(v))
 }
 
 type LibrarianPromptScore struct {
@@ -12540,10 +12599,14 @@ func (e Neo4jGraphConfigType) Valid() bool {
 }
 
 // Neo4jUri Where a Neo4j listens, and how it is reached: the scheme picks the
-// connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`);
-// `http://` or `https://` is the server's Query API (`http://host:7474`). The
-// Python Weaver and Librarian speak Bolt only, and refuse an HTTP address
-// when they start.
+// connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt
+// encrypted, with the server's certificate verified. There is no
+// `bolt+ssc://`: a server's certificate is verified or the connection is
+// refused, since encryption to a server nobody verified proves nothing about
+// who answers. A private certificate authority is trusted through the system
+// certificates of the container that connects. `http://` or `https://` is the
+// server's Query API (`http://host:7474`). The Python Weaver and Librarian
+// speak Bolt only, and refuse an HTTP address when they start.
 type Neo4jUri string
 
 // NewKnowledgeBase What registering a knowledge base takes: everything a
@@ -18234,8 +18297,9 @@ type WorkerEngineConfig struct {
 	Jobs []JobFilter `json:"jobs"`
 	// BaseUrl The address the provider's API is reached at.
 	BaseUrl string `json:"baseUrl"`
-	// ApiKeyEnv The environment variable holding the provider's API key, when
-	// the provider requires one.
+	// ApiKeyEnv The environment variable holding the provider's API key, for a
+	// provider that takes one (definitions/tables/inference/provider_keys.ml):
+	// required for one that always does.
 	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
 }
 
@@ -18390,8 +18454,9 @@ func (e WorkerKnowledgeBaseHealthState) Valid() bool {
 }
 
 // WorkerMessages definitions/tables/worker/messages.ml: the words of a Worker
-// service's refusals to start, of the errors it fails a job with, and of the
-// messages it logs that a reader relies on.
+// service's refusals to start, of the errors it fails a job with, of the
+// refusals of the factory that makes an engine's client, and of the messages
+// it logs that a reader relies on.
 type WorkerMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
@@ -18406,12 +18471,16 @@ type WorkerMessages struct {
 	// Errors Each error a job is failed with that is the worker's own: the
 	// `error` of its `job:fail`.
 	Errors []WorkerMessagesErrorsItem `json:"errors"`
+	// Factory Each refusal of the factory that makes an engine's client, which a
+	// service's refusal to start carries as its `{refused}`.
+	Factory []WorkerMessagesFactoryItem `json:"factory"`
 	// Details Each `{detail}` of `unreadable`.
 	Details []WorkerMessagesDetailsItem `json:"details"`
 	// Waits Each `{said}` of `wait-stated`.
 	Waits []WorkerMessagesWaitsItem `json:"waits"`
 	// Logged Each message a Worker service logs that a reader of its output
-	// relies on.
+	// relies on, among them what its inference drivers and its limits answers
+	// log, which a Librarian logs too.
 	Logged []SmelterMessagesLoggedItem `json:"logged"`
 }
 
@@ -18422,6 +18491,7 @@ func (v WorkerMessages) MarshalJSON() ([]byte, error) {
 	v.Boot = listOf(v.Boot)
 	v.Reasons = listOf(v.Reasons)
 	v.Errors = listOf(v.Errors)
+	v.Factory = listOf(v.Factory)
 	v.Details = listOf(v.Details)
 	v.Waits = listOf(v.Waits)
 	v.Logged = listOf(v.Logged)
@@ -18471,7 +18541,8 @@ type WorkerMessagesBootItemSharedBootRefusal struct {
 	Situation string `json:"situation"`
 	// BootRefusal The `name` of the row of
 	// definitions/tables/service_environment/boot_refusals.ml's `refusals` that
-	// is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.
+	// is this refusal, with `{service}` and `{schema}` the service's and its
+	// document's, as its table's `$comment` names them.
 	BootRefusal string `json:"bootRefusal"`
 }
 
@@ -18496,6 +18567,16 @@ type WorkerMessagesErrorsItem struct {
 	// in it is filled with what the row's `situation` names, and nothing else in
 	// it varies.
 	Error string `json:"error"`
+}
+
+type WorkerMessagesFactoryItem struct {
+	// Name The situation's name.
+	Name string `json:"name"`
+	// Situation When it is written, and what fills each `{name}` of its text.
+	Situation string `json:"situation"`
+	// Refused The refusal. A `{name}` in it is filled with what the row's
+	// `situation` names, and nothing else in it varies.
+	Refused string `json:"refused"`
 }
 
 // WorkerMessagesJob How an error names the job, by its type, as `{job}`:
