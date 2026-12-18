@@ -194,9 +194,16 @@ grant carries an assertion signed for it alone (RFC 7523,
 `private_key_jwt`), which the issuer checks with the public half registered
 on the client, and no secret is sent. The gateway names it by that account:
 `agent.did()` is the DID the gateway answers at `GET /api/users/me`. The
-token is renewed when it is due, and at once, by a new grant, when the
-gateway refuses it. It is not a session: an agent whose renewal fails keeps
-the token it has and tries again, where a person would be signed out.
+token is renewed when it is due, and at once when the gateway refuses it. It
+is not a session: an agent whose renewal fails keeps the token it has and
+tries again, where a person would be signed out.
+
+An account has one token in a process. The `ServiceToken` is shared, in an
+`Arc`: a client the process makes as the same account, such as one of the
+Archivist, is made with the same one, and asks it for its token
+(`authorization`, `token`) and names a token refused to have it renewed
+(`renew`). A token that falls due, or that the agent and that client are both
+refused, is renewed for both by one grant.
 
 ```rust
 // A service signs in as itself, an agent with an account at the issuer,
@@ -204,7 +211,7 @@ the token it has and tries again, where a person would be signed out.
 let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(credential, http.clone(), &timing),
+    Arc::new(ServiceToken::new(credential, http.clone(), &timing)),
     http.clone(),
     &timing,
     None,
@@ -267,7 +274,11 @@ let called = credential.client_id.clone();
 let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
+    Arc::new(ServiceToken::new(
+        Credential::Key(Box::new(credential)),
+        http.clone(),
+        &timing,
+    )),
     http.clone(),
     &timing,
     None,

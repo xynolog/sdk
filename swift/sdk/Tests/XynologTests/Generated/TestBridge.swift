@@ -403,7 +403,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "Metadata": return try roundTrip(Metadata.self, value)
   case "Motivation": return try roundTrip(Motivation.self, value)
   case "Neo4jGraphConfig": return try roundTrip(Neo4jGraphConfig.self, value)
-  case "NeptuneGraphConfig": return try roundTrip(NeptuneGraphConfig.self, value)
+  case "Neo4jUri": return try roundTrip(Neo4jUri.self, value)
   case "NewKnowledgeBase": return try roundTrip(NewKnowledgeBase.self, value)
   case "OcrConfidence": return try roundTrip(OcrConfidence.self, value)
   case "OllamaEmbeddingConfig": return try roundTrip(OllamaEmbeddingConfig.self, value)

@@ -128,6 +128,26 @@ the coming release's, and gathers its changes as they land.
   a case of Protocol's `annotations/id-cases.json`, is
   `AnnotationsIdCasesCasesItemDerived`, a case with its `id`, or
   `AnnotationsIdCasesCasesItemRefused`, one whose body is refused.
+- Protocol 88fd682 (protocol#221): an account has one token in a process.
+  `Xynolog.ProtocolData.ClientClockCasesSubject` gains
+  `ClientClockCasesSubjectSharedAccountToken` and
+  `ClientClockCasesSubjectRefusedAccountToken`, Protocol's clock cases of an
+  agent and another client of its `ServiceToken` signing in on one grant, and
+  of a token that falls due or is refused renewed for both by one; the SDK's
+  tests run them. An agent's session already renewed its token by naming the
+  one it holds to `Xynolog.ServiceToken.renew`, so nothing the SDK does
+  changes.
+- **Breaking:** Protocol 88fd682 (protocol#225): a Neo4j graph is reached at
+  one uri, whose scheme picks Bolt or the Query API, and Neptune goes.
+  `Neo4jUri` is new: the type of `Neo4jGraphConfig`'s `uri` and of a knowledge
+  base's external graph store's, each a string before. `NeptuneGraphConfig`
+  and `GraphConfig`'s Neptune variant are gone, and Protocol's graph codec
+  cases have no `referenceResolved` part.
+- Protocol 88fd682 (protocol#226): `Xynolog.ProtocolData.graphStoreCases`
+  reads Protocol's new `graph/store-cases.json`, what a graph store answers
+  after a history of writes, as `GraphStoreCasesTable`. No SDK reaches a graph
+  store, so the SDK runs none of its cases. protocol#223 and protocol#224
+  change nothing the SDK holds.
 
 ### Fixed
 

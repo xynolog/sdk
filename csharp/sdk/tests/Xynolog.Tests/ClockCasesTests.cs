@@ -60,6 +60,8 @@ public sealed class ClockCasesTests
         [ClientClockCasesSubject.RefusedAgentSignIn] = RefusedAgentSignInAsync,
         [ClientClockCasesSubject.UnreachableAgentSignIn] = UnreachableAgentSignInAsync,
         [ClientClockCasesSubject.RefusedAgentGrant] = RefusedAgentGrantAsync,
+        [ClientClockCasesSubject.SharedAccountToken] = SharedAccountTokenAsync,
+        [ClientClockCasesSubject.RefusedAccountToken] = RefusedAccountTokenAsync,
     };
 
     // Each case by its subject, as the table writes it, and its name.
@@ -332,6 +334,41 @@ public sealed class ClockCasesTests
             if (signingIn.IsCompleted && signingIn.Exception is null) throw new CaseFailed($"the sign-in ended {signingIn.Status}, not thrown to its caller");
             return servers.Sent;
         }, null);
+    }
+
+    // ── An account's one token ──────────────────────────────────────────────
+
+    private static async Task<Subject> SharedAccountTokenAsync(ClientClockCasesGiven? given, Case play)
+    {
+        var (servers, service, _) = await SignedInAgentAsync(play);
+        return new Subject(() => servers.Grants, () => service.TokenAsync(null, false, CancellationToken.None));
+    }
+
+    private static async Task<Subject> RefusedAccountTokenAsync(ClientClockCasesGiven? given, Case play)
+    {
+        var (servers, service, agent) = await SignedInAgentAsync(play);
+        var held = await service.TokenAsync(null, false, CancellationToken.None);
+        return new Subject(() => servers.Grants, async () =>
+        {
+            var refused = held;
+            var agentRenewed = agent.RefreshAsync(agent.Token);
+            var renewed = service.TokenAsync(refused, false, CancellationToken.None);
+            await agentRenewed;
+            held = await renewed;
+            await service.TokenAsync(refused, false, CancellationToken.None);
+        });
+    }
+
+    /// <summary>An agent signed in at <see cref="AccountServers"/> as the case begins, and the service whose tokens it
+    /// holds, which the runner asks directly as a second client of the account.</summary>
+    private static async Task<(AccountServers Servers, ServiceToken Service, AgentToken Agent)> SignedInAgentAsync(Case play)
+    {
+        var servers = new AccountServers(play.Clock);
+        var http = play.Keep(new HttpClient(servers) { Timeout = Timeout.InfiniteTimeSpan });
+        var service = play.Keep(new ServiceToken(IssuerUrl, "smelter", "a-client-secret", new TransportTiming(), http, play.Clock, play.Random));
+        var agent = play.Keep(new AgentToken(Read<HttpEndpoint>("""{"kind":"http","host":"gateway.test","port":80,"protocol":"http"}"""), service, new TransportTiming(), http));
+        await agent.SignInAsync();
+        return (servers, service, agent);
     }
 
     // ── A worker's claims ───────────────────────────────────────────────────
@@ -823,6 +860,40 @@ public sealed class ClockCasesTests
 
         private static HttpResponseMessage Answer<T>(HttpStatusCode status, Dictionary<string, T> body) =>
             new(status) { Content = JsonContent.Create(body) };
+    }
+
+    /// <summary>
+    /// An account's issuer and the gateway its agent signs in at, in this process. The issuer grants another token each
+    /// time it is asked, issued now and living an hour, and counts its grants; the gateway names the agent.
+    /// </summary>
+    private sealed class AccountServers(TimeProvider clock) : HttpMessageHandler
+    {
+        private int grants;
+
+        internal int Grants => Volatile.Read(ref grants);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var address = request.RequestUri ?? throw new CaseFailed("a request named no address");
+            var issuer = new Uri(IssuerUrl);
+            if (address.Host == "gateway.test" && address.AbsolutePath == GatewayRoute.GetCurrentUser.Path)
+                return Task.FromResult(Answer(new { did = "did:web:example.org:agents:smelter", domain = "example.org", email = (string?)null, name = (string?)null, image = (string?)null }));
+            if (address.Host == issuer.Host && address.AbsolutePath == issuer.AbsolutePath + "/.well-known/openid-configuration")
+                return Task.FromResult(Answer(new { issuer = IssuerUrl, authorization_endpoint = IssuerUrl + "/auth", token_endpoint = IssuerUrl + "/token" }));
+            if (address.Host != issuer.Host || address.AbsolutePath != issuer.AbsolutePath + "/token")
+                return Task.FromException<HttpResponseMessage>(new CaseFailed($"the account was asked {request.Method} {address}, which this subject does not have it answer"));
+            // The grant's ordinal tells apart two tokens granted in one second.
+            var grant = Interlocked.Increment(ref grants);
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            return Task.FromResult(Answer(new
+            {
+                access_token = TokenTests.Jwt(new { iat = now, exp = now + 3600, jti = $"grant-{grant}" }),
+                token_type = "Bearer",
+                expires_in = 3600,
+            }));
+        }
+
+        private static HttpResponseMessage Answer<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
     }
 
     /// <summary>A launcher's document: <paramref name="first"/> at the first read, and unchanged at every read after it.</summary>

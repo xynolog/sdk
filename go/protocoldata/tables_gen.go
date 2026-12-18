@@ -1008,6 +1008,7 @@ const (
 	ClientClockCasesSubjectJobFollower            ClientClockCasesSubject = "jobFollower"
 	ClientClockCasesSubjectJobPoll                ClientClockCasesSubject = "jobPoll"
 	ClientClockCasesSubjectJobPollTimeout         ClientClockCasesSubject = "jobPollTimeout"
+	ClientClockCasesSubjectRefusedAccountToken    ClientClockCasesSubject = "refusedAccountToken"
 	ClientClockCasesSubjectRefusedAgentGrant      ClientClockCasesSubject = "refusedAgentGrant"
 	ClientClockCasesSubjectRefusedAgentSignIn     ClientClockCasesSubject = "refusedAgentSignIn"
 	ClientClockCasesSubjectRefusedBusRequest      ClientClockCasesSubject = "refusedBusRequest"
@@ -1016,6 +1017,7 @@ const (
 	ClientClockCasesSubjectSaveDebounce           ClientClockCasesSubject = "saveDebounce"
 	ClientClockCasesSubjectScopeLetGo             ClientClockCasesSubject = "scopeLetGo"
 	ClientClockCasesSubjectScopeTaken             ClientClockCasesSubject = "scopeTaken"
+	ClientClockCasesSubjectSharedAccountToken     ClientClockCasesSubject = "sharedAccountToken"
 	ClientClockCasesSubjectTimedOutBusRequest     ClientClockCasesSubject = "timedOutBusRequest"
 	ClientClockCasesSubjectUnansweredEmit         ClientClockCasesSubject = "unansweredEmit"
 	ClientClockCasesSubjectUnansweredRequest      ClientClockCasesSubject = "unansweredRequest"
@@ -1026,7 +1028,7 @@ const (
 // Valid is whether e is one of ClientClockCasesSubject's values.
 func (e ClientClockCasesSubject) Valid() bool {
 	switch e {
-	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
+	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
 		return true
 	}
 	return false
@@ -2477,14 +2479,6 @@ func (v *GraphCodecCasesAnnotationUpdated) UnmarshalJSON(raw []byte) error {
 	})
 }
 
-// GraphCodecCasesReferenceResolved is reference_resolved of GraphCodecCases's
-// model.
-type GraphCodecCasesReferenceResolved struct {
-	Current json.RawMessage `json:"current"`
-	Source  string          `json:"source"`
-	Body    json.RawMessage `json:"body"`
-}
-
 // GraphCodecCasesStoredProperties is stored_properties of GraphCodecCases's
 // model.
 type GraphCodecCasesStoredProperties struct {
@@ -2582,7 +2576,6 @@ type GraphCodecCasesCasesItem struct {
 	AnnotationStored  *GraphCodecCasesAnnotationStored  `json:"annotationStored,omitempty"`
 	AnnotationRead    *GraphCodecCasesAnnotationRead    `json:"annotationRead,omitempty"`
 	AnnotationUpdated *GraphCodecCasesAnnotationUpdated `json:"annotationUpdated,omitempty"`
-	ReferenceResolved *GraphCodecCasesReferenceResolved `json:"referenceResolved,omitempty"`
 	ResourceStored    *GraphCodecCasesResourceStored    `json:"resourceStored,omitempty"`
 	ResourceRead      *GraphCodecCasesResourceRead      `json:"resourceRead,omitempty"`
 }
@@ -2604,6 +2597,228 @@ type GraphDatabaseCasesCasesItem struct {
 type GraphDatabaseCases struct {
 	Comment string                        `json:"$comment"`
 	Cases   []GraphDatabaseCasesCasesItem `json:"cases"`
+}
+
+// GraphStoreCasesResourceStored is resource_stored of GraphStoreCases's
+// model.
+type GraphStoreCasesResourceStored struct {
+	Write    string          `json:"write"`
+	Resource json.RawMessage `json:"resource"`
+	Refused  *string         `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesResourceChanged is resource_changed of GraphStoreCases's
+// model.
+type GraphStoreCasesResourceChanged struct {
+	Write       string    `json:"write"`
+	ResourceId  string    `json:"resourceId"`
+	Archived    *bool     `json:"archived,omitempty"`
+	EntityTypes *[]string `json:"entityTypes,omitempty"`
+	Refused     *string   `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesResourceDeleted is resource_deleted of GraphStoreCases's
+// model.
+type GraphStoreCasesResourceDeleted struct {
+	Write      string `json:"write"`
+	ResourceId string `json:"resourceId"`
+}
+
+// GraphStoreCasesAnnotationStored is annotation_stored of GraphStoreCases's
+// model.
+type GraphStoreCasesAnnotationStored struct {
+	Write      string          `json:"write"`
+	Annotation json.RawMessage `json:"annotation"`
+	Refused    *string         `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesGraphCodecCasesUpdates is graph_codec_cases_updates of
+// GraphStoreCases's model.
+type GraphStoreCasesGraphCodecCasesUpdates struct {
+	Body     *[]json.RawMessage `json:"body,omitempty"`
+	Modified *string            `json:"modified,omitempty"`
+	Target   json.RawMessage    `json:"target,omitempty"`
+	Id       *string            `json:"id,omitempty"`
+}
+
+// GraphStoreCasesAnnotationUpdated is annotation_updated of GraphStoreCases's
+// model.
+type GraphStoreCasesAnnotationUpdated struct {
+	Write        string                                `json:"write"`
+	AnnotationId string                                `json:"annotationId"`
+	Updates      GraphStoreCasesGraphCodecCasesUpdates `json:"updates"`
+	Refused      *string                               `json:"refused,omitempty"`
+}
+
+// GraphStoreCasesAnnotationDeleted is annotation_deleted of GraphStoreCases's
+// model.
+type GraphStoreCasesAnnotationDeleted struct {
+	Write        string `json:"write"`
+	AnnotationId string `json:"annotationId"`
+}
+
+// GraphStoreCasesCleared is cleared of GraphStoreCases's model.
+type GraphStoreCasesCleared struct {
+	Write string `json:"write"`
+}
+
+// GraphStoreCasesWritesItem is writes_item of GraphStoreCases's model: one of
+// its members, the field of the one it is set.
+type GraphStoreCasesWritesItem struct {
+	ResourceStored    *GraphStoreCasesResourceStored
+	ResourceChanged   *GraphStoreCasesResourceChanged
+	ResourceDeleted   *GraphStoreCasesResourceDeleted
+	AnnotationStored  *GraphStoreCasesAnnotationStored
+	AnnotationUpdated *GraphStoreCasesAnnotationUpdated
+	AnnotationDeleted *GraphStoreCasesAnnotationDeleted
+	Cleared           *GraphStoreCasesCleared
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphStoreCasesWritesItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"write", "resource"}, Stated: []string{"write", "resource", "refused"}, Fixed: map[string]string{"write": "\"resourceStored\""}, Into: &v.ResourceStored},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId", "archived", "entityTypes", "refused"}, Fixed: map[string]string{"write": "\"resourceChanged\""}, Into: &v.ResourceChanged},
+		{Kind: protocoltable.Object, Required: []string{"write", "resourceId"}, Stated: []string{"write", "resourceId"}, Fixed: map[string]string{"write": "\"resourceDeleted\""}, Into: &v.ResourceDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotation"}, Stated: []string{"write", "annotation", "refused"}, Fixed: map[string]string{"write": "\"annotationStored\""}, Into: &v.AnnotationStored},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotationId", "updates"}, Stated: []string{"write", "annotationId", "updates", "refused"}, Fixed: map[string]string{"write": "\"annotationUpdated\""}, Into: &v.AnnotationUpdated},
+		{Kind: protocoltable.Object, Required: []string{"write", "annotationId"}, Stated: []string{"write", "annotationId"}, Fixed: map[string]string{"write": "\"annotationDeleted\""}, Into: &v.AnnotationDeleted},
+		{Kind: protocoltable.Object, Required: []string{"write"}, Stated: []string{"write"}, Fixed: map[string]string{"write": "\"cleared\""}, Into: &v.Cleared},
+	})
+}
+
+// GraphStoreCasesResourceRead is resource_read of GraphStoreCases's model.
+type GraphStoreCasesResourceRead struct {
+	Read       string          `json:"read"`
+	ResourceId string          `json:"resourceId"`
+	Answers    json.RawMessage `json:"answers,omitempty"`
+}
+
+// GraphStoreCasesAnswers is answers of GraphStoreCases's model.
+type GraphStoreCasesAnswers struct {
+	Resources []string `json:"resources"`
+	Total     int      `json:"total"`
+}
+
+// GraphStoreCasesResourcesListed is resources_listed of GraphStoreCases's
+// model.
+type GraphStoreCasesResourcesListed struct {
+	Read        string                 `json:"read"`
+	EntityTypes []string               `json:"entityTypes"`
+	Search      *string                `json:"search,omitempty"`
+	Archived    *bool                  `json:"archived,omitempty"`
+	Offset      int                    `json:"offset"`
+	Limit       int                    `json:"limit"`
+	Answers     GraphStoreCasesAnswers `json:"answers"`
+}
+
+// GraphStoreCasesAnnotationRead is annotation_read of GraphStoreCases's
+// model.
+type GraphStoreCasesAnnotationRead struct {
+	Read         string          `json:"read"`
+	AnnotationId string          `json:"annotationId"`
+	Answers      json.RawMessage `json:"answers,omitempty"`
+}
+
+// GraphStoreCasesAnnotationsOfResource is annotations_of_resource of
+// GraphStoreCases's model.
+type GraphStoreCasesAnnotationsOfResource struct {
+	Read       string   `json:"read"`
+	ResourceId string   `json:"resourceId"`
+	Answers    []string `json:"answers"`
+}
+
+// GraphStoreCasesMotivation is motivation of GraphStoreCases's model.
+type GraphStoreCasesMotivation string
+
+// The values of GraphStoreCasesMotivation.
+const (
+	GraphStoreCasesMotivationAssessing    GraphStoreCasesMotivation = "assessing"
+	GraphStoreCasesMotivationCommenting   GraphStoreCasesMotivation = "commenting"
+	GraphStoreCasesMotivationHighlighting GraphStoreCasesMotivation = "highlighting"
+	GraphStoreCasesMotivationLinking      GraphStoreCasesMotivation = "linking"
+	GraphStoreCasesMotivationTagging      GraphStoreCasesMotivation = "tagging"
+)
+
+// Valid is whether e is one of GraphStoreCasesMotivation's values.
+func (e GraphStoreCasesMotivation) Valid() bool {
+	switch e {
+	case GraphStoreCasesMotivationAssessing, GraphStoreCasesMotivationCommenting, GraphStoreCasesMotivationHighlighting, GraphStoreCasesMotivationLinking, GraphStoreCasesMotivationTagging:
+		return true
+	}
+	return false
+}
+
+// GraphStoreCasesReferencedBy is referenced_by of GraphStoreCases's model.
+type GraphStoreCasesReferencedBy struct {
+	Read       string                     `json:"read"`
+	ResourceId string                     `json:"resourceId"`
+	Motivation *GraphStoreCasesMotivation `json:"motivation,omitempty"`
+	Answers    []string                   `json:"answers"`
+}
+
+// GraphStoreCasesAnswersValue is answers_value of GraphStoreCases's model.
+type GraphStoreCasesAnswersValue struct {
+	Annotations   []string `json:"annotations"`
+	Bidirectional bool     `json:"bidirectional"`
+}
+
+// GraphStoreCasesConnections is connections of GraphStoreCases's model.
+type GraphStoreCasesConnections struct {
+	Read       string                                 `json:"read"`
+	ResourceId string                                 `json:"resourceId"`
+	Answers    map[string]GraphStoreCasesAnswersValue `json:"answers"`
+}
+
+// GraphStoreCasesAnswersItem is answers_item of GraphStoreCases's model.
+type GraphStoreCasesAnswersItem struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
+// GraphStoreCasesEntityTypesCounted is entity_types_counted of
+// GraphStoreCases's model.
+type GraphStoreCasesEntityTypesCounted struct {
+	Read    string                       `json:"read"`
+	Answers []GraphStoreCasesAnswersItem `json:"answers"`
+}
+
+// GraphStoreCasesReadsItem is reads_item of GraphStoreCases's model: one of
+// its members, the field of the one it is set.
+type GraphStoreCasesReadsItem struct {
+	ResourceRead          *GraphStoreCasesResourceRead
+	ResourcesListed       *GraphStoreCasesResourcesListed
+	AnnotationRead        *GraphStoreCasesAnnotationRead
+	AnnotationsOfResource *GraphStoreCasesAnnotationsOfResource
+	ReferencedBy          *GraphStoreCasesReferencedBy
+	Connections           *GraphStoreCasesConnections
+	EntityTypesCounted    *GraphStoreCasesEntityTypesCounted
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *GraphStoreCasesReadsItem) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"resourceRead\""}, Into: &v.ResourceRead},
+		{Kind: protocoltable.Object, Required: []string{"read", "entityTypes", "offset", "limit", "answers"}, Stated: []string{"read", "entityTypes", "search", "archived", "offset", "limit", "answers"}, Fixed: map[string]string{"read": "\"resourcesListed\""}, Into: &v.ResourcesListed},
+		{Kind: protocoltable.Object, Required: []string{"read", "annotationId"}, Stated: []string{"read", "annotationId", "answers"}, Fixed: map[string]string{"read": "\"annotationRead\""}, Into: &v.AnnotationRead},
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"annotationsOfResource\""}, Into: &v.AnnotationsOfResource},
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "motivation", "answers"}, Fixed: map[string]string{"read": "\"referencedBy\""}, Into: &v.ReferencedBy},
+		{Kind: protocoltable.Object, Required: []string{"read", "resourceId", "answers"}, Stated: []string{"read", "resourceId", "answers"}, Fixed: map[string]string{"read": "\"connections\""}, Into: &v.Connections},
+		{Kind: protocoltable.Object, Required: []string{"read", "answers"}, Stated: []string{"read", "answers"}, Fixed: map[string]string{"read": "\"entityTypesCounted\""}, Into: &v.EntityTypesCounted},
+	})
+}
+
+// GraphStoreCasesCasesItem is cases_item of GraphStoreCases's model.
+type GraphStoreCasesCasesItem struct {
+	Why    string                      `json:"why"`
+	Writes []GraphStoreCasesWritesItem `json:"writes"`
+	Reads  []GraphStoreCasesReadsItem  `json:"reads"`
+}
+
+// GraphStoreCases is the table, as its schema's model states it.
+type GraphStoreCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []GraphStoreCasesCasesItem `json:"cases"`
 }
 
 // JobsFilterCasesJobType is job_type of JobsFilterCases's model.

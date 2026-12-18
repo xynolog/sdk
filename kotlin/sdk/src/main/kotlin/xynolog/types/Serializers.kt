@@ -174,7 +174,7 @@ internal open class SignatureUnionSerializer<T : Any>(
         override val descriptor: SerialDescriptor = variant.descriptor
 
         override fun deserialize(decoder: Decoder): T {
-            val _ = variant.deserialize(decoder)
+            variant.deserialize(decoder)
             throw SerializationException(message)
         }
 

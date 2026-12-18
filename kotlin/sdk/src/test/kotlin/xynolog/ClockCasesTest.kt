@@ -7,6 +7,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,6 +19,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -391,6 +393,25 @@ private suspend fun renewal(given: ClientClockCasesGiven?, bench: Bench): Subjec
 
 // ── An agent's sign-in ──────────────────────────────────────────────────
 
+/** An agent's issuer's discovery document, which names its token endpoint. */
+private fun issuerConfiguration(): Reply = json(
+    200,
+    buildJsonObject {
+        put("issuer", ISSUER)
+        put("token_endpoint", "$ISSUER/token")
+    },
+)
+
+/** An agent's issuer's grant of its `n`th token, issued now, by the wall clock, and living an hour. */
+private fun granted(n: Int): Reply = json(
+    200,
+    buildJsonObject {
+        put("access_token", token(3600, n))
+        put("token_type", "Bearer")
+        put("expires_in", 3600)
+    },
+)
+
 /**
  * An agent's issuer and gateway, in this process. The issuer grants a token
  * that lives an hour, or answers each grant with `grantStatus`; the gateway
@@ -405,24 +426,11 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
     fun answer(request: Request): Reply {
         val where = request.url.newBuilder().query(null).build().toString()
         return when (where) {
-            "$ISSUER/.well-known/openid-configuration" -> json(
-                200,
-                buildJsonObject {
-                    put("issuer", ISSUER)
-                    put("token_endpoint", "$ISSUER/token")
-                },
-            )
+            "$ISSUER/.well-known/openid-configuration" -> issuerConfiguration()
             "$ISSUER/token" -> {
                 sent += 1
                 if (grantStatus == null) {
-                    json(
-                        200,
-                        buildJsonObject {
-                            put("access_token", token(3600, sent))
-                            put("token_type", "Bearer")
-                            put("expires_in", 3600)
-                        },
-                    )
+                    granted(sent)
                 } else {
                     json(grantStatus, buildJsonObject { put("error", "temporarily_unavailable") })
                 }
@@ -462,6 +470,74 @@ private suspend fun refusedAgentSignIn(given: ClientClockCasesGiven?, bench: Ben
 private suspend fun unreachableAgentSignIn(given: ClientClockCasesGiven?, bench: Bench): Subject = agentSignIn(AgentServers(null, null, true), bench)
 
 private suspend fun refusedAgentGrant(given: ClientClockCasesGiven?, bench: Bench): Subject = agentSignIn(AgentServers(status(given), null, false), bench)
+
+// ── One account's token ─────────────────────────────────────────────────
+
+/**
+ * An account's issuer and its agent's gateway, in this process. The issuer
+ * grants another token each time it is asked, and counts its grants; the
+ * gateway names the agent.
+ */
+private class AccountServers {
+    var grants = 0
+        private set
+
+    fun answer(request: Request): Reply {
+        val where = request.url.newBuilder().query(null).build().toString()
+        return when (where) {
+            "$ISSUER/.well-known/openid-configuration" -> issuerConfiguration()
+            "$ISSUER/token" -> {
+                grants += 1
+                granted(grants)
+            }
+            "$GATEWAY${GET_CURRENT_USER.path}" -> json(
+                200,
+                buildJsonObject {
+                    put("did", "did:web:example.org:agents:smelter")
+                    put("email", JsonNull)
+                    put("name", "Smelter")
+                    put("image", JsonNull)
+                    put("domain", "example.org")
+                },
+            )
+            else -> throw AssertionError("the account's clients asked ${request.method} $where, which they do not ask")
+        }
+    }
+}
+
+/** The account's one `ServiceToken`, which the case asks as the account's second client, and an agent made with it, signed in, over `servers`. */
+private suspend fun signedIn(servers: AccountServers, bench: Bench): Pair<ServiceToken, AgentToken> {
+    val network = network(servers::answer)
+    val service = ServiceToken(SecretCredential(ISSUER, "smelter", "a-client-secret"), TransportTiming(), network, bench.context, bench.clock)
+    val agent = bench.held(AgentToken(GATEWAY, service, TransportTiming(), network, bench.context, LowestDraw))
+    agent.signIn()
+    return service to agent
+}
+
+private suspend fun sharedAccountToken(given: ClientClockCasesGiven?, bench: Bench): Subject {
+    val servers = AccountServers()
+    val (service, _) = signedIn(servers, bench)
+    return Subject({ servers.grants }, { service.token() })
+}
+
+private suspend fun refusedAccountToken(given: ClientClockCasesGiven?, bench: Bench): Subject {
+    val servers = AccountServers()
+    val (service, agent) = signedIn(servers, bench)
+    var holding = service.token()
+    return Subject(
+        { servers.grants },
+        {
+            val refused = holding
+            coroutineScope {
+                val agentRenewed = async { agent.refresh(agent.token.value) }
+                val renewed = async { service.renew(refused) }
+                agentRenewed.await()
+                holding = renewed.await()
+            }
+            service.renew(refused)
+        },
+    )
+}
 
 // ── A worker's claims ───────────────────────────────────────────────────
 
@@ -614,6 +690,8 @@ private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGive
     ClientClockCasesSubject.RefusedAgentSignIn to ::refusedAgentSignIn,
     ClientClockCasesSubject.UnreachableAgentSignIn to ::unreachableAgentSignIn,
     ClientClockCasesSubject.RefusedAgentGrant to ::refusedAgentGrant,
+    ClientClockCasesSubject.SharedAccountToken to ::sharedAccountToken,
+    ClientClockCasesSubject.RefusedAccountToken to ::refusedAccountToken,
 )
 
 // ── A case, played ──────────────────────────────────────────────────────

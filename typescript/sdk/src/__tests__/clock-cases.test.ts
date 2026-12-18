@@ -50,6 +50,7 @@ import type { HeldJob } from '../claims';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { XynologClient } from '../client';
 import { subscribeDiscovery, type DiscoveryTransport } from '../discovery';
+import { startAgentSession, type AgentSession } from '../session/agent-session';
 import { httpKb } from '../session/knowledge-base';
 import { signInWithDeviceGrant } from '../session/oauth';
 import { XynologSession } from '../session/xynolog-session';
@@ -671,6 +672,15 @@ async function renewal(
 
 const NAMING = `${KB_GATEWAY}${gatewayRoutes.getCurrentUser.path}`;
 
+/** The agent, as its gateway names it. */
+const SMELTER: Json = {
+  did: 'did:web:example.org:agents:smelter',
+  email: null,
+  name: 'Smelter',
+  image: null,
+  domain: 'example.org',
+};
+
 /**
  * An agent's sign-in at an issuer, in this process, that grants a token that
  * lives an hour, or answers the grant with `grantStatus` when it states one,
@@ -712,13 +722,7 @@ async function agentSignIn(
         if (unreachable)
           throw new TypeError('fetch failed: connection refused');
         return namingStatus === undefined
-          ? json(200, {
-              did: 'did:web:example.org:agents:smelter',
-              email: null,
-              name: 'Smelter',
-              image: null,
-              domain: 'example.org',
-            })
+          ? json(200, SMELTER)
           : json(namingStatus, {});
       default:
         held.wrong.push(
@@ -775,6 +779,100 @@ async function refusedAgentGrant(
     grantStatus: givenStatus(given),
     unreachable: false,
   });
+}
+
+// ── One account's token ─────────────────────────────────────────────────
+
+/** An agent signed in, the token of its account, and how many tokens its issuer has granted. */
+interface Account {
+  service: ServiceToken;
+  agent: AgentSession;
+  granted(): number;
+}
+
+/**
+ * An agent signed in as the case begins, at an issuer, in this process, that
+ * grants another token that lives an hour each time it is asked, and at a
+ * gateway that names the agent; and the `ServiceToken` it was made with,
+ * which a second client of its account asks too.
+ */
+async function signedIn(held: Held): Promise<Account> {
+  let granted = 0;
+  const answer = async (
+    input: Parameters<typeof fetch>[0],
+    init?: Parameters<typeof fetch>[1],
+  ): Promise<Response> => {
+    const { url, signal } = requestOf(input, init);
+    const where = `${url.origin}${url.pathname}`;
+    switch (where) {
+      case `${ISSUER}/.well-known/openid-configuration`:
+        return json(200, { issuer: ISSUER, token_endpoint: `${ISSUER}/token` });
+      case `${ISSUER}/token`:
+        granted += 1;
+        return json(200, {
+          access_token: token(3600, granted),
+          token_type: 'Bearer',
+          expires_in: 3600,
+        });
+      case NAMING:
+        return json(200, SMELTER);
+      default:
+        held.wrong.push(
+          `the agent's account asked ${where}, which it does not ask`,
+        );
+        return neverAnswered(signal);
+    }
+  };
+  const service = new ServiceToken(
+    { issuer: ISSUER, clientId: 'smelter', clientSecret: 'a-client-secret' },
+    DEFAULT_TRANSPORT_TIMING,
+    answer,
+  );
+  const agent = await startAgentSession({
+    baseUrl: KB_GATEWAY,
+    service,
+    logger: {
+      info: () => {},
+      error: (message) => held.wrong.push(`the agent said: ${message}`),
+    },
+    fetch: answer,
+    timing: DEFAULT_TRANSPORT_TIMING,
+  });
+  held.later(() => agent.stop());
+  return { service, agent, granted: () => granted };
+}
+
+async function sharedAccountToken(
+  _given: protocolData.ClientClockCasesGiven | undefined,
+  held: Held,
+): Promise<Subject> {
+  const { service, granted } = await signedIn(held);
+  return {
+    counted: granted,
+    act: async () => {
+      await service.token();
+    },
+  };
+}
+
+async function refusedAccountToken(
+  _given: protocolData.ClientClockCasesGiven | undefined,
+  held: Held,
+): Promise<Subject> {
+  const { service, agent, granted } = await signedIn(held);
+  let holding = await service.token();
+  return {
+    counted: granted,
+    act: async () => {
+      const refused = holding;
+      const [, renewed] = await Promise.all([
+        agent.refresh(agent.token$.getValue()),
+        service.renew(refused),
+      ]);
+      holding = renewed;
+      await service.renew(refused);
+    },
+  };
 }
 
 // ── A worker's claims ───────────────────────────────────────────────────
@@ -1084,6 +1182,8 @@ const SUBJECTS: Record<string, Build> = {
   refusedAgentSignIn,
   unreachableAgentSignIn,
   refusedAgentGrant,
+  sharedAccountToken,
+  refusedAccountToken,
 };
 
 // ── A case, played ──────────────────────────────────────────────────────

@@ -1963,6 +1963,8 @@ pub enum ClientClockCasesSubject {
     JobPoll,
     #[serde(rename = "jobPollTimeout")]
     JobPollTimeout,
+    #[serde(rename = "refusedAccountToken")]
+    RefusedAccountToken,
     #[serde(rename = "refusedAgentGrant")]
     RefusedAgentGrant,
     #[serde(rename = "refusedAgentSignIn")]
@@ -1979,6 +1981,8 @@ pub enum ClientClockCasesSubject {
     ScopeLetGo,
     #[serde(rename = "scopeTaken")]
     ScopeTaken,
+    #[serde(rename = "sharedAccountToken")]
+    SharedAccountToken,
     #[serde(rename = "timedOutBusRequest")]
     TimedOutBusRequest,
     #[serde(rename = "unansweredEmit")]
@@ -2004,6 +2008,7 @@ impl ClientClockCasesSubject {
             ClientClockCasesSubject::JobFollower => "jobFollower",
             ClientClockCasesSubject::JobPoll => "jobPoll",
             ClientClockCasesSubject::JobPollTimeout => "jobPollTimeout",
+            ClientClockCasesSubject::RefusedAccountToken => "refusedAccountToken",
             ClientClockCasesSubject::RefusedAgentGrant => "refusedAgentGrant",
             ClientClockCasesSubject::RefusedAgentSignIn => "refusedAgentSignIn",
             ClientClockCasesSubject::RefusedBusRequest => "refusedBusRequest",
@@ -2012,6 +2017,7 @@ impl ClientClockCasesSubject {
             ClientClockCasesSubject::SaveDebounce => "saveDebounce",
             ClientClockCasesSubject::ScopeLetGo => "scopeLetGo",
             ClientClockCasesSubject::ScopeTaken => "scopeTaken",
+            ClientClockCasesSubject::SharedAccountToken => "sharedAccountToken",
             ClientClockCasesSubject::TimedOutBusRequest => "timedOutBusRequest",
             ClientClockCasesSubject::UnansweredEmit => "unansweredEmit",
             ClientClockCasesSubject::UnansweredRequest => "unansweredRequest",
@@ -4884,14 +4890,6 @@ union!(GraphCodecCasesAnnotationUpdated, Updated, Refused);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct GraphCodecCasesReferenceResolved {
-    pub current: Value,
-    pub source: String,
-    pub body: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct GraphCodecCasesStoredProperties {
     pub id: String,
     pub name: String,
@@ -5087,13 +5085,6 @@ pub struct GraphCodecCasesCasesItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub annotation_updated: Option<GraphCodecCasesAnnotationUpdated>,
-    #[serde(rename = "referenceResolved")]
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub reference_resolved: Option<GraphCodecCasesReferenceResolved>,
     #[serde(rename = "resourceStored")]
     #[serde(
         default,
@@ -5147,6 +5138,605 @@ pub fn graph_database_cases(root: &Path) -> Result<GraphDatabaseCases, Error> {
 /// `specs/src/graph/schema.json`, read as `types::GraphSchema`.
 pub fn graph_schema(root: &Path) -> Result<types::GraphSchema, Error> {
     read(root, "specs/src/graph/schema.json")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesResourceStoredWrite {
+    #[serde(rename = "resourceStored")]
+    Value,
+}
+
+impl GraphStoreCasesResourceStoredWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resourceStored";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesResourceStored {
+    pub write: GraphStoreCasesResourceStoredWrite,
+    pub resource: Value,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesResourceChangedWrite {
+    #[serde(rename = "resourceChanged")]
+    Value,
+}
+
+impl GraphStoreCasesResourceChangedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resourceChanged";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesResourceChanged {
+    pub write: GraphStoreCasesResourceChangedWrite,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub archived: Option<bool>,
+    #[serde(rename = "entityTypes")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub entity_types: Option<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesResourceDeletedWrite {
+    #[serde(rename = "resourceDeleted")]
+    Value,
+}
+
+impl GraphStoreCasesResourceDeletedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resourceDeleted";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesResourceDeleted {
+    pub write: GraphStoreCasesResourceDeletedWrite,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesAnnotationStoredWrite {
+    #[serde(rename = "annotationStored")]
+    Value,
+}
+
+impl GraphStoreCasesAnnotationStoredWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotationStored";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnnotationStored {
+    pub write: GraphStoreCasesAnnotationStoredWrite,
+    pub annotation: Value,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesGraphCodecCasesUpdates {
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub body: Option<Vec<Value>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub modified: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub target: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesAnnotationUpdatedWrite {
+    #[serde(rename = "annotationUpdated")]
+    Value,
+}
+
+impl GraphStoreCasesAnnotationUpdatedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotationUpdated";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnnotationUpdated {
+    pub write: GraphStoreCasesAnnotationUpdatedWrite,
+    #[serde(rename = "annotationId")]
+    pub annotation_id: String,
+    pub updates: GraphStoreCasesGraphCodecCasesUpdates,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refused: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesAnnotationDeletedWrite {
+    #[serde(rename = "annotationDeleted")]
+    Value,
+}
+
+impl GraphStoreCasesAnnotationDeletedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotationDeleted";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnnotationDeleted {
+    pub write: GraphStoreCasesAnnotationDeletedWrite,
+    #[serde(rename = "annotationId")]
+    pub annotation_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesClearedWrite {
+    #[serde(rename = "cleared")]
+    Value,
+}
+
+impl GraphStoreCasesClearedWrite {
+    /// The one value it is.
+    pub const VALUE: &'static str = "cleared";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesCleared {
+    pub write: GraphStoreCasesClearedWrite,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum GraphStoreCasesWritesItem {
+    ResourceStored(GraphStoreCasesResourceStored),
+    ResourceChanged(GraphStoreCasesResourceChanged),
+    ResourceDeleted(GraphStoreCasesResourceDeleted),
+    AnnotationStored(GraphStoreCasesAnnotationStored),
+    AnnotationUpdated(GraphStoreCasesAnnotationUpdated),
+    AnnotationDeleted(GraphStoreCasesAnnotationDeleted),
+    Cleared(GraphStoreCasesCleared),
+}
+
+impl GraphStoreCasesWritesItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "resource"],
+            allowed: Some(&["write", "resource", "refused"]),
+            fixed: &[("write", &[Literal::Text("resourceStored")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "resourceId"],
+            allowed: Some(&["write", "resourceId", "archived", "entityTypes", "refused"]),
+            fixed: &[("write", &[Literal::Text("resourceChanged")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "resourceId"],
+            allowed: Some(&["write", "resourceId"]),
+            fixed: &[("write", &[Literal::Text("resourceDeleted")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "annotation"],
+            allowed: Some(&["write", "annotation", "refused"]),
+            fixed: &[("write", &[Literal::Text("annotationStored")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "annotationId", "updates"],
+            allowed: Some(&["write", "annotationId", "updates", "refused"]),
+            fixed: &[("write", &[Literal::Text("annotationUpdated")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write", "annotationId"],
+            allowed: Some(&["write", "annotationId"]),
+            fixed: &[("write", &[Literal::Text("annotationDeleted")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["write"],
+            allowed: Some(&["write"]),
+            fixed: &[("write", &[Literal::Text("cleared")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    GraphStoreCasesWritesItem,
+    ResourceStored,
+    ResourceChanged,
+    ResourceDeleted,
+    AnnotationStored,
+    AnnotationUpdated,
+    AnnotationDeleted,
+    Cleared,
+);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesResourceReadRead {
+    #[serde(rename = "resourceRead")]
+    Value,
+}
+
+impl GraphStoreCasesResourceReadRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resourceRead";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesResourceRead {
+    pub read: GraphStoreCasesResourceReadRead,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answers: Option<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnswers {
+    pub resources: Vec<String>,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesResourcesListedRead {
+    #[serde(rename = "resourcesListed")]
+    Value,
+}
+
+impl GraphStoreCasesResourcesListedRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resourcesListed";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesResourcesListed {
+    pub read: GraphStoreCasesResourcesListedRead,
+    #[serde(rename = "entityTypes")]
+    pub entity_types: Vec<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub search: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub archived: Option<bool>,
+    pub offset: i64,
+    pub limit: i64,
+    pub answers: GraphStoreCasesAnswers,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesAnnotationReadRead {
+    #[serde(rename = "annotationRead")]
+    Value,
+}
+
+impl GraphStoreCasesAnnotationReadRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotationRead";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnnotationRead {
+    pub read: GraphStoreCasesAnnotationReadRead,
+    #[serde(rename = "annotationId")]
+    pub annotation_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answers: Option<Value>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesAnnotationsOfResourceRead {
+    #[serde(rename = "annotationsOfResource")]
+    Value,
+}
+
+impl GraphStoreCasesAnnotationsOfResourceRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotationsOfResource";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnnotationsOfResource {
+    pub read: GraphStoreCasesAnnotationsOfResourceRead,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub answers: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GraphStoreCasesMotivation {
+    #[serde(rename = "assessing")]
+    Assessing,
+    #[serde(rename = "commenting")]
+    Commenting,
+    #[serde(rename = "highlighting")]
+    Highlighting,
+    #[serde(rename = "linking")]
+    Linking,
+    #[serde(rename = "tagging")]
+    Tagging,
+}
+
+impl GraphStoreCasesMotivation {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GraphStoreCasesMotivation::Assessing => "assessing",
+            GraphStoreCasesMotivation::Commenting => "commenting",
+            GraphStoreCasesMotivation::Highlighting => "highlighting",
+            GraphStoreCasesMotivation::Linking => "linking",
+            GraphStoreCasesMotivation::Tagging => "tagging",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesReferencedByRead {
+    #[serde(rename = "referencedBy")]
+    Value,
+}
+
+impl GraphStoreCasesReferencedByRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "referencedBy";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesReferencedBy {
+    pub read: GraphStoreCasesReferencedByRead,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub motivation: Option<GraphStoreCasesMotivation>,
+    pub answers: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnswersValue {
+    pub annotations: Vec<String>,
+    pub bidirectional: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesConnectionsRead {
+    #[serde(rename = "connections")]
+    Value,
+}
+
+impl GraphStoreCasesConnectionsRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "connections";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesConnections {
+    pub read: GraphStoreCasesConnectionsRead,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub answers: BTreeMap<String, GraphStoreCasesAnswersValue>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesAnswersItem {
+    pub r#type: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum GraphStoreCasesEntityTypesCountedRead {
+    #[serde(rename = "entityTypesCounted")]
+    Value,
+}
+
+impl GraphStoreCasesEntityTypesCountedRead {
+    /// The one value it is.
+    pub const VALUE: &'static str = "entityTypesCounted";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesEntityTypesCounted {
+    pub read: GraphStoreCasesEntityTypesCountedRead,
+    pub answers: Vec<GraphStoreCasesAnswersItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum GraphStoreCasesReadsItem {
+    ResourceRead(GraphStoreCasesResourceRead),
+    ResourcesListed(GraphStoreCasesResourcesListed),
+    AnnotationRead(GraphStoreCasesAnnotationRead),
+    AnnotationsOfResource(GraphStoreCasesAnnotationsOfResource),
+    ReferencedBy(GraphStoreCasesReferencedBy),
+    Connections(GraphStoreCasesConnections),
+    EntityTypesCounted(GraphStoreCasesEntityTypesCounted),
+}
+
+impl GraphStoreCasesReadsItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "resourceId"],
+            allowed: Some(&["read", "resourceId", "answers"]),
+            fixed: &[("read", &[Literal::Text("resourceRead")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "entityTypes", "offset", "limit", "answers"],
+            allowed: Some(&[
+                "read",
+                "entityTypes",
+                "search",
+                "archived",
+                "offset",
+                "limit",
+                "answers",
+            ]),
+            fixed: &[("read", &[Literal::Text("resourcesListed")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "annotationId"],
+            allowed: Some(&["read", "annotationId", "answers"]),
+            fixed: &[("read", &[Literal::Text("annotationRead")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "resourceId", "answers"],
+            allowed: Some(&["read", "resourceId", "answers"]),
+            fixed: &[("read", &[Literal::Text("annotationsOfResource")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "resourceId", "answers"],
+            allowed: Some(&["read", "resourceId", "motivation", "answers"]),
+            fixed: &[("read", &[Literal::Text("referencedBy")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "resourceId", "answers"],
+            allowed: Some(&["read", "resourceId", "answers"]),
+            fixed: &[("read", &[Literal::Text("connections")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["read", "answers"],
+            allowed: Some(&["read", "answers"]),
+            fixed: &[("read", &[Literal::Text("entityTypesCounted")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    GraphStoreCasesReadsItem,
+    ResourceRead,
+    ResourcesListed,
+    AnnotationRead,
+    AnnotationsOfResource,
+    ReferencedBy,
+    Connections,
+    EntityTypesCounted,
+);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCasesCasesItem {
+    pub why: String,
+    pub writes: Vec<GraphStoreCasesWritesItem>,
+    pub reads: Vec<GraphStoreCasesReadsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphStoreCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<GraphStoreCasesCasesItem>,
+}
+
+/// `specs/src/graph/store-cases.json`, read as `GraphStoreCases`.
+pub fn graph_store_cases(root: &Path) -> Result<GraphStoreCases, Error> {
+    read(root, "specs/src/graph/store-cases.json")
 }
 
 /// `specs/src/identifiers/kinds.json`, read as `types::IdentifiersKinds`.
@@ -16318,6 +16908,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/graph/GraphSchema.json",
     ),
     (
+        "https://xynolog.org/protocol/GraphStoreCases.json",
+        "specs/src/graph/GraphStoreCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/JanusGraphConfig.json",
         "specs/src/graph/JanusGraphConfig.json",
     ),
@@ -16330,8 +16924,8 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/graph/Neo4jGraphConfig.json",
     ),
     (
-        "https://xynolog.org/protocol/NeptuneGraphConfig.json",
-        "specs/src/graph/NeptuneGraphConfig.json",
+        "https://xynolog.org/protocol/Neo4jUri.json",
+        "specs/src/graph/Neo4jUri.json",
     ),
     (
         "https://xynolog.org/protocol/IdentifiersKinds.json",
@@ -17187,6 +17781,7 @@ pub const TABLES: &[&str] = &[
     "graph_codec_cases",
     "graph_database_cases",
     "graph_schema",
+    "graph_store_cases",
     "identifiers_kinds",
     "jobs_budgets",
     "jobs_filter_cases",
@@ -17303,6 +17898,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "graph_codec_cases" => Some(graph_codec_cases(root).map(drop)),
         "graph_database_cases" => Some(graph_database_cases(root).map(drop)),
         "graph_schema" => Some(graph_schema(root).map(drop)),
+        "graph_store_cases" => Some(graph_store_cases(root).map(drop)),
         "identifiers_kinds" => Some(identifiers_kinds(root).map(drop)),
         "jobs_budgets" => Some(jobs_budgets(root).map(drop)),
         "jobs_filter_cases" => Some(jobs_filter_cases(root).map(drop)),

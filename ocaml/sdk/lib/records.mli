@@ -503,6 +503,13 @@ module Image : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Neo4j_uri : sig
+  type t = Neo4j_uri of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Persisted_event_id : sig
   type t = Persisted_event_id of string
 
@@ -3482,7 +3489,7 @@ module Neo4j_graph_config : sig
 
   type t = {
     type_ : Type_.t;
-    uri : string;
+    uri : Neo4j_uri.t;
     username : string;
     password_env : string;
     database : string;
@@ -3493,23 +3500,6 @@ module Neo4j_graph_config : sig
 
   val to_model :
     t -> ([ `Neo4jGraphConfig ] Models.t, Models.decode_error) result
-end
-
-module Neptune_graph_config : sig
-  module Type_ : sig
-    type t = Neptune
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { type_ : Type_.t; endpoint : string; port : int }
-
-  val of_model : [ `NeptuneGraphConfig ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `NeptuneGraphConfig ] Models.t, Models.decode_error) result
 end
 
 module Librarian_health : sig
@@ -6163,7 +6153,6 @@ module Graph_config : sig
   type t =
     | Neo4jGraphConfig of Neo4j_graph_config.t
     | JanusGraphConfig of Janus_graph_config.t
-    | NeptuneGraphConfig of Neptune_graph_config.t
     | MemoryGraphConfig of Memory_graph_config.t
 
   val of_model : [ `GraphConfig ] Models.t -> t
@@ -6271,7 +6260,7 @@ module Issuer_spec_database_external : sig
 end
 
 module Knowledge_index_spec_graph_external : sig
-  type t = { uri : string; password : Secret_ref.t }
+  type t = { uri : Neo4j_uri.t; password : Secret_ref.t }
 
   val to_json : t -> Yojson.Raw.t
 end

@@ -35,7 +35,7 @@ class AnnotationIdsTest {
 
     /** The refusal of a body holding a whole number past 2^53, as `derive` throws it. */
     private fun assertRefusedPast2To53(why: String, derive: () -> AnnotationId) {
-        val refused = assertThrows(IllegalArgumentException::class.java, { val _ = derive() }, why)
+        val refused = assertThrows(IllegalArgumentException::class.java, { derive() }, why)
         assertTrue("past 2^53" in refused.message.orEmpty(), refused.message)
     }
 

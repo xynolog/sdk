@@ -1515,6 +1515,18 @@ module Image = struct
     fun (Image value) -> json_string value
 end
 
+module Neo4j_uri = struct
+  type t = Neo4j_uri of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Neo4j_uri value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Neo4j_uri value) -> json_string value
+end
+
 module Persisted_event_id = struct
   type t = Persisted_event_id of string
 
@@ -8322,7 +8334,7 @@ module Neo4j_graph_config = struct
 
   type t = {
     type_ : Type_.t;
-    uri : string;
+    uri : Neo4j_uri.t;
     username : string;
     password_env : string;
     database : string;
@@ -8332,7 +8344,7 @@ module Neo4j_graph_config = struct
     let reader = start fields in
     {
       type_ = required reader (enum Type_.of_string) "type";
-      uri = required reader string "uri";
+      uri = required reader (tabled Neo4j_uri.of_json) "uri";
       username = required reader string "username";
       password_env = required reader string "passwordEnv";
       database = required reader string "database";
@@ -8345,7 +8357,7 @@ module Neo4j_graph_config = struct
     write
       [
         ("type", Some ((json_enum Type_.to_string) value.type_));
-        ("uri", Some (json_string value.uri));
+        ("uri", Some ((json_tabled Neo4j_uri.to_json) value.uri));
         ("username", Some (json_string value.username));
         ("passwordEnv", Some (json_string value.password_env));
         ("database", Some (json_string value.database));
@@ -8353,40 +8365,6 @@ module Neo4j_graph_config = struct
 
   let to_model value =
     Models.decode Models.neo4j_graph_config
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Neptune_graph_config = struct
-  module Type_ = struct
-    type t = Neptune
-
-    let to_string = function Neptune -> "neptune"
-    let of_string = function "neptune" -> Some Neptune | _ -> None
-  end
-
-  type t = { type_ : Type_.t; endpoint : string; port : int }
-
-  let project fields =
-    let reader = start fields in
-    {
-      type_ = required reader (enum Type_.of_string) "type";
-      endpoint = required reader string "endpoint";
-      port = required reader int "port";
-    }
-
-  let of_model (model : [ `NeptuneGraphConfig ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("type", Some ((json_enum Type_.to_string) value.type_));
-        ("endpoint", Some (json_string value.endpoint));
-        ("port", Some (json_int value.port));
-      ]
-
-  let to_model value =
-    Models.decode Models.neptune_graph_config
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -16003,7 +15981,6 @@ module Graph_config = struct
   type t =
     | Neo4jGraphConfig of Neo4j_graph_config.t
     | JanusGraphConfig of Janus_graph_config.t
-    | NeptuneGraphConfig of Neptune_graph_config.t
     | MemoryGraphConfig of Memory_graph_config.t
 
   let members =
@@ -16030,15 +16007,6 @@ module Graph_config = struct
       [
         {
           kind = Object_kind;
-          required = [ "type"; "endpoint"; "port" ];
-          allowed = Some [ "type"; "endpoint"; "port" ];
-          fixed = [ ("type", [ Text_value "neptune" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
           required = [ "type" ];
           allowed = Some [ "type" ];
           fixed = [ ("type", [ Text_value "memory" ]) ];
@@ -16051,8 +16019,7 @@ module Graph_config = struct
     match member members value with
     | 0 -> Neo4jGraphConfig ((record Neo4j_graph_config.project) value)
     | 1 -> JanusGraphConfig ((record Janus_graph_config.project) value)
-    | 2 -> NeptuneGraphConfig ((record Neptune_graph_config.project) value)
-    | 3 -> MemoryGraphConfig ((record Memory_graph_config.project) value)
+    | 2 -> MemoryGraphConfig ((record Memory_graph_config.project) value)
     | _ -> assert false
 
   let of_model (model : [ `GraphConfig ] Models.t) = read (Models.json model)
@@ -16060,7 +16027,6 @@ module Graph_config = struct
   let to_json = function
     | Neo4jGraphConfig value -> Neo4j_graph_config.to_json value
     | JanusGraphConfig value -> Janus_graph_config.to_json value
-    | NeptuneGraphConfig value -> Neptune_graph_config.to_json value
     | MemoryGraphConfig value -> Memory_graph_config.to_json value
 
   let to_model value =
@@ -16411,19 +16377,19 @@ module Issuer_spec_database_external = struct
 end
 
 module Knowledge_index_spec_graph_external = struct
-  type t = { uri : string; password : Secret_ref.t }
+  type t = { uri : Neo4j_uri.t; password : Secret_ref.t }
 
   let project fields =
     let reader = start fields in
     {
-      uri = required reader string "uri";
+      uri = required reader (tabled Neo4j_uri.of_json) "uri";
       password = required reader (record Secret_ref.project) "password";
     }
 
   let to_json (value : t) =
     write
       [
-        ("uri", Some (json_string value.uri));
+        ("uri", Some ((json_tabled Neo4j_uri.to_json) value.uri));
         ("password", Some (Secret_ref.to_json value.password));
       ]
 end

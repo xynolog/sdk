@@ -156,8 +156,11 @@ class ServiceToken:
     It is kept until it is due for renewal by the schedule every Xynolog
     client keeps: half its lifetime before it expires, at most
     `REFRESH_BEFORE_EXP_MS`. A service reaches another as itself with this
-    token. Its issuer is asked within `timing`'s request deadline, with
-    `http`, when one is given (`issuer_client`).
+    token. An account has one in a process: its agent is made with it, and
+    its other clients ask it, so all of them hold one token, which whoever is
+    refused it names to have it renewed (`renew`). Its issuer is asked within
+    `timing`'s request deadline, with `http`, when one is given
+    (`issuer_client`).
     """
 
     def __init__(self, credential: Credential, *, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> None:
@@ -167,8 +170,8 @@ class ServiceToken:
         self._token_endpoint: str | None = None
         self._held: tuple[str, float] | None = None
         """The token, and until when it is used, by the loop's clock."""
-        # One grant at a time: those who ask while one is under way are given
-        # what it brings, unless they ask for a renewal, which is a grant of its own.
+        # One grant at a time: whoever asks while one is under way is answered
+        # once it has ended, by what it brought, so a token it renewed is not renewed again.
         self._asking: Final = asyncio.Lock()
 
     async def _endpoint(self, http: httpx.AsyncClient) -> str:
@@ -197,15 +200,28 @@ class ServiceToken:
         """The `Authorization` header's value: the account's token, renewed when it is due."""
         return f"Bearer {await self.token()}"
 
-    async def token(self, *, renewed: bool = False) -> str:
-        """The account's token: the one held until it is due, and a new grant after, or at once when `renewed`.
+    async def token(self) -> str:
+        """The account's token: the one held until it is due, and a new grant after.
 
         Its own `exp` and `iat` say how long it lives, or failing those the
         grant's `expires_in`; a token that says neither is not kept.
         """
+        return await self._acquire(None)
+
+    async def renew(self, refused: str) -> str:
+        """The account's token in place of `refused`, which was refused or fell due: a new grant, unless the one held is another.
+
+        An account has one token in a process, which each of its clients names
+        when it is refused. The token held, when it is not `refused` and not
+        due, is given and no grant made: another ask renewed `refused` already.
+        """
+        return await self._acquire(refused)
+
+    async def _acquire(self, refused: str | None) -> str:
+        """The token held, unless it is due or is `refused`, and a new grant otherwise, in its turn."""
         loop = asyncio.get_running_loop()
         async with self._asking:
-            if not renewed and self._held is not None and loop.time() < self._held[1]:
+            if self._held is not None and loop.time() < self._held[1] and self._held[0] != refused:
                 return self._held[0]
             issuer, client_id = self._credential.issuer, self._credential.client_id
             async with issuer_client(http=self._http) as http:
@@ -348,16 +364,16 @@ class AgentToken:
         if held != of:
             return held
         if self._renewing is None:
-            self._renewing = asyncio.create_task(self._renew())
+            self._renewing = asyncio.create_task(self._renew(held))
             # A renewal everyone stopped waiting for has nobody to tell how it ended.
             self._renewing.add_done_callback(heard)
         # Whoever stops waiting does not stop the renewal, and once the agent is closing each refusal waiting is given no token.
         return await answer(self._renewing, self._closing)
 
-    async def _renew(self) -> str:
-        """Ask the issuer for another, and make it the token."""
+    async def _renew(self, holding: str | None) -> str:
+        """Have the account's token renewed in place of `holding`, the one the agent holds, and make what it gives the token."""
         try:
-            token = await self._service.token(renewed=True)
+            token = await (self._service.token() if holding is None else self._service.renew(holding))
             self._token.set(token)
             return token
         finally:

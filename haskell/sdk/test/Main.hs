@@ -39,7 +39,7 @@ import HeldCases (heldCases, heldClockCases)
 import HttpCases (httpCases)
 import HttpDiscoveryCases (httpDiscoveryCases)
 import IdentityCases (identityCases)
-import IssuerCases (agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
+import IssuerCases (accountTokenClockCases, agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
 import LifetimeCases (lifetimeCases)
 import NumberCases (numberCases)
 import OpenResourceCases (openResourceCases)
@@ -657,6 +657,7 @@ runCases root = do
   serviceTokenCases root
   deviceClock <- deviceClockCases protocol
   agentClock <- agentClockCases protocol fixtures
+  accountTokenClock <- accountTokenClockCases protocol fixtures
   sessionCases protocol fixtures
   sessionClock <- sessionClockCases protocol fixtures
   delegationCases fixtures
@@ -667,7 +668,7 @@ runCases root = do
   refreshCases protocol fixtures
   heldCases protocol corpusBound fixtures
   heldClock <- heldClockCases protocol fixtures
-  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
+  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root protocol fixtures
   corpusCases protocol
   numbersWrittenBack protocol

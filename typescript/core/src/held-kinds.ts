@@ -108,6 +108,18 @@ export const LastEventIds = heldKind<
 >();
 
 /**
+ * Where a Neo4j listens, and how it is reached: the scheme picks the
+ * connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://`
+ * or `https://` is the server's Query API (`http://host:7474`). The Python
+ * Weaver and Librarian speak Bolt only, and refuse an HTTP address when they
+ * start.
+ */
+export type Neo4jUri = components['schemas']['Neo4jUri'];
+
+/** `value` held as the type `Neo4jUri`, unchecked: a value is held to its schema where it is read. */
+export const Neo4jUri = heldKind<Neo4jUri, string>();
+
+/**
  * `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a
  * scoped subscription. Resumable: send it back as that scope's `lastEventId`.
  * Stable across connections, so a client dedups by it.

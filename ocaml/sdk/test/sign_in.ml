@@ -14,20 +14,32 @@ let mock_clock env =
     ~monotonic:(Eio.Stdenv.mono_clock env)
     ~jitter:(Random.State.make [| 1 |])
 
+let discovery (request : O.request) =
+  assert (request.meth = "GET");
+  assert (request.url = issuer_url ^ "/.well-known/openid-configuration");
+  ( 200,
+    json
+      [
+        ("issuer", str issuer_url);
+        ("authorization_endpoint", str (issuer_url ^ "/auth"));
+        ("token_endpoint", str endpoint);
+        ("device_authorization_endpoint", str (issuer_url ^ "/device"));
+        ("revocation_endpoint", str (issuer_url ^ "/revoke"));
+      ] )
+
 let issuer ~clock () =
-  O.discover ~clock ~timing ~issuer:issuer_url (fun (request : O.request) ->
-      assert (request.meth = "GET");
-      assert (request.url = issuer_url ^ "/.well-known/openid-configuration");
-      ( 200,
-        json
-          [
-            ("issuer", str issuer_url);
-            ("authorization_endpoint", str (issuer_url ^ "/auth"));
-            ("token_endpoint", str endpoint);
-            ("device_authorization_endpoint", str (issuer_url ^ "/device"));
-            ("revocation_endpoint", str (issuer_url ^ "/revoke"));
-          ] ))
-  |> get
+  O.discover ~clock ~timing ~issuer:issuer_url discovery |> get
+
+(* The token of the account "worker" at the issuer, whose discovery is
+   answered as [issuer]'s is and whose grants [grant] answers. *)
+let account ~clock grant =
+  Service_token.make ~clock ~timing
+    ~http:(fun (request : O.request) ->
+      if request.meth = "GET" then discovery request else grant request)
+    ~authority:issuer_url ~client_id:"worker"
+    ~proof:(Service_token.Secret "secret")
+    ~jti:(fun () -> "unique")
+    ()
 
 let pkce () =
   Eio_mock.Backend.run_full @@ fun env ->
@@ -763,8 +775,7 @@ let agent () =
   in
   let agent =
     get
-      (Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
-         ~client_id:"worker" ~proof:(Agent.Secret "secret")
+      (Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
          ~key:(fun () -> "unique")
          ~call ())
   in
@@ -798,8 +809,7 @@ let agent_named_once () =
       answer ()
     in
     let outcome =
-      Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
-        ~client_id:"worker" ~proof:(Agent.Secret "secret")
+      Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
         ~key:(fun () -> "unique")
         ~call ()
     in
@@ -858,8 +868,7 @@ let agent_reads_past () =
   in
   let agent =
     get
-      (Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
-         ~client_id:"worker" ~proof:(Agent.Secret "secret")
+      (Agent.sign_in ~timing ~sw ~clock ~service:(account ~clock http)
          ~key:(fun () -> "unique")
          ~call ())
   in

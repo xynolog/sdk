@@ -2514,7 +2514,6 @@ export interface components {
     GraphConfig:
       | components['schemas']['Neo4jGraphConfig']
       | components['schemas']['JanusGraphConfig']
-      | components['schemas']['NeptuneGraphConfig']
       | components['schemas']['MemoryGraphConfig'];
     /**
      * An edge out of a knowledge graph's main resource that is no citation, and
@@ -2776,14 +2775,14 @@ export interface components {
       spec: IssuerSpec;
     };
     /**
-     * A graph kept in a JanusGraph server, asked in Gremlin. No service has
-     * been run against one.
+     * A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the
+     * server must serve HTTP. No service has been run against one.
      */
     JanusGraphConfig: {
       type: 'janusgraph';
       /** The server's host. */
       host: string;
-      /** The port its Gremlin endpoint listens on. */
+      /** The port its Gremlin endpoint answers HTTP on. */
       port: number;
     };
     /**
@@ -4572,8 +4571,7 @@ export interface components {
     /** A graph kept in a Neo4j database. */
     Neo4jGraphConfig: {
       type: 'neo4j';
-      /** Where the database is reached (`bolt://host:7687`). */
-      uri: string;
+      uri: components['schemas']['Neo4jUri'];
       /** The user the service connects as. */
       username: string;
       /**
@@ -4585,16 +4583,13 @@ export interface components {
       database: string;
     };
     /**
-     * A graph kept in Amazon Neptune, asked in Gremlin. No service has been run
-     * against one.
+     * Where a Neo4j listens, and how it is reached: the scheme picks the
+     * connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`);
+     * `http://` or `https://` is the server's Query API (`http://host:7474`).
+     * The Python Weaver and Librarian speak Bolt only, and refuse an HTTP
+     * address when they start.
      */
-    NeptuneGraphConfig: {
-      type: 'neptune';
-      /** The cluster's endpoint: its host name. */
-      endpoint: string;
-      /** The port its Gremlin endpoint listens on. */
-      port: number;
-    };
+    Neo4jUri: string & { readonly __brand: 'Neo4jUri' };
     /**
      * What registering a knowledge base takes: everything a registered one
      * holds but its id, which the client's list makes. It has a did, because
@@ -10369,8 +10364,8 @@ export type InferenceProvider = components['schemas']['InferenceProvider'];
 export type Issuer = components['schemas']['Issuer'];
 
 /**
- * A graph kept in a JanusGraph server, asked in Gremlin. No service has been
- * run against one.
+ * A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the
+ * server must serve HTTP. No service has been run against one.
  */
 export type JanusGraphConfig = components['schemas']['JanusGraphConfig'];
 
@@ -11053,12 +11048,6 @@ export type Motivation = components['schemas']['Motivation'];
 
 /** A graph kept in a Neo4j database. */
 export type Neo4jGraphConfig = components['schemas']['Neo4jGraphConfig'];
-
-/**
- * A graph kept in Amazon Neptune, asked in Gremlin. No service has been run
- * against one.
- */
-export type NeptuneGraphConfig = components['schemas']['NeptuneGraphConfig'];
 
 /**
  * What registering a knowledge base takes: everything a registered one holds
@@ -15931,8 +15920,7 @@ export type KnowledgeIndexSpecGraph = components['schemas']['Runner'] & {
 
 /** A graph store somebody else runs. */
 export type KnowledgeIndexSpecGraphExternal = {
-  /** Where it listens: `bolt://host:port`. */
-  uri: string;
+  uri: components['schemas']['Neo4jUri'];
   password: components['schemas']['SecretRef'];
 };
 

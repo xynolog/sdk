@@ -698,14 +698,12 @@ private func unreachableGateway(_ ledger: Ledger) async throws -> (
   return (server, "http://127.0.0.1:\(port)")
 }
 
-/// An agent's sign-in at an issuer that grants a token that lives an hour, or answers its grant
-/// with `grantStatus` when it states one, and at a gateway that names the agent, or answers its
-/// naming request with `namingStatus` when it states one, or that it cannot reach when
-/// `unreachable`. It counts the grants, the naming requests, and the connections it tried.
-private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Bool, clock: TestClock)
-  async throws -> Subject
-{
-  let ledger = Ledger { asked in
+/// An agent's issuer, which grants another token each time it is asked, issued now, by the wall
+/// clock, and living an hour, or answers its grant with `grantStatus` when it states one, and its
+/// gateway, which names the agent, or answers its naming request with `namingStatus` when it
+/// states one.
+private func agentServers(grantStatus: Int?, namingStatus: Int?) -> Ledger {
+  Ledger { asked in
     let issuer = asked.origin + issuerPath
     switch asked.path {
     case issuerPath + "/.well-known/openid-configuration":
@@ -738,6 +736,14 @@ private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Boo
     default: return nil
     }
   }
+}
+
+/// An agent's sign-in at `agentServers`, or at a gateway that it cannot reach when `unreachable`.
+/// It counts the grants, the naming requests, and the connections it tried.
+private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Bool, clock: TestClock)
+  async throws -> Subject
+{
+  let ledger = agentServers(grantStatus: grantStatus, namingStatus: namingStatus)
   let loopback = try await Loopback.open(ledger)
   let refusing = unreachable ? try await unreachableGateway(ledger) : nil
   let gateway = refusing?.base ?? loopback.base
@@ -797,6 +803,70 @@ private func refusedAgentGrant(
 {
   try await agentSignIn(
     grantStatus: givenStatus(given), namingStatus: nil, unreachable: false, clock: clock)
+}
+
+// ── One account's token ─────────────────────────────────────────────────
+
+/// An agent of an account at `agentServers`, signed in, and the account's one ServiceToken, which
+/// the agent was made with and which the case asks as the account's second client.
+private struct Account: Sendable {
+  let ledger: Ledger
+  let loopback: Loopback
+  let service: ServiceToken
+  let agent: AgentToken
+
+  static func signedIn(clock: TestClock) async throws -> Account {
+    let ledger = agentServers(grantStatus: nil, namingStatus: nil)
+    let loopback = try await Loopback.open(ledger)
+    let service = ServiceToken(
+      credential: .secret(
+        issuer: loopback.base + issuerPath, clientId: "smelter", clientSecret: "a-client-secret"),
+      httpClient: loopback.http, timing: TransportTiming(), clock: clock)
+    let agent = AgentToken(
+      gateway: loopback.base, service: service, httpClient: loopback.http,
+      timing: TransportTiming(), random: LowestDraw())
+    try await agent.signIn()
+    return Account(ledger: ledger, loopback: loopback, service: service, agent: agent)
+  }
+
+  /// The case's subject, which does `act` and counts grants.
+  func subject(act: @escaping @Sendable () async throws -> Void) -> Subject {
+    Subject(
+      counted: { ledger.asked(issuerPath + "/token") }, owed: loopback.owed, act: act,
+      close: {
+        agent.dispose()
+        try await loopback.close()
+        let unrouted = ledger.unrouted
+        guard unrouted.isEmpty else {
+          throw ClockCaseFailure(
+            "The account's clients asked \(unrouted), which they do not ask")
+        }
+      })
+  }
+}
+
+private func sharedAccountToken(
+  _: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+) async throws -> Subject {
+  let account = try await Account.signedIn(clock: clock)
+  let service = account.service
+  return account.subject { _ = try await service.token() }
+}
+
+private func refusedAccountToken(
+  _: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
+) async throws -> Subject {
+  let account = try await Account.signedIn(clock: clock)
+  let (service, agent) = (account.service, account.agent)
+  let holding = Watched(try await service.token())
+  return account.subject {
+    let refused = holding.value
+    async let agentRenewed = agent.refresh(agent.token.value)
+    async let renewed = service.renew(refused: refused)
+    _ = try await agentRenewed
+    holding.set(try await renewed)
+    _ = try await service.renew(refused: refused)
+  }
 }
 
 // ── A session ───────────────────────────────────────────────────────────
@@ -1117,6 +1187,8 @@ private let subjects: [String: Build] = [
   "refusedAgentSignIn": refusedAgentSignIn,
   "unreachableAgentSignIn": unreachableAgentSignIn,
   "refusedAgentGrant": refusedAgentGrant,
+  "sharedAccountToken": sharedAccountToken,
+  "refusedAccountToken": refusedAccountToken,
 ]
 
 // ── A case, played ──────────────────────────────────────────────────────

@@ -522,8 +522,8 @@ class AgentServers:
     names the agent, or answers the naming request with `naming_status` when
     it states one, or fails every connection to it as it is made when
     `unreachable`. It counts the grants and the naming requests it is asked,
-    and each connection to the gateway tried. The issuer's discovery is none
-    of them.
+    and each connection to the gateway tried, and apart from them the tokens
+    it granted. The issuer's discovery is none of them.
     """
 
     def __init__(self, *, grant_status: int | None, naming_status: int | None, unreachable: bool) -> None:
@@ -531,6 +531,7 @@ class AgentServers:
         self._naming_status: Final = naming_status
         self._unreachable: Final = unreachable
         self.asked = 0
+        self.granted = 0
 
     async def answer(self, request: httpx.Request) -> httpx.Response:
         where = f"{request.url.scheme}://{request.url.host}{request.url.path}"
@@ -549,16 +550,23 @@ class AgentServers:
             self.asked += 1
             if self._grant_status is not None:
                 return httpx.Response(self._grant_status, json={"error": "temporarily_unavailable"})
+            self.granted += 1
             return httpx.Response(200, json={"access_token": token(3600, self.asked), "token_type": "Bearer", "expires_in": 3600})
         raise AssertionError(f"the issuer was asked {request.method} {where}, which an agent's sign-in does not ask")
 
 
-async def agent_sign_in(held: AsyncExitStack, servers: AgentServers) -> Subject:
-    """An agent's sign-in at `servers`, set going as the case begins. It fails, as each of these subjects has it fail."""
+async def account(held: AsyncExitStack, servers: AgentServers) -> tuple[httpx.AsyncClient, ServiceToken]:
+    """A client of `servers`, and the token of the agent's account over it."""
     http = await held.enter_async_context(httpx.AsyncClient(transport=httpx.MockTransport(servers.answer), trust_env=False))
     service = ServiceToken(
         SecretCredential(issuer=ISSUER, client_id="smelter", client_secret="a-client-secret"), http=http, timing=TransportTiming()
     )
+    return http, service
+
+
+async def agent_sign_in(held: AsyncExitStack, servers: AgentServers) -> Subject:
+    """An agent's sign-in at `servers`, set going as the case begins. It fails, as each of these subjects has it fail."""
+    http, service = await account(held, servers)
 
     async def sign_in() -> None:
         async with AgentToken(GATEWAY, service=service, http=http, timing=TransportTiming()):
@@ -591,6 +599,35 @@ async def unreachable_agent_sign_in(given: ClientClockCasesGiven | None, held: A
 
 async def refused_agent_grant(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
     return await agent_sign_in(held, AgentServers(grant_status=given_status(given), naming_status=None, unreachable=False))
+
+
+# ── One account's token ─────────────────────────────────────────────────
+
+
+async def signed_in(held: AsyncExitStack) -> tuple[AgentServers, ServiceToken, AgentToken]:
+    """An agent signed in as the case begins, and the `ServiceToken` it was made with, which a second client of its account asks too."""
+    servers = AgentServers(grant_status=None, naming_status=None, unreachable=False)
+    http, service = await account(held, servers)
+    agent = await held.enter_async_context(AgentToken(GATEWAY, service=service, http=http, timing=TransportTiming()))
+    return servers, service, agent
+
+
+async def shared_account_token(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    servers, service, _ = await signed_in(held)
+    return Subject(counted=lambda: servers.granted, act=service.token)
+
+
+async def refused_account_token(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
+    servers, service, agent = await signed_in(held)
+    holding = await service.token()
+
+    async def refused() -> None:
+        nonlocal holding
+        old = holding
+        _, holding = await asyncio.gather(agent.refresh(agent.token.value), service.renew(old))
+        await service.renew(old)
+
+    return Subject(counted=lambda: servers.granted, act=refused)
 
 
 # ── A session ───────────────────────────────────────────────────────────
@@ -853,6 +890,8 @@ SUBJECTS: Final[Mapping[str, Build]] = {
     "refusedAgentSignIn": refused_agent_sign_in,
     "unreachableAgentSignIn": unreachable_agent_sign_in,
     "refusedAgentGrant": refused_agent_grant,
+    "sharedAccountToken": shared_account_token,
+    "refusedAccountToken": refused_account_token,
 }
 """How this SDK builds each subject the table names."""
 

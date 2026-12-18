@@ -179,6 +179,10 @@ public object ProtocolData {
     @JvmStatic
     public fun graphSchema(root: Path): xynolog.types.GraphSchema = readTable(root, "specs/src/graph/schema.json", xynolog.types.GraphSchema.serializer())
 
+    /** specs/src/graph/store-cases.json of the tree laid at `root`, read as `GraphStoreCasesTable`. */
+    @JvmStatic
+    public fun graphStoreCases(root: Path): GraphStoreCasesTable = readTable(root, "specs/src/graph/store-cases.json", GraphStoreCasesTable.serializer())
+
     /** specs/src/identifiers/kinds.json of the tree laid at `root`, read as `IdentifiersKinds`. */
     @JvmStatic
     public fun identifiersKinds(root: Path): xynolog.types.IdentifiersKinds = readTable(root, "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer())
@@ -498,6 +502,7 @@ public object ProtocolData {
             Table("graphCodecCases", "specs/src/graph/codec-cases.json", GraphCodecCasesTable.serializer()),
             Table("graphDatabaseCases", "specs/src/graph/database-cases.json", GraphDatabaseCasesTable.serializer()),
             Table("graphSchema", "specs/src/graph/schema.json", xynolog.types.GraphSchema.serializer()),
+            Table("graphStoreCases", "specs/src/graph/store-cases.json", GraphStoreCasesTable.serializer()),
             Table("identifiersKinds", "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer()),
             Table("jobsBudgets", "specs/src/jobs/budgets.json", xynolog.types.JobsBudgets.serializer()),
             Table("jobsFilterCases", "specs/src/jobs/filter-cases.json", JobsFilterCasesTable.serializer()),
@@ -1100,10 +1105,11 @@ public object ProtocolData {
             "https://xynolog.org/protocol/GraphConfig.json",
             "https://xynolog.org/protocol/GraphDatabaseCases.json",
             "https://xynolog.org/protocol/GraphSchema.json",
+            "https://xynolog.org/protocol/GraphStoreCases.json",
             "https://xynolog.org/protocol/JanusGraphConfig.json",
             "https://xynolog.org/protocol/MemoryGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jGraphConfig.json",
-            "https://xynolog.org/protocol/NeptuneGraphConfig.json",
+            "https://xynolog.org/protocol/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json",
             "https://xynolog.org/protocol/JobsBudgets.json",
             "https://xynolog.org/protocol/JobsFilterCases.json",
@@ -1747,10 +1753,11 @@ public object ProtocolData {
             "https://xynolog.org/protocol/GraphConfig.json" to "specs/src/graph/GraphConfig.json",
             "https://xynolog.org/protocol/GraphDatabaseCases.json" to "specs/src/graph/GraphDatabaseCases.json",
             "https://xynolog.org/protocol/GraphSchema.json" to "specs/src/graph/GraphSchema.json",
+            "https://xynolog.org/protocol/GraphStoreCases.json" to "specs/src/graph/GraphStoreCases.json",
             "https://xynolog.org/protocol/JanusGraphConfig.json" to "specs/src/graph/JanusGraphConfig.json",
             "https://xynolog.org/protocol/MemoryGraphConfig.json" to "specs/src/graph/MemoryGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jGraphConfig.json" to "specs/src/graph/Neo4jGraphConfig.json",
-            "https://xynolog.org/protocol/NeptuneGraphConfig.json" to "specs/src/graph/NeptuneGraphConfig.json",
+            "https://xynolog.org/protocol/Neo4jUri.json" to "specs/src/graph/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json" to "specs/src/identifiers/IdentifiersKinds.json",
             "https://xynolog.org/protocol/JobsBudgets.json" to "specs/src/jobs/JobsBudgets.json",
             "https://xynolog.org/protocol/JobsFilterCases.json" to "specs/src/jobs/JobsFilterCases.json",

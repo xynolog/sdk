@@ -90,7 +90,7 @@ impl std::error::Error for AgentSignInError {}
 
 pub struct AgentToken {
     gateway: String,
-    service: ServiceToken,
+    service: Arc<ServiceToken>,
     did: UserId,
     token: watch::Sender<Option<String>>,
     /// Held while a token is renewed, from the check of the token held to
@@ -102,22 +102,21 @@ pub struct AgentToken {
 
 impl AgentToken {
     /// Sign the agent in at `gateway` as the account `service` names, and
-    /// keep it signed in for as long as this is held. The gateway is asked
-    /// who the agent is within `timing`'s `http_request_timeout`. The renewal
-    /// retry's jitter is drawn from `random`, the system's source when it is
-    /// `None`.
+    /// keep it signed in for as long as this is held. `service` is the
+    /// account's one token in the process: a client the process makes as the
+    /// same account shares it, and is given the token the agent holds. The
+    /// gateway is asked who the agent is within `timing`'s
+    /// `http_request_timeout`. The renewal retry's jitter is drawn from
+    /// `random`, the system's source when it is `None`.
     pub async fn sign_in(
         gateway: &str,
-        service: ServiceToken,
+        service: Arc<ServiceToken>,
         http: reqwest::Client,
         timing: &TransportTiming,
         random: Option<Arc<Mutex<dyn Rng + Send>>>,
     ) -> Result<Arc<AgentToken>, AgentSignInError> {
         let gateway = gateway.trim_end_matches('/').to_owned();
-        let token = service
-            .token(false)
-            .await
-            .map_err(AgentSignInError::SignIn)?;
+        let token = service.token().await.map_err(AgentSignInError::SignIn)?;
         let did = named(&gateway, &token, &http, timing.http_request_timeout).await?;
         let agent = Arc::new(AgentToken {
             gateway,
@@ -149,20 +148,21 @@ impl AgentToken {
     }
 
     /// Renew `holding`, the token the caller names, while it is still the
-    /// token held: ask the issuer for another, and make it the token. A
-    /// renewal under way is waited for, and a caller that names a token it
-    /// replaced is given the token held, with the issuer not asked. So the
-    /// refusals of one token, and its wait running out on the schedule, cost
-    /// one grant however they overlap.
+    /// token held: name it to the account's `ServiceToken`, and make what it
+    /// gives the token. A renewal under way is waited for, and a caller that
+    /// names a token it replaced is given the token held, with the issuer not
+    /// asked. So the refusals of one token, and its wait running out on the
+    /// schedule, cost one grant however they overlap, and so do they when
+    /// another client of the account names it too.
     async fn renew(&self, holding: Option<&str>) -> Result<Option<String>, AgentSignInError> {
         let _renewing = self.renewing.lock().await;
         let held = self.token.borrow().clone();
-        if held.as_deref() != holding {
+        let Some(renewing) = held.as_deref().filter(|held| Some(*held) == holding) else {
             return Ok(held);
-        }
+        };
         let token = self
             .service
-            .token(true)
+            .renew(renewing)
             .await
             .map_err(AgentSignInError::SignIn)?;
         self.token.send_replace(Some(token.clone()));

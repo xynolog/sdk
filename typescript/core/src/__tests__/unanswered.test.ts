@@ -147,9 +147,7 @@ describe('a service account whose issuer answers what is not HTTP', () => {
       const credential = account(await farEnd(() => raw));
 
       const failure = await failed(
-        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
-          renewed: false,
-        }),
+        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token(),
       );
 
       expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -173,9 +171,7 @@ describe('a service account whose issuer answers what is not HTTP', () => {
       );
 
       const failure = await failed(
-        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
-          renewed: false,
-        }),
+        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token(),
       );
 
       expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -197,9 +193,7 @@ describe('a service account whose issuer answers what is not JSON', () => {
     );
 
     const failure = await failed(
-      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
-        renewed: false,
-      }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token(),
     );
 
     expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -220,9 +214,7 @@ describe('a service account whose issuer answers what is not JSON', () => {
     );
 
     const failure = await failed(
-      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
-        renewed: false,
-      }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token(),
     );
 
     expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -238,9 +230,7 @@ describe('a service account whose issuer cannot be reached', () => {
     const credential = account(await nowhere());
 
     const failure = await failed(
-      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
-        renewed: false,
-      }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token(),
     );
 
     // What whoever runs the process needs, in the failure's own line: it is not left on a cause.

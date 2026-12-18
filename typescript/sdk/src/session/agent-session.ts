@@ -8,6 +8,13 @@
  * it by that account. The session holds that token and keeps it fresh for as
  * long as the process runs, by a new grant at the issuer.
  *
+ * An account has one token in a process: the session is made with the
+ * account's `ServiceToken`, which the process's other clients of the account
+ * ask too, and it renews the token by naming the one it holds
+ * (`ServiceToken.renew`). A token renewed already gives the one held, so a
+ * token the session and another client are both refused, or that falls due,
+ * is renewed for both by one grant.
+ *
  * It is not a `XynologSession`. A person whose token cannot be renewed is
  * signed out, and signs in again. An agent whose renewal fails keeps the
  * token it has and tries again: a process holding a token that still works
@@ -35,7 +42,7 @@
  *     token refused, and renews nothing for one already replaced.
  *   - the proactive timer covers the listen-only case, where nothing ever
  *     401s because nothing is being requested.
- * Either asks the issuer for a new grant, and never the gateway: the DID the
+ * Either has the token renewed, and never asks the gateway: the DID the
  * gateway named the account by does not change. Both share one renewal: a
  * refusal, or a wait that runs out, while a renewal is in flight joins it and
  * is given the token it brings, so the issuer grants once.
@@ -46,15 +53,9 @@
  */
 
 import { BehaviorSubject } from 'rxjs';
-import {
-  AccessToken,
-  RETRY_RULES,
-  ServiceToken,
-  SignInError,
-  watched,
-} from '@xynolog/core';
+import { AccessToken, RETRY_RULES, SignInError, watched } from '@xynolog/core';
 import type {
-  ServiceAccountCredential,
+  ServiceToken,
   TransportTiming,
   UserId,
   Watched,
@@ -73,12 +74,16 @@ interface SessionLogger {
 export interface AgentSessionOptions {
   /** Gateway base URL, e.g. `http://gateway:4000`. */
   baseUrl: string;
-  /** The agent's account at the issuer. */
-  credential: ServiceAccountCredential;
+  /**
+   * The token of the agent's account at the issuer, which asks the issuer
+   * with the `fetch` it was made with. The process's other clients of the
+   * account ask it too: an account has one token in a process.
+   */
+  service: ServiceToken;
   logger: SessionLogger;
-  /** The timing of the issuer's requests and the gateway's: each has its `httpRequestTimeoutMs`. */
+  /** The timing of the gateway's request: its deadline is the `httpRequestTimeoutMs`. */
   timing: TransportTiming;
-  /** What the issuer's requests and the gateway's are sent with. Absent, the runtime's own `fetch`. */
+  /** What the gateway's request is sent with. Absent, the runtime's own `fetch`. */
   fetch?: typeof fetch;
 }
 
@@ -92,12 +97,12 @@ export interface AgentSession {
   /** The current token, for HttpTransport's `token$`. Only the agent's renewal writes it. */
   readonly token$: Watched<AccessToken | null>;
   /**
-   * The gateway refused `refused`: ask the issuer for a new token, and push
-   * it. A token the agent no longer holds was renewed already: the one it
-   * holds is given, and the issuer is not asked. A refusal while the token
-   * held is being renewed joins that renewal. Once stopped, a refusal is
-   * given no token and the issuer is not asked, and one waiting on the
-   * renewal the stop ended is given none too. HttpTransport's
+   * The gateway refused `refused`: have the account's token renewed in its
+   * place, and push the new one. A token the agent no longer holds was
+   * renewed already: the one it holds is given, and the issuer is not asked.
+   * A refusal while the token held is being renewed joins that renewal. Once
+   * stopped, a refusal is given no token and the issuer is not asked, and one
+   * waiting on the renewal the stop ended is given none too. HttpTransport's
    * `tokenRefresher`.
    */
   refresh(refused: string | null): Promise<string | null>;
@@ -116,10 +121,9 @@ export interface AgentSession {
 export async function startAgentSession(
   opts: AgentSessionOptions,
 ): Promise<AgentSession> {
-  const { baseUrl, credential, logger, timing, fetch } = opts;
-  const service = new ServiceToken(credential, timing, fetch);
+  const { baseUrl, service, logger, timing, fetch } = opts;
 
-  logger.info('Authenticating', { baseUrl, as: credential.clientId });
+  logger.info('Authenticating', { baseUrl });
   const first = await agentToken({
     baseUrl,
     service,
@@ -181,9 +185,9 @@ export async function startAgentSession(
     timer.unref?.();
   };
 
-  const renewed = async (): Promise<string | null> => {
+  const renewed = async (holding: string): Promise<string | null> => {
     try {
-      const next = await service.token({ renewed: true });
+      const next = await service.renew(holding);
       // The stop ended this renewal: the token it brings is not taken.
       if (stopped) return null;
       token$.next(AccessToken(next));
@@ -201,7 +205,7 @@ export async function startAgentSession(
     if (stopped) return null;
     const held = token$.value;
     if (held !== refused) return held;
-    if (renewal === null) renewal = sharedRenewal(renewed());
+    if (renewal === null) renewal = sharedRenewal(renewed(held));
     return renewal.answer;
   };
 

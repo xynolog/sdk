@@ -104,7 +104,11 @@ with a browser redirect. See [Registry and state units](#registry-and-state-unit
 
 Sign-in uses the same caller-owned HTTP client. `ServiceToken` supports a client
 secret or an RSA key (`CryptoExtras._RSA.Signing.PrivateKey`); `AgentToken` asks
-the gateway for its DID once and keeps its last token when a renewal fails.
+the gateway for its DID once and keeps its last token when a renewal fails. An
+account has one token in a process: the agent renews by naming the token it
+holds to its `ServiceToken`, which grants another only while that token is the
+one it holds, so the agent and anything else that asks that `ServiceToken` for
+`authorization()` share one token, and one grant renews it for all of them.
 `signInDevice` shows the issuer’s device code through its callback and keeps the
 result in a `SignInKept`. `whoAmI` asks the gateway once without opening a stream.
 

@@ -226,6 +226,9 @@ impl std::error::Error for SignInError {}
 /// A service account's token, fetched on first use and renewed when it is
 /// due. Each request to the issuer is within its timing's
 /// `http_request_timeout`.
+///
+/// An account has one token in a process: an agent of the account and each
+/// other client of it are made with one `ServiceToken`, shared in an `Arc`.
 pub struct ServiceToken {
     http: reqwest::Client,
     timing: TransportTiming,
@@ -298,18 +301,34 @@ impl ServiceToken {
     /// The `authorization` header value: the account's token, renewed when it
     /// is due.
     pub async fn authorization(&self) -> Result<String, SignInError> {
-        Ok(format!("Bearer {}", self.token(false).await?))
+        Ok(format!("Bearer {}", self.token().await?))
     }
 
     /// The account's token: the one held until it is due, and a new grant
-    /// after, or at once when `renewed`. Its own `exp` and `iat` say how long
-    /// it lives, or failing those the grant's `expires_in`; a token that says
-    /// neither is not kept.
-    pub async fn token(&self, renewed: bool) -> Result<String, SignInError> {
+    /// after.
+    pub async fn token(&self) -> Result<String, SignInError> {
+        self.held_unless(None).await
+    }
+
+    /// Renew `refused`, a token of this account that was refused or has
+    /// fallen due: a new grant while it is the token held, and the token held,
+    /// with no grant, once it has been renewed. Whoever names a token renewed
+    /// while they waited for the grant is given what that grant brought, so
+    /// an agent and every other client of the account that name one token
+    /// cost one grant (protocol/contract/TRANSPORT-HTTP.md § An agent's
+    /// sign-in).
+    pub async fn renew(&self, refused: &str) -> Result<String, SignInError> {
+        self.held_unless(Some(refused)).await
+    }
+
+    /// The token held, unless it is due or is `refused`, and a new grant
+    /// otherwise. Its own `exp` and `iat` say how long it lives, or failing
+    /// those the grant's `expires_in`; a token that says neither is not kept.
+    async fn held_unless(&self, refused: Option<&str>) -> Result<String, SignInError> {
         let mut held = self.token.lock().await;
-        if !renewed
-            && let Some((token, until)) = held.as_ref()
+        if let Some((token, until)) = held.as_ref()
             && Instant::now() < *until
+            && Some(token.as_str()) != refused
         {
             return Ok(token.clone());
         }

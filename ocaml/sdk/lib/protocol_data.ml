@@ -3919,6 +3919,7 @@ module Client_clock_cases = struct
     | Job_follower
     | Job_poll
     | Job_poll_timeout
+    | Refused_account_token
     | Refused_agent_grant
     | Refused_agent_sign_in
     | Refused_bus_request
@@ -3927,6 +3928,7 @@ module Client_clock_cases = struct
     | Save_debounce
     | Scope_let_go
     | Scope_taken
+    | Shared_account_token
     | Timed_out_bus_request
     | Unanswered_emit
     | Unanswered_request
@@ -3943,6 +3945,7 @@ module Client_clock_cases = struct
     | (Job_follower : subject) -> "jobFollower"
     | (Job_poll : subject) -> "jobPoll"
     | (Job_poll_timeout : subject) -> "jobPollTimeout"
+    | (Refused_account_token : subject) -> "refusedAccountToken"
     | (Refused_agent_grant : subject) -> "refusedAgentGrant"
     | (Refused_agent_sign_in : subject) -> "refusedAgentSignIn"
     | (Refused_bus_request : subject) -> "refusedBusRequest"
@@ -3951,6 +3954,7 @@ module Client_clock_cases = struct
     | (Save_debounce : subject) -> "saveDebounce"
     | (Scope_let_go : subject) -> "scopeLetGo"
     | (Scope_taken : subject) -> "scopeTaken"
+    | (Shared_account_token : subject) -> "sharedAccountToken"
     | (Timed_out_bus_request : subject) -> "timedOutBusRequest"
     | (Unanswered_emit : subject) -> "unansweredEmit"
     | (Unanswered_request : subject) -> "unansweredRequest"
@@ -3969,6 +3973,7 @@ module Client_clock_cases = struct
     | "jobFollower" -> Some (Job_follower : subject)
     | "jobPoll" -> Some (Job_poll : subject)
     | "jobPollTimeout" -> Some (Job_poll_timeout : subject)
+    | "refusedAccountToken" -> Some (Refused_account_token : subject)
     | "refusedAgentGrant" -> Some (Refused_agent_grant : subject)
     | "refusedAgentSignIn" -> Some (Refused_agent_sign_in : subject)
     | "refusedBusRequest" -> Some (Refused_bus_request : subject)
@@ -3977,6 +3982,7 @@ module Client_clock_cases = struct
     | "saveDebounce" -> Some (Save_debounce : subject)
     | "scopeLetGo" -> Some (Scope_let_go : subject)
     | "scopeTaken" -> Some (Scope_taken : subject)
+    | "sharedAccountToken" -> Some (Shared_account_token : subject)
     | "timedOutBusRequest" -> Some (Timed_out_bus_request : subject)
     | "unansweredEmit" -> Some (Unanswered_emit : subject)
     | "unansweredRequest" -> Some (Unanswered_request : subject)
@@ -9180,35 +9186,6 @@ module Graph_codec_cases = struct
       ]
       ""
 
-  type reference_resolved = {
-    current : Yojson.Safe.t;
-    source : string;
-    body : Yojson.Safe.t;
-  }
-
-  let reference_resolved_json (r : reference_resolved) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("current", Fun.id r.current);
-           Option.Some ("source", (fun s -> `String s) r.source);
-           Option.Some ("body", Fun.id r.body);
-         ])
-
-  let reference_resolved_of_json :
-      Yojson.Safe.t -> (reference_resolved, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "current"; "source"; "body" ] members in
-        let* v_current = required any "current" members in
-        let* v_source = required string "source" members in
-        let* v_body = required any "body" members in
-        Ok
-          ({ current = v_current; source = v_source; body = v_body }
-            : reference_resolved)
-    | _ -> malformed ""
-
   type stored_properties = {
     id : string;
     name : string;
@@ -9576,7 +9553,6 @@ module Graph_codec_cases = struct
     annotation_stored : annotation_stored option;
     annotation_read : annotation_read option;
     annotation_updated : annotation_updated option;
-    reference_resolved : reference_resolved option;
     resource_stored : resource_stored option;
     resource_read : resource_read option;
   }
@@ -9595,9 +9571,6 @@ module Graph_codec_cases = struct
            Option.map
              (fun v -> ("annotationUpdated", annotation_updated_json v))
              r.annotation_updated;
-           Option.map
-             (fun v -> ("referenceResolved", reference_resolved_json v))
-             r.reference_resolved;
            Option.map
              (fun v -> ("resourceStored", resource_stored_json v))
              r.resource_stored;
@@ -9618,7 +9591,6 @@ module Graph_codec_cases = struct
               "annotationStored";
               "annotationRead";
               "annotationUpdated";
-              "referenceResolved";
               "resourceStored";
               "resourceRead";
             ]
@@ -9636,11 +9608,6 @@ module Graph_codec_cases = struct
             (record annotation_updated_of_json)
             "annotationUpdated" members
         in
-        let* v_reference_resolved =
-          optional
-            (record reference_resolved_of_json)
-            "referenceResolved" members
-        in
         let* v_resource_stored =
           optional (record resource_stored_of_json) "resourceStored" members
         in
@@ -9653,7 +9620,6 @@ module Graph_codec_cases = struct
              annotation_stored = v_annotation_stored;
              annotation_read = v_annotation_read;
              annotation_updated = v_annotation_updated;
-             reference_resolved = v_reference_resolved;
              resource_stored = v_resource_stored;
              resource_read = v_resource_read;
            }
@@ -9706,6 +9672,913 @@ module Graph_database_cases = struct
         let* v_kb = required string "kb" members in
         let* v_database = required string "database" members in
         Ok ({ why = v_why; kb = v_kb; database = v_database } : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Graph_store_cases = struct
+  type resource_stored = {
+    write : string;
+    resource : Yojson.Safe.t;
+    refused : string option;
+  }
+
+  let resource_stored_json (r : resource_stored) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("resource", Fun.id r.resource);
+           Option.map (fun v -> ("refused", (fun s -> `String s) v)) r.refused;
+         ])
+
+  let resource_stored_of_json :
+      Yojson.Safe.t -> (resource_stored, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "write"; "resource"; "refused" ] members in
+        let* v_write =
+          required (constant (`String "resourceStored") string) "write" members
+        in
+        let* v_resource = required any "resource" members in
+        let* v_refused = optional string "refused" members in
+        Ok
+          ({ write = v_write; resource = v_resource; refused = v_refused }
+            : resource_stored)
+    | _ -> malformed ""
+
+  type resource_changed = {
+    write : string;
+    resource_id : string;
+    archived : bool option;
+    entity_types : string list option;
+    refused : string option;
+  }
+
+  let resource_changed_json (r : resource_changed) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.map (fun v -> ("archived", (fun b -> `Bool b) v)) r.archived;
+           Option.map
+             (fun v ->
+               ( "entityTypes",
+                 (fun l -> `List (List.map (fun s -> `String s) l)) v ))
+             r.entity_types;
+           Option.map (fun v -> ("refused", (fun s -> `String s) v)) r.refused;
+         ])
+
+  let resource_changed_of_json :
+      Yojson.Safe.t -> (resource_changed, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "write"; "resourceId"; "archived"; "entityTypes"; "refused" ]
+            members
+        in
+        let* v_write =
+          required (constant (`String "resourceChanged") string) "write" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_archived = optional bool "archived" members in
+        let* v_entity_types = optional (list string) "entityTypes" members in
+        let* v_refused = optional string "refused" members in
+        Ok
+          ({
+             write = v_write;
+             resource_id = v_resource_id;
+             archived = v_archived;
+             entity_types = v_entity_types;
+             refused = v_refused;
+           }
+            : resource_changed)
+    | _ -> malformed ""
+
+  type resource_deleted = { write : string; resource_id : string }
+
+  let resource_deleted_json (r : resource_deleted) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+         ])
+
+  let resource_deleted_of_json :
+      Yojson.Safe.t -> (resource_deleted, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "write"; "resourceId" ] members in
+        let* v_write =
+          required (constant (`String "resourceDeleted") string) "write" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        Ok ({ write = v_write; resource_id = v_resource_id } : resource_deleted)
+    | _ -> malformed ""
+
+  type annotation_stored = {
+    write : string;
+    annotation : Yojson.Safe.t;
+    refused : string option;
+  }
+
+  let annotation_stored_json (r : annotation_stored) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("annotation", Fun.id r.annotation);
+           Option.map (fun v -> ("refused", (fun s -> `String s) v)) r.refused;
+         ])
+
+  let annotation_stored_of_json :
+      Yojson.Safe.t -> (annotation_stored, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "write"; "annotation"; "refused" ] members in
+        let* v_write =
+          required
+            (constant (`String "annotationStored") string)
+            "write" members
+        in
+        let* v_annotation = required any "annotation" members in
+        let* v_refused = optional string "refused" members in
+        Ok
+          ({ write = v_write; annotation = v_annotation; refused = v_refused }
+            : annotation_stored)
+    | _ -> malformed ""
+
+  type graph_codec_cases_updates = {
+    body : Yojson.Safe.t list option;
+    modified : string option;
+    target : Yojson.Safe.t option;
+    id : string option;
+  }
+
+  let graph_codec_cases_updates_json (r : graph_codec_cases_updates) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.map
+             (fun v -> ("body", (fun l -> `List (List.map Fun.id l)) v))
+             r.body;
+           Option.map (fun v -> ("modified", (fun s -> `String s) v)) r.modified;
+           Option.map (fun v -> ("target", Fun.id v)) r.target;
+           Option.map (fun v -> ("id", (fun s -> `String s) v)) r.id;
+         ])
+
+  let graph_codec_cases_updates_of_json :
+      Yojson.Safe.t -> (graph_codec_cases_updates, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "body"; "modified"; "target"; "id" ] members in
+        let* v_body = optional (list any) "body" members in
+        let* v_modified = optional string "modified" members in
+        let* v_target = optional any "target" members in
+        let* v_id = optional string "id" members in
+        Ok
+          ({
+             body = v_body;
+             modified = v_modified;
+             target = v_target;
+             id = v_id;
+           }
+            : graph_codec_cases_updates)
+    | _ -> malformed ""
+
+  type annotation_updated = {
+    write : string;
+    annotation_id : string;
+    updates : graph_codec_cases_updates;
+    refused : string option;
+  }
+
+  let annotation_updated_json (r : annotation_updated) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("annotationId", (fun s -> `String s) r.annotation_id);
+           Option.Some ("updates", graph_codec_cases_updates_json r.updates);
+           Option.map (fun v -> ("refused", (fun s -> `String s) v)) r.refused;
+         ])
+
+  let annotation_updated_of_json :
+      Yojson.Safe.t -> (annotation_updated, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "write"; "annotationId"; "updates"; "refused" ] members
+        in
+        let* v_write =
+          required
+            (constant (`String "annotationUpdated") string)
+            "write" members
+        in
+        let* v_annotation_id = required string "annotationId" members in
+        let* v_updates =
+          required (record graph_codec_cases_updates_of_json) "updates" members
+        in
+        let* v_refused = optional string "refused" members in
+        Ok
+          ({
+             write = v_write;
+             annotation_id = v_annotation_id;
+             updates = v_updates;
+             refused = v_refused;
+           }
+            : annotation_updated)
+    | _ -> malformed ""
+
+  type annotation_deleted = { write : string; annotation_id : string }
+
+  let annotation_deleted_json (r : annotation_deleted) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("write", (fun s -> `String s) r.write);
+           Option.Some ("annotationId", (fun s -> `String s) r.annotation_id);
+         ])
+
+  let annotation_deleted_of_json :
+      Yojson.Safe.t -> (annotation_deleted, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "write"; "annotationId" ] members in
+        let* v_write =
+          required
+            (constant (`String "annotationDeleted") string)
+            "write" members
+        in
+        let* v_annotation_id = required string "annotationId" members in
+        Ok
+          ({ write = v_write; annotation_id = v_annotation_id }
+            : annotation_deleted)
+    | _ -> malformed ""
+
+  type cleared = { write : string }
+
+  let cleared_json (r : cleared) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("write", (fun s -> `String s) r.write) ])
+
+  let cleared_of_json : Yojson.Safe.t -> (cleared, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "write" ] members in
+        let* v_write =
+          required (constant (`String "cleared") string) "write" members
+        in
+        Ok ({ write = v_write } : cleared)
+    | _ -> malformed ""
+
+  type writes_item =
+    | Resource_stored of resource_stored
+    | Resource_changed of resource_changed
+    | Resource_deleted of resource_deleted
+    | Annotation_stored of annotation_stored
+    | Annotation_updated of annotation_updated
+    | Annotation_deleted of annotation_deleted
+    | Cleared of cleared
+
+  let writes_item_json = function
+    | (Resource_stored v : writes_item) -> resource_stored_json v
+    | (Resource_changed v : writes_item) -> resource_changed_json v
+    | (Resource_deleted v : writes_item) -> resource_deleted_json v
+    | (Annotation_stored v : writes_item) -> annotation_stored_json v
+    | (Annotation_updated v : writes_item) -> annotation_updated_json v
+    | (Annotation_deleted v : writes_item) -> annotation_deleted_json v
+    | (Cleared v : writes_item) -> cleared_json v
+
+  let writes_item_of_json :
+      Yojson.Safe.t -> (writes_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "write"; "resource" ];
+            stated = [ "write"; "resource"; "refused" ];
+            fixed = [ ("write", `String "resourceStored") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resource_stored v : writes_item))
+                  ((record resource_stored_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write"; "resourceId" ];
+            stated =
+              [ "write"; "resourceId"; "archived"; "entityTypes"; "refused" ];
+            fixed = [ ("write", `String "resourceChanged") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resource_changed v : writes_item))
+                  ((record resource_changed_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write"; "resourceId" ];
+            stated = [ "write"; "resourceId" ];
+            fixed = [ ("write", `String "resourceDeleted") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resource_deleted v : writes_item))
+                  ((record resource_deleted_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write"; "annotation" ];
+            stated = [ "write"; "annotation"; "refused" ];
+            fixed = [ ("write", `String "annotationStored") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotation_stored v : writes_item))
+                  ((record annotation_stored_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write"; "annotationId"; "updates" ];
+            stated = [ "write"; "annotationId"; "updates"; "refused" ];
+            fixed = [ ("write", `String "annotationUpdated") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotation_updated v : writes_item))
+                  ((record annotation_updated_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write"; "annotationId" ];
+            stated = [ "write"; "annotationId" ];
+            fixed = [ ("write", `String "annotationDeleted") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotation_deleted v : writes_item))
+                  ((record annotation_deleted_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "write" ];
+            stated = [ "write" ];
+            fixed = [ ("write", `String "cleared") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Cleared v : writes_item))
+                  ((record cleared_of_json) "" json));
+          };
+      ]
+      ""
+
+  type resource_read = {
+    read : string;
+    resource_id : string;
+    answers : Yojson.Safe.t option;
+  }
+
+  let resource_read_json (r : resource_read) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.map (fun v -> ("answers", Fun.id v)) r.answers;
+         ])
+
+  let resource_read_of_json :
+      Yojson.Safe.t -> (resource_read, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "read"; "resourceId"; "answers" ] members in
+        let* v_read =
+          required (constant (`String "resourceRead") string) "read" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_answers = optional any "answers" members in
+        Ok
+          ({ read = v_read; resource_id = v_resource_id; answers = v_answers }
+            : resource_read)
+    | _ -> malformed ""
+
+  type answers = { resources : string list; total : int }
+
+  let answers_json (r : answers) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "resources",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.resources );
+           Option.Some ("total", (fun n -> `Int n) r.total);
+         ])
+
+  let answers_of_json : Yojson.Safe.t -> (answers, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "resources"; "total" ] members in
+        let* v_resources = required (list string) "resources" members in
+        let* v_total = required int "total" members in
+        Ok ({ resources = v_resources; total = v_total } : answers)
+    | _ -> malformed ""
+
+  type resources_listed = {
+    read : string;
+    entity_types : string list;
+    search : string option;
+    archived : bool option;
+    offset : int;
+    limit : int;
+    answers : answers;
+  }
+
+  let resources_listed_json (r : resources_listed) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some
+             ( "entityTypes",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.entity_types
+             );
+           Option.map (fun v -> ("search", (fun s -> `String s) v)) r.search;
+           Option.map (fun v -> ("archived", (fun b -> `Bool b) v)) r.archived;
+           Option.Some ("offset", (fun n -> `Int n) r.offset);
+           Option.Some ("limit", (fun n -> `Int n) r.limit);
+           Option.Some ("answers", answers_json r.answers);
+         ])
+
+  let resources_listed_of_json :
+      Yojson.Safe.t -> (resources_listed, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "read";
+              "entityTypes";
+              "search";
+              "archived";
+              "offset";
+              "limit";
+              "answers";
+            ]
+            members
+        in
+        let* v_read =
+          required (constant (`String "resourcesListed") string) "read" members
+        in
+        let* v_entity_types = required (list string) "entityTypes" members in
+        let* v_search = optional string "search" members in
+        let* v_archived = optional bool "archived" members in
+        let* v_offset = required int "offset" members in
+        let* v_limit = required int "limit" members in
+        let* v_answers = required (record answers_of_json) "answers" members in
+        Ok
+          ({
+             read = v_read;
+             entity_types = v_entity_types;
+             search = v_search;
+             archived = v_archived;
+             offset = v_offset;
+             limit = v_limit;
+             answers = v_answers;
+           }
+            : resources_listed)
+    | _ -> malformed ""
+
+  type annotation_read = {
+    read : string;
+    annotation_id : string;
+    answers : Yojson.Safe.t option;
+  }
+
+  let annotation_read_json (r : annotation_read) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some ("annotationId", (fun s -> `String s) r.annotation_id);
+           Option.map (fun v -> ("answers", Fun.id v)) r.answers;
+         ])
+
+  let annotation_read_of_json :
+      Yojson.Safe.t -> (annotation_read, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "read"; "annotationId"; "answers" ] members in
+        let* v_read =
+          required (constant (`String "annotationRead") string) "read" members
+        in
+        let* v_annotation_id = required string "annotationId" members in
+        let* v_answers = optional any "answers" members in
+        Ok
+          ({
+             read = v_read;
+             annotation_id = v_annotation_id;
+             answers = v_answers;
+           }
+            : annotation_read)
+    | _ -> malformed ""
+
+  type annotations_of_resource = {
+    read : string;
+    resource_id : string;
+    answers : string list;
+  }
+
+  let annotations_of_resource_json (r : annotations_of_resource) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some
+             ( "answers",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.answers );
+         ])
+
+  let annotations_of_resource_of_json :
+      Yojson.Safe.t -> (annotations_of_resource, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "read"; "resourceId"; "answers" ] members in
+        let* v_read =
+          required
+            (constant (`String "annotationsOfResource") string)
+            "read" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_answers = required (list string) "answers" members in
+        Ok
+          ({ read = v_read; resource_id = v_resource_id; answers = v_answers }
+            : annotations_of_resource)
+    | _ -> malformed ""
+
+  type motivation = Assessing | Commenting | Highlighting | Linking | Tagging
+
+  let motivation_value = function
+    | (Assessing : motivation) -> "assessing"
+    | (Commenting : motivation) -> "commenting"
+    | (Highlighting : motivation) -> "highlighting"
+    | (Linking : motivation) -> "linking"
+    | (Tagging : motivation) -> "tagging"
+
+  let motivation_json v = `String (motivation_value v)
+
+  let motivation_of_value = function
+    | "assessing" -> Some (Assessing : motivation)
+    | "commenting" -> Some (Commenting : motivation)
+    | "highlighting" -> Some (Highlighting : motivation)
+    | "linking" -> Some (Linking : motivation)
+    | "tagging" -> Some (Tagging : motivation)
+    | _ -> None
+
+  type referenced_by = {
+    read : string;
+    resource_id : string;
+    motivation : motivation option;
+    answers : string list;
+  }
+
+  let referenced_by_json (r : referenced_by) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.map (fun v -> ("motivation", motivation_json v)) r.motivation;
+           Option.Some
+             ( "answers",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.answers );
+         ])
+
+  let referenced_by_of_json :
+      Yojson.Safe.t -> (referenced_by, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "read"; "resourceId"; "motivation"; "answers" ] members
+        in
+        let* v_read =
+          required (constant (`String "referencedBy") string) "read" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_motivation =
+          optional (enum motivation_of_value) "motivation" members
+        in
+        let* v_answers = required (list string) "answers" members in
+        Ok
+          ({
+             read = v_read;
+             resource_id = v_resource_id;
+             motivation = v_motivation;
+             answers = v_answers;
+           }
+            : referenced_by)
+    | _ -> malformed ""
+
+  type answers_value = { annotations : string list; bidirectional : bool }
+
+  let answers_value_json (r : answers_value) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ( "annotations",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.annotations
+             );
+           Option.Some ("bidirectional", (fun b -> `Bool b) r.bidirectional);
+         ])
+
+  let answers_value_of_json :
+      Yojson.Safe.t -> (answers_value, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "annotations"; "bidirectional" ] members in
+        let* v_annotations = required (list string) "annotations" members in
+        let* v_bidirectional = required bool "bidirectional" members in
+        Ok
+          ({ annotations = v_annotations; bidirectional = v_bidirectional }
+            : answers_value)
+    | _ -> malformed ""
+
+  type connections = {
+    read : string;
+    resource_id : string;
+    answers : (string * answers_value) list;
+  }
+
+  let connections_json (r : connections) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some
+             ( "answers",
+               (fun l ->
+                 `Assoc (List.map (fun (k, v) -> (k, answers_value_json v)) l))
+                 r.answers );
+         ])
+
+  let connections_of_json :
+      Yojson.Safe.t -> (connections, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "read"; "resourceId"; "answers" ] members in
+        let* v_read =
+          required (constant (`String "connections") string) "read" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_answers =
+          required (assoc (record answers_value_of_json)) "answers" members
+        in
+        Ok
+          ({ read = v_read; resource_id = v_resource_id; answers = v_answers }
+            : connections)
+    | _ -> malformed ""
+
+  type answers_item = { type_ : string; count : int }
+
+  let answers_item_json (r : answers_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("type", (fun s -> `String s) r.type_);
+           Option.Some ("count", (fun n -> `Int n) r.count);
+         ])
+
+  let answers_item_of_json :
+      Yojson.Safe.t -> (answers_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "type"; "count" ] members in
+        let* v_type_ = required string "type" members in
+        let* v_count = required int "count" members in
+        Ok ({ type_ = v_type_; count = v_count } : answers_item)
+    | _ -> malformed ""
+
+  type entity_types_counted = { read : string; answers : answers_item list }
+
+  let entity_types_counted_json (r : entity_types_counted) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("read", (fun s -> `String s) r.read);
+           Option.Some
+             ( "answers",
+               (fun l -> `List (List.map answers_item_json l)) r.answers );
+         ])
+
+  let entity_types_counted_of_json :
+      Yojson.Safe.t -> (entity_types_counted, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "read"; "answers" ] members in
+        let* v_read =
+          required
+            (constant (`String "entityTypesCounted") string)
+            "read" members
+        in
+        let* v_answers =
+          required (list (record answers_item_of_json)) "answers" members
+        in
+        Ok ({ read = v_read; answers = v_answers } : entity_types_counted)
+    | _ -> malformed ""
+
+  type reads_item =
+    | Resource_read of resource_read
+    | Resources_listed of resources_listed
+    | Annotation_read of annotation_read
+    | Annotations_of_resource of annotations_of_resource
+    | Referenced_by of referenced_by
+    | Connections of connections
+    | Entity_types_counted of entity_types_counted
+
+  let reads_item_json = function
+    | (Resource_read v : reads_item) -> resource_read_json v
+    | (Resources_listed v : reads_item) -> resources_listed_json v
+    | (Annotation_read v : reads_item) -> annotation_read_json v
+    | (Annotations_of_resource v : reads_item) -> annotations_of_resource_json v
+    | (Referenced_by v : reads_item) -> referenced_by_json v
+    | (Connections v : reads_item) -> connections_json v
+    | (Entity_types_counted v : reads_item) -> entity_types_counted_json v
+
+  let reads_item_of_json : Yojson.Safe.t -> (reads_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "read"; "resourceId" ];
+            stated = [ "read"; "resourceId"; "answers" ];
+            fixed = [ ("read", `String "resourceRead") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resource_read v : reads_item))
+                  ((record resource_read_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "entityTypes"; "offset"; "limit"; "answers" ];
+            stated =
+              [
+                "read";
+                "entityTypes";
+                "search";
+                "archived";
+                "offset";
+                "limit";
+                "answers";
+              ];
+            fixed = [ ("read", `String "resourcesListed") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resources_listed v : reads_item))
+                  ((record resources_listed_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "annotationId" ];
+            stated = [ "read"; "annotationId"; "answers" ];
+            fixed = [ ("read", `String "annotationRead") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotation_read v : reads_item))
+                  ((record annotation_read_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "resourceId"; "answers" ];
+            stated = [ "read"; "resourceId"; "answers" ];
+            fixed = [ ("read", `String "annotationsOfResource") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotations_of_resource v : reads_item))
+                  ((record annotations_of_resource_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "resourceId"; "answers" ];
+            stated = [ "read"; "resourceId"; "motivation"; "answers" ];
+            fixed = [ ("read", `String "referencedBy") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Referenced_by v : reads_item))
+                  ((record referenced_by_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "resourceId"; "answers" ];
+            stated = [ "read"; "resourceId"; "answers" ];
+            fixed = [ ("read", `String "connections") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Connections v : reads_item))
+                  ((record connections_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "read"; "answers" ];
+            stated = [ "read"; "answers" ];
+            fixed = [ ("read", `String "entityTypesCounted") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Entity_types_counted v : reads_item))
+                  ((record entity_types_counted_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    writes : writes_item list;
+    reads : reads_item list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ("writes", (fun l -> `List (List.map writes_item_json l)) r.writes);
+           Option.Some
+             ("reads", (fun l -> `List (List.map reads_item_json l)) r.reads);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "writes"; "reads" ] members in
+        let* v_why = required string "why" members in
+        let* v_writes =
+          required (list (record writes_item_of_json)) "writes" members
+        in
+        let* v_reads =
+          required (list (record reads_item_of_json)) "reads" members
+        in
+        Ok ({ why = v_why; writes = v_writes; reads = v_reads } : cases_item)
     | _ -> malformed ""
 
   type t = { comment : string; cases : cases_item list }
@@ -28336,6 +29209,10 @@ let graph_database_cases root =
 let graph_schema root =
   Printed_tree.decoded root "specs/src/graph/schema.json" Graph_schema.t_of_json
 
+let graph_store_cases root =
+  Printed_tree.decoded root "specs/src/graph/store-cases.json"
+    Graph_store_cases.t_of_json
+
 let identifiers_kinds root =
   Records.Identifiers_kinds.of_model
     (Printed_tree.modelled root "specs/src/identifiers/kinds.json"
@@ -28942,6 +29819,12 @@ let tables : table list =
       read = (fun root -> Graph_schema.t_json (graph_schema root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/graph/schema.json");
+    };
+    {
+      path = "specs/src/graph/store-cases.json";
+      read = (fun root -> Graph_store_cases.t_json (graph_store_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/graph/store-cases.json");
     };
     {
       path = "specs/src/identifiers/kinds.json";
@@ -30014,10 +30897,11 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/GraphConfig.json";
     "https://xynolog.org/protocol/GraphDatabaseCases.json";
     "https://xynolog.org/protocol/GraphSchema.json";
+    "https://xynolog.org/protocol/GraphStoreCases.json";
     "https://xynolog.org/protocol/JanusGraphConfig.json";
     "https://xynolog.org/protocol/MemoryGraphConfig.json";
     "https://xynolog.org/protocol/Neo4jGraphConfig.json";
-    "https://xynolog.org/protocol/NeptuneGraphConfig.json";
+    "https://xynolog.org/protocol/Neo4jUri.json";
     "https://xynolog.org/protocol/IdentifiersKinds.json";
     "https://xynolog.org/protocol/JobsBudgets.json";
     "https://xynolog.org/protocol/JobsFilterCases.json";
@@ -31189,14 +32073,16 @@ let schema root id =
         "specs/src/graph/GraphDatabaseCases.json"
     | "https://xynolog.org/protocol/GraphSchema.json" ->
         "specs/src/graph/GraphSchema.json"
+    | "https://xynolog.org/protocol/GraphStoreCases.json" ->
+        "specs/src/graph/GraphStoreCases.json"
     | "https://xynolog.org/protocol/JanusGraphConfig.json" ->
         "specs/src/graph/JanusGraphConfig.json"
     | "https://xynolog.org/protocol/MemoryGraphConfig.json" ->
         "specs/src/graph/MemoryGraphConfig.json"
     | "https://xynolog.org/protocol/Neo4jGraphConfig.json" ->
         "specs/src/graph/Neo4jGraphConfig.json"
-    | "https://xynolog.org/protocol/NeptuneGraphConfig.json" ->
-        "specs/src/graph/NeptuneGraphConfig.json"
+    | "https://xynolog.org/protocol/Neo4jUri.json" ->
+        "specs/src/graph/Neo4jUri.json"
     | "https://xynolog.org/protocol/IdentifiersKinds.json" ->
         "specs/src/identifiers/IdentifiersKinds.json"
     | "https://xynolog.org/protocol/JobsBudgets.json" ->

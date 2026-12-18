@@ -268,6 +268,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The launcher names a knowledge base's graph database; no SDK \
              opens a graph store." );
+    ( "graph/store-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The graph's stores answer these histories; no SDK reads or writes \
+             a graph store." );
     ( "jobs/filter-cases.json",
       function
       | Typescript ->

@@ -3264,7 +3264,14 @@ impl World {
             self.http.clone(),
             timing,
         );
-        AgentToken::sign_in(&self.origin, service, self.http.clone(), timing, None).await
+        AgentToken::sign_in(
+            &self.origin,
+            Arc::new(service),
+            self.http.clone(),
+            timing,
+            None,
+        )
+        .await
     }
 }
 
@@ -3584,8 +3591,8 @@ async fn each_grant_carries_an_assertion_signed_for_it_alone_and_no_secret() {
         world.http.clone(),
         &TransportTiming::default(),
     );
-    service.token(false).await.expect("granted");
-    service.token(true).await.expect("granted again");
+    let granted = service.token().await.expect("granted");
+    service.renew(&granted).await.expect("granted again");
 
     let table = assertion_table();
     let (n, e) = (number(EXAMPLE_KEY[0]), number(EXAMPLE_KEY[1]));
@@ -3626,7 +3633,7 @@ async fn an_assertion_another_key_signed_is_not_this_accounts() {
         world.http.clone(),
         &TransportTiming::default(),
     )
-    .token(false)
+    .token()
     .await
     .expect("granted");
 
@@ -3664,7 +3671,7 @@ async fn a_key_credential_never_shows_its_key_and_a_refused_grant_never_shows_it
         world.http.clone(),
         &TransportTiming::default(),
     )
-    .token(false)
+    .token()
     .await
     .expect_err("refused");
     assert_eq!(
@@ -4689,7 +4696,7 @@ async fn a_daemon(
     let timing = TransportTiming::default();
     let agent = AgentToken::sign_in(
         gateway,
-        ServiceToken::new(credential, http.clone(), &timing),
+        Arc::new(ServiceToken::new(credential, http.clone(), &timing)),
         http.clone(),
         &timing,
         None,
@@ -4751,7 +4758,11 @@ async fn a_worker(
     let timing = TransportTiming::default();
     let agent = AgentToken::sign_in(
         gateway,
-        ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
+        Arc::new(ServiceToken::new(
+            Credential::Key(Box::new(credential)),
+            http.clone(),
+            &timing,
+        )),
         http.clone(),
         &timing,
         None,

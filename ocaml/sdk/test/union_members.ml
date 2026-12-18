@@ -942,15 +942,6 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "type"; "endpoint"; "port" ];
-            allowed = Some [ "type"; "endpoint"; "port" ];
-            fixed = [ ("type", [ Text_value "neptune" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
             required = [ "type" ];
             allowed = Some [ "type" ];
             fixed = [ ("type", [ Text_value "memory" ]) ];

@@ -409,7 +409,7 @@ private func sent(to path: String, of sent: [Sent]) -> [Int] {
       #expect(agent.token.value == access)
       #expect(asks.withLock { $0 } == 1)
       do {
-        _ = try await service.token(renewed: true)
+        _ = try await service.renew(refused: access)
         Issue.record("Refused grant succeeded")
       } catch let error as SignInError { #expect(!error.description.contains("secret")) }
     })
@@ -545,9 +545,48 @@ private func sent(to path: String, of sent: [Sent]) -> [Int] {
       #expect(try await agent.refresh(first) == nil)
       // The answer that comes later is not taken.
       granting.signal()
-      #expect(try await withinTestDeadline { try await service.token(renewed: false) } == late)
+      #expect(try await withinTestDeadline { try await service.token() } == late)
       #expect(agent.token.value == second)
       #expect(grants.withLock { $0 } == 3)
+    })
+}
+// An agent whose first grant failed holds no token. A refusal of a request that carried none
+// renews it, as every SDK's agent does.
+@Test func anAgentHoldingNoTokenRenewsWhenARefusalNamesNone() async throws {
+  let origin = Mutex("")
+  let grants = Mutex(0)
+  let granted = try jwt(
+    .object(["name": .string("granted"), "exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  try await httpServer(
+    { path, _, _ in
+      if path.hasSuffix("openid-configuration") {
+        return (200, ["token_endpoint": .string(origin.withLock { $0 } + "/token")])
+      }
+      if path == "/token" {
+        let count = grants.withLock { value in
+          value += 1
+          return value
+        }
+        return count == 1 ? (503, [:]) : (200, ["access_token": .string(granted)])
+      }
+      return (404, [:])
+    },
+    run: { base, http in
+      origin.withLock { $0 = base }
+      let service = ServiceToken(
+        credential: .secret(issuer: base, clientId: "worker", clientSecret: "secret"),
+        httpClient: http, timing: TransportTiming())
+      let agent = AgentToken(
+        gateway: base, service: service, httpClient: http, timing: TransportTiming())
+      defer { agent.dispose() }
+      do {
+        try await agent.signIn()
+        Issue.record("A sign-in whose grant failed succeeded")
+      } catch is SignInError {}
+      #expect(agent.token.value == nil)
+      #expect(try await agent.refresh(nil) == granted)
+      #expect(agent.token.value == granted)
+      #expect(grants.withLock { $0 } == 2)
     })
 }
 @Test func immediateStreamAndStartupRefusalsShareTheSessionsRenewal() async throws {

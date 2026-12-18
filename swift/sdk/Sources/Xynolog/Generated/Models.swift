@@ -11949,7 +11949,6 @@ extension GraphCiter: Held {
 public indirect enum GraphConfig: Codable, Sendable, Hashable {
   case neo4jGraphConfig(Neo4jGraphConfig)
   case janusGraphConfig(JanusGraphConfig)
-  case neptuneGraphConfig(NeptuneGraphConfig)
   case memoryGraphConfig(MemoryGraphConfig)
   static let members: [[UnionSignature]] = [
     [
@@ -11962,12 +11961,6 @@ public indirect enum GraphConfig: Codable, Sendable, Hashable {
       UnionSignature(
         kind: .object, required: ["type", "host", "port"], allowed: ["type", "host", "port"],
         fixed: [.init(property: "type", values: [.text("janusgraph")])], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["type", "endpoint", "port"],
-        allowed: ["type", "endpoint", "port"],
-        fixed: [.init(property: "type", values: [.text("neptune")])], values: nil)
     ],
     [
       UnionSignature(
@@ -11988,10 +11981,6 @@ public indirect enum GraphConfig: Codable, Sendable, Hashable {
           { decoder in try Self.janusGraphConfig(JanusGraphConfig(from: decoder)) }
         ),
         (
-          "neptuneGraphConfig",
-          { decoder in try Self.neptuneGraphConfig(NeptuneGraphConfig(from: decoder)) }
-        ),
-        (
           "memoryGraphConfig",
           { decoder in try Self.memoryGraphConfig(MemoryGraphConfig(from: decoder)) }
         ),
@@ -12001,7 +11990,6 @@ public indirect enum GraphConfig: Codable, Sendable, Hashable {
     switch self {
     case .neo4jGraphConfig(let value): try value.encode(to: encoder)
     case .janusGraphConfig(let value): try value.encode(to: encoder)
-    case .neptuneGraphConfig(let value): try value.encode(to: encoder)
     case .memoryGraphConfig(let value): try value.encode(to: encoder)
     }
   }
@@ -19052,11 +19040,11 @@ extension Motivation: Held {
 
 public struct Neo4jGraphConfig: Codable, Sendable, Hashable {
   public let type: Neo4jGraphConfigType
-  public var uri: String
+  public var uri: Neo4jUri
   public var username: String
   public var passwordEnv: String
   public var database: String
-  public init(uri: String, username: String, passwordEnv: String, database: String) {
+  public init(uri: Neo4jUri, username: String, passwordEnv: String, database: String) {
     self.type = .neo4j
     self.uri = uri
     self.username = username
@@ -19091,36 +19079,21 @@ public enum Neo4jGraphConfigType: String, Codable, Sendable, CaseIterable {
   case neo4j = "neo4j"
 }
 
-public struct NeptuneGraphConfig: Codable, Sendable, Hashable {
-  public let type: NeptuneGraphConfigType
-  public var endpoint: String
-  public var port: Int
-  public init(endpoint: String, port: Int) {
-    self.type = .neptune
-    self.endpoint = endpoint
-    self.port = port
-  }
+public struct Neo4jUri: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
   public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["type", "endpoint", "port"], in: "NeptuneGraphConfig")
-    self.type = try c.value("type")
-    self.endpoint = try c.value("endpoint")
-    self.port = try c.value("port")
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
   }
   public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.type, as: "type")
-    try c.encode(self.endpoint, as: "endpoint")
-    try c.encode(self.port, as: "port")
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
   }
 }
 
-extension NeptuneGraphConfig: Held {
-  public static var heldShape: Shape { Shape(ref: "NeptuneGraphConfig") }
-}
-
-public enum NeptuneGraphConfigType: String, Codable, Sendable, CaseIterable {
-  case neptune = "neptune"
+extension Neo4jUri: Held {
+  public static var heldShape: Shape { Shape(ref: "Neo4jUri") }
 }
 
 public struct NewKnowledgeBase: Codable, Sendable, Hashable {
@@ -34515,10 +34488,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     oneOf: [
       Shape(ref: "Neo4jGraphConfig"), Shape(ref: "JanusGraphConfig"),
-      Shape(ref: "NeptuneGraphConfig"), Shape(ref: "MemoryGraphConfig"),
+      Shape(ref: "MemoryGraphConfig"),
     ],
     discriminator: Discriminator(
-      property: "type", mapping: ["janusgraph": 1, "memory": 3, "neo4j": 0, "neptune": 2]))
+      property: "type", mapping: ["janusgraph": 1, "memory": 2, "neo4j": 0]))
   shapes["GraphConnection"] = Shape(
     kinds: [.object], required: ["resourceId", "resourceName", "entityTypes", "bidirectional"],
     members: [
@@ -35404,9 +35377,8 @@ internal let requiredSchemas: [String: Shape] = {
             members: [
               "external": Shape(
                 kinds: [.object], required: ["uri", "password"],
-                members: [
-                  "password": Shape(ref: "SecretRef"), "uri": Shape(kinds: [.string], minLength: 1),
-                ], closed: ["password", "uri"]), "image": Shape(ref: "Image"),
+                members: ["password": Shape(ref: "SecretRef"), "uri": Shape(ref: "Neo4jUri")],
+                closed: ["password", "uri"]), "image": Shape(ref: "Image"),
               "resources": Shape(ref: "Resources"), "type": Shape(kinds: [.string], minLength: 1),
               "username": Shape(kinds: [.string], minLength: 1),
             ], closed: ["external", "image", "resources", "type", "username"],
@@ -36249,16 +36221,50 @@ internal let requiredSchemas: [String: Shape] = {
       "database": Shape(kinds: [.string], minLength: 1),
       "passwordEnv": Shape(kinds: [.string], minLength: 1),
       "type": Shape(kinds: [.string], enumeration: [.string("neo4j")]),
-      "uri": Shape(kinds: [.string], minLength: 1),
-      "username": Shape(kinds: [.string], minLength: 1),
+      "uri": Shape(ref: "Neo4jUri"), "username": Shape(kinds: [.string], minLength: 1),
     ], closed: ["database", "passwordEnv", "type", "uri", "username"])
-  shapes["NeptuneGraphConfig"] = Shape(
-    kinds: [.object], required: ["type", "endpoint", "port"],
-    members: [
-      "endpoint": Shape(kinds: [.string], minLength: 1),
-      "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
-      "type": Shape(kinds: [.string], enumeration: [.string("neptune")]),
-    ], closed: ["endpoint", "port", "type"])
+  shapes["Neo4jUri"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [98...98], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [98...98], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [43...43], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [104...104], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [112...112], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [104...104], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [112...112], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+            ],
+          ], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
+      .step(Step(of: [47...47], min: 1, max: 1)), .step(Step(of: [47...47], min: 1, max: 1)),
+      .step(
+        Step(
+          of: [
+            0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+            8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+          ], min: 1, max: nil)),
+    ])
   shapes["NewKnowledgeBase"] = Shape(
     kinds: [.object], required: ["label", "endpoint", "did"],
     members: [

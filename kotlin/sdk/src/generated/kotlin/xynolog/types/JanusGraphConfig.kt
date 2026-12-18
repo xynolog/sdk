@@ -8,7 +8,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A graph kept in a JanusGraph server, asked in Gremlin. No service has been run against one. */
+/** A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the server must serve HTTP. No service has been run against one. */
 @Generated
 @Serializable
 public data class JanusGraphConfig(
@@ -16,7 +16,7 @@ public data class JanusGraphConfig(
     public val type: JanusGraphConfigType = JanusGraphConfigType.Janusgraph,
     /** The server's host. */
     public val host: String,
-    /** The port its Gremlin endpoint listens on. */
+    /** The port its Gremlin endpoint answers HTTP on. */
     public val port: Long,
 ) : GraphConfig {
     /** How Java makes a `JanusGraphConfig`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

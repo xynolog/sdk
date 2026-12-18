@@ -151,6 +151,13 @@ updates:
         patterns: ["*"]
       kotlin:
         patterns: ["*"]
+    ignore:
+      # CodeQL's java-kotlin extractor reads Kotlin below 2.4.30 only, and a
+      # Kotlin it cannot read fails the CodeQL analysis.
+      - dependency-name: org.jetbrains.kotlin.jvm
+        versions: ["[2.5,2.6)"]
+      - dependency-name: org.jetbrains.kotlin.plugin.serialization
+        versions: ["[2.5,2.6)"]
 
   - package-ecosystem: swift
     labels: ["dependencies", "no-changelog"]

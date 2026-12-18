@@ -687,7 +687,7 @@ __all__ = [
     "Metadata",
     "Motivation",
     "Neo4jGraphConfig",
-    "NeptuneGraphConfig",
+    "Neo4jUri",
     "NewKnowledgeBase",
     "OcrConfidence",
     "OllamaEmbeddingConfig",
@@ -6827,13 +6827,19 @@ class GraphCiter(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+Neo4jUri = NewType("Neo4jUri", str)
+"""
+Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+"""
+
+
 class Neo4jGraphConfig(WireModel, frozen=True, extra="forbid"):
     """
     A graph kept in a Neo4j database.
     """
 
     type: Literal["neo4j"]
-    uri: Annotated[str, Field(description="Where the database is reached (`bolt://host:7687`).")]
+    uri: Neo4jUri
     username: Annotated[str, Field(description="The user the service connects as.")]
     password_env: Annotated[
         str,
@@ -6846,22 +6852,12 @@ class Neo4jGraphConfig(WireModel, frozen=True, extra="forbid"):
 
 class JanusGraphConfig(WireModel, frozen=True, extra="forbid"):
     """
-    A graph kept in a JanusGraph server, asked in Gremlin. No service has been run against one.
+    A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the server must serve HTTP. No service has been run against one.
     """
 
     type: Literal["janusgraph"]
     host: Annotated[str, Field(description="The server's host.")]
-    port: Annotated[int, Field(description="The port its Gremlin endpoint listens on.")]
-
-
-class NeptuneGraphConfig(WireModel, frozen=True, extra="forbid"):
-    """
-    A graph kept in Amazon Neptune, asked in Gremlin. No service has been run against one.
-    """
-
-    type: Literal["neptune"]
-    endpoint: Annotated[str, Field(description="The cluster's endpoint: its host name.")]
-    port: Annotated[int, Field(description="The port its Gremlin endpoint listens on.")]
+    port: Annotated[int, Field(description="The port its Gremlin endpoint answers HTTP on.")]
 
 
 class MemoryGraphConfig(WireModel, frozen=True, extra="forbid"):
@@ -6873,7 +6869,7 @@ class MemoryGraphConfig(WireModel, frozen=True, extra="forbid"):
 
 
 type GraphConfig = Annotated[
-    Neo4jGraphConfig | JanusGraphConfig | NeptuneGraphConfig | MemoryGraphConfig,
+    Neo4jGraphConfig | JanusGraphConfig | MemoryGraphConfig,
     Field(
         description="The graph database a service writes or reads, and what that kind of database needs to be reached: one of the kinds `xynolog-graph` has a store for, told apart by `type`. A secret is never a value here: a database's password is named by the environment variable that holds it.",
         discriminator="type",
@@ -8829,7 +8825,7 @@ class KnowledgeIndexSpecGraphExternal(WireModel, frozen=True, extra="forbid"):
     A graph store somebody else runs.
     """
 
-    uri: Annotated[str, Field(description="Where it listens: `bolt://host:port`.")]
+    uri: Neo4jUri
     password: SecretRef
 
 

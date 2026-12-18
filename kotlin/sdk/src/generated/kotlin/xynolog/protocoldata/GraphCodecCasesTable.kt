@@ -229,15 +229,6 @@ internal object GraphCodecCasesAnnotationUpdatedSerializer : SignatureUnionSeria
     },
 )
 
-/** `reference_resolved` of the model of GraphCodecCases. */
-@Generated
-@Serializable
-public data class GraphCodecCasesReferenceResolved(
-    public val current: JsonElement,
-    public val source: String,
-    public val body: JsonElement,
-)
-
 /** `stored_properties` of the model of GraphCodecCases. */
 @Generated
 @Serializable
@@ -410,7 +401,6 @@ public data class GraphCodecCasesCasesItem(
     public val annotationStored: GraphCodecCasesAnnotationStored? = null,
     public val annotationRead: GraphCodecCasesAnnotationRead? = null,
     public val annotationUpdated: GraphCodecCasesAnnotationUpdated? = null,
-    public val referenceResolved: GraphCodecCasesReferenceResolved? = null,
     public val resourceStored: GraphCodecCasesResourceStored? = null,
     public val resourceRead: GraphCodecCasesResourceRead? = null,
 )

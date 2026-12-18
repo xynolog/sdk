@@ -44,6 +44,25 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- An account has one token in a process (protocol#221). `ServiceToken.Renew`
+  renews a token of the account that was refused or fell due, while it is the
+  one held, and otherwise gives the one held with no grant. The agent renews
+  by naming the token it holds to its `AgentConfig.Service`, on its schedule
+  and when the gateway refuses it, where it made a grant of its own each
+  time. So a token that falls due, or that the agent and another client of
+  the account are both refused, is renewed for both by one grant, however
+  many times it is named.
+- **Breaking:** Protocol 88fd682 (protocol#225): a Neo4j graph is reached at
+  one uri, whose scheme picks Bolt or the Query API, and Neptune goes.
+  `api.Neo4jUri` is new: the type of `api.Neo4jGraphConfig`'s `uri` and of a
+  knowledge base's external graph store's, each a string before.
+  `api.NeptuneGraphConfig` and `api.GraphConfig`'s Neptune variant are gone,
+  and Protocol's graph codec cases have no `referenceResolved` part.
+- Protocol 88fd682 (protocol#226): `protocoldata.LoadGraphStoreCases` reads
+  Protocol's new `graph/store-cases.json`, what a graph store answers after a
+  history of writes, as `protocoldata.GraphStoreCases`. No SDK reaches a graph
+  store, so the SDK runs none of its cases. protocol#223 and protocol#224
+  change nothing the SDK holds.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

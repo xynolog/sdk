@@ -308,7 +308,6 @@ __all__ = [
     "GraphCodecCasesProperties",
     "GraphCodecCasesRead",
     "GraphCodecCasesReadProperties",
-    "GraphCodecCasesReferenceResolved",
     "GraphCodecCasesRefused",
     "GraphCodecCasesResourceRead",
     "GraphCodecCasesResourceReadRead",
@@ -324,6 +323,29 @@ __all__ = [
     "GraphCodecCasesUpdates",
     "GraphDatabaseCasesCasesItem",
     "GraphDatabaseCasesTable",
+    "GraphStoreCasesAnnotationDeleted",
+    "GraphStoreCasesAnnotationRead",
+    "GraphStoreCasesAnnotationStored",
+    "GraphStoreCasesAnnotationUpdated",
+    "GraphStoreCasesAnnotationsOfResource",
+    "GraphStoreCasesAnswers",
+    "GraphStoreCasesAnswersItem",
+    "GraphStoreCasesAnswersValue",
+    "GraphStoreCasesCasesItem",
+    "GraphStoreCasesCleared",
+    "GraphStoreCasesConnections",
+    "GraphStoreCasesEntityTypesCounted",
+    "GraphStoreCasesGraphCodecCasesUpdates",
+    "GraphStoreCasesMotivation",
+    "GraphStoreCasesReadsItem",
+    "GraphStoreCasesReferencedBy",
+    "GraphStoreCasesResourceChanged",
+    "GraphStoreCasesResourceDeleted",
+    "GraphStoreCasesResourceRead",
+    "GraphStoreCasesResourceStored",
+    "GraphStoreCasesResourcesListed",
+    "GraphStoreCasesTable",
+    "GraphStoreCasesWritesItem",
     "JobsFilterCasesCasesItem",
     "JobsFilterCasesJob",
     "JobsFilterCasesJobType",
@@ -841,6 +863,7 @@ __all__ = [
     "graph_codec_cases",
     "graph_database_cases",
     "graph_schema",
+    "graph_store_cases",
     "identifiers_kinds",
     "jobs_budgets",
     "jobs_filter_cases",
@@ -1558,6 +1581,7 @@ type ClientClockCasesSubject = Literal[
     "jobFollower",
     "jobPoll",
     "jobPollTimeout",
+    "refusedAccountToken",
     "refusedAgentGrant",
     "refusedAgentSignIn",
     "refusedBusRequest",
@@ -1566,6 +1590,7 @@ type ClientClockCasesSubject = Literal[
     "saveDebounce",
     "scopeLetGo",
     "scopeTaken",
+    "sharedAccountToken",
     "timedOutBusRequest",
     "unansweredEmit",
     "unansweredRequest",
@@ -2410,12 +2435,6 @@ class GraphCodecCasesAnnotationUpdatedRefused(WireModel, frozen=True, extra="for
 type GraphCodecCasesAnnotationUpdated = GraphCodecCasesUpdated | GraphCodecCasesAnnotationUpdatedRefused
 
 
-class GraphCodecCasesReferenceResolved(WireModel, frozen=True, extra="forbid"):
-    current: JsonValue
-    source: str
-    body: JsonValue
-
-
 class GraphCodecCasesStoredProperties(WireModel, frozen=True, extra="forbid"):
     id: str
     name: str
@@ -2476,7 +2495,6 @@ class GraphCodecCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     annotation_stored: Annotated[GraphCodecCasesAnnotationStored | None, Field(alias="annotationStored")] = None
     annotation_read: Annotated[GraphCodecCasesAnnotationRead | None, Field(alias="annotationRead")] = None
     annotation_updated: Annotated[GraphCodecCasesAnnotationUpdated | None, Field(alias="annotationUpdated")] = None
-    reference_resolved: Annotated[GraphCodecCasesReferenceResolved | None, Field(alias="referenceResolved")] = None
     resource_stored: Annotated[GraphCodecCasesResourceStored | None, Field(alias="resourceStored")] = None
     resource_read: Annotated[GraphCodecCasesResourceRead | None, Field(alias="resourceRead")] = None
 
@@ -2495,6 +2513,153 @@ class GraphDatabaseCasesCasesItem(WireModel, frozen=True, extra="forbid"):
 class GraphDatabaseCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[GraphDatabaseCasesCasesItem]
+
+
+class GraphStoreCasesResourceStored(WireModel, frozen=True, extra="forbid"):
+    write: Literal["resourceStored"]
+    resource: JsonValue
+    refused: str | None = None
+
+
+class GraphStoreCasesResourceChanged(WireModel, frozen=True, extra="forbid"):
+    write: Literal["resourceChanged"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    archived: bool | None = None
+    entity_types: Annotated[list[str] | None, Field(alias="entityTypes")] = None
+    refused: str | None = None
+
+
+class GraphStoreCasesResourceDeleted(WireModel, frozen=True, extra="forbid"):
+    write: Literal["resourceDeleted"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+class GraphStoreCasesAnnotationStored(WireModel, frozen=True, extra="forbid"):
+    write: Literal["annotationStored"]
+    annotation: JsonValue
+    refused: str | None = None
+
+
+class GraphStoreCasesGraphCodecCasesUpdates(WireModel, frozen=True, extra="forbid"):
+    body: list[JsonValue] | None = None
+    modified: str | None = None
+    target: JsonValue | None = None
+    id: str | None = None
+
+
+class GraphStoreCasesAnnotationUpdated(WireModel, frozen=True, extra="forbid"):
+    write: Literal["annotationUpdated"]
+    annotation_id: Annotated[str, Field(alias="annotationId")]
+    updates: GraphStoreCasesGraphCodecCasesUpdates
+    refused: str | None = None
+
+
+class GraphStoreCasesAnnotationDeleted(WireModel, frozen=True, extra="forbid"):
+    write: Literal["annotationDeleted"]
+    annotation_id: Annotated[str, Field(alias="annotationId")]
+
+
+class GraphStoreCasesCleared(WireModel, frozen=True, extra="forbid"):
+    write: Literal["cleared"]
+
+
+type GraphStoreCasesWritesItem = Annotated[
+    GraphStoreCasesResourceStored
+    | GraphStoreCasesResourceChanged
+    | GraphStoreCasesResourceDeleted
+    | GraphStoreCasesAnnotationStored
+    | GraphStoreCasesAnnotationUpdated
+    | GraphStoreCasesAnnotationDeleted
+    | GraphStoreCasesCleared,
+    Field(discriminator="write"),
+]
+
+
+class GraphStoreCasesResourceRead(WireModel, frozen=True, extra="forbid"):
+    read: Literal["resourceRead"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    answers: JsonValue | None = None
+
+
+class GraphStoreCasesAnswers(WireModel, frozen=True, extra="forbid"):
+    resources: list[str]
+    total: int
+
+
+class GraphStoreCasesResourcesListed(WireModel, frozen=True, extra="forbid"):
+    read: Literal["resourcesListed"]
+    entity_types: Annotated[list[str], Field(alias="entityTypes")]
+    search: str | None = None
+    archived: bool | None = None
+    offset: int
+    limit: int
+    answers: GraphStoreCasesAnswers
+
+
+class GraphStoreCasesAnnotationRead(WireModel, frozen=True, extra="forbid"):
+    read: Literal["annotationRead"]
+    annotation_id: Annotated[str, Field(alias="annotationId")]
+    answers: JsonValue | None = None
+
+
+class GraphStoreCasesAnnotationsOfResource(WireModel, frozen=True, extra="forbid"):
+    read: Literal["annotationsOfResource"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    answers: list[str]
+
+
+type GraphStoreCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
+
+
+class GraphStoreCasesReferencedBy(WireModel, frozen=True, extra="forbid"):
+    read: Literal["referencedBy"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    motivation: GraphStoreCasesMotivation | None = None
+    answers: list[str]
+
+
+class GraphStoreCasesAnswersValue(WireModel, frozen=True, extra="forbid"):
+    annotations: list[str]
+    bidirectional: bool
+
+
+class GraphStoreCasesConnections(WireModel, frozen=True, extra="forbid"):
+    read: Literal["connections"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    answers: dict[str, GraphStoreCasesAnswersValue]
+
+
+class GraphStoreCasesAnswersItem(WireModel, frozen=True, extra="forbid"):
+    type: str
+    count: int
+
+
+class GraphStoreCasesEntityTypesCounted(WireModel, frozen=True, extra="forbid"):
+    read: Literal["entityTypesCounted"]
+    answers: list[GraphStoreCasesAnswersItem]
+
+
+type GraphStoreCasesReadsItem = Annotated[
+    GraphStoreCasesResourceRead
+    | GraphStoreCasesResourcesListed
+    | GraphStoreCasesAnnotationRead
+    | GraphStoreCasesAnnotationsOfResource
+    | GraphStoreCasesReferencedBy
+    | GraphStoreCasesConnections
+    | GraphStoreCasesEntityTypesCounted,
+    Field(discriminator="read"),
+]
+
+
+class GraphStoreCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    writes: list[GraphStoreCasesWritesItem]
+    reads: list[GraphStoreCasesReadsItem]
+
+
+class GraphStoreCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[GraphStoreCasesCasesItem]
 
 
 type JobsFilterCasesJobType = Literal["mark", "yield"]
@@ -5894,10 +6059,11 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/GraphConfig.json": "specs/src/graph/GraphConfig.json",
         "https://xynolog.org/protocol/GraphDatabaseCases.json": "specs/src/graph/GraphDatabaseCases.json",
         "https://xynolog.org/protocol/GraphSchema.json": "specs/src/graph/GraphSchema.json",
+        "https://xynolog.org/protocol/GraphStoreCases.json": "specs/src/graph/GraphStoreCases.json",
         "https://xynolog.org/protocol/JanusGraphConfig.json": "specs/src/graph/JanusGraphConfig.json",
         "https://xynolog.org/protocol/MemoryGraphConfig.json": "specs/src/graph/MemoryGraphConfig.json",
         "https://xynolog.org/protocol/Neo4jGraphConfig.json": "specs/src/graph/Neo4jGraphConfig.json",
-        "https://xynolog.org/protocol/NeptuneGraphConfig.json": "specs/src/graph/NeptuneGraphConfig.json",
+        "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
         "https://xynolog.org/protocol/IdentifiersKinds.json": "specs/src/identifiers/IdentifiersKinds.json",
         "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
         "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
@@ -6366,6 +6532,11 @@ def graph_schema(root: Path) -> GraphSchema:
     return read_model(root, "specs/src/graph/schema.json", GraphSchema)
 
 
+def graph_store_cases(root: Path) -> GraphStoreCasesTable:
+    """`graph/store-cases.json`, read as `GraphStoreCasesTable`."""
+    return read_model(root, "specs/src/graph/store-cases.json", GraphStoreCasesTable)
+
+
 def identifiers_kinds(root: Path) -> IdentifiersKinds:
     """`identifiers/kinds.json`, read as `IdentifiersKinds`."""
     return read_model(root, "specs/src/identifiers/kinds.json", IdentifiersKinds)
@@ -6775,6 +6946,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "graph_codec_cases": graph_codec_cases,
         "graph_database_cases": graph_database_cases,
         "graph_schema": graph_schema,
+        "graph_store_cases": graph_store_cases,
         "identifiers_kinds": identifiers_kinds,
         "jobs_budgets": jobs_budgets,
         "jobs_filter_cases": jobs_filter_cases,

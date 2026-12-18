@@ -690,6 +690,22 @@ class SignInTest {
         }
     }
 
+    @Test
+    fun anAgentHoldingNoTokenRenewsWhenARefusalNamesNone() = runBlocking {
+        val realm = realm()
+        val granted = tokenFor("service-1")
+        realm.script("/token", Said(503, buildJsonObject { put("error", "down") }), issued(granted))
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming()), TransportTiming()).use { agent ->
+            // An agent whose first grant failed holds no token.
+            assertThrows(SignInError::class.java) { runBlocking { agent.signIn() } }
+            assertNull(agent.token.value)
+            // A refusal of a request that carried none renews it, as every SDK's agent does.
+            assertEquals(granted, agent.refresh(null))
+            assertEquals(granted, agent.token.value)
+            assertEquals(2, realm.of("/token").size)
+        }
+    }
+
     // ── A client of the caller's ─────────────────────────────────────────
 
     @Test

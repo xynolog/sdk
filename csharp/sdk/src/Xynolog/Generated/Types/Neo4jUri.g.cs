@@ -4,8 +4,5 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireEnum]
-public enum NeptuneGraphConfigType
-{
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("neptune")] Neptune,
-}
+[global::Xynolog.Serialization.WireValue]
+public sealed record Neo4jUri(string Value);

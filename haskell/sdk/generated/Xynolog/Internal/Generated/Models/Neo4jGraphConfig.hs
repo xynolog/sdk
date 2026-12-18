@@ -8,11 +8,12 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.Neo4jUri
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Neo4jGraphConfig = Neo4jGraphConfig
   { neo4jGraphConfigType :: Neo4jGraphConfigType,
-    neo4jGraphConfigUri :: Text,
+    neo4jGraphConfigUri :: Neo4jUri,
     neo4jGraphConfigUsername :: Text,
     neo4jGraphConfigPasswordEnv :: Text,
     neo4jGraphConfigDatabase :: Text
