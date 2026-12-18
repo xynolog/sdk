@@ -333,7 +333,11 @@ let called = credential.client_id.clone();
 let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
+    Arc::new(ServiceToken::new(
+        Credential::Key(Box::new(credential)),
+        http.clone(),
+        &timing,
+    )),
     http.clone(),
     &timing,
     None,

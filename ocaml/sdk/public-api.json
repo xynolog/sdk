@@ -110,8 +110,8 @@
     "dune.lock/x509.1.2.1.pkg": "ca24a437a6af4a97e724e0e25ffb03baaadecae47220c11c2763aeccfe64b7d7",
     "dune.lock/yojson.3.0.0.pkg": "d1536ef266187c4f3c66bbcef7998bac8497c175450463e075b552e0e99dc3a3",
     "dune.lock/zarith.1.14.pkg": "fd76eda421de026914a0de1c4d81d4140fd0d685f596dfe5aae1a5b83f06b75c",
-    "lib/agent.ml": "35e1992d9eb34f990af64b2e6d18e53b38f2ba7409f7505f6a7c4543744a3e99",
-    "lib/agent.mli": "229b59dac7850d728658ad6608173051ef87de0c4a985196b779c2fa8e4ad05f",
+    "lib/agent.ml": "62b87a67cb366d8c96f7ccd7b93be9fcb105d30a07d3efb2fab7711981709168",
+    "lib/agent.mli": "f8f841f64305d02af66db8bf64c5bc8c59439d224a579d2dd3ba7102eba1c919",
     "lib/annotation_id.ml": "89b28788c764acd701a41d2c74290dd2748d850aa1d2f794f56740174ccfc7d7",
     "lib/annotations.ml": "567407ec5cab10d3306de1f6845d0d2d50bdf16bd9bb2e63de904c8672d20c48",
     "lib/annotations.mli": "acb22f1dc80068dea42d95541b1be3298d49e695ff52bb7f664bdc957c339041",
@@ -227,7 +227,7 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "949e8a0fe42a5c517d1b35af89b2cd6d454977a12db0cf30269bc11355c04661",
+    "lib/protocol_data.ml": "5181f493870092167d733a119bd868df551a9ef0cf54ab6ebb6aeb031a782713",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "685d2d9c1c70edb31c9a29aafbe3ca9b1efc41d0239700dc58b7a5d459ddf689",
@@ -266,7 +266,7 @@
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
     "lib/service_texts.ml": "061fb5f334345ffd066b8e1117e90f06d2c74ca7784fbfdb43fd5e40d3b9e5a2",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
-    "lib/service_token.mli": "bcb7204497bee5af0b1dc3642e09c211dfcd2f82dbb3b7165cbb3b3a2f5925e7",
+    "lib/service_token.mli": "b7405b8ba6bd6924030e0334b16e7a783ac5aeb55de944b44badfc2d8865332a",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
     "lib/session.mli": "76e764a07072568dcc599e1e51a95c3ecd19fded4ff0b11b1183fc56851bb2fb",
     "lib/session_notices.ml": "cccea843423b06e5802f1675a614063b9533b8a5ea8038fa19d76db1f8eeec59",
@@ -39801,39 +39801,17 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Agent.proof",
-      "declaration": "type proof =\n  Xynolog__.Service_token.proof =\n    Secret of string\n  | Key of Xynolog__.Oauth.rsa_key",
-      "representation": "variant",
-      "constructors": [
-        "Secret",
-        "Key"
-      ],
-      "variants": [
-        {
-          "name": "Secret",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Key",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Agent.error",
-      "declaration": "type error =\n    Issuer of Xynolog__.Oauth.error\n  | Gateway of Xynolog__.Http_wire.failure\n  | Invalid_identity",
+      "declaration": "type error =\n    Account of Xynolog__.Service_token.failure\n  | Gateway of Xynolog__.Http_wire.failure\n  | Invalid_identity",
       "representation": "variant",
       "constructors": [
-        "Issuer",
+        "Account",
         "Gateway",
         "Invalid_identity"
       ],
       "variants": [
         {
-          "name": "Issuer",
+          "name": "Account",
           "fields": [],
           "unit": false
         },
@@ -39858,7 +39836,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Agent.sign_in",
-      "declaration": "val sign_in :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  issuer:Xynolog__.Records.Pending_authorization_issuer.t ->\n  http:Xynolog__.Oauth.http ->\n  client_id:string ->\n  proof:proof ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> (t, error) result"
+      "declaration": "val sign_in :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  service:Xynolog__.Service_token.service_token ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  unit -> (t, error) result"
     },
     {
       "kind": "value",
@@ -42424,11 +42402,6 @@
       "kind": "value",
       "path": "Xynolog.Service_token.dispose",
       "declaration": "val dispose : service_token -> unit"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Service_token.grant",
-      "declaration": "val grant :\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  http:Xynolog__.Oauth.http ->\n  issuer:Xynolog__.Records.Pending_authorization_issuer.t ->\n  client_id:string ->\n  proof:proof ->\n  jti:(unit -> string) ->\n  (Xynolog__.Oauth.service Xynolog__.Oauth.tokens, Xynolog__.Oauth.error)\n  result"
     },
     {
       "kind": "module",
@@ -49174,12 +49147,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Client_clock_cases",
-      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Discovery\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Job_follower\n      | Job_poll\n      | Job_poll_timeout\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Client_clock_cases :\n  sig\n    type subject =\n        Degraded_stream\n      | Device_grant\n      | Discovery\n      | Handoff_linger\n      | Held_job_stall\n      | Invalidation_window\n      | Job_follower\n      | Job_poll\n      | Job_poll_timeout\n      | Refused_account_token\n      | Refused_agent_grant\n      | Refused_agent_sign_in\n      | Refused_bus_request\n      | Refused_stream\n      | Renewal\n      | Save_debounce\n      | Scope_let_go\n      | Scope_taken\n      | Shared_account_token\n      | Timed_out_bus_request\n      | Unanswered_emit\n      | Unanswered_request\n      | Unanswered_stream\n      | Unreachable_agent_sign_in\n    val subject_value : subject -> string\n    val subject_json : subject -> [> `String of string ]\n    val subject_of_value : string -> subject option\n    type counted = { counted : int; }\n    val counted_json :\n      counted -> [> `Assoc of (string * [> `Int of int ]) list ]\n    val counted_of_json :\n      Yojson.Safe.t -> (counted, Xynolog__.Fault.t) result\n    type object_ = {\n      timing : string;\n      times : float option;\n      plus_ms : int option;\n    }\n    val object__json :\n      object_ ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type pass_pass = Integer of int | Object of object_\n    val pass_pass_json :\n      pass_pass ->\n      [> `Assoc of\n           (string * [> `Float of float | `Int of int | `String of string ])\n           list\n       | `Int of int ]\n    val pass_pass_of_json :\n      Yojson.Safe.t -> (pass_pass, Xynolog__.Fault.t) result\n    type pass = { pass : pass_pass; }\n    val pass_json :\n      pass ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list ]\n    val pass_of_json : Yojson.Safe.t -> (pass, Xynolog__.Fault.t) result\n    type item_steps_item = Settle | Act\n    val item_steps_item_value : item_steps_item -> string\n    val item_steps_item_json : item_steps_item -> [> `String of string ]\n    val item_steps_item_of_value : string -> item_steps_item option\n    type steps_item =\n        String of item_steps_item\n      | Counted of counted\n      | Pass of pass\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Float of float | `Int of int | `String of string ])\n                 list\n             | `Int of int ])\n           list\n       | `String of string ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type given = {\n      retry_after_seconds : int option;\n      lifetime_seconds : int option;\n      interval_seconds : int option;\n      answers : string list option;\n      status : int option;\n    }\n    val given_json :\n      given ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val given_of_json : Yojson.Safe.t -> (given, Xynolog__.Fault.t) result\n    type cases_item = {\n      subject : subject;\n      case : string;\n      steps : steps_item list;\n      given : given option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Float of float\n                              | `Int of int\n                              | `String of string ])\n                            list\n                        | `Int of int ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of [> `String of string ] list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Float of float\n                                         | `Int of int\n                                         | `String of string ])\n                                       list\n                                   | `Int of int ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Client_clock_cases.subject",
-      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Discovery\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Job_follower\n  | Job_poll\n  | Job_poll_timeout\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
+      "declaration": "type subject =\n    Degraded_stream\n  | Device_grant\n  | Discovery\n  | Handoff_linger\n  | Held_job_stall\n  | Invalidation_window\n  | Job_follower\n  | Job_poll\n  | Job_poll_timeout\n  | Refused_account_token\n  | Refused_agent_grant\n  | Refused_agent_sign_in\n  | Refused_bus_request\n  | Refused_stream\n  | Renewal\n  | Save_debounce\n  | Scope_let_go\n  | Scope_taken\n  | Shared_account_token\n  | Timed_out_bus_request\n  | Unanswered_emit\n  | Unanswered_request\n  | Unanswered_stream\n  | Unreachable_agent_sign_in",
       "representation": "variant",
       "constructors": [
         "Degraded_stream",
@@ -49191,6 +49164,7 @@
         "Job_follower",
         "Job_poll",
         "Job_poll_timeout",
+        "Refused_account_token",
         "Refused_agent_grant",
         "Refused_agent_sign_in",
         "Refused_bus_request",
@@ -49199,6 +49173,7 @@
         "Save_debounce",
         "Scope_let_go",
         "Scope_taken",
+        "Shared_account_token",
         "Timed_out_bus_request",
         "Unanswered_emit",
         "Unanswered_request",
@@ -49252,6 +49227,11 @@
           "unit": true
         },
         {
+          "name": "Refused_account_token",
+          "fields": [],
+          "unit": true
+        },
+        {
           "name": "Refused_agent_grant",
           "fields": [],
           "unit": true
@@ -49288,6 +49268,11 @@
         },
         {
           "name": "Scope_taken",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Shared_account_token",
           "fields": [],
           "unit": true
         },

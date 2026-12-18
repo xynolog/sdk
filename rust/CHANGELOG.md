@@ -56,6 +56,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** an account has one token in a process (protocol#221).
+  `AgentToken::sign_in` takes its `ServiceToken` in an `Arc`, which a client
+  the process makes as the same account shares. `ServiceToken::token(renewed)`
+  is gone: `ServiceToken::token()` gives the token held until it is due, and
+  `ServiceToken::renew(refused)` renews a token of the account that was
+  refused or fell due, while it is the one held, and otherwise gives the one
+  held with no grant. The agent renews by naming the token it holds, on its
+  schedule and when the gateway refuses it, where it made a grant of its own
+  each time. So a token that falls due, or that the agent and another client
+  of the account are both refused, is renewed for both by one grant, however
+  many times it is named.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

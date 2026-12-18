@@ -1,9 +1,9 @@
 (** A service account named by a knowledge base's gateway. *)
 
-type proof = Service_token.proof = Secret of string | Key of Oauth.rsa_key
-
 type error =
-  | Issuer of Oauth.error
+  | Account of Service_token.failure
+      (** The account's token gave none: its issuer gave no token, or it was
+          disposed of. *)
   | Gateway of Http_wire.failure
   | Invalid_identity
 
@@ -13,10 +13,7 @@ val sign_in :
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   timing:Client_timing.transport ->
-  issuer:Records.Pending_authorization_issuer.t ->
-  http:Oauth.http ->
-  client_id:string ->
-  proof:proof ->
+  service:Service_token.service_token ->
   key:(unit -> string) ->
   call:
     (sw:Eio.Switch.t ->
@@ -27,10 +24,17 @@ val sign_in :
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
   unit ->
   (t, error) result
-(** The key source provides unique assertion IDs and HTTP idempotency keys.
-    [timing] bounds the grant, its renewals and the request for who the token
-    is, and steps the session's renewal backoff. *)
+(** [service] is the account's one token in the process: a client the process
+    makes as the same account shares it. The agent signs in with the token it
+    holds, and renews by naming the token it holds, so a token that falls due,
+    or that the agent and that client are both refused, is renewed for both by
+    one grant. The key source provides HTTP idempotency keys. [timing] bounds
+    the request for who the token is, and steps the session's renewal backoff.
+*)
 
 val did : t -> Identifiers.User_id.t
 val session : t -> Session.t
+
 val close : t -> unit
+(** Stop keeping the agent signed in. [service] is the process's, and stays
+    open. *)

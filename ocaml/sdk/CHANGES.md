@@ -53,6 +53,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** an account has one token in a process (protocol#221).
+  `Agent.sign_in` takes `~service`, the account's `Service_token`, which a
+  client the process makes as the same account shares, in place of
+  `~issuer`, `~http`, `~client_id` and `~proof`: the agent makes no grant of
+  its own. It signs in with `Service_token.token`, and renews by naming the
+  token it holds to `Service_token.renew`, on its schedule and when the
+  gateway refuses it. So a token that falls due, or that the agent and another
+  client of the account are both refused, is renewed for both by one grant.
+  `Agent.error`'s `Issuer` is `Account`, carrying the `Service_token.failure`.
+  `Agent.proof` and `Service_token.grant` are gone: a proof is a
+  `Service_token.proof`.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

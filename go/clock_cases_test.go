@@ -626,6 +626,105 @@ func refusedAgentGrant(t *testing.T, given protocoldata.ClientClockCasesGiven) c
 	return agentSignIn(t, &agentServers{t: t, grantStatus: given.Status}, false)
 }
 
+// ── One account's token ─────────────────────────────────────────────────
+
+// accountServers is an account's issuer and its gateway in the bubble. The
+// issuer grants another token that lives an hour each time it is asked, and
+// the gateway names the agent. It counts the grants.
+type accountServers struct {
+	t      *testing.T
+	grants atomic.Int64
+}
+
+func (a *accountServers) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch where := "http://" + r.Host + r.URL.Path; where {
+	case issuerOrigin + "/.well-known/openid-configuration":
+		answerJSON(a.t, w, http.StatusOK, map[string]any{"issuer": issuerOrigin, "token_endpoint": issuerOrigin + "/token"})
+	case issuerOrigin + "/token":
+		n := int(a.grants.Add(1))
+		answerJSON(a.t, w, http.StatusOK, map[string]any{"access_token": tokenFor(time.Hour, n), "token_type": "Bearer", "expires_in": 3600})
+	case gatewayOrigin + xynolog.RouteGetCurrentUser.Path:
+		answerJSON(a.t, w, http.StatusOK, map[string]any{"did": "did:web:example.org:agents:smelter", "email": nil, "name": nil, "image": nil, "domain": "example.org"})
+	default:
+		a.t.Errorf("%s %s was asked, which an agent and another client of its account do not ask", r.Method, where)
+		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+// oneAccount is an agent at servers, signed in as the case begins, and the
+// account's ServiceToken it signed in with, which a second client of the
+// account shares (protocol/contract/TRANSPORT-HTTP.md § An agent's sign-in).
+func oneAccount(t *testing.T, servers *accountServers) (*xynolog.AgentToken, *xynolog.ServiceToken) {
+	client := httptest.NewTestServer(t, servers).Client()
+	service := xynolog.NewServiceToken(
+		xynolog.SecretCredential{Issuer: issuerOrigin, ClientID: "smelter", ClientSecret: "a-client-secret"},
+		xynolog.Issuer{HTTP: client, Timing: xynolog.DefaultTransportTiming(), Random: lowest},
+	)
+	agent, err := xynolog.SignInAgent(context.Background(), xynolog.AgentConfig{Gateway: gatewayOrigin, Service: service, HTTP: client, Timing: xynolog.DefaultTransportTiming(), Random: lowest})
+	if err != nil {
+		t.Fatalf("the agent did not sign in: %v", err)
+	}
+	t.Cleanup(agent.Close)
+	return agent, service
+}
+
+// heldBy is the token a client gives in the Authorization header's value.
+func heldBy(authorization string) (string, error) {
+	token, ok := strings.CutPrefix(authorization, "Bearer ")
+	if !ok {
+		return "", fmt.Errorf("%q is no bearer's Authorization", authorization)
+	}
+	return token, nil
+}
+
+func sharedAccountToken(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
+	servers := &accountServers{t: t}
+	_, service := oneAccount(t, servers)
+	return clockSubject{
+		counted: func() int { return int(servers.grants.Load()) },
+		act: func() error {
+			_, err := service.Authorization(context.Background())
+			return err
+		},
+	}
+}
+
+func refusedAccountToken(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
+	servers := &accountServers{t: t}
+	agent, service := oneAccount(t, servers)
+	authorization, err := service.Authorization(context.Background())
+	if err != nil {
+		t.Fatalf("the second client was given no token: %v", err)
+	}
+	holding, err := heldBy(authorization)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return clockSubject{
+		counted: func() int { return int(servers.grants.Load()) },
+		act: func() error {
+			refused := holding
+			agentRenewed := make(chan bool, 1)
+			go func() {
+				_, ok := agent.Refresh(context.Background(), agent.Token().Value())
+				agentRenewed <- ok
+			}()
+			renewed, err := service.Renew(context.Background(), refused)
+			if !<-agentRenewed {
+				return errors.New("the agent was given no token")
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := service.Renew(context.Background(), refused); err != nil {
+				return err
+			}
+			holding = renewed
+			return nil
+		},
+	}
+}
+
 // ── A session ───────────────────────────────────────────────────────────
 
 func renewalSubject(t *testing.T, given protocoldata.ClientClockCasesGiven) clockSubject {
@@ -917,6 +1016,8 @@ var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, 
 	"refusedAgentSignIn":     refusedAgentSignIn,
 	"unreachableAgentSignIn": unreachableAgentSignIn,
 	"refusedAgentGrant":      refusedAgentGrant,
+	"sharedAccountToken":     sharedAccountToken,
+	"refusedAccountToken":    refusedAccountToken,
 }
 
 // ── A case, played ──────────────────────────────────────────────────────

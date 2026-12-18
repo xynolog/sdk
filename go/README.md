@@ -189,6 +189,13 @@ func Work(ctx context.Context, gateway, issuer, secret string) error {
 }
 ```
 
+An account has one token in a process. A client the process makes as the
+same account, such as one of the Archivist, is made with the same
+`ServiceToken`: it asks it for the token each request carries
+(`Authorization`), and names a token refused to have it renewed (`Renew`). A
+token that falls due, or that the agent and that client are both refused, is
+renewed for both by one grant.
+
 That account proves itself with a secret, as each of Xynolog's own services
 does. A worker's proves itself with a key: the launcher hands the worker its
 RSA key, a PKCS#8 PEM, as `XYNOLOG_OIDC_CLIENT_KEY`, and a

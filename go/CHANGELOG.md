@@ -44,6 +44,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- An account has one token in a process (protocol#221). `ServiceToken.Renew`
+  renews a token of the account that was refused or fell due, while it is the
+  one held, and otherwise gives the one held with no grant. The agent renews
+  by naming the token it holds to its `AgentConfig.Service`, on its schedule
+  and when the gateway refuses it, where it made a grant of its own each
+  time. So a token that falls due, or that the agent and another client of
+  the account are both refused, is renewed for both by one grant, however
+  many times it is named.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

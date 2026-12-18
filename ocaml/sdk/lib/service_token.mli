@@ -18,16 +18,14 @@ val make :
   service_token
 
 val token : service_token -> (string, failure) result
+(** The token held until it is due, and a new grant after. *)
+
 val renew : service_token -> refused:string -> (string, failure) result
+(** Renew [refused], a token of the account that was refused or has fallen due:
+    a new grant while it is the token held, and the token held, with no grant,
+    once it has been renewed. One grant is made at a time, and whoever names a
+    token renewed while they waited is given what that grant brought, so an
+    agent and every other client of the account that name one token cost one
+    grant (protocol/contract/TRANSPORT-HTTP.md § An agent's sign-in). *)
 val authorization : service_token -> (string, failure) result
 val dispose : service_token -> unit
-
-val grant :
-  clock:Clock.t ->
-  timing:Client_timing.transport ->
-  http:Oauth.http ->
-  issuer:Records.Pending_authorization_issuer.t ->
-  client_id:string ->
-  proof:proof ->
-  jti:(unit -> string) ->
-  (Oauth.service Oauth.tokens, Oauth.error) result

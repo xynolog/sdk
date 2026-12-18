@@ -78,7 +78,9 @@ use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::AgentToken;
 use xynolog_http_transport::oauth::sign_in_with_device_grant;
 use xynolog_http_transport::service_account::{Credential, SecretCredential, ServiceToken};
-use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
+use xynolog_http_transport::transport::{
+    HttpTransport, HttpTransportConfig, TokenRefresher, TransportTiming,
+};
 
 static TABLE: LazyLock<ClientClockCases> = LazyLock::new(|| {
     protocol_data::client_clock_cases(&protocol::root()).expect("the clock table reads as its type")
@@ -896,8 +898,9 @@ fn renewal(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subj
 // ── An agent's sign-in ──────────────────────────────────────────────────
 
 /// What an agent's issuer and gateway in this process answer: the grant with
-/// a token that lives an hour, or `grant_status`; and the naming request with
-/// `naming_status`. No subject has the gateway name the agent.
+/// a token that lives an hour, another each time it is asked, or
+/// `grant_status`; and the naming request with `naming_status`, or with the
+/// agent's name.
 struct AgentServers {
     ledger: Arc<Ledger>,
     origin: String,
@@ -912,10 +915,11 @@ async fn agent_answer(State(servers): State<Arc<AgentServers>>, request: Request
         .await
         .expect("the request's body");
     let realm = format!("{}{REALM}", servers.origin);
-    if path == GET_CURRENT_USER.path
-        && let Some(status) = servers.naming_status
-    {
-        return (status, Json(json!({}))).into_response();
+    if path == GET_CURRENT_USER.path {
+        return match servers.naming_status {
+            Some(status) => (status, Json(json!({}))).into_response(),
+            None => Json(alice()).into_response(),
+        };
     }
     match path.strip_prefix(REALM) {
         Some("/.well-known/openid-configuration") => Json(json!({
@@ -997,15 +1001,7 @@ async fn agent_sign_in(
         network.http()
     };
     let gateway = network.origin.clone();
-    let service = ServiceToken::new(
-        Credential::Secret(SecretCredential {
-            issuer: format!("{}{REALM}", network.origin),
-            client_id: "smelter".to_owned(),
-            client_secret: "a-client-secret".to_owned(),
-        }),
-        network.http(),
-        &TransportTiming::default(),
-    );
+    let service = smelter_account(&network);
     let signing_in = tokio::spawn(async move {
         let _ = AgentToken::sign_in(
             &gateway,
@@ -1049,6 +1045,115 @@ fn unreachable_agent_sign_in(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture
 
 fn refused_agent_grant(given: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
     async move { agent_sign_in(Some(status_given(given)), None, false).await }.boxed_local()
+}
+
+/// The token of the account an agent of `network` signs in as.
+fn smelter_account(network: &Network) -> Arc<ServiceToken> {
+    Arc::new(ServiceToken::new(
+        Credential::Secret(SecretCredential {
+            issuer: format!("{}{REALM}", network.origin),
+            client_id: "smelter".to_owned(),
+            client_secret: "a-client-secret".to_owned(),
+        }),
+        network.http(),
+        &TransportTiming::default(),
+    ))
+}
+
+// ── One account's token ─────────────────────────────────────────────────
+
+/// An agent signed in as the case begins, at an issuer that grants another
+/// token that lives an hour each time it is asked and a gateway that names
+/// the agent; and the account's `ServiceToken` it signed in with, which a
+/// second client of the account shares
+/// (protocol/contract/TRANSPORT-HTTP.md § An agent's sign-in).
+async fn one_account() -> (Arc<AgentToken>, Arc<ServiceToken>, Network) {
+    let ledger = Arc::new(Ledger::default());
+    let serving = ledger.clone();
+    let network = Network::serve(ledger, move |origin| {
+        Router::new()
+            .fallback(agent_answer)
+            .with_state(Arc::new(AgentServers {
+                ledger: serving,
+                origin,
+                grant_status: None,
+                naming_status: None,
+            }))
+    })
+    .await;
+    let service = smelter_account(&network);
+    let agent = at_once(AgentToken::sign_in(
+        &network.origin,
+        service.clone(),
+        network.http(),
+        &TransportTiming::default(),
+        Some(lowest()),
+    ))
+    .await
+    .expect("the sign-in ends at once")
+    .expect("the agent signs in");
+    (agent, service, network)
+}
+
+/// The grants the account's issuer has made.
+fn grants(network: &Network) -> Box<dyn Fn() -> usize> {
+    let ledger = network.ledger.clone();
+    Box::new(move || ledger.asked(&format!("{REALM}/token")))
+}
+
+fn shared_account_token(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
+    async move {
+        let (agent, service, network) = one_account().await;
+        Subject {
+            counted: grants(&network),
+            act: Some(Box::new(move || {
+                let service = service.clone();
+                async move {
+                    service.token().await.expect("the account's token");
+                }
+                .boxed_local()
+            })),
+            network: Some(network),
+            _held: vec![Box::new(agent)],
+        }
+    }
+    .boxed_local()
+}
+
+fn refused_account_token(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
+    async move {
+        let (agent, service, network) = one_account().await;
+        let holding = Arc::new(Mutex::new(
+            at_once(service.token())
+                .await
+                .expect("the token is held")
+                .expect("the account's token"),
+        ));
+        let refusing = agent.clone();
+        Subject {
+            counted: grants(&network),
+            act: Some(Box::new(move || {
+                let (agent, service, holding) =
+                    (refusing.clone(), service.clone(), holding.clone());
+                async move {
+                    let refused = holding.lock().expect("the token held").clone();
+                    let agents = agent.token().borrow().clone();
+                    let (_, renewed) =
+                        futures::join!(agent.refresh(agents.as_deref()), service.renew(&refused));
+                    let renewed = renewed.expect("the token renewed");
+                    service
+                        .renew(&refused)
+                        .await
+                        .expect("the token renewed, named again");
+                    *holding.lock().expect("the token held") = renewed;
+                }
+                .boxed_local()
+            })),
+            network: Some(network),
+            _held: vec![Box::new(agent)],
+        }
+    }
+    .boxed_local()
 }
 
 // ── A worker's claims ───────────────────────────────────────────────────
@@ -1399,7 +1504,7 @@ fn job_poll_timeout(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static,
 }
 
 /// How this SDK builds each subject the table names.
-const SUBJECTS: [(ClientClockCasesSubject, Build); 22] = [
+const SUBJECTS: [(ClientClockCasesSubject, Build); 24] = [
     (ClientClockCasesSubject::RefusedStream, refused_stream),
     (ClientClockCasesSubject::UnansweredStream, unanswered_stream),
     (ClientClockCasesSubject::DegradedStream, degraded_stream),
@@ -1442,6 +1547,14 @@ const SUBJECTS: [(ClientClockCasesSubject, Build); 22] = [
     (
         ClientClockCasesSubject::RefusedAgentGrant,
         refused_agent_grant,
+    ),
+    (
+        ClientClockCasesSubject::SharedAccountToken,
+        shared_account_token,
+    ),
+    (
+        ClientClockCasesSubject::RefusedAccountToken,
+        refused_account_token,
     ),
 ];
 

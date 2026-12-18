@@ -110,12 +110,15 @@ func (c KeyCredential) GoString() string { return "xynolog.KeyCredential{" + c.S
 // ServiceToken is a service account's token, fetched on first use and kept
 // until it is due for renewal by the schedule every Xynolog client keeps. A
 // service reaches another as itself with it.
+//
+// An account has one token in a process: an agent of the account and each
+// other client of it are made with one ServiceToken.
 type ServiceToken struct {
 	credential Credential
 	issuer     Issuer
 
-	// asking is one grant at a time: those who ask while one is under way are
-	// given what it brings.
+	// asking is one grant at a time: those who ask while one is under way,
+	// or name the token it renews, are given what it brings.
 	asking        sync.Mutex
 	tokenEndpoint string
 	held          string
@@ -156,21 +159,37 @@ func (s *ServiceToken) endpoint(ctx context.Context) (string, error) {
 // Authorization is the Authorization header's value: the account's token,
 // renewed when it is due.
 func (s *ServiceToken) Authorization(ctx context.Context) (string, error) {
-	token, err := s.token(ctx, false)
+	token, err := s.token(ctx)
 	if err != nil {
 		return "", err
 	}
 	return "Bearer " + token, nil
 }
 
+// Renew renews refused, a token of the account that was refused or has
+// fallen due: a new grant while it is the token held, and the token held,
+// with no grant, once it has been renewed. Whoever names a token renewed
+// while they waited for the grant is given what that grant brought, so an
+// agent and every other client of the account that name one token cost one
+// grant (protocol/contract/TRANSPORT-HTTP.md § An agent's sign-in).
+func (s *ServiceToken) Renew(ctx context.Context, refused string) (string, error) {
+	return s.heldUnless(ctx, refused)
+}
+
 // token is the account's token: the one held until it is due, and a new
-// grant after, or at once when renewed is true. Its own exp and iat say how
-// long it lives, or failing those the grant's expires_in; a token that says
-// neither is not kept.
-func (s *ServiceToken) token(ctx context.Context, renewed bool) (string, error) {
+// grant after. It is Renew with no token refused: an access token is never
+// empty.
+func (s *ServiceToken) token(ctx context.Context) (string, error) {
+	return s.heldUnless(ctx, "")
+}
+
+// heldUnless is the token held, unless it is due or is refused, and a new
+// grant otherwise. Its own exp and iat say how long it lives, or failing
+// those the grant's expires_in; a token that says neither is not kept.
+func (s *ServiceToken) heldUnless(ctx context.Context, refused string) (string, error) {
 	s.asking.Lock()
 	defer s.asking.Unlock()
-	if !renewed && s.held != "" && time.Now().Before(s.until) {
+	if s.held != "" && s.held != refused && time.Now().Before(s.until) {
 		return s.held, nil
 	}
 	endpoint, err := s.endpoint(ctx)
@@ -214,7 +233,8 @@ func (s *ServiceToken) token(ctx context.Context, renewed bool) (string, error) 
 type AgentConfig struct {
 	// Gateway is the gateway's origin.
 	Gateway string
-	// Service is the agent's account at its issuer.
+	// Service is the agent's account at its issuer: the account's one token
+	// in the process, which every other client of the account shares.
 	Service *ServiceToken
 	// HTTP is the client the gateway is asked over.
 	HTTP *http.Client
@@ -262,7 +282,7 @@ func SignInAgent(ctx context.Context, config AgentConfig) (*AgentToken, error) {
 	if err := config.Timing.Refused(); err != nil {
 		return nil, err
 	}
-	token, err := config.Service.token(ctx, false)
+	token, err := config.Service.token(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -311,9 +331,10 @@ func (a *AgentToken) Close() {
 	a.work.Wait()
 }
 
-// renew renews renewing, the agent's token, at its issuer, while the agent
-// still holds it: a token renewed since is given, and nothing is asked. A
-// renewal asked for while one is under way is that one. A closed agent gives
+// renew renews renewing, the agent's token, by naming it to the account's
+// ServiceToken, while the agent still holds it: a token renewed since is
+// given, and nothing is asked. A renewal asked for while one is under way is
+// that one. A closed agent gives
 // no token, whatever token is named, and renews nothing; a renewal the close
 // ended gives no token either.
 func (a *AgentToken) renew(renewing string) (string, error) {
@@ -334,7 +355,7 @@ func (a *AgentToken) renew(renewing string) (string, error) {
 	underWay := &agentRenewal{done: make(chan struct{})}
 	a.underWay = underWay
 	a.renewing.Unlock()
-	token, err := a.config.Service.token(a.alive, true)
+	token, err := a.config.Service.Renew(a.alive, renewing)
 	a.renewing.Lock()
 	if closed := a.alive.Err(); closed != nil {
 		token, err = "", closed

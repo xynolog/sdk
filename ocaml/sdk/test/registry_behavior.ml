@@ -171,6 +171,48 @@ let unanswered_discovery () =
     [ None; Some "first"; None ]
     (List.rev !tags)
 
+(* A token issued now, by [clock]'s wall clock, that lives [lifetime] seconds,
+   told from every other by [n]. Unsigned: nothing here verifies one. *)
+let unsigned_token ~clock ~lifetime n =
+  let now = int_of_float (Clock.wall_now clock) in
+  let claims =
+    Yojson.Safe.to_string
+      (`Assoc
+         [ ("iat", `Int now); ("exp", `Int (now + lifetime)); ("n", `Int n) ])
+  in
+  "header."
+  ^ Base64.encode_exn ~pad:false ~alphabet:Base64.uri_safe_alphabet claims
+  ^ ".signature"
+
+(* The issuer of an agent's account: its discovery, which no case counts. *)
+let agent_issuer = "https://issuer.example"
+
+let agent_discovery (request : OAuth.request) =
+  assert (request.meth = "GET");
+  assert (request.url = agent_issuer ^ "/.well-known/openid-configuration");
+  ( 200,
+    Yojson.Safe.to_string
+      (`Assoc
+         [
+           ("issuer", text agent_issuer);
+           ("authorization_endpoint", text (agent_issuer ^ "/auth"));
+           ("token_endpoint", text (agent_issuer ^ "/token"));
+         ]) )
+
+(* The token of the account "smelter" at [agent_issuer], whose grants [grant]
+   answers. *)
+let smelter_account ~clock grant =
+  Service_token.make ~clock ~timing:Client_timing.transport_defaults
+    ~http:(fun (request : OAuth.request) ->
+      if request.meth = "GET" then agent_discovery request
+      else (
+        assert (request.url = agent_issuer ^ "/token");
+        grant request))
+    ~authority:agent_issuer ~client_id:"smelter"
+    ~proof:(Service_token.Secret "a-client-secret")
+    ~jti:(fun () -> "agent-key")
+    ()
+
 (* Discovery and deviceGrant rows from client/clock-cases.json. *)
 let controlled () =
   (* A timing of client/timing.json, by its name, or by its name and the
@@ -237,23 +279,12 @@ let controlled () =
               State_units.Cache.set cache "key" (`Int !changed)
       | Clock_cases.Renewal ->
           let lifetime = Option.get (given ()).lifetime_seconds in
-          let token () =
-            let now = int_of_float (Clock.wall_now clock) in
-            let claims =
-              Yojson.Safe.to_string
-                (`Assoc [ ("iat", `Int now); ("exp", `Int (now + lifetime)) ])
-            in
-            "header."
-            ^ Base64.encode_exn ~pad:false ~alphabet:Base64.uri_safe_alphabet
-                claims
-            ^ ".signature"
-          in
           ignore
             (Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
-               ~initial_token:(Some (token ()))
+               ~initial_token:(Some (unsigned_token ~clock ~lifetime 0))
                ~renew:(fun ~holding:_ ->
                  incr count;
-                 Session.Renewed (token ()))
+                 Session.Renewed (unsigned_token ~clock ~lifetime !count))
                ())
       | ( Clock_cases.Refused_stream | Clock_cases.Unanswered_stream
         | Clock_cases.Degraded_stream | Clock_cases.Scope_taken
@@ -614,19 +645,7 @@ let controlled () =
       | ( Clock_cases.Refused_agent_sign_in
         | Clock_cases.Unreachable_agent_sign_in
         | Clock_cases.Refused_agent_grant ) as subject ->
-          (* The sign-in is given its issuer discovered, so the discovery is
-             none of the requests it sends. *)
-          let endpoint = "https://issuer.example/token" in
-          let issuer =
-            Result.get_ok
-              (OAuth.discover ~clock ~timing:Client_timing.transport_defaults
-                 ~issuer:"https://issuer.example" (fun _ ->
-                   ( 200,
-                     {|{"issuer":"https://issuer.example","authorization_endpoint":"https://issuer.example/auth","token_endpoint":"https://issuer.example/token"}|}
-                   )))
-          in
-          let http (request : OAuth.request) =
-            assert (request.url = endpoint);
+          let grant (_ : OAuth.request) =
             incr count;
             match subject with
             | Clock_cases.Refused_agent_grant ->
@@ -648,8 +667,8 @@ let controlled () =
           Fiber.fork_daemon ~sw (fun () ->
               (match
                  Agent.sign_in ~timing:Client_timing.transport_defaults ~sw
-                   ~clock ~issuer ~http ~client_id:"smelter"
-                   ~proof:(Agent.Secret "a-client-secret")
+                   ~clock
+                   ~service:(smelter_account ~clock grant)
                    ~key:(fun () -> "agent-key")
                    ~call ()
                with
@@ -657,7 +676,74 @@ let controlled () =
                   Agent.close agent;
                   Alcotest.fail "the agent signed in"
               | Error _ -> ());
-              `Stop_daemon));
+              `Stop_daemon)
+      | (Clock_cases.Shared_account_token | Clock_cases.Refused_account_token)
+        as subject -> (
+          (* An agent and a second client of its account, made with one
+             Service_token (contract/TRANSPORT-HTTP.md § An agent's sign-in),
+             at an issuer that grants another token living an hour each time
+             it is asked, and a gateway that names the agent. *)
+          let service =
+            smelter_account ~clock (fun _ ->
+                incr count;
+                ( 200,
+                  Yojson.Safe.to_string
+                    (`Assoc
+                       [
+                         ( "access_token",
+                           text (unsigned_token ~clock ~lifetime:3600 !count) );
+                         ("token_type", text "Bearer");
+                         ("expires_in", `Int 3600);
+                       ]) ))
+          in
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+            assert (path = "/api/users/me");
+            ( 200,
+              [],
+              Eio.Flow.string_source
+                {|{"did":"did:web:example.org:agents:smelter","domain":"example.org","email":null,"name":null,"image":null}|}
+            )
+          in
+          let agent =
+            match
+              Agent.sign_in ~timing:Client_timing.transport_defaults ~sw ~clock
+                ~service
+                ~key:(fun () -> "agent-key")
+                ~call ()
+            with
+            | Ok agent -> agent
+            | Error _ -> Alcotest.fail "the agent did not sign in"
+          in
+          (cleanup :=
+             fun () ->
+               Agent.close agent;
+               Service_token.dispose service);
+          let given_token = function
+            | Ok token -> token
+            | Error _ -> Alcotest.fail "the second client was given no token"
+          in
+          match subject with
+          | Clock_cases.Refused_account_token ->
+              let holding = ref (given_token (Service_token.token service)) in
+              act :=
+                fun () ->
+                  let refused = !holding in
+                  let session = Agent.session agent in
+                  let agents =
+                    Fiber.fork_promise ~sw (fun () ->
+                        Session.refresh_refused session
+                          ~refused:(Option.get (Session.credential session)))
+                  in
+                  let renewed =
+                    given_token (Service_token.renew service ~refused)
+                  in
+                  if Option.is_none (Promise.await_exn agents) then
+                    Alcotest.fail "the agent was given no token";
+                  ignore (given_token (Service_token.renew service ~refused));
+                  holding := renewed
+          | _ ->
+              act :=
+                fun () -> ignore (given_token (Service_token.token service))));
       let settle () =
         for _ = 1 to 20 do
           Fiber.yield ()

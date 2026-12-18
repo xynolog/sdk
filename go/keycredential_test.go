@@ -142,7 +142,7 @@ func TestEachGrantCarriesAnAssertionSignedForItAloneAndNoSecret(t *testing.T) {
 	if got, err := service.Authorization(context.Background()); err != nil || got != "Bearer "+signedToken(1) {
 		t.Fatalf("the first grant gave %q, %v", got, err)
 	}
-	if got, err := service.token(context.Background(), true); err != nil || got != signedToken(2) {
+	if got, err := service.Renew(context.Background(), signedToken(1)); err != nil || got != signedToken(2) {
 		t.Fatalf("the second grant gave %q, %v", got, err)
 	}
 
