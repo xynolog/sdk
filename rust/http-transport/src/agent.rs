@@ -157,15 +157,12 @@ impl AgentToken {
     async fn renew(&self, holding: Option<&str>) -> Result<Option<String>, AgentSignInError> {
         let _renewing = self.renewing.lock().await;
         let held = self.token.borrow().clone();
-        if held.as_deref() != holding {
+        let Some(renewing) = held.as_deref().filter(|held| Some(*held) == holding) else {
             return Ok(held);
-        }
-        let Some(renewing) = held else {
-            return Ok(None);
         };
         let token = self
             .service
-            .renew(&renewing)
+            .renew(renewing)
             .await
             .map_err(AgentSignInError::SignIn)?;
         self.token.send_replace(Some(token.clone()));
