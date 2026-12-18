@@ -2393,6 +2393,7 @@ export type ClientClockCasesSubject =
   | 'jobFollower'
   | 'jobPoll'
   | 'jobPollTimeout'
+  | 'refusedAccountToken'
   | 'refusedAgentGrant'
   | 'refusedAgentSignIn'
   | 'refusedBusRequest'
@@ -2401,6 +2402,7 @@ export type ClientClockCasesSubject =
   | 'saveDebounce'
   | 'scopeLetGo'
   | 'scopeTaken'
+  | 'sharedAccountToken'
   | 'timedOutBusRequest'
   | 'unansweredEmit'
   | 'unansweredRequest'
@@ -2462,6 +2464,7 @@ const clientClockCasesSubjectShape: Shape = {
     'jobFollower',
     'jobPoll',
     'jobPollTimeout',
+    'refusedAccountToken',
     'refusedAgentGrant',
     'refusedAgentSignIn',
     'refusedBusRequest',
@@ -2470,6 +2473,7 @@ const clientClockCasesSubjectShape: Shape = {
     'saveDebounce',
     'scopeLetGo',
     'scopeTaken',
+    'sharedAccountToken',
     'timedOutBusRequest',
     'unansweredEmit',
     'unansweredRequest',

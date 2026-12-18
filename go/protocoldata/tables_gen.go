@@ -1008,6 +1008,7 @@ const (
 	ClientClockCasesSubjectJobFollower            ClientClockCasesSubject = "jobFollower"
 	ClientClockCasesSubjectJobPoll                ClientClockCasesSubject = "jobPoll"
 	ClientClockCasesSubjectJobPollTimeout         ClientClockCasesSubject = "jobPollTimeout"
+	ClientClockCasesSubjectRefusedAccountToken    ClientClockCasesSubject = "refusedAccountToken"
 	ClientClockCasesSubjectRefusedAgentGrant      ClientClockCasesSubject = "refusedAgentGrant"
 	ClientClockCasesSubjectRefusedAgentSignIn     ClientClockCasesSubject = "refusedAgentSignIn"
 	ClientClockCasesSubjectRefusedBusRequest      ClientClockCasesSubject = "refusedBusRequest"
@@ -1016,6 +1017,7 @@ const (
 	ClientClockCasesSubjectSaveDebounce           ClientClockCasesSubject = "saveDebounce"
 	ClientClockCasesSubjectScopeLetGo             ClientClockCasesSubject = "scopeLetGo"
 	ClientClockCasesSubjectScopeTaken             ClientClockCasesSubject = "scopeTaken"
+	ClientClockCasesSubjectSharedAccountToken     ClientClockCasesSubject = "sharedAccountToken"
 	ClientClockCasesSubjectTimedOutBusRequest     ClientClockCasesSubject = "timedOutBusRequest"
 	ClientClockCasesSubjectUnansweredEmit         ClientClockCasesSubject = "unansweredEmit"
 	ClientClockCasesSubjectUnansweredRequest      ClientClockCasesSubject = "unansweredRequest"
@@ -1026,7 +1028,7 @@ const (
 // Valid is whether e is one of ClientClockCasesSubject's values.
 func (e ClientClockCasesSubject) Valid() bool {
 	switch e {
-	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
+	case ClientClockCasesSubjectDegradedStream, ClientClockCasesSubjectDeviceGrant, ClientClockCasesSubjectDiscovery, ClientClockCasesSubjectHandoffLinger, ClientClockCasesSubjectHeldJobStall, ClientClockCasesSubjectInvalidationWindow, ClientClockCasesSubjectJobFollower, ClientClockCasesSubjectJobPoll, ClientClockCasesSubjectJobPollTimeout, ClientClockCasesSubjectRefusedAccountToken, ClientClockCasesSubjectRefusedAgentGrant, ClientClockCasesSubjectRefusedAgentSignIn, ClientClockCasesSubjectRefusedBusRequest, ClientClockCasesSubjectRefusedStream, ClientClockCasesSubjectRenewal, ClientClockCasesSubjectSaveDebounce, ClientClockCasesSubjectScopeLetGo, ClientClockCasesSubjectScopeTaken, ClientClockCasesSubjectSharedAccountToken, ClientClockCasesSubjectTimedOutBusRequest, ClientClockCasesSubjectUnansweredEmit, ClientClockCasesSubjectUnansweredRequest, ClientClockCasesSubjectUnansweredStream, ClientClockCasesSubjectUnreachableAgentSignIn:
 		return true
 	}
 	return false

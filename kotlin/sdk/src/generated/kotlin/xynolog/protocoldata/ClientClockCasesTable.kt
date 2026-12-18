@@ -47,6 +47,9 @@ public enum class ClientClockCasesSubject(
     @SerialName("jobPollTimeout")
     JobPollTimeout("jobPollTimeout"),
 
+    @SerialName("refusedAccountToken")
+    RefusedAccountToken("refusedAccountToken"),
+
     @SerialName("refusedAgentGrant")
     RefusedAgentGrant("refusedAgentGrant"),
 
@@ -70,6 +73,9 @@ public enum class ClientClockCasesSubject(
 
     @SerialName("scopeTaken")
     ScopeTaken("scopeTaken"),
+
+    @SerialName("sharedAccountToken")
+    SharedAccountToken("sharedAccountToken"),
 
     @SerialName("timedOutBusRequest")
     TimedOutBusRequest("timedOutBusRequest"),

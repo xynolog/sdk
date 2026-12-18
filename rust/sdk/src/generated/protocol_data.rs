@@ -1963,6 +1963,8 @@ pub enum ClientClockCasesSubject {
     JobPoll,
     #[serde(rename = "jobPollTimeout")]
     JobPollTimeout,
+    #[serde(rename = "refusedAccountToken")]
+    RefusedAccountToken,
     #[serde(rename = "refusedAgentGrant")]
     RefusedAgentGrant,
     #[serde(rename = "refusedAgentSignIn")]
@@ -1979,6 +1981,8 @@ pub enum ClientClockCasesSubject {
     ScopeLetGo,
     #[serde(rename = "scopeTaken")]
     ScopeTaken,
+    #[serde(rename = "sharedAccountToken")]
+    SharedAccountToken,
     #[serde(rename = "timedOutBusRequest")]
     TimedOutBusRequest,
     #[serde(rename = "unansweredEmit")]
@@ -2004,6 +2008,7 @@ impl ClientClockCasesSubject {
             ClientClockCasesSubject::JobFollower => "jobFollower",
             ClientClockCasesSubject::JobPoll => "jobPoll",
             ClientClockCasesSubject::JobPollTimeout => "jobPollTimeout",
+            ClientClockCasesSubject::RefusedAccountToken => "refusedAccountToken",
             ClientClockCasesSubject::RefusedAgentGrant => "refusedAgentGrant",
             ClientClockCasesSubject::RefusedAgentSignIn => "refusedAgentSignIn",
             ClientClockCasesSubject::RefusedBusRequest => "refusedBusRequest",
@@ -2012,6 +2017,7 @@ impl ClientClockCasesSubject {
             ClientClockCasesSubject::SaveDebounce => "saveDebounce",
             ClientClockCasesSubject::ScopeLetGo => "scopeLetGo",
             ClientClockCasesSubject::ScopeTaken => "scopeTaken",
+            ClientClockCasesSubject::SharedAccountToken => "sharedAccountToken",
             ClientClockCasesSubject::TimedOutBusRequest => "timedOutBusRequest",
             ClientClockCasesSubject::UnansweredEmit => "unansweredEmit",
             ClientClockCasesSubject::UnansweredRequest => "unansweredRequest",

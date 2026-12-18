@@ -3919,6 +3919,7 @@ module Client_clock_cases = struct
     | Job_follower
     | Job_poll
     | Job_poll_timeout
+    | Refused_account_token
     | Refused_agent_grant
     | Refused_agent_sign_in
     | Refused_bus_request
@@ -3927,6 +3928,7 @@ module Client_clock_cases = struct
     | Save_debounce
     | Scope_let_go
     | Scope_taken
+    | Shared_account_token
     | Timed_out_bus_request
     | Unanswered_emit
     | Unanswered_request
@@ -3943,6 +3945,7 @@ module Client_clock_cases = struct
     | (Job_follower : subject) -> "jobFollower"
     | (Job_poll : subject) -> "jobPoll"
     | (Job_poll_timeout : subject) -> "jobPollTimeout"
+    | (Refused_account_token : subject) -> "refusedAccountToken"
     | (Refused_agent_grant : subject) -> "refusedAgentGrant"
     | (Refused_agent_sign_in : subject) -> "refusedAgentSignIn"
     | (Refused_bus_request : subject) -> "refusedBusRequest"
@@ -3951,6 +3954,7 @@ module Client_clock_cases = struct
     | (Save_debounce : subject) -> "saveDebounce"
     | (Scope_let_go : subject) -> "scopeLetGo"
     | (Scope_taken : subject) -> "scopeTaken"
+    | (Shared_account_token : subject) -> "sharedAccountToken"
     | (Timed_out_bus_request : subject) -> "timedOutBusRequest"
     | (Unanswered_emit : subject) -> "unansweredEmit"
     | (Unanswered_request : subject) -> "unansweredRequest"
@@ -3969,6 +3973,7 @@ module Client_clock_cases = struct
     | "jobFollower" -> Some (Job_follower : subject)
     | "jobPoll" -> Some (Job_poll : subject)
     | "jobPollTimeout" -> Some (Job_poll_timeout : subject)
+    | "refusedAccountToken" -> Some (Refused_account_token : subject)
     | "refusedAgentGrant" -> Some (Refused_agent_grant : subject)
     | "refusedAgentSignIn" -> Some (Refused_agent_sign_in : subject)
     | "refusedBusRequest" -> Some (Refused_bus_request : subject)
@@ -3977,6 +3982,7 @@ module Client_clock_cases = struct
     | "saveDebounce" -> Some (Save_debounce : subject)
     | "scopeLetGo" -> Some (Scope_let_go : subject)
     | "scopeTaken" -> Some (Scope_taken : subject)
+    | "sharedAccountToken" -> Some (Shared_account_token : subject)
     | "timedOutBusRequest" -> Some (Timed_out_bus_request : subject)
     | "unansweredEmit" -> Some (Unanswered_emit : subject)
     | "unansweredRequest" -> Some (Unanswered_request : subject)
