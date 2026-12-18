@@ -414,7 +414,7 @@ val memory_vectors_config : [ `MemoryVectorsConfig ] descriptor
 val metadata : [ `Metadata ] descriptor
 val motivation : [ `Motivation ] descriptor
 val neo4j_graph_config : [ `Neo4jGraphConfig ] descriptor
-val neptune_graph_config : [ `NeptuneGraphConfig ] descriptor
+val neo4j_uri : [ `Neo4jUri ] descriptor
 val new_knowledge_base : [ `NewKnowledgeBase ] descriptor
 val ocr_confidence : [ `OcrConfidence ] descriptor
 val ollama_embedding_config : [ `OllamaEmbeddingConfig ] descriptor

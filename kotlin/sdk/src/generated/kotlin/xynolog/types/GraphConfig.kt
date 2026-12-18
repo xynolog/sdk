@@ -36,15 +36,6 @@ internal object GraphConfigSerializer : SignatureUnionSerializer<GraphConfig>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("type", "endpoint", "port"),
-                allowed = listOf("type", "endpoint", "port"),
-                fixed = listOf("type" to listOf(Literal.Text("neptune"))),
-                values = null,
-            ),
-        ),
-        listOf(
-            Signature(
-                kind = Kind.OBJECT,
                 required = listOf("type"),
                 allowed = listOf("type"),
                 fixed = listOf("type" to listOf(Literal.Text("memory"))),
@@ -56,7 +47,6 @@ internal object GraphConfigSerializer : SignatureUnionSerializer<GraphConfig>(
         listOf(
             Neo4jGraphConfig.serializer(),
             JanusGraphConfig.serializer(),
-            NeptuneGraphConfig.serializer(),
             MemoryGraphConfig.serializer(),
         )
     },

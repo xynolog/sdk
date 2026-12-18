@@ -10986,7 +10986,6 @@ held!(GraphCiter);
 pub enum GraphConfig {
     Neo4jGraphConfig(Neo4jGraphConfig),
     JanusGraphConfig(JanusGraphConfig),
-    NeptuneGraphConfig(NeptuneGraphConfig),
     MemoryGraphConfig(MemoryGraphConfig),
 }
 
@@ -11009,13 +11008,6 @@ impl GraphConfig {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["type", "endpoint", "port"],
-            allowed: Some(&["type", "endpoint", "port"]),
-            fixed: &[("type", &[Literal::Text("neptune")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
             required: &["type"],
             allowed: Some(&["type"]),
             fixed: &[("type", &[Literal::Text("memory")])],
@@ -11028,12 +11020,10 @@ union!(
     GraphConfig,
     Neo4jGraphConfig,
     JanusGraphConfig,
-    NeptuneGraphConfig,
     MemoryGraphConfig,
 );
 member!(GraphConfig::Neo4jGraphConfig(Neo4jGraphConfig));
 member!(GraphConfig::JanusGraphConfig(JanusGraphConfig));
-member!(GraphConfig::NeptuneGraphConfig(NeptuneGraphConfig));
 member!(GraphConfig::MemoryGraphConfig(MemoryGraphConfig));
 schema!(GraphConfig);
 held!(GraphConfig);
@@ -11839,14 +11829,14 @@ pub struct IssuerSpecDatabaseExternal {
     pub password: SecretRef,
 }
 
-/// A graph kept in a JanusGraph server, asked in Gremlin. No service has been run against one.
+/// A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the server must serve HTTP. No service has been run against one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JanusGraphConfig {
     pub r#type: JanusGraphConfigType,
     /// The server's host.
     pub host: String,
-    /// The port its Gremlin endpoint listens on.
+    /// The port its Gremlin endpoint answers HTTP on.
     pub port: u16,
 }
 
@@ -15268,8 +15258,7 @@ impl KnowledgeIndexSpecGraph {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndexSpecGraphExternal {
-    /// Where it listens: `bolt://host:port`.
-    pub uri: String,
+    pub uri: Neo4jUri,
     pub password: SecretRef,
 }
 
@@ -17633,8 +17622,7 @@ held!(Motivation);
 #[serde(deny_unknown_fields)]
 pub struct Neo4jGraphConfig {
     pub r#type: Neo4jGraphConfigType,
-    /// Where the database is reached (`bolt://host:7687`).
-    pub uri: String,
+    pub uri: Neo4jUri,
     /// The user the service connects as.
     pub username: String,
     /// The environment variable holding that user's password. The password is never a value here.
@@ -17647,14 +17635,14 @@ pub struct Neo4jGraphConfig {
 impl Neo4jGraphConfig {
     /// The `Neo4jGraphConfig` that states these and nothing else.
     pub fn new(
-        uri: impl Into<String>,
+        uri: Neo4jUri,
         username: impl Into<String>,
         password_env: impl Into<String>,
         database: impl Into<String>,
     ) -> Self {
         Self {
             r#type: Neo4jGraphConfigType::Neo4j,
-            uri: uri.into(),
+            uri,
             username: username.into(),
             password_env: password_env.into(),
             database: database.into(),
@@ -17682,47 +17670,15 @@ impl Neo4jGraphConfigType {
     }
 }
 
-/// A graph kept in Amazon Neptune, asked in Gremlin. No service has been run against one.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct NeptuneGraphConfig {
-    pub r#type: NeptuneGraphConfigType,
-    /// The cluster's endpoint: its host name.
-    pub endpoint: String,
-    /// The port its Gremlin endpoint listens on.
-    pub port: u16,
-}
-
-impl NeptuneGraphConfig {
-    /// The `NeptuneGraphConfig` that states these and nothing else.
-    pub fn new(endpoint: impl Into<String>, port: u16) -> Self {
-        Self {
-            r#type: NeptuneGraphConfigType::Neptune,
-            endpoint: endpoint.into(),
-            port,
-        }
-    }
-}
-
-schema!(NeptuneGraphConfig);
-held!(NeptuneGraphConfig);
-
+/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
-pub enum NeptuneGraphConfigType {
-    #[serde(rename = "neptune")]
-    Neptune,
-}
+#[serde(transparent)]
+pub struct Neo4jUri(pub String);
 
-impl NeptuneGraphConfigType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            NeptuneGraphConfigType::Neptune => "neptune",
-        }
-    }
-}
+schema!(Neo4jUri);
+held!(Neo4jUri);
 
 /// What registering a knowledge base takes: everything a registered one holds but its id, which the client's list makes. It has a did, because registering follows a sign-in: the knowledge base has already said what it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

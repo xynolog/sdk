@@ -241,7 +241,7 @@
     "generated/Xynolog/Internal/Generated/Models/GetTagSchemasResponse.hs": "08a7bb5e3d879c8d7c8bafd20938da2184828ed449a2df360439c483419249b8",
     "generated/Xynolog/Internal/Generated/Models/GraphAnnotationNode.hs": "7184cca0dd2aa9a17b5e4a04cc73683e75e4a5b112a718482528f28bb67e510d",
     "generated/Xynolog/Internal/Generated/Models/GraphCiter.hs": "4bcf717ad52a0d995a29c5d66ea9a32804843012e47c330baf5608ac1da9a003",
-    "generated/Xynolog/Internal/Generated/Models/GraphConfig.hs": "bbe8dd499dfa5757361176a8a2b88c429621356acfd1c16b37a31cdcf45b65d6",
+    "generated/Xynolog/Internal/Generated/Models/GraphConfig.hs": "8d2e67a2ee76e44f4812f9d1e7feac43d4229dcf71f4745cacb1d5b5901cddf2",
     "generated/Xynolog/Internal/Generated/Models/GraphConnection.hs": "97ce33b25660463b347907e13bc02b44ccae4aebe4bdaff84d2125170f9c0c63",
     "generated/Xynolog/Internal/Generated/Models/GraphResourceNode.hs": "da2545c6b0f51330361321a5daa2de04059b6399ac638d8c2115e5c688416ddc",
     "generated/Xynolog/Internal/Generated/Models/GraphSchema.hs": "3930a3bf20c751ebed15ed0fbca0ff9008ceec118d6163b02b50c479d5a9aaf8",
@@ -399,8 +399,8 @@
     "generated/Xynolog/Internal/Generated/Models/MemoryVectorsConfig.hs": "3d76f72e8498627597ca74ec4ccc2a0bfd74ccf61222617d2d0c862d61b87100",
     "generated/Xynolog/Internal/Generated/Models/Metadata.hs": "e0d98ef2b3dc5cb0027cd97cbe38b7bfaf9a2783270bb531e98f83b72114cdca",
     "generated/Xynolog/Internal/Generated/Models/Motivation.hs": "9358c29745d88b42febe89ef8691dc7ee4e4a67cb04c194bc8883cbe7c94b14d",
-    "generated/Xynolog/Internal/Generated/Models/Neo4jGraphConfig.hs": "dcdd40e36038ae903c0bd72269f57870aca4fd67bc3484a17496a142ca026d01",
-    "generated/Xynolog/Internal/Generated/Models/NeptuneGraphConfig.hs": "02fe12235f66844ee2152ce3e49bccd1d288f85138c37a0fee58404c2a063d22",
+    "generated/Xynolog/Internal/Generated/Models/Neo4jGraphConfig.hs": "30b9081dfb661f66abc4cded5484aedad28d47b1a8af3d99a100431b548e3742",
+    "generated/Xynolog/Internal/Generated/Models/Neo4jUri.hs": "dae536c8b47e4cb886db9169b5f3c1c88331d58f6e55643d31ae0f5100281bac",
     "generated/Xynolog/Internal/Generated/Models/NewKnowledgeBase.hs": "bb599184b79729ace71c7dda88ac1b610ba3729c5e29267ceef615bd5db71c26",
     "generated/Xynolog/Internal/Generated/Models/OcrConfidence.hs": "bef189796694f5c7e03044a44799dd52660f15181b195417006b9fae9a56c33a",
     "generated/Xynolog/Internal/Generated/Models/OllamaEmbeddingConfig.hs": "de987fb7f855e9fdfed2c76e53093c7e319fd89fe74b3dde54c12c2f21a5c413",
@@ -607,7 +607,7 @@
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "380f3c7fd41725de9506eed3cf262d9387e1625e1ecb237e63d0eebd302f3c72",
+    "generated/Xynolog/Internal/Generated/Required.hs": "7f173fdaace805ac1ce308f2e80af57e0ed04ac3c7e65616301abc013f780a0b",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
@@ -622,8 +622,8 @@
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
     "generated/Xynolog/McpTools.hs": "7efbdb6e729b14a62374a899e841ff397baadfe9473d5f5f43e6b62afeef91be",
-    "generated/Xynolog/ProtocolData.hs": "01e34e01d90f76b216301ab1446941c7deb14f51830827a62aaefc923338c21c",
-    "generated/Xynolog/SchemaTexts.hs": "df6423a1298e07c8c4906f1c4f1aa0f2b636dc4f09ec0622b8e1418a93dfe6dc",
+    "generated/Xynolog/ProtocolData.hs": "47db1b204f952a6de044387ec69d75642ac67644812e74c997abecf52274ff78",
+    "generated/Xynolog/SchemaTexts.hs": "d3b7f8fc7414ee52799cc9fee6214563d16611202e8655f55129042de124706a",
     "generated/Xynolog/ServiceTexts.hs": "e28ce9af1420bc5022d957cd92f92157ef4ecbad1aa785e265e7f0a320c354ab",
     "internal/Xynolog/Internal/Annotations/Id.hs": "eddc1c1b438c8456cf7274e7a537585cbc4a004c685d2b5eb465427f64c93e00",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
@@ -750,7 +750,7 @@
     "src/Xynolog/Tokens.hs": "c65269a8ae419a69d74e8802bb95e104dbd6dfb60813df3288ecdc6042b346db",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "2ed443c39decde17f0a756f5a207d5486db2f83c0158b9e102238bc02a4a3905",
+    "src/Xynolog/Types.hs": "a6db2c1b2df991543939516daa5f067fcdc0600b7dab92fc9037cc6d0ae10706",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "2918c00ae3aca01667b570de23171c91259b03ae067f46af72e646e423a902f7",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
@@ -3244,10 +3244,6 @@
           "definition": "data Xynolog.ProtocolData.GraphCodecCasesReadProperties = ...",
           "kind": "*"
         },
-        "GraphCodecCasesReferenceResolved": {
-          "definition": "data Xynolog.ProtocolData.GraphCodecCasesReferenceResolved = ...",
-          "kind": "*"
-        },
         "GraphCodecCasesRefused": {
           "definition": "data Xynolog.ProtocolData.GraphCodecCasesRefused = ...",
           "kind": "*"
@@ -3306,6 +3302,98 @@
         },
         "GraphDatabaseCasesTable": {
           "definition": "data Xynolog.ProtocolData.GraphDatabaseCasesTable = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnnotationDeleted": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnnotationDeleted = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnnotationRead": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnnotationRead = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnnotationStored": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnnotationStored = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnnotationUpdated": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnnotationsOfResource": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnswers": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnswers = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnswersItem": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnswersItem = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesAnswersValue": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesAnswersValue = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesCasesItem": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesCasesItem = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesCleared": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesCleared = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesConnections": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesConnections = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesEntityTypesCounted": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesEntityTypesCounted = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesGraphCodecCasesUpdates": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesMotivation": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesMotivation = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesReadsItem": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesReadsItem = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesReferencedBy": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesReferencedBy = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesResourceChanged": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesResourceChanged = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesResourceDeleted": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesResourceDeleted = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesResourceRead": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesResourceRead = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesResourceStored": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesResourceStored = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesResourcesListed": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesResourcesListed = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesTable": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesTable = ...",
+          "kind": "*"
+        },
+        "GraphStoreCasesWritesItem": {
+          "definition": "data Xynolog.ProtocolData.GraphStoreCasesWritesItem = ...",
           "kind": "*"
         },
         "JobsFilterCasesCasesItem": {
@@ -5595,7 +5683,7 @@
         "GraphCodecCasesAnnotationStored": "Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphCodecCasesProperties -> Xynolog.ProtocolData.GraphCodecCasesJson -> [Data.Text.Internal.Text] -> Maybe Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphCodecCasesAnnotationStored",
         "GraphCodecCasesAnnotationUpdatedRefused": "Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdatedRefused -> Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdated",
         "GraphCodecCasesAnnotationUpdatedUpdated": "Xynolog.ProtocolData.GraphCodecCasesUpdated -> Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdated",
-        "GraphCodecCasesCasesItem": "Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationStored -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationRead -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdated -> Maybe Xynolog.ProtocolData.GraphCodecCasesReferenceResolved -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceStored -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceRead -> Xynolog.ProtocolData.GraphCodecCasesCasesItem",
+        "GraphCodecCasesCasesItem": "Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationStored -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationRead -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdated -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceStored -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceRead -> Xynolog.ProtocolData.GraphCodecCasesCasesItem",
         "GraphCodecCasesJson": "Data.Aeson.Types.Internal.Value -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphCodecCasesJson",
         "GraphCodecCasesMotivationAssessing": "Xynolog.ProtocolData.GraphCodecCasesMotivation",
         "GraphCodecCasesMotivationCommenting": "Xynolog.ProtocolData.GraphCodecCasesMotivation",
@@ -5605,7 +5693,6 @@
         "GraphCodecCasesProperties": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesMotivation -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesProperties",
         "GraphCodecCasesRead": "Xynolog.ProtocolData.GraphCodecCasesReadProperties -> [Data.Text.Internal.Text] -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphCodecCasesRead",
         "GraphCodecCasesReadProperties": "Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.GraphCodecCasesMotivation -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesReadProperties",
-        "GraphCodecCasesReferenceResolved": "Data.Aeson.Types.Internal.Value -> Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphCodecCasesReferenceResolved",
         "GraphCodecCasesRefused": "Xynolog.ProtocolData.GraphCodecCasesReadProperties -> [Data.Text.Internal.Text] -> Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesRefused",
         "GraphCodecCasesResourceReadRead": "Xynolog.ProtocolData.GraphCodecCasesResourceReadRead -> Xynolog.ProtocolData.GraphCodecCasesResourceRead",
         "GraphCodecCasesResourceReadReadProperties": "Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe [Data.Text.Internal.Text] -> Maybe Data.Text.Internal.Text -> Maybe Bool -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesResourceReadReadProperties",
@@ -5620,6 +5707,45 @@
         "GraphCodecCasesUpdates": "Maybe [Data.Aeson.Types.Internal.Value] -> Maybe Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphCodecCasesUpdates",
         "GraphDatabaseCasesCasesItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphDatabaseCasesCasesItem",
         "GraphDatabaseCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.GraphDatabaseCasesCasesItem] -> Xynolog.ProtocolData.GraphDatabaseCasesTable",
+        "GraphStoreCasesAnnotationDeleted": "Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesAnnotationDeleted",
+        "GraphStoreCasesAnnotationRead": "Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphStoreCasesAnnotationRead",
+        "GraphStoreCasesAnnotationStored": "Data.Aeson.Types.Internal.Value -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesAnnotationStored",
+        "GraphStoreCasesAnnotationUpdated": "Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated",
+        "GraphStoreCasesAnnotationsOfResource": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource",
+        "GraphStoreCasesAnswers": "[Data.Text.Internal.Text] -> Integer -> Xynolog.ProtocolData.GraphStoreCasesAnswers",
+        "GraphStoreCasesAnswersItem": "Data.Text.Internal.Text -> Integer -> Xynolog.ProtocolData.GraphStoreCasesAnswersItem",
+        "GraphStoreCasesAnswersValue": "[Data.Text.Internal.Text] -> Bool -> Xynolog.ProtocolData.GraphStoreCasesAnswersValue",
+        "GraphStoreCasesCasesItem": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.GraphStoreCasesWritesItem] -> [Xynolog.ProtocolData.GraphStoreCasesReadsItem] -> Xynolog.ProtocolData.GraphStoreCasesCasesItem",
+        "GraphStoreCasesCleared": "Xynolog.ProtocolData.GraphStoreCasesCleared",
+        "GraphStoreCasesConnections": "Data.Text.Internal.Text -> Data.Aeson.KeyMap.KeyMap Xynolog.ProtocolData.GraphStoreCasesAnswersValue -> Xynolog.ProtocolData.GraphStoreCasesConnections",
+        "GraphStoreCasesEntityTypesCounted": "[Xynolog.ProtocolData.GraphStoreCasesAnswersItem] -> Xynolog.ProtocolData.GraphStoreCasesEntityTypesCounted",
+        "GraphStoreCasesGraphCodecCasesUpdates": "Maybe [Data.Aeson.Types.Internal.Value] -> Maybe Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates",
+        "GraphStoreCasesMotivationAssessing": "Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "GraphStoreCasesMotivationCommenting": "Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "GraphStoreCasesMotivationHighlighting": "Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "GraphStoreCasesMotivationLinking": "Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "GraphStoreCasesMotivationTagging": "Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "GraphStoreCasesReadsItemAnnotationRead": "Xynolog.ProtocolData.GraphStoreCasesAnnotationRead -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemAnnotationsOfResource": "Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemConnections": "Xynolog.ProtocolData.GraphStoreCasesConnections -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemEntityTypesCounted": "Xynolog.ProtocolData.GraphStoreCasesEntityTypesCounted -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemReferencedBy": "Xynolog.ProtocolData.GraphStoreCasesReferencedBy -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemResourceRead": "Xynolog.ProtocolData.GraphStoreCasesResourceRead -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReadsItemResourcesListed": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Xynolog.ProtocolData.GraphStoreCasesReadsItem",
+        "GraphStoreCasesReferencedBy": "Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.GraphStoreCasesMotivation -> [Data.Text.Internal.Text] -> Xynolog.ProtocolData.GraphStoreCasesReferencedBy",
+        "GraphStoreCasesResourceChanged": "Data.Text.Internal.Text -> Maybe Bool -> Maybe [Data.Text.Internal.Text] -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesResourceChanged",
+        "GraphStoreCasesResourceDeleted": "Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesResourceDeleted",
+        "GraphStoreCasesResourceRead": "Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.GraphStoreCasesResourceRead",
+        "GraphStoreCasesResourceStored": "Data.Aeson.Types.Internal.Value -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.GraphStoreCasesResourceStored",
+        "GraphStoreCasesResourcesListed": "[Data.Text.Internal.Text] -> Maybe Data.Text.Internal.Text -> Maybe Bool -> Integer -> Integer -> Xynolog.ProtocolData.GraphStoreCasesAnswers -> Xynolog.ProtocolData.GraphStoreCasesResourcesListed",
+        "GraphStoreCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.GraphStoreCasesCasesItem] -> Xynolog.ProtocolData.GraphStoreCasesTable",
+        "GraphStoreCasesWritesItemAnnotationDeleted": "Xynolog.ProtocolData.GraphStoreCasesAnnotationDeleted -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemAnnotationStored": "Xynolog.ProtocolData.GraphStoreCasesAnnotationStored -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemAnnotationUpdated": "Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemCleared": "Xynolog.ProtocolData.GraphStoreCasesCleared -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemResourceChanged": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemResourceDeleted": "Xynolog.ProtocolData.GraphStoreCasesResourceDeleted -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
+        "GraphStoreCasesWritesItemResourceStored": "Xynolog.ProtocolData.GraphStoreCasesResourceStored -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
         "JobsFilterCasesCasesItem": "Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.JobsFilterCasesJob -> Bool -> Xynolog.ProtocolData.JobsFilterCasesCasesItem",
         "JobsFilterCasesJob": "Xynolog.ProtocolData.JobsFilterCasesJobType -> Xynolog.ProtocolData.JobsFilterCasesParams -> Xynolog.ProtocolData.JobsFilterCasesJob",
         "JobsFilterCasesJobTypeMark": "Xynolog.ProtocolData.JobsFilterCasesJobType",
@@ -6969,7 +7095,6 @@
         "graphCodecCasesCasesItemAnnotationRead": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationRead",
         "graphCodecCasesCasesItemAnnotationStored": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationStored",
         "graphCodecCasesCasesItemAnnotationUpdated": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesAnnotationUpdated",
-        "graphCodecCasesCasesItemReferenceResolved": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesReferenceResolved",
         "graphCodecCasesCasesItemResourceRead": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceRead",
         "graphCodecCasesCasesItemResourceStored": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Maybe Xynolog.ProtocolData.GraphCodecCasesResourceStored",
         "graphCodecCasesCasesItemWhy": "Xynolog.ProtocolData.GraphCodecCasesCasesItem -> Data.Text.Internal.Text",
@@ -6997,9 +7122,6 @@
         "graphCodecCasesReadPropertiesSource": "Xynolog.ProtocolData.GraphCodecCasesReadProperties -> Maybe Data.Text.Internal.Text",
         "graphCodecCasesReadPropertiesType": "Xynolog.ProtocolData.GraphCodecCasesReadProperties -> Data.Text.Internal.Text",
         "graphCodecCasesReadTags": "Xynolog.ProtocolData.GraphCodecCasesRead -> [Data.Text.Internal.Text]",
-        "graphCodecCasesReferenceResolvedBody": "Xynolog.ProtocolData.GraphCodecCasesReferenceResolved -> Data.Aeson.Types.Internal.Value",
-        "graphCodecCasesReferenceResolvedCurrent": "Xynolog.ProtocolData.GraphCodecCasesReferenceResolved -> Data.Aeson.Types.Internal.Value",
-        "graphCodecCasesReferenceResolvedSource": "Xynolog.ProtocolData.GraphCodecCasesReferenceResolved -> Data.Text.Internal.Text",
         "graphCodecCasesRefusedProperties": "Xynolog.ProtocolData.GraphCodecCasesRefused -> Xynolog.ProtocolData.GraphCodecCasesReadProperties",
         "graphCodecCasesRefusedRefused": "Xynolog.ProtocolData.GraphCodecCasesRefused -> Data.Text.Internal.Text",
         "graphCodecCasesRefusedTags": "Xynolog.ProtocolData.GraphCodecCasesRefused -> [Data.Text.Internal.Text]",
@@ -7047,6 +7169,68 @@
         "graphDatabaseCasesTableCases": "Xynolog.ProtocolData.GraphDatabaseCasesTable -> [Xynolog.ProtocolData.GraphDatabaseCasesCasesItem]",
         "graphDatabaseCasesTableComment": "Xynolog.ProtocolData.GraphDatabaseCasesTable -> Data.Text.Internal.Text",
         "graphSchema": "FilePath -> IO Xynolog.Internal.Generated.Models.GraphSchema.GraphSchema",
+        "graphStoreCases": "FilePath -> IO Xynolog.ProtocolData.GraphStoreCasesTable",
+        "graphStoreCasesAnnotationDeletedAnnotationId": "Xynolog.ProtocolData.GraphStoreCasesAnnotationDeleted -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationDeletedWrite": "Xynolog.ProtocolData.GraphStoreCasesAnnotationDeleted -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationReadAnnotationId": "Xynolog.ProtocolData.GraphStoreCasesAnnotationRead -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationReadAnswers": "Xynolog.ProtocolData.GraphStoreCasesAnnotationRead -> Maybe Data.Aeson.Types.Internal.Value",
+        "graphStoreCasesAnnotationReadRead": "Xynolog.ProtocolData.GraphStoreCasesAnnotationRead -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationStoredAnnotation": "Xynolog.ProtocolData.GraphStoreCasesAnnotationStored -> Data.Aeson.Types.Internal.Value",
+        "graphStoreCasesAnnotationStoredRefused": "Xynolog.ProtocolData.GraphStoreCasesAnnotationStored -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationStoredWrite": "Xynolog.ProtocolData.GraphStoreCasesAnnotationStored -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationUpdatedAnnotationId": "Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationUpdatedRefused": "Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationUpdatedUpdates": "Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated -> Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates",
+        "graphStoreCasesAnnotationUpdatedWrite": "Xynolog.ProtocolData.GraphStoreCasesAnnotationUpdated -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationsOfResourceAnswers": "Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource -> [Data.Text.Internal.Text]",
+        "graphStoreCasesAnnotationsOfResourceRead": "Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource -> Data.Text.Internal.Text",
+        "graphStoreCasesAnnotationsOfResourceResourceId": "Xynolog.ProtocolData.GraphStoreCasesAnnotationsOfResource -> Data.Text.Internal.Text",
+        "graphStoreCasesAnswersItemCount": "Xynolog.ProtocolData.GraphStoreCasesAnswersItem -> Integer",
+        "graphStoreCasesAnswersItemType": "Xynolog.ProtocolData.GraphStoreCasesAnswersItem -> Data.Text.Internal.Text",
+        "graphStoreCasesAnswersResources": "Xynolog.ProtocolData.GraphStoreCasesAnswers -> [Data.Text.Internal.Text]",
+        "graphStoreCasesAnswersTotal": "Xynolog.ProtocolData.GraphStoreCasesAnswers -> Integer",
+        "graphStoreCasesAnswersValueAnnotations": "Xynolog.ProtocolData.GraphStoreCasesAnswersValue -> [Data.Text.Internal.Text]",
+        "graphStoreCasesAnswersValueBidirectional": "Xynolog.ProtocolData.GraphStoreCasesAnswersValue -> Bool",
+        "graphStoreCasesCasesItemReads": "Xynolog.ProtocolData.GraphStoreCasesCasesItem -> [Xynolog.ProtocolData.GraphStoreCasesReadsItem]",
+        "graphStoreCasesCasesItemWhy": "Xynolog.ProtocolData.GraphStoreCasesCasesItem -> Data.Text.Internal.Text",
+        "graphStoreCasesCasesItemWrites": "Xynolog.ProtocolData.GraphStoreCasesCasesItem -> [Xynolog.ProtocolData.GraphStoreCasesWritesItem]",
+        "graphStoreCasesClearedWrite": "Xynolog.ProtocolData.GraphStoreCasesCleared -> Data.Text.Internal.Text",
+        "graphStoreCasesConnectionsAnswers": "Xynolog.ProtocolData.GraphStoreCasesConnections -> Data.Aeson.KeyMap.KeyMap Xynolog.ProtocolData.GraphStoreCasesAnswersValue",
+        "graphStoreCasesConnectionsRead": "Xynolog.ProtocolData.GraphStoreCasesConnections -> Data.Text.Internal.Text",
+        "graphStoreCasesConnectionsResourceId": "Xynolog.ProtocolData.GraphStoreCasesConnections -> Data.Text.Internal.Text",
+        "graphStoreCasesEntityTypesCountedAnswers": "Xynolog.ProtocolData.GraphStoreCasesEntityTypesCounted -> [Xynolog.ProtocolData.GraphStoreCasesAnswersItem]",
+        "graphStoreCasesEntityTypesCountedRead": "Xynolog.ProtocolData.GraphStoreCasesEntityTypesCounted -> Data.Text.Internal.Text",
+        "graphStoreCasesGraphCodecCasesUpdatesBody": "Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates -> Maybe [Data.Aeson.Types.Internal.Value]",
+        "graphStoreCasesGraphCodecCasesUpdatesId": "Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesGraphCodecCasesUpdatesModified": "Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesGraphCodecCasesUpdatesTarget": "Xynolog.ProtocolData.GraphStoreCasesGraphCodecCasesUpdates -> Maybe Data.Aeson.Types.Internal.Value",
+        "graphStoreCasesMotivationText": "Xynolog.ProtocolData.GraphStoreCasesMotivation -> Data.Text.Internal.Text",
+        "graphStoreCasesReferencedByAnswers": "Xynolog.ProtocolData.GraphStoreCasesReferencedBy -> [Data.Text.Internal.Text]",
+        "graphStoreCasesReferencedByMotivation": "Xynolog.ProtocolData.GraphStoreCasesReferencedBy -> Maybe Xynolog.ProtocolData.GraphStoreCasesMotivation",
+        "graphStoreCasesReferencedByRead": "Xynolog.ProtocolData.GraphStoreCasesReferencedBy -> Data.Text.Internal.Text",
+        "graphStoreCasesReferencedByResourceId": "Xynolog.ProtocolData.GraphStoreCasesReferencedBy -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceChangedArchived": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Maybe Bool",
+        "graphStoreCasesResourceChangedEntityTypes": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Maybe [Data.Text.Internal.Text]",
+        "graphStoreCasesResourceChangedRefused": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesResourceChangedResourceId": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceChangedWrite": "Xynolog.ProtocolData.GraphStoreCasesResourceChanged -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceDeletedResourceId": "Xynolog.ProtocolData.GraphStoreCasesResourceDeleted -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceDeletedWrite": "Xynolog.ProtocolData.GraphStoreCasesResourceDeleted -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceReadAnswers": "Xynolog.ProtocolData.GraphStoreCasesResourceRead -> Maybe Data.Aeson.Types.Internal.Value",
+        "graphStoreCasesResourceReadRead": "Xynolog.ProtocolData.GraphStoreCasesResourceRead -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceReadResourceId": "Xynolog.ProtocolData.GraphStoreCasesResourceRead -> Data.Text.Internal.Text",
+        "graphStoreCasesResourceStoredRefused": "Xynolog.ProtocolData.GraphStoreCasesResourceStored -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesResourceStoredResource": "Xynolog.ProtocolData.GraphStoreCasesResourceStored -> Data.Aeson.Types.Internal.Value",
+        "graphStoreCasesResourceStoredWrite": "Xynolog.ProtocolData.GraphStoreCasesResourceStored -> Data.Text.Internal.Text",
+        "graphStoreCasesResourcesListedAnswers": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Xynolog.ProtocolData.GraphStoreCasesAnswers",
+        "graphStoreCasesResourcesListedArchived": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Maybe Bool",
+        "graphStoreCasesResourcesListedEntityTypes": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> [Data.Text.Internal.Text]",
+        "graphStoreCasesResourcesListedLimit": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Integer",
+        "graphStoreCasesResourcesListedOffset": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Integer",
+        "graphStoreCasesResourcesListedRead": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Data.Text.Internal.Text",
+        "graphStoreCasesResourcesListedSearch": "Xynolog.ProtocolData.GraphStoreCasesResourcesListed -> Maybe Data.Text.Internal.Text",
+        "graphStoreCasesTableCases": "Xynolog.ProtocolData.GraphStoreCasesTable -> [Xynolog.ProtocolData.GraphStoreCasesCasesItem]",
+        "graphStoreCasesTableComment": "Xynolog.ProtocolData.GraphStoreCasesTable -> Data.Text.Internal.Text",
         "identifiersKinds": "FilePath -> IO Xynolog.Internal.Generated.Models.IdentifiersKinds.IdentifiersKinds",
         "jobsBudgets": "FilePath -> IO Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgets",
         "jobsFilterCases": "FilePath -> IO Xynolog.ProtocolData.JobsFilterCasesTable",
@@ -12892,12 +13076,8 @@
           "definition": "data Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType = ...",
           "kind": "*"
         },
-        "NeptuneGraphConfig": {
-          "definition": "data Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig = ...",
-          "kind": "*"
-        },
-        "NeptuneGraphConfigType": {
-          "definition": "data Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfigType = ...",
+        "Neo4jUri": {
+          "definition": "newtype Xynolog.Internal.Generated.Models.Neo4jUri.Neo4jUri = ...",
           "kind": "*"
         },
         "NewKnowledgeBase": {
@@ -15065,7 +15245,6 @@
         "GraphConfigJanusGraphConfig": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfig -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig",
         "GraphConfigMemoryGraphConfig": "Xynolog.Internal.Generated.Models.MemoryGraphConfig.MemoryGraphConfig -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig",
         "GraphConfigNeo4jGraphConfig": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig",
-        "GraphConfigNeptuneGraphConfig": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig",
         "GraphConnection": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Bool -> Xynolog.Internal.Generated.Models.GraphConnection.GraphConnection",
         "GraphResourceNode": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.GraphResourceNode.GraphResourceNodeType -> Data.Text.Internal.Text -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value) -> Xynolog.Internal.Generated.Models.GraphResourceNode.GraphResourceNode",
         "GraphResourceNodeTypeResource": "Xynolog.Internal.Generated.Models.GraphResourceNode.GraphResourceNodeType",
@@ -15516,10 +15695,9 @@
         "MotivationHighlighting": "Xynolog.Internal.Generated.Models.Motivation.Motivation",
         "MotivationLinking": "Xynolog.Internal.Generated.Models.Motivation.Motivation",
         "MotivationTagging": "Xynolog.Internal.Generated.Models.Motivation.Motivation",
-        "Neo4jGraphConfig": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig",
+        "Neo4jGraphConfig": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType -> Xynolog.Internal.Generated.Models.Neo4jUri.Neo4jUri -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig",
         "Neo4jGraphConfigTypeNeo4j": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType",
-        "NeptuneGraphConfig": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfigType -> Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig",
-        "NeptuneGraphConfigTypeNeptune": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfigType",
+        "Neo4jUri": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.Neo4jUri.Neo4jUri",
         "NewKnowledgeBase": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbEndpoint.KbEndpoint -> Xynolog.Internal.Generated.Models.KbDid.KbDid -> Maybe Xynolog.Internal.Generated.Models.KbRead.KbRead -> Xynolog.Internal.Generated.Models.NewKnowledgeBase.NewKnowledgeBase",
         "OcrConfidence": "Data.Scientific.Scientific -> Integer -> Integer -> Xynolog.Internal.Generated.Models.OcrConfidence.OcrConfidence",
         "OllamaEmbeddingConfig": "Xynolog.Internal.Generated.Models.OllamaEmbeddingConfig.OllamaEmbeddingConfigType -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.OllamaEmbeddingConfig.OllamaEmbeddingConfig",
@@ -18086,12 +18264,9 @@
         "neo4jGraphConfigPasswordEnv": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Data.Text.Internal.Text",
         "neo4jGraphConfigType": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType",
         "neo4jGraphConfigTypeText": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfigType -> Data.Text.Internal.Text",
-        "neo4jGraphConfigUri": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Data.Text.Internal.Text",
+        "neo4jGraphConfigUri": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Xynolog.Internal.Generated.Models.Neo4jUri.Neo4jUri",
         "neo4jGraphConfigUsername": "Xynolog.Internal.Generated.Models.Neo4jGraphConfig.Neo4jGraphConfig -> Data.Text.Internal.Text",
-        "neptuneGraphConfigEndpoint": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig -> Data.Text.Internal.Text",
-        "neptuneGraphConfigPort": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig -> Integer",
-        "neptuneGraphConfigType": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfig -> Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfigType",
-        "neptuneGraphConfigTypeText": "Xynolog.Internal.Generated.Models.NeptuneGraphConfig.NeptuneGraphConfigType -> Data.Text.Internal.Text",
+        "neo4jUriValue": "Xynolog.Internal.Generated.Models.Neo4jUri.Neo4jUri -> Data.Text.Internal.Text",
         "newKnowledgeBaseDid": "Xynolog.Internal.Generated.Models.NewKnowledgeBase.NewKnowledgeBase -> Xynolog.Internal.Generated.Models.KbDid.KbDid",
         "newKnowledgeBaseEndpoint": "Xynolog.Internal.Generated.Models.NewKnowledgeBase.NewKnowledgeBase -> Xynolog.Internal.Generated.Models.KbEndpoint.KbEndpoint",
         "newKnowledgeBaseLabel": "Xynolog.Internal.Generated.Models.NewKnowledgeBase.NewKnowledgeBase -> Data.Text.Internal.Text",

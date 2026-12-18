@@ -67,6 +67,17 @@ the coming release's, and gathers its changes as they land.
   each time. So a token that falls due, or that the agent and another client
   of the account are both refused, is renewed for both by one grant, however
   many times it is named.
+- **Breaking:** Protocol 88fd682 (protocol#225): a Neo4j graph is reached at
+  one uri, whose scheme picks Bolt or the Query API, and Neptune goes.
+  `Neo4jUri` is new: the type of `Neo4jGraphConfig`'s `uri` and of a knowledge
+  base's external graph store's, each a string before. `NeptuneGraphConfig`
+  and `GraphConfig`'s Neptune variant are gone, and Protocol's graph codec
+  cases have no `referenceResolved` part.
+- Protocol 88fd682 (protocol#226): `protocol_data::graph_store_cases` reads
+  Protocol's new `graph/store-cases.json`, what a graph store answers after a
+  history of writes, as `GraphStoreCases`. No SDK reaches a graph store, so
+  the SDK runs none of its cases. protocol#223 and protocol#224 change nothing
+  the SDK holds.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

@@ -9967,17 +9967,11 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             one_of: &[
                 reference("Neo4jGraphConfig"),
                 reference("JanusGraphConfig"),
-                reference("NeptuneGraphConfig"),
                 reference("MemoryGraphConfig"),
             ],
             discriminator: Some(Discriminator {
                 property: "type",
-                mapping: &[
-                    ("neo4j", 0),
-                    ("janusgraph", 1),
-                    ("neptune", 2),
-                    ("memory", 3),
-                ],
+                mapping: &[("neo4j", 0), ("janusgraph", 1), ("memory", 2)],
             }),
             ..NONE
         },
@@ -13055,14 +13049,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                 required: &["uri", "password"],
                                                 members: &[
                                                     ("password", reference("SecretRef")),
-                                                    (
-                                                        "uri",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::String]),
-                                                            min_length: Some(1),
-                                                            ..NONE
-                                                        },
-                                                    ),
+                                                    ("uri", reference("Neo4jUri")),
                                                 ],
                                                 closed: Some(&["password", "uri"]),
                                                 ..NONE
@@ -15138,14 +15125,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                (
-                    "uri",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
+                ("uri", reference("Neo4jUri")),
                 (
                     "username",
                     Shape {
@@ -15160,38 +15140,152 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "NeptuneGraphConfig",
+        "Neo4jUri",
         Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["type", "endpoint", "port"],
-            members: &[
-                (
-                    "endpoint",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        min_length: Some(1),
-                        ..NONE
-                    },
-                ),
-                (
-                    "port",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        minimum: Some(1.0),
-                        maximum: Some(65535.0),
-                        ..NONE
-                    },
-                ),
-                (
-                    "type",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        enumeration: Some(&[Listed::Text("neptune")]),
-                        ..NONE
-                    },
-                ),
-            ],
-            closed: Some(&["endpoint", "port", "type"]),
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[
+                Term::Group(Group {
+                    either: &[
+                        &[
+                            Term::Step(Step {
+                                of: &[(98, 98)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(108, 108)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                        &[
+                            Term::Step(Step {
+                                of: &[(98, 98)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(108, 108)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(43, 43)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                        &[
+                            Term::Step(Step {
+                                of: &[(104, 104)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(112, 112)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                        &[
+                            Term::Step(Step {
+                                of: &[(104, 104)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(112, 112)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                    ],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(58, 58)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(47, 47)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(47, 47)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[
+                        (0, 8),
+                        (14, 31),
+                        (33, 159),
+                        (161, 5759),
+                        (5761, 8191),
+                        (8203, 8231),
+                        (8234, 8238),
+                        (8240, 8286),
+                        (8288, 12287),
+                        (12289, 65278),
+                        (65280, 1114111),
+                    ],
+                    min: 1,
+                    max: None,
+                }),
+            ]),
             ..NONE
         },
     ),

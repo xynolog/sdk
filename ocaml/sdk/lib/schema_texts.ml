@@ -5053,7 +5053,7 @@ let service_schemas =
    needs to be reached: one of the kinds `xynolog-graph` has a store for, told \
    apart by `type`. A secret is never a value here: a database's password is \
    named by the environment variable that holds \
-   it.\",\"oneOf\":[{\"$ref\":\"#/definitions/Neo4jGraphConfig\"},{\"$ref\":\"#/definitions/JanusGraphConfig\"},{\"$ref\":\"#/definitions/NeptuneGraphConfig\"},{\"$ref\":\"#/definitions/MemoryGraphConfig\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"neo4j\":\"#/definitions/Neo4jGraphConfig\",\"janusgraph\":\"#/definitions/JanusGraphConfig\",\"neptune\":\"#/definitions/NeptuneGraphConfig\",\"memory\":\"#/definitions/MemoryGraphConfig\"}}},\"GraphConnection\":{\"description\":\"An \
+   it.\",\"oneOf\":[{\"$ref\":\"#/definitions/Neo4jGraphConfig\"},{\"$ref\":\"#/definitions/JanusGraphConfig\"},{\"$ref\":\"#/definitions/MemoryGraphConfig\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"neo4j\":\"#/definitions/Neo4jGraphConfig\",\"janusgraph\":\"#/definitions/JanusGraphConfig\",\"memory\":\"#/definitions/MemoryGraphConfig\"}}},\"GraphConnection\":{\"description\":\"An \
    edge out of a knowledge graph's main resource that is no citation, and the \
    node at its other \
    end.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"resourceName\":{\"description\":\"The \
@@ -5131,12 +5131,12 @@ let service_schemas =
    `vllm` are servers a deployment runs or reaches, each named for the \
    server's \
    software.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"JanusGraphConfig\":{\"description\":\"A \
-   graph kept in a JanusGraph server, asked in Gremlin. No service has been \
-   run against \
+   graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the \
+   server must serve HTTP. No service has been run against \
    one.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"janusgraph\"]},\"host\":{\"description\":\"The \
    server's \
    host.\",\"type\":\"string\",\"minLength\":1},\"port\":{\"description\":\"The \
-   port its Gremlin endpoint listens \
+   port its Gremlin endpoint answers HTTP \
    on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"host\",\"port\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
    outcome fields it carries. It is what a claim returns (`job:claimed`, \
@@ -6030,23 +6030,19 @@ let service_schemas =
    W3C Web Annotation motivations - \
    https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"Neo4jGraphConfig\":{\"description\":\"A \
    graph kept in a Neo4j \
-   database.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"neo4j\"]},\"uri\":{\"description\":\"Where \
-   the database is reached \
-   (`bolt://host:7687`).\",\"type\":\"string\",\"minLength\":1},\"username\":{\"description\":\"The \
+   database.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"neo4j\"]},\"uri\":{\"$ref\":\"#/definitions/Neo4jUri\"},\"username\":{\"description\":\"The \
    user the service connects \
    as.\",\"type\":\"string\",\"minLength\":1},\"passwordEnv\":{\"description\":\"The \
    environment variable holding that user's password. The password is never a \
    value \
    here.\",\"type\":\"string\",\"minLength\":1},\"database\":{\"description\":\"Which \
    of the server's databases holds the \
-   graph.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"type\",\"uri\",\"username\",\"passwordEnv\",\"database\"],\"additionalProperties\":false},\"NeptuneGraphConfig\":{\"description\":\"A \
-   graph kept in Amazon Neptune, asked in Gremlin. No service has been run \
-   against \
-   one.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"neptune\"]},\"endpoint\":{\"description\":\"The \
-   cluster's endpoint: its host \
-   name.\",\"type\":\"string\",\"minLength\":1},\"port\":{\"description\":\"The \
-   port its Gremlin endpoint listens \
-   on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"endpoint\",\"port\"],\"additionalProperties\":false},\"NewKnowledgeBase\":{\"description\":\"What \
+   graph.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"type\",\"uri\",\"username\",\"passwordEnv\",\"database\"],\"additionalProperties\":false},\"Neo4jUri\":{\"description\":\"Where \
+   a Neo4j listens, and how it is reached: the scheme picks the connection. \
+   `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); `http://` or \
+   `https://` is the server's Query API (`http://host:7474`). The Python \
+   Weaver and Librarian speak Bolt only, and refuse an HTTP address when they \
+   start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
    registering a knowledge base takes: everything a registered one holds but \
    its id, which the client's list makes. It has a did, because registering \
    follows a sign-in: the knowledge base has already said what it \
@@ -8123,6 +8119,15 @@ let stack_schemas : (string * string) list =
        most severe, to \
        debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]}"
     );
+    ( "https://xynolog.org/protocol/Neo4jUri.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Neo4jUri.json\",\"description\":\"Where \
+       a Neo4j listens, and how it is reached: the scheme picks the \
+       connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`); \
+       `http://` or `https://` is the server's Query API (`http://host:7474`). \
+       The Python Weaver and Librarian speak Bolt only, and refuse an HTTP \
+       address when they \
+       start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
+    );
     ( "https://xynolog.org/protocol/ProjectConfig.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ProjectConfig.json\",\"title\":\"ProjectConfig\",\"description\":\"A \
        knowledge base's committed `.xynolog/config.yaml`: its name, whether \
@@ -8252,9 +8257,7 @@ let stack_schemas : (string * string) list =
        user the services sign in to the store \
        as.\",\"type\":\"string\",\"minLength\":1},\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"},\"external\":{\"description\":\"A \
        graph store somebody else \
-       runs.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"Where \
-       it listens: \
-       `bolt://host:port`.\",\"type\":\"string\",\"minLength\":1},\"password\":{\"$ref\":\"https://xynolog.org/protocol/SecretRef.json\"}},\"required\":[\"uri\",\"password\"],\"additionalProperties\":false}},\"required\":[\"type\",\"username\"],\"additionalProperties\":false,\"allOf\":[{\"$ref\":\"https://xynolog.org/protocol/Runner.json\"}]},\"vectors\":{\"description\":\"The \
+       runs.\",\"type\":\"object\",\"properties\":{\"uri\":{\"$ref\":\"https://xynolog.org/protocol/Neo4jUri.json\"},\"password\":{\"$ref\":\"https://xynolog.org/protocol/SecretRef.json\"}},\"required\":[\"uri\",\"password\"],\"additionalProperties\":false}},\"required\":[\"type\",\"username\"],\"additionalProperties\":false,\"allOf\":[{\"$ref\":\"https://xynolog.org/protocol/Runner.json\"}]},\"vectors\":{\"description\":\"The \
        vector store the Smelter writes and the Librarian reads: the one the \
        launcher runs for the knowledge bases on a machine, at `shared`; one of \
        the knowledge base's own the launcher runs, from `image` with \

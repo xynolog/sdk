@@ -118,14 +118,6 @@ public closed record GraphCodecCasesAnnotationUpdated
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record GraphCodecCasesReferenceResolved
-{
-    [global::Xynolog.Serialization.Wire("current")] public required global::System.Text.Json.JsonElement Current { get; init; }
-    [global::Xynolog.Serialization.Wire("source")] public required string Source { get; init; }
-    [global::Xynolog.Serialization.Wire("body")] public required global::System.Text.Json.JsonElement Body { get; init; }
-}
-
-[global::Xynolog.Serialization.WireObject]
 public sealed record GraphCodecCasesStoredProperties
 {
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
@@ -211,7 +203,6 @@ public sealed record GraphCodecCasesCasesItem
     [global::Xynolog.Serialization.Wire("annotationStored")] public global::Xynolog.Protocol.GraphCodecCasesAnnotationStored? AnnotationStored { get; init; }
     [global::Xynolog.Serialization.Wire("annotationRead")] public global::Xynolog.Protocol.GraphCodecCasesAnnotationRead? AnnotationRead { get; init; }
     [global::Xynolog.Serialization.Wire("annotationUpdated")] public global::Xynolog.Protocol.GraphCodecCasesAnnotationUpdated? AnnotationUpdated { get; init; }
-    [global::Xynolog.Serialization.Wire("referenceResolved")] public global::Xynolog.Protocol.GraphCodecCasesReferenceResolved? ReferenceResolved { get; init; }
     [global::Xynolog.Serialization.Wire("resourceStored")] public global::Xynolog.Protocol.GraphCodecCasesResourceStored? ResourceStored { get; init; }
     [global::Xynolog.Serialization.Wire("resourceRead")] public global::Xynolog.Protocol.GraphCodecCasesResourceRead? ResourceRead { get; init; }
 }

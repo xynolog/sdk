@@ -7870,7 +7870,7 @@ type GraphConfig struct {
 }
 
 // GraphConfigMember is a member of GraphConfig: Neo4jGraphConfig,
-// JanusGraphConfig, NeptuneGraphConfig, MemoryGraphConfig.
+// JanusGraphConfig, MemoryGraphConfig.
 type GraphConfigMember interface {
 	memberOfGraphConfig()
 }
@@ -7886,7 +7886,6 @@ func (u GraphConfig) Member() (any, error) { return u.member("GraphConfig", grap
 var graphConfigMembers = []unionMember{
 	{"Neo4jGraphConfig", readAs[Neo4jGraphConfig], []signature{{kind: objectKind, required: []string{"type", "uri", "username", "passwordEnv", "database"}, allowed: []string{"type", "uri", "username", "passwordEnv", "database"}, fixed: []fixedValues{{"type", []any{"neo4j"}}}}}},
 	{"JanusGraphConfig", readAs[JanusGraphConfig], []signature{{kind: objectKind, required: []string{"type", "host", "port"}, allowed: []string{"type", "host", "port"}, fixed: []fixedValues{{"type", []any{"janusgraph"}}}}}},
-	{"NeptuneGraphConfig", readAs[NeptuneGraphConfig], []signature{{kind: objectKind, required: []string{"type", "endpoint", "port"}, allowed: []string{"type", "endpoint", "port"}, fixed: []fixedValues{{"type", []any{"neptune"}}}}}},
 	{"MemoryGraphConfig", readAs[MemoryGraphConfig], []signature{{kind: objectKind, required: []string{"type"}, allowed: []string{"type"}, fixed: []fixedValues{{"type", []any{"memory"}}}}}},
 }
 
@@ -8522,13 +8521,13 @@ type IssuerSpecDatabaseExternal struct {
 	Password SecretRef `json:"password"`
 }
 
-// JanusGraphConfig A graph kept in a JanusGraph server, asked in Gremlin. No
-// service has been run against one.
+// JanusGraphConfig A graph kept in a JanusGraph server, asked in Gremlin over
+// HTTP, so the server must serve HTTP. No service has been run against one.
 type JanusGraphConfig struct {
 	Type JanusGraphConfigType `json:"type"`
 	// Host The server's host.
 	Host string `json:"host"`
-	// Port The port its Gremlin endpoint listens on.
+	// Port The port its Gremlin endpoint answers HTTP on.
 	Port int `json:"port"`
 }
 
@@ -10735,8 +10734,7 @@ type KnowledgeIndexSpecGraph struct {
 
 // KnowledgeIndexSpecGraphExternal A graph store somebody else runs.
 type KnowledgeIndexSpecGraphExternal struct {
-	// Uri Where it listens: `bolt://host:port`.
-	Uri      string    `json:"uri"`
+	Uri      Neo4jUri  `json:"uri"`
 	Password SecretRef `json:"password"`
 }
 
@@ -12512,8 +12510,7 @@ func (e Motivation) Valid() bool {
 // Neo4jGraphConfig A graph kept in a Neo4j database.
 type Neo4jGraphConfig struct {
 	Type Neo4jGraphConfigType `json:"type"`
-	// Uri Where the database is reached (`bolt://host:7687`).
-	Uri string `json:"uri"`
+	Uri  Neo4jUri             `json:"uri"`
 	// Username The user the service connects as.
 	Username string `json:"username"`
 	// PasswordEnv The environment variable holding that user's password. The
@@ -12542,34 +12539,12 @@ func (e Neo4jGraphConfigType) Valid() bool {
 	return false
 }
 
-// NeptuneGraphConfig A graph kept in Amazon Neptune, asked in Gremlin. No
-// service has been run against one.
-type NeptuneGraphConfig struct {
-	Type NeptuneGraphConfigType `json:"type"`
-	// Endpoint The cluster's endpoint: its host name.
-	Endpoint string `json:"endpoint"`
-	// Port The port its Gremlin endpoint listens on.
-	Port int `json:"port"`
-}
-
-func (NeptuneGraphConfig) memberOfGraphConfig()   {}
-func (NeptuneGraphConfig) told() (string, string) { return "type", "neptune" }
-
-type NeptuneGraphConfigType string
-
-// The values of NeptuneGraphConfigType.
-const (
-	NeptuneGraphConfigTypeNeptune NeptuneGraphConfigType = "neptune"
-)
-
-// Valid is whether e is one of NeptuneGraphConfigType's values.
-func (e NeptuneGraphConfigType) Valid() bool {
-	switch e {
-	case NeptuneGraphConfigTypeNeptune:
-		return true
-	}
-	return false
-}
+// Neo4jUri Where a Neo4j listens, and how it is reached: the scheme picks the
+// connection. `bolt://` or `bolt+s://` is Bolt (`bolt://host:7687`);
+// `http://` or `https://` is the server's Query API (`http://host:7474`). The
+// Python Weaver and Librarian speak Bolt only, and refuse an HTTP address
+// when they start.
+type Neo4jUri string
 
 // NewKnowledgeBase What registering a knowledge base takes: everything a
 // registered one holds but its id, which the client's list makes. It has a

@@ -9077,13 +9077,10 @@ let shape_209 () =
       [
         { any with reference = Some "Neo4jGraphConfig" };
         { any with reference = Some "JanusGraphConfig" };
-        { any with reference = Some "NeptuneGraphConfig" };
         { any with reference = Some "MemoryGraphConfig" };
       ];
     discriminator =
-      Some
-        ( "type",
-          [ ("neo4j", 0); ("janusgraph", 1); ("neptune", 2); ("memory", 3) ] );
+      Some ("type", [ ("neo4j", 0); ("janusgraph", 1); ("memory", 2) ]);
   }
 
 let shape_210 () =
@@ -11947,12 +11944,7 @@ let shape_305 () =
                               [
                                 ( "password",
                                   { any with reference = Some "SecretRef" } );
-                                ( "uri",
-                                  {
-                                    any with
-                                    kinds = Some [ String ];
-                                    min_length = Some 1;
-                                  } );
+                                ("uri", { any with reference = Some "Neo4jUri" });
                               ];
                             closed = Some [ "password"; "uri" ];
                           } );
@@ -14539,7 +14531,7 @@ let shape_360 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"neo4j\"" ];
           } );
-        ("uri", { any with kinds = Some [ String ]; min_length = Some 1 });
+        ("uri", { any with reference = Some "Neo4jUri" });
         ("username", { any with kinds = Some [ String ]; min_length = Some 1 });
       ];
     closed = Some [ "database"; "passwordEnv"; "type"; "uri"; "username" ];
@@ -14548,26 +14540,62 @@ let shape_360 () =
 let shape_361 () =
   {
     any with
-    kinds = Some [ Object ];
-    required = [ "type"; "endpoint"; "port" ];
-    members =
-      [
-        ("endpoint", { any with kinds = Some [ String ]; min_length = Some 1 });
-        ( "port",
-          {
-            any with
-            kinds = Some [ Integer ];
-            minimum = Some "1";
-            maximum = Some "65535";
-          } );
-        ( "type",
-          {
-            any with
-            kinds = Some [ String ];
-            enum = Some [ `Stringlit "\"neptune\"" ];
-          } );
-      ];
-    closed = Some [ "endpoint"; "port"; "type" ];
+    kinds = Some [ String ];
+    pattern =
+      Some
+        [
+          Group
+            ( [
+                [
+                  Step ([ (98, 98) ], 1, Some 1);
+                  Step ([ (111, 111) ], 1, Some 1);
+                  Step ([ (108, 108) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                ];
+                [
+                  Step ([ (98, 98) ], 1, Some 1);
+                  Step ([ (111, 111) ], 1, Some 1);
+                  Step ([ (108, 108) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                  Step ([ (43, 43) ], 1, Some 1);
+                  Step ([ (115, 115) ], 1, Some 1);
+                ];
+                [
+                  Step ([ (104, 104) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                  Step ([ (112, 112) ], 1, Some 1);
+                ];
+                [
+                  Step ([ (104, 104) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                  Step ([ (116, 116) ], 1, Some 1);
+                  Step ([ (112, 112) ], 1, Some 1);
+                  Step ([ (115, 115) ], 1, Some 1);
+                ];
+              ],
+              1,
+              Some 1 );
+          Step ([ (58, 58) ], 1, Some 1);
+          Step ([ (47, 47) ], 1, Some 1);
+          Step ([ (47, 47) ], 1, Some 1);
+          Step
+            ( [
+                (0, 8);
+                (14, 31);
+                (33, 159);
+                (161, 5759);
+                (5761, 8191);
+                (8203, 8231);
+                (8234, 8238);
+                (8240, 8286);
+                (8288, 12287);
+                (12289, 65278);
+                (65280, 1114111);
+              ],
+              1,
+              None );
+        ];
   }
 
 let shape_362 () =
@@ -21309,7 +21337,7 @@ let all =
     ("Metadata", shape_358);
     ("Motivation", shape_359);
     ("Neo4jGraphConfig", shape_360);
-    ("NeptuneGraphConfig", shape_361);
+    ("Neo4jUri", shape_361);
     ("NewKnowledgeBase", shape_362);
     ("OcrConfidence", shape_363);
     ("OllamaEmbeddingConfig", shape_364);

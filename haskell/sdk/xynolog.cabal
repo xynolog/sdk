@@ -607,7 +607,7 @@ library internal
     Xynolog.Internal.Generated.Models.Metadata
     Xynolog.Internal.Generated.Models.Motivation
     Xynolog.Internal.Generated.Models.Neo4jGraphConfig
-    Xynolog.Internal.Generated.Models.NeptuneGraphConfig
+    Xynolog.Internal.Generated.Models.Neo4jUri
     Xynolog.Internal.Generated.Models.NewKnowledgeBase
     Xynolog.Internal.Generated.Models.OcrConfidence
     Xynolog.Internal.Generated.Models.OllamaEmbeddingConfig

@@ -62,6 +62,7 @@ var Tables = []Table{
 	{Name: "GraphCodecCases", Load: protocoltable.Untyped(LoadGraphCodecCases)},
 	{Name: "GraphDatabaseCases", Load: protocoltable.Untyped(LoadGraphDatabaseCases)},
 	{Name: "GraphSchema", Load: protocoltable.Untyped(LoadGraphSchema)},
+	{Name: "GraphStoreCases", Load: protocoltable.Untyped(LoadGraphStoreCases)},
 	{Name: "IdentifiersKinds", Load: protocoltable.Untyped(LoadIdentifiersKinds)},
 	{Name: "JobsBudgets", Load: protocoltable.Untyped(LoadJobsBudgets)},
 	{Name: "JobsFilterCases", Load: protocoltable.Untyped(LoadJobsFilterCases)},
@@ -376,6 +377,12 @@ func LoadGraphDatabaseCases(root string) GraphDatabaseCases {
 // LoadGraphSchema is specs/src/graph/schema.json of the tree laid at root.
 func LoadGraphSchema(root string) api.GraphSchema {
 	return protocoltable.Load[api.GraphSchema](root, "specs/src/graph/schema.json")
+}
+
+// LoadGraphStoreCases is specs/src/graph/store-cases.json of the tree laid at
+// root.
+func LoadGraphStoreCases(root string) GraphStoreCases {
+	return protocoltable.Load[GraphStoreCases](root, "specs/src/graph/store-cases.json")
 }
 
 // LoadIdentifiersKinds is specs/src/identifiers/kinds.json of the tree laid
@@ -1306,10 +1313,11 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/GraphConfig.json",
 	"https://xynolog.org/protocol/GraphDatabaseCases.json",
 	"https://xynolog.org/protocol/GraphSchema.json",
+	"https://xynolog.org/protocol/GraphStoreCases.json",
 	"https://xynolog.org/protocol/JanusGraphConfig.json",
 	"https://xynolog.org/protocol/MemoryGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json",
-	"https://xynolog.org/protocol/NeptuneGraphConfig.json",
+	"https://xynolog.org/protocol/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json",
 	"https://xynolog.org/protocol/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json",
@@ -1952,10 +1960,11 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/GraphConfig.json":                             "specs/src/graph/GraphConfig.json",
 	"https://xynolog.org/protocol/GraphDatabaseCases.json":                      "specs/src/graph/GraphDatabaseCases.json",
 	"https://xynolog.org/protocol/GraphSchema.json":                             "specs/src/graph/GraphSchema.json",
+	"https://xynolog.org/protocol/GraphStoreCases.json":                         "specs/src/graph/GraphStoreCases.json",
 	"https://xynolog.org/protocol/JanusGraphConfig.json":                        "specs/src/graph/JanusGraphConfig.json",
 	"https://xynolog.org/protocol/MemoryGraphConfig.json":                       "specs/src/graph/MemoryGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json":                        "specs/src/graph/Neo4jGraphConfig.json",
-	"https://xynolog.org/protocol/NeptuneGraphConfig.json":                      "specs/src/graph/NeptuneGraphConfig.json",
+	"https://xynolog.org/protocol/Neo4jUri.json":                                "specs/src/graph/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json":                        "specs/src/identifiers/IdentifiersKinds.json",
 	"https://xynolog.org/protocol/JobsBudgets.json":                             "specs/src/jobs/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json":                         "specs/src/jobs/JobsFilterCases.json",

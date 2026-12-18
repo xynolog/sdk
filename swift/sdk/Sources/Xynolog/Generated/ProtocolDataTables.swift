@@ -5601,26 +5601,6 @@ extension ProtocolData {
       }
     }
   }
-  /// `reference_resolved` of the model `graph_codec_cases`.
-  public struct GraphCodecCasesReferenceResolved: Codable, Sendable, Hashable {
-    public let current: JSONValue
-    public let source: String
-    public let body: JSONValue
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["current", "source", "body"], in: "ProtocolData.GraphCodecCasesReferenceResolved")
-      self.current = try c.value("current")
-      self.source = try c.value("source")
-      self.body = try c.value("body")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.current, as: "current")
-      try c.encode(self.source, as: "source")
-      try c.encode(self.body, as: "body")
-    }
-  }
   /// `stored_properties` of the model `graph_codec_cases`.
   public struct GraphCodecCasesStoredProperties: Codable, Sendable, Hashable {
     public let id: String
@@ -5861,21 +5841,19 @@ extension ProtocolData {
     public let annotationStored: GraphCodecCasesAnnotationStored?
     public let annotationRead: GraphCodecCasesAnnotationRead?
     public let annotationUpdated: GraphCodecCasesAnnotationUpdated?
-    public let referenceResolved: GraphCodecCasesReferenceResolved?
     public let resourceStored: GraphCodecCasesResourceStored?
     public let resourceRead: GraphCodecCasesResourceRead?
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "why", "annotationStored", "annotationRead", "annotationUpdated", "referenceResolved",
-          "resourceStored", "resourceRead",
+          "why", "annotationStored", "annotationRead", "annotationUpdated", "resourceStored",
+          "resourceRead",
         ], in: "ProtocolData.GraphCodecCasesCasesItem")
       self.why = try c.value("why")
       self.annotationStored = try c.ifPresent("annotationStored")
       self.annotationRead = try c.ifPresent("annotationRead")
       self.annotationUpdated = try c.ifPresent("annotationUpdated")
-      self.referenceResolved = try c.ifPresent("referenceResolved")
       self.resourceStored = try c.ifPresent("resourceStored")
       self.resourceRead = try c.ifPresent("resourceRead")
     }
@@ -5885,7 +5863,6 @@ extension ProtocolData {
       try c.encodeIfPresent(self.annotationStored, as: "annotationStored")
       try c.encodeIfPresent(self.annotationRead, as: "annotationRead")
       try c.encodeIfPresent(self.annotationUpdated, as: "annotationUpdated")
-      try c.encodeIfPresent(self.referenceResolved, as: "referenceResolved")
       try c.encodeIfPresent(self.resourceStored, as: "resourceStored")
       try c.encodeIfPresent(self.resourceRead, as: "resourceRead")
     }
@@ -5933,6 +5910,597 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.GraphDatabaseCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
+  /// `resource_stored` of the model `graph_store_cases`.
+  public struct GraphStoreCasesResourceStored: Codable, Sendable, Hashable {
+    public let resource: JSONValue
+    public let refused: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "resource", "refused"], in: "ProtocolData.GraphStoreCasesResourceStored")
+      try c.fixed("write", "resourceStored")
+      self.resource = try c.value("resource")
+      self.refused = try c.ifPresent("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resourceStored", as: "write")
+      try c.encode(self.resource, as: "resource")
+      try c.encodeIfPresent(self.refused, as: "refused")
+    }
+  }
+  /// `resource_changed` of the model `graph_store_cases`.
+  public struct GraphStoreCasesResourceChanged: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let archived: Bool?
+    public let entityTypes: [String]?
+    public let refused: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "resourceId", "archived", "entityTypes", "refused"],
+        in: "ProtocolData.GraphStoreCasesResourceChanged")
+      try c.fixed("write", "resourceChanged")
+      self.resourceId = try c.value("resourceId")
+      self.archived = try c.ifPresent("archived")
+      self.entityTypes = try c.ifPresent("entityTypes")
+      self.refused = try c.ifPresent("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resourceChanged", as: "write")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encodeIfPresent(self.archived, as: "archived")
+      try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
+      try c.encodeIfPresent(self.refused, as: "refused")
+    }
+  }
+  /// `resource_deleted` of the model `graph_store_cases`.
+  public struct GraphStoreCasesResourceDeleted: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "resourceId"], in: "ProtocolData.GraphStoreCasesResourceDeleted")
+      try c.fixed("write", "resourceDeleted")
+      self.resourceId = try c.value("resourceId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resourceDeleted", as: "write")
+      try c.encode(self.resourceId, as: "resourceId")
+    }
+  }
+  /// `annotation_stored` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnnotationStored: Codable, Sendable, Hashable {
+    public let annotation: JSONValue
+    public let refused: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "annotation", "refused"], in: "ProtocolData.GraphStoreCasesAnnotationStored")
+      try c.fixed("write", "annotationStored")
+      self.annotation = try c.value("annotation")
+      self.refused = try c.ifPresent("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotationStored", as: "write")
+      try c.encode(self.annotation, as: "annotation")
+      try c.encodeIfPresent(self.refused, as: "refused")
+    }
+  }
+  /// `graph_codec_cases_updates` of the model `graph_store_cases`.
+  public struct GraphStoreCasesGraphCodecCasesUpdates: Codable, Sendable, Hashable {
+    public let body: [JSONValue]?
+    public let modified: String?
+    public let target: JSONValue?
+    public let id: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["body", "modified", "target", "id"],
+        in: "ProtocolData.GraphStoreCasesGraphCodecCasesUpdates")
+      self.body = try c.ifPresent("body")
+      self.modified = try c.ifPresent("modified")
+      self.target = try c.ifPresent("target")
+      self.id = try c.ifPresent("id")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encodeIfPresent(self.body, as: "body")
+      try c.encodeIfPresent(self.modified, as: "modified")
+      try c.encodeIfPresent(self.target, as: "target")
+      try c.encodeIfPresent(self.id, as: "id")
+    }
+  }
+  /// `annotation_updated` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnnotationUpdated: Codable, Sendable, Hashable {
+    public let annotationId: String
+    public let updates: GraphStoreCasesGraphCodecCasesUpdates
+    public let refused: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "annotationId", "updates", "refused"],
+        in: "ProtocolData.GraphStoreCasesAnnotationUpdated")
+      try c.fixed("write", "annotationUpdated")
+      self.annotationId = try c.value("annotationId")
+      self.updates = try c.value("updates")
+      self.refused = try c.ifPresent("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotationUpdated", as: "write")
+      try c.encode(self.annotationId, as: "annotationId")
+      try c.encode(self.updates, as: "updates")
+      try c.encodeIfPresent(self.refused, as: "refused")
+    }
+  }
+  /// `annotation_deleted` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnnotationDeleted: Codable, Sendable, Hashable {
+    public let annotationId: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["write", "annotationId"], in: "ProtocolData.GraphStoreCasesAnnotationDeleted")
+      try c.fixed("write", "annotationDeleted")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotationDeleted", as: "write")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `cleared` of the model `graph_store_cases`.
+  public struct GraphStoreCasesCleared: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["write"], in: "ProtocolData.GraphStoreCasesCleared")
+      try c.fixed("write", "cleared")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("cleared", as: "write")
+    }
+  }
+  /// `writes_item` of the model `graph_store_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum GraphStoreCasesWritesItem: Codable, Sendable, Hashable {
+    case resourceStored(GraphStoreCasesResourceStored)
+    case resourceChanged(GraphStoreCasesResourceChanged)
+    case resourceDeleted(GraphStoreCasesResourceDeleted)
+    case annotationStored(GraphStoreCasesAnnotationStored)
+    case annotationUpdated(GraphStoreCasesAnnotationUpdated)
+    case annotationDeleted(GraphStoreCasesAnnotationDeleted)
+    case cleared(GraphStoreCasesCleared)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "resource"],
+          allowed: ["write", "resource", "refused"],
+          fixed: [.init(property: "write", values: [.text("resourceStored")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "resourceId"],
+          allowed: ["write", "resourceId", "archived", "entityTypes", "refused"],
+          fixed: [.init(property: "write", values: [.text("resourceChanged")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "resourceId"], allowed: ["write", "resourceId"],
+          fixed: [.init(property: "write", values: [.text("resourceDeleted")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "annotation"],
+          allowed: ["write", "annotation", "refused"],
+          fixed: [.init(property: "write", values: [.text("annotationStored")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "annotationId", "updates"],
+          allowed: ["write", "annotationId", "updates", "refused"],
+          fixed: [.init(property: "write", values: [.text("annotationUpdated")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write", "annotationId"], allowed: ["write", "annotationId"],
+          fixed: [.init(property: "write", values: [.text("annotationDeleted")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["write"], allowed: ["write"],
+          fixed: [.init(property: "write", values: [.text("cleared")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.GraphStoreCasesWritesItem", members: Self.members,
+        variants: [
+          (
+            "resourceStored",
+            { decoder in try Self.resourceStored(GraphStoreCasesResourceStored(from: decoder)) }
+          ),
+          (
+            "resourceChanged",
+            { decoder in try Self.resourceChanged(GraphStoreCasesResourceChanged(from: decoder)) }
+          ),
+          (
+            "resourceDeleted",
+            { decoder in try Self.resourceDeleted(GraphStoreCasesResourceDeleted(from: decoder)) }
+          ),
+          (
+            "annotationStored",
+            { decoder in try Self.annotationStored(GraphStoreCasesAnnotationStored(from: decoder)) }
+          ),
+          (
+            "annotationUpdated",
+            { decoder in try Self.annotationUpdated(GraphStoreCasesAnnotationUpdated(from: decoder))
+            }
+          ),
+          (
+            "annotationDeleted",
+            { decoder in try Self.annotationDeleted(GraphStoreCasesAnnotationDeleted(from: decoder))
+            }
+          ),
+          ("cleared", { decoder in try Self.cleared(GraphStoreCasesCleared(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .resourceStored(let value): try value.encode(to: encoder)
+      case .resourceChanged(let value): try value.encode(to: encoder)
+      case .resourceDeleted(let value): try value.encode(to: encoder)
+      case .annotationStored(let value): try value.encode(to: encoder)
+      case .annotationUpdated(let value): try value.encode(to: encoder)
+      case .annotationDeleted(let value): try value.encode(to: encoder)
+      case .cleared(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `resource_read` of the model `graph_store_cases`.
+  public struct GraphStoreCasesResourceRead: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let answers: JSONValue?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "resourceId", "answers"], in: "ProtocolData.GraphStoreCasesResourceRead")
+      try c.fixed("read", "resourceRead")
+      self.resourceId = try c.value("resourceId")
+      self.answers = try c.ifPresent("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resourceRead", as: "read")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encodeIfPresent(self.answers, as: "answers")
+    }
+  }
+  /// `answers` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnswers: Codable, Sendable, Hashable {
+    public let resources: [String]
+    public let total: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["resources", "total"], in: "ProtocolData.GraphStoreCasesAnswers")
+      self.resources = try c.value("resources")
+      self.total = try c.value("total")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.resources, as: "resources")
+      try c.encode(self.total, as: "total")
+    }
+  }
+  /// `resources_listed` of the model `graph_store_cases`.
+  public struct GraphStoreCasesResourcesListed: Codable, Sendable, Hashable {
+    public let entityTypes: [String]
+    public let search: String?
+    public let archived: Bool?
+    public let offset: Int
+    public let limit: Int
+    public let answers: GraphStoreCasesAnswers
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "entityTypes", "search", "archived", "offset", "limit", "answers"],
+        in: "ProtocolData.GraphStoreCasesResourcesListed")
+      try c.fixed("read", "resourcesListed")
+      self.entityTypes = try c.value("entityTypes")
+      self.search = try c.ifPresent("search")
+      self.archived = try c.ifPresent("archived")
+      self.offset = try c.value("offset")
+      self.limit = try c.value("limit")
+      self.answers = try c.value("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resourcesListed", as: "read")
+      try c.encode(self.entityTypes, as: "entityTypes")
+      try c.encodeIfPresent(self.search, as: "search")
+      try c.encodeIfPresent(self.archived, as: "archived")
+      try c.encode(self.offset, as: "offset")
+      try c.encode(self.limit, as: "limit")
+      try c.encode(self.answers, as: "answers")
+    }
+  }
+  /// `annotation_read` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnnotationRead: Codable, Sendable, Hashable {
+    public let annotationId: String
+    public let answers: JSONValue?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "annotationId", "answers"], in: "ProtocolData.GraphStoreCasesAnnotationRead")
+      try c.fixed("read", "annotationRead")
+      self.annotationId = try c.value("annotationId")
+      self.answers = try c.ifPresent("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotationRead", as: "read")
+      try c.encode(self.annotationId, as: "annotationId")
+      try c.encodeIfPresent(self.answers, as: "answers")
+    }
+  }
+  /// `annotations_of_resource` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnnotationsOfResource: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let answers: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "resourceId", "answers"], in: "ProtocolData.GraphStoreCasesAnnotationsOfResource")
+      try c.fixed("read", "annotationsOfResource")
+      self.resourceId = try c.value("resourceId")
+      self.answers = try c.value("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotationsOfResource", as: "read")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.answers, as: "answers")
+    }
+  }
+  /// `motivation` of the model `graph_store_cases`.
+  public enum GraphStoreCasesMotivation: String, Codable, Sendable, CaseIterable {
+    case assessing = "assessing"
+    case commenting = "commenting"
+    case highlighting = "highlighting"
+    case linking = "linking"
+    case tagging = "tagging"
+  }
+  /// `referenced_by` of the model `graph_store_cases`.
+  public struct GraphStoreCasesReferencedBy: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let motivation: GraphStoreCasesMotivation?
+    public let answers: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "resourceId", "motivation", "answers"],
+        in: "ProtocolData.GraphStoreCasesReferencedBy")
+      try c.fixed("read", "referencedBy")
+      self.resourceId = try c.value("resourceId")
+      self.motivation = try c.ifPresent("motivation")
+      self.answers = try c.value("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("referencedBy", as: "read")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encodeIfPresent(self.motivation, as: "motivation")
+      try c.encode(self.answers, as: "answers")
+    }
+  }
+  /// `answers_value` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnswersValue: Codable, Sendable, Hashable {
+    public let annotations: [String]
+    public let bidirectional: Bool
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["annotations", "bidirectional"], in: "ProtocolData.GraphStoreCasesAnswersValue")
+      self.annotations = try c.value("annotations")
+      self.bidirectional = try c.value("bidirectional")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.annotations, as: "annotations")
+      try c.encode(self.bidirectional, as: "bidirectional")
+    }
+  }
+  /// `connections` of the model `graph_store_cases`.
+  public struct GraphStoreCasesConnections: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let answers: [String: GraphStoreCasesAnswersValue]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "resourceId", "answers"], in: "ProtocolData.GraphStoreCasesConnections")
+      try c.fixed("read", "connections")
+      self.resourceId = try c.value("resourceId")
+      self.answers = try c.value("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("connections", as: "read")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.answers, as: "answers")
+    }
+  }
+  /// `answers_item` of the model `graph_store_cases`.
+  public struct GraphStoreCasesAnswersItem: Codable, Sendable, Hashable {
+    public let type: String
+    public let count: Int
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["type", "count"], in: "ProtocolData.GraphStoreCasesAnswersItem")
+      self.type = try c.value("type")
+      self.count = try c.value("count")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.type, as: "type")
+      try c.encode(self.count, as: "count")
+    }
+  }
+  /// `entity_types_counted` of the model `graph_store_cases`.
+  public struct GraphStoreCasesEntityTypesCounted: Codable, Sendable, Hashable {
+    public let answers: [GraphStoreCasesAnswersItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["read", "answers"], in: "ProtocolData.GraphStoreCasesEntityTypesCounted")
+      try c.fixed("read", "entityTypesCounted")
+      self.answers = try c.value("answers")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("entityTypesCounted", as: "read")
+      try c.encode(self.answers, as: "answers")
+    }
+  }
+  /// `reads_item` of the model `graph_store_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum GraphStoreCasesReadsItem: Codable, Sendable, Hashable {
+    case resourceRead(GraphStoreCasesResourceRead)
+    case resourcesListed(GraphStoreCasesResourcesListed)
+    case annotationRead(GraphStoreCasesAnnotationRead)
+    case annotationsOfResource(GraphStoreCasesAnnotationsOfResource)
+    case referencedBy(GraphStoreCasesReferencedBy)
+    case connections(GraphStoreCasesConnections)
+    case entityTypesCounted(GraphStoreCasesEntityTypesCounted)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "resourceId"],
+          allowed: ["read", "resourceId", "answers"],
+          fixed: [.init(property: "read", values: [.text("resourceRead")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "entityTypes", "offset", "limit", "answers"],
+          allowed: ["read", "entityTypes", "search", "archived", "offset", "limit", "answers"],
+          fixed: [.init(property: "read", values: [.text("resourcesListed")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "annotationId"],
+          allowed: ["read", "annotationId", "answers"],
+          fixed: [.init(property: "read", values: [.text("annotationRead")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "resourceId", "answers"],
+          allowed: ["read", "resourceId", "answers"],
+          fixed: [.init(property: "read", values: [.text("annotationsOfResource")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "resourceId", "answers"],
+          allowed: ["read", "resourceId", "motivation", "answers"],
+          fixed: [.init(property: "read", values: [.text("referencedBy")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "resourceId", "answers"],
+          allowed: ["read", "resourceId", "answers"],
+          fixed: [.init(property: "read", values: [.text("connections")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["read", "answers"], allowed: ["read", "answers"],
+          fixed: [.init(property: "read", values: [.text("entityTypesCounted")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.GraphStoreCasesReadsItem", members: Self.members,
+        variants: [
+          (
+            "resourceRead",
+            { decoder in try Self.resourceRead(GraphStoreCasesResourceRead(from: decoder)) }
+          ),
+          (
+            "resourcesListed",
+            { decoder in try Self.resourcesListed(GraphStoreCasesResourcesListed(from: decoder)) }
+          ),
+          (
+            "annotationRead",
+            { decoder in try Self.annotationRead(GraphStoreCasesAnnotationRead(from: decoder)) }
+          ),
+          (
+            "annotationsOfResource",
+            { decoder in
+              try Self.annotationsOfResource(GraphStoreCasesAnnotationsOfResource(from: decoder))
+            }
+          ),
+          (
+            "referencedBy",
+            { decoder in try Self.referencedBy(GraphStoreCasesReferencedBy(from: decoder)) }
+          ),
+          (
+            "connections",
+            { decoder in try Self.connections(GraphStoreCasesConnections(from: decoder)) }
+          ),
+          (
+            "entityTypesCounted",
+            { decoder in
+              try Self.entityTypesCounted(GraphStoreCasesEntityTypesCounted(from: decoder))
+            }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .resourceRead(let value): try value.encode(to: encoder)
+      case .resourcesListed(let value): try value.encode(to: encoder)
+      case .annotationRead(let value): try value.encode(to: encoder)
+      case .annotationsOfResource(let value): try value.encode(to: encoder)
+      case .referencedBy(let value): try value.encode(to: encoder)
+      case .connections(let value): try value.encode(to: encoder)
+      case .entityTypesCounted(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `graph_store_cases`.
+  public struct GraphStoreCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let writes: [GraphStoreCasesWritesItem]
+    public let reads: [GraphStoreCasesReadsItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "writes", "reads"], in: "ProtocolData.GraphStoreCasesCasesItem")
+      self.why = try c.value("why")
+      self.writes = try c.value("writes")
+      self.reads = try c.value("reads")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.writes, as: "writes")
+      try c.encode(self.reads, as: "reads")
+    }
+  }
+  /// The table, as its schema's model `graph_store_cases` states it.
+  public struct GraphStoreCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [GraphStoreCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.GraphStoreCasesTable")
       self.comment = try c.value("$comment")
       self.cases = try c.value("cases")
     }

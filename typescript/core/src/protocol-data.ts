@@ -5271,12 +5271,6 @@ export type GraphCodecCasesAnnotationUpdatedRefused = {
 export type GraphCodecCasesAnnotationUpdated =
   GraphCodecCasesUpdated | GraphCodecCasesAnnotationUpdatedRefused;
 
-export type GraphCodecCasesReferenceResolved = {
-  current: Json;
-  source: string;
-  body: Json;
-};
-
 export type GraphCodecCasesStoredProperties = {
   id: string;
   name: string;
@@ -5337,7 +5331,6 @@ export type GraphCodecCasesCasesItem = {
   annotationStored?: GraphCodecCasesAnnotationStored;
   annotationRead?: GraphCodecCasesAnnotationRead;
   annotationUpdated?: GraphCodecCasesAnnotationUpdated;
-  referenceResolved?: GraphCodecCasesReferenceResolved;
   resourceStored?: GraphCodecCasesResourceStored;
   resourceRead?: GraphCodecCasesResourceRead;
 };
@@ -5495,17 +5488,6 @@ const graphCodecCasesAnnotationUpdatedShape: Shape = {
   ],
 };
 
-const graphCodecCasesReferenceResolvedShape: Shape = {
-  kinds: ['object'],
-  required: ['current', 'source', 'body'],
-  members: {
-    current: {},
-    source: { kinds: ['string'] },
-    body: {},
-  },
-  closed: ['current', 'source', 'body'],
-};
-
 const graphCodecCasesStoredPropertiesShape: Shape = {
   kinds: ['object'],
   required: [
@@ -5639,7 +5621,6 @@ const graphCodecCasesCasesItemShape: Shape = {
     annotationStored: graphCodecCasesAnnotationStoredShape,
     annotationRead: graphCodecCasesAnnotationReadShape,
     annotationUpdated: graphCodecCasesAnnotationUpdatedShape,
-    referenceResolved: graphCodecCasesReferenceResolvedShape,
     resourceStored: graphCodecCasesResourceStoredShape,
     resourceRead: graphCodecCasesResourceReadShape,
   },
@@ -5648,7 +5629,6 @@ const graphCodecCasesCasesItemShape: Shape = {
     'annotationStored',
     'annotationRead',
     'annotationUpdated',
-    'referenceResolved',
     'resourceStored',
     'resourceRead',
   ],
@@ -5788,6 +5768,412 @@ export function graphSchema(root: string): tables['GraphSchema'] {
     root,
     'specs/src/graph/schema.json',
     graphSchemaTableShape,
+  );
+}
+
+export type GraphStoreCasesResourceStored = {
+  write: 'resourceStored';
+  resource: Json;
+  refused?: string;
+};
+
+export type GraphStoreCasesResourceChanged = {
+  write: 'resourceChanged';
+  resourceId: string;
+  archived?: boolean;
+  entityTypes?: string[];
+  refused?: string;
+};
+
+export type GraphStoreCasesResourceDeleted = {
+  write: 'resourceDeleted';
+  resourceId: string;
+};
+
+export type GraphStoreCasesAnnotationStored = {
+  write: 'annotationStored';
+  annotation: Json;
+  refused?: string;
+};
+
+export type GraphStoreCasesGraphCodecCasesUpdates = {
+  body?: Json[];
+  modified?: string;
+  target?: Json;
+  id?: string;
+};
+
+export type GraphStoreCasesAnnotationUpdated = {
+  write: 'annotationUpdated';
+  annotationId: string;
+  updates: GraphStoreCasesGraphCodecCasesUpdates;
+  refused?: string;
+};
+
+export type GraphStoreCasesAnnotationDeleted = {
+  write: 'annotationDeleted';
+  annotationId: string;
+};
+
+export type GraphStoreCasesCleared = {
+  write: 'cleared';
+};
+
+export type GraphStoreCasesWritesItem =
+  | GraphStoreCasesResourceStored
+  | GraphStoreCasesResourceChanged
+  | GraphStoreCasesResourceDeleted
+  | GraphStoreCasesAnnotationStored
+  | GraphStoreCasesAnnotationUpdated
+  | GraphStoreCasesAnnotationDeleted
+  | GraphStoreCasesCleared;
+
+export type GraphStoreCasesResourceRead = {
+  read: 'resourceRead';
+  resourceId: string;
+  answers?: Json;
+};
+
+export type GraphStoreCasesAnswers = {
+  resources: string[];
+  total: number;
+};
+
+export type GraphStoreCasesResourcesListed = {
+  read: 'resourcesListed';
+  entityTypes: string[];
+  search?: string;
+  archived?: boolean;
+  offset: number;
+  limit: number;
+  answers: GraphStoreCasesAnswers;
+};
+
+export type GraphStoreCasesAnnotationRead = {
+  read: 'annotationRead';
+  annotationId: string;
+  answers?: Json;
+};
+
+export type GraphStoreCasesAnnotationsOfResource = {
+  read: 'annotationsOfResource';
+  resourceId: string;
+  answers: string[];
+};
+
+export type GraphStoreCasesMotivation =
+  'assessing' | 'commenting' | 'highlighting' | 'linking' | 'tagging';
+
+export type GraphStoreCasesReferencedBy = {
+  read: 'referencedBy';
+  resourceId: string;
+  motivation?: GraphStoreCasesMotivation;
+  answers: string[];
+};
+
+export type GraphStoreCasesAnswersValue = {
+  annotations: string[];
+  bidirectional: boolean;
+};
+
+export type GraphStoreCasesConnections = {
+  read: 'connections';
+  resourceId: string;
+  answers: { [key: string]: GraphStoreCasesAnswersValue };
+};
+
+export type GraphStoreCasesAnswersItem = {
+  type: string;
+  count: number;
+};
+
+export type GraphStoreCasesEntityTypesCounted = {
+  read: 'entityTypesCounted';
+  answers: GraphStoreCasesAnswersItem[];
+};
+
+export type GraphStoreCasesReadsItem =
+  | GraphStoreCasesResourceRead
+  | GraphStoreCasesResourcesListed
+  | GraphStoreCasesAnnotationRead
+  | GraphStoreCasesAnnotationsOfResource
+  | GraphStoreCasesReferencedBy
+  | GraphStoreCasesConnections
+  | GraphStoreCasesEntityTypesCounted;
+
+export type GraphStoreCasesCasesItem = {
+  why: string;
+  writes: GraphStoreCasesWritesItem[];
+  reads: GraphStoreCasesReadsItem[];
+};
+
+export type GraphStoreCasesTable = {
+  $comment: string;
+  cases: GraphStoreCasesCasesItem[];
+};
+
+const graphStoreCasesResourceStoredShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'resource'],
+  members: {
+    write: { enum: ['resourceStored'] },
+    resource: {},
+    refused: { kinds: ['string'] },
+  },
+  closed: ['write', 'resource', 'refused'],
+};
+
+const graphStoreCasesResourceChangedShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'resourceId'],
+  members: {
+    write: { enum: ['resourceChanged'] },
+    resourceId: { kinds: ['string'] },
+    archived: { kinds: ['boolean'] },
+    entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+    refused: { kinds: ['string'] },
+  },
+  closed: ['write', 'resourceId', 'archived', 'entityTypes', 'refused'],
+};
+
+const graphStoreCasesResourceDeletedShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'resourceId'],
+  members: {
+    write: { enum: ['resourceDeleted'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: ['write', 'resourceId'],
+};
+
+const graphStoreCasesAnnotationStoredShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'annotation'],
+  members: {
+    write: { enum: ['annotationStored'] },
+    annotation: {},
+    refused: { kinds: ['string'] },
+  },
+  closed: ['write', 'annotation', 'refused'],
+};
+
+const graphStoreCasesGraphCodecCasesUpdatesShape: Shape = {
+  kinds: ['object'],
+  members: {
+    body: { kinds: ['array'], items: {} },
+    modified: { kinds: ['string'] },
+    target: {},
+    id: { kinds: ['string'] },
+  },
+  closed: ['body', 'modified', 'target', 'id'],
+};
+
+const graphStoreCasesAnnotationUpdatedShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'annotationId', 'updates'],
+  members: {
+    write: { enum: ['annotationUpdated'] },
+    annotationId: { kinds: ['string'] },
+    updates: graphStoreCasesGraphCodecCasesUpdatesShape,
+    refused: { kinds: ['string'] },
+  },
+  closed: ['write', 'annotationId', 'updates', 'refused'],
+};
+
+const graphStoreCasesAnnotationDeletedShape: Shape = {
+  kinds: ['object'],
+  required: ['write', 'annotationId'],
+  members: {
+    write: { enum: ['annotationDeleted'] },
+    annotationId: { kinds: ['string'] },
+  },
+  closed: ['write', 'annotationId'],
+};
+
+const graphStoreCasesClearedShape: Shape = {
+  kinds: ['object'],
+  required: ['write'],
+  members: {
+    write: { enum: ['cleared'] },
+  },
+  closed: ['write'],
+};
+
+const graphStoreCasesWritesItemShape: Shape = {
+  oneOf: [
+    graphStoreCasesResourceStoredShape,
+    graphStoreCasesResourceChangedShape,
+    graphStoreCasesResourceDeletedShape,
+    graphStoreCasesAnnotationStoredShape,
+    graphStoreCasesAnnotationUpdatedShape,
+    graphStoreCasesAnnotationDeletedShape,
+    graphStoreCasesClearedShape,
+  ],
+};
+
+const graphStoreCasesResourceReadShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'resourceId'],
+  members: {
+    read: { enum: ['resourceRead'] },
+    resourceId: { kinds: ['string'] },
+    answers: {},
+  },
+  closed: ['read', 'resourceId', 'answers'],
+};
+
+const graphStoreCasesAnswersShape: Shape = {
+  kinds: ['object'],
+  required: ['resources', 'total'],
+  members: {
+    resources: { kinds: ['array'], items: { kinds: ['string'] } },
+    total: { kinds: ['integer'] },
+  },
+  closed: ['resources', 'total'],
+};
+
+const graphStoreCasesResourcesListedShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'entityTypes', 'offset', 'limit', 'answers'],
+  members: {
+    read: { enum: ['resourcesListed'] },
+    entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+    search: { kinds: ['string'] },
+    archived: { kinds: ['boolean'] },
+    offset: { kinds: ['integer'] },
+    limit: { kinds: ['integer'] },
+    answers: graphStoreCasesAnswersShape,
+  },
+  closed: [
+    'read',
+    'entityTypes',
+    'search',
+    'archived',
+    'offset',
+    'limit',
+    'answers',
+  ],
+};
+
+const graphStoreCasesAnnotationReadShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'annotationId'],
+  members: {
+    read: { enum: ['annotationRead'] },
+    annotationId: { kinds: ['string'] },
+    answers: {},
+  },
+  closed: ['read', 'annotationId', 'answers'],
+};
+
+const graphStoreCasesAnnotationsOfResourceShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'resourceId', 'answers'],
+  members: {
+    read: { enum: ['annotationsOfResource'] },
+    resourceId: { kinds: ['string'] },
+    answers: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['read', 'resourceId', 'answers'],
+};
+
+const graphStoreCasesMotivationShape: Shape = {
+  kinds: ['string'],
+  enum: ['assessing', 'commenting', 'highlighting', 'linking', 'tagging'],
+};
+
+const graphStoreCasesReferencedByShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'resourceId', 'answers'],
+  members: {
+    read: { enum: ['referencedBy'] },
+    resourceId: { kinds: ['string'] },
+    motivation: graphStoreCasesMotivationShape,
+    answers: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['read', 'resourceId', 'motivation', 'answers'],
+};
+
+const graphStoreCasesAnswersValueShape: Shape = {
+  kinds: ['object'],
+  required: ['annotations', 'bidirectional'],
+  members: {
+    annotations: { kinds: ['array'], items: { kinds: ['string'] } },
+    bidirectional: { kinds: ['boolean'] },
+  },
+  closed: ['annotations', 'bidirectional'],
+};
+
+const graphStoreCasesConnectionsShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'resourceId', 'answers'],
+  members: {
+    read: { enum: ['connections'] },
+    resourceId: { kinds: ['string'] },
+    answers: { kinds: ['object'], values: graphStoreCasesAnswersValueShape },
+  },
+  closed: ['read', 'resourceId', 'answers'],
+};
+
+const graphStoreCasesAnswersItemShape: Shape = {
+  kinds: ['object'],
+  required: ['type', 'count'],
+  members: {
+    type: { kinds: ['string'] },
+    count: { kinds: ['integer'] },
+  },
+  closed: ['type', 'count'],
+};
+
+const graphStoreCasesEntityTypesCountedShape: Shape = {
+  kinds: ['object'],
+  required: ['read', 'answers'],
+  members: {
+    read: { enum: ['entityTypesCounted'] },
+    answers: { kinds: ['array'], items: graphStoreCasesAnswersItemShape },
+  },
+  closed: ['read', 'answers'],
+};
+
+const graphStoreCasesReadsItemShape: Shape = {
+  oneOf: [
+    graphStoreCasesResourceReadShape,
+    graphStoreCasesResourcesListedShape,
+    graphStoreCasesAnnotationReadShape,
+    graphStoreCasesAnnotationsOfResourceShape,
+    graphStoreCasesReferencedByShape,
+    graphStoreCasesConnectionsShape,
+    graphStoreCasesEntityTypesCountedShape,
+  ],
+};
+
+const graphStoreCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'writes', 'reads'],
+  members: {
+    why: { kinds: ['string'] },
+    writes: { kinds: ['array'], items: graphStoreCasesWritesItemShape },
+    reads: { kinds: ['array'], items: graphStoreCasesReadsItemShape },
+  },
+  closed: ['why', 'writes', 'reads'],
+};
+
+const graphStoreCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: graphStoreCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/graph/store-cases.json, read as its table's model. */
+export function graphStoreCases(root: string): GraphStoreCasesTable {
+  return printed<GraphStoreCasesTable>(
+    root,
+    'specs/src/graph/store-cases.json',
+    graphStoreCasesTableShape,
   );
 }
 
@@ -15973,6 +16359,7 @@ export const TABLES = {
   graphCodecCases: graphCodecCases,
   graphDatabaseCases: graphDatabaseCases,
   graphSchema: graphSchema,
+  graphStoreCases: graphStoreCases,
   identifiersKinds: identifiersKinds,
   jobsBudgets: jobsBudgets,
   jobsFilterCases: jobsFilterCases,
@@ -16572,10 +16959,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/GraphConfig.json',
   'https://xynolog.org/protocol/GraphDatabaseCases.json',
   'https://xynolog.org/protocol/GraphSchema.json',
+  'https://xynolog.org/protocol/GraphStoreCases.json',
   'https://xynolog.org/protocol/JanusGraphConfig.json',
   'https://xynolog.org/protocol/MemoryGraphConfig.json',
   'https://xynolog.org/protocol/Neo4jGraphConfig.json',
-  'https://xynolog.org/protocol/NeptuneGraphConfig.json',
+  'https://xynolog.org/protocol/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json',
@@ -17738,14 +18126,15 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/graph/GraphDatabaseCases.json',
   'https://xynolog.org/protocol/GraphSchema.json':
     'specs/src/graph/GraphSchema.json',
+  'https://xynolog.org/protocol/GraphStoreCases.json':
+    'specs/src/graph/GraphStoreCases.json',
   'https://xynolog.org/protocol/JanusGraphConfig.json':
     'specs/src/graph/JanusGraphConfig.json',
   'https://xynolog.org/protocol/MemoryGraphConfig.json':
     'specs/src/graph/MemoryGraphConfig.json',
   'https://xynolog.org/protocol/Neo4jGraphConfig.json':
     'specs/src/graph/Neo4jGraphConfig.json',
-  'https://xynolog.org/protocol/NeptuneGraphConfig.json':
-    'specs/src/graph/NeptuneGraphConfig.json',
+  'https://xynolog.org/protocol/Neo4jUri.json': 'specs/src/graph/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json':
     'specs/src/identifiers/IdentifiersKinds.json',
   'https://xynolog.org/protocol/JobsBudgets.json':

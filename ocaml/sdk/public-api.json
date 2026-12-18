@@ -217,8 +217,8 @@
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "49746b7529bd9c1331e329e7c3cab4aca7a5f0c494372dc2f513fdf91bc8c73a",
-    "lib/models.mli": "979f369eec7e9973d2107572a7037a396baecaa9031a3811bcef03c87ab72348",
+    "lib/models.ml": "bf50b4eb41acfa67274bbba6c471d2f2b167b6e153db9a271b07a41880ad82aa",
+    "lib/models.mli": "4f933edc68ca2febd170f114ff859beccb808d26d9a7eff8459ca805aa4148e3",
     "lib/namespace_types.ml": "824e2607bae59b38195e83d01c6bfb2d20f531630fa5fa8899f9811e88c58105",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -227,11 +227,11 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "5181f493870092167d733a119bd868df551a9ef0cf54ab6ebb6aeb031a782713",
+    "lib/protocol_data.ml": "0c7207bf60544e331a4b7c4ec86f0f87a6571dd3b3ce98c64f8873a2e1c67e94",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "685d2d9c1c70edb31c9a29aafbe3ca9b1efc41d0239700dc58b7a5d459ddf689",
-    "lib/records.mli": "d8db848acf35ba2138a03ccff637432d21edbd632d0e396c06bef014b1bc3857",
+    "lib/records.ml": "bfddb3c2be4edd8bcdff6895abb6a403b8ddebc22a5903dbfe6a69b33015bed4",
+    "lib/records.mli": "78ba167732a423591cdfffde172297d45535c3d4f1eb059c83daf0317cf221eb",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -250,8 +250,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "faa161f8746c8f90ded86d9cdad444f67b6a4cb3af0c8f513c7302407711277e",
-    "lib/schema_texts.ml": "2b67c2014e942bae21f72ebb9dc01d05ed7b58bad73954badf3902b34536fb22",
+    "lib/schema_shapes.ml": "3efd8ffd98ba567e22589cc71becf12857d4313636ff8a6ce09e50b8630ebf15",
+    "lib/schema_texts.ml": "398dd0cc3ea9cb12ed5df4736f217d3e9c13fae3690a0d5388c38399e031ccbc",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -8688,8 +8688,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Models.neptune_graph_config",
-      "declaration": "val neptune_graph_config : [ `NeptuneGraphConfig ] descriptor"
+      "path": "Xynolog.Models.neo4j_uri",
+      "declaration": "val neo4j_uri : [ `Neo4jUri ] descriptor"
     },
     {
       "kind": "value",
@@ -11055,6 +11055,37 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Image.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Neo4j_uri",
+      "declaration": "module Neo4j_uri :\n  sig\n    type t = Neo4j_uri of string\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Neo4j_uri.t",
+      "declaration": "type t = Neo4j_uri of string",
+      "representation": "variant",
+      "constructors": [
+        "Neo4j_uri"
+      ],
+      "variants": [
+        {
+          "name": "Neo4j_uri",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Neo4j_uri.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Neo4j_uri.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -20075,7 +20106,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Neo4j_graph_config",
-      "declaration": "module Neo4j_graph_config :\n  sig\n    module Type_ :\n      sig\n        type t = Neo4j\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      type_ : Type_.t;\n      uri : string;\n      username : string;\n      password_env : string;\n      database : string;\n    }\n    val of_model : [ `Neo4jGraphConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Neo4jGraphConfig ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Neo4j_graph_config :\n  sig\n    module Type_ :\n      sig\n        type t = Neo4j\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      type_ : Type_.t;\n      uri : Neo4j_uri.t;\n      username : string;\n      password_env : string;\n      database : string;\n    }\n    val of_model : [ `Neo4jGraphConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Neo4jGraphConfig ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -20111,7 +20142,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Records.Neo4j_graph_config.t",
-      "declaration": "type t = {\n  type_ : Type_.t;\n  uri : string;\n  username : string;\n  password_env : string;\n  database : string;\n}",
+      "declaration": "type t = {\n  type_ : Type_.t;\n  uri : Neo4j_uri.t;\n  username : string;\n  password_env : string;\n  database : string;\n}",
       "representation": "record",
       "fields": [
         "type_",
@@ -20135,68 +20166,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Neo4j_graph_config.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `Neo4jGraphConfig ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Neptune_graph_config",
-      "declaration": "module Neptune_graph_config :\n  sig\n    module Type_ :\n      sig\n        type t = Neptune\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = { type_ : Type_.t; endpoint : string; port : int; }\n    val of_model : [ `NeptuneGraphConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `NeptuneGraphConfig ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Neptune_graph_config.Type_",
-      "declaration": "module Type_ :\n  sig\n    type t = Neptune\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Neptune_graph_config.Type_.t",
-      "declaration": "type t = Neptune",
-      "representation": "variant",
-      "constructors": [
-        "Neptune"
-      ],
-      "variants": [
-        {
-          "name": "Neptune",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Neptune_graph_config.Type_.to_string",
-      "declaration": "val to_string : t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Neptune_graph_config.Type_.of_string",
-      "declaration": "val of_string : string -> t option"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Neptune_graph_config.t",
-      "declaration": "type t = { type_ : Type_.t; endpoint : string; port : int; }",
-      "representation": "record",
-      "fields": [
-        "type_",
-        "endpoint",
-        "port"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Neptune_graph_config.of_model",
-      "declaration": "val of_model : [ `NeptuneGraphConfig ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Neptune_graph_config.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Neptune_graph_config.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `NeptuneGraphConfig ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -28247,17 +28216,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Graph_config",
-      "declaration": "module Graph_config :\n  sig\n    type t =\n        Neo4jGraphConfig of Neo4j_graph_config.t\n      | JanusGraphConfig of Janus_graph_config.t\n      | NeptuneGraphConfig of Neptune_graph_config.t\n      | MemoryGraphConfig of Memory_graph_config.t\n    val of_model : [ `GraphConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GraphConfig ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Graph_config :\n  sig\n    type t =\n        Neo4jGraphConfig of Neo4j_graph_config.t\n      | JanusGraphConfig of Janus_graph_config.t\n      | MemoryGraphConfig of Memory_graph_config.t\n    val of_model : [ `GraphConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GraphConfig ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Graph_config.t",
-      "declaration": "type t =\n    Neo4jGraphConfig of Neo4j_graph_config.t\n  | JanusGraphConfig of Janus_graph_config.t\n  | NeptuneGraphConfig of Neptune_graph_config.t\n  | MemoryGraphConfig of Memory_graph_config.t",
+      "declaration": "type t =\n    Neo4jGraphConfig of Neo4j_graph_config.t\n  | JanusGraphConfig of Janus_graph_config.t\n  | MemoryGraphConfig of Memory_graph_config.t",
       "representation": "variant",
       "constructors": [
         "Neo4jGraphConfig",
         "JanusGraphConfig",
-        "NeptuneGraphConfig",
         "MemoryGraphConfig"
       ],
       "variants": [
@@ -28268,11 +28236,6 @@
         },
         {
           "name": "JanusGraphConfig",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "NeptuneGraphConfig",
           "fields": [],
           "unit": false
         },
@@ -28602,12 +28565,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Knowledge_index_spec_graph_external",
-      "declaration": "module Knowledge_index_spec_graph_external :\n  sig\n    type t = { uri : string; password : Secret_ref.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Knowledge_index_spec_graph_external :\n  sig\n    type t = { uri : Neo4j_uri.t; password : Secret_ref.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Knowledge_index_spec_graph_external.t",
-      "declaration": "type t = { uri : string; password : Secret_ref.t; }",
+      "declaration": "type t = { uri : Neo4j_uri.t; password : Secret_ref.t; }",
       "representation": "record",
       "fields": [
         "uri",
@@ -52922,7 +52885,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Graph_codec_cases",
-      "declaration": "module Graph_codec_cases :\n  sig\n    type motivation =\n        Assessing\n      | Commenting\n      | Highlighting\n      | Linking\n      | Tagging\n    val motivation_value : motivation -> string\n    val motivation_json : motivation -> [> `String of string ]\n    val motivation_of_value : string -> motivation option\n    type properties = {\n      id : string;\n      resource_id : string;\n      type_ : string;\n      motivation : motivation;\n      created : string;\n      modified : string option;\n      exact : string option;\n      source : string option;\n    }\n    val properties_json :\n      properties -> [> `Assoc of (string * [> `String of string ]) list ]\n    val properties_of_json :\n      Yojson.Safe.t -> (properties, Xynolog__.Fault.t) result\n    type json = {\n      creator : Yojson.Safe.t;\n      selector : Yojson.Safe.t option;\n      generator : Yojson.Safe.t option;\n    }\n    val json_json : json -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val json_of_json : Yojson.Safe.t -> (json, Xynolog__.Fault.t) result\n    type annotation_stored = {\n      annotation : Yojson.Safe.t;\n      properties : properties;\n      json : json;\n      tags : string list;\n      links_to : string option;\n      holds : Yojson.Safe.t;\n    }\n    val annotation_stored_json :\n      annotation_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_stored_of_json :\n      Yojson.Safe.t -> (annotation_stored, Xynolog__.Fault.t) result\n    type read_properties = {\n      id : string option;\n      resource_id : string option;\n      type_ : string;\n      motivation : motivation option;\n      created : string option;\n      source : string option;\n      exact : string option;\n      selector : string option;\n      creator : string option;\n    }\n    val read_properties_json :\n      read_properties ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val read_properties_of_json :\n      Yojson.Safe.t -> (read_properties, Xynolog__.Fault.t) result\n    type read = {\n      properties : read_properties;\n      tags : string list;\n      annotation : Yojson.Safe.t;\n    }\n    val read_json : read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val read_of_json : Yojson.Safe.t -> (read, Xynolog__.Fault.t) result\n    type refused = {\n      properties : read_properties;\n      tags : string list;\n      refused : string;\n    }\n    val refused_json :\n      refused ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `String of string ]) list\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val refused_of_json :\n      Yojson.Safe.t -> (refused, Xynolog__.Fault.t) result\n    type annotation_read = Read of read | Refused of refused\n    val annotation_read_json :\n      annotation_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_read_of_json :\n      Yojson.Safe.t -> (annotation_read, Xynolog__.Fault.t) result\n    type updates = {\n      body : Yojson.Safe.t list option;\n      modified : string option;\n      target : Yojson.Safe.t option;\n      id : string option;\n    }\n    val updates_json :\n      updates -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val updates_of_json :\n      Yojson.Safe.t -> (updates, Xynolog__.Fault.t) result\n    type updated = {\n      current : Yojson.Safe.t;\n      updates : updates;\n      annotation : Yojson.Safe.t;\n    }\n    val updated_json :\n      updated -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val updated_of_json :\n      Yojson.Safe.t -> (updated, Xynolog__.Fault.t) result\n    type annotation_updated_refused = {\n      current : Yojson.Safe.t;\n      updates : updates;\n      refused : string;\n    }\n    val annotation_updated_refused_json :\n      annotation_updated_refused ->\n      [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_updated_refused_of_json :\n      Yojson.Safe.t -> (annotation_updated_refused, Xynolog__.Fault.t) result\n    type annotation_updated =\n        Updated of updated\n      | Refused of annotation_updated_refused\n    val annotation_updated_json :\n      annotation_updated -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_updated_of_json :\n      Yojson.Safe.t -> (annotation_updated, Xynolog__.Fault.t) result\n    type reference_resolved = {\n      current : Yojson.Safe.t;\n      source : string;\n      body : Yojson.Safe.t;\n    }\n    val reference_resolved_json :\n      reference_resolved -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val reference_resolved_of_json :\n      Yojson.Safe.t -> (reference_resolved, Xynolog__.Fault.t) result\n    type stored_properties = {\n      id : string;\n      name : string;\n      entity_types : string list;\n      format : string;\n      archived : bool;\n      created : string;\n      content_checksum : string;\n      storage_uri : string option;\n    }\n    val stored_properties_json :\n      stored_properties ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val stored_properties_of_json :\n      Yojson.Safe.t -> (stored_properties, Xynolog__.Fault.t) result\n    type stored_json = { creator : Yojson.Safe.t; }\n    val stored_json_json :\n      stored_json -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val stored_json_of_json :\n      Yojson.Safe.t -> (stored_json, Xynolog__.Fault.t) result\n    type stored = {\n      resource : Yojson.Safe.t;\n      properties : stored_properties;\n      json : stored_json;\n      holds : Yojson.Safe.t;\n    }\n    val stored_json : stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val stored_of_json : Yojson.Safe.t -> (stored, Xynolog__.Fault.t) result\n    type resource_stored_refused = {\n      resource : Yojson.Safe.t;\n      refused : string;\n    }\n    val resource_stored_refused_json :\n      resource_stored_refused -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_stored_refused_of_json :\n      Yojson.Safe.t -> (resource_stored_refused, Xynolog__.Fault.t) result\n    type resource_stored =\n        Stored of stored\n      | Refused of resource_stored_refused\n    val resource_stored_json :\n      resource_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_stored_of_json :\n      Yojson.Safe.t -> (resource_stored, Xynolog__.Fault.t) result\n    type resource_read_read_properties = {\n      id : string option;\n      name : string option;\n      entity_types : string list option;\n      format : string option;\n      archived : bool option;\n      created : string option;\n      content_checksum : string option;\n      storage_uri : string;\n      creator : string option;\n    }\n    val resource_read_read_properties_json :\n      resource_read_read_properties ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val resource_read_read_properties_of_json :\n      Yojson.Safe.t ->\n      (resource_read_read_properties, Xynolog__.Fault.t) result\n    type resource_read_read = {\n      properties : resource_read_read_properties;\n      resource : Yojson.Safe.t;\n    }\n    val resource_read_read_json :\n      resource_read_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_read_read_of_json :\n      Yojson.Safe.t -> (resource_read_read, Xynolog__.Fault.t) result\n    type resource_read_refused = {\n      properties : resource_read_read_properties;\n      refused : string;\n    }\n    val resource_read_refused_json :\n      resource_read_refused ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Bool of bool\n                   | `List of [> `String of string ] list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val resource_read_refused_of_json :\n      Yojson.Safe.t -> (resource_read_refused, Xynolog__.Fault.t) result\n    type resource_read =\n        Read of resource_read_read\n      | Refused of resource_read_refused\n    val resource_read_json :\n      resource_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_read_of_json :\n      Yojson.Safe.t -> (resource_read, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      annotation_stored : annotation_stored option;\n      annotation_read : annotation_read option;\n      annotation_updated : annotation_updated option;\n      reference_resolved : reference_resolved option;\n      resource_stored : resource_stored option;\n      resource_read : resource_read option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of (string * Yojson.Safe.t) list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Graph_codec_cases :\n  sig\n    type motivation =\n        Assessing\n      | Commenting\n      | Highlighting\n      | Linking\n      | Tagging\n    val motivation_value : motivation -> string\n    val motivation_json : motivation -> [> `String of string ]\n    val motivation_of_value : string -> motivation option\n    type properties = {\n      id : string;\n      resource_id : string;\n      type_ : string;\n      motivation : motivation;\n      created : string;\n      modified : string option;\n      exact : string option;\n      source : string option;\n    }\n    val properties_json :\n      properties -> [> `Assoc of (string * [> `String of string ]) list ]\n    val properties_of_json :\n      Yojson.Safe.t -> (properties, Xynolog__.Fault.t) result\n    type json = {\n      creator : Yojson.Safe.t;\n      selector : Yojson.Safe.t option;\n      generator : Yojson.Safe.t option;\n    }\n    val json_json : json -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val json_of_json : Yojson.Safe.t -> (json, Xynolog__.Fault.t) result\n    type annotation_stored = {\n      annotation : Yojson.Safe.t;\n      properties : properties;\n      json : json;\n      tags : string list;\n      links_to : string option;\n      holds : Yojson.Safe.t;\n    }\n    val annotation_stored_json :\n      annotation_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_stored_of_json :\n      Yojson.Safe.t -> (annotation_stored, Xynolog__.Fault.t) result\n    type read_properties = {\n      id : string option;\n      resource_id : string option;\n      type_ : string;\n      motivation : motivation option;\n      created : string option;\n      source : string option;\n      exact : string option;\n      selector : string option;\n      creator : string option;\n    }\n    val read_properties_json :\n      read_properties ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val read_properties_of_json :\n      Yojson.Safe.t -> (read_properties, Xynolog__.Fault.t) result\n    type read = {\n      properties : read_properties;\n      tags : string list;\n      annotation : Yojson.Safe.t;\n    }\n    val read_json : read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val read_of_json : Yojson.Safe.t -> (read, Xynolog__.Fault.t) result\n    type refused = {\n      properties : read_properties;\n      tags : string list;\n      refused : string;\n    }\n    val refused_json :\n      refused ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `String of string ]) list\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val refused_of_json :\n      Yojson.Safe.t -> (refused, Xynolog__.Fault.t) result\n    type annotation_read = Read of read | Refused of refused\n    val annotation_read_json :\n      annotation_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_read_of_json :\n      Yojson.Safe.t -> (annotation_read, Xynolog__.Fault.t) result\n    type updates = {\n      body : Yojson.Safe.t list option;\n      modified : string option;\n      target : Yojson.Safe.t option;\n      id : string option;\n    }\n    val updates_json :\n      updates -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val updates_of_json :\n      Yojson.Safe.t -> (updates, Xynolog__.Fault.t) result\n    type updated = {\n      current : Yojson.Safe.t;\n      updates : updates;\n      annotation : Yojson.Safe.t;\n    }\n    val updated_json :\n      updated -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val updated_of_json :\n      Yojson.Safe.t -> (updated, Xynolog__.Fault.t) result\n    type annotation_updated_refused = {\n      current : Yojson.Safe.t;\n      updates : updates;\n      refused : string;\n    }\n    val annotation_updated_refused_json :\n      annotation_updated_refused ->\n      [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_updated_refused_of_json :\n      Yojson.Safe.t -> (annotation_updated_refused, Xynolog__.Fault.t) result\n    type annotation_updated =\n        Updated of updated\n      | Refused of annotation_updated_refused\n    val annotation_updated_json :\n      annotation_updated -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_updated_of_json :\n      Yojson.Safe.t -> (annotation_updated, Xynolog__.Fault.t) result\n    type stored_properties = {\n      id : string;\n      name : string;\n      entity_types : string list;\n      format : string;\n      archived : bool;\n      created : string;\n      content_checksum : string;\n      storage_uri : string option;\n    }\n    val stored_properties_json :\n      stored_properties ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val stored_properties_of_json :\n      Yojson.Safe.t -> (stored_properties, Xynolog__.Fault.t) result\n    type stored_json = { creator : Yojson.Safe.t; }\n    val stored_json_json :\n      stored_json -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val stored_json_of_json :\n      Yojson.Safe.t -> (stored_json, Xynolog__.Fault.t) result\n    type stored = {\n      resource : Yojson.Safe.t;\n      properties : stored_properties;\n      json : stored_json;\n      holds : Yojson.Safe.t;\n    }\n    val stored_json : stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val stored_of_json : Yojson.Safe.t -> (stored, Xynolog__.Fault.t) result\n    type resource_stored_refused = {\n      resource : Yojson.Safe.t;\n      refused : string;\n    }\n    val resource_stored_refused_json :\n      resource_stored_refused -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_stored_refused_of_json :\n      Yojson.Safe.t -> (resource_stored_refused, Xynolog__.Fault.t) result\n    type resource_stored =\n        Stored of stored\n      | Refused of resource_stored_refused\n    val resource_stored_json :\n      resource_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_stored_of_json :\n      Yojson.Safe.t -> (resource_stored, Xynolog__.Fault.t) result\n    type resource_read_read_properties = {\n      id : string option;\n      name : string option;\n      entity_types : string list option;\n      format : string option;\n      archived : bool option;\n      created : string option;\n      content_checksum : string option;\n      storage_uri : string;\n      creator : string option;\n    }\n    val resource_read_read_properties_json :\n      resource_read_read_properties ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val resource_read_read_properties_of_json :\n      Yojson.Safe.t ->\n      (resource_read_read_properties, Xynolog__.Fault.t) result\n    type resource_read_read = {\n      properties : resource_read_read_properties;\n      resource : Yojson.Safe.t;\n    }\n    val resource_read_read_json :\n      resource_read_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_read_read_of_json :\n      Yojson.Safe.t -> (resource_read_read, Xynolog__.Fault.t) result\n    type resource_read_refused = {\n      properties : resource_read_read_properties;\n      refused : string;\n    }\n    val resource_read_refused_json :\n      resource_read_refused ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Bool of bool\n                   | `List of [> `String of string ] list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val resource_read_refused_of_json :\n      Yojson.Safe.t -> (resource_read_refused, Xynolog__.Fault.t) result\n    type resource_read =\n        Read of resource_read_read\n      | Refused of resource_read_refused\n    val resource_read_json :\n      resource_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_read_of_json :\n      Yojson.Safe.t -> (resource_read, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      annotation_stored : annotation_stored option;\n      annotation_read : annotation_read option;\n      annotation_updated : annotation_updated option;\n      resource_stored : resource_stored option;\n      resource_read : resource_read option;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of (string * Yojson.Safe.t) list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -53249,27 +53212,6 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Graph_codec_cases.reference_resolved",
-      "declaration": "type reference_resolved = {\n  current : Yojson.Safe.t;\n  source : string;\n  body : Yojson.Safe.t;\n}",
-      "representation": "record",
-      "fields": [
-        "current",
-        "source",
-        "body"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Graph_codec_cases.reference_resolved_json",
-      "declaration": "val reference_resolved_json :\n  reference_resolved -> [> `Assoc of (string * Yojson.Safe.t) list ]"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Graph_codec_cases.reference_resolved_of_json",
-      "declaration": "val reference_resolved_of_json :\n  Yojson.Safe.t -> (reference_resolved, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Protocol_data.Graph_codec_cases.stored_properties",
       "declaration": "type stored_properties = {\n  id : string;\n  name : string;\n  entity_types : string list;\n  format : string;\n  archived : bool;\n  created : string;\n  content_checksum : string;\n  storage_uri : string option;\n}",
       "representation": "record",
@@ -53489,14 +53431,13 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Graph_codec_cases.cases_item",
-      "declaration": "type cases_item = {\n  why : string;\n  annotation_stored : annotation_stored option;\n  annotation_read : annotation_read option;\n  annotation_updated : annotation_updated option;\n  reference_resolved : reference_resolved option;\n  resource_stored : resource_stored option;\n  resource_read : resource_read option;\n}",
+      "declaration": "type cases_item = {\n  why : string;\n  annotation_stored : annotation_stored option;\n  annotation_read : annotation_read option;\n  annotation_updated : annotation_updated option;\n  resource_stored : resource_stored option;\n  resource_read : resource_read option;\n}",
       "representation": "record",
       "fields": [
         "why",
         "annotation_stored",
         "annotation_read",
         "annotation_updated",
-        "reference_resolved",
         "resource_stored",
         "resource_read"
       ]
@@ -53575,6 +53516,610 @@
     {
       "kind": "value",
       "path": "Xynolog.Protocol_data.Graph_database_cases.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Protocol_data.Graph_store_cases",
+      "declaration": "module Graph_store_cases :\n  sig\n    type resource_stored = {\n      write : string;\n      resource : Yojson.Safe.t;\n      refused : string option;\n    }\n    val resource_stored_json :\n      resource_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_stored_of_json :\n      Yojson.Safe.t -> (resource_stored, Xynolog__.Fault.t) result\n    type resource_changed = {\n      write : string;\n      resource_id : string;\n      archived : bool option;\n      entity_types : string list option;\n      refused : string option;\n    }\n    val resource_changed_json :\n      resource_changed ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val resource_changed_of_json :\n      Yojson.Safe.t -> (resource_changed, Xynolog__.Fault.t) result\n    type resource_deleted = { write : string; resource_id : string; }\n    val resource_deleted_json :\n      resource_deleted ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val resource_deleted_of_json :\n      Yojson.Safe.t -> (resource_deleted, Xynolog__.Fault.t) result\n    type annotation_stored = {\n      write : string;\n      annotation : Yojson.Safe.t;\n      refused : string option;\n    }\n    val annotation_stored_json :\n      annotation_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_stored_of_json :\n      Yojson.Safe.t -> (annotation_stored, Xynolog__.Fault.t) result\n    type graph_codec_cases_updates = {\n      body : Yojson.Safe.t list option;\n      modified : string option;\n      target : Yojson.Safe.t option;\n      id : string option;\n    }\n    val graph_codec_cases_updates_json :\n      graph_codec_cases_updates ->\n      [> `Assoc of (string * Yojson.Safe.t) list ]\n    val graph_codec_cases_updates_of_json :\n      Yojson.Safe.t -> (graph_codec_cases_updates, Xynolog__.Fault.t) result\n    type annotation_updated = {\n      write : string;\n      annotation_id : string;\n      updates : graph_codec_cases_updates;\n      refused : string option;\n    }\n    val annotation_updated_json :\n      annotation_updated ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n           list ]\n    val annotation_updated_of_json :\n      Yojson.Safe.t -> (annotation_updated, Xynolog__.Fault.t) result\n    type annotation_deleted = { write : string; annotation_id : string; }\n    val annotation_deleted_json :\n      annotation_deleted ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val annotation_deleted_of_json :\n      Yojson.Safe.t -> (annotation_deleted, Xynolog__.Fault.t) result\n    type cleared = { write : string; }\n    val cleared_json :\n      cleared -> [> `Assoc of (string * [> `String of string ]) list ]\n    val cleared_of_json :\n      Yojson.Safe.t -> (cleared, Xynolog__.Fault.t) result\n    type writes_item =\n        Resource_stored of resource_stored\n      | Resource_changed of resource_changed\n      | Resource_deleted of resource_deleted\n      | Annotation_stored of annotation_stored\n      | Annotation_updated of annotation_updated\n      | Annotation_deleted of annotation_deleted\n      | Cleared of cleared\n    val writes_item_json :\n      writes_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val writes_item_of_json :\n      Yojson.Safe.t -> (writes_item, Xynolog__.Fault.t) result\n    type resource_read = {\n      read : string;\n      resource_id : string;\n      answers : Yojson.Safe.t option;\n    }\n    val resource_read_json :\n      resource_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val resource_read_of_json :\n      Yojson.Safe.t -> (resource_read, Xynolog__.Fault.t) result\n    type answers = { resources : string list; total : int; }\n    val answers_json :\n      answers ->\n      [> `Assoc of\n           (string * [> `Int of int | `List of [> `String of string ] list ])\n           list ]\n    val answers_of_json :\n      Yojson.Safe.t -> (answers, Xynolog__.Fault.t) result\n    type resources_listed = {\n      read : string;\n      entity_types : string list;\n      search : string option;\n      archived : bool option;\n      offset : int;\n      limit : int;\n      answers : answers;\n    }\n    val resources_listed_json :\n      resources_listed ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int | `List of [> `String of string ] list ])\n                 list\n             | `Bool of bool\n             | `Int of int\n             | `List of [> `String of string ] list\n             | `String of string ])\n           list ]\n    val resources_listed_of_json :\n      Yojson.Safe.t -> (resources_listed, Xynolog__.Fault.t) result\n    type annotation_read = {\n      read : string;\n      annotation_id : string;\n      answers : Yojson.Safe.t option;\n    }\n    val annotation_read_json :\n      annotation_read -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val annotation_read_of_json :\n      Yojson.Safe.t -> (annotation_read, Xynolog__.Fault.t) result\n    type annotations_of_resource = {\n      read : string;\n      resource_id : string;\n      answers : string list;\n    }\n    val annotations_of_resource_json :\n      annotations_of_resource ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val annotations_of_resource_of_json :\n      Yojson.Safe.t -> (annotations_of_resource, Xynolog__.Fault.t) result\n    type motivation =\n        Assessing\n      | Commenting\n      | Highlighting\n      | Linking\n      | Tagging\n    val motivation_value : motivation -> string\n    val motivation_json : motivation -> [> `String of string ]\n    val motivation_of_value : string -> motivation option\n    type referenced_by = {\n      read : string;\n      resource_id : string;\n      motivation : motivation option;\n      answers : string list;\n    }\n    val referenced_by_json :\n      referenced_by ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val referenced_by_of_json :\n      Yojson.Safe.t -> (referenced_by, Xynolog__.Fault.t) result\n    type answers_value = { annotations : string list; bidirectional : bool; }\n    val answers_value_json :\n      answers_value ->\n      [> `Assoc of\n           (string *\n            [> `Bool of bool | `List of [> `String of string ] list ])\n           list ]\n    val answers_value_of_json :\n      Yojson.Safe.t -> (answers_value, Xynolog__.Fault.t) result\n    type connections = {\n      read : string;\n      resource_id : string;\n      answers : (string * answers_value) list;\n    }\n    val connections_json :\n      connections ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Assoc of\n                       (string *\n                        [> `Bool of bool\n                         | `List of [> `String of string ] list ])\n                       list ])\n                 list\n             | `String of string ])\n           list ]\n    val connections_of_json :\n      Yojson.Safe.t -> (connections, Xynolog__.Fault.t) result\n    type answers_item = { type_ : string; count : int; }\n    val answers_item_json :\n      answers_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val answers_item_of_json :\n      Yojson.Safe.t -> (answers_item, Xynolog__.Fault.t) result\n    type entity_types_counted = {\n      read : string;\n      answers : answers_item list;\n    }\n    val entity_types_counted_json :\n      entity_types_counted ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `Int of int | `String of string ]) list ]\n                 list\n             | `String of string ])\n           list ]\n    val entity_types_counted_of_json :\n      Yojson.Safe.t -> (entity_types_counted, Xynolog__.Fault.t) result\n    type reads_item =\n        Resource_read of resource_read\n      | Resources_listed of resources_listed\n      | Annotation_read of annotation_read\n      | Annotations_of_resource of annotations_of_resource\n      | Referenced_by of referenced_by\n      | Connections of connections\n      | Entity_types_counted of entity_types_counted\n    val reads_item_json :\n      reads_item -> [> `Assoc of (string * Yojson.Safe.t) list ]\n    val reads_item_of_json :\n      Yojson.Safe.t -> (reads_item, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      writes : writes_item list;\n      reads : reads_item list;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of\n                            [> `Assoc of (string * Yojson.Safe.t) list ] list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_stored",
+      "declaration": "type resource_stored = {\n  write : string;\n  resource : Yojson.Safe.t;\n  refused : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "write",
+        "resource",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_stored_json",
+      "declaration": "val resource_stored_json :\n  resource_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_stored_of_json",
+      "declaration": "val resource_stored_of_json :\n  Yojson.Safe.t -> (resource_stored, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_changed",
+      "declaration": "type resource_changed = {\n  write : string;\n  resource_id : string;\n  archived : bool option;\n  entity_types : string list option;\n  refused : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "write",
+        "resource_id",
+        "archived",
+        "entity_types",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_changed_json",
+      "declaration": "val resource_changed_json :\n  resource_changed ->\n  [> `Assoc of\n       (string *\n        [> `Bool of bool\n         | `List of [> `String of string ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_changed_of_json",
+      "declaration": "val resource_changed_of_json :\n  Yojson.Safe.t -> (resource_changed, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_deleted",
+      "declaration": "type resource_deleted = { write : string; resource_id : string; }",
+      "representation": "record",
+      "fields": [
+        "write",
+        "resource_id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_deleted_json",
+      "declaration": "val resource_deleted_json :\n  resource_deleted -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_deleted_of_json",
+      "declaration": "val resource_deleted_of_json :\n  Yojson.Safe.t -> (resource_deleted, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_stored",
+      "declaration": "type annotation_stored = {\n  write : string;\n  annotation : Yojson.Safe.t;\n  refused : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "write",
+        "annotation",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_stored_json",
+      "declaration": "val annotation_stored_json :\n  annotation_stored -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_stored_of_json",
+      "declaration": "val annotation_stored_of_json :\n  Yojson.Safe.t -> (annotation_stored, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.graph_codec_cases_updates",
+      "declaration": "type graph_codec_cases_updates = {\n  body : Yojson.Safe.t list option;\n  modified : string option;\n  target : Yojson.Safe.t option;\n  id : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "body",
+        "modified",
+        "target",
+        "id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.graph_codec_cases_updates_json",
+      "declaration": "val graph_codec_cases_updates_json :\n  graph_codec_cases_updates -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.graph_codec_cases_updates_of_json",
+      "declaration": "val graph_codec_cases_updates_of_json :\n  Yojson.Safe.t -> (graph_codec_cases_updates, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_updated",
+      "declaration": "type annotation_updated = {\n  write : string;\n  annotation_id : string;\n  updates : graph_codec_cases_updates;\n  refused : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "write",
+        "annotation_id",
+        "updates",
+        "refused"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_updated_json",
+      "declaration": "val annotation_updated_json :\n  annotation_updated ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * Yojson.Safe.t) list | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_updated_of_json",
+      "declaration": "val annotation_updated_of_json :\n  Yojson.Safe.t -> (annotation_updated, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_deleted",
+      "declaration": "type annotation_deleted = { write : string; annotation_id : string; }",
+      "representation": "record",
+      "fields": [
+        "write",
+        "annotation_id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_deleted_json",
+      "declaration": "val annotation_deleted_json :\n  annotation_deleted -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_deleted_of_json",
+      "declaration": "val annotation_deleted_of_json :\n  Yojson.Safe.t -> (annotation_deleted, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cleared",
+      "declaration": "type cleared = { write : string; }",
+      "representation": "record",
+      "fields": [
+        "write"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cleared_json",
+      "declaration": "val cleared_json :\n  cleared -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cleared_of_json",
+      "declaration": "val cleared_of_json : Yojson.Safe.t -> (cleared, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.writes_item",
+      "declaration": "type writes_item =\n    Resource_stored of resource_stored\n  | Resource_changed of resource_changed\n  | Resource_deleted of resource_deleted\n  | Annotation_stored of annotation_stored\n  | Annotation_updated of annotation_updated\n  | Annotation_deleted of annotation_deleted\n  | Cleared of cleared",
+      "representation": "variant",
+      "constructors": [
+        "Resource_stored",
+        "Resource_changed",
+        "Resource_deleted",
+        "Annotation_stored",
+        "Annotation_updated",
+        "Annotation_deleted",
+        "Cleared"
+      ],
+      "variants": [
+        {
+          "name": "Resource_stored",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Resource_changed",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Resource_deleted",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotation_stored",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotation_updated",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotation_deleted",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Cleared",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.writes_item_json",
+      "declaration": "val writes_item_json :\n  writes_item -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.writes_item_of_json",
+      "declaration": "val writes_item_of_json :\n  Yojson.Safe.t -> (writes_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_read",
+      "declaration": "type resource_read = {\n  read : string;\n  resource_id : string;\n  answers : Yojson.Safe.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "resource_id",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_read_json",
+      "declaration": "val resource_read_json :\n  resource_read -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resource_read_of_json",
+      "declaration": "val resource_read_of_json :\n  Yojson.Safe.t -> (resource_read, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers",
+      "declaration": "type answers = { resources : string list; total : int; }",
+      "representation": "record",
+      "fields": [
+        "resources",
+        "total"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_json",
+      "declaration": "val answers_json :\n  answers ->\n  [> `Assoc of\n       (string * [> `Int of int | `List of [> `String of string ] list ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_of_json",
+      "declaration": "val answers_of_json : Yojson.Safe.t -> (answers, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resources_listed",
+      "declaration": "type resources_listed = {\n  read : string;\n  entity_types : string list;\n  search : string option;\n  archived : bool option;\n  offset : int;\n  limit : int;\n  answers : answers;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "entity_types",
+        "search",
+        "archived",
+        "offset",
+        "limit",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resources_listed_json",
+      "declaration": "val resources_listed_json :\n  resources_listed ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `Int of int | `List of [> `String of string ] list ])\n             list\n         | `Bool of bool\n         | `Int of int\n         | `List of [> `String of string ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.resources_listed_of_json",
+      "declaration": "val resources_listed_of_json :\n  Yojson.Safe.t -> (resources_listed, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_read",
+      "declaration": "type annotation_read = {\n  read : string;\n  annotation_id : string;\n  answers : Yojson.Safe.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "annotation_id",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_read_json",
+      "declaration": "val annotation_read_json :\n  annotation_read -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotation_read_of_json",
+      "declaration": "val annotation_read_of_json :\n  Yojson.Safe.t -> (annotation_read, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotations_of_resource",
+      "declaration": "type annotations_of_resource = {\n  read : string;\n  resource_id : string;\n  answers : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "resource_id",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotations_of_resource_json",
+      "declaration": "val annotations_of_resource_json :\n  annotations_of_resource ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `String of string ] list | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.annotations_of_resource_of_json",
+      "declaration": "val annotations_of_resource_of_json :\n  Yojson.Safe.t -> (annotations_of_resource, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.motivation",
+      "declaration": "type motivation = Assessing | Commenting | Highlighting | Linking | Tagging",
+      "representation": "variant",
+      "constructors": [
+        "Assessing",
+        "Commenting",
+        "Highlighting",
+        "Linking",
+        "Tagging"
+      ],
+      "variants": [
+        {
+          "name": "Assessing",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Commenting",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Highlighting",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Linking",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Tagging",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.motivation_value",
+      "declaration": "val motivation_value : motivation -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.motivation_json",
+      "declaration": "val motivation_json : motivation -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.motivation_of_value",
+      "declaration": "val motivation_of_value : string -> motivation option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.referenced_by",
+      "declaration": "type referenced_by = {\n  read : string;\n  resource_id : string;\n  motivation : motivation option;\n  answers : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "resource_id",
+        "motivation",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.referenced_by_json",
+      "declaration": "val referenced_by_json :\n  referenced_by ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `String of string ] list | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.referenced_by_of_json",
+      "declaration": "val referenced_by_of_json :\n  Yojson.Safe.t -> (referenced_by, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_value",
+      "declaration": "type answers_value = { annotations : string list; bidirectional : bool; }",
+      "representation": "record",
+      "fields": [
+        "annotations",
+        "bidirectional"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_value_json",
+      "declaration": "val answers_value_json :\n  answers_value ->\n  [> `Assoc of\n       (string * [> `Bool of bool | `List of [> `String of string ] list ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_value_of_json",
+      "declaration": "val answers_value_of_json :\n  Yojson.Safe.t -> (answers_value, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.connections",
+      "declaration": "type connections = {\n  read : string;\n  resource_id : string;\n  answers : (string * answers_value) list;\n}",
+      "representation": "record",
+      "fields": [
+        "read",
+        "resource_id",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.connections_json",
+      "declaration": "val connections_json :\n  connections ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of\n             (string *\n              [> `Assoc of\n                   (string *\n                    [> `Bool of bool | `List of [> `String of string ] list ])\n                   list ])\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.connections_of_json",
+      "declaration": "val connections_of_json :\n  Yojson.Safe.t -> (connections, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_item",
+      "declaration": "type answers_item = { type_ : string; count : int; }",
+      "representation": "record",
+      "fields": [
+        "type_",
+        "count"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_item_json",
+      "declaration": "val answers_item_json :\n  answers_item ->\n  [> `Assoc of (string * [> `Int of int | `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.answers_item_of_json",
+      "declaration": "val answers_item_of_json :\n  Yojson.Safe.t -> (answers_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.entity_types_counted",
+      "declaration": "type entity_types_counted = { read : string; answers : answers_item list; }",
+      "representation": "record",
+      "fields": [
+        "read",
+        "answers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.entity_types_counted_json",
+      "declaration": "val entity_types_counted_json :\n  entity_types_counted ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string * [> `Int of int | `String of string ]) list ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.entity_types_counted_of_json",
+      "declaration": "val entity_types_counted_of_json :\n  Yojson.Safe.t -> (entity_types_counted, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.reads_item",
+      "declaration": "type reads_item =\n    Resource_read of resource_read\n  | Resources_listed of resources_listed\n  | Annotation_read of annotation_read\n  | Annotations_of_resource of annotations_of_resource\n  | Referenced_by of referenced_by\n  | Connections of connections\n  | Entity_types_counted of entity_types_counted",
+      "representation": "variant",
+      "constructors": [
+        "Resource_read",
+        "Resources_listed",
+        "Annotation_read",
+        "Annotations_of_resource",
+        "Referenced_by",
+        "Connections",
+        "Entity_types_counted"
+      ],
+      "variants": [
+        {
+          "name": "Resource_read",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Resources_listed",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotation_read",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotations_of_resource",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Referenced_by",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Connections",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Entity_types_counted",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.reads_item_json",
+      "declaration": "val reads_item_json :\n  reads_item -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.reads_item_of_json",
+      "declaration": "val reads_item_of_json :\n  Yojson.Safe.t -> (reads_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cases_item",
+      "declaration": "type cases_item = {\n  why : string;\n  writes : writes_item list;\n  reads : reads_item list;\n}",
+      "representation": "record",
+      "fields": [
+        "why",
+        "writes",
+        "reads"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cases_item_json",
+      "declaration": "val cases_item_json :\n  cases_item ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.cases_item_of_json",
+      "declaration": "val cases_item_of_json :\n  Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.t",
+      "declaration": "type t = { comment : string; cases : cases_item list; }",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "cases"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `List of\n                        [> `Assoc of (string * Yojson.Safe.t) list ] list\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Graph_store_cases.t_of_json",
       "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
     },
     {
@@ -65863,6 +66408,11 @@
       "kind": "value",
       "path": "Xynolog.Protocol_data.graph_schema",
       "declaration": "val graph_schema : string -> Xynolog__.Graph_schema.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.graph_store_cases",
+      "declaration": "val graph_store_cases : string -> Graph_store_cases.t"
     },
     {
       "kind": "value",

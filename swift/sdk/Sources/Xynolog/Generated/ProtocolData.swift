@@ -187,6 +187,10 @@ public enum ProtocolData: Sendable {
   public static func graphSchema(_ root: URL) throws -> GraphSchema {
     return try readTable(root, "specs/src/graph/schema.json")
   }
+  /// specs/src/graph/store-cases.json of the tree laid at `root`.
+  public static func graphStoreCases(_ root: URL) throws -> GraphStoreCasesTable {
+    return try readTable(root, "specs/src/graph/store-cases.json")
+  }
   /// specs/src/identifiers/kinds.json of the tree laid at `root`.
   public static func identifiersKinds(_ root: URL) throws -> IdentifiersKinds {
     return try readTable(root, "specs/src/identifiers/kinds.json")
@@ -524,6 +528,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/graph/codec-cases.json", load: ProtocolData.graphCodecCases),
     Table(file: "specs/src/graph/database-cases.json", load: ProtocolData.graphDatabaseCases),
     Table(file: "specs/src/graph/schema.json", load: ProtocolData.graphSchema),
+    Table(file: "specs/src/graph/store-cases.json", load: ProtocolData.graphStoreCases),
     Table(file: "specs/src/identifiers/kinds.json", load: ProtocolData.identifiersKinds),
     Table(file: "specs/src/jobs/budgets.json", load: ProtocolData.jobsBudgets),
     Table(file: "specs/src/jobs/filter-cases.json", load: ProtocolData.jobsFilterCases),
@@ -1146,10 +1151,11 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/GraphConfig.json",
     "https://xynolog.org/protocol/GraphDatabaseCases.json",
     "https://xynolog.org/protocol/GraphSchema.json",
+    "https://xynolog.org/protocol/GraphStoreCases.json",
     "https://xynolog.org/protocol/JanusGraphConfig.json",
     "https://xynolog.org/protocol/MemoryGraphConfig.json",
     "https://xynolog.org/protocol/Neo4jGraphConfig.json",
-    "https://xynolog.org/protocol/NeptuneGraphConfig.json",
+    "https://xynolog.org/protocol/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json",
     "https://xynolog.org/protocol/JobsBudgets.json",
     "https://xynolog.org/protocol/JobsFilterCases.json",
@@ -2166,11 +2172,11 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/GraphDatabaseCases.json":
       "specs/src/graph/GraphDatabaseCases.json",
     "https://xynolog.org/protocol/GraphSchema.json": "specs/src/graph/GraphSchema.json",
+    "https://xynolog.org/protocol/GraphStoreCases.json": "specs/src/graph/GraphStoreCases.json",
     "https://xynolog.org/protocol/JanusGraphConfig.json": "specs/src/graph/JanusGraphConfig.json",
     "https://xynolog.org/protocol/MemoryGraphConfig.json": "specs/src/graph/MemoryGraphConfig.json",
     "https://xynolog.org/protocol/Neo4jGraphConfig.json": "specs/src/graph/Neo4jGraphConfig.json",
-    "https://xynolog.org/protocol/NeptuneGraphConfig.json":
-      "specs/src/graph/NeptuneGraphConfig.json",
+    "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json":
       "specs/src/identifiers/IdentifiersKinds.json",
     "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",

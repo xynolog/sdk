@@ -134,7 +134,7 @@ the coming release's, and gathers its changes as they land.
   `9.007199254740993e15`) as the `int` it states, where it read the double
   2^53. `AnnotationsIdCasesCasesItem` is now `AnnotationsIdCasesDerived`
   or `AnnotationsIdCasesRefused`.
-- **Breaking:** Protocol 397f540 (protocol#221): an account has one token in
+- **Breaking:** Protocol 88fd682 (protocol#221): an account has one token in
   a process. `ServiceToken.token()` takes no `renewed`: it gives the token
   held until it is due, and a new grant after. `ServiceToken.renew(refused)`
   is what renews it: it gives the token held when that is not `refused` and
@@ -146,6 +146,17 @@ the coming release's, and gathers its changes as they land.
   `ServiceToken` sign in on one grant, and a token that falls due, or that
   both are refused, is renewed for both by one, as Protocol's clock cases
   `sharedAccountToken` and `refusedAccountToken` hold.
+- **Breaking:** Protocol 88fd682 (protocol#225): a Neo4j graph is reached at
+  one uri, whose scheme picks Bolt or the Query API, and Neptune goes.
+  `Neo4jUri` is new: the type of `Neo4jGraphConfig`'s `uri` and of a knowledge
+  base's external graph store's, each a string before. `NeptuneGraphConfig`
+  and `GraphConfig`'s Neptune variant are gone, and Protocol's graph codec
+  cases have no `referenceResolved` part.
+- Protocol 88fd682 (protocol#226): `protocol_data.graph_store_cases` reads
+  Protocol's new `graph/store-cases.json`, what a graph store answers after a
+  history of writes, as `GraphStoreCasesTable`. No SDK reaches a graph store,
+  so the SDK runs none of its cases. protocol#223 and protocol#224 change
+  nothing the SDK holds.
 
 ### Fixed
 

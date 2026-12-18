@@ -6250,12 +6250,11 @@ export const REQUIRED_SCHEMAS: {
     oneOf: [
       { ref: 'Neo4jGraphConfig' },
       { ref: 'JanusGraphConfig' },
-      { ref: 'NeptuneGraphConfig' },
       { ref: 'MemoryGraphConfig' },
     ],
     discriminator: {
       property: 'type',
-      mapping: { neo4j: 0, janusgraph: 1, neptune: 2, memory: 3 },
+      mapping: { neo4j: 0, janusgraph: 1, memory: 2 },
     },
   },
   GraphConnection: {
@@ -7977,7 +7976,7 @@ export const REQUIRED_SCHEMAS: {
                 required: ['uri', 'password'],
                 members: {
                   password: { ref: 'SecretRef' },
-                  uri: { kinds: ['string'], minLength: 1 },
+                  uri: { ref: 'Neo4jUri' },
                 },
                 closed: ['password', 'uri'],
               },
@@ -9680,20 +9679,67 @@ export const REQUIRED_SCHEMAS: {
       database: { kinds: ['string'], minLength: 1 },
       passwordEnv: { kinds: ['string'], minLength: 1 },
       type: { kinds: ['string'], enum: ['neo4j'] },
-      uri: { kinds: ['string'], minLength: 1 },
+      uri: { ref: 'Neo4jUri' },
       username: { kinds: ['string'], minLength: 1 },
     },
     closed: ['database', 'passwordEnv', 'type', 'uri', 'username'],
   },
-  NeptuneGraphConfig: {
-    kinds: ['object'],
-    required: ['type', 'endpoint', 'port'],
-    members: {
-      endpoint: { kinds: ['string'], minLength: 1 },
-      port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
-      type: { kinds: ['string'], enum: ['neptune'] },
-    },
-    closed: ['endpoint', 'port', 'type'],
+  Neo4jUri: {
+    kinds: ['string'],
+    pattern: [
+      {
+        either: [
+          [
+            { of: [[98, 98]], min: 1, max: 1 },
+            { of: [[111, 111]], min: 1, max: 1 },
+            { of: [[108, 108]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+          ],
+          [
+            { of: [[98, 98]], min: 1, max: 1 },
+            { of: [[111, 111]], min: 1, max: 1 },
+            { of: [[108, 108]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+            { of: [[43, 43]], min: 1, max: 1 },
+            { of: [[115, 115]], min: 1, max: 1 },
+          ],
+          [
+            { of: [[104, 104]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+            { of: [[112, 112]], min: 1, max: 1 },
+          ],
+          [
+            { of: [[104, 104]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+            { of: [[116, 116]], min: 1, max: 1 },
+            { of: [[112, 112]], min: 1, max: 1 },
+            { of: [[115, 115]], min: 1, max: 1 },
+          ],
+        ],
+        min: 1,
+        max: 1,
+      },
+      { of: [[58, 58]], min: 1, max: 1 },
+      { of: [[47, 47]], min: 1, max: 1 },
+      { of: [[47, 47]], min: 1, max: 1 },
+      {
+        of: [
+          [0, 8],
+          [14, 31],
+          [33, 159],
+          [161, 5759],
+          [5761, 8191],
+          [8203, 8231],
+          [8234, 8238],
+          [8240, 8286],
+          [8288, 12287],
+          [12289, 65278],
+          [65280, 1114111],
+        ],
+        min: 1,
+      },
+    ],
   },
   NewKnowledgeBase: {
     kinds: ['object'],

@@ -1,6 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -14,8 +14,8 @@ import xynolog.Generated
 public data class Neo4jGraphConfig(
     @EncodeDefault
     public val type: Neo4jGraphConfigType = Neo4jGraphConfigType.Neo4j,
-    /** Where the database is reached (`bolt://host:7687`). */
-    public val uri: String,
+    @get:JvmExposeBoxed
+    public val uri: Neo4jUri,
     /** The user the service connects as. */
     public val username: String,
     /** The environment variable holding that user's password. The password is never a value here. */
@@ -25,7 +25,7 @@ public data class Neo4jGraphConfig(
 ) : GraphConfig {
     /** How Java makes a `Neo4jGraphConfig`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val uri: String,
+        private val uri: Neo4jUri,
         private val username: String,
         private val passwordEnv: String,
         private val database: String,
@@ -36,6 +36,7 @@ public data class Neo4jGraphConfig(
     public companion object {
         /** A builder of a `Neo4jGraphConfig` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(uri: String, username: String, passwordEnv: String, database: String): Builder = Builder(uri, username, passwordEnv, database)
+        @JvmExposeBoxed
+        public fun builder(uri: Neo4jUri, username: String, passwordEnv: String, database: String): Builder = Builder(uri, username, passwordEnv, database)
     }
 }
