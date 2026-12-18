@@ -64,7 +64,7 @@ export async function agentToken(
   opts: AgentSignIn,
 ): Promise<{ token: string; did: UserId }> {
   const { baseUrl, service, timing, fetch } = opts;
-  const token = await service.token({ renewed: false });
+  const token = await service.token();
   return { token, did: await named(baseUrl, token, timing, fetch) };
 }
 

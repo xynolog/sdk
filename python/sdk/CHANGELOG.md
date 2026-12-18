@@ -134,6 +134,18 @@ the coming release's, and gathers its changes as they land.
   `9.007199254740993e15`) as the `int` it states, where it read the double
   2^53. `AnnotationsIdCasesCasesItem` is now `AnnotationsIdCasesDerived`
   or `AnnotationsIdCasesRefused`.
+- **Breaking:** Protocol 397f540 (protocol#221): an account has one token in
+  a process. `ServiceToken.token()` takes no `renewed`: it gives the token
+  held until it is due, and a new grant after. `ServiceToken.renew(refused)`
+  is what renews it: it gives the token held when that is not `refused` and
+  not due, and makes a grant otherwise. Both take their turn after any grant
+  under way, so whoever waited on a grant is given what it brought and makes
+  none of its own. `AgentToken` renews its token, on its schedule and when
+  the gateway refuses it, by naming the one it holds, where it had a grant
+  made at once. So an agent and another client of its account made with one
+  `ServiceToken` sign in on one grant, and a token that falls due, or that
+  both are refused, is renewed for both by one, as Protocol's clock cases
+  `sharedAccountToken` and `refusedAccountToken` hold.
 
 ### Fixed
 

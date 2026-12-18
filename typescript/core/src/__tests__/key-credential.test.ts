@@ -139,10 +139,8 @@ describe('a key credential', () => {
 
     const service = new ServiceToken(account, DEFAULT_TRANSPORT_TIMING);
 
-    await expect(service.token({ renewed: false })).resolves.toBe(
-      'service-account-token-1',
-    );
-    await expect(service.token({ renewed: true })).resolves.toBe(
+    await expect(service.token()).resolves.toBe('service-account-token-1');
+    await expect(service.renew('service-account-token-1')).resolves.toBe(
       'service-account-token-2',
     );
 
@@ -194,7 +192,7 @@ describe('a key credential', () => {
         privateKey: await privateKeyFromPem(pem),
       },
       DEFAULT_TRANSPORT_TIMING,
-    ).token({ renewed: false });
+    ).token();
 
     const [form] = grants;
     expect(() =>
@@ -229,7 +227,7 @@ describe('a key credential', () => {
 
     // An error body can echo what it was sent: the status is said, never the body.
     const refused = await new ServiceToken(account, DEFAULT_TRANSPORT_TIMING)
-      .token({ renewed: false })
+      .token()
       .catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(SignInError);
     expect(refused).toMatchObject({ code: 'exchange', status: 401 });
@@ -260,9 +258,7 @@ describe('a key credential', () => {
       new ServiceToken(
         { issuer: ISSUER, clientId: CLIENT, privateKey },
         DEFAULT_TRANSPORT_TIMING,
-      ).token({
-        renewed: false,
-      }),
+      ).token(),
     ).rejects.toThrow('The key does not sign RS256');
     expect(grants).toEqual([]);
   });

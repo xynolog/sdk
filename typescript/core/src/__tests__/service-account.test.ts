@@ -60,9 +60,7 @@ describe('ServiceToken', () => {
     );
 
     await expect(
-      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING).token({
-        renewed: false,
-      }),
+      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING).token(),
     ).resolves.toBe('service-account-token');
 
     expect(asked.map(({ url }) => url)).toEqual([
@@ -111,16 +109,14 @@ describe('ServiceToken', () => {
         }),
       );
       let outcome: unknown = 'unsettled';
-      void new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING)
-        .token({ renewed: false })
-        .then(
-          (token) => {
-            outcome = token;
-          },
-          (error: unknown) => {
-            outcome = error;
-          },
-        );
+      void new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING).token().then(
+        (token) => {
+          outcome = token;
+        },
+        (error: unknown) => {
+          outcome = error;
+        },
+      );
 
       await vi.advanceTimersByTimeAsync(
         DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs - 1,
@@ -141,7 +137,7 @@ describe('ServiceToken', () => {
     );
 
     const refused = await new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING)
-      .token({ renewed: false })
+      .token()
       .catch((e: unknown) => e);
 
     expect(String(refused)).toContain(
@@ -183,9 +179,9 @@ describe('ServiceToken', () => {
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
     const tokens = await Promise.all([
-      service.token({ renewed: false }),
-      service.token({ renewed: false }),
-      service.token({ renewed: false }),
+      service.token(),
+      service.token(),
+      service.token(),
     ]);
 
     expect(tokens).toEqual([
@@ -209,8 +205,8 @@ describe('ServiceToken', () => {
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
     const [failed, next] = await Promise.allSettled([
-      service.token({ renewed: false }),
-      service.token({ renewed: false }),
+      service.token(),
+      service.token(),
     ]);
 
     expect(failed).toMatchObject({
@@ -224,7 +220,7 @@ describe('ServiceToken', () => {
     expect(grants(asked)).toHaveLength(2);
   });
 
-  it('holds the token until it is due, and asks for another at once when renewed', async () => {
+  it('holds the token until it is due, and asks for another when the one it holds is renewed', async () => {
     let granted = 0;
     const asked = stubFetch(() =>
       Response.json({
@@ -234,21 +230,48 @@ describe('ServiceToken', () => {
     );
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
-    await expect(service.token({ renewed: false })).resolves.toBe(
+    await expect(service.token()).resolves.toBe('service-account-token-1');
+    await expect(service.token(), 'the token held').resolves.toBe(
       'service-account-token-1',
     );
     await expect(
-      service.token({ renewed: false }),
-      'the token held',
-    ).resolves.toBe('service-account-token-1');
-    await expect(service.token({ renewed: true }), 'a new grant').resolves.toBe(
-      'service-account-token-2',
-    );
+      service.renew('service-account-token-1'),
+      'a new grant',
+    ).resolves.toBe('service-account-token-2');
     await expect(
-      service.token({ renewed: false }),
+      service.renew('service-account-token-1'),
+      'a token renewed already: the one held, and no grant',
+    ).resolves.toBe('service-account-token-2');
+    await expect(
+      service.token(),
       'the new token, held in place of the old',
     ).resolves.toBe('service-account-token-2');
 
+    expect(grants(asked)).toHaveLength(2);
+  });
+
+  it('renews a token once, however many name it at once: each waits for the grant under way, and is given what it brought', async () => {
+    let granted = 0;
+    const asked = stubFetch(() =>
+      Response.json({
+        access_token: `service-account-token-${++granted}`,
+        expires_in: 300,
+      }),
+    );
+    const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
+    const refused = await service.token();
+
+    const renewed = await Promise.all([
+      service.renew(refused),
+      service.renew(refused),
+      service.token(),
+    ]);
+
+    expect(renewed).toEqual([
+      'service-account-token-2',
+      'service-account-token-2',
+      'service-account-token-2',
+    ]);
     expect(grants(asked)).toHaveLength(2);
   });
 
@@ -273,10 +296,10 @@ describe('ServiceToken', () => {
       let granted = 0;
       const asked = stubFetch(() => Response.json(answer(++granted)));
       const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
-      await service.token({ renewed: false });
+      await service.token();
       for (const ms of at) {
         vi.setSystemTime(NOW + ms);
-        await service.token({ renewed: false });
+        await service.token();
       }
       return grants(asked).length;
     }
@@ -324,12 +347,12 @@ describe('ServiceToken', () => {
     });
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
-    await service.token({ renewed: false });
-    await expect(service.token({ renewed: true })).resolves.toBe(
+    await service.token();
+    await expect(service.renew('service-account-token-1')).resolves.toBe(
       'service-account-token-2',
     );
     await expect(
-      service.token({ renewed: false }),
+      service.token(),
       'a new grant, and never the token replaced',
     ).resolves.toBe('service-account-token-3');
 
@@ -343,9 +366,9 @@ describe('ServiceToken', () => {
     );
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
-    await service.token({ renewed: false });
-    await service.token({ renewed: true });
-    await service.token({ renewed: true });
+    await service.token();
+    await service.token();
+    await service.token();
 
     expect(discoveries(asked)).toHaveLength(1);
     expect(grants(asked)).toHaveLength(3);
@@ -361,14 +384,10 @@ describe('ServiceToken', () => {
     );
 
     await expect(
-      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING, first.fetch).token({
-        renewed: false,
-      }),
+      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING, first.fetch).token(),
     ).resolves.toBe('first-token');
     await expect(
-      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING, second.fetch).token({
-        renewed: false,
-      }),
+      new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING, second.fetch).token(),
     ).resolves.toBe('second-token');
 
     for (const { asked } of [first, second]) {
@@ -398,13 +417,11 @@ describe('ServiceToken', () => {
     );
     const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
-    await expect(service.token({ renewed: false })).rejects.toMatchObject({
+    await expect(service.token()).rejects.toMatchObject({
       code: 'discovery',
       status: 503,
     });
-    await expect(service.token({ renewed: false })).resolves.toBe(
-      'service-account-token',
-    );
+    await expect(service.token()).resolves.toBe('service-account-token');
 
     expect(asked).toEqual([
       `${ACCOUNT.issuer}/.well-known/openid-configuration`,

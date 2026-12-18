@@ -155,6 +155,22 @@ the coming release's, and gathers its changes as they land.
   `AnnotationsIdCasesCasesItem` of `@xynolog/core/protocol-data` is now
   `AnnotationsIdCasesDerived` or `AnnotationsIdCasesRefused`. A table's
   values are as they were, each number the double `JSON.parse` reads.
+- **Breaking:** Protocol 397f540 (protocol#221): an account has one token in
+  a process. `ServiceToken.token()` takes no `{ renewed }`: it gives the
+  token held until it is due, and a new grant after.
+  `ServiceToken.renew(refused)` is what renews it: it gives the token held
+  when that is not `refused` and not due, and makes a grant otherwise. Both
+  take their turn after any grant under way, so whoever waited on a grant is
+  given what it brought and makes none of its own. `startAgentSession` is
+  given the account's `ServiceToken` as `service`, where it was given its
+  `credential` and made one of its own, so the process's other clients of the
+  account ask the same one; its `fetch` and `timing` are the gateway's alone,
+  the issuer being asked with the `ServiceToken`'s. It renews its token, on
+  its schedule and when the gateway refuses it, by naming the one it holds,
+  where it had a grant made at once. So an agent and another client of its
+  account sign in on one grant, and a token that falls due, or that both are
+  refused, is renewed for both by one, as Protocol's clock cases
+  `sharedAccountToken` and `refusedAccountToken` hold.
 
 ### Removed
 

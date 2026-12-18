@@ -100,8 +100,13 @@ async function proof(
  * long as the holder is. A discovery that failed, because the issuer was still
  * booting, is not kept: the next ask discovers again.
  *
- * One grant is made at a time: those who ask while one is under way are given
- * what it brings, as they wait their turn.
+ * An account has one in a process: its agent is made with it, and its other
+ * clients ask it, so all of them hold one token, which whoever is refused it
+ * names to have it renewed (`renew`).
+ *
+ * One grant is made at a time: whoever asks while one is under way is
+ * answered in its turn, once it has ended, by what it brought, so a token it
+ * renewed is not renewed again.
  *
  * It is due for renewal by the schedule a session keeps (`refreshDelayMs`):
  * half its lifetime before it expires, at most `REFRESH_BEFORE_EXP_MS`. Its
@@ -163,13 +168,12 @@ export class ServiceToken {
 
   /** The `Authorization` header's value: the account's token, renewed when it is due. */
   async authorization(): Promise<string> {
-    return `Bearer ${await this.token({ renewed: false })}`;
+    return `Bearer ${await this.token()}`;
   }
 
   /**
    * The account's access token: the one held until it is due for renewal,
-   * and a new grant after it, or at once when `renewed` (the gateway refused
-   * the one held, or it is due by the asker's own schedule).
+   * and a new grant after it.
    *
    * Throws on refusal rather than returning null: a sidecar that cannot prove
    * who it is has nothing useful to do, and the caller's retry policy decides
@@ -184,8 +188,23 @@ export class ServiceToken {
    * start, and every renewal after it, for as long as the process lives. Both
    * are sent with the `fetch` this was made with, or the runtime's own.
    */
-  token({ renewed }: { renewed: boolean }): Promise<string> {
-    const turn = this.asking.then(() => this.granted(renewed));
+  token(): Promise<string> {
+    return this.inTurn(null);
+  }
+
+  /**
+   * The account's access token in place of `refused`, which was refused or
+   * fell due: the token held when it is not `refused` and not due, and a new
+   * grant otherwise. Each of the account's clients names the token it was
+   * refused, so one that waited on the grant that renewed it is given what
+   * that brought, and makes no grant of its own. It fails as `token` does.
+   */
+  renew(refused: string): Promise<string> {
+    return this.inTurn(refused);
+  }
+
+  private inTurn(refused: string | null): Promise<string> {
+    const turn = this.asking.then(() => this.granted(refused));
     // The next ask waits for this one whether it brought a token or failed:
     // its failure is its own asker's, who is handed `turn`.
     this.asking = turn.then(
@@ -195,11 +214,15 @@ export class ServiceToken {
     return turn;
   }
 
-  /** `token`, in its turn. */
-  private async granted(renewed: boolean): Promise<string> {
+  /** `token` or `renew`, in its turn: the token held, unless it is due or is `refused`, and a new grant otherwise. */
+  private async granted(refused: string | null): Promise<string> {
     const { issuer, clientId } = this.credential;
 
-    if (!renewed && this.held && this.held.renewAt > Date.now()) {
+    if (
+      this.held &&
+      this.held.renewAt > Date.now() &&
+      this.held.token !== refused
+    ) {
       return this.held.token;
     }
 

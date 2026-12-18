@@ -184,6 +184,14 @@ async def as_me(kb: KbTarget, home: str) -> None:
   trip. Signing in is the one step that raises. Its token is renewed once at a
   time: a request refused while it is renewed, for another refusal or on its
   schedule, is given what that renewal brings.
+- **An account has one token in a process.** A service that signs its agent
+  in and asks another service as the same account makes both with one
+  `ServiceToken`: the agent is made with it, and the other client asks it for
+  the token (`token()`, or `authorization()` for the header). Whoever is
+  refused the token names it to have it renewed (`renew(refused)`), and the
+  agent renews it so too, on its schedule: a token renewed already gives the
+  one held, so a token both are refused, or that falls due, is renewed by one
+  grant.
 - **A person's session ends once, and says why.** A token the issuer will not
   renew ends it as `expired`, and a token the issuer has just issued and the
   gateway refuses ends it as `refused` (`on_auth_failed`). The sign-in is

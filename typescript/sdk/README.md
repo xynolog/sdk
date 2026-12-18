@@ -193,9 +193,10 @@ and forgets the sign-in whatever the issuer answers.
 
 Every request these make, of the gateway and of the issuer, is sent with the `fetch` they are
 given, or with the runtime's own when they are given none. `signInDevice`, `fromKept`,
-`fromHttp`, `startAgentSession` and `XynologBrowser` take it in their options as `fetch`;
-`signOut` and `httpDiscovery` take it as their last argument, and `createHttpSessionFactory` in
-its options as `fetch`. The certificates a request trusts, and the proxy it goes through, are that fetch's:
+`fromHttp`, `startAgentSession` and `XynologBrowser` take it in their options as `fetch`
+(`startAgentSession` for the gateway: the issuer is asked with the one its `ServiceToken` was
+made with); `ServiceToken`, `signOut` and `httpDiscovery` take it as their last argument, and
+`createHttpSessionFactory` in its options as `fetch`. The certificates a request trusts, and the proxy it goes through, are that fetch's:
 the SDK reads no setting of its own for either. In Node, a gateway whose certificate another
 authority signed is reached with undici's `fetch` sent through an `Agent` that trusts that
 authority; in a browser page, the browser decides.
@@ -311,8 +312,9 @@ claims.subscribe(async (job) => {
 ```
 
 - **A worker is an agent, and an agent is an account.** It signs in with its service account,
-  whose token is its bearer, and the gateway names it by that account: `startAgentSession`
-  signs it in, learns its DID, and keeps the token fresh. The engine it runs is no part of
+  whose token is its bearer, and the gateway names it by that account: `startAgentSession`,
+  given the `ServiceToken` of its account as `service`, signs it in, learns its DID, and keeps
+  the token fresh. The engine it runs is no part of
   who it is: what it commits names that in its `generator`.
 - **A worker signs in with a key.** Its credential is a `KeyCredential`: its issuer, its
   client id, and the RSA key the launcher hands it as `XYNOLOG_OIDC_CLIENT_KEY`, a PKCS#8
@@ -322,6 +324,13 @@ claims.subscribe(async (job) => {
 - **A service reaches another as itself** with a `ServiceToken` made for its account: its
   `authorization()` is the `Authorization` header's value, the token held until it is due
   and one grant at a time.
+- **An account has one token in a process.** A service that signs its agent in and asks
+  another service as the same account makes both with one `ServiceToken`: the agent session
+  is given it as `service`, and the other client asks it for the token (`token()`, or
+  `authorization()` for the header). Whoever is refused the token names it to have it renewed
+  (`renew(refused)`), and the agent session renews it so too, on its schedule: a token renewed
+  already gives the one held, so a token both are refused, or that falls due, is renewed by
+  one grant.
 - **It says what it is called**, as itself, on `principal:profile`. Readers name an agent by
   the last name it said, as they name a person, so a `generator` carries no name of its own.
 - **Its stream names `JOB_CLAIM_CHANNELS`**, and the reply channels of whatever else it
