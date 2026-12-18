@@ -148,6 +148,29 @@ the coming release's, and gathers its changes as they land.
   after a history of writes, as `GraphStoreCasesTable`. No SDK reaches a graph
   store, so the SDK runs none of its cases. protocol#223 and protocol#224
   change nothing the SDK holds.
+- Protocol e4ce73c (protocol#228): the inference drivers' words and log lines,
+  the providers that take a key, and a Librarian's refusals to start are rows.
+  `workerMessagesFactory` is new, of `WorkerMessagesFactoryItem`: the refusals
+  of the factory that makes an engine's client.
+  `Xynolog.ServiceTables.librarianMessages`, a `LibrarianMessages`, holds the
+  words of the Librarian's refusals to start.
+  `Xynolog.ServiceTables.inferenceProviderKeys`, an `InferenceProviderKeys`,
+  says whether each provider takes a key, by its name: `always`, `where-set`
+  or `never`, each an `InferenceProviderKeysProvidersValue`.
+  `Xynolog.ProtocolData.librarianMessages` and
+  `Xynolog.ProtocolData.inferenceProviderKeys` read the two tables from
+  Protocol's tree. `Xynolog.ServiceTexts` gains a function for each new text:
+  the factory's, such as `workerMessagesFactoryKeyRequired called`; the
+  Librarian's own refusals to start, `librarianMessagesBoot*`; the Worker's
+  `workerMessagesBootApiKeyUnnamed`, `workerMessagesBootCatalogueRefused` and
+  `workerMessagesBootProviderUnmade`; `workerMessagesErrorsNoCeilings`,
+  `workerMessagesErrorsAnthropicLimitsUnanswered` and
+  `workerMessagesDetailsNotAnObject`; and the fields of the inference drivers'
+  and limits answers' logged rows. The doc comments of `InferenceLimits`,
+  `InferenceProvider`, a generation's `temperature` and each engine's
+  `apiKeyEnv` say more, as Protocol does. protocol#227 and protocol#229 leave
+  `Neo4jUri`'s pattern as it was, and its doc comment says why no
+  `bolt+ssc://` is reached.
 
 ### Fixed
 

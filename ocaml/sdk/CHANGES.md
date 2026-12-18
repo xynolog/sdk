@@ -75,6 +75,30 @@ the coming release's, and gathers its changes as they land.
   history of writes, as a `Protocol_data.Graph_store_cases.t`. No SDK reaches
   a graph store, so the SDK runs none of its cases. protocol#223 and
   protocol#224 change nothing the SDK holds.
+- Protocol e4ce73c (protocol#228): the inference drivers' words and log lines,
+  the providers that take a key, and a Librarian's refusals to start are rows.
+  `Worker_messages.t`'s `factory` is new, of `Worker_messages.factory_item`:
+  the refusals of the factory that makes an engine's client.
+  `Service_tables.Librarian_messages.table`, a `Librarian_messages.t`, holds
+  the words of the Librarian's refusals to start.
+  `Service_tables.Inference_provider_keys.table`, an
+  `Inference_provider_keys.t`, says whether each provider takes a key, by its
+  name: `always`, `where-set` or `never`, each an
+  `Inference_provider_keys.providers_value`.
+  `Protocol_data.librarian_messages` and
+  `Protocol_data.inference_provider_keys` read the two tables from Protocol's
+  tree. `Service_texts` gains a function for each new text: the factory's,
+  such as `worker_messages_factory_key_required ~called`; the Librarian's own
+  refusals to start, `librarian_messages_boot_*`; the Worker's
+  `worker_messages_boot_api_key_unnamed`, `_catalogue_refused` and
+  `_provider_unmade`; `worker_messages_errors_no_ceilings`,
+  `worker_messages_errors_anthropic_limits_unanswered` and
+  `worker_messages_details_not_an_object`; and the fields of the inference
+  drivers' and limits answers' logged rows. The doc comments of
+  `InferenceLimits`, `InferenceProvider`, a generation's `temperature` and
+  each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and
+  protocol#229 leave `Neo4jUri`'s pattern as it was, and its doc comment says
+  why no `bolt+ssc://` is reached.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.
