@@ -56,7 +56,7 @@ class KindsTest {
         for (kind in kinds) {
             val name = kind.schema
             for (id in kind.refuses.map { it.id }) {
-                val refused = assertThrows(InvalidIdentifier::class.java, { val _ = made.getValue(name)(id) }, "$name(\"$id\")")
+                val refused = assertThrows(InvalidIdentifier::class.java, { made.getValue(name)(id) }, "$name(\"$id\")")
                 assertEquals(name, refused.kind)
                 assertEquals(id, refused.value)
                 assertNull(parsed.getValue(name)(id), "$name.parse(\"$id\")")

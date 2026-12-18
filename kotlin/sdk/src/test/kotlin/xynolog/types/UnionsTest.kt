@@ -54,7 +54,7 @@ class UnionsTest {
         assertNull(member(JsonPrimitive("text"), AnchoredTextAnswerSerializer.members))
         assertEquals("a JobStoredProgress that is none of its members", noneOf("JobStoredProgress", JobStoredProgressSerializer.members))
         assertThrows(SerializationException::class.java) {
-            val _ = wireJson.decodeFromString(JobStoredProgress.serializer(), "\"text\"")
+            wireJson.decodeFromString(JobStoredProgress.serializer(), "\"text\"")
         }
     }
 
@@ -99,7 +99,7 @@ class UnionsTest {
         }
         assertTrue(!Kind.INTEGER.of(read("3.5")))
         assertTrue(!Kind.INTEGER.of(read("abc")) && !Kind.NUMBER.of(read("abc")) && !Literal.Integer(3).isOf(read("abc")), "a bare word is no number")
-        assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromString(RequestId.serializer(), "abc") }
+        assertThrows(SerializationException::class.java) { wireJson.decodeFromString(RequestId.serializer(), "abc") }
         assertTrue(!Literal.Integer(3).isOf(read("3.0000000000000004")))
     }
 
@@ -129,9 +129,9 @@ class UnionsTest {
     @Test
     fun aMemberThatOnlyNamesAValueSaysItDoesNotAdmitIt() {
         assertEquals(Closed.Shut("shut", 1), wireJson.decodeFromString(closed, """{"kind":"shut","b":1}"""))
-        val refused = assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromString(closed, """{"kind":"shut","b":1,"c":2}""") }
+        val refused = assertThrows(SerializationException::class.java) { wireJson.decodeFromString(closed, """{"kind":"shut","b":1,"c":2}""") }
         assertEquals("a Closed its member Shut does not admit", refused.message)
-        val unnamed = assertThrows(SerializationException::class.java) { val _ = wireJson.decodeFromString(closed, """{"kind":"other"}""") }
+        val unnamed = assertThrows(SerializationException::class.java) { wireJson.decodeFromString(closed, """{"kind":"other"}""") }
         assertEquals("a Closed states a `kind` that is one of `open`, `shut`", unnamed.message)
     }
 }
