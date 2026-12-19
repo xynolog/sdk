@@ -640,6 +640,7 @@ library internal
     Xynolog.Internal.Generated.Models.QdrantVectorsConfig
     Xynolog.Internal.Generated.Models.QuotedText
     Xynolog.Internal.Generated.Models.ReconciledSpan
+    Xynolog.Internal.Generated.Models.ReferencedByFilters
     Xynolog.Internal.Generated.Models.ReplyEventId
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload

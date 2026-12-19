@@ -19,7 +19,7 @@ struct LiveQueries: Sendable {
   let tagSchemas: Cached<KeptTagSchemas>
   let resources: Cache<ResourceId, KeptResource>
   let events: Cache<ResourceId, [AttributedEvent]>
-  let referencedBy: Cache<ResourceId, [GetReferencedByResponseReferencedByItem]>
+  let referencedBy: Cache<GatherReferencedByRequest, GetReferencedByResponse>
   let annotations: Cache<ResourceId, KeptAnnotations>
   let listedResources: Cache<BrowseResourcesRequest, ListResourcesResponse>
   let matchedResources: Cache<MatchResourcesRequest, MatchResourcesResponse>
@@ -90,12 +90,10 @@ struct LiveQueries: Sendable {
         ).response.events
       })
     referencedBy = Cache(
-      lifetime: lifetime, hold: { await transport.subscribeToResource($0) }, owed: owed,
+      lifetime: lifetime, hold: { await transport.subscribeToResource($0.resourceId) }, owed: owed,
       invalidationWindowMs: invalidationWindowMs, clock: clock,
-      fetch: { resource in
-        try await wire.request(
-          Operations.gatherReferencedByRequested, GatherReferencedByRequest(resourceId: resource)
-        ).response.referencedBy
+      fetch: { request in
+        try await wire.request(Operations.gatherReferencedByRequested, request).response
       })
     annotations = Cache(
       lifetime: lifetime, hold: { await transport.subscribeToResource($0) },
@@ -291,7 +289,12 @@ struct LiveQueries: Sendable {
     case .tagSchemas: await tagSchemas.refreshIfKnown(coalescing: coalescing)
     case .resource: await resources.refresh(subject.resource, coalescing: coalescing)
     case .events: await events.refresh(subject.resource, coalescing: coalescing)
-    case .referencedBy: await referencedBy.refresh(subject.resource, coalescing: coalescing)
+    case .referencedBy:
+      // Each page held of what refers to the resource.
+      let pages = referencedBy.matching { page in
+        subject.resource == nil || subject.resource == page.resourceId
+      }
+      for page in pages { await page.refreshIfKnown(coalescing: coalescing) }
     case .annotations: await annotations.refresh(subject.resource, coalescing: coalescing)
     case .annotation:
       for detail in annotationEntries(subject) {

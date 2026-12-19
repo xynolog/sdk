@@ -198,6 +198,19 @@ the coming release's, and gathers its changes as they land.
   `xynolog.required.said` is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The SDK types no table
   of them.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referenced_by` takes `motivation`, `offset` and `limit` by
+  keyword, each left out unless it is given, and answers a
+  `Cached[GetReferencedByResponse]`, where it answered the list of them all. A
+  page has 50 of them where no limit is stated, and 100 at most, and its
+  `total` counts them all. The live query is kept per resource and filters, and
+  an event that asks again for what refers to a resource asks again for each
+  page of it held. The `browse_related` tool takes `limit` and `offset`, and
+  answers `total`, `offset` and `limit` beside its page. A `GatheredContext`
+  states the most nodes, edges, related texts, similar passages, suggested
+  references and entity types it holds: one with more is refused as malformed,
+  as is any object with more members than its schema's `maxProperties`, which
+  the SDK now reads.
 
 ### Fixed
 

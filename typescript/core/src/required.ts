@@ -72,6 +72,7 @@ export interface Shape {
   /** Sets of members an object does not carry all of. */
   readonly notAll?: readonly (readonly string[])[];
   readonly minMembers?: number;
+  readonly maxMembers?: number;
   /** What each of an object's members' names must be. */
   readonly names?: Shape;
 }
@@ -253,7 +254,7 @@ function isAsStated(shape: Shape, value: unknown): boolean {
   if (Array.isArray(value))
     return counted(shape.minItems, value.length, shape.maxItems);
   if (isObject(value))
-    return counted(shape.minMembers, carried(value).length, undefined);
+    return counted(shape.minMembers, carried(value).length, shape.maxMembers);
   return true;
 }
 

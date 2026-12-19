@@ -115,6 +115,19 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error ~fault`.
   `Refusals.said` is generated from Protocol's new `client/fault-words.json`,
   word for word what it was. The SDK types no table of them.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `Client.Gather.referenced_by` takes `?filters`, a
+  `Records.Referenced_by_filters.t` of `motivation`, `offset` and `limit`, and
+  answers a query of `Records.Get_referenced_by_response.t`, where it answered
+  the list of them all. A page has 50 of them where no limit is stated, and 100
+  at most, and its `total` counts them all. The live query is kept per resource
+  and filters, and an event that asks again for what refers to a resource asks
+  again for each page of it held. The `browse_related` tool takes `limit` and
+  `offset`, and answers `total`, `offset` and `limit` beside its page. A
+  `GatheredContext` states the most nodes, edges, related texts, similar
+  passages, suggested references and entity types it holds: one with more is
+  refused as malformed, as is any object with more members than its schema's
+  `maxProperties`, which the SDK now reads.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

@@ -1532,56 +1532,42 @@ BUS_REPLY_BOUNDS: Final = BusReplyBounds.model_validate_json(
     "over HTTP. Every list or map an operation's reply carries is bounded by its own "
     "schema (`maxItems`, `maxProperties`), or is named here: `by` a member of the req"
     "uest (an array, so the answer is no larger than what was asked, or an integer wi"
-    "th a `maximum`), or as one that `grows`, saying with what. A `grows` entry is an"
-    " answer not yet bounded. Lists inside a resource's descriptor or an annotation a"
-    "re the record's, bounded by the write that made them, and are not walked. The co"
-    "mpiler in compiler/ holds the registry to this table both ways: a list it names "
-    'that is gone or bounded fails, and so does a reply\'s list it does not name.","re'
-    'plies":{"browse:resources-requested":{"response.resources":{"grows":"with the kn'
-    'owledge base: a page whose `limit` states no maximum"}},"browse:annotation-histo'
-    'ry-requested":{"response.events":{"grows":"with the annotation\'s history"}},"bro'
-    'wse:events-requested":{"response.events":{"grows":"with the resource\'s history: '
-    'the request\'s `limit` states no maximum"}},"browse:entity-types-requested":{"res'
-    'ponse.entityTypes":{"grows":"with the knowledge base\'s entity types"}},"browse:t'
-    'ag-schemas-requested":{"response.tagSchemas":{"grows":"with the knowledge base\'s'
-    ' tag schemas"}},"browse:engines-requested":{"response.engines":{"grows":"with th'
-    'e knowledge base\'s engines"}},"browse:profiles-requested":{"response.profiles":{'
-    '"by":"dids"}},"browse:directory-requested":{"response.entries":{"grows":"with on'
-    'e directory of the working tree"}},"gather:requested":{"response.focus.suggested'
-    'References":{"grows":"with the focus\'s neighbourhood in the graph"},"response.fo'
-    'cus.content.related":{"grows":"with the focus\'s neighbourhood in the graph"},"re'
-    'sponse.graph.nodes":{"grows":"with the focus\'s neighbourhood in the graph"},"res'
-    'ponse.graph.edges":{"grows":"with the focus\'s neighbourhood in the graph"},"resp'
-    'onse.semanticContext.similar":{"grows":"with the passages the recall ranks"},"re'
-    'sponse.semanticContext.excludedEntityTypes":{"grows":"with the entity types the '
-    'recall excluded"},"response.metadata.entityTypes":{"grows":"with the focal ancho'
-    'r\'s entity types"},"response.metadata.entityTypeFrequencies":{"grows":"with the '
-    'knowledge base\'s entity types"}},"gather:resource-requested":{"response.focus.su'
-    'ggestedReferences":{"grows":"with the focus\'s neighbourhood in the graph"},"resp'
-    'onse.focus.content.related":{"grows":"with the focus\'s neighbourhood in the grap'
-    'h"},"response.graph.nodes":{"grows":"with the focus\'s neighbourhood in the graph'
-    '"},"response.graph.edges":{"grows":"with the focus\'s neighbourhood in the graph"'
-    '},"response.semanticContext.similar":{"grows":"with the passages the recall rank'
-    's"},"response.semanticContext.excludedEntityTypes":{"grows":"with the entity typ'
-    'es the recall excluded"},"response.metadata.entityTypes":{"grows":"with the foca'
-    'l anchor\'s entity types"},"response.metadata.entityTypeFrequencies":{"grows":"wi'
-    'th the knowledge base\'s entity types"}},"gather:referenced-by-requested":{"respo'
-    'nse.referencedBy":{"grows":"with the annotations elsewhere that refer to the res'
-    'ource"}},"gather:limits-requested":{"response.limits":{"grows":"with the engines'
-    ' the service holds a client for"}},"job:limits-requested":{"response.limits":{"g'
-    'rows":"with the engines the service holds a client for"}},"match:limits-requeste'
-    'd":{"response.limits":{"grows":"with the engines the service holds a client for"'
-    '}},"job:status-requested":{"response.progress.completedItems":{"grows":"with the'
-    ' items the job has finished"},"response.progress.requestParams":{"grows":"with t'
-    'he job\'s parameters"},"response.result.byCategory":{"grows":"with the tagging jo'
-    'b\'s categories"}},"job:claim":{"response.metadata.completedUnits":{"grows":"with'
-    ' the units the job has finished"},"response.metadata.unitCursors":{"grows":"with'
-    ' the units the job has begun"},"response.params.schema.tags":{"grows":"with the '
-    'tag schema\'s tags"},"response.progress.completedItems":{"grows":"with the items '
-    'the job has finished"},"response.progress.requestParams":{"grows":"with the job\''
-    's parameters"}},"mark:commit":{"response.annotationIds":{"by":"annotations"}},"m'
-    'atch:search-requested":{"response":{"by":"limit"}},"match:resources-requested":{'
-    '"response.resources":{"by":"limit"}}}}'
+    "th a `maximum`), named by the members it is within and its own, joined by dots; "
+    "as one the operation `never` states, saying why, where its reply's schema is ano"
+    "ther operation's too; or as one that `grows`, saying with what. A `grows` entry "
+    "is an answer not yet bounded. Lists inside a resource's descriptor or an annotat"
+    "ion are the record's, bounded by the write that made them, and are not walked. T"
+    "he compiler in compiler/ holds the registry to this table both ways: a list it n"
+    "ames that is gone or bounded fails, and so does a reply's list it does not name."
+    '","replies":{"browse:resources-requested":{"response.resources":{"grows":"with t'
+    'he knowledge base: a page whose `limit` states no maximum"}},"browse:annotation-'
+    'history-requested":{"response.events":{"grows":"with the annotation\'s history"}}'
+    ',"browse:events-requested":{"response.events":{"grows":"with the resource\'s hist'
+    'ory: the request\'s `limit` states no maximum"}},"browse:entity-types-requested":'
+    '{"response.entityTypes":{"grows":"with the knowledge base\'s entity types"}},"bro'
+    'wse:tag-schemas-requested":{"response.tagSchemas":{"grows":"with the knowledge b'
+    'ase\'s tag schemas"}},"browse:engines-requested":{"response.engines":{"grows":"wi'
+    'th the knowledge base\'s engines"}},"browse:profiles-requested":{"response.profil'
+    'es":{"by":"dids"}},"browse:directory-requested":{"response.entries":{"grows":"wi'
+    'th one directory of the working tree"}},"gather:requested":{"response.semanticCo'
+    'ntext.excludedEntityTypes":{"never":"since a gather around an annotation exclude'
+    's no entity type"}},"gather:resource-requested":{"response.semanticContext.exclu'
+    'dedEntityTypes":{"by":"options.excludeEntityTypes"}},"gather:referenced-by-reque'
+    'sted":{"response.referencedBy":{"by":"limit"}},"gather:limits-requested":{"respo'
+    'nse.limits":{"grows":"with the engines the service holds a client for"}},"job:li'
+    'mits-requested":{"response.limits":{"grows":"with the engines the service holds '
+    'a client for"}},"match:limits-requested":{"response.limits":{"grows":"with the e'
+    'ngines the service holds a client for"}},"job:status-requested":{"response.progr'
+    'ess.completedItems":{"grows":"with the items the job has finished"},"response.pr'
+    'ogress.requestParams":{"grows":"with the job\'s parameters"},"response.result.byC'
+    'ategory":{"grows":"with the tagging job\'s categories"}},"job:claim":{"response.m'
+    'etadata.completedUnits":{"grows":"with the units the job has finished"},"respons'
+    'e.metadata.unitCursors":{"grows":"with the units the job has begun"},"response.p'
+    'arams.schema.tags":{"grows":"with the tag schema\'s tags"},"response.progress.com'
+    'pletedItems":{"grows":"with the items the job has finished"},"response.progress.'
+    'requestParams":{"grows":"with the job\'s parameters"}},"mark:commit":{"response.a'
+    'nnotationIds":{"by":"annotations"}},"match:search-requested":{"response":{"by":"'
+    'limit"}},"match:resources-requested":{"response.resources":{"by":"limit"}}}}'
 )
 """protocol/specs/src/bus/reply-bounds.json, read as `BusReplyBounds`."""
 

@@ -676,6 +676,7 @@ let rec shape_literal : Shape.shape -> S.expr = function
         all_of;
         not_all;
         min_members;
+        max_members;
         names;
       } ->
       let part label write = Option.map (fun v -> arg label (write v)) in
@@ -783,6 +784,7 @@ let rec shape_literal : Shape.shape -> S.expr = function
              listed "allOf" shape_literal all_of;
              listed "notAll" strings not_all;
              part "minMembers" (fun n -> S.Int n) min_members;
+             part "maxMembers" (fun n -> S.Int n) max_members;
              part "names" shape_literal names;
            ])
 
@@ -1333,7 +1335,7 @@ let kept models ~shapes (refresh : Tables.Client_refresh.t)
             | None -> "WholeKey"
             | Some Resource -> "ResourceId"
             | Some Annotation -> "AnnotationId"
-            | Some Filters ->
+            | Some (Filters | Resource_filters) ->
                 refuse "%s is persisted per filters, which keeps nothing" name
           in
           Some (name, key, stored_type models ~of_:name value.target))

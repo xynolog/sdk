@@ -2067,7 +2067,12 @@ export const REQUIRED_SCHEMAS: {
                 },
                 per: {
                   kinds: ['string'],
-                  enum: ['resource', 'annotation', 'filters'],
+                  enum: [
+                    'resource',
+                    'annotation',
+                    'filters',
+                    'resource-filters',
+                  ],
                 },
                 persisted: { kinds: ['boolean'], enum: [true] },
                 value: {
@@ -2183,7 +2188,12 @@ export const REQUIRED_SCHEMAS: {
                 },
                 per: {
                   kinds: ['string'],
-                  enum: ['resource', 'annotation', 'filters'],
+                  enum: [
+                    'resource',
+                    'annotation',
+                    'filters',
+                    'resource-filters',
+                  ],
                 },
                 persisted: { kinds: ['boolean'], enum: [true] },
                 reads: {
@@ -5860,10 +5870,12 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId'],
     members: {
+      limit: { kinds: ['integer'], minimum: 1, maximum: 100 },
       motivation: { ref: 'Motivation' },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       resourceId: { ref: 'ResourceId' },
     },
-    held: ['motivation', 'resourceId'],
+    held: ['limit', 'motivation', 'offset', 'resourceId'],
   },
   GatherReferencedByResult: {
     kinds: ['object'],
@@ -5999,7 +6011,11 @@ export const REQUIRED_SCHEMAS: {
                 kinds: ['object'],
                 members: {
                   main: { kinds: ['string'] },
-                  related: { kinds: ['object'], values: { kinds: ['string'] } },
+                  related: {
+                    kinds: ['object'],
+                    values: { kinds: ['string'] },
+                    maxMembers: 199,
+                  },
                 },
                 held: ['main', 'related'],
               },
@@ -6007,6 +6023,7 @@ export const REQUIRED_SCHEMAS: {
               resource: { ref: 'ResourceDescriptor' },
               suggestedReferences: {
                 kinds: ['array'],
+                maxItems: 3,
                 items: { kinds: ['string'] },
               },
               summary: { kinds: ['string'] },
@@ -6033,8 +6050,13 @@ export const REQUIRED_SCHEMAS: {
               minimum: 0,
               maximum: 9007199254740991,
             },
+            maxMembers: 100,
           },
-          entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+          entityTypes: {
+            kinds: ['array'],
+            maxItems: 100,
+            items: { kinds: ['string'] },
+          },
           language: { kinds: ['string'] },
           resourceType: { kinds: ['string'] },
         },
@@ -6053,7 +6075,11 @@ export const REQUIRED_SCHEMAS: {
             kinds: ['array'],
             items: { kinds: ['string'] },
           },
-          similar: { kinds: ['array'], items: { ref: 'SemanticMatch' } },
+          similar: {
+            kinds: ['array'],
+            maxItems: 200,
+            items: { ref: 'SemanticMatch' },
+          },
         },
         held: ['excludedEntityTypes', 'similar'],
       },
@@ -6167,14 +6193,17 @@ export const REQUIRED_SCHEMAS: {
   },
   GetReferencedByResponse: {
     kinds: ['object'],
-    required: ['referencedBy'],
+    required: ['referencedBy', 'total', 'offset', 'limit'],
     members: {
+      limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       referencedBy: {
         kinds: ['array'],
         items: { ref: 'GetReferencedByResponseReferencedByItem' },
       },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
-    held: ['referencedBy'],
+    held: ['limit', 'offset', 'referencedBy', 'total'],
   },
   GetReferencedByResponseReferencedByItem: {
     kinds: ['object'],
@@ -7876,6 +7905,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       edges: {
         kinds: ['array'],
+        maxItems: 1000,
         items: {
           kinds: ['object'],
           required: ['source', 'target', 'type'],
@@ -7891,6 +7921,7 @@ export const REQUIRED_SCHEMAS: {
       },
       nodes: {
         kinds: ['array'],
+        maxItems: 500,
         items: {
           kinds: ['object'],
           oneOf: [{ ref: 'GraphResourceNode' }, { ref: 'GraphAnnotationNode' }],
@@ -10235,6 +10266,15 @@ export const REQUIRED_SCHEMAS: {
         'fuzzy-match': 3,
       },
     },
+  },
+  ReferencedByFilters: {
+    kinds: ['object'],
+    members: {
+      limit: { kinds: ['integer'], minimum: 1, maximum: 100 },
+      motivation: { ref: 'Motivation' },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+    },
+    closed: ['limit', 'motivation', 'offset'],
   },
   ReplyEventId: {
     kinds: ['string'],

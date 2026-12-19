@@ -28,7 +28,7 @@ internal sealed class LiveQueries : IDisposable
     internal Cache<ResourceId, GetAnnotationsResponse> Annotations { get; }
     internal Cache<AnnotationKey, Annotation> Annotation { get; }
     internal Cache<ResourceId, IReadOnlyList<AttributedEvent>> Events { get; }
-    internal Cache<ResourceId, IReadOnlyList<GetReferencedByResponseReferencedByItem>> ReferencedBy { get; }
+    internal Cache<GatherReferencedByRequest, GetReferencedByResponse> ReferencedBy { get; }
     internal Cache<MatchResourcesRequest, MatchResourcesResponse> MatchedResources { get; }
     internal CacheEntry<IReadOnlyList<string>> EntityTypes { get; }
     internal CacheEntry<IReadOnlyList<TagSchema>> TagSchemas { get; }
@@ -55,8 +55,8 @@ internal sealed class LiveQueries : IDisposable
             persistence?.Changed(CacheQuery.Annotation));
         Events = new(async (id, token) => (await wire.RequestAsync(BusOperations.BrowseEventsRequested,
             new BrowseEventsRequest { ResourceId = id }, cancellation: token).ConfigureAwait(Spawning.Captures)).Response.Events, transport.SubscribeToResource, clock, window);
-        ReferencedBy = new(async (id, token) => (await wire.RequestAsync(BusOperations.GatherReferencedByRequested,
-            new GatherReferencedByRequest { ResourceId = id }, cancellation: token).ConfigureAwait(Spawning.Captures)).Response.ReferencedBy, transport.SubscribeToResource, clock, window);
+        ReferencedBy = new(async (request, token) => (await wire.RequestAsync(BusOperations.GatherReferencedByRequested, request,
+            cancellation: token).ConfigureAwait(Spawning.Captures)).Response, request => transport.SubscribeToResource(request.ResourceId), clock, window);
         MatchedResources = new(async (request, token) => (await wire.RequestAsync(BusOperations.MatchResourcesRequested, request,
             cancellation: token).ConfigureAwait(Spawning.Captures)).Response, null, clock, window);
 
@@ -78,7 +78,7 @@ internal sealed class LiveQueries : IDisposable
             [CacheQuery.Annotations] = new(Refetch(Annotations, ResourceMatches), WriteAnnotations),
             [CacheQuery.Annotation] = new(Refetch(Annotation, AnnotationMatches), WriteAnnotation, RemoveAnnotation),
             [CacheQuery.Events] = new(Refetch(Events, ResourceMatches)),
-            [CacheQuery.ReferencedBy] = new(Refetch(ReferencedBy, ResourceMatches)),
+            [CacheQuery.ReferencedBy] = new(Refetch(ReferencedBy, (request, subject) => ResourceMatches(request.ResourceId, subject))),
             [CacheQuery.MatchedResources] = new(Refetch(MatchedResources, (_, _) => true)),
             [CacheQuery.EntityTypes] = new((_, _) => EntityTypes.Refresh()),
             [CacheQuery.TagSchemas] = new((_, _) => TagSchemas.Refresh()),

@@ -5633,6 +5633,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/PutBinaryRequest.json": "specs/src/client/types/PutBinaryRequest.json",
         "https://xynolog.org/protocol/QuotedText.json": "specs/src/client/types/QuotedText.json",
         "https://xynolog.org/protocol/ReconciledSpan.json": "specs/src/client/types/ReconciledSpan.json",
+        "https://xynolog.org/protocol/ReferencedByFilters.json": "specs/src/client/types/ReferencedByFilters.json",
         "https://xynolog.org/protocol/RequestFailureCode.json": "specs/src/client/types/RequestFailureCode.json",
         "https://xynolog.org/protocol/ResourceRepresentation.json": "specs/src/client/types/ResourceRepresentation.json",
         "https://xynolog.org/protocol/ResourceRepresentationStream.json": "specs/src/client/types/ResourceRepresentationStream.json",

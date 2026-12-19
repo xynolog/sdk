@@ -13,6 +13,7 @@ from xynolog.types import (
     ConformanceStep,
     Fault,
     GatherAnnotationOptions,
+    GatheredContext,
     GenerationJobParams,
     GenerationJobRequest,
     Inference,
@@ -181,6 +182,21 @@ def test_an_objects_members_are_as_many_and_named_as_it_says() -> None:
     assert fault_of(Inference, inference({"anthropic": {}, "acme": {}})) == malformed("spec.providers.acme")
     assert fault_of(Inference, inference({"anthropic": 5})) == malformed("spec.providers")
     assert fault_of(Inference, inference({"acme": 5})) == malformed("spec.providers.acme")
+
+
+def test_a_map_holds_no_more_members_than_it_says() -> None:
+    def context(types: int) -> JsonValue:
+        return {
+            "focus": {
+                "kind": "resource",
+                "resource": {"@context": "https://schema.org/", "@id": "res-1", "name": "A page", "representations": []},
+            },
+            "graph": {"nodes": [], "edges": []},
+            "metadata": {"entityTypeFrequencies": {f"Type{n}": 1 for n in range(types)}},
+        }
+
+    assert fault_of(GatheredContext, context(100)) is None
+    assert fault_of(GatheredContext, context(101)) == malformed("metadata.entityTypeFrequencies")
 
 
 def test_a_members_bounds_are_the_tables() -> None:

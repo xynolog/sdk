@@ -358,7 +358,7 @@ let refetch t ~on ~payload =
     let entries = Hashtbl.to_seq t.entries |> List.of_seq in
     List.iter
       (fun (key, entry) ->
-        let query, resource, annotation = key in
+        let query, resource, argument = key in
         if held entry then
           List.iter
             (fun ( _,
@@ -381,9 +381,10 @@ let refetch t ~on ~payload =
                           resource = None || resource = Some value)
                         (name resource_way)
                       && (List.mem query
-                            Live_facts.Query.[ annotations; events ]
+                            Live_facts.Query.
+                              [ annotations; events; referenced_by ]
                          || Option.fold ~none:true
-                              ~some:(fun value -> annotation = Some value)
+                              ~some:(fun value -> argument = Some value)
                               (name annotation_way)))
               in
               if applies then (

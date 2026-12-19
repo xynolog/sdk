@@ -58,6 +58,7 @@ from xynolog.types import (
     JobCompleteCommand,
     JobEventRefused,
     MarkJobParams,
+    ReferencedByFilters,
     ResourceSearchFilters,
 )
 from xynolog.watched import Variable
@@ -125,13 +126,13 @@ def _named(query: Arguments) -> CacheQuery:
     raise Misuse(f"no live query {name}")
 
 
-def _filters(query: Arguments) -> ResourceSearchFilters:
-    """The filters a case states for a list of resources, or for a search."""
+def _filters[Filters: WireModel](query: Arguments, as_type: type[Filters]) -> Filters:
+    """The filters a case states for a list of resources, for a search, or for what refers to a resource."""
     try:
-        return ResourceSearchFilters.model_validate(object_of(query, "filters") if "filters" in query else {}, strict=True)
+        return as_type.model_validate(object_of(query, "filters") if "filters" in query else {}, strict=True)
     except ValidationError as error:
         first = error.errors()[0]
-        raise Misuse(f"filters no query of resources takes: {'.'.join(map(str, first['loc']))}: {first['msg']}") from error
+        raise Misuse(f"filters the query does not take: {'.'.join(map(str, first['loc']))}: {first['msg']}") from error
 
 
 def _query(client: XynologClient[HttpTransport], query: Arguments) -> Cached[_Shown]:
@@ -147,14 +148,17 @@ def _query(client: XynologClient[HttpTransport], query: Arguments) -> Cached[_Sh
         case "events":
             return client.browse.events(_resource(query, "resource"))
         case "referencedBy":
-            return client.gather.referenced_by(_resource(query, "resource"))
+            page = _filters(query, ReferencedByFilters)
+            return client.gather.referenced_by(
+                _resource(query, "resource"), motivation=page.motivation, offset=page.offset, limit=page.limit
+            )
         case "resources":
-            filters = _filters(query)
+            filters = _filters(query, ResourceSearchFilters)
             return client.browse.resources(
                 archived=filters.archived, entity_type=filters.entity_type, offset=filters.offset, limit=filters.limit
             )
         case "matchedResources":
-            filters = _filters(query)
+            filters = _filters(query, ResourceSearchFilters)
             return client.match.resources(
                 text(query, "search"),
                 archived=filters.archived,

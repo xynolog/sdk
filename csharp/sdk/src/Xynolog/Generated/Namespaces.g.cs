@@ -59,7 +59,7 @@ public interface IGatherNamespace
 {
     public global::Xynolog.Running<global::Xynolog.Types.GatherAnnotationComplete> Annotation(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::Xynolog.Types.GatherAnnotationOptions? options = null);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.GatheredContext> ResourceAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.GatherResourceOptions? options = null, global::System.Threading.CancellationToken cancellation = default);
-    public global::Xynolog.Cached<global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.GetReferencedByResponseReferencedByItem>> ReferencedBy(global::Xynolog.Identifiers.ResourceId resourceId);
+    public global::Xynolog.Cached<global::Xynolog.Types.GetReferencedByResponse> ReferencedBy(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.ReferencedByFilters? filters = null);
 }
 
 public interface IMatchNamespace

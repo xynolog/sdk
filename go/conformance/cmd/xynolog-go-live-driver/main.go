@@ -120,8 +120,8 @@ func object(args protocol.Arguments, name string) (protocol.Arguments, error) {
 	return inner, nil
 }
 
-// filters is the filters a case states for a list of resources, or for a
-// search, as T, the filters that query takes. A filter T has no member for is
+// filters is the filters a case states for a list of resources, for a search,
+// or for what refers to a resource, as T, the filters that query takes. A filter T has no member for is
 // the suite's mistake.
 func filters[T any](q protocol.Arguments) (*T, error) {
 	raw, given := q["filters"]
@@ -178,7 +178,11 @@ func queryOf(c *xynolog.Client, q protocol.Arguments) (query, error) {
 		if err != nil {
 			return query{}, err
 		}
-		return liveQuery(c.Gather.ReferencedBy(resource), itself[[]api.GetReferencedByResponseReferencedByItem]), nil
+		paged, err := filters[api.ReferencedByFilters](q)
+		if err != nil {
+			return query{}, err
+		}
+		return liveQuery(c.Gather.ReferencedBy(resource, paged), itself[api.GetReferencedByResponse]), nil
 	case xynolog.CacheQueryResources:
 		listed, err := filters[api.BrowseResourcesRequest](q)
 		if err != nil {

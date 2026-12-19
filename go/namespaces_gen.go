@@ -70,7 +70,7 @@ type BindNamespace interface {
 type GatherNamespace interface {
 	Annotation(resourceId api.ResourceId, annotationId api.AnnotationId, options *api.GatherAnnotationOptions) *Running[api.GatherAnnotationComplete]
 	Resource(ctx context.Context, resourceId api.ResourceId, options *api.GatherResourceOptions) (api.GatheredContext, error)
-	ReferencedBy(resourceId api.ResourceId) *Cached[[]api.GetReferencedByResponseReferencedByItem]
+	ReferencedBy(resourceId api.ResourceId, filters *api.ReferencedByFilters) *Cached[api.GetReferencedByResponse]
 }
 
 // MatchNamespace: Searching: for what a reference could refer to, and for

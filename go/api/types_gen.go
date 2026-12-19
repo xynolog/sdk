@@ -2238,7 +2238,7 @@ type BusReplyBoundsRepliesValueValue struct {
 
 // BusReplyBoundsRepliesValueValueMember is a member of
 // BusReplyBoundsRepliesValueValue: BusReplyBoundsRepliesValueValueBy,
-// BusReplyBoundsRepliesValueValueGrows.
+// BusReplyBoundsRepliesValueValueNever, BusReplyBoundsRepliesValueValueGrows.
 type BusReplyBoundsRepliesValueValueMember interface {
 	memberOfBusReplyBoundsRepliesValueValue()
 }
@@ -2252,14 +2252,16 @@ func (u BusReplyBoundsRepliesValueValue) Member() (any, error) {
 // BusReplyBoundsRepliesValueValue admits, and how a value of it is read.
 var busReplyBoundsRepliesValueValueMembers = []unionMember{
 	{"BusReplyBoundsRepliesValueValueBy", readAs[BusReplyBoundsRepliesValueValueBy], []signature{{kind: objectKind, required: []string{"by"}, allowed: []string{"by"}}}},
+	{"BusReplyBoundsRepliesValueValueNever", readAs[BusReplyBoundsRepliesValueValueNever], []signature{{kind: objectKind, required: []string{"never"}, allowed: []string{"never"}}}},
 	{"BusReplyBoundsRepliesValueValueGrows", readAs[BusReplyBoundsRepliesValueValueGrows], []signature{{kind: objectKind, required: []string{"grows"}, allowed: []string{"grows"}}}},
 }
 
 // BusReplyBoundsRepliesValueValueBy A list or map bounded by a member of the
 // request.
 type BusReplyBoundsRepliesValueValueBy struct {
-	// By The member of the request that bounds it: an array, or an integer with
-	// a maximum.
+	// By The way to the member of the request that bounds it, an array or an
+	// integer with a maximum: the names of the members it is within and its own,
+	// joined by dots.
 	By string `json:"by"`
 }
 
@@ -2273,6 +2275,15 @@ type BusReplyBoundsRepliesValueValueGrows struct {
 }
 
 func (BusReplyBoundsRepliesValueValueGrows) memberOfBusReplyBoundsRepliesValueValue() {}
+
+// BusReplyBoundsRepliesValueValueNever A list or map of a schema the reply
+// shares with another operation's, which this one never states.
+type BusReplyBoundsRepliesValueValueNever struct {
+	// Never Why it never states it.
+	Never string `json:"never"`
+}
+
+func (BusReplyBoundsRepliesValueValueNever) memberOfBusReplyBoundsRepliesValueValue() {}
 
 // BusResumeGap The payload of `bus:resume-gap`: a scope's `lastEventId` could
 // not be honoured, so the client cannot trust that it has every persisted
@@ -3199,8 +3210,8 @@ func (u ClientRefreshQueriesItem) Member() (any, error) {
 // clientRefreshQueriesItemMembers is what each member of
 // ClientRefreshQueriesItem admits, and how a value of it is read.
 var clientRefreshQueriesItemMembers = []unionMember{
-	{"ClientRefreshQueriesItemAsks", readAs[ClientRefreshQueriesItemAsks], []signature{{kind: objectKind, required: []string{"name", "asks", "value", "docs"}, allowed: []string{"name", "per", "asks", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters"}}, {"persisted", []any{true}}}}}},
-	{"ClientRefreshQueriesItemReads", readAs[ClientRefreshQueriesItemReads], []signature{{kind: objectKind, required: []string{"name", "reads", "value", "docs"}, allowed: []string{"name", "per", "reads", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters"}}, {"persisted", []any{true}}}}}},
+	{"ClientRefreshQueriesItemAsks", readAs[ClientRefreshQueriesItemAsks], []signature{{kind: objectKind, required: []string{"name", "asks", "value", "docs"}, allowed: []string{"name", "per", "asks", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters"}}, {"persisted", []any{true}}}}}},
+	{"ClientRefreshQueriesItemReads", readAs[ClientRefreshQueriesItemReads], []signature{{kind: objectKind, required: []string{"name", "reads", "value", "docs"}, allowed: []string{"name", "per", "reads", "persisted", "value", "docs"}, fixed: []fixedValues{{"per", []any{"resource", "annotation", "filters", "resource-filters"}}, {"persisted", []any{true}}}}}},
 }
 
 // ClientRefreshQueriesItemAsks A live query that asks an operation of the
@@ -3228,15 +3239,16 @@ type ClientRefreshQueriesItemAsksPer string
 
 // The values of ClientRefreshQueriesItemAsksPer.
 const (
-	ClientRefreshQueriesItemAsksPerResource   ClientRefreshQueriesItemAsksPer = "resource"
-	ClientRefreshQueriesItemAsksPerAnnotation ClientRefreshQueriesItemAsksPer = "annotation"
-	ClientRefreshQueriesItemAsksPerFilters    ClientRefreshQueriesItemAsksPer = "filters"
+	ClientRefreshQueriesItemAsksPerResource        ClientRefreshQueriesItemAsksPer = "resource"
+	ClientRefreshQueriesItemAsksPerAnnotation      ClientRefreshQueriesItemAsksPer = "annotation"
+	ClientRefreshQueriesItemAsksPerFilters         ClientRefreshQueriesItemAsksPer = "filters"
+	ClientRefreshQueriesItemAsksPerResourceFilters ClientRefreshQueriesItemAsksPer = "resource-filters"
 )
 
 // Valid is whether e is one of ClientRefreshQueriesItemAsksPer's values.
 func (e ClientRefreshQueriesItemAsksPer) Valid() bool {
 	switch e {
-	case ClientRefreshQueriesItemAsksPerResource, ClientRefreshQueriesItemAsksPerAnnotation, ClientRefreshQueriesItemAsksPerFilters:
+	case ClientRefreshQueriesItemAsksPerResource, ClientRefreshQueriesItemAsksPerAnnotation, ClientRefreshQueriesItemAsksPerFilters, ClientRefreshQueriesItemAsksPerResourceFilters:
 		return true
 	}
 	return false
@@ -3293,15 +3305,16 @@ type ClientRefreshQueriesItemReadsPer string
 
 // The values of ClientRefreshQueriesItemReadsPer.
 const (
-	ClientRefreshQueriesItemReadsPerResource   ClientRefreshQueriesItemReadsPer = "resource"
-	ClientRefreshQueriesItemReadsPerAnnotation ClientRefreshQueriesItemReadsPer = "annotation"
-	ClientRefreshQueriesItemReadsPerFilters    ClientRefreshQueriesItemReadsPer = "filters"
+	ClientRefreshQueriesItemReadsPerResource        ClientRefreshQueriesItemReadsPer = "resource"
+	ClientRefreshQueriesItemReadsPerAnnotation      ClientRefreshQueriesItemReadsPer = "annotation"
+	ClientRefreshQueriesItemReadsPerFilters         ClientRefreshQueriesItemReadsPer = "filters"
+	ClientRefreshQueriesItemReadsPerResourceFilters ClientRefreshQueriesItemReadsPer = "resource-filters"
 )
 
 // Valid is whether e is one of ClientRefreshQueriesItemReadsPer's values.
 func (e ClientRefreshQueriesItemReadsPer) Valid() bool {
 	switch e {
-	case ClientRefreshQueriesItemReadsPerResource, ClientRefreshQueriesItemReadsPerAnnotation, ClientRefreshQueriesItemReadsPerFilters:
+	case ClientRefreshQueriesItemReadsPerResource, ClientRefreshQueriesItemReadsPerAnnotation, ClientRefreshQueriesItemReadsPerFilters, ClientRefreshQueriesItemReadsPerResourceFilters:
 		return true
 	}
 	return false
@@ -7262,16 +7275,22 @@ type GatherFailed struct {
 	AnnotationId AnnotationId `json:"annotationId"`
 }
 
-// GatherReferencedByRequest Request for the annotations elsewhere that refer
-// to a resource. The Librarian answers from the graph.
+// GatherReferencedByRequest Request for a page of the annotations elsewhere
+// that refer to a resource. The Librarian answers from the graph.
 type GatherReferencedByRequest struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// Motivation The one motivation the annotations answered have. Every
 	// annotation that refers to the resource is answered where none is stated.
 	Motivation *Motivation `json:"motivation,omitempty"`
+	// Offset How many of the annotations that refer to the resource are passed
+	// over before the page begins.
+	Offset *int `json:"offset,omitempty"`
+	// Limit The most annotations a page has.
+	Limit *int `json:"limit,omitempty"`
 }
 
-// GatherReferencedByResult The annotations elsewhere that refer to a resource
+// GatherReferencedByResult A page of the annotations elsewhere that refer to
+// a resource
 type GatherReferencedByResult struct {
 	Response GetReferencedByResponse `json:"response"`
 }
@@ -7335,7 +7354,8 @@ type GatherResourceOptions struct {
 	// nearest first: 1 is what the resource links to and what cites it, and each
 	// further link out adds what those link to and what cites them
 	Depth *int `json:"depth,omitempty"`
-	// MaxResources Maximum number of related resources to include
+	// MaxResources The most resources the context takes, the resource it is
+	// gathered around among them, and the most passages like it
 	MaxResources *int `json:"maxResources,omitempty"`
 	// IncludeContent Whether to include resource content in the gathered result
 	IncludeContent *bool `json:"includeContent,omitempty"`
@@ -7363,7 +7383,8 @@ type GatherResourceRequestOptions struct {
 	// nearest first: 1 is what the resource links to and what cites it, and each
 	// further link out adds what those link to and what cites them
 	Depth int `json:"depth"`
-	// MaxResources Maximum number of related resources to include
+	// MaxResources The most resources the context takes, the resource it is
+	// gathered around among them, and the most passages like it
 	MaxResources int `json:"maxResources"`
 	// IncludeContent Whether to include resource content in the gathered result
 	IncludeContent bool `json:"includeContent"`
@@ -7530,9 +7551,10 @@ type GatheredContextMetadata struct {
 	Language *string `json:"language,omitempty"`
 	// EntityTypes Entity types associated with the focal anchor
 	EntityTypes *[]string `json:"entityTypes,omitempty"`
-	// EntityTypeFrequencies Global frequency counts for entity types (for
-	// IDF-like weighting). A KB-wide statistic, not a neighborhood property —
-	// kept here rather than on the graph.
+	// EntityTypeFrequencies How many of the knowledge base's resources carry
+	// each of `entityTypes` (for IDF-like weighting): one no resource carries is
+	// not named. A KB-wide statistic, not a neighborhood property — kept here
+	// rather than on the graph.
 	EntityTypeFrequencies *map[string]int `json:"entityTypeFrequencies,omitempty"`
 }
 
@@ -7754,8 +7776,18 @@ func (v GetEventsResponse) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// GetReferencedByResponse One page of the annotations elsewhere that refer to
+// a resource.
 type GetReferencedByResponse struct {
 	ReferencedBy []GetReferencedByResponseReferencedByItem `json:"referencedBy"`
+	// Total How many annotations refer to the resource in all, of the motivation
+	// the request states where it states one, and not only on this page.
+	Total int `json:"total"`
+	// Offset How many of the annotations that refer to the resource were passed
+	// over before this page, as the request stated.
+	Offset int `json:"offset"`
+	// Limit The limit the page was made with.
+	Limit int `json:"limit"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -10604,9 +10636,10 @@ func (v KnowledgeBaseStatus) MarshalJSON() ([]byte, error) {
 type KnowledgeGraph struct {
 	Nodes []KnowledgeGraphNodesItem `json:"nodes"`
 	Edges []KnowledgeGraphEdgesItem `json:"edges"`
-	// Truncated Whether the graph stopped taking resources at its ceiling of 200
-	// resource nodes, so that a resource within the depth asked for is not in
-	// it. Present, and true, only then
+	// Truncated Whether one of the graph's bounds kept something within the
+	// depth asked for out of it: the most nodes it holds, 500; the most edges,
+	// 1000; or, beyond the first link out, the most resource nodes, 200.
+	// Present, and true, only then
 	Truncated *bool `json:"truncated,omitempty"`
 }
 
@@ -13509,6 +13542,21 @@ func (e ReconciledSpanUniqueMatchAnchorMethod) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// ReferencedByFilters What a reading of what refers to a resource is told
+// beside the resource: GatherReferencedByRequest's other members.
+// definitions/tables/client/surface.ml's `gather.referencedBy` cases state
+// what is sent for one left out.
+type ReferencedByFilters struct {
+	// Motivation The one motivation the annotations answered have. Every
+	// annotation that refers to the resource is answered where none is stated.
+	Motivation *Motivation `json:"motivation,omitempty"`
+	// Offset How many of the annotations that refer to the resource are passed
+	// over before the page begins.
+	Offset *int `json:"offset,omitempty"`
+	// Limit The most annotations a page has.
+	Limit *int `json:"limit,omitempty"`
 }
 
 // ReplyEventId `e-<channel>:<correlationId>` — the id of a frame that carries

@@ -251,7 +251,7 @@ final class NamespacesTest {
     @Test
     void gatherAsksForAResourcesContextAndWhatRefersToIt() throws Exception {
         assertEquals("gather:resource-requested", asked(client.getGather().resourceFuture(RESOURCE, GatherResourceOptions.builder().depth(1L).maxResources(1L).includeContent(false).includeSummary(false).build())));
-        assertEquals("gather:referenced-by-requested", asked(client.getGather().referencedBy(RESOURCE).freshFuture()));
+        assertEquals("gather:referenced-by-requested", asked(client.getGather().referencedBy(RESOURCE, null).freshFuture()));
     }
 
     @Test

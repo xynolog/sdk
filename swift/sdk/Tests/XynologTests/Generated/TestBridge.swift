@@ -434,6 +434,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "QdrantVectorsConfig": return try roundTrip(QdrantVectorsConfig.self, value)
   case "QuotedText": return try roundTrip(QuotedText.self, value)
   case "ReconciledSpan": return try roundTrip(ReconciledSpan.self, value)
+  case "ReferencedByFilters": return try roundTrip(ReferencedByFilters.self, value)
   case "ReplyEventId": return try roundTrip(ReplyEventId.self, value)
   case "Representation": return try roundTrip(Representation.self, value)
   case "RepresentationAddedPayload": return try roundTrip(RepresentationAddedPayload.self, value)

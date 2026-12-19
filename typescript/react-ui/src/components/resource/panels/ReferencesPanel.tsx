@@ -36,8 +36,7 @@ import { PanelHeader } from './PanelHeader';
 import './ReferencesPanel.css';
 
 import type { Annotation } from '@xynolog/core';
-type ReferencedBy =
-  components['schemas']['GetReferencedByResponse']['referencedBy'][number];
+type ReferencedByPage = components['schemas']['GetReferencedByResponse'];
 
 // Unified pending annotation type
 // Helper to extract display text from selector
@@ -96,7 +95,8 @@ interface Props {
    */
   entityTypesError?: Error | null;
   generatingReferenceId?: string | null;
-  referencedBy?: ReferencedBy[];
+  /** A page of what refers to the resource, whose `total` counts them all; `null` until it arrives. */
+  referencedBy?: ReferencedByPage | null;
   referencedByLoading?: boolean;
   /**
    * The incoming-references load failed terminally (B15). Distinct from
@@ -141,7 +141,7 @@ export function ReferencesPanel({
   allEntityTypes,
   entityTypesError = null,
   generatingReferenceId,
-  referencedBy = [],
+  referencedBy = null,
   referencedByLoading = false,
   referencedByError = null,
   onRetryReferencedBy,
@@ -563,7 +563,8 @@ export function ReferencesPanel({
         <div>
           <div className="xynolog-panel__divider">
             <h3 className="xynolog-panel__subtitle">
-              {t('incomingReferences')} ({referencedBy.length})
+              {t('incomingReferences')}
+              {referencedBy && ` (${referencedBy.total})`}
               {referencedByLoading && !referencedByError && (
                 <span className="xynolog-panel__loading-indicator">
                   ({t('loading')})
@@ -588,9 +589,9 @@ export function ReferencesPanel({
                 </>
               )}
             </p>
-          ) : referencedBy.length > 0 ? (
+          ) : referencedBy && referencedBy.referencedBy.length > 0 ? (
             <div className="xynolog-panel__list">
-              {referencedBy.map((ref) => {
+              {referencedBy.referencedBy.map((ref) => {
                 const resourceId = ref.target.source;
 
                 return (

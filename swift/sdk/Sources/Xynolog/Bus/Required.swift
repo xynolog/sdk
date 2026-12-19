@@ -71,6 +71,7 @@ public final class Shape: Sendable {
   /// Sets of members an object does not carry all of.
   let notAll: [[String]]?
   let minMembers: Int?
+  let maxMembers: Int?
   /// What each of an object's members' names must be.
   let names: Shape?
 
@@ -81,7 +82,7 @@ public final class Shape: Sendable {
     maxItems: Int? = nil, required: [String]? = nil, members: [String: Shape]? = nil,
     closed: [String]? = nil, items: Shape? = nil, values: Shape? = nil, oneOf: [Shape]? = nil,
     discriminator: Discriminator? = nil, allOf: [Shape]? = nil, notAll: [[String]]? = nil,
-    minMembers: Int? = nil, names: Shape? = nil
+    minMembers: Int? = nil, maxMembers: Int? = nil, names: Shape? = nil
   ) {
     self.ref = ref
     self.kinds = kinds
@@ -104,6 +105,7 @@ public final class Shape: Sendable {
     self.allOf = allOf
     self.notAll = notAll
     self.minMembers = minMembers
+    self.maxMembers = maxMembers
     self.names = names
   }
 }
@@ -321,7 +323,7 @@ private func isAsStated(_ shape: Shape, _ value: JSONValue) -> Bool {
     return series(pattern[...], points, 0) { $0 == points.count }
   case .number(let number): return counted(shape.minimum, number, shape.maximum)
   case .array(let items): return counted(shape.minItems, items.count, shape.maxItems)
-  case .object(let members): return counted(shape.minMembers, members.count, nil)
+  case .object(let members): return counted(shape.minMembers, members.count, shape.maxMembers)
   case .null, .bool: return true
   }
 }

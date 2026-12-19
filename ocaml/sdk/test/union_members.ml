@@ -1362,6 +1362,7 @@ let unions =
                     Text_value "resource";
                     Text_value "annotation";
                     Text_value "filters";
+                    Text_value "resource-filters";
                   ] );
                 ("persisted", [ Boolean_value true ]);
               ];
@@ -1381,6 +1382,7 @@ let unions =
                     Text_value "resource";
                     Text_value "annotation";
                     Text_value "filters";
+                    Text_value "resource-filters";
                   ] );
                 ("persisted", [ Boolean_value true ]);
               ];

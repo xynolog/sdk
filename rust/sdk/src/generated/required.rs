@@ -2687,6 +2687,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                     Listed::Text("resource"),
                                                     Listed::Text("annotation"),
                                                     Listed::Text("filters"),
+                                                    Listed::Text("resource-filters"),
                                                 ]),
                                                 ..NONE
                                             },
@@ -3037,6 +3038,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                     Listed::Text("resource"),
                                                     Listed::Text("annotation"),
                                                     Listed::Text("filters"),
+                                                    Listed::Text("resource-filters"),
                                                 ]),
                                                 ..NONE
                                             },
@@ -9305,7 +9307,25 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["resourceId"],
             members: &[
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(100.0),
+                        ..NONE
+                    },
+                ),
                 ("motivation", reference("Motivation")),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
                 ("resourceId", reference("ResourceId")),
             ],
             ..NONE
@@ -9524,6 +9544,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                     Shape {
                                                         kinds: Some(&[Kind::Object]),
                                                         values: Some(&of(&[Kind::String])),
+                                                        max_members: Some(199),
                                                         ..NONE
                                                     },
                                                 ),
@@ -9544,6 +9565,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                         "suggestedReferences",
                                         Shape {
                                             kinds: Some(&[Kind::Array]),
+                                            max_items: Some(3),
                                             items: Some(&of(&[Kind::String])),
                                             ..NONE
                                         },
@@ -9573,6 +9595,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     }),
+                                    max_members: Some(100),
                                     ..NONE
                                 },
                             ),
@@ -9580,6 +9603,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 "entityTypes",
                                 Shape {
                                     kinds: Some(&[Kind::Array]),
+                                    max_items: Some(100),
                                     items: Some(&of(&[Kind::String])),
                                     ..NONE
                                 },
@@ -9608,6 +9632,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 "similar",
                                 Shape {
                                     kinds: Some(&[Kind::Array]),
+                                    max_items: Some(200),
                                     items: Some(&reference("SemanticMatch")),
                                     ..NONE
                                 },
@@ -9819,15 +9844,44 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "GetReferencedByResponse",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["referencedBy"],
-            members: &[(
-                "referencedBy",
-                Shape {
-                    kinds: Some(&[Kind::Array]),
-                    items: Some(&reference("GetReferencedByResponseReferencedByItem")),
-                    ..NONE
-                },
-            )],
+            required: &["referencedBy", "total", "offset", "limit"],
+            members: &[
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "referencedBy",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("GetReferencedByResponseReferencedByItem")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+            ],
             ..NONE
         },
     ),
@@ -12845,6 +12899,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "edges",
                     Shape {
                         kinds: Some(&[Kind::Array]),
+                        max_items: Some(1000),
                         items: Some(&Shape {
                             kinds: Some(&[Kind::Object]),
                             required: &["source", "target", "type"],
@@ -12864,6 +12919,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "nodes",
                     Shape {
                         kinds: Some(&[Kind::Array]),
+                        max_items: Some(500),
                         items: Some(&Shape {
                             kinds: Some(&[Kind::Object]),
                             one_of: &[
@@ -16266,6 +16322,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     ("fuzzy-match", 3),
                 ],
             }),
+            ..NONE
+        },
+    ),
+    (
+        "ReferencedByFilters",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            members: &[
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(100.0),
+                        ..NONE
+                    },
+                ),
+                ("motivation", reference("Motivation")),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["limit", "motivation", "offset"]),
             ..NONE
         },
     ),

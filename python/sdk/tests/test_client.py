@@ -204,7 +204,7 @@ def test_a_query_asks_when_its_fresh_is_called_and_gives_the_part_of_the_answer_
         described: JsonObject = {"resource": descriptor, "lastSequence": 1}
         transport.queue_reply("browse:resource-requested", [described] * 2)
         transport.queue_reply("browse:entity-types-requested", [{"entityTypes": ["Person", "Place"]}])
-        transport.queue_reply("gather:referenced-by-requested", [{"referencedBy": []}])
+        transport.queue_reply("gather:referenced-by-requested", [{"referencedBy": [], "total": 0, "offset": 0, "limit": 50}])
 
         query = client.browse.resource(RESOURCE)
         # Building it touches nothing.
@@ -215,7 +215,7 @@ def test_a_query_asks_when_its_fresh_is_called_and_gives_the_part_of_the_answer_
         assert (await soon(query.fresh())).id == "res-1"
         assert [frame.channel for frame in transport.emitted] == ["browse:resource-requested"] * 2
         assert await soon(client.browse.entity_types().fresh()) == ["Person", "Place"]
-        assert await soon(client.gather.referenced_by(RESOURCE).fresh()) == []
+        assert (await soon(client.gather.referenced_by(RESOURCE).fresh())).total == 0
         # A failure is raised.
         transport.refuse_when(refusing("browse:tag-schemas-requested"))
         with pytest.raises(BusRequestError):

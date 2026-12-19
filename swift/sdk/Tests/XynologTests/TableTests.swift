@@ -86,8 +86,7 @@ private func held<Root, Value>(
     "annotations": held(\LiveQueries.annotations, GetAnnotationsResponse.self),
     "annotation": held(\LiveQueries.details, Annotation.self),
     "events": held(\LiveQueries.events, \GetEventsResponse.events, "events"),
-    "referencedBy": held(
-      \LiveQueries.referencedBy, \GetReferencedByResponse.referencedBy, "referencedBy"),
+    "referencedBy": held(\LiveQueries.referencedBy, GetReferencedByResponse.self),
     "resources": held(\LiveQueries.listedResources, ListResourcesResponse.self),
     "matchedResources": held(\LiveQueries.matchedResources, MatchResourcesResponse.self),
     "entityTypes": held(

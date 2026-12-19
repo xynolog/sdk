@@ -2348,6 +2348,15 @@ const busReplyBoundsByShape: Shape = {
   closed: ['by'],
 };
 
+const busReplyBoundsNeverShape: Shape = {
+  kinds: ['object'],
+  required: ['never'],
+  members: {
+    never: { kinds: ['string'] },
+  },
+  closed: ['never'],
+};
+
 const busReplyBoundsGrowsShape: Shape = {
   kinds: ['object'],
   required: ['grows'],
@@ -2358,7 +2367,11 @@ const busReplyBoundsGrowsShape: Shape = {
 };
 
 const busReplyBoundsValueValueShape: Shape = {
-  oneOf: [busReplyBoundsByShape, busReplyBoundsGrowsShape],
+  oneOf: [
+    busReplyBoundsByShape,
+    busReplyBoundsNeverShape,
+    busReplyBoundsGrowsShape,
+  ],
 };
 
 const busReplyBoundsTableShape: Shape = {
@@ -16739,6 +16752,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/PutBinaryRequest.json',
   'https://xynolog.org/protocol/QuotedText.json',
   'https://xynolog.org/protocol/ReconciledSpan.json',
+  'https://xynolog.org/protocol/ReferencedByFilters.json',
   'https://xynolog.org/protocol/RequestFailureCode.json',
   'https://xynolog.org/protocol/ResourceRepresentation.json',
   'https://xynolog.org/protocol/ResourceRepresentationStream.json',
@@ -17483,6 +17497,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/QuotedText.json',
   'https://xynolog.org/protocol/ReconciledSpan.json':
     'specs/src/client/types/ReconciledSpan.json',
+  'https://xynolog.org/protocol/ReferencedByFilters.json':
+    'specs/src/client/types/ReferencedByFilters.json',
   'https://xynolog.org/protocol/RequestFailureCode.json':
     'specs/src/client/types/RequestFailureCode.json',
   'https://xynolog.org/protocol/ResourceRepresentation.json':

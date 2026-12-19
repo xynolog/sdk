@@ -258,6 +258,10 @@ let refresh =
     case "a persisted query kept per filters is refused" (fun () ->
         refuses ~sub:"a is persisted, and kept per filters" (fun () ->
             refresh_file [ query ~per:Filters ~component:"B" "a" ]));
+    case "a persisted query kept per a resource and filters is refused"
+      (fun () ->
+        refuses ~sub:"a is persisted, and kept per filters" (fun () ->
+            refresh_file [ query ~per:Resource_filters ~component:"B" "a" ]));
     case "a persisted value that is no one member of its component is refused"
       (fun () ->
         refuses

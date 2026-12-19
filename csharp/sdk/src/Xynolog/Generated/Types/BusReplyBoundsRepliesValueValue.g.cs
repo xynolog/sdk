@@ -4,10 +4,11 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireUnion(typeof(BusReplyBoundsRepliesValueValue.By), typeof(BusReplyBoundsRepliesValueValue.Grows))]
+[global::Xynolog.Serialization.WireUnion(typeof(BusReplyBoundsRepliesValueValue.By), typeof(BusReplyBoundsRepliesValueValue.Never), typeof(BusReplyBoundsRepliesValueValue.Grows))]
 public closed record BusReplyBoundsRepliesValueValue
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["by"], ["by"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["grows"], ["grows"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["by"], ["by"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["never"], ["never"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["grows"], ["grows"], [], null)]];
     public sealed record By(global::Xynolog.Types.BusReplyBoundsRepliesValueValueBy Value) : BusReplyBoundsRepliesValueValue;
+    public sealed record Never(global::Xynolog.Types.BusReplyBoundsRepliesValueValueNever Value) : BusReplyBoundsRepliesValueValue;
     public sealed record Grows(global::Xynolog.Types.BusReplyBoundsRepliesValueValueGrows Value) : BusReplyBoundsRepliesValueValue;
 }

@@ -122,6 +122,19 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
   `Display` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. The SDK types no table of them.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referenced_by` takes filters, an `Option<ReferencedByFilters>`
+  of `motivation`, `offset` and `limit`, after the resource, and answers a
+  `Cached<GetReferencedByResponse>`, where it answered the list of them all. A
+  page has 50 of them where no limit is stated, and 100 at most, and its
+  `total` counts them all. The live query is kept per resource and filters, and
+  an event that asks again for what refers to a resource asks again for each
+  page of it held. The `browse_related` tool takes `limit` and `offset`, and
+  answers `total`, `offset` and `limit` beside its page. A `GatheredContext`
+  states the most nodes, edges, related texts, similar passages, suggested
+  references and entity types it holds: one with more is refused as malformed,
+  as is any object with more members than its schema's `maxProperties`, which
+  the SDK now reads.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

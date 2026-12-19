@@ -9,7 +9,7 @@ import Xynolog.Internal.Generated.Models.Annotation (Annotation)
 import Xynolog.Internal.Generated.Models.AttributedEvent (AttributedEvent)
 import Xynolog.Internal.Generated.Models.EngineEntry (EngineEntry)
 import Xynolog.Internal.Generated.Models.GetAnnotationsResponse (GetAnnotationsResponse)
-import Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem (GetReferencedByResponseReferencedByItem)
+import Xynolog.Internal.Generated.Models.GetReferencedByResponse (GetReferencedByResponse)
 import Xynolog.Internal.Generated.Models.ListResourcesResponse (ListResourcesResponse)
 import Xynolog.Internal.Generated.Models.MatchResourcesResponse (MatchResourcesResponse)
 import Xynolog.Internal.Generated.Models.ResourceDescriptor (ResourceDescriptor)
@@ -27,7 +27,7 @@ type AnnotationValue = Annotation
 
 type EventsValue = [AttributedEvent]
 
-type ReferencedByValue = [GetReferencedByResponseReferencedByItem]
+type ReferencedByValue = GetReferencedByResponse
 
 type ResourcesValue = ListResourcesResponse
 

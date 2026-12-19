@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The annotations elsewhere that refer to a resource */
+/** A page of the annotations elsewhere that refer to a resource */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

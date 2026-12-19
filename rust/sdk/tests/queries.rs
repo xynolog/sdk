@@ -34,7 +34,9 @@ use xynolog::testing::{
 use xynolog::timing::SAVE_DEBOUNCE;
 use xynolog::transport::{Frame, STREAM_BACKLOG};
 use xynolog::types::ConnectionState;
-use xynolog::types::{BrowseResourcesRequest, MatchResourcesResponse, ResourceSearchFilters};
+use xynolog::types::{
+    BrowseResourcesRequest, MatchResourcesResponse, ReferencedByFilters, ResourceSearchFilters,
+};
 use xynolog::types::{BusFrame, Envelope};
 use xynolog::types::{CacheState, ClientRefreshQueriesItem};
 
@@ -120,7 +122,9 @@ fn answers(
             "gather:limits-requested" | "match:limits-requested" => json!({ "limits": [
                 { "engine": { "provider": "anthropic", "model": "writer-1" }, "limits": { "contextTokens": 2000, "maxOutputTokens": 200 } },
             ] }),
-            "gather:referenced-by-requested" => json!({ "referencedBy": [] }),
+            "gather:referenced-by-requested" => {
+                json!({ "referencedBy": [], "total": 0, "offset": 0, "limit": 50 })
+            }
             "match:resources-requested" => json!({
                 "resources": [], "total": n, "offset": 0, "limit": 100, "matchKind": "semantic",
             }),
@@ -315,7 +319,7 @@ async fn watching_everything() -> Everything {
         ));
         watching.push(Box::new(client.browse.events(&as_id(resource)).watch()));
         watching.push(Box::new(
-            client.gather.referenced_by(&as_id(resource)).watch(),
+            client.gather.referenced_by(&as_id(resource), None).watch(),
         ));
     }
     watching.push(Box::new(
@@ -1049,7 +1053,7 @@ async fn watching_a_query_of_a_resource_holds_its_scope_and_a_one_shot_read_hold
     assert_eq!(transport.holds(&as_id("res-1")), 1);
     let resource = client.browse.resource(&as_id("res-1")).watch();
     let events = client.browse.events(&as_id("res-1")).watch();
-    let referenced = client.gather.referenced_by(&as_id("res-1")).watch();
+    let referenced = client.gather.referenced_by(&as_id("res-1"), None).watch();
     let annotation = client
         .browse
         .annotation(&as_id("res-1"), &as_id("ann-1"))
@@ -1328,11 +1332,11 @@ async fn what_refers_to_a_resource_is_asked_of_the_gather_flow_by_the_resource_a
     let (client, transport, _) = world();
     let referring = client
         .gather
-        .referenced_by(&as_id("res-1"))
+        .referenced_by(&as_id("res-1"), None)
         .fresh()
         .await
         .expect("an answer");
-    assert!(referring.is_empty());
+    assert!(referring.referenced_by.is_empty());
     let log = transport.request_log();
     let asked: Vec<(&str, Value)> = log
         .iter()
@@ -1348,11 +1352,19 @@ async fn what_refers_to_a_resource_is_asked_of_the_gather_flow_by_the_resource_a
 }
 
 #[tokio::test(start_paused = true)]
-async fn b13_a_gap_asks_again_for_what_refers_to_the_resource_it_names_and_to_no_other() {
+async fn b13_a_gap_asks_again_for_each_page_of_what_refers_to_its_resource_and_no_other() {
     let (client, transport, _) = world();
+    let further = ReferencedByFilters {
+        offset: Some(50),
+        ..ReferencedByFilters::default()
+    };
     let _watching = (
-        client.gather.referenced_by(&as_id("res-1")).watch(),
-        client.gather.referenced_by(&as_id("res-2")).watch(),
+        client.gather.referenced_by(&as_id("res-1"), None).watch(),
+        client
+            .gather
+            .referenced_by(&as_id("res-1"), Some(further))
+            .watch(),
+        client.gather.referenced_by(&as_id("res-2"), None).watch(),
     );
     settle().await;
     let gap = |scope: &str| {
@@ -1365,7 +1377,7 @@ async fn b13_a_gap_asks_again_for_what_refers_to_the_resource_it_names_and_to_no
     heard(&client, "bus:resume-gap", gap("res-3"));
     tokio::time::sleep(WINDOW * 3).await;
     let of = |resource| asked_of(&transport, "gather:referenced-by-requested", resource);
-    assert_eq!((of("res-1"), of("res-2"), of("res-3")), (2, 1, 0));
+    assert_eq!((of("res-1"), of("res-2"), of("res-3")), (4, 1, 0));
 
     // And a stream that reopens asks for none of them: a scope's events are
     // replayed, or a gap says they could not be.
@@ -1373,7 +1385,7 @@ async fn b13_a_gap_asks_again_for_what_refers_to_the_resource_it_names_and_to_no
     settle().await;
     transport.set_state(ConnectionState::Open);
     tokio::time::sleep(WINDOW * 3).await;
-    assert_eq!(asked(&transport, ["gather:referenced-by-requested"]), [3]);
+    assert_eq!(asked(&transport, ["gather:referenced-by-requested"]), [5]);
 }
 
 // ── The engines ─────────────────────────────────────────
@@ -1578,7 +1590,7 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
         .expect("a history");
     client
         .gather
-        .referenced_by(&resource)
+        .referenced_by(&resource, None)
         .fresh()
         .await
         .expect("what refers to it");

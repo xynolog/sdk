@@ -180,8 +180,9 @@ module type Gather = sig
 
   val referenced_by :
     Client_core.t ->
+    ?filters:Referenced_by_filters.t ->
     Identifiers.Resource_id.t ->
-    Get_referenced_by_response_referenced_by_item.t list Client_core.query
+    Get_referenced_by_response.t Client_core.query
 end
 
 module type Match = sig

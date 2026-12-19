@@ -198,8 +198,8 @@ func TestAPatternsGroupIsOneOfItsAlternatives(t *testing.T) {
 }
 
 // An object carries no set of notAll whole, a member that holds null being
-// carried; carries at least minMembers members; and names each of its members
-// as names says.
+// carried; carries at least minMembers members and at most maxMembers; and
+// names each of its members as names says.
 func TestAnObjectsMembersAreHeldTogether(t *testing.T) {
 	either := `{"kinds":["object"],"notAll":[["port","external"]]}`
 	faultsAs(t, either, `{"port":1}`, none)
@@ -210,6 +210,11 @@ func TestAnObjectsMembersAreHeldTogether(t *testing.T) {
 	some := `{"kinds":["object"],"minMembers":1}`
 	faultsAs(t, some, `{"a":1}`, none)
 	faultsAs(t, some, `{}`, malformed(""))
+
+	few := `{"kinds":["object"],"maxMembers":1}`
+	faultsAs(t, few, `{}`, none)
+	faultsAs(t, few, `{"a":1}`, none)
+	faultsAs(t, few, `{"a":1,"b":null}`, malformed(""))
 
 	lower := `{"kinds":["object"],"names":{"kinds":["string"],"pattern":[{"of":[[97,122]],"min":1}]}}`
 	faultsAs(t, lower, `{"ab":1,"cd":2}`, none)
