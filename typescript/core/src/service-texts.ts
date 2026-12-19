@@ -1069,21 +1069,6 @@ export function gatewayMessagesChallengesRefused(placeholders: {
 }
 
 /**
- * The document is not a LibrarianConfig: `{path}` is the path as it was given,
- * and `{reasons}` one line of definitions/tables/worker/messages.ml's
- * `reasons`, for the first way it is not.
- *
- * protocol/specs/src/librarian/messages.json, /boot/3/refusal.
- */
-export function librarianMessagesBootInvalid(placeholders: {
-  readonly path: string;
-  readonly reasons: string;
-}): string {
-  return `${placeholders.path} is not a librarian configuration document (LibrarianConfig):
-${placeholders.reasons}`;
-}
-
-/**
  * A graph whose `type` is `memory`.
  *
  * protocol/specs/src/librarian/messages.json, /boot/4/refusal.
@@ -1249,8 +1234,11 @@ export function serviceEnvironmentBootRefusalsRefusalsNotJson(placeholders: {
 
 /**
  * The document is not its schema's: `{path}` is the path as it was given, and
- * `{members}` is one line of `members` for each way it is not, each on a line
- * of its own.
+ * `{fault}` the document's first fault, named as a payload's is
+ * (TRANSPORT-CONTRACT.md § Identity), in the words
+ * definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of
+ * `nats` with no `servers`, which its schema does not refuse, `lacks`
+ * `signal.servers`.
  *
  * protocol/specs/src/service-environment/boot-refusals.json,
  * /refusals/3/refusal.
@@ -1259,10 +1247,9 @@ export function serviceEnvironmentBootRefusalsRefusalsInvalid(placeholders: {
   readonly path: string;
   readonly service: string;
   readonly schema: string;
-  readonly members: string;
+  readonly fault: string;
 }): string {
-  return `${placeholders.path} is not a ${placeholders.service} configuration document (${placeholders.schema}):
-${placeholders.members}`;
+  return `${placeholders.path} is not a ${placeholders.service} configuration document (${placeholders.schema}): ${placeholders.fault}`;
 }
 
 /**
@@ -1292,47 +1279,6 @@ export function serviceEnvironmentBootRefusalsRefusalsUnset(placeholders: {
   readonly name: string;
 }): string {
   return `${placeholders.field} names the environment variable ${placeholders.name}, which is not set`;
-}
-
-/**
- * An object without a member its schema requires: `{pointer}` is the object's
- * JSON pointer, `/` for the document itself, and `{member}` the member.
- *
- * protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
- */
-export function serviceEnvironmentBootRefusalsMembersMissing(placeholders: {
-  readonly pointer: string;
-  readonly member: string;
-}): string {
-  return `  ${placeholders.pointer} is missing ${placeholders.member}`;
-}
-
-/**
- * An object with members its schema does not declare: `{pointer}` is the
- * object's JSON pointer, `/` for the document itself, and `{members}` the
- * members, joined by `, `.
- *
- * protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
- */
-export function serviceEnvironmentBootRefusalsMembersUndeclared(placeholders: {
-  readonly pointer: string;
-  readonly members: string;
-}): string {
-  return `  ${placeholders.pointer} does not declare ${placeholders.members}`;
-}
-
-/**
- * Any other way a member is not its schema's: `{pointer}` is the member's JSON
- * pointer, and `{why}` the validator's words, which vary and never carry the
- * member's value.
- *
- * protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
- */
-export function serviceEnvironmentBootRefusalsMembersOther(placeholders: {
-  readonly pointer: string;
-  readonly why: string;
-}): string {
-  return `  ${placeholders.pointer} ${placeholders.why}`;
 }
 
 /**
@@ -1662,20 +1608,6 @@ export function weaverMessagesLoggedRebuildMalformedFieldsError(placeholders: {
 }
 
 /**
- * The document is not a WorkerConfig: `{path}` is the path as it was given, and
- * `{reasons}` one line of `reasons`, for the first way it is not.
- *
- * protocol/specs/src/worker/messages.json, /boot/3/refusal.
- */
-export function workerMessagesBootInvalid(placeholders: {
-  readonly path: string;
-  readonly reasons: string;
-}): string {
-  return `${placeholders.path} is not a worker configuration document (WorkerConfig):
-${placeholders.reasons}`;
-}
-
-/**
  * `XYNOLOG_OIDC_CLIENT_KEY` is unset or empty.
  *
  * protocol/specs/src/worker/messages.json, /boot/4/refusal.
@@ -1805,31 +1737,6 @@ export function workerMessagesBootCannotListen(placeholders: {
   readonly why: string;
 }): string {
   return `Cannot listen on port ${placeholders.port}: ${placeholders.why}`;
-}
-
-/**
- * An object without a member its schema requires: `{member}` is the member's
- * name.
- *
- * protocol/specs/src/worker/messages.json, /reasons/0/line.
- */
-export function workerMessagesReasonsMissing(placeholders: {
-  readonly member: string;
-}): string {
-  return `  Missing required property: ${placeholders.member}`;
-}
-
-/**
- * Any other way the document is not its schema's: `{member}` is the names on
- * the way from the document to the member, joined by `.`, with no index of an
- * array.
- *
- * protocol/specs/src/worker/messages.json, /reasons/1/line.
- */
-export function workerMessagesReasonsOther(placeholders: {
-  readonly member: string;
-}): string {
-  return `  ${placeholders.member}: is not what the schema states`;
 }
 
 /**

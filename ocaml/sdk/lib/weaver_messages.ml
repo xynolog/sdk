@@ -235,6 +235,14 @@ let table : t =
        [
          (Shared_boot_refusal
             ({
+               name = "invalid";
+               situation = "The document is not a WeaverConfig.";
+               boot_refusal = "invalid";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
                name = "no-service-account";
                situation =
                  "`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is \

@@ -365,10 +365,6 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "gatewayMessagesChallengesRefused", table: "gateway/messages.json",
     place: ["challenges", "refused"], filled: gatewayMessagesChallengesRefused(origin: "{origin}")),
   ServiceTextRow(
-    function: "librarianMessagesBootInvalid", table: "librarian/messages.json",
-    place: ["boot", "3", "refusal"],
-    filled: librarianMessagesBootInvalid(path: "{path}", reasons: "{reasons}")),
-  ServiceTextRow(
     function: "librarianMessagesBootGraphInMemory", table: "librarian/messages.json",
     place: ["boot", "4", "refusal"], filled: librarianMessagesBootGraphInMemory()),
   ServiceTextRow(
@@ -421,7 +417,7 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "serviceEnvironmentBootRefusalsRefusalsInvalid",
     table: "service-environment/boot-refusals.json", place: ["refusals", "3", "refusal"],
     filled: serviceEnvironmentBootRefusalsRefusalsInvalid(
-      path: "{path}", service: "{service}", schema: "{schema}", members: "{members}")),
+      path: "{path}", service: "{service}", schema: "{schema}", fault: "{fault}")),
   ServiceTextRow(
     function: "serviceEnvironmentBootRefusalsRefusalsNoServiceAccount",
     table: "service-environment/boot-refusals.json", place: ["refusals", "4", "refusal"],
@@ -431,19 +427,6 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "serviceEnvironmentBootRefusalsRefusalsUnset",
     table: "service-environment/boot-refusals.json", place: ["refusals", "5", "refusal"],
     filled: serviceEnvironmentBootRefusalsRefusalsUnset(field: "{field}", name: "{name}")),
-  ServiceTextRow(
-    function: "serviceEnvironmentBootRefusalsMembersMissing",
-    table: "service-environment/boot-refusals.json", place: ["members", "0", "line"],
-    filled: serviceEnvironmentBootRefusalsMembersMissing(pointer: "{pointer}", member: "{member}")),
-  ServiceTextRow(
-    function: "serviceEnvironmentBootRefusalsMembersUndeclared",
-    table: "service-environment/boot-refusals.json", place: ["members", "1", "line"],
-    filled: serviceEnvironmentBootRefusalsMembersUndeclared(
-      pointer: "{pointer}", members: "{members}")),
-  ServiceTextRow(
-    function: "serviceEnvironmentBootRefusalsMembersOther",
-    table: "service-environment/boot-refusals.json", place: ["members", "2", "line"],
-    filled: serviceEnvironmentBootRefusalsMembersOther(pointer: "{pointer}", why: "{why}")),
   ServiceTextRow(
     function: "serviceTelemetryLogLinesLoggerSimple", table: "service-telemetry/log-lines.json",
     place: ["logger", "simple"],
@@ -548,10 +531,6 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["logged", "7", "fields", "error"],
     filled: weaverMessagesLoggedRebuildMalformedFieldsError(fault: "{fault}")),
   ServiceTextRow(
-    function: "workerMessagesBootInvalid", table: "worker/messages.json",
-    place: ["boot", "3", "refusal"],
-    filled: workerMessagesBootInvalid(path: "{path}", reasons: "{reasons}")),
-  ServiceTextRow(
     function: "workerMessagesBootKeyUnset", table: "worker/messages.json",
     place: ["boot", "4", "refusal"], filled: workerMessagesBootKeyUnset()),
   ServiceTextRow(
@@ -593,12 +572,6 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "workerMessagesBootCannotListen", table: "worker/messages.json",
     place: ["boot", "13", "refusal"],
     filled: workerMessagesBootCannotListen(port: "{port}", why: "{why}")),
-  ServiceTextRow(
-    function: "workerMessagesReasonsMissing", table: "worker/messages.json",
-    place: ["reasons", "0", "line"], filled: workerMessagesReasonsMissing(member: "{member}")),
-  ServiceTextRow(
-    function: "workerMessagesReasonsOther", table: "worker/messages.json",
-    place: ["reasons", "1", "line"], filled: workerMessagesReasonsOther(member: "{member}")),
   ServiceTextRow(
     function: "workerMessagesJobMark", table: "worker/messages.json", place: ["job", "mark"],
     filled: workerMessagesJobMark(motivation: "{motivation}")),

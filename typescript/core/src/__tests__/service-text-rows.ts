@@ -98,7 +98,6 @@ import {
   gatewayMessagesFailuresPeerUnavailable,
   gatewayMessagesChallengesNoCredential,
   gatewayMessagesChallengesRefused,
-  librarianMessagesBootInvalid,
   librarianMessagesBootGraphInMemory,
   librarianMessagesBootVectorsInMemory,
   librarianMessagesBootSettleTooLong,
@@ -114,9 +113,6 @@ import {
   serviceEnvironmentBootRefusalsRefusalsInvalid,
   serviceEnvironmentBootRefusalsRefusalsNoServiceAccount,
   serviceEnvironmentBootRefusalsRefusalsUnset,
-  serviceEnvironmentBootRefusalsMembersMissing,
-  serviceEnvironmentBootRefusalsMembersUndeclared,
-  serviceEnvironmentBootRefusalsMembersOther,
   serviceTelemetryLogLinesLoggerSimple,
   serviceTelemetryLogLinesSupervisorLine,
   serviceTelemetryLogLinesSupervisorCounted,
@@ -141,7 +137,6 @@ import {
   weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId,
   weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId,
   weaverMessagesLoggedRebuildMalformedFieldsError,
-  workerMessagesBootInvalid,
   workerMessagesBootKeyUnset,
   workerMessagesBootKeyUnreadable,
   workerMessagesBootKeyNotRsa,
@@ -152,8 +147,6 @@ import {
   workerMessagesBootDomainTwice,
   workerMessagesBootNoneAdmits,
   workerMessagesBootCannotListen,
-  workerMessagesReasonsMissing,
-  workerMessagesReasonsOther,
   workerMessagesJobMark,
   workerMessagesErrorsUnextractable,
   workerMessagesErrorsNotSettled,
@@ -899,15 +892,6 @@ export const ROWS: readonly Row[] = [
     filled: gatewayMessagesChallengesRefused({ origin: '{origin}' }),
   },
   {
-    function: 'librarianMessagesBootInvalid',
-    table: 'librarian/messages.json',
-    place: ['boot', '3', 'refusal'],
-    filled: librarianMessagesBootInvalid({
-      path: '{path}',
-      reasons: '{reasons}',
-    }),
-  },
-  {
     function: 'librarianMessagesBootGraphInMemory',
     table: 'librarian/messages.json',
     place: ['boot', '4', 'refusal'],
@@ -1015,7 +999,7 @@ export const ROWS: readonly Row[] = [
       path: '{path}',
       service: '{service}',
       schema: '{schema}',
-      members: '{members}',
+      fault: '{fault}',
     }),
   },
   {
@@ -1034,33 +1018,6 @@ export const ROWS: readonly Row[] = [
     filled: serviceEnvironmentBootRefusalsRefusalsUnset({
       field: '{field}',
       name: '{name}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersMissing',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '0', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersMissing({
-      pointer: '{pointer}',
-      member: '{member}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersUndeclared',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '1', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersUndeclared({
-      pointer: '{pointer}',
-      members: '{members}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersOther',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '2', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersOther({
-      pointer: '{pointer}',
-      why: '{why}',
     }),
   },
   {
@@ -1259,12 +1216,6 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesBootInvalid',
-    table: 'worker/messages.json',
-    place: ['boot', '3', 'refusal'],
-    filled: workerMessagesBootInvalid({ path: '{path}', reasons: '{reasons}' }),
-  },
-  {
     function: 'workerMessagesBootKeyUnset',
     table: 'worker/messages.json',
     place: ['boot', '4', 'refusal'],
@@ -1344,18 +1295,6 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['boot', '13', 'refusal'],
     filled: workerMessagesBootCannotListen({ port: '{port}', why: '{why}' }),
-  },
-  {
-    function: 'workerMessagesReasonsMissing',
-    table: 'worker/messages.json',
-    place: ['reasons', '0', 'line'],
-    filled: workerMessagesReasonsMissing({ member: '{member}' }),
-  },
-  {
-    function: 'workerMessagesReasonsOther',
-    table: 'worker/messages.json',
-    place: ['reasons', '1', 'line'],
-    filled: workerMessagesReasonsOther({ member: '{member}' }),
   },
   {
     function: 'workerMessagesJobMark',

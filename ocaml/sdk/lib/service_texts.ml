@@ -768,19 +768,6 @@ let gateway_messages_challenges_refused ~origin =
    or, for a request that names none, the gateway's `publicUrl`. \
    protocol/specs/src/gateway/messages.json, /challenges/refused."]
 
-let librarian_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path;
-      " is not a librarian configuration document (LibrarianConfig):\n";
-      reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a LibrarianConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of \
-   definitions/tables/worker/messages.ml's `reasons`, for the first way it is \
-   not. protocol/specs/src/librarian/messages.json, /boot/3/refusal."]
-
 let librarian_messages_boot_graph_in_memory () =
   "graph.type is memory: a graph held in the librarian's own memory is not the \
    graph the Weaver writes"
@@ -935,7 +922,7 @@ let service_environment_boot_refusals_refusals_not_json ~path ~reason =
    /refusals/2/refusal."]
 
 let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
-    ~members =
+    ~fault =
   String.concat ""
     [
       path;
@@ -943,13 +930,16 @@ let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
       service;
       " configuration document (";
       schema;
-      "):\n";
-      members;
+      "): ";
+      fault;
     ]
 [@@ocaml.doc
   "The document is not its schema's: `\\{path\\}` is the path as it was given, \
-   and `\\{members\\}` is one line of `members` for each way it is not, each \
-   on a line of its own. \
+   and `\\{fault\\}` the document's first fault, named as a payload's is \
+   (TRANSPORT-CONTRACT.md \194\167 Identity), in the words \
+   definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` \
+   of `nats` with no `servers`, which its schema does not refuse, `lacks` \
+   `signal.servers`. \
    protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/3/refusal."]
 
@@ -982,30 +972,6 @@ let service_environment_boot_refusals_refusals_unset ~field ~name =
    empty: `\\{field\\}` is the member's JSON pointer, and `\\{name\\}` the \
    variable. protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/5/refusal."]
-
-let service_environment_boot_refusals_members_missing ~pointer ~member =
-  String.concat "" [ "  "; pointer; " is missing "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{member\\}` the \
-   member. protocol/specs/src/service-environment/boot-refusals.json, \
-   /members/0/line."]
-
-let service_environment_boot_refusals_members_undeclared ~pointer ~members =
-  String.concat "" [ "  "; pointer; " does not declare "; members ]
-[@@ocaml.doc
-  "An object with members its schema does not declare: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{members\\}` the \
-   members, joined by `, `. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/1/line."]
-
-let service_environment_boot_refusals_members_other ~pointer ~why =
-  String.concat "" [ "  "; pointer; " "; why ]
-[@@ocaml.doc
-  "Any other way a member is not its schema's: `\\{pointer\\}` is the member's \
-   JSON pointer, and `\\{why\\}` the validator's words, which vary and never \
-   carry the member's value. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/2/line."]
 
 let service_telemetry_log_lines_logger_simple ~timestamp ~level ~message =
   String.concat "" [ timestamp; " ["; level; "] "; message ]
@@ -1234,16 +1200,6 @@ let weaver_messages_logged_rebuild_malformed_fields_error ~fault =
    TRANSPORT-CONTRACT.md \194\167 Identity says a fault in. \
    protocol/specs/src/weaver/messages.json, /logged/7/fields/error."]
 
-let worker_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path; " is not a worker configuration document (WorkerConfig):\n"; reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a WorkerConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of `reasons`, for the first way it is \
-   not. protocol/specs/src/worker/messages.json, /boot/3/refusal."]
-
 let worker_messages_boot_key_unset () =
   "XYNOLOG_OIDC_CLIENT_KEY is not set in the worker's environment: a worker \
    signs in as a service account"
@@ -1378,19 +1334,6 @@ let worker_messages_boot_cannot_listen ~port ~why =
   "The service cannot listen on its `port`: `\\{port\\}` is the port, in \
    decimal digits, and `\\{why\\}` the system's reason, which varies. \
    protocol/specs/src/worker/messages.json, /boot/13/refusal."]
-
-let worker_messages_reasons_missing ~member =
-  String.concat "" [ "  Missing required property: "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{member\\}` is the \
-   member's name. protocol/specs/src/worker/messages.json, /reasons/0/line."]
-
-let worker_messages_reasons_other ~member =
-  String.concat "" [ "  "; member; ": is not what the schema states" ]
-[@@ocaml.doc
-  "Any other way the document is not its schema's: `\\{member\\}` is the names \
-   on the way from the document to the member, joined by `.`, with no index of \
-   an array. protocol/specs/src/worker/messages.json, /reasons/1/line."]
 
 let worker_messages_job_mark ~motivation =
   String.concat "" [ "mark ("; motivation; ")" ]

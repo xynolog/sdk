@@ -104,7 +104,6 @@ __all__ = [
     "gateway_messages_failures_peer_unavailable",
     "gateway_messages_challenges_no_credential",
     "gateway_messages_challenges_refused",
-    "librarian_messages_boot_invalid",
     "librarian_messages_boot_graph_in_memory",
     "librarian_messages_boot_vectors_in_memory",
     "librarian_messages_boot_settle_too_long",
@@ -120,9 +119,6 @@ __all__ = [
     "service_environment_boot_refusals_refusals_invalid",
     "service_environment_boot_refusals_refusals_no_service_account",
     "service_environment_boot_refusals_refusals_unset",
-    "service_environment_boot_refusals_members_missing",
-    "service_environment_boot_refusals_members_undeclared",
-    "service_environment_boot_refusals_members_other",
     "service_telemetry_log_lines_logger_simple",
     "service_telemetry_log_lines_supervisor_line",
     "service_telemetry_log_lines_supervisor_counted",
@@ -147,7 +143,6 @@ __all__ = [
     "weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id",
     "weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id",
     "weaver_messages_logged_rebuild_malformed_fields_error",
-    "worker_messages_boot_invalid",
     "worker_messages_boot_key_unset",
     "worker_messages_boot_key_unreadable",
     "worker_messages_boot_key_not_rsa",
@@ -158,8 +153,6 @@ __all__ = [
     "worker_messages_boot_domain_twice",
     "worker_messages_boot_none_admits",
     "worker_messages_boot_cannot_listen",
-    "worker_messages_reasons_missing",
-    "worker_messages_reasons_other",
     "worker_messages_job_mark",
     "worker_messages_errors_unextractable",
     "worker_messages_errors_not_settled",
@@ -963,14 +956,6 @@ def gateway_messages_challenges_refused(*, origin: str) -> str:
     return 'Bearer error="invalid_token", resource_metadata="' + origin + '/.well-known/oauth-protected-resource"'
 
 
-def librarian_messages_boot_invalid(*, path: str, reasons: str) -> str:
-    """The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}`
-    one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
-    protocol/specs/src/librarian/messages.json, /boot/3/refusal.
-    """
-    return path + " is not a librarian configuration document (LibrarianConfig):\n" + reasons
-
-
 def librarian_messages_boot_graph_in_memory() -> str:
     """A graph whose `type` is `memory`. protocol/specs/src/librarian/messages.json,
     /boot/4/refusal.
@@ -1090,12 +1075,14 @@ def service_environment_boot_refusals_refusals_not_json(*, path: str, reason: st
     return path + " is not JSON: " + reason
 
 
-def service_environment_boot_refusals_refusals_invalid(*, path: str, service: str, schema: str, members: str) -> str:
-    """The document is not its schema's: `{path}` is the path as it was given, and `{members}` is
-    one line of `members` for each way it is not, each on a line of its own.
+def service_environment_boot_refusals_refusals_invalid(*, path: str, service: str, schema: str, fault: str) -> str:
+    """The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the
+    document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the
+    words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats`
+    with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.
     protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.
     """
-    return path + " is not a " + service + " configuration document (" + schema + "):\n" + members
+    return path + " is not a " + service + " configuration document (" + schema + "): " + fault
 
 
 def service_environment_boot_refusals_refusals_no_service_account(*, missing: str, service: str) -> str:
@@ -1121,30 +1108,6 @@ def service_environment_boot_refusals_refusals_unset(*, field: str, name: str) -
     protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal.
     """
     return field + " names the environment variable " + name + ", which is not set"
-
-
-def service_environment_boot_refusals_members_missing(*, pointer: str, member: str) -> str:
-    """An object without a member its schema requires: `{pointer}` is the object's JSON pointer,
-    `/` for the document itself, and `{member}` the member.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
-    """
-    return "  " + pointer + " is missing " + member
-
-
-def service_environment_boot_refusals_members_undeclared(*, pointer: str, members: str) -> str:
-    """An object with members its schema does not declare: `{pointer}` is the object's JSON
-    pointer, `/` for the document itself, and `{members}` the members, joined by `, `.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
-    """
-    return "  " + pointer + " does not declare " + members
-
-
-def service_environment_boot_refusals_members_other(*, pointer: str, why: str) -> str:
-    """Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and
-    `{why}` the validator's words, which vary and never carry the member's value.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
-    """
-    return "  " + pointer + " " + why
 
 
 def service_telemetry_log_lines_logger_simple(*, timestamp: str, level: str, message: str) -> str:
@@ -1353,14 +1316,6 @@ def weaver_messages_logged_rebuild_malformed_fields_error(*, fault: str) -> str:
     return fault
 
 
-def worker_messages_boot_invalid(*, path: str, reasons: str) -> str:
-    """The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}`
-    one line of `reasons`, for the first way it is not. protocol/specs/src/worker/messages.json,
-    /boot/3/refusal.
-    """
-    return path + " is not a worker configuration document (WorkerConfig):\n" + reasons
-
-
 def worker_messages_boot_key_unset() -> str:
     """`XYNOLOG_OIDC_CLIENT_KEY` is unset or empty. protocol/specs/src/worker/messages.json,
     /boot/4/refusal.
@@ -1469,21 +1424,6 @@ def worker_messages_boot_cannot_listen(*, port: str, why: str) -> str:
     /boot/13/refusal.
     """
     return "Cannot listen on port " + port + ": " + why
-
-
-def worker_messages_reasons_missing(*, member: str) -> str:
-    """An object without a member its schema requires: `{member}` is the member's name.
-    protocol/specs/src/worker/messages.json, /reasons/0/line.
-    """
-    return "  Missing required property: " + member
-
-
-def worker_messages_reasons_other(*, member: str) -> str:
-    """Any other way the document is not its schema's: `{member}` is the names on the way from the
-    document to the member, joined by `.`, with no index of an array.
-    protocol/specs/src/worker/messages.json, /reasons/1/line.
-    """
-    return "  " + member + ": is not what the schema states"
 
 
 def worker_messages_job_mark(*, motivation: str) -> str:

@@ -4035,8 +4035,9 @@ let service_schemas =
    `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs \
    are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it. A \
-   document that does not validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
+   document that is not this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
    URL the Archivist reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Archivist's service account signs in at, and whose tokens it \
@@ -4551,9 +4552,10 @@ let service_schemas =
    a field that needs one names the environment variable holding it. The \
    dispatcher's other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the dispatcher reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the dispatcher's service account signs in \
@@ -4789,10 +4791,10 @@ let service_schemas =
    that needs one names the environment variable holding it. The gateway's \
    other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot \226\128\148 the gateway exits without serving \226\128\148 and the \
-   refusal names each failing field by its JSON \
-   pointer.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
    port the gateway listens on, on every address the host has: IPv4 and \
    IPv6.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"publicUrl\":{\"description\":\"The \
    URL clients reach this gateway at: the `servers` entry of the OpenAPI \
@@ -5733,9 +5735,10 @@ let service_schemas =
    graph database's password, an embedding provider's key and a model \
    provider's key are each named by the environment variable that holds it, \
    and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Librarian reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Librarian's service account signs in \
@@ -6505,9 +6508,10 @@ let service_schemas =
    and says which. No secret is a value here: an embedding provider's key is \
    named by the environment variable that holds it, and the Smelter's own \
    service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Smelter reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Smelter's service account signs in \
@@ -6776,9 +6780,10 @@ let service_schemas =
    refuses to start and says which. No secret is a value here: the graph \
    database's password is named by the environment variable that holds it, and \
    the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Weaver reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Weaver's service account signs in \
@@ -6831,9 +6836,10 @@ let service_schemas =
    key is named by the environment variable that holds it, and the key the \
    worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` \
    in its environment, an RSA private key; each knowledge base names the \
-   client that holds its public half there. A document that does not validate \
-   is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
+   client that holds its public half there. A document that is not this \
+   schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
    knowledge bases this worker does jobs for. At each it signs in, confirms \
    which knowledge base it reached and claims for its engines, apart from \
    every other: one knowledge base's trouble stops that knowledge base's work \

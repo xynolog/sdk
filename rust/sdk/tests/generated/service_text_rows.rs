@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 221] {
+pub fn rows() -> [Row; 214] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -633,12 +633,6 @@ pub fn rows() -> [Row; 221] {
             filled: gateway_messages_challenges_refused("{origin}"),
         },
         Row {
-            function: "librarian_messages_boot_invalid",
-            table: "librarian/messages.json",
-            place: &["boot", "3", "refusal"],
-            filled: librarian_messages_boot_invalid("{path}", "{reasons}"),
-        },
-        Row {
             function: "librarian_messages_boot_graph_in_memory",
             table: "librarian/messages.json",
             place: &["boot", "4", "refusal"],
@@ -731,7 +725,7 @@ pub fn rows() -> [Row; 221] {
                 "{path}",
                 "{service}",
                 "{schema}",
-                "{members}",
+                "{fault}",
             ),
         },
         Row {
@@ -748,24 +742,6 @@ pub fn rows() -> [Row; 221] {
             table: "service-environment/boot-refusals.json",
             place: &["refusals", "5", "refusal"],
             filled: service_environment_boot_refusals_refusals_unset("{field}", "{name}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_missing",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "0", "line"],
-            filled: service_environment_boot_refusals_members_missing("{pointer}", "{member}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_undeclared",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "1", "line"],
-            filled: service_environment_boot_refusals_members_undeclared("{pointer}", "{members}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_other",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "2", "line"],
-            filled: service_environment_boot_refusals_members_other("{pointer}", "{why}"),
         },
         Row {
             function: "service_telemetry_log_lines_logger_simple",
@@ -929,12 +905,6 @@ pub fn rows() -> [Row; 221] {
             filled: weaver_messages_logged_rebuild_malformed_fields_error("{fault}"),
         },
         Row {
-            function: "worker_messages_boot_invalid",
-            table: "worker/messages.json",
-            place: &["boot", "3", "refusal"],
-            filled: worker_messages_boot_invalid("{path}", "{reasons}"),
-        },
-        Row {
             function: "worker_messages_boot_key_unset",
             table: "worker/messages.json",
             place: &["boot", "4", "refusal"],
@@ -1008,18 +978,6 @@ pub fn rows() -> [Row; 221] {
             table: "worker/messages.json",
             place: &["boot", "13", "refusal"],
             filled: worker_messages_boot_cannot_listen("{port}", "{why}"),
-        },
-        Row {
-            function: "worker_messages_reasons_missing",
-            table: "worker/messages.json",
-            place: &["reasons", "0", "line"],
-            filled: worker_messages_reasons_missing("{member}"),
-        },
-        Row {
-            function: "worker_messages_reasons_other",
-            table: "worker/messages.json",
-            place: &["reasons", "1", "line"],
-            filled: worker_messages_reasons_other("{member}"),
         },
         Row {
             function: "worker_messages_job_mark",

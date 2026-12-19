@@ -841,8 +841,8 @@ func (e ApiVersion) Valid() bool {
 // committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's
 // other inputs are the environment variables
 // definitions/tables/service_environment/variables.ml lists for it. A
-// document that does not validate is refused at boot, naming each failing
-// field.
+// document that is not this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type ArchivistConfig struct {
 	// GatewayUrl The URL the Archivist reaches the gateway at: its only route to
 	// the bus.
@@ -5733,8 +5733,9 @@ func (e DiscoveryUnchangedKind) Valid() bool {
 // are never values here: a field that needs one names the environment
 // variable holding it. The dispatcher's other inputs are the environment
 // variables definitions/tables/service_environment/variables.ml lists for it,
-// and the ones this document names. A document that does not validate is
-// refused at boot, naming each failing field.
+// and the ones this document names. A document that is not this schema's is
+// refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type DispatcherConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the dispatcher reaches the gateway at: its only route
@@ -6858,9 +6859,9 @@ func (e FrameRefusalReason) Valid() bool {
 // that needs one names the environment variable holding it. The gateway's
 // other inputs are the environment variables
 // definitions/tables/service_environment/variables.ml lists for it, and the
-// ones this document names. A document that does not validate is refused at
-// boot — the gateway exits without serving — and the refusal names each
-// failing field by its JSON pointer.
+// ones this document names. A document that is not this schema's is refused
+// at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type GatewayConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// Port The port the gateway listens on, on every address the host has: IPv4
@@ -10904,8 +10905,9 @@ type LibrarianAnswerFormatsFormatsItem struct {
 // here: the graph database's password, an embedding provider's key and a
 // model provider's key are each named by the environment variable that holds
 // it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type LibrarianConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Librarian reaches the gateway at: its route to the
@@ -15011,9 +15013,6 @@ type ServiceEnvironmentBootRefusals struct {
 	ExitCode int `json:"exitCode"`
 	// Refusals Each refusal.
 	Refusals []ServiceEnvironmentBootRefusalsRefusalsItem `json:"refusals"`
-	// Members Each line of the refusal `invalid`: one for each way the document
-	// is not its schema's.
-	Members []ServiceEnvironmentBootRefusalsMembersItem `json:"members"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -15022,17 +15021,7 @@ func (v ServiceEnvironmentBootRefusals) MarshalJSON() ([]byte, error) {
 	type written ServiceEnvironmentBootRefusals
 	v.Services = listOf(v.Services)
 	v.Refusals = listOf(v.Refusals)
-	v.Members = listOf(v.Members)
 	return json.Marshal(written(v))
-}
-
-type ServiceEnvironmentBootRefusalsMembersItem struct {
-	// Name The situation's name.
-	Name string `json:"name"`
-	// Situation When it is written, and what fills each `{name}` of its text.
-	Situation string `json:"situation"`
-	// Line The line, filled as the row's `situation` says.
-	Line string `json:"line"`
 }
 
 type ServiceEnvironmentBootRefusalsRefusalsItem struct {
@@ -16412,8 +16401,9 @@ type SmelterChunking struct {
 // the Smelter refuses to start and says which. No secret is a value here: an
 // embedding provider's key is named by the environment variable that holds
 // it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type SmelterConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Smelter reaches the gateway at: its route to the
@@ -18109,8 +18099,9 @@ type WeaveRebuildCommand struct {
 // and says which. No secret is a value here: the graph database's password is
 // named by the environment variable that holds it, and the Weaver's own
 // service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type WeaverConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Weaver reaches the gateway at: its route to the
@@ -18294,8 +18285,9 @@ type WorkerAnswerFormatsFormatsItem struct {
 // key is named by the environment variable that holds it, and the key the
 // worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY`
 // in its environment, an RSA private key; each knowledge base names the
-// client that holds its public half there. A document that does not validate
-// is refused at boot, naming each failing field.
+// client that holds its public half there. A document that is not this
+// schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type WorkerConfig struct {
 	// KnowledgeBases The knowledge bases this worker does jobs for. At each it
 	// signs in, confirms which knowledge base it reached and claims for its
@@ -18499,8 +18491,6 @@ type WorkerMessages struct {
 	// Boot Each refusal to start, written in
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
-	// Reasons Each line of the `{reasons}` of `invalid`.
-	Reasons []WorkerMessagesReasonsItem `json:"reasons"`
 	// Job How an error names the job, by its type, as `{job}`: `{motivation}` is
 	// a mark job's motivation.
 	Job WorkerMessagesJob `json:"job"`
@@ -18531,7 +18521,6 @@ type WorkerMessages struct {
 func (v WorkerMessages) MarshalJSON() ([]byte, error) {
 	type written WorkerMessages
 	v.Boot = listOf(v.Boot)
-	v.Reasons = listOf(v.Reasons)
 	v.Errors = listOf(v.Errors)
 	v.Factory = listOf(v.Factory)
 	v.Details = listOf(v.Details)
@@ -18628,16 +18617,6 @@ type WorkerMessagesFactoryItem struct {
 type WorkerMessagesJob struct {
 	Mark  string `json:"mark"`
 	Yield string `json:"yield"`
-}
-
-type WorkerMessagesReasonsItem struct {
-	// Name The situation's name.
-	Name string `json:"name"`
-	// Situation When it is written, and what fills each `{name}` of its text.
-	Situation string `json:"situation"`
-	// Line The line, indented by two spaces. A `{name}` in it is filled with
-	// what the row's `situation` names, and nothing else in it varies.
-	Line string `json:"line"`
 }
 
 type WorkerMessagesSaidItem struct {

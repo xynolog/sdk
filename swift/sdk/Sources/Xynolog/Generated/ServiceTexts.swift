@@ -728,14 +728,6 @@ public func gatewayMessagesChallengesRefused(origin: String) -> String {
   ].joined()
 }
 
-/// The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/librarian/messages.json, /boot/3/refusal.
-public func librarianMessagesBootInvalid(path: String, reasons: String) -> String {
-  return [path, " is not a librarian configuration document (LibrarianConfig):\u{a}", reasons]
-    .joined()
-}
-
 /// A graph whose `type` is `memory`.
 ///
 /// protocol/specs/src/librarian/messages.json, /boot/4/refusal.
@@ -847,14 +839,13 @@ public func serviceEnvironmentBootRefusalsRefusalsNotJson(path: String, reason: 
   return [path, " is not JSON: ", reason].joined()
 }
 
-/// The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.
+/// The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.
 public func serviceEnvironmentBootRefusalsRefusalsInvalid(
-  path: String, service: String, schema: String, members: String
+  path: String, service: String, schema: String, fault: String
 ) -> String {
-  return [path, " is not a ", service, " configuration document (", schema, "):\u{a}", members]
-    .joined()
+  return [path, " is not a ", service, " configuration document (", schema, "): ", fault].joined()
 }
 
 /// `XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined by ` and `.
@@ -877,30 +868,6 @@ public func serviceEnvironmentBootRefusalsRefusalsNoServiceAccount(missing: Stri
 /// protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal.
 public func serviceEnvironmentBootRefusalsRefusalsUnset(field: String, name: String) -> String {
   return [field, " names the environment variable ", name, ", which is not set"].joined()
-}
-
-/// An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
-public func serviceEnvironmentBootRefusalsMembersMissing(pointer: String, member: String) -> String
-{
-  return ["  ", pointer, " is missing ", member].joined()
-}
-
-/// An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
-public func serviceEnvironmentBootRefusalsMembersUndeclared(pointer: String, members: String)
-  -> String
-{
-  return ["  ", pointer, " does not declare ", members].joined()
-}
-
-/// Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
-public func serviceEnvironmentBootRefusalsMembersOther(pointer: String, why: String) -> String {
-  return ["  ", pointer, " ", why].joined()
 }
 
 /// The lines of a service's logger. A line of the `simple` format.
@@ -1086,13 +1053,6 @@ public func weaverMessagesLoggedRebuildMalformedFieldsError(fault: String) -> St
   return [fault].joined()
 }
 
-/// The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/worker/messages.json, /boot/3/refusal.
-public func workerMessagesBootInvalid(path: String, reasons: String) -> String {
-  return [path, " is not a worker configuration document (WorkerConfig):\u{a}", reasons].joined()
-}
-
 /// `XYNOLOG_OIDC_CLIENT_KEY` is unset or empty.
 ///
 /// protocol/specs/src/worker/messages.json, /boot/4/refusal.
@@ -1185,20 +1145,6 @@ public func workerMessagesBootNoneAdmits() -> String {
 /// protocol/specs/src/worker/messages.json, /boot/13/refusal.
 public func workerMessagesBootCannotListen(port: String, why: String) -> String {
   return ["Cannot listen on port ", port, ": ", why].joined()
-}
-
-/// An object without a member its schema requires: `{member}` is the member's name.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/0/line.
-public func workerMessagesReasonsMissing(member: String) -> String {
-  return ["  Missing required property: ", member].joined()
-}
-
-/// Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/1/line.
-public func workerMessagesReasonsOther(member: String) -> String {
-  return ["  ", member, ": is not what the schema states"].joined()
 }
 
 /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.

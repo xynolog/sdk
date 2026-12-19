@@ -716,13 +716,6 @@ var rows = []row{
 		filled:   GatewayMessagesChallengesRefused("{origin}"),
 	},
 	{
-		function: "LibrarianMessagesBootInvalid",
-		file:     "librarian/messages.json",
-		table:    servicetables.LibrarianMessages,
-		place:    []string{"boot", "3", "refusal"},
-		filled:   LibrarianMessagesBootInvalid("{path}", "{reasons}"),
-	},
-	{
 		function: "LibrarianMessagesBootGraphInMemory",
 		file:     "librarian/messages.json",
 		table:    servicetables.LibrarianMessages,
@@ -811,7 +804,7 @@ var rows = []row{
 		file:     "service-environment/boot-refusals.json",
 		table:    servicetables.ServiceEnvironmentBootRefusals,
 		place:    []string{"refusals", "3", "refusal"},
-		filled:   ServiceEnvironmentBootRefusalsRefusalsInvalid("{path}", "{service}", "{schema}", "{members}"),
+		filled:   ServiceEnvironmentBootRefusalsRefusalsInvalid("{path}", "{service}", "{schema}", "{fault}"),
 	},
 	{
 		function: "ServiceEnvironmentBootRefusalsRefusalsNoServiceAccount",
@@ -826,27 +819,6 @@ var rows = []row{
 		table:    servicetables.ServiceEnvironmentBootRefusals,
 		place:    []string{"refusals", "5", "refusal"},
 		filled:   ServiceEnvironmentBootRefusalsRefusalsUnset("{field}", "{name}"),
-	},
-	{
-		function: "ServiceEnvironmentBootRefusalsMembersMissing",
-		file:     "service-environment/boot-refusals.json",
-		table:    servicetables.ServiceEnvironmentBootRefusals,
-		place:    []string{"members", "0", "line"},
-		filled:   ServiceEnvironmentBootRefusalsMembersMissing("{pointer}", "{member}"),
-	},
-	{
-		function: "ServiceEnvironmentBootRefusalsMembersUndeclared",
-		file:     "service-environment/boot-refusals.json",
-		table:    servicetables.ServiceEnvironmentBootRefusals,
-		place:    []string{"members", "1", "line"},
-		filled:   ServiceEnvironmentBootRefusalsMembersUndeclared("{pointer}", "{members}"),
-	},
-	{
-		function: "ServiceEnvironmentBootRefusalsMembersOther",
-		file:     "service-environment/boot-refusals.json",
-		table:    servicetables.ServiceEnvironmentBootRefusals,
-		place:    []string{"members", "2", "line"},
-		filled:   ServiceEnvironmentBootRefusalsMembersOther("{pointer}", "{why}"),
 	},
 	{
 		function: "ServiceTelemetryLogLinesLoggerSimple",
@@ -1017,13 +989,6 @@ var rows = []row{
 		filled:   WeaverMessagesLoggedRebuildMalformedFieldsError("{fault}"),
 	},
 	{
-		function: "WorkerMessagesBootInvalid",
-		file:     "worker/messages.json",
-		table:    servicetables.WorkerMessages,
-		place:    []string{"boot", "3", "refusal"},
-		filled:   WorkerMessagesBootInvalid("{path}", "{reasons}"),
-	},
-	{
 		function: "WorkerMessagesBootKeyUnset",
 		file:     "worker/messages.json",
 		table:    servicetables.WorkerMessages,
@@ -1092,20 +1057,6 @@ var rows = []row{
 		table:    servicetables.WorkerMessages,
 		place:    []string{"boot", "13", "refusal"},
 		filled:   WorkerMessagesBootCannotListen("{port}", "{why}"),
-	},
-	{
-		function: "WorkerMessagesReasonsMissing",
-		file:     "worker/messages.json",
-		table:    servicetables.WorkerMessages,
-		place:    []string{"reasons", "0", "line"},
-		filled:   WorkerMessagesReasonsMissing("{member}"),
-	},
-	{
-		function: "WorkerMessagesReasonsOther",
-		file:     "worker/messages.json",
-		table:    servicetables.WorkerMessages,
-		place:    []string{"reasons", "1", "line"},
-		filled:   WorkerMessagesReasonsOther("{member}"),
 	},
 	{
 		function: "WorkerMessagesJobMark",

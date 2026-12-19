@@ -1022,17 +1022,6 @@ let rows : row list =
           ~origin:"{origin}";
     };
     {
-      function_ = "librarian_messages_boot_invalid";
-      table = "librarian/messages.json";
-      json =
-        Xynolog.Service_tables.Librarian_messages.t_json
-          Xynolog.Service_tables.Librarian_messages.table;
-      place = [ "boot"; "3"; "refusal" ];
-      filled =
-        Xynolog.Service_texts.librarian_messages_boot_invalid ~path:"{path}"
-          ~reasons:"{reasons}";
-    };
-    {
       function_ = "librarian_messages_boot_graph_in_memory";
       table = "librarian/messages.json";
       json =
@@ -1175,7 +1164,7 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.service_environment_boot_refusals_refusals_invalid
           ~path:"{path}" ~service:"{service}" ~schema:"{schema}"
-          ~members:"{members}";
+          ~fault:"{fault}";
     };
     {
       function_ =
@@ -1200,40 +1189,6 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.service_environment_boot_refusals_refusals_unset
           ~field:"{field}" ~name:"{name}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_missing";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "0"; "line" ];
-      filled =
-        Xynolog.Service_texts.service_environment_boot_refusals_members_missing
-          ~pointer:"{pointer}" ~member:"{member}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_undeclared";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "1"; "line" ];
-      filled =
-        Xynolog.Service_texts
-        .service_environment_boot_refusals_members_undeclared
-          ~pointer:"{pointer}" ~members:"{members}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_other";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "2"; "line" ];
-      filled =
-        Xynolog.Service_texts.service_environment_boot_refusals_members_other
-          ~pointer:"{pointer}" ~why:"{why}";
     };
     {
       function_ = "service_telemetry_log_lines_logger_simple";
@@ -1520,17 +1475,6 @@ let rows : row list =
         .weaver_messages_logged_rebuild_malformed_fields_error ~fault:"{fault}";
     };
     {
-      function_ = "worker_messages_boot_invalid";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "boot"; "3"; "refusal" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_boot_invalid ~path:"{path}"
-          ~reasons:"{reasons}";
-    };
-    {
       function_ = "worker_messages_boot_key_unset";
       table = "worker/messages.json";
       json =
@@ -1634,26 +1578,6 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.worker_messages_boot_cannot_listen ~port:"{port}"
           ~why:"{why}";
-    };
-    {
-      function_ = "worker_messages_reasons_missing";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "reasons"; "0"; "line" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_reasons_missing ~member:"{member}";
-    };
-    {
-      function_ = "worker_messages_reasons_other";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "reasons"; "1"; "line" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_reasons_other ~member:"{member}";
     };
     {
       function_ = "worker_messages_job_mark";

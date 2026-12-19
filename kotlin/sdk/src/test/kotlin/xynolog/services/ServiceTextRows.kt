@@ -604,12 +604,6 @@ internal object ServiceTextRows {
             filled = ServiceTexts.gatewayMessagesChallengesRefused(origin = "{origin}"),
         ),
         ServiceTextRow(
-            function = "librarianMessagesBootInvalid",
-            table = "librarian/messages.json",
-            place = listOf("boot", "3", "refusal"),
-            filled = ServiceTexts.librarianMessagesBootInvalid(path = "{path}", reasons = "{reasons}"),
-        ),
-        ServiceTextRow(
             function = "librarianMessagesBootGraphInMemory",
             table = "librarian/messages.json",
             place = listOf("boot", "4", "refusal"),
@@ -685,7 +679,7 @@ internal object ServiceTextRows {
             function = "serviceEnvironmentBootRefusalsRefusalsInvalid",
             table = "service-environment/boot-refusals.json",
             place = listOf("refusals", "3", "refusal"),
-            filled = ServiceTexts.serviceEnvironmentBootRefusalsRefusalsInvalid(path = "{path}", service = "{service}", schema = "{schema}", members = "{members}"),
+            filled = ServiceTexts.serviceEnvironmentBootRefusalsRefusalsInvalid(path = "{path}", service = "{service}", schema = "{schema}", fault = "{fault}"),
         ),
         ServiceTextRow(
             function = "serviceEnvironmentBootRefusalsRefusalsNoServiceAccount",
@@ -698,24 +692,6 @@ internal object ServiceTextRows {
             table = "service-environment/boot-refusals.json",
             place = listOf("refusals", "5", "refusal"),
             filled = ServiceTexts.serviceEnvironmentBootRefusalsRefusalsUnset(field = "{field}", name = "{name}"),
-        ),
-        ServiceTextRow(
-            function = "serviceEnvironmentBootRefusalsMembersMissing",
-            table = "service-environment/boot-refusals.json",
-            place = listOf("members", "0", "line"),
-            filled = ServiceTexts.serviceEnvironmentBootRefusalsMembersMissing(pointer = "{pointer}", member = "{member}"),
-        ),
-        ServiceTextRow(
-            function = "serviceEnvironmentBootRefusalsMembersUndeclared",
-            table = "service-environment/boot-refusals.json",
-            place = listOf("members", "1", "line"),
-            filled = ServiceTexts.serviceEnvironmentBootRefusalsMembersUndeclared(pointer = "{pointer}", members = "{members}"),
-        ),
-        ServiceTextRow(
-            function = "serviceEnvironmentBootRefusalsMembersOther",
-            table = "service-environment/boot-refusals.json",
-            place = listOf("members", "2", "line"),
-            filled = ServiceTexts.serviceEnvironmentBootRefusalsMembersOther(pointer = "{pointer}", why = "{why}"),
         ),
         ServiceTextRow(
             function = "serviceTelemetryLogLinesLoggerSimple",
@@ -862,12 +838,6 @@ internal object ServiceTextRows {
             filled = ServiceTexts.weaverMessagesLoggedRebuildMalformedFieldsError(fault = "{fault}"),
         ),
         ServiceTextRow(
-            function = "workerMessagesBootInvalid",
-            table = "worker/messages.json",
-            place = listOf("boot", "3", "refusal"),
-            filled = ServiceTexts.workerMessagesBootInvalid(path = "{path}", reasons = "{reasons}"),
-        ),
-        ServiceTextRow(
             function = "workerMessagesBootKeyUnset",
             table = "worker/messages.json",
             place = listOf("boot", "4", "refusal"),
@@ -926,18 +896,6 @@ internal object ServiceTextRows {
             table = "worker/messages.json",
             place = listOf("boot", "13", "refusal"),
             filled = ServiceTexts.workerMessagesBootCannotListen(port = "{port}", why = "{why}"),
-        ),
-        ServiceTextRow(
-            function = "workerMessagesReasonsMissing",
-            table = "worker/messages.json",
-            place = listOf("reasons", "0", "line"),
-            filled = ServiceTexts.workerMessagesReasonsMissing(member = "{member}"),
-        ),
-        ServiceTextRow(
-            function = "workerMessagesReasonsOther",
-            table = "worker/messages.json",
-            place = listOf("reasons", "1", "line"),
-            filled = ServiceTexts.workerMessagesReasonsOther(member = "{member}"),
         ),
         ServiceTextRow(
             function = "workerMessagesJobMark",

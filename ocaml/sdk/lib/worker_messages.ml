@@ -96,31 +96,6 @@ let boot_item_of_json : Yojson.Safe.t -> (boot_item, Fault.t) Stdlib.result =
     ]
     ""
 
-type reasons_item = { name : string; situation : string; line : string }
-
-let reasons_item_json (r : reasons_item) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("situation", (fun s -> `String s) r.situation);
-         Option.Some ("line", (fun s -> `String s) r.line);
-       ])
-
-let reasons_item_of_json :
-    Yojson.Safe.t -> (reasons_item, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "name"; "situation"; "line" ] members in
-      let* v_name = required string "name" members in
-      let* v_situation = required string "situation" members in
-      let* v_line = required string "line" members in
-      Ok
-        ({ name = v_name; situation = v_situation; line = v_line }
-          : reasons_item)
-  | _ -> malformed ""
-
 type job = { mark : string; yield : string }
 
 let job_json (r : job) =
@@ -363,7 +338,6 @@ let smelter_messages_logged_item_of_json :
 type t = {
   comment : string;
   boot : boot_item list;
-  reasons : reasons_item list;
   job : job;
   errors : errors_item list;
   factory : factory_item list;
@@ -381,8 +355,6 @@ let t_json (r : t) =
          Option.Some ("$comment", (fun s -> `String s) r.comment);
          Option.Some
            ("boot", (fun l -> `List (List.map boot_item_json l)) r.boot);
-         Option.Some
-           ("reasons", (fun l -> `List (List.map reasons_item_json l)) r.reasons);
          Option.Some ("job", job_json r.job);
          Option.Some
            ("errors", (fun l -> `List (List.map errors_item_json l)) r.errors);
@@ -413,7 +385,6 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
           [
             "$comment";
             "boot";
-            "reasons";
             "job";
             "errors";
             "factory";
@@ -427,9 +398,6 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       in
       let* v_comment = required string "$comment" members in
       let* v_boot = required (list (record boot_item_of_json)) "boot" members in
-      let* v_reasons =
-        required (list (record reasons_item_of_json)) "reasons" members
-      in
       let* v_job = required (record job_of_json) "job" members in
       let* v_errors =
         required (list (record errors_item_of_json)) "errors" members
@@ -456,7 +424,6 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
         ({
            comment = v_comment;
            boot = v_boot;
-           reasons = v_reasons;
            job = v_job;
            errors = v_errors;
            factory = v_factory;
@@ -482,16 +449,15 @@ let table : t =
         once, to stderr, before the service exits with that table's \
         `exitCode`: a row that names `bootRefusal` is that table's refusal of \
         that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; \
-        any other row is the worker's own. `reasons` is each line of the \
-        `{reasons}` of `invalid`. `job` is how an error names the job, by its \
-        type, as `{job}`. `errors` is each error a job is failed with whose \
-        words a clause of WORKER-SERVICE.md names; an error no clause names is \
-        the implementation's to word; an error that repeats what another said \
-        (the record's refusal of a resource or of a commit, the claim's of a \
-        job the worker stopped holding) is that one's words, not these. \
-        `factory` is each refusal of the factory that makes an engine's \
-        client, carried as the `{refused}` of a refusal to start, of this \
-        table's `boot` and of definitions/tables/librarian/messages.ml's. \
+        any other row is the worker's own. `job` is how an error names the \
+        job, by its type, as `{job}`. `errors` is each error a job is failed \
+        with whose words a clause of WORKER-SERVICE.md names; an error no \
+        clause names is the implementation's to word; an error that repeats \
+        what another said (the record's refusal of a resource or of a commit, \
+        the claim's of a job the worker stopped holding) is that one's words, \
+        not these. `factory` is each refusal of the factory that makes an \
+        engine's client, carried as the `{refused}` of a refusal to start, of \
+        this table's `boot` and of definitions/tables/librarian/messages.ml's. \
         `details`, `waits`, `said` and `stopDetails` are the words a hole of \
         an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s \
         `{said}`, `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. \
@@ -533,18 +499,13 @@ let table : t =
              }
               : shared_boot_refusal)
            : boot_item);
-         (Own_boot_refusal
+         (Shared_boot_refusal
             ({
                name = "invalid";
-               situation =
-                 "The document is not a WorkerConfig: `{path}` is the path as \
-                  it was given, and `{reasons}` one line of `reasons`, for the \
-                  first way it is not.";
-               refusal =
-                 "{path} is not a worker configuration document (WorkerConfig):\n\
-                  {reasons}";
+               situation = "The document is not a WorkerConfig.";
+               boot_refusal = "invalid";
              }
-              : own_boot_refusal)
+              : shared_boot_refusal)
            : boot_item);
          (Own_boot_refusal
             ({
@@ -682,26 +643,6 @@ let table : t =
              }
               : own_boot_refusal)
            : boot_item);
-       ];
-     reasons =
-       [
-         ({
-            name = "missing";
-            situation =
-              "An object without a member its schema requires: `{member}` is \
-               the member's name.";
-            line = "  Missing required property: {member}";
-          }
-           : reasons_item);
-         ({
-            name = "other";
-            situation =
-              "Any other way the document is not its schema's: `{member}` is \
-               the names on the way from the document to the member, joined by \
-               `.`, with no index of an array.";
-            line = "  {member}: is not what the schema states";
-          }
-           : reasons_item);
        ];
      job = ({ mark = "mark ({motivation})"; yield = "yield" } : job);
      errors =

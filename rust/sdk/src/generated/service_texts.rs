@@ -875,18 +875,6 @@ pub fn gateway_messages_challenges_refused(origin: &str) -> String {
     .concat()
 }
 
-/// The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/librarian/messages.json, /boot/3/refusal.
-pub fn librarian_messages_boot_invalid(path: &str, reasons: &str) -> String {
-    [
-        path,
-        " is not a librarian configuration document (LibrarianConfig):\n",
-        reasons,
-    ]
-    .concat()
-}
-
 /// A graph whose `type` is `memory`.
 ///
 /// protocol/specs/src/librarian/messages.json, /boot/4/refusal.
@@ -1055,14 +1043,14 @@ pub fn service_environment_boot_refusals_refusals_not_json(path: &str, reason: &
     [path, " is not JSON: ", reason].concat()
 }
 
-/// The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.
+/// The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.
 pub fn service_environment_boot_refusals_refusals_invalid(
     path: &str,
     service: &str,
     schema: &str,
-    members: &str,
+    fault: &str,
 ) -> String {
     [
         path,
@@ -1070,8 +1058,8 @@ pub fn service_environment_boot_refusals_refusals_invalid(
         service,
         " configuration document (",
         schema,
-        "):\n",
-        members,
+        "): ",
+        fault,
     ]
     .concat()
 }
@@ -1109,30 +1097,6 @@ pub fn service_environment_boot_refusals_refusals_unset(field: &str, name: &str)
         ", which is not set",
     ]
     .concat()
-}
-
-/// An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
-pub fn service_environment_boot_refusals_members_missing(pointer: &str, member: &str) -> String {
-    ["  ", pointer, " is missing ", member].concat()
-}
-
-/// An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
-pub fn service_environment_boot_refusals_members_undeclared(
-    pointer: &str,
-    members: &str,
-) -> String {
-    ["  ", pointer, " does not declare ", members].concat()
-}
-
-/// Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
-pub fn service_environment_boot_refusals_members_other(pointer: &str, why: &str) -> String {
-    ["  ", pointer, " ", why].concat()
 }
 
 /// The lines of a service's logger. A line of the `simple` format.
@@ -1334,18 +1298,6 @@ pub fn weaver_messages_logged_rebuild_malformed_fields_error(fault: &str) -> Str
     [fault].concat()
 }
 
-/// The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/worker/messages.json, /boot/3/refusal.
-pub fn worker_messages_boot_invalid(path: &str, reasons: &str) -> String {
-    [
-        path,
-        " is not a worker configuration document (WorkerConfig):\n",
-        reasons,
-    ]
-    .concat()
-}
-
 /// `XYNOLOG_OIDC_CLIENT_KEY` is unset or empty.
 ///
 /// protocol/specs/src/worker/messages.json, /boot/4/refusal.
@@ -1494,20 +1446,6 @@ pub fn worker_messages_boot_none_admits() -> String {
 /// protocol/specs/src/worker/messages.json, /boot/13/refusal.
 pub fn worker_messages_boot_cannot_listen(port: &str, why: &str) -> String {
     ["Cannot listen on port ", port, ": ", why].concat()
-}
-
-/// An object without a member its schema requires: `{member}` is the member's name.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/0/line.
-pub fn worker_messages_reasons_missing(member: &str) -> String {
-    ["  Missing required property: ", member].concat()
-}
-
-/// Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/1/line.
-pub fn worker_messages_reasons_other(member: &str) -> String {
-    ["  ", member, ": is not what the schema states"].concat()
 }
 
 /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.

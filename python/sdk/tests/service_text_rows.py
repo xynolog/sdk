@@ -625,12 +625,6 @@ ROWS: Final = (
         filled=service_texts.gateway_messages_challenges_refused(origin="{origin}"),
     ),
     Row(
-        function="librarian_messages_boot_invalid",
-        table="librarian/messages.json",
-        place=("boot", "3", "refusal"),
-        filled=service_texts.librarian_messages_boot_invalid(path="{path}", reasons="{reasons}"),
-    ),
-    Row(
         function="librarian_messages_boot_graph_in_memory",
         table="librarian/messages.json",
         place=("boot", "4", "refusal"),
@@ -711,7 +705,7 @@ ROWS: Final = (
         table="service-environment/boot-refusals.json",
         place=("refusals", "3", "refusal"),
         filled=service_texts.service_environment_boot_refusals_refusals_invalid(
-            path="{path}", service="{service}", schema="{schema}", members="{members}"
+            path="{path}", service="{service}", schema="{schema}", fault="{fault}"
         ),
     ),
     Row(
@@ -725,24 +719,6 @@ ROWS: Final = (
         table="service-environment/boot-refusals.json",
         place=("refusals", "5", "refusal"),
         filled=service_texts.service_environment_boot_refusals_refusals_unset(field="{field}", name="{name}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_missing",
-        table="service-environment/boot-refusals.json",
-        place=("members", "0", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_missing(pointer="{pointer}", member="{member}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_undeclared",
-        table="service-environment/boot-refusals.json",
-        place=("members", "1", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_undeclared(pointer="{pointer}", members="{members}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_other",
-        table="service-environment/boot-refusals.json",
-        place=("members", "2", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_other(pointer="{pointer}", why="{why}"),
     ),
     Row(
         function="service_telemetry_log_lines_logger_simple",
@@ -889,12 +865,6 @@ ROWS: Final = (
         filled=service_texts.weaver_messages_logged_rebuild_malformed_fields_error(fault="{fault}"),
     ),
     Row(
-        function="worker_messages_boot_invalid",
-        table="worker/messages.json",
-        place=("boot", "3", "refusal"),
-        filled=service_texts.worker_messages_boot_invalid(path="{path}", reasons="{reasons}"),
-    ),
-    Row(
         function="worker_messages_boot_key_unset",
         table="worker/messages.json",
         place=("boot", "4", "refusal"),
@@ -959,18 +929,6 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("boot", "13", "refusal"),
         filled=service_texts.worker_messages_boot_cannot_listen(port="{port}", why="{why}"),
-    ),
-    Row(
-        function="worker_messages_reasons_missing",
-        table="worker/messages.json",
-        place=("reasons", "0", "line"),
-        filled=service_texts.worker_messages_reasons_missing(member="{member}"),
-    ),
-    Row(
-        function="worker_messages_reasons_other",
-        table="worker/messages.json",
-        place=("reasons", "1", "line"),
-        filled=service_texts.worker_messages_reasons_other(member="{member}"),
     ),
     Row(
         function="worker_messages_job_mark",
