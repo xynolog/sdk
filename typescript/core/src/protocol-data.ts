@@ -16392,11 +16392,17 @@ export type WorkerPromptCasesMark = {
   requests: WorkerPromptCasesRequestsItem[];
 };
 
+export type WorkerPromptCasesRepair = {
+  error: string;
+  source: string;
+};
+
 export type WorkerPromptCasesYield = {
   why: string;
   name: string;
   job: 'yield';
   params: Json;
+  repair?: WorkerPromptCasesRepair;
   piece: string;
   prompt: string;
   requests: WorkerPromptCasesRequestsItem[];
@@ -16499,6 +16505,16 @@ const workerPromptCasesMarkShape: Shape = {
   ],
 };
 
+const workerPromptCasesRepairShape: Shape = {
+  kinds: ['object'],
+  required: ['error', 'source'],
+  members: {
+    error: { kinds: ['string'] },
+    source: { kinds: ['string'] },
+  },
+  closed: ['error', 'source'],
+};
+
 const workerPromptCasesYieldShape: Shape = {
   kinds: ['object'],
   required: ['why', 'name', 'job', 'params', 'piece', 'prompt', 'requests'],
@@ -16507,11 +16523,21 @@ const workerPromptCasesYieldShape: Shape = {
     name: { kinds: ['string'] },
     job: { enum: ['yield'] },
     params: {},
+    repair: workerPromptCasesRepairShape,
     piece: { kinds: ['string'] },
     prompt: { kinds: ['string'] },
     requests: { kinds: ['array'], items: workerPromptCasesRequestsItemShape },
   },
-  closed: ['why', 'name', 'job', 'params', 'piece', 'prompt', 'requests'],
+  closed: [
+    'why',
+    'name',
+    'job',
+    'params',
+    'repair',
+    'piece',
+    'prompt',
+    'requests',
+  ],
 };
 
 const workerPromptCasesCasesItemShape: Shape = {

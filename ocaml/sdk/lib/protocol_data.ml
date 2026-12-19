@@ -28894,11 +28894,32 @@ module Worker_prompt_cases = struct
             : mark)
     | _ -> malformed ""
 
+  type repair = { error : string; source : string }
+
+  let repair_json (r : repair) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("error", (fun s -> `String s) r.error);
+           Option.Some ("source", (fun s -> `String s) r.source);
+         ])
+
+  let repair_of_json : Yojson.Safe.t -> (repair, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "error"; "source" ] members in
+        let* v_error = required string "error" members in
+        let* v_source = required string "source" members in
+        Ok ({ error = v_error; source = v_source } : repair)
+    | _ -> malformed ""
+
   type yield = {
     why : string;
     name : string;
     job : string;
     params : Yojson.Safe.t;
+    repair : repair option;
     piece : string;
     prompt : string;
     requests : requests_item list;
@@ -28912,6 +28933,7 @@ module Worker_prompt_cases = struct
            Option.Some ("name", (fun s -> `String s) r.name);
            Option.Some ("job", (fun s -> `String s) r.job);
            Option.Some ("params", Fun.id r.params);
+           Option.map (fun v -> ("repair", repair_json v)) r.repair;
            Option.Some ("piece", (fun s -> `String s) r.piece);
            Option.Some ("prompt", (fun s -> `String s) r.prompt);
            Option.Some
@@ -28925,7 +28947,16 @@ module Worker_prompt_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [ "why"; "name"; "job"; "params"; "piece"; "prompt"; "requests" ]
+            [
+              "why";
+              "name";
+              "job";
+              "params";
+              "repair";
+              "piece";
+              "prompt";
+              "requests";
+            ]
             members
         in
         let* v_why = required string "why" members in
@@ -28934,6 +28965,7 @@ module Worker_prompt_cases = struct
           required (constant (`String "yield") string) "job" members
         in
         let* v_params = required any "params" members in
+        let* v_repair = optional (record repair_of_json) "repair" members in
         let* v_piece = required string "piece" members in
         let* v_prompt = required string "prompt" members in
         let* v_requests =
@@ -28945,6 +28977,7 @@ module Worker_prompt_cases = struct
              name = v_name;
              job = v_job;
              params = v_params;
+             repair = v_repair;
              piece = v_piece;
              prompt = v_prompt;
              requests = v_requests;
@@ -29001,7 +29034,16 @@ module Worker_prompt_cases = struct
             required =
               [ "why"; "name"; "job"; "params"; "piece"; "prompt"; "requests" ];
             stated =
-              [ "why"; "name"; "job"; "params"; "piece"; "prompt"; "requests" ];
+              [
+                "why";
+                "name";
+                "job";
+                "params";
+                "repair";
+                "piece";
+                "prompt";
+                "requests";
+              ];
             fixed = [ ("job", `String "yield") ];
             read =
               (fun json ->

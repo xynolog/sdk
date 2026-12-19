@@ -1097,6 +1097,24 @@ ROWS: Final = (
         ),
     ),
     Row(
+        function="worker_messages_errors_pdf_cut_off",
+        table="worker/messages.json",
+        place=("errors", "19", "error"),
+        filled=service_texts.worker_messages_errors_pdf_cut_off(max_tokens="{maxTokens}", said="{said}"),
+    ),
+    Row(
+        function="worker_messages_errors_pdf_uncompiled",
+        table="worker/messages.json",
+        place=("errors", "20", "error"),
+        filled=service_texts.worker_messages_errors_pdf_uncompiled(said="{said}"),
+    ),
+    Row(
+        function="worker_messages_errors_output_too_large",
+        table="worker/messages.json",
+        place=("errors", "21", "error"),
+        filled=service_texts.worker_messages_errors_output_too_large(bytes="{bytes}"),
+    ),
+    Row(
         function="worker_messages_factory_key_required",
         table="worker/messages.json",
         place=("factory", "0", "refused"),
@@ -1163,6 +1181,12 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("said", "0", "said"),
         filled=service_texts.worker_messages_said_anthropic(status="{status}", message="{message}"),
+    ),
+    Row(
+        function="worker_messages_said_compile_timed_out",
+        table="worker/messages.json",
+        place=("said", "1", "said"),
+        filled=service_texts.worker_messages_said_compile_timed_out(seconds="{seconds}"),
     ),
     Row(
         function="worker_messages_stop_details_category",
@@ -1397,6 +1421,66 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("logged", "16", "fields", "operation"),
         filled=service_texts.worker_messages_logged_limits_unsent_fields_operation(operation="{operation}"),
+    ),
+    Row(
+        function="worker_messages_logged_pdf_repaired_fields_attempt",
+        table="worker/messages.json",
+        place=("logged", "17", "fields", "attempt"),
+        filled=service_texts.worker_messages_logged_pdf_repaired_fields_attempt(attempt="{attempt}"),
+    ),
+    Row(
+        function="worker_messages_logged_citations_unmarked_fields_citations",
+        table="worker/messages.json",
+        place=("logged", "18", "fields", "citations"),
+        filled=service_texts.worker_messages_logged_citations_unmarked_fields_citations(citations="{citations}"),
+    ),
+    Row(
+        function="worker_messages_logged_citation_unlanded_fields_cited_resource_id",
+        table="worker/messages.json",
+        place=("logged", "19", "fields", "citedResourceId"),
+        filled=service_texts.worker_messages_logged_citation_unlanded_fields_cited_resource_id(cited_resource_id="{citedResourceId}"),
+    ),
+    Row(
+        function="worker_messages_logged_pdf_text_absent_fields_job_id",
+        table="worker/messages.json",
+        place=("logged", "20", "fields", "jobId"),
+        filled=service_texts.worker_messages_logged_pdf_text_absent_fields_job_id(job_id="{jobId}"),
+    ),
+    Row(
+        function="worker_messages_logged_pdf_text_absent_fields_resource_id",
+        table="worker/messages.json",
+        place=("logged", "20", "fields", "resourceId"),
+        filled=service_texts.worker_messages_logged_pdf_text_absent_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="worker_messages_logged_pdf_text_absent_fields_citations",
+        table="worker/messages.json",
+        place=("logged", "20", "fields", "citations"),
+        filled=service_texts.worker_messages_logged_pdf_text_absent_fields_citations(citations="{citations}"),
+    ),
+    Row(
+        function="worker_messages_logged_citation_unfound_fields_job_id",
+        table="worker/messages.json",
+        place=("logged", "21", "fields", "jobId"),
+        filled=service_texts.worker_messages_logged_citation_unfound_fields_job_id(job_id="{jobId}"),
+    ),
+    Row(
+        function="worker_messages_logged_citation_unfound_fields_resource_id",
+        table="worker/messages.json",
+        place=("logged", "21", "fields", "resourceId"),
+        filled=service_texts.worker_messages_logged_citation_unfound_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="worker_messages_logged_citation_unfound_fields_cited_resource_id",
+        table="worker/messages.json",
+        place=("logged", "21", "fields", "citedResourceId"),
+        filled=service_texts.worker_messages_logged_citation_unfound_fields_cited_resource_id(cited_resource_id="{citedResourceId}"),
+    ),
+    Row(
+        function="worker_messages_logged_citation_unfound_fields_landed_page",
+        table="worker/messages.json",
+        place=("logged", "21", "fields", "landedPage"),
+        filled=service_texts.worker_messages_logged_citation_unfound_fields_landed_page(landed_page="{landedPage}"),
     ),
 )
 """Each text's function that takes no number."""

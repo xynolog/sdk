@@ -238,6 +238,16 @@ the coming release's, and gathers its changes as they land.
   `UnifiedAnnotationsPanel` take that page, or null until it arrives, as
   `referencedBy`, where they took the list, and the panel's count is the page's
   `total`. The resource viewer page's state unit holds the same.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. `service-texts` gains a function for each new
+  text: its three errors, such as
+  `workerMessagesErrorsPdfUncompiled({ said })`, what is said of a compile that
+  was ended, and the fields of its logged rows. `PDF_COMPILE_TIMEOUT_MS` is how
+  long one run of the `typst` program may go on. The worker's prompt cases hold
+  a prompt that asks again for a PDF whose source did not compile, with what it
+  hands back (`WorkerPromptCasesRepair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
 
 ### Removed
 

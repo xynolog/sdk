@@ -33,6 +33,7 @@ let held_job_stall_ms = 900000
 let held_job_stall_check_ms = 60000
 let mark_commit_timeout_ms = 60000
 let generated_text_asks_count = 8
+let pdf_compile_timeout_ms = 30000
 let anchored_text_reask_ms = 5000
 let hover_delay_ms = 150
 let search_debounce_ms = 250
