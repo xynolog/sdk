@@ -231,7 +231,8 @@ and validate_kind direction path holders shape = function
   | `Assoc fields ->
       let* () =
         check path
-          (within Int.compare shape.min_members None (List.length fields))
+          (within Int.compare shape.min_members shape.max_members
+             (List.length fields))
       in
       let* fields = validate_object direction path holders shape fields in
       Ok (`Assoc fields)

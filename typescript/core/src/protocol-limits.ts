@@ -43,4 +43,6 @@ export const itemLimits = {
   'BrowseProfilesRequest.dids': 500,
   'BusSubscribeRequest.pendingReplies': 256,
   'BusSubscribeRequest.scoped': 512,
+  'KnowledgeGraph.nodes': 500,
+  'KnowledgeGraph.edges': 1000,
 } as const;

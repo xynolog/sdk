@@ -9,4 +9,5 @@ public sealed record LibrarianMessages
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
     [global::Xynolog.Serialization.Wire("boot")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerMessagesBootItem> Boot { get; init; }
+    [global::Xynolog.Serialization.Wire("logged")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.SmelterMessagesLoggedItem> Logged { get; init; }
 }

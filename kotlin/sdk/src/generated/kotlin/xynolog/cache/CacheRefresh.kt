@@ -38,7 +38,7 @@ internal enum class CacheQuery(
     Events("events"),
 
     /**
-     * The annotations elsewhere that refer to a resource.
+     * A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.
      */
     ReferencedBy("referencedBy"),
 

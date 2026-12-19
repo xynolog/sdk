@@ -46,11 +46,21 @@ let resource client ?(options : R.Gather_resource_options.t option) resource =
     (Client_core.read Models.gather_resource_complete (fun model ->
          (R.Gather_resource_complete.of_model model).response))
 
-let referenced_by client resource =
+let referenced_by client ?(filters : R.Referenced_by_filters.t option) resource
+    =
+  let given read = Option.bind filters read in
+  let resource_id = Identifiers.Resource_id.to_string resource in
   Client_core.query client
     ( Live_facts.Query.referenced_by,
-      Some (Identifiers.Resource_id.to_string resource),
-      None )
-    (Client_core.read_list
-       (Client_core.read Models.get_referenced_by_response_referenced_by_item
-          R.Get_referenced_by_response_referenced_by_item.of_model))
+      Some resource_id,
+      Some
+        (Yojson.Raw.to_string
+           (R.Gather_referenced_by_request.to_json
+              {
+                resource_id;
+                motivation = given (fun f -> f.motivation);
+                offset = given (fun f -> f.offset);
+                limit = given (fun f -> f.limit);
+              })) )
+    (Client_core.read Models.get_referenced_by_response
+       R.Get_referenced_by_response.of_model)

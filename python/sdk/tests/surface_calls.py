@@ -255,7 +255,14 @@ def gather_resource(client: Client, args: Args) -> Awaitable[object] | None:
 
 
 def gather_referenced_by(client: Client, args: Args) -> Awaitable[object] | None:
-    return fresh(client.gather.referenced_by(resource_id=given(args, "resourceId", RESOURCE_ID)))
+    return fresh(
+        client.gather.referenced_by(
+            resource_id=given(args, "resourceId", RESOURCE_ID),
+            motivation=member(args, "filters", "motivation", MOTIVATION),
+            offset=member(args, "filters", "offset", INT),
+            limit=member(args, "filters", "limit", INT),
+        )
+    )
 
 
 def match_search(client: Client, args: Args) -> Awaitable[object] | None:

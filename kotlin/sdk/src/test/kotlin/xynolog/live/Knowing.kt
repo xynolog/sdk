@@ -105,7 +105,7 @@ private val ANSWERS: Map<String, JsonElement> = mapOf(
     "browse:resource-requested" to JsonObject(mapOf("resource" to descriptor(RESOURCE), "lastSequence" to JsonPrimitive(1))),
     "browse:annotation-requested" to JsonObject(mapOf("annotation" to annotation(ANNOTATION, RESOURCE), "resource" to JsonNull, "resolvedResource" to JsonNull)),
     "browse:events-requested" to json("""{"events":[],"total":0,"resourceId":"${RESOURCE.value}"}"""),
-    "gather:referenced-by-requested" to json("""{"referencedBy":[]}"""),
+    "gather:referenced-by-requested" to json("""{"referencedBy":[],"total":0,"offset":0,"limit":50}"""),
     "browse:resources-requested" to PAGE,
     "match:resources-requested" to JsonObject(PAGE + ("matchKind" to JsonPrimitive("lexical"))),
     "browse:entity-types-requested" to json("""{"entityTypes":["Person"]}"""),

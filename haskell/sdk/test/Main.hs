@@ -504,7 +504,7 @@ faultsAs written text expected = do
 -- | A pattern's group is one of its alternatives, repeated as often as it
 -- says, and a text is of the pattern when some reading of it takes all of it.
 -- An object carries no set of notAll whole, a member that holds null being
--- carried; carries at least minMembers members; and names each of its members
+-- carried; carries minMembers to maxMembers members; and names each of its members
 -- as names says. A reader refuses a part it does not know.
 requiredWalkerCases :: IO ()
 requiredWalkerCases = do
@@ -556,6 +556,11 @@ requiredWalkerCases = do
   faultsAs oneOrMore "{\"a\":1}" Nothing
   faultsAs oneOrMore "{}" (malformed "")
 
+  let oneOrNone = "{\"kinds\":[\"object\"],\"maxMembers\":1}"
+  faultsAs oneOrNone "{}" Nothing
+  faultsAs oneOrNone "{\"a\":1}" Nothing
+  faultsAs oneOrNone "{\"a\":1,\"b\":null}" (malformed "")
+
   let lower = "{\"kinds\":[\"object\"],\"names\":{\"kinds\":[\"string\"],\"pattern\":[{\"of\":[[97,122]],\"min\":1}]}}"
   faultsAs lower "{\"ab\":1,\"cd\":2}" Nothing
   faultsAs lower "{\"ab\":1,\"Cd\":2,\"X\":3}" (malformed "Cd")
@@ -568,7 +573,7 @@ requiredWalkerCases = do
   let boundedFirst = "{\"kinds\":[\"object\"],\"minMembers\":2,\"required\":[\"a\"]}"
   faultsAs boundedFirst "{}" (malformed "")
   faultsAs boundedFirst "{\"b\":1,\"c\":1}" (lacks "a")
-  putStrLn "PASS common required-shape reader holds patterns, notAll, minMembers and names in order"
+  putStrLn "PASS common required-shape reader holds patterns, notAll, minMembers, maxMembers and names in order"
 
 main :: IO ()
 main = do

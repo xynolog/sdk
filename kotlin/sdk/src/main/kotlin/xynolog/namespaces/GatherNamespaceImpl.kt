@@ -12,11 +12,13 @@ import xynolog.identifiers.ResourceId
 import xynolog.types.GatherAnnotationComplete
 import xynolog.types.GatherAnnotationOptions
 import xynolog.types.GatherAnnotationRequest
+import xynolog.types.GatherReferencedByRequest
 import xynolog.types.GatherResourceOptions
 import xynolog.types.GatherResourceRequest
 import xynolog.types.GatherResourceRequestOptions
 import xynolog.types.GatheredContext
-import xynolog.types.GetReferencedByResponseReferencedByItem
+import xynolog.types.GetReferencedByResponse
+import xynolog.types.ReferencedByFilters
 import java.util.concurrent.CompletableFuture
 
 /** Assembling the context a model is given, and what refers to a resource. */
@@ -62,8 +64,19 @@ public class GatherNamespaceImpl internal constructor(private val links: Links, 
     override fun resourceFuture(resourceId: ResourceId, options: GatherResourceOptions?): CompletableFuture<GatheredContext> =
         links.future { resource(resourceId, options) }
 
-    /** The annotations elsewhere that refer to a resource: a live query. */
+    /**
+     * A page of the annotations elsewhere that refer to a resource, as
+     * `filters` state it, and the Librarian's own page where they state none:
+     * a live query. The answer's `total` counts them all.
+     */
     @JvmExposeBoxed
-    override fun referencedBy(resourceId: ResourceId): Cached<List<GetReferencedByResponseReferencedByItem>> =
-        live.query(Keyed(live.referencedBy, resourceId, { it }, links.transport to resourceId))
+    override fun referencedBy(resourceId: ResourceId, filters: ReferencedByFilters?): Cached<GetReferencedByResponse> {
+        val request = GatherReferencedByRequest(
+            resourceId = resourceId,
+            motivation = filters?.motivation,
+            offset = filters?.offset,
+            limit = filters?.limit,
+        )
+        return live.query(Keyed(live.referencedBy, request, { it }, links.transport to resourceId))
+    }
 }

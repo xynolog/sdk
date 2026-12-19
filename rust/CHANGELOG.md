@@ -27,6 +27,10 @@ the coming release's, and gathers its changes as they land.
   resource's id. Protocol's
   `librarian/derive-views-cases.json` holds it to the views every
   implementation reads.
+- `xynolog::locales`, generated from `locales/registry.json`: `LOCALES`, each
+  supported language's code, native name and English name, as a `LocaleInfo`,
+  in the registry's order. A worker tells a model which language a text is in
+  by its English name.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
@@ -118,8 +122,35 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
   `Display` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. The SDK types no table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referenced_by` takes filters, an `Option<ReferencedByFilters>`
+  of `motivation`, `offset` and `limit`, after the resource, and answers a
+  `Cached<GetReferencedByResponse>`, where it answered the list of them all. A
+  page has 50 of them where no limit is stated, and 100 at most, and its
+  `total` counts them all. The live query is kept per resource and filters, and
+  an event that asks again for what refers to a resource asks again for each
+  page of it held. The `browse_related` tool takes `limit` and `offset`, and
+  answers `total`, `offset` and `limit` beside its page. A `GatheredContext`
+  states the most nodes, edges, related texts, similar passages, suggested
+  references and entity types it holds: one with more is refused as malformed,
+  as is any object with more members than its schema's `maxProperties`, which
+  the SDK now reads.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. `service_texts` gains a function for each new
+  text: its three errors, such as
+  `worker_messages_errors_pdf_uncompiled(said)`, what is said of a compile that
+  was ended, and the fields of its logged rows. `timing::PDF_COMPILE_TIMEOUT`
+  is how long one run of the `typst` program may go on. The worker's prompt
+  cases hold a prompt that asks again for a PDF whose source did not compile,
+  with what it hands back (`WorkerPromptCasesRepair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains `logged`, and
+  `service_texts` a function for each text a row fills, such as
+  `librarian_messages_logged_text_scores_fields_resources(resources)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `service_texts`
   writes that line, and its last parameter is `fault`, where it was `members`:
   what `Fault`'s `Display` writes of the document's first fault, in place of a
@@ -138,7 +169,7 @@ the coming release's, and gathers its changes as they land.
   are gone with `members` of `ServiceEnvironmentBootRefusals` and `reasons` of
   `WorkerMessages`. The table of the shared refusals lists the Smelter among
   its `services`, and the Weaver's `boot` has the rows `unnamed`, `unreadable`,
-  `not-json` and `invalid`.
+  `not-json`, `invalid` and `unset`.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

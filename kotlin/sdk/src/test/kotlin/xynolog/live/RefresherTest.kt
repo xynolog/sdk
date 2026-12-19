@@ -37,6 +37,7 @@ import xynolog.transport.Frame
 import xynolog.types.Annotation
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
+import xynolog.types.ReferencedByFilters
 import xynolog.types.wireJson
 
 /** How long the asks an event causes are given to be made. */
@@ -482,6 +483,28 @@ class RefresherTest {
         kb.deliver(event(CacheRefreshTrigger.BusResumeGap))
         delay(SETTLE)
         assertEquals(listOf(ANNOTATION.value, third.value), annotationsAskedFor(since))
+        world.close()
+    }
+
+    @Test
+    fun anEventAboutAResourceAsksAgainForEachPageHeldOfWhatRefersToIt() = runTest {
+        val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, windowMs = 0)
+        val kb = world.kb
+        val further = ReferencedByFilters(offset = 50)
+
+        // Two pages of one resource, and one of another.
+        for ((resource, filters) in listOf(RESOURCE to null, RESOURCE to further, OTHER to null)) {
+            world.watch(world.client.gather.referencedBy(resource, filters)).ready()
+        }
+        delay(SETTLE)
+        val since = kb.askedFor("gather:referenced-by-requested").size
+        // The stream missed what was recorded of the resource: each page held of it is asked for, and no other resource's.
+        kb.deliver(event(CacheRefreshTrigger.BusResumeGap))
+        delay(SETTLE)
+        assertEquals(
+            setOf(json("""{"resourceId":"${RESOURCE.value}"}"""), json("""{"resourceId":"${RESOURCE.value}","offset":50}""")),
+            kb.askedFor("gather:referenced-by-requested").drop(since).map { it.payload }.toSet(),
+        )
         world.close()
     }
 

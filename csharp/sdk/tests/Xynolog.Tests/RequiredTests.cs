@@ -60,7 +60,7 @@ public sealed class RequiredTests
     }
 
     // An object carries no set of notAll whole, a member that holds null being carried; carries at least minMembers
-    // members; and names each of its members as names says.
+    // members and at most maxMembers; and names each of its members as names says.
     [Fact]
     public void AnObjectsMembersAreHeldTogether()
     {
@@ -73,6 +73,11 @@ public sealed class RequiredTests
         const string some = """{"kinds":["object"],"minMembers":1}""";
         FaultsAs(some, """{"a":1}""", null);
         FaultsAs(some, "{}", Malformed(""));
+
+        const string few = """{"kinds":["object"],"maxMembers":1}""";
+        FaultsAs(few, "{}", null);
+        FaultsAs(few, """{"a":1}""", null);
+        FaultsAs(few, """{"a":1,"b":null}""", Malformed(""));
 
         const string lower = """{"kinds":["object"],"names":""" + Lower + "}";
         FaultsAs(lower, """{"ab":1,"cd":2}""", null);

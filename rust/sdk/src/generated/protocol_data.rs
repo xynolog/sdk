@@ -14728,6 +14728,13 @@ pub struct WorkerPromptCasesMark {
     pub requests: Vec<WorkerPromptCasesRequestsItem>,
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerPromptCasesRepair {
+    pub error: String,
+    pub source: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum WorkerPromptCasesYieldJob {
     #[serde(rename = "yield")]
@@ -14746,6 +14753,12 @@ pub struct WorkerPromptCasesYield {
     pub name: String,
     pub job: WorkerPromptCasesYieldJob,
     pub params: Value,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub repair: Option<WorkerPromptCasesRepair>,
     pub piece: String,
     pub prompt: String,
     pub requests: Vec<WorkerPromptCasesRequestsItem>,
@@ -14779,7 +14792,7 @@ impl WorkerPromptCasesCasesItem {
                 "why", "name", "job", "params", "piece", "prompt", "requests",
             ],
             allowed: Some(&[
-                "why", "name", "job", "params", "piece", "prompt", "requests",
+                "why", "name", "job", "params", "repair", "piece", "prompt", "requests",
             ]),
             fixed: &[("job", &[Literal::Text("yield")])],
             values: None,
@@ -15193,6 +15206,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ReconciledSpan.json",
         "specs/src/client/types/ReconciledSpan.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ReferencedByFilters.json",
+        "specs/src/client/types/ReferencedByFilters.json",
     ),
     (
         "https://xynolog.org/protocol/RequestFailureCode.json",

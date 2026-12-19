@@ -2348,6 +2348,15 @@ const busReplyBoundsByShape: Shape = {
   closed: ['by'],
 };
 
+const busReplyBoundsNeverShape: Shape = {
+  kinds: ['object'],
+  required: ['never'],
+  members: {
+    never: { kinds: ['string'] },
+  },
+  closed: ['never'],
+};
+
 const busReplyBoundsGrowsShape: Shape = {
   kinds: ['object'],
   required: ['grows'],
@@ -2358,7 +2367,11 @@ const busReplyBoundsGrowsShape: Shape = {
 };
 
 const busReplyBoundsValueValueShape: Shape = {
-  oneOf: [busReplyBoundsByShape, busReplyBoundsGrowsShape],
+  oneOf: [
+    busReplyBoundsByShape,
+    busReplyBoundsNeverShape,
+    busReplyBoundsGrowsShape,
+  ],
 };
 
 const busReplyBoundsTableShape: Shape = {
@@ -7046,17 +7059,40 @@ const librarianMessagesWorkerMessagesBootItemShape: Shape = {
   ],
 };
 
+const librarianMessagesLogLevelShape: Shape = {
+  kinds: ['string'],
+  enum: ['error', 'warn', 'info', 'http', 'debug'],
+};
+
+const librarianMessagesSmelterMessagesLoggedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+  members: {
+    name: { kinds: ['string'] },
+    level: librarianMessagesLogLevelShape,
+    situation: { kinds: ['string'] },
+    message: { kinds: ['string'] },
+    fields: { kinds: ['object'], values: { kinds: ['string'] } },
+    carries: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+};
+
 const librarianMessagesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'boot'],
+  required: ['$comment', 'boot', 'logged'],
   members: {
     $comment: { kinds: ['string'] },
     boot: {
       kinds: ['array'],
       items: librarianMessagesWorkerMessagesBootItemShape,
     },
+    logged: {
+      kinds: ['array'],
+      items: librarianMessagesSmelterMessagesLoggedItemShape,
+    },
   },
-  closed: ['$comment', 'boot'],
+  closed: ['$comment', 'boot', 'logged'],
 };
 
 /** protocol/specs/src/librarian/messages.json, read as its table's model. */
@@ -16350,11 +16386,17 @@ export type WorkerPromptCasesMark = {
   requests: WorkerPromptCasesRequestsItem[];
 };
 
+export type WorkerPromptCasesRepair = {
+  error: string;
+  source: string;
+};
+
 export type WorkerPromptCasesYield = {
   why: string;
   name: string;
   job: 'yield';
   params: Json;
+  repair?: WorkerPromptCasesRepair;
   piece: string;
   prompt: string;
   requests: WorkerPromptCasesRequestsItem[];
@@ -16457,6 +16499,16 @@ const workerPromptCasesMarkShape: Shape = {
   ],
 };
 
+const workerPromptCasesRepairShape: Shape = {
+  kinds: ['object'],
+  required: ['error', 'source'],
+  members: {
+    error: { kinds: ['string'] },
+    source: { kinds: ['string'] },
+  },
+  closed: ['error', 'source'],
+};
+
 const workerPromptCasesYieldShape: Shape = {
   kinds: ['object'],
   required: ['why', 'name', 'job', 'params', 'piece', 'prompt', 'requests'],
@@ -16465,11 +16517,21 @@ const workerPromptCasesYieldShape: Shape = {
     name: { kinds: ['string'] },
     job: { enum: ['yield'] },
     params: {},
+    repair: workerPromptCasesRepairShape,
     piece: { kinds: ['string'] },
     prompt: { kinds: ['string'] },
     requests: { kinds: ['array'], items: workerPromptCasesRequestsItemShape },
   },
-  closed: ['why', 'name', 'job', 'params', 'piece', 'prompt', 'requests'],
+  closed: [
+    'why',
+    'name',
+    'job',
+    'params',
+    'repair',
+    'piece',
+    'prompt',
+    'requests',
+  ],
 };
 
 const workerPromptCasesCasesItemShape: Shape = {
@@ -16710,6 +16772,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/PutBinaryRequest.json',
   'https://xynolog.org/protocol/QuotedText.json',
   'https://xynolog.org/protocol/ReconciledSpan.json',
+  'https://xynolog.org/protocol/ReferencedByFilters.json',
   'https://xynolog.org/protocol/RequestFailureCode.json',
   'https://xynolog.org/protocol/ResourceRepresentation.json',
   'https://xynolog.org/protocol/ResourceRepresentationStream.json',
@@ -17454,6 +17517,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/QuotedText.json',
   'https://xynolog.org/protocol/ReconciledSpan.json':
     'specs/src/client/types/ReconciledSpan.json',
+  'https://xynolog.org/protocol/ReferencedByFilters.json':
+    'specs/src/client/types/ReferencedByFilters.json',
   'https://xynolog.org/protocol/RequestFailureCode.json':
     'specs/src/client/types/RequestFailureCode.json',
   'https://xynolog.org/protocol/ResourceRepresentation.json':

@@ -3,10 +3,15 @@ struct GatherNamespace: GatherNamespaceProtocol {
   let lifetime: Lifetime
   let live: LiveQueries
 
-  func referencedBy(_ resourceId: ResourceId) -> Cached<
-    [GetReferencedByResponseReferencedByItem]
+  /// A page of the annotations elsewhere that refer to `resourceId`: the page `filters` state, and
+  /// the service's own when they state none. The answer's `total` counts them all.
+  func referencedBy(_ resourceId: ResourceId, filters: ReferencedByFilters?) -> Cached<
+    GetReferencedByResponse
   > {
-    live.referencedBy.observe(resourceId)
+    live.referencedBy.observe(
+      GatherReferencedByRequest(
+        resourceId: resourceId, motivation: filters?.motivation, offset: filters?.offset,
+        limit: filters?.limit))
   }
   func annotation(
     resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions?

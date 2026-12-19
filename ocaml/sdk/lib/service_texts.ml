@@ -872,6 +872,186 @@ let librarian_messages_boot_provider_unmade ~actor ~provider ~refused =
    `\\{refused\\}` definitions/tables/worker/messages.ml's `factory` row \
    `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal."]
 
+let librarian_messages_logged_request_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/channel."]
+
+let librarian_messages_logged_request_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/fault."]
+
+let librarian_messages_logged_signal_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/channel."]
+
+let librarian_messages_logged_signal_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/fault."]
+
+let librarian_messages_logged_view_unread_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A view that only adds to an answer and cannot be read (LIBRARIAN.md \
+   \194\167 What a failed read does): `\\{resourceId\\}` is the resource it is \
+   the view of. `error` says why. protocol/specs/src/librarian/messages.json, \
+   /logged/2/fields/resourceId."]
+
+let librarian_messages_logged_neighbours_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   neighbours the graph does not hold, or could not read, and the views do, so \
+   that each is described from its view: `\\{count\\}` is how many, in decimal \
+   digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count."]
+
+let librarian_messages_logged_vector_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   resources the vector index answered the graph does not hold, or could not \
+   read, and the views do, so that each is described from its view: \
+   `\\{count\\}` is how many, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/5/fields/count."]
+
+let librarian_messages_logged_text_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A text search answered by meaning (LIBRARIAN.md \194\167 Text search) that \
+   had resources on its page the graph does not hold, or could not read, and \
+   the views do, so that each is described from its view: `\\{count\\}` is how \
+   many, in decimal digits. protocol/specs/src/librarian/messages.json, \
+   /logged/6/fields/count."]
+
+let librarian_messages_logged_text_scores_fields_chunk_hits ~chunk_hits =
+  String.concat "" [ chunk_hits ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/chunkHits."]
+
+let librarian_messages_logged_text_scores_fields_resources ~resources =
+  String.concat "" [ resources ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/resources."]
+
+let librarian_messages_logged_text_scores_fields_above_floor ~above_floor =
+  String.concat "" [ above_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/aboveFloor."]
+
+let librarian_messages_logged_text_scores_fields_below_floor ~below_floor =
+  String.concat "" [ below_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/belowFloor."]
+
+let librarian_messages_logged_graph_behind_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId."]
+
+let librarian_messages_logged_graph_behind_fields_last_sequence ~last_sequence =
+  String.concat "" [ last_sequence ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence."]
+
+let librarian_messages_logged_index_unsettled_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource whose bytes the Smelter decided nothing of within \
+   the settle bound (LIBRARIAN.md \194\167 The two waits): `\\{resourceId\\}` \
+   is the resource. protocol/specs/src/librarian/messages.json, \
+   /logged/10/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_motivation ~motivation =
+  String.concat "" [ motivation ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/motivation."]
+
+let librarian_messages_logged_citing_from_view_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on (LIBRARIAN.md \194\167 What refers \
+   to a resource) that the graph does not hold, or could not read, and the \
+   views do: `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId."]
+
+let librarian_messages_logged_citing_undescribed_fields_resource_id ~resource_id
+    =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on that neither the graph nor a view \
+   that can be read describes, so that its entries state no name (LIBRARIAN.md \
+   \194\167 What refers to a resource): `\\{resourceId\\}` is the resource. \
+   Where its view could not be read, `view-unread` is logged too. \
+   protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId."]
+
 let service_environment_boot_refusals_line ~refusal =
   String.concat "" [ "[fatal] "; refusal ]
 [@@ocaml.doc
@@ -1575,6 +1755,43 @@ let worker_messages_errors_over_window ~prompt_tokens ~max_tokens ~model
    each number in decimal digits. protocol/specs/src/worker/messages.json, \
    /errors/18/error."]
 
+let worker_messages_errors_pdf_cut_off ~max_tokens ~said =
+  String.concat ""
+    [
+      "Generation stopped at the maxTokens ceiling (";
+      max_tokens;
+      " tokens) and the cut-off Typst source does not compile \226\128\148 \
+       repair cannot help; raise maxTokens. Compile error: ";
+      said;
+    ]
+[@@ocaml.doc
+  "A yield job to PDF whose model was cut off in a source that does not \
+   compile (Y12): `\\{maxTokens\\}` is the tokens asked for, in decimal \
+   digits, and `\\{said\\}` what the compiler said, which varies, or `said`'s \
+   `compile-timed-out`. protocol/specs/src/worker/messages.json, \
+   /errors/19/error."]
+
+let worker_messages_errors_pdf_uncompiled ~said =
+  String.concat ""
+    [ "Typst compilation failed after 2 repair attempts: "; said ]
+[@@ocaml.doc
+  "A yield job to PDF whose source did not compile, and neither did either \
+   repair of it (Y12): `\\{said\\}` is what the compiler said of the last, \
+   which varies, or `said`'s `compile-timed-out`. \
+   protocol/specs/src/worker/messages.json, /errors/20/error."]
+
+let worker_messages_errors_output_too_large ~bytes =
+  String.concat ""
+    [
+      "Generated artifact exceeds the output byte budget: ";
+      bytes;
+      " bytes > 209715200. Refusing a runaway generation.";
+    ]
+[@@ocaml.doc
+  "A yield job that made a document of more than 209715200 bytes (Y14): \
+   `\\{bytes\\}` is how many it is, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /errors/21/error."]
+
 let worker_messages_factory_key_required ~called =
   String.concat ""
     [ "api_key is required for the "; called; " inference client" ]
@@ -1660,6 +1877,19 @@ let worker_messages_said_anthropic ~status ~message =
    `error.message`, or the body as it was sent where it is not JSON whose \
    `error` has a `message` that is a text. \
    protocol/specs/src/worker/messages.json, /said/0/said."]
+
+let worker_messages_said_compile_timed_out ~seconds =
+  String.concat ""
+    [
+      "error: the source was still compiling after ";
+      seconds;
+      " seconds and was stopped. Look for a loop that runs too long";
+    ]
+[@@ocaml.doc
+  "A PDF's source whose compile was ended (Y19), in the place of what the \
+   compiler says of one it refuses, wherever that is said: `\\{seconds\\}` is \
+   `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, \
+   in decimal digits. protocol/specs/src/worker/messages.json, /said/1/said."]
 
 let worker_messages_stop_details_category ~category =
   String.concat "" [ " ("; category; ")" ]
@@ -2016,3 +2246,100 @@ let worker_messages_logged_limits_unsent_fields_operation ~operation =
    `job:limits-requested`, `match:limits-requested` or \
    `gather:limits-requested`. `error` is the failure's words. \
    protocol/specs/src/worker/messages.json, /logged/16/fields/operation."]
+
+let worker_messages_logged_pdf_repaired_fields_attempt ~attempt =
+  String.concat "" [ attempt ]
+[@@ocaml.doc
+  "A PDF's source the compiler refused, handed back to the model (Y12): \
+   `\\{attempt\\}` is which repair it is, `1` or `2`. `error` is what the \
+   compiler said, or its first 500 code points. \
+   protocol/specs/src/worker/messages.json, /logged/17/fields/attempt."]
+
+let worker_messages_logged_citations_unmarked_fields_citations ~citations =
+  String.concat "" [ citations ]
+[@@ocaml.doc
+  "A PDF whose source compiles, and does not with each claim's end marked, so \
+   that it is uploaded without its citations (Y13): `\\{citations\\}` is how \
+   many there were, in decimal digits. `error` is what the compiler said, or \
+   its first 500 code points. protocol/specs/src/worker/messages.json, \
+   /logged/18/fields/citations."]
+
+let worker_messages_logged_citation_unlanded_fields_cited_resource_id
+    ~cited_resource_id =
+  String.concat "" [ cited_resource_id ]
+[@@ocaml.doc
+  "A citation of a PDF the compiler gives no point for (Y13): \
+   `\\{citedResourceId\\}` is the resource it cites. `exactPreview` is its \
+   claim, or the claim's first 80 code points. \
+   protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId."]
+
+let worker_messages_logged_pdf_text_absent_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "A PDF the job made whose text is not to be had, so that none of its \
+   citations is made (Y15): `\\{jobId\\}` is the job, `\\{resourceId\\}` the \
+   PDF's resource, and `\\{citations\\}` how many there were, in decimal \
+   digits. `reason` says why: the answer's `declined`, or its `kind` where it \
+   states none, or the failure's words where the asking failed. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/jobId."]
+
+let worker_messages_logged_pdf_text_absent_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A PDF the job made whose text is not to be had, so that none of its \
+   citations is made (Y15): `\\{jobId\\}` is the job, `\\{resourceId\\}` the \
+   PDF's resource, and `\\{citations\\}` how many there were, in decimal \
+   digits. `reason` says why: the answer's `declined`, or its `kind` where it \
+   states none, or the failure's words where the asking failed. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId."]
+
+let worker_messages_logged_pdf_text_absent_fields_citations ~citations =
+  String.concat "" [ citations ]
+[@@ocaml.doc
+  "A PDF the job made whose text is not to be had, so that none of its \
+   citations is made (Y15): `\\{jobId\\}` is the job, `\\{resourceId\\}` the \
+   PDF's resource, and `\\{citations\\}` how many there were, in decimal \
+   digits. `reason` says why: the answer's `declined`, or its `kind` where it \
+   states none, or the failure's words where the asking failed. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/citations."]
+
+let worker_messages_logged_citation_unfound_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "A citation whose claim is not in the PDF's text where the compiler says it \
+   ended (Y16): `\\{jobId\\}` is the job, `\\{resourceId\\}` the PDF's \
+   resource, `\\{citedResourceId\\}` the resource it cites, and \
+   `\\{landedPage\\}` the page the compiler says, in decimal digits. \
+   `exactPreview` is the claim, or its first 80 code points. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/jobId."]
+
+let worker_messages_logged_citation_unfound_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A citation whose claim is not in the PDF's text where the compiler says it \
+   ended (Y16): `\\{jobId\\}` is the job, `\\{resourceId\\}` the PDF's \
+   resource, `\\{citedResourceId\\}` the resource it cites, and \
+   `\\{landedPage\\}` the page the compiler says, in decimal digits. \
+   `exactPreview` is the claim, or its first 80 code points. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId."]
+
+let worker_messages_logged_citation_unfound_fields_cited_resource_id
+    ~cited_resource_id =
+  String.concat "" [ cited_resource_id ]
+[@@ocaml.doc
+  "A citation whose claim is not in the PDF's text where the compiler says it \
+   ended (Y16): `\\{jobId\\}` is the job, `\\{resourceId\\}` the PDF's \
+   resource, `\\{citedResourceId\\}` the resource it cites, and \
+   `\\{landedPage\\}` the page the compiler says, in decimal digits. \
+   `exactPreview` is the claim, or its first 80 code points. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId."]
+
+let worker_messages_logged_citation_unfound_fields_landed_page ~landed_page =
+  String.concat "" [ landed_page ]
+[@@ocaml.doc
+  "A citation whose claim is not in the PDF's text where the compiler says it \
+   ended (Y16): `\\{jobId\\}` is the job, `\\{resourceId\\}` the PDF's \
+   resource, `\\{citedResourceId\\}` the resource it cites, and \
+   `\\{landedPage\\}` the page the compiler says, in decimal digits. \
+   `exactPreview` is the claim, or its first 80 code points. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage."]

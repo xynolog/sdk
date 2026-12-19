@@ -157,6 +157,7 @@ __all__ = [
     "BusReplyBounds",
     "BusReplyBoundsRepliesValueValueBy",
     "BusReplyBoundsRepliesValueValueGrows",
+    "BusReplyBoundsRepliesValueValueNever",
     "BusResumeGap",
     "BusResumeGapReason",
     "BusStreamMessage",
@@ -733,6 +734,7 @@ __all__ = [
     "ReconciledSpanFirstOfMany",
     "ReconciledSpanFuzzyMatch",
     "ReconciledSpanUniqueMatch",
+    "ReferencedByFilters",
     "ReplyEventId",
     "Representation",
     "RepresentationAddedPayload",
@@ -3153,7 +3155,20 @@ class BusReplyBoundsRepliesValueValueBy(WireModel, frozen=True, extra="forbid"):
     A list or map bounded by a member of the request.
     """
 
-    by: Annotated[str, Field(description="The member of the request that bounds it: an array, or an integer with a maximum.")]
+    by: Annotated[
+        str,
+        Field(
+            description="The way to the member of the request that bounds it, an array or an integer with a maximum: the names of the members it is within and its own, joined by dots."
+        ),
+    ]
+
+
+class BusReplyBoundsRepliesValueValueNever(WireModel, frozen=True, extra="forbid"):
+    """
+    A list or map of a schema the reply shares with another operation's, which this one never states.
+    """
+
+    never: Annotated[str, Field(description="Why it never states it.")]
 
 
 class BusReplyBoundsRepliesValueValueGrows(WireModel, frozen=True, extra="forbid"):
@@ -3171,7 +3186,9 @@ class BusReplyBounds(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     replies: Annotated[
-        dict[str, dict[str, BusReplyBoundsRepliesValueValueBy | BusReplyBoundsRepliesValueValueGrows]],
+        dict[
+            str, dict[str, BusReplyBoundsRepliesValueValueBy | BusReplyBoundsRepliesValueValueNever | BusReplyBoundsRepliesValueValueGrows]
+        ],
         Field(description="Each operation, by its request's channel."),
     ]
 
@@ -3809,7 +3826,8 @@ class ClientOptionDefaults(WireModel, frozen=True, extra="forbid"):
 
 
 type ClientRefreshQueriesItemAsksPer = Annotated[
-    Literal["resource", "annotation", "filters"], Field(description="What one is kept per; absent, the knowledge base has one.")
+    Literal["resource", "annotation", "filters", "resource-filters"],
+    Field(description="What one is kept per; absent, the knowledge base has one."),
 ]
 
 
@@ -3838,7 +3856,8 @@ class ClientRefreshQueriesItemAsks(WireModel, frozen=True, extra="forbid"):
 
 
 type ClientRefreshQueriesItemReadsPer = Annotated[
-    Literal["resource", "annotation", "filters"], Field(description="What one is kept per; absent, the knowledge base has one.")
+    Literal["resource", "annotation", "filters", "resource-filters"],
+    Field(description="What one is kept per; absent, the knowledge base has one."),
 ]
 
 
@@ -5053,7 +5072,7 @@ class KnowledgeGraph(WireModel, frozen=True):
     truncated: Annotated[
         bool | None,
         Field(
-            description="Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
+            description="Whether one of the graph's bounds kept something within the depth asked for out of it: the most nodes it holds, 500; the most edges, 1000; or, beyond the first link out, the most resource nodes, 200. Present, and true, only then"
         ),
     ] = None
 
@@ -5113,7 +5132,7 @@ class GatheredContextMetadata(WireModel, frozen=True):
         dict[str, int] | None,
         Field(
             alias="entityTypeFrequencies",
-            description="Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
+            description="How many of the knowledge base's resources carry each of `entityTypes` (for IDF-like weighting): one no resource carries is not named. A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
         ),
     ] = None
 
@@ -6671,7 +6690,7 @@ class GatherFailed(CommandError, frozen=True):
 
 class GatherReferencedByRequest(WireModel, frozen=True):
     """
-    Request for the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
+    Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
     """
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
@@ -6681,6 +6700,10 @@ class GatherReferencedByRequest(WireModel, frozen=True):
             description="The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated."
         ),
     ] = None
+    offset: Annotated[
+        int | None, Field(description="How many of the annotations that refer to the resource are passed over before the page begins.")
+    ] = None
+    limit: Annotated[int | None, Field(description="The most annotations a page has.")] = None
 
 
 class GetReferencedByResponseReferencedByItemTargetSelector(WireModel, frozen=True):
@@ -6705,12 +6728,29 @@ class GetReferencedByResponseReferencedByItem(WireModel, frozen=True):
 
 
 class GetReferencedByResponse(WireModel, frozen=True):
+    """
+    One page of the annotations elsewhere that refer to a resource.
+    """
+
     referenced_by: Annotated[list[GetReferencedByResponseReferencedByItem], Field(alias="referencedBy")]
+    total: Annotated[
+        int,
+        Field(
+            description="How many annotations refer to the resource in all, of the motivation the request states where it states one, and not only on this page."
+        ),
+    ]
+    offset: Annotated[
+        int,
+        Field(
+            description="How many of the annotations that refer to the resource were passed over before this page, as the request stated."
+        ),
+    ]
+    limit: Annotated[int, Field(description="The limit the page was made with.")]
 
 
 class GatherReferencedByResult(WireModel, frozen=True):
     """
-    The annotations elsewhere that refer to a resource
+    A page of the annotations elsewhere that refer to a resource
     """
 
     response: GetReferencedByResponse
@@ -6748,7 +6788,13 @@ class GatherResourceOptions(WireModel, frozen=True, extra="forbid"):
             description="How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them"
         ),
     ] = None
-    max_resources: Annotated[int | None, Field(alias="maxResources", description="Maximum number of related resources to include")] = None
+    max_resources: Annotated[
+        int | None,
+        Field(
+            alias="maxResources",
+            description="The most resources the context takes, the resource it is gathered around among them, and the most passages like it",
+        ),
+    ] = None
     include_content: Annotated[
         bool | None, Field(alias="includeContent", description="Whether to include resource content in the gathered result")
     ] = None
@@ -6775,7 +6821,13 @@ class GatherResourceRequestOptions(WireModel, frozen=True):
             description="How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them"
         ),
     ]
-    max_resources: Annotated[int, Field(alias="maxResources", description="Maximum number of related resources to include")]
+    max_resources: Annotated[
+        int,
+        Field(
+            alias="maxResources",
+            description="The most resources the context takes, the resource it is gathered around among them, and the most passages like it",
+        ),
+    ]
     include_content: Annotated[
         bool, Field(alias="includeContent", description="Whether to include resource content in the gathered result")
     ]
@@ -9199,9 +9251,30 @@ class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="for
 type WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal
 
 
+class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    level: LogLevel
+    situation: Annotated[
+        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
+    ]
+    message: Annotated[str, Field(description="The line's message, word for word.")]
+    fields: Annotated[
+        dict[str, str],
+        Field(
+            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
+        ),
+    ]
+    carries: Annotated[
+        list[str],
+        Field(
+            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
+        ),
+    ]
+
+
 class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9210,6 +9283,9 @@ class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
         Field(
             description="Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
         ),
+    ]
+    logged: Annotated[
+        list[SmelterMessagesLoggedItem], Field(description="Each message the Librarian logs that a reader of its output relies on.")
     ]
 
 
@@ -10279,6 +10355,23 @@ type ReconciledSpan = Annotated[
 ]
 
 
+class ReferencedByFilters(WireModel, frozen=True, extra="forbid"):
+    """
+    What a reading of what refers to a resource is told beside the resource: GatherReferencedByRequest's other members. definitions/tables/client/surface.ml's `gather.referencedBy` cases state what is sent for one left out.
+    """
+
+    motivation: Annotated[
+        Motivation | None,
+        Field(
+            description="The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated."
+        ),
+    ] = None
+    offset: Annotated[
+        int | None, Field(description="How many of the annotations that refer to the resource are passed over before the page begins.")
+    ] = None
+    limit: Annotated[int | None, Field(description="The most annotations a page has.")] = None
+
+
 class RepresentationAddedPayload(WireModel, frozen=True):
     """
     Payload for yield:representation-added domain event
@@ -11231,27 +11324,6 @@ class ServiceTelemetryLogLines(WireModel, frozen=True, extra="forbid"):
     logger: ServiceTelemetryLogLinesLogger
     bus: ServiceTelemetryLogLinesBus
     supervisor: ServiceTelemetryLogLinesSupervisor
-
-
-class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    level: LogLevel
-    situation: Annotated[
-        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
-    ]
-    message: Annotated[str, Field(description="The line's message, word for word.")]
-    fields: Annotated[
-        dict[str, str],
-        Field(
-            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
-        ),
-    ]
-    carries: Annotated[
-        list[str],
-        Field(
-            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
-        ),
-    ]
 
 
 class ServiceTelemetryMessages(WireModel, frozen=True, extra="forbid"):
@@ -13064,7 +13136,10 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     details: Annotated[list[WorkerMessagesDetailsItem], Field(description="Each `{detail}` of `unreadable`.")]
     waits: Annotated[list[WorkerMessagesWaitsItem], Field(description="Each `{said}` of `wait-stated`.")]
     said: Annotated[
-        list[WorkerMessagesSaidItem], Field(description="Each `{said}` of `anthropic-refused`: what a provider's refusal says.")
+        list[WorkerMessagesSaidItem],
+        Field(
+            description="Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
+        ),
     ]
     stop_details: Annotated[
         list[WorkerMessagesStopDetailsItem],

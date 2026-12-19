@@ -12,7 +12,7 @@ import xynolog.Generated
 public data class GatherResourceOptions(
     /** How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them */
     public val depth: Long? = null,
-    /** Maximum number of related resources to include */
+    /** The most resources the context takes, the resource it is gathered around among them, and the most passages like it */
     public val maxResources: Long? = null,
     /** Whether to include resource content in the gathered result */
     public val includeContent: Boolean? = null,

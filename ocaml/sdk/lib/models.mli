@@ -443,6 +443,7 @@ val provider : [ `Provider ] descriptor
 val qdrant_vectors_config : [ `QdrantVectorsConfig ] descriptor
 val quoted_text : [ `QuotedText ] descriptor
 val reconciled_span : [ `ReconciledSpan ] descriptor
+val referenced_by_filters : [ `ReferencedByFilters ] descriptor
 val reply_event_id : [ `ReplyEventId ] descriptor
 val representation : [ `Representation ] descriptor
 val representation_added_payload : [ `RepresentationAddedPayload ] descriptor

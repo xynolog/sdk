@@ -990,7 +990,8 @@ public final class xynolog/namespaces/FrameNamespaceImpl : xynolog/namespaces/Fr
 public abstract interface class xynolog/namespaces/GatherNamespace {
 	public abstract fun annotation-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/GatherAnnotationOptions;)Lxynolog/Running;
 	public static synthetic fun annotation-1QMA0MI$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/GatherAnnotationOptions;ILjava/lang/Object;)Lxynolog/Running;
-	public abstract fun referencedBy-n-VWWI8 (Ljava/lang/String;)Lxynolog/cache/Cached;
+	public abstract fun referencedBy-Tz_IDJk (Ljava/lang/String;Lxynolog/types/ReferencedByFilters;)Lxynolog/cache/Cached;
+	public static synthetic fun referencedBy-Tz_IDJk$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Lxynolog/types/ReferencedByFilters;ILjava/lang/Object;)Lxynolog/cache/Cached;
 	public abstract fun resource-e71mPsk (Ljava/lang/String;Lxynolog/types/GatherResourceOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun resource-e71mPsk$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Lxynolog/types/GatherResourceOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun resourceFuture-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GatherResourceOptions;)Ljava/util/concurrent/CompletableFuture;
@@ -999,6 +1000,7 @@ public abstract interface class xynolog/namespaces/GatherNamespace {
 
 public final class xynolog/namespaces/GatherNamespace$DefaultImpls {
 	public static synthetic fun annotation-1QMA0MI$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/GatherAnnotationOptions;ILjava/lang/Object;)Lxynolog/Running;
+	public static synthetic fun referencedBy-Tz_IDJk$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Lxynolog/types/ReferencedByFilters;ILjava/lang/Object;)Lxynolog/cache/Cached;
 	public static synthetic fun resource-e71mPsk$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Lxynolog/types/GatherResourceOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun resourceFuture-Tz_IDJk$default (Lxynolog/namespaces/GatherNamespace;Ljava/lang/String;Lxynolog/types/GatherResourceOptions;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
@@ -1006,8 +1008,8 @@ public final class xynolog/namespaces/GatherNamespace$DefaultImpls {
 public final class xynolog/namespaces/GatherNamespaceImpl : xynolog/namespaces/GatherNamespace {
 	public fun annotation (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;Lxynolog/types/GatherAnnotationOptions;)Lxynolog/Running;
 	public fun annotation-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/GatherAnnotationOptions;)Lxynolog/Running;
-	public fun referencedBy (Lxynolog/identifiers/ResourceId;)Lxynolog/cache/Cached;
-	public fun referencedBy-n-VWWI8 (Ljava/lang/String;)Lxynolog/cache/Cached;
+	public fun referencedBy (Lxynolog/identifiers/ResourceId;Lxynolog/types/ReferencedByFilters;)Lxynolog/cache/Cached;
+	public fun referencedBy-Tz_IDJk (Ljava/lang/String;Lxynolog/types/ReferencedByFilters;)Lxynolog/cache/Cached;
 	public fun resource-e71mPsk (Ljava/lang/String;Lxynolog/types/GatherResourceOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun resourceFuture (Lxynolog/identifiers/ResourceId;Lxynolog/types/GatherResourceOptions;)Ljava/util/concurrent/CompletableFuture;
 	public fun resourceFuture-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GatherResourceOptions;)Ljava/util/concurrent/CompletableFuture;

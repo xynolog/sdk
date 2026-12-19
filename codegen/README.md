@@ -263,8 +263,8 @@ writes:
   redirectSignIn module, and no key begins with a prefix; a cache document is
   a version and its entries, each a key, a value and a whole-number stamp.
 - `locales`: every language an SDK's interface speaks, from
-  `locales/registry.json`, for the TypeScript SDK. A code is two or three
-  lower-case letters stated once, with a native and an English name.
+  `locales/registry.json`, for the TypeScript and Rust SDKs. A code is two or
+  three lower-case letters stated once, with a native and an English name.
 - `job-storage`: the stream, subjects, consumer and bucket jobs are kept in,
   from `jobs/storage.json`, with the `JobType` enum and the motivations
   `MarkJobParams` is told apart by, for the TypeScript SDK; and each job

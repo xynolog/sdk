@@ -310,7 +310,7 @@ export function ResourceViewerPage({
   // Three states, not two: a terminally failed list has no value EITHER, so
   // deriving "loading" from `undefined` leaves a dead request spinning for
   // ever.
-  const referencedBy = useObservable(stateUnit?.referencedBy.value$) ?? [];
+  const referencedBy = useObservable(stateUnit?.referencedBy.value$) ?? null;
   const referencedByLoading =
     useObservable(stateUnit?.referencedBy.loading$) ?? true;
   const referencedByError =

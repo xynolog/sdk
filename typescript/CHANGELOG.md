@@ -221,8 +221,39 @@ the coming release's, and gathers its changes as they land.
   `@xynolog/core`'s `said` is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The package types no
   table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referencedBy` takes filters, a `ReferencedByFilters` of
+  `motivation`, `offset` and `limit`, after the resource, and none where it is
+  left out, and answers a `CacheObservable` of the whole
+  `GetReferencedByResponse`, where it answered the list of them all. A page has
+  50 of them where no limit is stated, and 100 at most, and its `total` counts
+  them all. The live query is kept per resource and filters, and an event that
+  asks again for what refers to a resource asks again for each page of it held.
+  The `browse_related` tool takes `limit` and `offset`, and answers `total`,
+  `offset` and `limit` beside its page. A `GatheredContext` states the most
+  nodes, edges, related texts, similar passages, suggested references and
+  entity types it holds: one with more is refused as malformed, as is any
+  object with more members than its schema's `maxProperties`, which the SDK now
+  reads. In `@xynolog/react-ui`, `ReferencesPanel` and
+  `UnifiedAnnotationsPanel` take that page, or null until it arrives, as
+  `referencedBy`, where they took the list, and the panel's count is the page's
+  `total`. The resource viewer page's state unit holds the same.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. `service-texts` gains a function for each new
+  text: its three errors, such as
+  `workerMessagesErrorsPdfUncompiled({ said })`, what is said of a compile that
+  was ended, and the fields of its logged rows. `PDF_COMPILE_TIMEOUT_MS` is how
+  long one run of the `typst` program may go on. The worker's prompt cases hold
+  a prompt that asks again for a PDF whose source did not compile, with what it
+  hands back (`WorkerPromptCasesRepair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `tables['LibrarianMessages']` gains
+  `logged`, and `service-texts` a function for each text a row fills, such as
+  `librarianMessagesLoggedTextScoresFieldsResources({ resources })`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `serviceEnvironmentBootRefusalsRefusalsInvalid` of `service-texts` writes
   that line, and its last parameter is `fault`, where it was `members`: what
   `@xynolog/core`'s `said` says of the document's first fault, in place of a
@@ -239,7 +270,7 @@ the coming release's, and gathers its changes as they land.
   `tables['ServiceEnvironmentBootRefusals']` and `reasons` of
   `tables['WorkerMessages']`. The table of the shared refusals lists the
   Smelter among its `services`, and the Weaver's `boot` has the rows `unnamed`,
-  `unreadable`, `not-json` and `invalid`.
+  `unreadable`, `not-json`, `invalid` and `unset`.
 
 ### Removed
 

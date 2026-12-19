@@ -181,6 +181,31 @@ func TestEachRowOfTheRefreshTableDoesWhatItStatesToWhatIsHeld(t *testing.T) {
 	}
 }
 
+func TestAnEventAboutAResourceAsksAgainForEachPageHeldOfWhatRefersToIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Second})
+		referring := bus.GatherReferencedByRequested.Request().Channel()
+		res1, res2 := resourceOf(t, "res-1"), resourceOf(t, "res-2")
+		passed := 50
+		untilReady(t, watch(t, w.client.Gather.ReferencedBy(res1, nil)))
+		untilReady(t, watch(t, w.client.Gather.ReferencedBy(res1, &api.ReferencedByFilters{Offset: &passed})))
+		untilReady(t, watch(t, w.client.Gather.ReferencedBy(res2, nil)))
+		// Filters that state nothing are no filters: the page is held already.
+		untilReady(t, watch(t, w.client.Gather.ReferencedBy(res1, &api.ReferencedByFilters{})))
+		pages := []string{`{"resourceId":"res-1"}`, `{"offset":50,"resourceId":"res-1"}`}
+		if asked := payloadsOn(w.transport, referring); !slices.Equal(asked, append(slices.Clone(pages), `{"resourceId":"res-2"}`)) {
+			t.Fatalf("asked %v", asked)
+		}
+
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshBusResumeGap, "", "res-1", ""))
+		waitUntil(t, "each page of what refers to res-1", time.Second, func() bool { return len(requestsOn(w.transport, referring)) == 5 })
+		time.Sleep(settling)
+		if again := payloadsOn(w.transport, referring)[3:]; len(again) != 2 || !slices.Contains(again, pages[0]) || !slices.Contains(again, pages[1]) {
+			t.Fatalf("asked again for %v, want %v", again, pages)
+		}
+	})
+}
+
 func TestEveryChannelOfTheRefreshTableIsOneAClientHearsAndEveryOtherTriggerIsOneTheRefresherApplies(t *testing.T) {
 	if len(xynolog.CacheRefreshChannels) == 0 {
 		t.Fatal("the table has no event")

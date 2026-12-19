@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class BusReplyBoundsRepliesValueValueBy(
-    /** The member of the request that bounds it: an array, or an integer with a maximum. */
+    /** The way to the member of the request that bounds it, an array or an integer with a maximum: the names of the members it is within and its own, joined by dots. */
     public val by: String,
 ) : BusReplyBoundsRepliesValueValue {
     /** How Java makes a `BusReplyBoundsRepliesValueValueBy`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

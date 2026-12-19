@@ -336,9 +336,13 @@ func (r *refresher) refetchEvents(reach CacheRefreshReach, subject cacheSubject)
 	}
 }
 
+// refetchReferencedBy asks again for each page held of what refers to the
+// resource the event names, or of what refers to any.
 func (r *refresher) refetchReferencedBy(reach CacheRefreshReach, subject cacheSubject) {
-	for _, resource := range reached(reach, subject, r.live.referencedBy.Keys()) {
-		again(r, r.live.referencedBy, resource, string(CacheQueryReferencedBy)+"/"+resource.String())
+	for _, page := range r.live.referencedBy.Keys() {
+		if reach == CacheRefreshReachHeld || page.resource == subject.resource {
+			again(r, r.live.referencedBy, page, string(CacheQueryReferencedBy)+"/"+page.resource.String()+"/"+string(page.filters))
+		}
 	}
 }
 

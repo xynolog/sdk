@@ -19,7 +19,7 @@ public data class GatheredContextMetadata(
     public val language: String? = null,
     /** Entity types associated with the focal anchor */
     public val entityTypes: kotlin.collections.List<String>? = null,
-    /** Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph. */
+    /** How many of the knowledge base's resources carry each of `entityTypes` (for IDF-like weighting): one no resource carries is not named. A KB-wide statistic, not a neighborhood property — kept here rather than on the graph. */
     public val entityTypeFrequencies: kotlin.collections.Map<String, Long>? = null,
 ) {
     /** How Java makes a `GatheredContextMetadata`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

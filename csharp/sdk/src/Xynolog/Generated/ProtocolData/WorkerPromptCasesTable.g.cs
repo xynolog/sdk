@@ -54,12 +54,20 @@ public sealed record WorkerPromptCasesMark
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record WorkerPromptCasesRepair
+{
+    [global::Xynolog.Serialization.Wire("error")] public required string Error { get; init; }
+    [global::Xynolog.Serialization.Wire("source")] public required string Source { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record WorkerPromptCasesYield
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
     [global::Xynolog.Serialization.Wire("job")] public string Job => "yield";
     [global::Xynolog.Serialization.Wire("params")] public required global::System.Text.Json.JsonElement Params { get; init; }
+    [global::Xynolog.Serialization.Wire("repair")] public global::Xynolog.Protocol.WorkerPromptCasesRepair? Repair { get; init; }
     [global::Xynolog.Serialization.Wire("piece")] public required string Piece { get; init; }
     [global::Xynolog.Serialization.Wire("prompt")] public required string Prompt { get; init; }
     [global::Xynolog.Serialization.Wire("requests")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.WorkerPromptCasesRequestsItem> Requests { get; init; }
@@ -68,7 +76,7 @@ public sealed record WorkerPromptCasesYield
 [global::Xynolog.Serialization.WireUnion(typeof(WorkerPromptCasesCasesItem.Mark), typeof(WorkerPromptCasesCasesItem.Yield))]
 public closed record WorkerPromptCasesCasesItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "name", "job", "params", "asks", "piece", "prompt", "requests"], ["why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"], [new("job", [new global::Xynolog.Serialization.Literal.Text("mark")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "name", "job", "params", "piece", "prompt", "requests"], ["why", "name", "job", "params", "piece", "prompt", "requests"], [new("job", [new global::Xynolog.Serialization.Literal.Text("yield")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "name", "job", "params", "asks", "piece", "prompt", "requests"], ["why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"], [new("job", [new global::Xynolog.Serialization.Literal.Text("mark")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "name", "job", "params", "piece", "prompt", "requests"], ["why", "name", "job", "params", "repair", "piece", "prompt", "requests"], [new("job", [new global::Xynolog.Serialization.Literal.Text("yield")])], null)]];
     public sealed record Mark(global::Xynolog.Protocol.WorkerPromptCasesMark Value) : WorkerPromptCasesCasesItem;
     public sealed record Yield(global::Xynolog.Protocol.WorkerPromptCasesYield Value) : WorkerPromptCasesCasesItem;
 }

@@ -547,6 +547,25 @@ def test_an_event_that_names_an_annotation_asks_for_that_one_and_one_that_names_
     run(scenario())
 
 
+def test_an_event_about_a_resource_asks_again_for_each_page_held_of_what_refers_to_it() -> None:
+    async def scenario() -> None:
+        client, transport, _ = world(window_ms=0)
+
+        async with client, AsyncExitStack() as held:
+            # Two pages of one resource, and one of another.
+            for resource, offset in ((RESOURCE, None), (RESOURCE, 50), (OTHER, None)):
+                await watched(held, client.gather.referenced_by(resource, offset=offset))
+            since = len(asked_for(transport, "gather:referenced-by-requested"))
+
+            # The stream missed what was recorded of the resource: each page held of it is asked for, and no other resource's.
+            transport.deliver(event("bus:resume-gap"))
+            await turns(20)
+            again = asked_for(transport, "gather:referenced-by-requested")[since:]
+            assert sorted((frame.payload for frame in again), key=len) == [{"resourceId": RESOURCE}, {"resourceId": RESOURCE, "offset": 50}]
+
+    run(scenario())
+
+
 def test_closing_a_client_ends_every_querys_watcher_and_fails_every_read_still_waiting_as_closed() -> None:
     async def scenario() -> None:
         # The knowledge base has answered nothing when the client closes: every watcher is pending, and every read waiting.

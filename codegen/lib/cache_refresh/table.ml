@@ -310,9 +310,11 @@ let derive context (table : T.t) =
               refuse (at ^ "/reads")
                 (Printf.sprintf "is %s, which is no GET of the gateway's API"
                    (Text.quoted route)));
-        if persisted && per = Some Filters then
-          refuse (at ^ "/persisted")
-            "is true of a query per filters, which is not kept";
+        (match per with
+        | Some (Filters | Resource_filters) when persisted ->
+            refuse (at ^ "/persisted")
+              "is true of a query per filters, which is not kept"
+        | Some (Resource | Annotation | Filters | Resource_filters) | None -> ());
         Option.map
           (fun value -> { name; docs; per; persisted; value })
           (value ~persisted reference))

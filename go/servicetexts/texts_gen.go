@@ -819,6 +819,198 @@ func LibrarianMessagesBootProviderUnmade(actor string, provider string, refused 
 	return actor + ".engine.provider is " + provider + ": " + refused
 }
 
+// LibrarianMessagesLoggedRequestMalformedFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel. A
+// request whose payload is not its channel's (LIBRARIAN.md § What it
+// answers), answered or not: `{channel}` is the channel, and `{fault}` the
+// frame's first fault, in the words of
+// definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedRequestMalformedFieldsChannel(channel string) string {
+	return channel
+}
+
+// LibrarianMessagesLoggedRequestMalformedFieldsFault fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault. A
+// request whose payload is not its channel's (LIBRARIAN.md § What it
+// answers), answered or not: `{channel}` is the channel, and `{fault}` the
+// frame's first fault, in the words of
+// definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedRequestMalformedFieldsFault(fault string) string {
+	return fault
+}
+
+// LibrarianMessagesLoggedSignalMalformedFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. A
+// signal it follows (definitions/tables/librarian/followed.ml) whose payload
+// is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
+// first fault, in the words of definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedSignalMalformedFieldsChannel(channel string) string {
+	return channel
+}
+
+// LibrarianMessagesLoggedSignalMalformedFieldsFault fills
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. A
+// signal it follows (definitions/tables/librarian/followed.ml) whose payload
+// is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
+// first fault, in the words of definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedSignalMalformedFieldsFault(fault string) string {
+	return fault
+}
+
+// LibrarianMessagesLoggedViewUnreadFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId. A
+// view that only adds to an answer and cannot be read (LIBRARIAN.md § What a
+// failed read does): `{resourceId}` is the resource it is the view of.
+// `error` says why.
+func LibrarianMessagesLoggedViewUnreadFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedNeighboursFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/4/fields/count. A
+// reference search (LIBRARIAN.md § Reference search) that had neighbours the
+// graph does not hold, or could not read, and the views do, so that each is
+// described from its view: `{count}` is how many, in decimal digits.
+func LibrarianMessagesLoggedNeighboursFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/5/fields/count. A
+// reference search (LIBRARIAN.md § Reference search) that had resources the
+// vector index answered the graph does not hold, or could not read, and the
+// views do, so that each is described from its view: `{count}` is how many,
+// in decimal digits.
+func LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedTextHitsFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/6/fields/count. A text
+// search answered by meaning (LIBRARIAN.md § Text search) that had resources
+// on its page the graph does not hold, or could not read, and the views do,
+// so that each is described from its view: `{count}` is how many, in decimal
+// digits.
+func LibrarianMessagesLoggedTextHitsFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsChunkHits fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits string) string {
+	return chunkHits
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsResources fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsResources(resources string) string {
+	return resources
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsAboveFloor fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor string) string {
+	return aboveFloor
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsBelowFloor fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor string) string {
+	return belowFloor
+}
+
+// LibrarianMessagesLoggedGraphBehindFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId. A
+// gather of a resource the views hold, and the graph did not come to hold
+// within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
+// the resource, and `{lastSequence}` the sequence number its view states, in
+// decimal digits.
+func LibrarianMessagesLoggedGraphBehindFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedGraphBehindFieldsLastSequence fills
+// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+// A gather of a resource the views hold, and the graph did not come to hold
+// within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
+// the resource, and `{lastSequence}` the sequence number its view states, in
+// decimal digits.
+func LibrarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence string) string {
+	return lastSequence
+}
+
+// LibrarianMessagesLoggedIndexUnsettledFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId. A
+// gather of a resource whose bytes the Smelter decided nothing of within the
+// settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the
+// resource.
+func LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitationsSoughtFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId. A
+// request for what refers to a resource, before anything is read
+// (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
+// and `{motivation}` the motivation the request names, or `all` where it
+// names none.
+func LibrarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitationsSoughtFieldsMotivation fills
+// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation. A
+// request for what refers to a resource, before anything is read
+// (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
+// and `{motivation}` the motivation the request names, or `all` where it
+// names none.
+func LibrarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation string) string {
+	return motivation
+}
+
+// LibrarianMessagesLoggedCitingFromViewFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId. A
+// resource a page's annotations are on (LIBRARIAN.md § What refers to a
+// resource) that the graph does not hold, or could not read, and the views
+// do: `{resourceId}` is the resource.
+func LibrarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitingUndescribedFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId. A
+// resource a page's annotations are on that neither the graph nor a view that
+// can be read describes, so that its entries state no name (LIBRARIAN.md §
+// What refers to a resource): `{resourceId}` is the resource. Where its view
+// could not be read, `view-unread` is logged too.
+func LibrarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
 // ServiceEnvironmentBootRefusalsLine fills
 // protocol/specs/src/service-environment/boot-refusals.json, /line. The one
 // line the service writes to stderr, its refusal in place of `{refusal}`,
@@ -1358,6 +1550,32 @@ func WorkerMessagesErrorsOverWindow(promptTokens string, maxTokens string, model
 	return "The prompt (~" + promptTokens + " tokens) and the " + maxTokens + " tokens asked for are together over the context window of '" + model + "' (" + contextTokens + " tokens)"
 }
 
+// WorkerMessagesErrorsPdfCutOff fills
+// protocol/specs/src/worker/messages.json, /errors/19/error. A yield job to
+// PDF whose model was cut off in a source that does not compile (Y12):
+// `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what
+// the compiler said, which varies, or `said`'s `compile-timed-out`.
+func WorkerMessagesErrorsPdfCutOff(maxTokens string, said string) string {
+	return "Generation stopped at the maxTokens ceiling (" + maxTokens + " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: " + said
+}
+
+// WorkerMessagesErrorsPdfUncompiled fills
+// protocol/specs/src/worker/messages.json, /errors/20/error. A yield job to
+// PDF whose source did not compile, and neither did either repair of it
+// (Y12): `{said}` is what the compiler said of the last, which varies, or
+// `said`'s `compile-timed-out`.
+func WorkerMessagesErrorsPdfUncompiled(said string) string {
+	return "Typst compilation failed after 2 repair attempts: " + said
+}
+
+// WorkerMessagesErrorsOutputTooLarge fills
+// protocol/specs/src/worker/messages.json, /errors/21/error. A yield job that
+// made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
+// it is, in decimal digits.
+func WorkerMessagesErrorsOutputTooLarge(bytes string) string {
+	return "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
+}
+
 // WorkerMessagesFactoryKeyRequired fills
 // protocol/specs/src/worker/messages.json, /factory/0/refused. A provider
 // that always takes a key, given none: `{called}` is the provider's `called`
@@ -1440,6 +1658,15 @@ func WorkerMessagesWaitsMilliseconds(milliseconds string) string {
 // whose `error` has a `message` that is a text.
 func WorkerMessagesSaidAnthropic(status string, message string) string {
 	return "Anthropic API error (" + status + "): " + message
+}
+
+// WorkerMessagesSaidCompileTimedOut fills
+// protocol/specs/src/worker/messages.json, /said/1/said. A PDF's source whose
+// compile was ended (Y19), in the place of what the compiler says of one it
+// refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
+// definitions/tables/client/timing.ml, in seconds, in decimal digits.
+func WorkerMessagesSaidCompileTimedOut(seconds string) string {
+	return "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
 }
 
 // WorkerMessagesStopDetailsCategory fills
@@ -1826,4 +2053,109 @@ func WorkerMessagesLoggedLimitsLateFieldsEngine(provider string, model string) s
 // failure's words.
 func WorkerMessagesLoggedLimitsUnsentFieldsOperation(operation string) string {
 	return operation
+}
+
+// WorkerMessagesLoggedPdfRepairedFieldsAttempt fills
+// protocol/specs/src/worker/messages.json, /logged/17/fields/attempt. A PDF's
+// source the compiler refused, handed back to the model (Y12): `{attempt}` is
+// which repair it is, `1` or `2`. `error` is what the compiler said, or its
+// first 500 code points.
+func WorkerMessagesLoggedPdfRepairedFieldsAttempt(attempt string) string {
+	return attempt
+}
+
+// WorkerMessagesLoggedCitationsUnmarkedFieldsCitations fills
+// protocol/specs/src/worker/messages.json, /logged/18/fields/citations. A PDF
+// whose source compiles, and does not with each claim's end marked, so that
+// it is uploaded without its citations (Y13): `{citations}` is how many there
+// were, in decimal digits. `error` is what the compiler said, or its first
+// 500 code points.
+func WorkerMessagesLoggedCitationsUnmarkedFieldsCitations(citations string) string {
+	return citations
+}
+
+// WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+// A citation of a PDF the compiler gives no point for (Y13):
+// `{citedResourceId}` is the resource it cites. `exactPreview` is its claim,
+// or the claim's first 80 code points.
+func WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId string) string {
+	return citedResourceId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsJobId fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/jobId. A PDF the
+// job made whose text is not to be had, so that none of its citations is made
+// (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsJobId(jobId string) string {
+	return jobId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId. A
+// PDF the job made whose text is not to be had, so that none of its citations
+// is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsCitations fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/citations. A PDF
+// the job made whose text is not to be had, so that none of its citations is
+// made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsCitations(citations string) string {
+	return citations
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsJobId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/jobId. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsJobId(jobId string) string {
+	return jobId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId.
+// A citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId string) string {
+	return citedResourceId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsLandedPage fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage string) string {
+	return landedPage
 }

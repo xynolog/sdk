@@ -221,8 +221,34 @@ the coming release's, and gathers its changes as they land.
   `weaverMessagesLoggedRebuildMalformedFieldsError(fault:)`. `Fault.said` is
   generated from Protocol's new `client/fault-words.json`, word for word what
   it was. The SDK types no table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referencedBy` takes `filters`, a `ReferencedByFilters` of
+  `motivation`, `offset` and `limit`, after the resource, and none where it is
+  left out, and answers a `Cached<GetReferencedByResponse>`, where it answered
+  the list of them all. A page has 50 of them where no limit is stated, and 100
+  at most, and its `total` counts them all. The live query is kept per resource
+  and filters, and an event that asks again for what refers to a resource asks
+  again for each page of it held. The `browse_related` tool takes `limit` and
+  `offset`, and answers `total`, `offset` and `limit` beside its page. A
+  `GatheredContext` states the most nodes, edges, related texts, similar
+  passages, suggested references and entity types it holds: one with more is
+  refused as malformed, as is any object with more members than its schema's
+  `maxProperties`, which the SDK now reads.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. The service texts gain a function for each new
+  text: its three errors, such as `workerMessagesErrorsPdfUncompiled(said:)`,
+  what is said of a compile that was ended, and the fields of its logged rows. `Timings.pdfCompileTimeoutMs`
+  is how long one run of the `typst` program may go on. The worker's prompt
+  cases hold a prompt that asks again for a PDF whose source did not compile,
+  with what it hands back (`WorkerPromptCasesRepair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains `logged`, and the
+  service texts a function for each text a row fills, such as
+  `librarianMessagesLoggedTextScoresFieldsResources(resources:)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `serviceEnvironmentBootRefusalsRefusalsInvalid` of the service texts writes
   that line, and its last parameter is `fault`, where it was `members`: the
   `said` of the document's first fault, in place of a line for each way the
@@ -238,8 +264,8 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessagesReasonsItem` are gone with `members` of
   `ServiceEnvironmentBootRefusals` and `reasons` of `WorkerMessages`. The table
   of the shared refusals lists the Smelter among its `services`, and the
-  Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json` and
-  `invalid`.
+  Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`, `invalid`
+  and `unset`.
 
 ### Fixed
 

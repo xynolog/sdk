@@ -23,7 +23,8 @@ const (
 	// The recorded history of a resource.
 	CacheQueryEvents CacheQuery = "events"
 
-	// The annotations elsewhere that refer to a resource.
+	// A page of the annotations elsewhere that refer to a resource, one per
+	// resource and set of filters asked for.
 	CacheQueryReferencedBy CacheQuery = "referencedBy"
 
 	// A list of resources, one per set of filters asked for. It is a query's
@@ -64,7 +65,7 @@ type (
 	annotationsValue      = api.GetAnnotationsResponse
 	annotationValue       = api.Annotation
 	eventsValue           = []api.AttributedEvent
-	referencedByValue     = []api.GetReferencedByResponseReferencedByItem
+	referencedByValue     = api.GetReferencedByResponse
 	resourcesValue        = api.ListResourcesResponse
 	matchedResourcesValue = api.MatchResourcesResponse
 	entityTypesValue      = []string

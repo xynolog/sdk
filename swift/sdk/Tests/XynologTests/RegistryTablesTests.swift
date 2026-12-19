@@ -165,7 +165,10 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     try await live.details.set(
       LiveQueries.AnnotationKey(resource: resource, annotation: annotation.id), value: annotation)
   case .events: try await live.events.set(resource, value: [])
-  case .referencedBy: try await live.referencedBy.set(resource, value: [])
+  case .referencedBy:
+    try await live.referencedBy.set(
+      GatherReferencedByRequest(resourceId: resource),
+      value: GetReferencedByResponse(referencedBy: [], total: 0, offset: 0, limit: 50))
   case .resources:
     try await live.listedResources.set(
       BrowseResourcesRequest(), value: try decoded(ListResourcesResponse.self, listed))
@@ -206,7 +209,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     case nil: kept[name] = .string(whole)
     case .resource?: kept[name] = .string("res-1")
     case .annotation?: kept[name] = .string("ann-1")
-    case .filters?:
+    case .filters?, .resourceFilters?:
       throw ShapeFailure.shape("\(name) is persisted per filters, which keeps nothing")
     }
   }

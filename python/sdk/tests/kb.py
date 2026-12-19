@@ -67,7 +67,7 @@ _ANSWERS: Final[dict[str, JsonValue]] = {
     "browse:resource-requested": {"resource": descriptor(RESOURCE), "lastSequence": 1},
     "browse:annotation-requested": {"annotation": annotation(ANNOTATION, RESOURCE), "resource": None, "resolvedResource": None},
     "browse:events-requested": {"events": [], "total": 0, "resourceId": RESOURCE},
-    "gather:referenced-by-requested": {"referencedBy": []},
+    "gather:referenced-by-requested": {"referencedBy": [], "total": 0, "offset": 0, "limit": 50},
     "browse:resources-requested": _PAGE,
     "match:resources-requested": {**_PAGE, "matchKind": "lexical"},
     "browse:entity-types-requested": {"entityTypes": ["Person"]},

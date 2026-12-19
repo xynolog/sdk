@@ -3635,10 +3635,14 @@ public struct BusReplyBounds: Codable, Sendable, Hashable {
 
 public indirect enum BusReplyBoundsRepliesValueValue: Codable, Sendable, Hashable {
   case by(BusReplyBoundsRepliesValueValueBy)
+  case never(BusReplyBoundsRepliesValueValueNever)
   case grows(BusReplyBoundsRepliesValueValueGrows)
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(kind: .object, required: ["by"], allowed: ["by"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(kind: .object, required: ["never"], allowed: ["never"], fixed: [], values: nil)
     ],
     [
       UnionSignature(kind: .object, required: ["grows"], allowed: ["grows"], fixed: [], values: nil)
@@ -3650,6 +3654,10 @@ public indirect enum BusReplyBoundsRepliesValueValue: Codable, Sendable, Hashabl
       variants: [
         ("by", { decoder in try Self.by(BusReplyBoundsRepliesValueValueBy(from: decoder)) }),
         (
+          "never",
+          { decoder in try Self.never(BusReplyBoundsRepliesValueValueNever(from: decoder)) }
+        ),
+        (
           "grows",
           { decoder in try Self.grows(BusReplyBoundsRepliesValueValueGrows(from: decoder)) }
         ),
@@ -3658,6 +3666,7 @@ public indirect enum BusReplyBoundsRepliesValueValue: Codable, Sendable, Hashabl
   public func encode(to encoder: any Encoder) throws {
     switch self {
     case .by(let value): try value.encode(to: encoder)
+    case .never(let value): try value.encode(to: encoder)
     case .grows(let value): try value.encode(to: encoder)
     }
   }
@@ -3692,6 +3701,22 @@ public struct BusReplyBoundsRepliesValueValueGrows: Codable, Sendable, Hashable 
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.grows, as: "grows")
+  }
+}
+
+public struct BusReplyBoundsRepliesValueValueNever: Codable, Sendable, Hashable {
+  public var never: String
+  public init(never: String) {
+    self.never = never
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["never"], in: "BusReplyBoundsRepliesValueValueNever")
+    self.never = try c.value("never")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.never, as: "never")
   }
 }
 
@@ -4857,8 +4882,10 @@ public indirect enum ClientRefreshQueriesItem: Codable, Sendable, Hashable {
         allowed: ["name", "per", "asks", "persisted", "value", "docs"],
         fixed: [
           .init(
-            property: "per", values: [.text("resource"), .text("annotation"), .text("filters")]),
-          .init(property: "persisted", values: [.boolean(true)]),
+            property: "per",
+            values: [
+              .text("resource"), .text("annotation"), .text("filters"), .text("resource-filters"),
+            ]), .init(property: "persisted", values: [.boolean(true)]),
         ], values: nil)
     ],
     [
@@ -4867,8 +4894,10 @@ public indirect enum ClientRefreshQueriesItem: Codable, Sendable, Hashable {
         allowed: ["name", "per", "reads", "persisted", "value", "docs"],
         fixed: [
           .init(
-            property: "per", values: [.text("resource"), .text("annotation"), .text("filters")]),
-          .init(property: "persisted", values: [.boolean(true)]),
+            property: "per",
+            values: [
+              .text("resource"), .text("annotation"), .text("filters"), .text("resource-filters"),
+            ]), .init(property: "persisted", values: [.boolean(true)]),
         ], values: nil)
     ],
   ]
@@ -4933,6 +4962,7 @@ public enum ClientRefreshQueriesItemAsksPer: String, Codable, Sendable, CaseIter
   case resource = "resource"
   case annotation = "annotation"
   case filters = "filters"
+  case resourceFilters = "resource-filters"
 }
 
 public enum ClientRefreshQueriesItemAsksPersisted: Codable, Sendable, Hashable {
@@ -5012,6 +5042,7 @@ public enum ClientRefreshQueriesItemReadsPer: String, Codable, Sendable, CaseIte
   case resource = "resource"
   case annotation = "annotation"
   case filters = "filters"
+  case resourceFilters = "resource-filters"
 }
 
 public enum ClientRefreshQueriesItemReadsPersisted: Codable, Sendable, Hashable {
@@ -10927,19 +10958,29 @@ extension GatherFailed: Held {
 public struct GatherReferencedByRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var motivation: Motivation?
-  public init(resourceId: ResourceId, motivation: Motivation? = nil) {
+  public var offset: Int?
+  public var limit: Int?
+  public init(
+    resourceId: ResourceId, motivation: Motivation? = nil, offset: Int? = nil, limit: Int? = nil
+  ) {
     self.resourceId = resourceId
     self.motivation = motivation
+    self.offset = offset
+    self.limit = limit
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.resourceId = try c.value("resourceId")
     self.motivation = try c.ifPresent("motivation")
+    self.offset = try c.ifPresent("offset")
+    self.limit = try c.ifPresent("limit")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self.motivation, as: "motivation")
+    try c.encodeIfPresent(self.offset, as: "offset")
+    try c.encodeIfPresent(self.limit, as: "limit")
   }
 }
 
@@ -11730,16 +11771,30 @@ extension GetEventsResponse: Held {
 
 public struct GetReferencedByResponse: Codable, Sendable, Hashable {
   public var referencedBy: [GetReferencedByResponseReferencedByItem]
-  public init(referencedBy: [GetReferencedByResponseReferencedByItem]) {
+  public var total: Int
+  public var offset: Int
+  public var limit: Int
+  public init(
+    referencedBy: [GetReferencedByResponseReferencedByItem], total: Int, offset: Int, limit: Int
+  ) {
     self.referencedBy = referencedBy
+    self.total = total
+    self.offset = offset
+    self.limit = limit
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.referencedBy = try c.value("referencedBy")
+    self.total = try c.value("total")
+    self.offset = try c.value("offset")
+    self.limit = try c.value("limit")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.referencedBy, as: "referencedBy")
+    try c.encode(self.total, as: "total")
+    try c.encode(self.offset, as: "offset")
+    try c.encode(self.limit, as: "limit")
   }
 }
 
@@ -16815,20 +16870,25 @@ public enum LibrarianHealthStatus: String, Codable, Sendable, CaseIterable {
 public struct LibrarianMessages: Codable, Sendable, Hashable {
   public var comment: String
   public var boot: [WorkerMessagesBootItem]
-  public init(comment: String, boot: [WorkerMessagesBootItem]) {
+  public var logged: [SmelterMessagesLoggedItem]
+  public init(comment: String, boot: [WorkerMessagesBootItem], logged: [SmelterMessagesLoggedItem])
+  {
     self.comment = comment
     self.boot = boot
+    self.logged = logged
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "boot"], in: "LibrarianMessages")
+    try c.refuseUnknown(["$comment", "boot", "logged"], in: "LibrarianMessages")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
+    self.logged = try c.value("logged")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.boot, as: "boot")
+    try c.encode(self.logged, as: "logged")
   }
 }
 
@@ -20416,6 +20476,34 @@ public struct ReconciledSpanUniqueMatch: Codable, Sendable, Hashable {
 
 public enum ReconciledSpanUniqueMatchAnchorMethod: String, Codable, Sendable, CaseIterable {
   case uniqueMatch = "unique-match"
+}
+
+public struct ReferencedByFilters: Codable, Sendable, Hashable {
+  public var motivation: Motivation?
+  public var offset: Int?
+  public var limit: Int?
+  public init(motivation: Motivation? = nil, offset: Int? = nil, limit: Int? = nil) {
+    self.motivation = motivation
+    self.offset = offset
+    self.limit = limit
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["motivation", "offset", "limit"], in: "ReferencedByFilters")
+    self.motivation = try c.ifPresent("motivation")
+    self.offset = try c.ifPresent("offset")
+    self.limit = try c.ifPresent("limit")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.motivation, as: "motivation")
+    try c.encodeIfPresent(self.offset, as: "offset")
+    try c.encodeIfPresent(self.limit, as: "limit")
+  }
+}
+
+extension ReferencedByFilters: Held {
+  public static var heldShape: Shape { Shape(ref: "ReferencedByFilters") }
 }
 
 public struct ReplyEventId: Codable, Sendable, Hashable {
@@ -29108,6 +29196,7 @@ public enum Timings {
   public static let heldJobStallCheckMs: Int = 60000
   public static let markCommitTimeoutMs: Int = 60000
   public static let generatedTextAsksCount: Int = 8
+  public static let pdfCompileTimeoutMs: Int = 30000
   public static let anchoredTextReaskMs: Int = 5000
   public static let hoverDelayMs: Int = 150
   public static let searchDebounceMs: Int = 250
@@ -30025,10 +30114,11 @@ public let cacheQueries: [SpecCacheQueriesItem] = [
       ref: "https://xynolog.org/protocol/GetEventsResponse.json#/properties/events")),
   SpecCacheQueriesItem(
     asks: "gather:referenced-by-requested",
-    docs: "The annotations elsewhere that refer to a resource.", name: "referencedBy",
-    per: "resource",
+    docs:
+      "A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.",
+    name: "referencedBy", per: "resource-filters",
     value: SpecCacheQueriesItemValue(
-      ref: "https://xynolog.org/protocol/GetReferencedByResponse.json#/properties/referencedBy")),
+      ref: "https://xynolog.org/protocol/GetReferencedByResponse.json")),
   SpecCacheQueriesItem(
     asks: "browse:resources-requested",
     docs:
@@ -32369,8 +32459,10 @@ internal let requiredSchemas: [String: Shape] = {
                   ]),
                 "per": Shape(
                   kinds: [.string],
-                  enumeration: [.string("resource"), .string("annotation"), .string("filters")]),
-                "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+                  enumeration: [
+                    .string("resource"), .string("annotation"), .string("filters"),
+                    .string("resource-filters"),
+                  ]), "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
                 "value": Shape(
                   kinds: [.object], required: ["$ref"],
                   members: [
@@ -32455,8 +32547,10 @@ internal let requiredSchemas: [String: Shape] = {
                   ]),
                 "per": Shape(
                   kinds: [.string],
-                  enumeration: [.string("resource"), .string("annotation"), .string("filters")]),
-                "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+                  enumeration: [
+                    .string("resource"), .string("annotation"), .string("filters"),
+                    .string("resource-filters"),
+                  ]), "persisted": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
                 "reads": Shape(
                   kinds: [.string],
                   pattern: [
@@ -34411,7 +34505,12 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["GatherReferencedByRequest"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: ["motivation": Shape(ref: "Motivation"), "resourceId": Shape(ref: "ResourceId")])
+    members: [
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 100.0),
+      "motivation": Shape(ref: "Motivation"),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourceId": Shape(ref: "ResourceId"),
+    ])
   shapes["GatherReferencedByResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetReferencedByResponse")])
@@ -34480,10 +34579,12 @@ internal let requiredSchemas: [String: Shape] = {
                 kinds: [.object],
                 members: [
                   "main": Shape(kinds: [.string]),
-                  "related": Shape(kinds: [.object], values: Shape(kinds: [.string])),
+                  "related": Shape(
+                    kinds: [.object], values: Shape(kinds: [.string]), maxMembers: 199),
                 ]), "kind": Shape(kinds: [.string], enumeration: [.string("resource")]),
               "resource": Shape(ref: "ResourceDescriptor"),
-              "suggestedReferences": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+              "suggestedReferences": Shape(
+                kinds: [.array], maxItems: 3, items: Shape(kinds: [.string])),
               "summary": Shape(kinds: [.string]),
             ]),
         ]), "graph": Shape(ref: "KnowledgeGraph"),
@@ -34493,15 +34594,16 @@ internal let requiredSchemas: [String: Shape] = {
         members: [
           "entityTypeFrequencies": Shape(
             kinds: [.object],
-            values: Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)),
-          "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+            values: Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+            maxMembers: 100),
+          "entityTypes": Shape(kinds: [.array], maxItems: 100, items: Shape(kinds: [.string])),
           "language": Shape(kinds: [.string]), "resourceType": Shape(kinds: [.string]),
         ]),
       "semanticContext": Shape(
         kinds: [.object], required: ["similar"],
         members: [
           "excludedEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-          "similar": Shape(kinds: [.array], items: Shape(ref: "SemanticMatch")),
+          "similar": Shape(kinds: [.array], maxItems: 200, items: Shape(ref: "SemanticMatch")),
         ]),
     ])
   shapes["GenerationJobParams"] = Shape(
@@ -34560,10 +34662,13 @@ internal let requiredSchemas: [String: Shape] = {
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["GetReferencedByResponse"] = Shape(
-    kinds: [.object], required: ["referencedBy"],
+    kinds: [.object], required: ["referencedBy", "total", "offset", "limit"],
     members: [
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "referencedBy": Shape(
-        kinds: [.array], items: Shape(ref: "GetReferencedByResponseReferencedByItem"))
+        kinds: [.array], items: Shape(ref: "GetReferencedByResponseReferencedByItem")),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["GetReferencedByResponseReferencedByItem"] = Shape(
     kinds: [.object], required: ["id", "target"],
@@ -35441,7 +35546,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["nodes", "edges"],
     members: [
       "edges": Shape(
-        kinds: [.array],
+        kinds: [.array], maxItems: 1000,
         items: Shape(
           kinds: [.object], required: ["source", "target", "type"],
           members: [
@@ -35450,7 +35555,7 @@ internal let requiredSchemas: [String: Shape] = {
             "type": Shape(kinds: [.string]),
           ])),
       "nodes": Shape(
-        kinds: [.array],
+        kinds: [.array], maxItems: 500,
         items: Shape(
           kinds: [.object],
           oneOf: [Shape(ref: "GraphResourceNode"), Shape(ref: "GraphAnnotationNode")],
@@ -36659,6 +36764,13 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "anchorMethod",
       mapping: ["context-recovered": 1, "first-of-many": 2, "fuzzy-match": 3, "unique-match": 0]))
+  shapes["ReferencedByFilters"] = Shape(
+    kinds: [.object],
+    members: [
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 100.0),
+      "motivation": Shape(ref: "Motivation"),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+    ], closed: ["limit", "motivation", "offset"])
   shapes["ReplyEventId"] = Shape(
     kinds: [.string],
     pattern: [

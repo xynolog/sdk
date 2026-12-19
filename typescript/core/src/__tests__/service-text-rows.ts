@@ -106,6 +106,25 @@ import {
   librarianMessagesBootApiKeyUnnamed,
   librarianMessagesBootCatalogueRefused,
   librarianMessagesBootProviderUnmade,
+  librarianMessagesLoggedRequestMalformedFieldsChannel,
+  librarianMessagesLoggedRequestMalformedFieldsFault,
+  librarianMessagesLoggedSignalMalformedFieldsChannel,
+  librarianMessagesLoggedSignalMalformedFieldsFault,
+  librarianMessagesLoggedViewUnreadFieldsResourceId,
+  librarianMessagesLoggedNeighboursFromViewsFieldsCount,
+  librarianMessagesLoggedVectorHitsFromViewsFieldsCount,
+  librarianMessagesLoggedTextHitsFromViewsFieldsCount,
+  librarianMessagesLoggedTextScoresFieldsChunkHits,
+  librarianMessagesLoggedTextScoresFieldsResources,
+  librarianMessagesLoggedTextScoresFieldsAboveFloor,
+  librarianMessagesLoggedTextScoresFieldsBelowFloor,
+  librarianMessagesLoggedGraphBehindFieldsResourceId,
+  librarianMessagesLoggedGraphBehindFieldsLastSequence,
+  librarianMessagesLoggedIndexUnsettledFieldsResourceId,
+  librarianMessagesLoggedCitationsSoughtFieldsResourceId,
+  librarianMessagesLoggedCitationsSoughtFieldsMotivation,
+  librarianMessagesLoggedCitingFromViewFieldsResourceId,
+  librarianMessagesLoggedCitingUndescribedFieldsResourceId,
   serviceEnvironmentBootRefusalsLine,
   serviceEnvironmentBootRefusalsRefusalsUnnamed,
   serviceEnvironmentBootRefusalsRefusalsUnreadable,
@@ -167,6 +186,9 @@ import {
   workerMessagesErrorsAnthropicLimitsUnanswered,
   workerMessagesErrorsUnsupportedOutput,
   workerMessagesErrorsOverWindow,
+  workerMessagesErrorsPdfCutOff,
+  workerMessagesErrorsPdfUncompiled,
+  workerMessagesErrorsOutputTooLarge,
   workerMessagesFactoryKeyRequired,
   workerMessagesFactoryCatalogueUnreadable,
   workerMessagesFactoryCatalogueLacksModel,
@@ -178,6 +200,7 @@ import {
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
   workerMessagesSaidAnthropic,
+  workerMessagesSaidCompileTimedOut,
   workerMessagesStopDetailsCategory,
   workerMessagesStopDetailsExplanation,
   workerMessagesLoggedRefusedFieldsDomain,
@@ -217,6 +240,16 @@ import {
   workerMessagesLoggedLimitsUnlearnedFieldsEngine,
   workerMessagesLoggedLimitsLateFieldsEngine,
   workerMessagesLoggedLimitsUnsentFieldsOperation,
+  workerMessagesLoggedPdfRepairedFieldsAttempt,
+  workerMessagesLoggedCitationsUnmarkedFieldsCitations,
+  workerMessagesLoggedCitationUnlandedFieldsCitedResourceId,
+  workerMessagesLoggedPdfTextAbsentFieldsJobId,
+  workerMessagesLoggedPdfTextAbsentFieldsResourceId,
+  workerMessagesLoggedPdfTextAbsentFieldsCitations,
+  workerMessagesLoggedCitationUnfoundFieldsJobId,
+  workerMessagesLoggedCitationUnfoundFieldsResourceId,
+  workerMessagesLoggedCitationUnfoundFieldsCitedResourceId,
+  workerMessagesLoggedCitationUnfoundFieldsLandedPage,
 } from '../service-texts';
 
 /** A text's function, called as `ROWS` says. */
@@ -958,6 +991,158 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'librarianMessagesLoggedRequestMalformedFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'channel'],
+    filled: librarianMessagesLoggedRequestMalformedFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedRequestMalformedFieldsFault',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'fault'],
+    filled: librarianMessagesLoggedRequestMalformedFieldsFault({
+      fault: '{fault}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSignalMalformedFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '1', 'fields', 'channel'],
+    filled: librarianMessagesLoggedSignalMalformedFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSignalMalformedFieldsFault',
+    table: 'librarian/messages.json',
+    place: ['logged', '1', 'fields', 'fault'],
+    filled: librarianMessagesLoggedSignalMalformedFieldsFault({
+      fault: '{fault}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedViewUnreadFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '2', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedViewUnreadFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedNeighboursFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '4', 'fields', 'count'],
+    filled: librarianMessagesLoggedNeighboursFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedVectorHitsFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '5', 'fields', 'count'],
+    filled: librarianMessagesLoggedVectorHitsFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextHitsFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '6', 'fields', 'count'],
+    filled: librarianMessagesLoggedTextHitsFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsChunkHits',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'chunkHits'],
+    filled: librarianMessagesLoggedTextScoresFieldsChunkHits({
+      chunkHits: '{chunkHits}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsResources',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'resources'],
+    filled: librarianMessagesLoggedTextScoresFieldsResources({
+      resources: '{resources}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsAboveFloor',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'aboveFloor'],
+    filled: librarianMessagesLoggedTextScoresFieldsAboveFloor({
+      aboveFloor: '{aboveFloor}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsBelowFloor',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'belowFloor'],
+    filled: librarianMessagesLoggedTextScoresFieldsBelowFloor({
+      belowFloor: '{belowFloor}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedGraphBehindFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '9', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedGraphBehindFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedGraphBehindFieldsLastSequence',
+    table: 'librarian/messages.json',
+    place: ['logged', '9', 'fields', 'lastSequence'],
+    filled: librarianMessagesLoggedGraphBehindFieldsLastSequence({
+      lastSequence: '{lastSequence}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedIndexUnsettledFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '10', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedIndexUnsettledFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitationsSoughtFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '11', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitationsSoughtFieldsMotivation',
+    table: 'librarian/messages.json',
+    place: ['logged', '11', 'fields', 'motivation'],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsMotivation({
+      motivation: '{motivation}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitingFromViewFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '12', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitingFromViewFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitingUndescribedFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '13', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitingUndescribedFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
     function: 'serviceEnvironmentBootRefusalsLine',
     table: 'service-environment/boot-refusals.json',
     place: ['line'],
@@ -1454,6 +1639,27 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'workerMessagesErrorsPdfCutOff',
+    table: 'worker/messages.json',
+    place: ['errors', '19', 'error'],
+    filled: workerMessagesErrorsPdfCutOff({
+      maxTokens: '{maxTokens}',
+      said: '{said}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsPdfUncompiled',
+    table: 'worker/messages.json',
+    place: ['errors', '20', 'error'],
+    filled: workerMessagesErrorsPdfUncompiled({ said: '{said}' }),
+  },
+  {
+    function: 'workerMessagesErrorsOutputTooLarge',
+    table: 'worker/messages.json',
+    place: ['errors', '21', 'error'],
+    filled: workerMessagesErrorsOutputTooLarge({ bytes: '{bytes}' }),
+  },
+  {
     function: 'workerMessagesFactoryKeyRequired',
     table: 'worker/messages.json',
     place: ['factory', '0', 'refused'],
@@ -1525,6 +1731,12 @@ export const ROWS: readonly Row[] = [
       status: '{status}',
       message: '{message}',
     }),
+  },
+  {
+    function: 'workerMessagesSaidCompileTimedOut',
+    table: 'worker/messages.json',
+    place: ['said', '1', 'said'],
+    filled: workerMessagesSaidCompileTimedOut({ seconds: '{seconds}' }),
   },
   {
     function: 'workerMessagesStopDetailsCategory',
@@ -1810,6 +2022,84 @@ export const ROWS: readonly Row[] = [
     place: ['logged', '16', 'fields', 'operation'],
     filled: workerMessagesLoggedLimitsUnsentFieldsOperation({
       operation: '{operation}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfRepairedFieldsAttempt',
+    table: 'worker/messages.json',
+    place: ['logged', '17', 'fields', 'attempt'],
+    filled: workerMessagesLoggedPdfRepairedFieldsAttempt({
+      attempt: '{attempt}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationsUnmarkedFieldsCitations',
+    table: 'worker/messages.json',
+    place: ['logged', '18', 'fields', 'citations'],
+    filled: workerMessagesLoggedCitationsUnmarkedFieldsCitations({
+      citations: '{citations}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnlandedFieldsCitedResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '19', 'fields', 'citedResourceId'],
+    filled: workerMessagesLoggedCitationUnlandedFieldsCitedResourceId({
+      citedResourceId: '{citedResourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'jobId'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsJobId({ jobId: '{jobId}' }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsCitations',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'citations'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsCitations({
+      citations: '{citations}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'jobId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsJobId({
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsCitedResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'citedResourceId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId({
+      citedResourceId: '{citedResourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsLandedPage',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'landedPage'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage({
+      landedPage: '{landedPage}',
     }),
   },
 ];

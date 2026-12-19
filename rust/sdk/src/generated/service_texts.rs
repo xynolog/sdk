@@ -991,6 +991,141 @@ pub fn librarian_messages_boot_provider_unmade(
     [actor, ".engine.provider is ", provider, ": ", refused].concat()
 }
 
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+pub fn librarian_messages_logged_request_malformed_fields_channel(channel: &str) -> String {
+    [channel].concat()
+}
+
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+pub fn librarian_messages_logged_request_malformed_fields_fault(fault: &str) -> String {
+    [fault].concat()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+pub fn librarian_messages_logged_signal_malformed_fields_channel(channel: &str) -> String {
+    [channel].concat()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+pub fn librarian_messages_logged_signal_malformed_fields_fault(fault: &str) -> String {
+    [fault].concat()
+}
+
+/// A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+pub fn librarian_messages_logged_view_unread_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+pub fn librarian_messages_logged_neighbours_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+pub fn librarian_messages_logged_vector_hits_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+pub fn librarian_messages_logged_text_hits_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+pub fn librarian_messages_logged_text_scores_fields_chunk_hits(chunk_hits: &str) -> String {
+    [chunk_hits].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+pub fn librarian_messages_logged_text_scores_fields_resources(resources: &str) -> String {
+    [resources].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+pub fn librarian_messages_logged_text_scores_fields_above_floor(above_floor: &str) -> String {
+    [above_floor].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+pub fn librarian_messages_logged_text_scores_fields_below_floor(below_floor: &str) -> String {
+    [below_floor].concat()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+pub fn librarian_messages_logged_graph_behind_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+pub fn librarian_messages_logged_graph_behind_fields_last_sequence(last_sequence: &str) -> String {
+    [last_sequence].concat()
+}
+
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+pub fn librarian_messages_logged_index_unsettled_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+pub fn librarian_messages_logged_citations_sought_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+pub fn librarian_messages_logged_citations_sought_fields_motivation(motivation: &str) -> String {
+    [motivation].concat()
+}
+
+/// A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+pub fn librarian_messages_logged_citing_from_view_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+pub fn librarian_messages_logged_citing_undescribed_fields_resource_id(
+    resource_id: &str,
+) -> String {
+    [resource_id].concat()
+}
+
 /// The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -1712,6 +1847,39 @@ pub fn worker_messages_errors_over_window(
     .concat()
 }
 
+/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`.
+///
+/// protocol/specs/src/worker/messages.json, /errors/19/error.
+pub fn worker_messages_errors_pdf_cut_off(max_tokens: &str, said: &str) -> String {
+    [
+        "Generation stopped at the maxTokens ceiling (",
+        max_tokens,
+        " tokens) and the cut-off Typst source does not compile \u{2014} ",
+        "repair cannot help; raise maxTokens. Compile error: ",
+        said,
+    ]
+    .concat()
+}
+
+/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`.
+///
+/// protocol/specs/src/worker/messages.json, /errors/20/error.
+pub fn worker_messages_errors_pdf_uncompiled(said: &str) -> String {
+    ["Typst compilation failed after 2 repair attempts: ", said].concat()
+}
+
+/// A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /errors/21/error.
+pub fn worker_messages_errors_output_too_large(bytes: &str) -> String {
+    [
+        "Generated artifact exceeds the output byte budget: ",
+        bytes,
+        " bytes > 209715200. Refusing a runaway generation.",
+    ]
+    .concat()
+}
+
 /// A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.
 ///
 /// protocol/specs/src/worker/messages.json, /factory/0/refused.
@@ -1803,6 +1971,18 @@ pub fn worker_messages_waits_milliseconds(milliseconds: &str) -> String {
 /// protocol/specs/src/worker/messages.json, /said/0/said.
 pub fn worker_messages_said_anthropic(status: &str, message: &str) -> String {
     ["Anthropic API error (", status, "): ", message].concat()
+}
+
+/// A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /said/1/said.
+pub fn worker_messages_said_compile_timed_out(seconds: &str) -> String {
+    [
+        "error: the source was still compiling after ",
+        seconds,
+        " seconds and was stopped. Look for a loop that runs too long",
+    ]
+    .concat()
 }
 
 /// The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.
@@ -2087,4 +2267,78 @@ pub fn worker_messages_logged_limits_late_fields_engine(provider: &str, model: &
 /// protocol/specs/src/worker/messages.json, /logged/16/fields/operation.
 pub fn worker_messages_logged_limits_unsent_fields_operation(operation: &str) -> String {
     [operation].concat()
+}
+
+/// A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/17/fields/attempt.
+pub fn worker_messages_logged_pdf_repaired_fields_attempt(attempt: &str) -> String {
+    [attempt].concat()
+}
+
+/// A PDF whose source compiles, and does not with each claim's end marked, so that it is uploaded without its citations (Y13): `{citations}` is how many there were, in decimal digits. `error` is what the compiler said, or its first 500 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/18/fields/citations.
+pub fn worker_messages_logged_citations_unmarked_fields_citations(citations: &str) -> String {
+    [citations].concat()
+}
+
+/// A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+pub fn worker_messages_logged_citation_unlanded_fields_cited_resource_id(
+    cited_resource_id: &str,
+) -> String {
+    [cited_resource_id].concat()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/jobId.
+pub fn worker_messages_logged_pdf_text_absent_fields_job_id(job_id: &str) -> String {
+    [job_id].concat()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId.
+pub fn worker_messages_logged_pdf_text_absent_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/citations.
+pub fn worker_messages_logged_pdf_text_absent_fields_citations(citations: &str) -> String {
+    [citations].concat()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/jobId.
+pub fn worker_messages_logged_citation_unfound_fields_job_id(job_id: &str) -> String {
+    [job_id].concat()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId.
+pub fn worker_messages_logged_citation_unfound_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId.
+pub fn worker_messages_logged_citation_unfound_fields_cited_resource_id(
+    cited_resource_id: &str,
+) -> String {
+    [cited_resource_id].concat()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage.
+pub fn worker_messages_logged_citation_unfound_fields_landed_page(landed_page: &str) -> String {
+    [landed_page].concat()
 }

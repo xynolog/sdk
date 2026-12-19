@@ -76,7 +76,9 @@ private func namedQuery(_ client: XynologClient, _ query: [String: JSONValue]) t
         annotationId: AnnotationId(query.text("annotation"))))
   case "events": return try Query(client.browse.events(ResourceId(query.text("resource"))))
   case "referencedBy":
-    return try Query(client.gather.referencedBy(ResourceId(query.text("resource"))))
+    return try Query(
+      client.gather.referencedBy(
+        ResourceId(query.text("resource")), filters: filters(query, as: ReferencedByFilters.self)))
   case "resources":
     return try Query(
       client.browse.resources(filters: filters(query, as: BrowseResourcesRequest.self)))

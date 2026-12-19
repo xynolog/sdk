@@ -2233,8 +2233,8 @@ export interface components {
      */
     GatherFailed: components['schemas']['CommandError'] & GatherFailedValue;
     /**
-     * Request for the annotations elsewhere that refer to a resource. The
-     * Librarian answers from the graph.
+     * Request for a page of the annotations elsewhere that refer to a resource.
+     * The Librarian answers from the graph.
      */
     GatherReferencedByRequest: {
       resourceId: components['schemas']['ResourceId'];
@@ -2243,8 +2243,15 @@ export interface components {
        * refers to the resource is answered where none is stated.
        */
       motivation?: components['schemas']['Motivation'];
+      /**
+       * How many of the annotations that refer to the resource are passed over
+       * before the page begins.
+       */
+      offset?: number;
+      /** The most annotations a page has. */
+      limit?: number;
     };
-    /** The annotations elsewhere that refer to a resource */
+    /** A page of the annotations elsewhere that refer to a resource */
     GatherReferencedByResult: {
       response: components['schemas']['GetReferencedByResponse'];
     };
@@ -2284,7 +2291,10 @@ export interface components {
        * each further link out adds what those link to and what cites them
        */
       depth: number;
-      /** Maximum number of related resources to include */
+      /**
+       * The most resources the context takes, the resource it is gathered
+       * around among them, and the most passages like it
+       */
       maxResources: number;
       /** Whether to include resource content in the gathered result */
       includeContent: boolean;
@@ -2453,8 +2463,21 @@ export interface components {
       total: number;
       resourceId: components['schemas']['ResourceId'];
     };
+    /** One page of the annotations elsewhere that refer to a resource. */
     GetReferencedByResponse: {
       referencedBy: components['schemas']['GetReferencedByResponseReferencedByItem'][];
+      /**
+       * How many annotations refer to the resource in all, of the motivation
+       * the request states where it states one, and not only on this page.
+       */
+      total: number;
+      /**
+       * How many of the annotations that refer to the resource were passed over
+       * before this page, as the request stated.
+       */
+      offset: number;
+      /** The limit the page was made with. */
+      limit: number;
     };
     GetReferencedByResponseReferencedByItem: {
       /** Reference annotation ID */
@@ -3800,9 +3823,10 @@ export interface components {
       nodes: KnowledgeGraphNodesItem[];
       edges: KnowledgeGraphEdgesItem[];
       /**
-       * Whether the graph stopped taking resources at its ceiling of 200
-       * resource nodes, so that a resource within the depth asked for is not in
-       * it. Present, and true, only then
+       * Whether one of the graph's bounds kept something within the depth asked
+       * for out of it: the most nodes it holds, 500; the most edges, 1000; or,
+       * beyond the first link out, the most resource nodes, 200. Present, and
+       * true, only then
        */
       truncated?: boolean;
     };
@@ -7880,7 +7904,10 @@ export interface records {
      * further link out adds what those link to and what cites them
      */
     depth?: number;
-    /** Maximum number of related resources to include */
+    /**
+     * The most resources the context takes, the resource it is gathered around
+     * among them, and the most passages like it
+     */
     maxResources?: number;
     /** Whether to include resource content in the gathered result */
     includeContent?: boolean;
@@ -8251,6 +8278,26 @@ export interface records {
     | ReconciledSpanContextRecovered
     | ReconciledSpanFirstOfMany
     | ReconciledSpanFuzzyMatch;
+  /**
+   * What a reading of what refers to a resource is told beside the resource:
+   * GatherReferencedByRequest's other members.
+   * definitions/tables/client/surface.ml's `gather.referencedBy` cases state
+   * what is sent for one left out.
+   */
+  ReferencedByFilters: {
+    /**
+     * The one motivation the annotations answered have. Every annotation that
+     * refers to the resource is answered where none is stated.
+     */
+    motivation?: components['schemas']['Motivation'];
+    /**
+     * How many of the annotations that refer to the resource are passed over
+     * before the page begins.
+     */
+    offset?: number;
+    /** The most annotations a page has. */
+    limit?: number;
+  };
   /**
    * Why a request of a client failed: a live query, a cache's load, or a read
    * asked afresh. A request over the bus fails with a code of `busRequest`; one
@@ -8924,7 +8971,8 @@ export interface tables {
   };
   /**
    * definitions/tables/librarian/messages.ml: the words of a Librarian's
-   * refusals to start on its document or its environment.
+   * refusals to start on its document or its environment, and of the messages
+   * it logs that a reader relies on.
    */
   LibrarianMessages: {
     /** The rule the table states, in prose. */
@@ -8934,6 +8982,10 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
+    /**
+     * Each message the Librarian logs that a reader of its output relies on.
+     */
+    logged: SmelterMessagesLoggedItem[];
   };
   /**
    * definitions/tables/retry/rules.ml: what each of the five retry rules
@@ -9130,7 +9182,11 @@ export interface tables {
     details: WorkerMessagesDetailsItem[];
     /** Each `{said}` of `wait-stated`. */
     waits: WorkerMessagesWaitsItem[];
-    /** Each `{said}` of `anthropic-refused`: what a provider's refusal says. */
+    /**
+     * Each `{said}` that is a refusal's own words: a provider's, in
+     * `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
+     * `pdf-uncompiled`, where the compiler had none.
+     */
     said: WorkerMessagesSaidItem[];
     /**
      * Each part of `withheld`'s `{why}`, in the order of its rows: a part is
@@ -10191,13 +10247,13 @@ export type GatherAnnotationRequest =
 export type GatherFailed = components['schemas']['GatherFailed'];
 
 /**
- * Request for the annotations elsewhere that refer to a resource. The Librarian
- * answers from the graph.
+ * Request for a page of the annotations elsewhere that refer to a resource. The
+ * Librarian answers from the graph.
  */
 export type GatherReferencedByRequest =
   components['schemas']['GatherReferencedByRequest'];
 
-/** The annotations elsewhere that refer to a resource */
+/** A page of the annotations elsewhere that refer to a resource */
 export type GatherReferencedByResult =
   components['schemas']['GatherReferencedByResult'];
 
@@ -10270,6 +10326,7 @@ export type GetEntityTypesResponse =
 
 export type GetEventsResponse = components['schemas']['GetEventsResponse'];
 
+/** One page of the annotations elsewhere that refer to a resource. */
 export type GetReferencedByResponse =
   components['schemas']['GetReferencedByResponse'];
 
@@ -12449,6 +12506,14 @@ export type QuotedText = records['QuotedText'];
 export type ReconciledSpan = records['ReconciledSpan'];
 
 /**
+ * What a reading of what refers to a resource is told beside the resource:
+ * GatherReferencedByRequest's other members.
+ * definitions/tables/client/surface.ml's `gather.referencedBy` cases state what
+ * is sent for one left out.
+ */
+export type ReferencedByFilters = records['ReferencedByFilters'];
+
+/**
  * Why a request of a client failed: a live query, a cache's load, or a read
  * asked afresh. A request over the bus fails with a code of `busRequest`; one
  * its transport could not carry, or one over HTTP, with a code of `transport`.
@@ -13068,15 +13133,27 @@ export type ArchivistMessagesLoggedItem = {
 };
 
 export type BusReplyBoundsRepliesValueValue =
-  BusReplyBoundsRepliesValueValueBy | BusReplyBoundsRepliesValueValueGrows;
+  | BusReplyBoundsRepliesValueValueBy
+  | BusReplyBoundsRepliesValueValueNever
+  | BusReplyBoundsRepliesValueValueGrows;
 
 /** A list or map bounded by a member of the request. */
 export type BusReplyBoundsRepliesValueValueBy = {
   /**
-   * The member of the request that bounds it: an array, or an integer with a
-   * maximum.
+   * The way to the member of the request that bounds it, an array or an integer
+   * with a maximum: the names of the members it is within and its own, joined
+   * by dots.
    */
   by: string;
+};
+
+/**
+ * A list or map of a schema the reply shares with another operation's, which
+ * this one never states.
+ */
+export type BusReplyBoundsRepliesValueValueNever = {
+  /** Why it never states it. */
+  never: string;
 };
 
 /** A list or map not yet bounded, which grows. */
@@ -13466,6 +13543,30 @@ export type WorkerMessagesBootItemSharedBootRefusal = {
   bootRefusal: string;
 };
 
+export type SmelterMessagesLoggedItem = {
+  /** The situation's name. */
+  name: string;
+  level: components['schemas']['LogLevel'];
+  /**
+   * When it is written, what fills each `{name}` of its fields, and what each
+   * fact it carries says.
+   */
+  situation: string;
+  /** The line's message, word for word. */
+  message: string;
+  /**
+   * The facts the line is logged with whose form is stated, by name: each a
+   * text whose `{name}` is filled as the row's `situation` says. A fact that is
+   * a number is its decimal digits.
+   */
+  fields: { [key: string]: string };
+  /**
+   * The facts the line is logged with beside `fields`, whose value the row's
+   * `situation` says and whose form is not stated. The line may carry others.
+   */
+  carries: string[];
+};
+
 /** A boot pass or a bus request, asked about a response's status. */
 export type RetryRulesBoot = {
   /** The statuses the rule retries, in ascending order. */
@@ -13629,30 +13730,6 @@ export type ServiceTelemetryLogLinesSupervisor = {
   line: string;
   /** What a service counts the lines that hold of, for each of its lives. */
   counted: string;
-};
-
-export type SmelterMessagesLoggedItem = {
-  /** The situation's name. */
-  name: string;
-  level: components['schemas']['LogLevel'];
-  /**
-   * When it is written, what fills each `{name}` of its fields, and what each
-   * fact it carries says.
-   */
-  situation: string;
-  /** The line's message, word for word. */
-  message: string;
-  /**
-   * The facts the line is logged with whose form is stated, by name: each a
-   * text whose `{name}` is filled as the row's `situation` says. A fact that is
-   * a number is its decimal digits.
-   */
-  fields: { [key: string]: string };
-  /**
-   * The facts the line is logged with beside `fields`, whose value the row's
-   * `situation` says and whose form is not stated. The line may carry others.
-   */
-  carries: string[];
 };
 
 /**
@@ -14477,7 +14554,7 @@ export type ClientRefreshQueriesItemAsks = {
 
 /** What one is kept per; absent, the knowledge base has one. */
 export type ClientRefreshQueriesItemAsksPer =
-  'resource' | 'annotation' | 'filters';
+  'resource' | 'annotation' | 'filters' | 'resource-filters';
 
 /** A reference to the schema of its value. */
 export type ClientRefreshQueriesItemAsksValue = {
@@ -14506,7 +14583,7 @@ export type ClientRefreshQueriesItemReads = {
 
 /** What one is kept per; absent, the knowledge base has one. */
 export type ClientRefreshQueriesItemReadsPer =
-  'resource' | 'annotation' | 'filters';
+  'resource' | 'annotation' | 'filters' | 'resource-filters';
 
 /** A reference to the schema of its value. */
 export type ClientRefreshQueriesItemReadsValue = {
@@ -15733,9 +15810,10 @@ export type GatheredContextMetadata = {
   /** Entity types associated with the focal anchor */
   entityTypes?: string[];
   /**
-   * Global frequency counts for entity types (for IDF-like weighting). A
-   * KB-wide statistic, not a neighborhood property — kept here rather than on
-   * the graph.
+   * How many of the knowledge base's resources carry each of `entityTypes` (for
+   * IDF-like weighting): one no resource carries is not named. A KB-wide
+   * statistic, not a neighborhood property — kept here rather than on the
+   * graph.
    */
   entityTypeFrequencies?: { [key: string]: number };
 };

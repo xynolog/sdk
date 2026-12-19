@@ -28,20 +28,21 @@ export const PERSISTED_QUERIES = [
 ] as const;
 export type PersistedQuery = (typeof PERSISTED_QUERIES)[number];
 
-/** What each live query is asked for per: a resource, an annotation, or the filters it is asked with; `whole` for one asked for whole, whose one answer is kept under `wholeKey`. */
+/** What each live query is asked for per: a resource, an annotation, the filters it is asked with, or a resource and the filters it is asked with; `whole` for one asked for whole, whose one answer is kept under `wholeKey`. */
 export const CACHE_PER = {
   resource: 'resource',
   annotations: 'resource',
   annotation: 'annotation',
   events: 'resource',
-  referencedBy: 'resource',
+  referencedBy: 'resource-filters',
   resources: 'filters',
   matchedResources: 'filters',
   entityTypes: 'whole',
   tagSchemas: 'whole',
   engines: 'whole',
 } as const satisfies {
-  readonly [Q in CacheQuery]: 'resource' | 'annotation' | 'filters' | 'whole';
+  readonly [Q in CacheQuery]:
+    'resource' | 'annotation' | 'filters' | 'resource-filters' | 'whole';
 };
 export type CachePer = typeof CACHE_PER;
 
@@ -51,10 +52,7 @@ export const CACHE_VALUES = {
   annotations: { component: 'GetAnnotationsResponse', members: [] },
   annotation: { component: 'Annotation', members: [] },
   events: { component: 'GetEventsResponse', members: ['events'] },
-  referencedBy: {
-    component: 'GetReferencedByResponse',
-    members: ['referencedBy'],
-  },
+  referencedBy: { component: 'GetReferencedByResponse', members: [] },
   resources: { component: 'ListResourcesResponse', members: [] },
   matchedResources: { component: 'MatchResourcesResponse', members: [] },
   entityTypes: {
@@ -79,7 +77,7 @@ export interface CacheValues {
   annotations: components['schemas']['GetAnnotationsResponse'];
   annotation: components['schemas']['Annotation'];
   events: components['schemas']['GetEventsResponse']['events'];
-  referencedBy: components['schemas']['GetReferencedByResponse']['referencedBy'];
+  referencedBy: components['schemas']['GetReferencedByResponse'];
   resources: components['schemas']['ListResourcesResponse'];
   matchedResources: components['schemas']['MatchResourcesResponse'];
   entityTypes: components['schemas']['GetEntityTypesResponse']['entityTypes'];

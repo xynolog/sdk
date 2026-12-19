@@ -115,8 +115,35 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error ~fault`.
   `Refusals.said` is generated from Protocol's new `client/fault-words.json`,
   word for word what it was. The SDK types no table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `Client.Gather.referenced_by` takes `?filters`, a
+  `Records.Referenced_by_filters.t` of `motivation`, `offset` and `limit`, and
+  answers a query of `Records.Get_referenced_by_response.t`, where it answered
+  the list of them all. A page has 50 of them where no limit is stated, and 100
+  at most, and its `total` counts them all. The live query is kept per resource
+  and filters, and an event that asks again for what refers to a resource asks
+  again for each page of it held. The `browse_related` tool takes `limit` and
+  `offset`, and answers `total`, `offset` and `limit` beside its page. A
+  `GatheredContext` states the most nodes, edges, related texts, similar
+  passages, suggested references and entity types it holds: one with more is
+  refused as malformed, as is any object with more members than its schema's
+  `maxProperties`, which the SDK now reads.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. `Service_texts` gains a function for each new
+  text: its three errors, such as `worker_messages_errors_pdf_uncompiled`, what
+  is said of a compile that was ended, and the fields of its logged rows.
+  `Client_timing.pdf_compile_timeout_ms` is how long one run of the `typst`
+  program may go on. The worker's prompt cases hold a prompt that asks again
+  for a PDF whose source did not compile, with what it hands back
+  (`Protocol_data.Worker_prompt_cases.repair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `Service_tables.Librarian_messages.t` gains
+  `logged`, and `Service_texts` a function for each text a row fills, such as
+  `librarian_messages_logged_text_scores_fields_resources ~resources`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `Service_texts`
   writes that line, and its last parameter is `fault`, where it was `members`:
   what `Refusals.said` says of the document's first fault, in place of a line
@@ -135,7 +162,7 @@ the coming release's, and gathers its changes as they land.
   `Service_tables.Service_environment_boot_refusals.t` and `reasons` of
   `Service_tables.Worker_messages.t`. The table of the shared refusals lists
   the Smelter among its `services`, and the Weaver's `boot` has the rows
-  `unnamed`, `unreadable`, `not-json` and `invalid`.
+  `unnamed`, `unreadable`, `not-json`, `invalid` and `unset`.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

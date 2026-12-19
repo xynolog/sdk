@@ -804,6 +804,139 @@ public func librarianMessagesBootProviderUnmade(actor: String, provider: String,
   return [actor, ".engine.provider is ", provider, ": ", refused].joined()
 }
 
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+public func librarianMessagesLoggedRequestMalformedFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+public func librarianMessagesLoggedRequestMalformedFieldsFault(fault: String) -> String {
+  return [fault].joined()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+public func librarianMessagesLoggedSignalMalformedFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+public func librarianMessagesLoggedSignalMalformedFieldsFault(fault: String) -> String {
+  return [fault].joined()
+}
+
+/// A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+public func librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+public func librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+public func librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+public func librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+public func librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: String) -> String {
+  return [chunkHits].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+public func librarianMessagesLoggedTextScoresFieldsResources(resources: String) -> String {
+  return [resources].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+public func librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: String) -> String {
+  return [aboveFloor].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+public func librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: String) -> String {
+  return [belowFloor].joined()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+public func librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+public func librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: String) -> String {
+  return [lastSequence].joined()
+}
+
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+public func librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+public func librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+public func librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: String) -> String {
+  return [motivation].joined()
+}
+
+/// A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+public func librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+public func librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
 /// The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -1333,6 +1466,34 @@ public func workerMessagesErrorsOverWindow(
   ].joined()
 }
 
+/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`.
+///
+/// protocol/specs/src/worker/messages.json, /errors/19/error.
+public func workerMessagesErrorsPdfCutOff(maxTokens: String, said: String) -> String {
+  return [
+    "Generation stopped at the maxTokens ceiling (", maxTokens,
+    " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: ",
+    said,
+  ].joined()
+}
+
+/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`.
+///
+/// protocol/specs/src/worker/messages.json, /errors/20/error.
+public func workerMessagesErrorsPdfUncompiled(said: String) -> String {
+  return ["Typst compilation failed after 2 repair attempts: ", said].joined()
+}
+
+/// A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /errors/21/error.
+public func workerMessagesErrorsOutputTooLarge(bytes: String) -> String {
+  return [
+    "Generated artifact exceeds the output byte budget: ", bytes,
+    " bytes > 209715200. Refusing a runaway generation.",
+  ].joined()
+}
+
 /// A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.
 ///
 /// protocol/specs/src/worker/messages.json, /factory/0/refused.
@@ -1413,6 +1574,16 @@ public func workerMessagesWaitsMilliseconds(milliseconds: String) -> String {
 /// protocol/specs/src/worker/messages.json, /said/0/said.
 public func workerMessagesSaidAnthropic(status: String, message: String) -> String {
   return ["Anthropic API error (", status, "): ", message].joined()
+}
+
+/// A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /said/1/said.
+public func workerMessagesSaidCompileTimedOut(seconds: String) -> String {
+  return [
+    "error: the source was still compiling after ", seconds,
+    " seconds and was stopped. Look for a loop that runs too long",
+  ].joined()
 }
 
 /// The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.
@@ -1693,4 +1864,78 @@ public func workerMessagesLoggedLimitsLateFieldsEngine(provider: String, model: 
 /// protocol/specs/src/worker/messages.json, /logged/16/fields/operation.
 public func workerMessagesLoggedLimitsUnsentFieldsOperation(operation: String) -> String {
   return [operation].joined()
+}
+
+/// A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/17/fields/attempt.
+public func workerMessagesLoggedPdfRepairedFieldsAttempt(attempt: String) -> String {
+  return [attempt].joined()
+}
+
+/// A PDF whose source compiles, and does not with each claim's end marked, so that it is uploaded without its citations (Y13): `{citations}` is how many there were, in decimal digits. `error` is what the compiler said, or its first 500 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/18/fields/citations.
+public func workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations: String) -> String {
+  return [citations].joined()
+}
+
+/// A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+public func workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId: String)
+  -> String
+{
+  return [citedResourceId].joined()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/jobId.
+public func workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: String) -> String {
+  return [jobId].joined()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId.
+public func workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+///
+/// protocol/specs/src/worker/messages.json, /logged/20/fields/citations.
+public func workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: String) -> String {
+  return [citations].joined()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/jobId.
+public func workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: String) -> String {
+  return [jobId].joined()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId.
+public func workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId.
+public func workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId: String)
+  -> String
+{
+  return [citedResourceId].joined()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage.
+public func workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: String) -> String {
+  return [landedPage].joined()
 }

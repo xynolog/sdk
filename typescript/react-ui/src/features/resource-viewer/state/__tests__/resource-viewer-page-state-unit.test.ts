@@ -31,12 +31,20 @@ function mockBrowse(): ShellStateUnit {
   } as unknown as ShellStateUnit;
 }
 
+/** A page of what refers to a resource, which holds them all. */
+const referring = (referencedBy: unknown[]) => ({
+  referencedBy,
+  total: referencedBy.length,
+  offset: 0,
+  limit: 50,
+});
+
 function clientWithNamespaces(
   overrides: {
     annotations$?: BehaviorSubject<unknown[] | undefined>;
     entityTypes$?: BehaviorSubject<string[] | undefined>;
     events$?: BehaviorSubject<unknown[] | undefined>;
-    referencedBy$?: BehaviorSubject<unknown[] | undefined>;
+    referencedBy$?: BehaviorSubject<unknown>;
   } = {},
 ): TestSession {
   const annotations$ =
@@ -47,7 +55,7 @@ function clientWithNamespaces(
   const events$ =
     overrides.events$ ?? new BehaviorSubject<unknown[] | undefined>([]);
   const referencedBy$ =
-    overrides.referencedBy$ ?? new BehaviorSubject<unknown[] | undefined>([]);
+    overrides.referencedBy$ ?? new BehaviorSubject<unknown>(referring([]));
 
   return makeTestSession({
     browse: {
@@ -176,9 +184,8 @@ describe('createResourceViewerPageStateUnit', () => {
   });
 
   it('exposes referencedBy from browse namespace', async () => {
-    const referencedBy$ = new BehaviorSubject<unknown[] | undefined>([
-      { resourceId: 'r2' },
-    ]);
+    const page = referring([{ resourceId: 'r2' }]);
+    const referencedBy$ = new BehaviorSubject<unknown>(page);
     tc = clientWithNamespaces({ referencedBy$ });
     const stateUnit = createResourceViewerPageStateUnit(
       tc.session,
@@ -188,7 +195,7 @@ describe('createResourceViewerPageStateUnit', () => {
     );
 
     const refs = await firstValueFrom(stateUnit.referencedBy.value$);
-    expect(refs).toEqual([{ resourceId: 'r2' }]);
+    expect(refs).toEqual(page);
 
     stateUnit.dispose();
   });
@@ -307,6 +314,8 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
 
   const LIST_CASES: ReadonlyArray<{
     name: string;
+    /** What the list holds before its first value. */
+    empty: unknown;
     start: () => {
       subject: { next: (s: never) => void };
       tc: TestSession;
@@ -316,6 +325,7 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
   }> = [
     {
       name: 'annotations',
+      empty: [],
       start: () => {
         const subject = new BehaviorSubject<unknown[] | undefined>(undefined);
         const tc = clientWithNamespaces({ annotations$: subject });
@@ -330,6 +340,7 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
     },
     {
       name: 'entityTypes',
+      empty: [],
       start: () => {
         const subject = new BehaviorSubject<string[] | undefined>(undefined);
         const tc = clientWithNamespaces({ entityTypes$: subject });
@@ -344,6 +355,7 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
     },
     {
       name: 'events',
+      empty: [],
       start: () => {
         const subject = new BehaviorSubject<unknown[] | undefined>(undefined);
         const tc = clientWithNamespaces({ events$: subject });
@@ -358,8 +370,9 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
     },
     {
       name: 'referencedBy',
+      empty: null,
       start: () => {
-        const subject = new BehaviorSubject<unknown[] | undefined>(undefined);
+        const subject = new BehaviorSubject<unknown>(undefined);
         const tc = clientWithNamespaces({ referencedBy$: subject });
         const unit = createResourceViewerPageStateUnit(
           tc.session,
@@ -397,12 +410,12 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
 
   it.each(LIST_CASES)(
     '$name: keeps an empty value alongside the failure, so callers still render a list',
-    async ({ start }) => {
+    async ({ start, empty }) => {
       const { subject, tc, unit, list } = start();
 
       subject.next({ status: 'failed', error: new Error('boom') } as never);
 
-      expect(await firstValueFrom(list.value$)).toEqual([]);
+      expect(await firstValueFrom(list.value$)).toEqual(empty);
       unit.dispose();
       tc.bus.destroy();
     },
@@ -460,10 +473,12 @@ describe('createResourceViewerPageStateUnit — list failure states', () => {
 
     attempts[attempts.length - 1]!.next({
       status: 'ready',
-      value: [{ id: 'ref-1' }],
+      value: referring([{ id: 'ref-1' }]),
     });
     expect(await firstValueFrom(unit.referencedBy.loading$)).toBe(false);
-    expect(await firstValueFrom(unit.referencedBy.value$)).toHaveLength(1);
+    expect(await firstValueFrom(unit.referencedBy.value$)).toEqual(
+      referring([{ id: 'ref-1' }]),
+    );
 
     unit.dispose();
     tc.bus.destroy();

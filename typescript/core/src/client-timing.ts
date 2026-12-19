@@ -82,6 +82,9 @@ export const MARK_COMMIT_TIMEOUT_MS = 60000;
 /** How many times a worker asks for the anchored text of a PDF it has just yielded (`GET /resources/{id}/anchored-text`) before it gives up on anchoring that PDF's citations. The text is the Smelter's to derive and is not there the moment the resource is. Each ask is answered at once when the text is stored, and otherwise waits at the Archivist for the Smelter to say it has settled the content (`smelt:settled`) before it is answered that the text is not there yet. So the count bounds the whole wait, and a worker that reaches it completes the job with the resource and without the citations. */
 export const GENERATED_TEXT_ASKS_COUNT = 8;
 
+/** How long a worker lets one run of the `typst` program go on: a compile of the source its model wrote for a PDF, and the asking where that source's marks landed. One still running here is ended, and the source is as one the compiler refused (WORKER-SERVICE.md Y19). Typst is a language with loops, and a model can write one that runs for days. A source of 64000 tokens of prose compiles in under a fifth of a second, so one that reaches this is at fault, and is not only long. */
+export const PDF_COMPILE_TIMEOUT_MS = 30000;
+
 /** How long a viewer waits before it asks again for a resource's anchored text (`GET /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that got no answer. The Archivist holds an ask while the Smelter reads the content and answers as soon as it has, so this wait is only for the answers that come at once: a text that is not there and is not being read, and a failure. A viewer does not annotate a resource until it holds the resource's text. */
 export const ANCHORED_TEXT_REASK_MS = 5000;
 

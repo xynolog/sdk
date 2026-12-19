@@ -128,9 +128,11 @@ public sealed partial class TransportTests
                         BusOperations.BrowseEventsRequested.Result.Name, new { response = new GetEventsResponse { Events = [], ResourceId = resource, Total = 0 } }, example));
                     break;
                 case ("gather", "referencedBy"):
-                    Assert.Empty(await VerifyAsync(() => client.Gather.ReferencedBy(args.GetProperty("resourceId").Deserialize<ResourceId>()),
+                    var referring = await VerifyAsync(() => client.Gather.ReferencedBy(args.GetProperty("resourceId").Deserialize<ResourceId>(),
+                            args.TryGetProperty("filters", out var paged) ? Required<ReferencedByFilters>(paged) : null),
                         BusOperations.GatherReferencedByRequested.Result.Name,
-                        new { response = new { referencedBy = Array.Empty<GetReferencedByResponseReferencedByItem>() } }, example));
+                        new { response = new GetReferencedByResponse { ReferencedBy = [], Total = 0, Offset = 0, Limit = 50 } }, example);
+                    Assert.Empty(referring.ReferencedBy);
                     break;
                 case ("match", "resources"):
                     var matched = await VerifyAsync(() => args.TryGetProperty("filters", out var filters)

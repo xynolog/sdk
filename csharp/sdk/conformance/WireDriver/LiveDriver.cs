@@ -157,7 +157,7 @@ internal sealed class LiveDriver : IDisposable
             "annotations" => Query(Client.Browse.Annotations(Resource())),
             "annotation" => Query(Client.Browse.Annotation(Resource(), AnnotationId.Parse(Text(args, "annotation")))),
             "events" => Query(Client.Browse.Events(Resource())),
-            "referencedBy" => Query(Client.Gather.ReferencedBy(Resource())),
+            "referencedBy" => Query(Client.Gather.ReferencedBy(Resource(), Filters<ReferencedByFilters>())),
             "matchedResources" => Query(Client.Match.Resources(Text(args, "search"), Filters<ResourceSearchFilters>())),
             "entityTypes" => Query(Client.Browse.EntityTypes()),
             "tagSchemas" => Query(Client.Browse.TagSchemas()),

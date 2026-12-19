@@ -19,7 +19,7 @@ import type {
   LinkComponentProps,
 } from '../../../../contexts/RoutingContext';
 import { ReferencesPanel } from '../ReferencesPanel';
-import { resourceId, EventBus } from '@xynolog/core';
+import { annotationId, resourceId, EventBus } from '@xynolog/core';
 
 function fakeSession() {
   const client = {
@@ -119,7 +119,6 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
       renderInEnglish(
         <ReferencesPanel
           {...base()}
-          referencedBy={[]}
           referencedByLoading
           referencedByError={new Error('Resource not found')}
         />,
@@ -136,7 +135,6 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
       renderInEnglish(
         <ReferencesPanel
           {...base()}
-          referencedBy={[]}
           referencedByError={new Error('boom')}
           onRetryReferencedBy={onRetryReferencedBy}
         />,
@@ -147,13 +145,44 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
     });
 
     it('with no error, a still-loading list keeps its loading affordance', () => {
-      renderInEnglish(
-        <ReferencesPanel {...base()} referencedBy={[]} referencedByLoading />,
-      );
+      renderInEnglish(<ReferencesPanel {...base()} referencedByLoading />);
 
       expect(
         screen.queryByText(/Could not load incoming references/),
       ).not.toBeInTheDocument();
+    });
+
+    it('counts every incoming reference, though it is given one page of them, and none before that page arrives', () => {
+      const heading = (): string | null | undefined =>
+        screen.getByText(/Incoming References/).textContent;
+      const { unmount } = renderInEnglish(
+        <ReferencesPanel {...base()} referencedByLoading />,
+      );
+      expect(heading()).not.toMatch(/\d/);
+      unmount();
+
+      renderInEnglish(
+        <ReferencesPanel
+          {...base()}
+          referencedBy={{
+            referencedBy: [
+              {
+                id: annotationId('ann-elsewhere'),
+                resourceName: 'A page that refers',
+                target: {
+                  source: resourceId('res-2'),
+                  selector: { exact: 'what refers' },
+                },
+              },
+            ],
+            total: 120,
+            offset: 0,
+            limit: 50,
+          }}
+        />,
+      );
+      expect(heading()).toContain('(120)');
+      expect(screen.getAllByText('A page that refers')).toHaveLength(1);
     });
   });
 

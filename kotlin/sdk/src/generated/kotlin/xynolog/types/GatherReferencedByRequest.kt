@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
-/** Request for the annotations elsewhere that refer to a resource. The Librarian answers from the graph. */
+/** Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -18,16 +18,24 @@ public data class GatherReferencedByRequest(
     public val resourceId: ResourceId,
     /** The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated. */
     public val motivation: Motivation? = null,
+    /** How many of the annotations that refer to the resource are passed over before the page begins. */
+    public val offset: Long? = null,
+    /** The most annotations a page has. */
+    public val limit: Long? = null,
 ) {
     /** How Java makes a `GatherReferencedByRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val resourceId: ResourceId,
     ) {
         private var motivation: Motivation? = null
+        private var offset: Long? = null
+        private var limit: Long? = null
 
         public fun motivation(motivation: Motivation?): Builder = apply { this.motivation = motivation }
+        public fun offset(offset: Long?): Builder = apply { this.offset = offset }
+        public fun limit(limit: Long?): Builder = apply { this.limit = limit }
 
-        public fun build(): GatherReferencedByRequest = GatherReferencedByRequest(resourceId = resourceId, motivation = motivation)
+        public fun build(): GatherReferencedByRequest = GatherReferencedByRequest(resourceId = resourceId, motivation = motivation, offset = offset, limit = limit)
     }
 
     public companion object {

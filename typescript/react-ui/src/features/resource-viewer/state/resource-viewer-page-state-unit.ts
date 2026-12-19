@@ -12,10 +12,7 @@ import { createMatchStateUnit } from '@xynolog/sdk';
 import { createYieldStateUnit, type YieldStateUnit } from '@xynolog/sdk';
 import type { XynologSession } from '@xynolog/sdk';
 import { groupAnnotations } from '../../../lib/annotation-groups';
-import type {
-  Annotation,
-  GetReferencedByResponseReferencedByItem,
-} from '@xynolog/core';
+import type { Annotation, GetReferencedByResponse } from '@xynolog/core';
 
 export interface AnnotationGroups {
   highlights: Annotation[];
@@ -51,7 +48,8 @@ export interface ResourceViewerPageStateUnit extends StateUnit {
   annotations: ListState<Annotation[]>;
   entityTypes: ListState<string[]>;
   events: ListState<AttributedEvent[]>;
-  referencedBy: ListState<GetReferencedByResponseReferencedByItem[]>;
+  /** The first page of what refers to the resource, whose `total` counts them all; `null` until it arrives. */
+  referencedBy: ListState<GetReferencedByResponse | null>;
   /** Derived from `annotations.value$`; failure/loading live on `annotations`. */
   annotationGroups$: Observable<AnnotationGroups>;
   wizard$: Observable<WizardState>;
@@ -100,9 +98,9 @@ export function createResourceViewerPageStateUnit(
     () => client.browse.events(resourceId),
     [],
   );
-  const referencedBy = trackList<GetReferencedByResponseReferencedByItem[]>(
+  const referencedBy = trackList<GetReferencedByResponse | null>(
     () => client.gather.referencedBy(resourceId),
-    [],
+    null,
   );
   disposer.add(annotations.dispose);
   disposer.add(entityTypes.dispose);

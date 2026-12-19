@@ -11,7 +11,7 @@ pub enum CacheQuery {
     Annotation,
     /// The recorded history of a resource.
     Events,
-    /// The annotations elsewhere that refer to a resource.
+    /// A page of the annotations elsewhere that refer to a resource, one per resource and set of filters asked for.
     ReferencedBy,
     /// A list of resources, one per set of filters asked for. It is a query's answer, kept fresh by what every client hears and by the events of the resources whose scope the client holds, and by nothing else: a resource archived, unarchived or retagged elsewhere, by someone else, does not refresh it.
     Resources,

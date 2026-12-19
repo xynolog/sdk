@@ -177,22 +177,17 @@ let table : t =
             name = "count";
             about =
               "The count a linking job asks of a piece beside its extraction: \
-               how many mentions of the type it holds (K4).";
+               how many mentions of the type it holds (K4). It states no \
+               `minimum` and no `maximum`, which not every provider takes in a \
+               schema: the Worker reads a whole number of 0 or more, and \
+               anything else as no count (K6).";
             element =
               `Assoc
                 [
                   ("type", `String "object");
                   ( "properties",
-                    `Assoc
-                      [
-                        ( "count",
-                          `Assoc
-                            [
-                              ("type", `String "integer");
-                              ("minimum", `Int 0);
-                              ("maximum", `Int 9007199254740991);
-                            ] );
-                      ] );
+                    `Assoc [ ("count", `Assoc [ ("type", `String "integer") ]) ]
+                  );
                   ("required", `List [ `String "count" ]);
                   ("additionalProperties", `Bool false);
                 ];
