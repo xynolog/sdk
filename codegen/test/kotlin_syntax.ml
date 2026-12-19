@@ -197,6 +197,12 @@ let cases =
                        caught = ("e", K.Type "E");
                        handler = K.Throw (K.call (K.Name "F") [ K.Name "e" ]);
                      })))));
+    case "an extension names what it is called on before its name"
+      (writes "internal fun List<A>.f(): Int = size\n"
+         (decl
+            (K.function_ ~visibility:K.Internal
+               ~receiver:(K.Generic ("List", [ K.Type "A" ]))
+               ~returns:(K.Type "Int") "f" (K.Same_line (K.Name "size")))));
     case "a constructor of one line refuses a documented parameter"
       (refuses
          (decl

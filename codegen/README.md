@@ -157,6 +157,13 @@ writes:
   payload and each HTTP operation's reply, which `Required.Event` derives
   for every reader of a channel's events. `Required.Go` holds it to the
   types the `go-types` group declares.
+- `fault-words`: what every SDK says of a value's first fault, from
+  `client/fault-words.json`: the body of each one's `faultSaid` (Rust's
+  `Display` of a `Fault`, Go's `String`, Python's, TypeScript's and OCaml's
+  `said`), and the rows its test holds that body to. `Fault_words.Table`
+  reads a reason's texts: one of a member's fault, and at most one of the
+  value's own. No SDK types the table or has a loader of it
+  (`Roots.unread_tables`), so each has one way to say a fault.
 - `unicode-case`: the code points Unicode gives the Cased and the
   Case_Ignorable property, for the C#, Kotlin and Go SDKs, whose runtimes
   give neither. `Ucd` reads them from Unicode's own

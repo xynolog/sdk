@@ -25,12 +25,22 @@ let repeated paths =
   |> List.sort_uniq compare
 
 let each_table_once () =
-  Alcotest.check strings "each table of the model, under specs/src"
+  let modelled =
+    List.map
+      (fun (model : Xynolog_protocol_model.Model.model) -> model.path)
+      protocol.models.tables
+  in
+  Alcotest.check strings "each table no loader reads is one of the model" []
+    (List.filter
+       (fun table -> not (List.mem table modelled))
+       Roots.unread_tables);
+  Alcotest.check strings "each other table of the model, under specs/src"
     (sorted
-       (List.map
-          (fun (model : Xynolog_protocol_model.Model.model) ->
-            "specs/src/" ^ model.path)
-          protocol.models.tables))
+       (List.filter_map
+          (fun table ->
+            if List.mem table Roots.unread_tables then None
+            else Some ("specs/src/" ^ table))
+          modelled))
     (sorted (List.map (fun (t : Catalog.table) -> t.path) catalog.tables));
   Alcotest.check strings "no table twice" []
     (repeated (List.map (fun (t : Catalog.table) -> t.path) catalog.tables));
@@ -119,7 +129,7 @@ let typed_counts () =
       (List.filter (fun (t : Catalog.table) -> is t.typed) catalog.tables)
   in
   Alcotest.(check (list int))
-    "carried, rooted and from the model, at the pinned Protocol" [ 28; 16; 69 ]
+    "carried, rooted and from the model, at the pinned Protocol" [ 29; 16; 69 ]
     [
       count (function
         | Catalog.Carried _ -> true

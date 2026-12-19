@@ -144,6 +144,17 @@ let cases =
          \    public string B { get; init; }\n\
           }"
          (decl (record ~spacing:Spaced "R" [ property "A"; property "B" ])));
+    case "an extension method takes what it is called on as this"
+      (writes "internal static int F(this A a) => 1;"
+         (member
+            (C.Method
+               {
+                 modifiers = [ Internal; Static ];
+                 returns = T "int";
+                 name = "F";
+                 params = [ { by = `This; type_ = T "A"; name = "a" } ];
+                 body = Arrow (Int 1);
+               })));
     case "a record of a primary constructor and no body"
       (writes "public sealed record ACase(long Value) : U;"
          (decl

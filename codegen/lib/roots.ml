@@ -55,6 +55,10 @@ let unrooted_tables =
     (* A channel's validate is an anyOf of { "type": "null" } and a $ref to a
        member, which is written in its place: a null form no writer reads. *)
     "bus/registry.json";
+    (* What it states, each SDK's faultSaid says ([Fault_words]), the one way
+       an SDK has to say a fault: so no SDK types the table, nor reads it
+       ([unread_tables]). *)
+    "client/fault-words.json";
     (* Its content is schemas, whose records each SDK types already. *)
     "client/registry.json";
     (* Its cases, which conformance alone reads, hold a step union no writer
@@ -80,6 +84,14 @@ let unrooted_tables =
     "retry/rules.json";
     (* Its content is schemas, whose records each SDK types already. *)
     "session/stored.json";
+  ]
+
+(* The tables no SDK's loader reads ([Loaders.Catalog]), each with why: a
+   loader is public, with its table's type. *)
+let unread_tables =
+  [
+    (* Beside faultSaid, a loader would be a second way to say a fault. *)
+    "client/fault-words.json";
   ]
 
 let all (spec : Spec.t) =

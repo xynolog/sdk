@@ -29,6 +29,11 @@
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
 
 (test
+ (name fault_words)
+ (modules fault_words)
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema pinned alcotest))
+
+(test
  (name service_texts)
  (modules service_texts)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
