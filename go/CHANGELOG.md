@@ -168,8 +168,9 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessagesErrorsAnthropicLimitsUnanswered`,
   `WorkerMessagesErrorsNoContextLength` and `WorkerMessagesErrorsNoCeilings`.
   `WorkerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
-  before `why`. The functions of the log lines of a generation asked for and
-  answered no longer name Anthropic, so
+  before `why`, and `WorkerMessagesLoggedWithheldFieldsStopReason` takes it
+  too, where it took nothing. The functions of the log lines of a generation
+  asked for and answered no longer name Anthropic, so
   `WorkerMessagesLoggedAnthropicAskedFieldsModel` is
   `WorkerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
   `WorkerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they

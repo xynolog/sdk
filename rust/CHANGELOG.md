@@ -194,8 +194,10 @@ the coming release's, and gathers its changes as they land.
   `worker_messages_errors_anthropic_limits_unanswered`,
   `worker_messages_errors_no_context_length` and
   `worker_messages_errors_no_ceilings`. `worker_messages_errors_withheld` takes
-  `reason`, the provider's word for why, before `why`. The functions of the log
-  lines of a generation asked for and answered no longer name Anthropic, so
+  `reason`, the provider's word for why, before `why`, and
+  `worker_messages_logged_withheld_fields_stop_reason` takes it too, where it
+  took nothing. The functions of the log lines of a generation asked for and
+  answered no longer name Anthropic, so
   `worker_messages_logged_anthropic_asked_fields_model` is
   `worker_messages_logged_asked_fields_model`, and those of a refused one are
   named `worker_messages_logged_generation_refused_fields_status` and the like,
