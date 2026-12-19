@@ -837,6 +837,7 @@ __all__ = [
     "ServiceTelemetryTelemetryMetricsItemAttributesItem",
     "ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem",
     "ServiceTelemetryTelemetryMetricsItemInstrument",
+    "ServiceTelemetryTelemetryMetricsItemUnit",
     "ServiceTelemetryTelemetryResourceItem",
     "ServiceTelemetryTelemetrySpansItem",
     "ServiceTelemetryTelemetrySpansItemAttributesItem",
@@ -6037,14 +6038,14 @@ class EmbeddingRequests(WireModel, frozen=True, extra="forbid"):
 
 class InferenceLimits(WireModel, frozen=True):
     """
-    A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+    A model's ceilings as its engine has learned them: from the provider itself where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the window of Together's model list, M8), and otherwise from the model catalogue the service's document names (B4): all of an OpenAI model's (M7), and what a Together model writes. Semantics differ by provider shape: Anthropic and Google report maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
     """
 
     context_tokens: Annotated[
         int,
         Field(
             alias="contextTokens",
-            description="The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.",
+            description="The context window in tokens. Anthropic and Google: maximum input tokens (output has its own ceiling). Ollama, OpenAI and Together: the shared input+output window.",
         ),
     ]
     max_output_tokens: Annotated[
@@ -6058,7 +6059,7 @@ class InferenceLimits(WireModel, frozen=True):
         bool | None,
         Field(
             alias="acceptsTemperature",
-            description="Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
+            description="Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: what the model catalogue says, M6 to M8). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
         ),
     ] = None
 
@@ -6892,7 +6893,7 @@ class GraphCiter(WireModel, frozen=True, extra="forbid"):
 
 Neo4jUri = NewType("Neo4jUri", str)
 """
-Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). A service that speaks Bolt only refuses an HTTP address when it starts.
 """
 
 
@@ -7308,7 +7309,7 @@ class InferenceProviderKeys(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     providers: Annotated[
-        dict[str, InferenceProviderKeysProvidersValue],
+        dict[InferenceProvider, InferenceProviderKeysProvidersValue],
         Field(description="Each provider, by its name (InferenceProvider): every provider, and no other."),
     ]
 
@@ -11380,6 +11381,13 @@ class ServiceTelemetryTelemetrySpansItem(WireModel, frozen=True, extra="forbid")
     attributes: Annotated[list[ServiceTelemetryTelemetrySpansItemAttributesItem], Field(description="The attributes the span carries.")]
 
 
+type ServiceTelemetryTelemetryMetricsItemUnit = Annotated[
+    Literal["ms", "s", "By"],
+    Field(
+        description="What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none."
+    ),
+]
+
 type ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem = str | bool
 
 
@@ -11402,6 +11410,7 @@ class ServiceTelemetryTelemetryMetricsItem(WireModel, frozen=True, extra="forbid
     name: Annotated[str, Field(description="The row's name; `{channel}` in it is the bus channel, and `{jobType}` the job's type.")]
     services: Annotated[list[ServiceTelemetryTelemetrySpansItemServicesItem], Field(description="The services that export the row.")]
     instrument: Annotated[ServiceTelemetryTelemetryMetricsItemInstrument, Field(description="The metric's instrument.")]
+    unit: ServiceTelemetryTelemetryMetricsItemUnit | None = None
     when: Annotated[ServiceTelemetryTelemetrySpansItemWhen, Field(description="When the row arrives.")]
     planes: Annotated[list[GatewayConfigSignalType] | None, Field(description="The only signal planes a gateway row arrives on.")] = None
     meaning: Annotated[str, Field(description="What the row says.")]
@@ -13088,7 +13097,7 @@ class WorkerMessagesWaitsItem(WireModel, frozen=True, extra="forbid"):
     said: Annotated[
         str,
         Field(
-            description="The wait, as the header stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            description="The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
         ),
     ]
 
@@ -13098,9 +13107,7 @@ class WorkerMessagesSaidItem(WireModel, frozen=True, extra="forbid"):
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
     said: Annotated[
         str,
-        Field(
-            description="What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
+        Field(description="The words. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."),
     ]
 
 
@@ -13138,14 +13145,14 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     said: Annotated[
         list[WorkerMessagesSaidItem],
         Field(
-            description="Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
+            description="Each hole of an error that has words of its own: the `{source}` of an error of learning a model's limits, by provider, and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
         ),
     ]
     stop_details: Annotated[
         list[WorkerMessagesStopDetailsItem],
         Field(
             alias="stopDetails",
-            description="Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
+            description="Each part of the `{why}` of `withheld` and of `generation-failed`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
         ),
     ]
     logged: Annotated[

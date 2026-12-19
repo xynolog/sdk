@@ -8390,18 +8390,20 @@ func (e InferenceKind) Valid() bool {
 }
 
 // InferenceLimits A model's ceilings as its engine has learned them: from the
-// provider itself where the provider states them (Anthropic's Models API,
-// WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model
-// catalogue the service's document names (B4). Semantics differ by provider
-// shape: Anthropic reports maximum input tokens in contextTokens with a
+// provider itself where the provider states them (WORKER-SERVICE.md: Ollama's
+// /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the
+// window of Together's model list, M8), and otherwise from the model
+// catalogue the service's document names (B4): all of an OpenAI model's (M7),
+// and what a Together model writes. Semantics differ by provider shape:
+// Anthropic and Google report maximum input tokens in contextTokens with a
 // separate output ceiling in maxOutputTokens; Ollama reports the shared
 // input+output window and mirrors it into both fields (there is no separate
 // output ceiling), so maxOutputTokens === contextTokens signals a shared
 // window.
 type InferenceLimits struct {
-	// ContextTokens The context window in tokens. Anthropic: maximum input
-	// tokens (output has its own ceiling). Ollama: the shared input+output
-	// window.
+	// ContextTokens The context window in tokens. Anthropic and Google: maximum
+	// input tokens (output has its own ceiling). Ollama, OpenAI and Together:
+	// the shared input+output window.
 	ContextTokens int `json:"contextTokens"`
 	// MaxOutputTokens Maximum output tokens per generation. Equal to
 	// contextTokens when the provider has a single shared window.
@@ -8409,9 +8411,10 @@ type InferenceLimits struct {
 	// AcceptsTemperature Whether this engine accepts a caller-supplied sampling
 	// temperature (Anthropic: false, since under version 2026-10-21 of its API,
 	// which every request of an Anthropic engine names, the provider refuses a
-	// temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
-	// M2). Consumers treat only an explicit false as 'hide temperature controls'
-	// — absence means no claim.
+	// temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2;
+	// Google, OpenAI and Together: what the model catalogue says, M6 to M8).
+	// Consumers treat only an explicit false as 'hide temperature controls' —
+	// absence means no claim.
 	AcceptsTemperature *bool `json:"acceptsTemperature,omitempty"`
 }
 
@@ -8476,7 +8479,7 @@ type InferenceProviderKeys struct {
 	Comment string `json:"$comment"`
 	// Providers Each provider, by its name (InferenceProvider): every provider,
 	// and no other.
-	Providers map[string]InferenceProviderKeysProvidersValue `json:"providers"`
+	Providers map[InferenceProvider]InferenceProviderKeysProvidersValue `json:"providers"`
 }
 
 type InferenceProviderKeysProvidersValue struct {
@@ -12659,8 +12662,8 @@ func (e Neo4jGraphConfigType) Valid() bool {
 // refused, since encryption to a server nobody verified proves nothing about
 // who answers. A private certificate authority is trusted through the system
 // certificates of the container that connects. `http://` or `https://` is the
-// server's Query API (`http://host:7474`). The Python Weaver and Librarian
-// speak Bolt only, and refuse an HTTP address when they start.
+// server's Query API (`http://host:7474`). A service that speaks Bolt only
+// refuses an HTTP address when it starts.
 type Neo4jUri string
 
 // NewKnowledgeBase What registering a knowledge base takes: everything a
@@ -15659,6 +15662,10 @@ type ServiceTelemetryTelemetryMetricsItem struct {
 	Services []ServiceTelemetryTelemetrySpansItemServicesItem `json:"services"`
 	// Instrument The metric's instrument.
 	Instrument ServiceTelemetryTelemetryMetricsItemInstrument `json:"instrument"`
+	// Unit What its values are in, as UCUM writes it: the unit the metric is
+	// exported with. Absent where its values count things, and it is exported
+	// with none.
+	Unit *ServiceTelemetryTelemetryMetricsItemUnit `json:"unit,omitempty"`
 	// When When the row arrives.
 	When ServiceTelemetryTelemetrySpansItemWhen `json:"when"`
 	// Planes The only signal planes a gateway row arrives on.
@@ -15747,6 +15754,28 @@ const (
 func (e ServiceTelemetryTelemetryMetricsItemInstrument) Valid() bool {
 	switch e {
 	case ServiceTelemetryTelemetryMetricsItemInstrumentCounter, ServiceTelemetryTelemetryMetricsItemInstrumentUpDownCounter, ServiceTelemetryTelemetryMetricsItemInstrumentGauge, ServiceTelemetryTelemetryMetricsItemInstrumentHistogram:
+		return true
+	}
+	return false
+}
+
+// ServiceTelemetryTelemetryMetricsItemUnit What its values are in, as UCUM
+// writes it: the unit the metric is exported with. Absent where its values
+// count things, and it is exported with none.
+type ServiceTelemetryTelemetryMetricsItemUnit string
+
+// The values of ServiceTelemetryTelemetryMetricsItemUnit.
+const (
+	ServiceTelemetryTelemetryMetricsItemUnitMs ServiceTelemetryTelemetryMetricsItemUnit = "ms"
+	ServiceTelemetryTelemetryMetricsItemUnitS  ServiceTelemetryTelemetryMetricsItemUnit = "s"
+	ServiceTelemetryTelemetryMetricsItemUnitBy ServiceTelemetryTelemetryMetricsItemUnit = "By"
+)
+
+// Valid is whether e is one of ServiceTelemetryTelemetryMetricsItemUnit's
+// values.
+func (e ServiceTelemetryTelemetryMetricsItemUnit) Valid() bool {
+	switch e {
+	case ServiceTelemetryTelemetryMetricsItemUnitMs, ServiceTelemetryTelemetryMetricsItemUnitS, ServiceTelemetryTelemetryMetricsItemUnitBy:
 		return true
 	}
 	return false
@@ -18557,13 +18586,13 @@ type WorkerMessages struct {
 	Details []WorkerMessagesDetailsItem `json:"details"`
 	// Waits Each `{said}` of `wait-stated`.
 	Waits []WorkerMessagesWaitsItem `json:"waits"`
-	// Said Each `{said}` that is a refusal's own words: a provider's, in
-	// `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
-	// `pdf-uncompiled`, where the compiler had none.
+	// Said Each hole of an error that has words of its own: the `{source}` of an
+	// error of learning a model's limits, by provider, and the `{said}` of
+	// `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
 	Said []WorkerMessagesSaidItem `json:"said"`
-	// StopDetails Each part of `withheld`'s `{why}`, in the order of its rows: a
-	// part is there where its `situation` holds, and `{why}` is empty where none
-	// does.
+	// StopDetails Each part of the `{why}` of `withheld` and of
+	// `generation-failed`, in the order of its rows: a part is there where its
+	// `situation` holds, and `{why}` is empty where none does.
 	StopDetails []WorkerMessagesStopDetailsItem `json:"stopDetails"`
 	// Logged Each message a Worker service logs that a reader of its output
 	// relies on, among them what its inference drivers and its limits answers
@@ -18679,8 +18708,8 @@ type WorkerMessagesSaidItem struct {
 	Name string `json:"name"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
-	// Said What the refusal says. A `{name}` in it is filled with what the row's
-	// `situation` names, and nothing else in it varies.
+	// Said The words. A `{name}` in it is filled with what the row's `situation`
+	// names, and nothing else in it varies.
 	Said string `json:"said"`
 }
 
@@ -18699,7 +18728,7 @@ type WorkerMessagesWaitsItem struct {
 	Name string `json:"name"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
-	// Said The wait, as the header stated it. A `{name}` in it is filled with
+	// Said The wait, as the refusal stated it. A `{name}` in it is filled with
 	// what the row's `situation` names, and nothing else in it varies.
 	Said string `json:"said"`
 }

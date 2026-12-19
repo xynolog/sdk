@@ -12934,8 +12934,9 @@ extension InferenceProvider: Held {
 
 public struct InferenceProviderKeys: Codable, Sendable, Hashable {
   public var comment: String
-  public var providers: [String: InferenceProviderKeysProvidersValue]
-  public init(comment: String, providers: [String: InferenceProviderKeysProvidersValue]) {
+  public var providers: [InferenceProvider: InferenceProviderKeysProvidersValue]
+  public init(comment: String, providers: [InferenceProvider: InferenceProviderKeysProvidersValue])
+  {
     self.comment = comment
     self.providers = providers
   }
@@ -23642,6 +23643,7 @@ public struct ServiceTelemetryTelemetryMetricsItem: Codable, Sendable, Hashable 
   public var name: String
   public var services: [ServiceTelemetryTelemetrySpansItemServicesItem]
   public var instrument: ServiceTelemetryTelemetryMetricsItemInstrument
+  public var unit: ServiceTelemetryTelemetryMetricsItemUnit?
   public var when: ServiceTelemetryTelemetrySpansItemWhen
   public var planes: [GatewayConfigSignalType]?
   public var meaning: String
@@ -23649,12 +23651,14 @@ public struct ServiceTelemetryTelemetryMetricsItem: Codable, Sendable, Hashable 
   public init(
     name: String, services: [ServiceTelemetryTelemetrySpansItemServicesItem],
     instrument: ServiceTelemetryTelemetryMetricsItemInstrument,
+    unit: ServiceTelemetryTelemetryMetricsItemUnit? = nil,
     when: ServiceTelemetryTelemetrySpansItemWhen, planes: [GatewayConfigSignalType]? = nil,
     meaning: String, attributes: [ServiceTelemetryTelemetryMetricsItemAttributesItem]
   ) {
     self.name = name
     self.services = services
     self.instrument = instrument
+    self.unit = unit
     self.when = when
     self.planes = planes
     self.meaning = meaning
@@ -23663,11 +23667,12 @@ public struct ServiceTelemetryTelemetryMetricsItem: Codable, Sendable, Hashable 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["name", "services", "instrument", "when", "planes", "meaning", "attributes"],
+      ["name", "services", "instrument", "unit", "when", "planes", "meaning", "attributes"],
       in: "ServiceTelemetryTelemetryMetricsItem")
     self.name = try c.value("name")
     self.services = try c.value("services")
     self.instrument = try c.value("instrument")
+    self.unit = try c.ifPresent("unit")
     self.when = try c.value("when")
     self.planes = try c.ifPresent("planes")
     self.meaning = try c.value("meaning")
@@ -23678,6 +23683,7 @@ public struct ServiceTelemetryTelemetryMetricsItem: Codable, Sendable, Hashable 
     try c.encode(self.name, as: "name")
     try c.encode(self.services, as: "services")
     try c.encode(self.instrument, as: "instrument")
+    try c.encodeIfPresent(self.unit, as: "unit")
     try c.encode(self.when, as: "when")
     try c.encodeIfPresent(self.planes, as: "planes")
     try c.encode(self.meaning, as: "meaning")
@@ -23749,6 +23755,12 @@ public enum ServiceTelemetryTelemetryMetricsItemInstrument: String, Codable, Sen
   case upDownCounter = "up-down counter"
   case gauge = "gauge"
   case histogram = "histogram"
+}
+
+public enum ServiceTelemetryTelemetryMetricsItemUnit: String, Codable, Sendable, CaseIterable {
+  case ms = "ms"
+  case s = "s"
+  case by = "By"
 }
 
 public struct ServiceTelemetryTelemetryResourceItem: Codable, Sendable, Hashable {
@@ -29197,11 +29209,14 @@ public enum Timings {
   public static let markCommitTimeoutMs: Int = 60000
   public static let generatedTextAsksCount: Int = 8
   public static let pdfCompileTimeoutMs: Int = 30000
+  public static let inferenceTimeoutMs: Int = 600000
+  public static let inferenceHeartbeatMs: Int = 15000
   public static let anchoredTextReaskMs: Int = 5000
   public static let hoverDelayMs: Int = 150
   public static let searchDebounceMs: Int = 250
   public static let discoveryIntervalMs: Int = 5000
   public static let checksAtOnceCount: Int = 4
+  public static let inferenceLimitsTimeoutMs: Int = 1500
 }
 /// What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 public struct ClientTiming: Sendable {

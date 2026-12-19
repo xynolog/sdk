@@ -5744,6 +5744,426 @@ pub fn identifiers_kinds(root: &Path) -> Result<types::IdentifiersKinds, Error> 
     read(root, "specs/src/identifiers/kinds.json")
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum InferenceDriverCasesInferenceProvider {
+    #[serde(rename = "anthropic")]
+    Anthropic,
+    #[serde(rename = "google")]
+    Google,
+    #[serde(rename = "llamacpp")]
+    Llamacpp,
+    #[serde(rename = "ollama")]
+    Ollama,
+    #[serde(rename = "openai")]
+    Openai,
+    #[serde(rename = "together")]
+    Together,
+    #[serde(rename = "vllm")]
+    Vllm,
+}
+
+impl InferenceDriverCasesInferenceProvider {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            InferenceDriverCasesInferenceProvider::Anthropic => "anthropic",
+            InferenceDriverCasesInferenceProvider::Google => "google",
+            InferenceDriverCasesInferenceProvider::Llamacpp => "llamacpp",
+            InferenceDriverCasesInferenceProvider::Ollama => "ollama",
+            InferenceDriverCasesInferenceProvider::Openai => "openai",
+            InferenceDriverCasesInferenceProvider::Together => "together",
+            InferenceDriverCasesInferenceProvider::Vllm => "vllm",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesProvidersValue {
+    #[serde(rename = "keyHeader")]
+    pub key_header: String,
+    #[serde(rename = "keyValue")]
+    pub key_value: String,
+    #[serde(rename = "atOnce")]
+    pub at_once: i64,
+    #[serde(rename = "checksYield")]
+    pub checks_yield: bool,
+    #[serde(rename = "connectSeconds")]
+    pub connect_seconds: i64,
+    #[serde(rename = "limitsSeconds")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub limits_seconds: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct InferenceDriverCasesModelsValueThinkingOff;
+
+constant!(InferenceDriverCasesModelsValueThinkingOff, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesModelsValue {
+    pub provider: InferenceDriverCasesInferenceProvider,
+    #[serde(rename = "contextTokens")]
+    pub context_tokens: i64,
+    #[serde(rename = "maxOutputTokens")]
+    pub max_output_tokens: i64,
+    #[serde(rename = "acceptsTemperature")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub accepts_temperature: Option<bool>,
+    #[serde(rename = "holdsToSchema")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub holds_to_schema: Option<bool>,
+    #[serde(rename = "thinkingOff")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thinking_off: Option<InferenceDriverCasesModelsValueThinkingOff>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub efforts: Option<Vec<String>>,
+    #[serde(rename = "leastBudget")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub least_budget: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesFailure {
+    pub row: String,
+    pub says: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub raises: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<i64>,
+    #[serde(rename = "stopReason")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesUnmadeItem {
+    pub why: String,
+    pub name: String,
+    pub model: String,
+    pub failure: InferenceDriverCasesFailure,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesLimitsItem {
+    pub why: String,
+    pub name: String,
+    pub model: String,
+    pub asked: Vec<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answer: Option<Value>,
+    #[serde(rename = "answerText")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answer_text: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub limits: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure: Option<InferenceDriverCasesFailure>,
+    pub logged: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum InferenceDriverCasesService {
+    #[serde(rename = "worker")]
+    Worker,
+    #[serde(rename = "librarian")]
+    Librarian,
+}
+
+impl InferenceDriverCasesService {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            InferenceDriverCasesService::Worker => "worker",
+            InferenceDriverCasesService::Librarian => "librarian",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesElements {
+    pub service: InferenceDriverCasesService,
+    pub format: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesRequestsItem {
+    pub why: String,
+    pub name: String,
+    pub model: String,
+    pub prompt: String,
+    #[serde(rename = "maxTokens")]
+    pub max_tokens: i64,
+    pub temperature: f64,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub elements: Option<InferenceDriverCasesElements>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub path: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub body: Option<BTreeMap<String, Value>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure: Option<InferenceDriverCasesFailure>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesAnswersItem {
+    pub why: String,
+    pub name: String,
+    pub model: String,
+    pub structured: bool,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answer: Option<Value>,
+    #[serde(rename = "answerText")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answer_text: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub text: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub elements: Option<Vec<BTreeMap<String, Value>>>,
+    #[serde(rename = "stopReason")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_reason: Option<String>,
+    #[serde(rename = "inputTokens")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub input_tokens: Option<i64>,
+    #[serde(rename = "outputTokens")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub output_tokens: Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failure: Option<InferenceDriverCasesFailure>,
+    pub logged: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesItemAnswersItem {
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub headers: Option<BTreeMap<String, String>>,
+    #[serde(rename = "dateIn")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub date_in: Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub body: Option<BTreeMap<String, Value>>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesAskingsItem {
+    pub why: String,
+    pub name: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub provider: Option<InferenceDriverCasesInferenceProvider>,
+    pub answers: Vec<InferenceDriverCasesItemAnswersItem>,
+    #[serde(rename = "leastWaitsMs")]
+    pub least_waits_ms: Vec<i64>,
+    #[serde(rename = "mostWaitsMs")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub most_waits_ms: Option<Vec<i64>>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fails: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCasesCountedItem {
+    pub why: String,
+    pub name: String,
+    pub providers: Vec<InferenceDriverCasesInferenceProvider>,
+    pub structured: bool,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fails: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub detail: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub outcome: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InferenceDriverCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub providers:
+        BTreeMap<InferenceDriverCasesInferenceProvider, InferenceDriverCasesProvidersValue>,
+    pub models: BTreeMap<String, InferenceDriverCasesModelsValue>,
+    pub unmade: Vec<InferenceDriverCasesUnmadeItem>,
+    pub limits: Vec<InferenceDriverCasesLimitsItem>,
+    pub requests: Vec<InferenceDriverCasesRequestsItem>,
+    pub answers: Vec<InferenceDriverCasesAnswersItem>,
+    pub askings: Vec<InferenceDriverCasesAskingsItem>,
+    pub counted: Vec<InferenceDriverCasesCountedItem>,
+}
+
+/// `specs/src/inference/driver-cases.json`, read as `InferenceDriverCases`.
+pub fn inference_driver_cases(root: &Path) -> Result<InferenceDriverCases, Error> {
+    read(root, "specs/src/inference/driver-cases.json")
+}
+
 /// `specs/src/inference/provider-keys.json`, read as `types::InferenceProviderKeys`.
 pub fn inference_provider_keys(root: &Path) -> Result<types::InferenceProviderKeys, Error> {
     read(root, "specs/src/inference/provider-keys.json")
@@ -16968,6 +17388,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/identifiers/IdentifiersKinds.json",
     ),
     (
+        "https://xynolog.org/protocol/InferenceDriverCases.json",
+        "specs/src/inference/InferenceDriverCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/InferenceProviderKeys.json",
         "specs/src/inference/InferenceProviderKeys.json",
     ),
@@ -17831,6 +18255,7 @@ pub const TABLES: &[&str] = &[
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "inference_driver_cases",
     "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
@@ -17951,6 +18376,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "graph_schema" => Some(graph_schema(root).map(drop)),
         "graph_store_cases" => Some(graph_store_cases(root).map(drop)),
         "identifiers_kinds" => Some(identifiers_kinds(root).map(drop)),
+        "inference_driver_cases" => Some(inference_driver_cases(root).map(drop)),
         "inference_provider_keys" => Some(inference_provider_keys(root).map(drop)),
         "jobs_budgets" => Some(jobs_budgets(root).map(drop)),
         "jobs_filter_cases" => Some(jobs_filter_cases(root).map(drop)),

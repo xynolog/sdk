@@ -26,9 +26,9 @@ public data class WorkerMessages(
     public val details: kotlin.collections.List<WorkerMessagesDetailsItem>,
     /** Each `{said}` of `wait-stated`. */
     public val waits: kotlin.collections.List<WorkerMessagesWaitsItem>,
-    /** Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none. */
+    /** Each hole of an error that has words of its own: the `{source}` of an error of learning a model's limits, by provider, and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none. */
     public val said: kotlin.collections.List<WorkerMessagesSaidItem>,
-    /** Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does. */
+    /** Each part of the `{why}` of `withheld` and of `generation-failed`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does. */
     public val stopDetails: kotlin.collections.List<WorkerMessagesStopDetailsItem>,
     /** Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too. */
     public val logged: kotlin.collections.List<SmelterMessagesLoggedItem>,

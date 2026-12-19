@@ -357,11 +357,13 @@ let table : t =
                situation =
                  "An actor whose client is made with what the model catalogue \
                   says of its model, where the file `modelCatalogue` names \
-                  cannot be read or states nothing of the model: `{catalogue}` \
-                  is `modelCatalogue`, `{actor}` the actor, `matcher` or \
-                  `gatherer`, and `{refused}` \
+                  cannot be read, states nothing of the model, or names a \
+                  least reasoning effort the provider has no level for: \
+                  `{catalogue}` is `modelCatalogue`, `{actor}` the actor, \
+                  `matcher` or `gatherer`, and `{refused}` \
                   definitions/tables/worker/messages.ml's `factory` row \
-                  `catalogue-unreadable` or `catalogue-lacks-model`.";
+                  `catalogue-unreadable`, `catalogue-lacks-model` or \
+                  `effort-unsendable`.";
                refusal =
                  "modelCatalogue names {catalogue}, which does not serve the \
                   {actor}: {refused}";
@@ -373,10 +375,10 @@ let table : t =
                name = "provider-unmade";
                situation =
                  "An actor of a provider the implementation makes no client \
-                  of: `{actor}` is the actor, `matcher` or `gatherer`, \
-                  `{provider}` its provider, and `{refused}` \
+                  of, or can make none of: `{actor}` is the actor, `matcher` \
+                  or `gatherer`, `{provider}` its provider, and `{refused}` \
                   definitions/tables/worker/messages.ml's `factory` row \
-                  `not-made`.";
+                  `not-made` or `unready`.";
                refusal = "{actor}.engine.provider is {provider}: {refused}";
              }
               : own_boot_refusal)

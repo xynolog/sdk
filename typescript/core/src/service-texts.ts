@@ -1147,11 +1147,11 @@ export function librarianMessagesBootApiKeyUnnamed(placeholders: {
 
 /**
  * An actor whose client is made with what the model catalogue says of its
- * model, where the file `modelCatalogue` names cannot be read or states nothing
- * of the model: `{catalogue}` is `modelCatalogue`, `{actor}` the actor,
- * `matcher` or `gatherer`, and `{refused}`
- * definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable`
- * or `catalogue-lacks-model`.
+ * model, where the file `modelCatalogue` names cannot be read, states nothing
+ * of the model, or names a least reasoning effort the provider has no level
+ * for: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or
+ * `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory`
+ * row `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`.
  *
  * protocol/specs/src/librarian/messages.json, /boot/10/refusal.
  */
@@ -1164,9 +1164,10 @@ export function librarianMessagesBootCatalogueRefused(placeholders: {
 }
 
 /**
- * An actor of a provider the implementation makes no client of: `{actor}` is
- * the actor, `matcher` or `gatherer`, `{provider}` its provider, and
- * `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`.
+ * An actor of a provider the implementation makes no client of, or can make
+ * none of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its
+ * provider, and `{refused}` definitions/tables/worker/messages.ml's `factory`
+ * row `not-made` or `unready`.
  *
  * protocol/specs/src/librarian/messages.json, /boot/11/refusal.
  */
@@ -1937,11 +1938,12 @@ export function workerMessagesBootApiKeyUnnamed(placeholders: {
 
 /**
  * An engine whose client is made with what the model catalogue says of its
- * model, where the file `modelCatalogue` names cannot be read or states nothing
- * of the model: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index
- * of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index
- * in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s
- * `catalogue-unreadable` or `catalogue-lacks-model`.
+ * model, where the file `modelCatalogue` names cannot be read, states nothing
+ * of the model, or names a least reasoning effort the provider has no level
+ * for: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the
+ * engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that
+ * one's `engines`, each in decimal digits, and `{refused}` `factory`'s
+ * `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`.
  *
  * protocol/specs/src/worker/messages.json, /boot/9/refusal.
  */
@@ -1955,10 +1957,11 @@ export function workerMessagesBootCatalogueRefused(placeholders: {
 }
 
 /**
- * An engine of a provider the implementation makes no client of:
- * `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and
- * `{engine}` its index in that one's `engines`, each in decimal digits,
- * `{provider}` its provider, and `{refused}` `factory`'s `not-made`.
+ * An engine of a provider the implementation makes no client of, or can make
+ * none of: `{knowledgeBase}` is the index of its knowledge base in
+ * `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in
+ * decimal digits, `{provider}` its provider, and `{refused}` `factory`'s
+ * `not-made` or `unready`.
  *
  * protocol/specs/src/worker/messages.json, /boot/10/refusal.
  */
@@ -2096,35 +2099,65 @@ export function workerMessagesErrorsWindowTooSmall(placeholders: {
 }
 
 /**
- * An Ollama engine's generation refused: `{status}` is the status, and `{body}`
- * the body, as it was sent.
+ * A generation the provider refused: `{called}` is the provider's `called` in
+ * definitions/tables/inference/provider_keys.ml, `{status}` the refusal's
+ * status, in decimal digits, and `{message}` the words of its body's
+ * `error.message`, or the body as it was sent where it is not JSON whose
+ * `error` has a `message` that is a text.
  *
  * protocol/specs/src/worker/messages.json, /errors/6/error.
  */
-export function workerMessagesErrorsOllamaRefused(placeholders: {
+export function workerMessagesErrorsRefused(placeholders: {
+  readonly called: string;
   readonly status: string;
-  readonly body: string;
+  readonly message: string;
 }): string {
-  return `Ollama API error (${placeholders.status}): ${placeholders.body}`;
+  return `${placeholders.called} API error (${placeholders.status}): ${placeholders.message}`;
 }
 
 /**
- * An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`.
+ * A generation that ended with no status and no whole answer, on every asking
+ * it was given (WORKER-SERVICE.md F10): its connection was not made, or ended
+ * first, as one that ends part of the way through a stream does, or with no
+ * message in it, or it held an event that is not JSON. `{model}` is the model,
+ * and `{called}` is the provider's `called` in
+ * definitions/tables/inference/provider_keys.ml.
  *
  * protocol/specs/src/worker/messages.json, /errors/7/error.
  */
-export function workerMessagesErrorsAnthropicRefused(placeholders: {
-  readonly said: string;
+export function workerMessagesErrorsGenerationUnanswered(placeholders: {
+  readonly model: string;
+  readonly called: string;
 }): string {
-  return `${placeholders.said}`;
+  return `Failed to generate with '${placeholders.model}' from ${placeholders.called}: no whole answer came`;
+}
+
+/**
+ * A generation the provider says failed, for a reason that withholds nothing
+ * (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an
+ * `error` event in the stream an Anthropic answer is. `{called}` is the
+ * provider's `called` in definitions/tables/inference/provider_keys.ml,
+ * `{code}` the OpenAI answer's `error.code` or the Anthropic event's
+ * `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`'
+ * `explanation`, where its situation holds.
+ *
+ * protocol/specs/src/worker/messages.json, /errors/8/error.
+ */
+export function workerMessagesErrorsGenerationFailed(placeholders: {
+  readonly called: string;
+  readonly code: string;
+  readonly why: string;
+}): string {
+  return `${placeholders.called} reported that the generation failed: ${placeholders.code}${placeholders.why}`;
 }
 
 /**
  * An answer that cannot be read: `{detail}` is one of `details`, and
- * `{stopReason}` why the model stopped, `end_turn` where an Ollama engine's
- * says `stop`.
+ * `{stopReason}` why the model stopped: `end_turn` where it finished,
+ * `max_tokens` where it was cut off, the provider's own word for any other
+ * reason, and `unknown` where the provider states none.
  *
- * protocol/specs/src/worker/messages.json, /errors/8/error.
+ * protocol/specs/src/worker/messages.json, /errors/9/error.
  */
 export function workerMessagesErrorsUnreadable(placeholders: {
   readonly detail: string;
@@ -2135,10 +2168,9 @@ export function workerMessagesErrorsUnreadable(placeholders: {
 
 /**
  * A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's
- * error, `anthropic-refused` or `anthropic-limits-refused`, and `{said}` one of
- * `waits`.
+ * error, `refused` or `limits-refused`, and `{said}` one of `waits`.
  *
- * protocol/specs/src/worker/messages.json, /errors/9/error.
+ * protocol/specs/src/worker/messages.json, /errors/10/error.
  */
 export function workerMessagesErrorsWaitStated(placeholders: {
   readonly failure: string;
@@ -2148,24 +2180,30 @@ export function workerMessagesErrorsWaitStated(placeholders: {
 }
 
 /**
- * An answer the provider withheld, an Anthropic `stop_reason` of `refusal`:
- * `{why}` is made of `stopDetails`' parts, each where its situation holds. A
- * streamed answer states its `stop_details` on its `message_delta` event,
- * beside its `stop_reason`.
+ * An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the
+ * provider's word for why, and `{why}` is made of `stopDetails`' parts, each
+ * where its situation holds. The word is `refusal` of an Anthropic answer whose
+ * `stop_reason` is that, and of an OpenAI answer that holds a part of `type`
+ * `refusal`; `content_filter` of an OpenAI answer that is incomplete for that
+ * reason, and the `error.code` of one that failed for what was asked; and of a
+ * Google answer its `promptFeedback.blockReason`, or its candidate's
+ * `finishReason`. A streamed Anthropic answer states its `stop_details` on its
+ * `message_delta` event, beside its `stop_reason`.
  *
- * protocol/specs/src/worker/messages.json, /errors/10/error.
+ * protocol/specs/src/worker/messages.json, /errors/11/error.
  */
 export function workerMessagesErrorsWithheld(placeholders: {
+  readonly reason: string;
   readonly why: string;
 }): string {
-  return `The provider withheld its answer: refusal${placeholders.why}`;
+  return `The provider withheld its answer: ${placeholders.reason}${placeholders.why}`;
 }
 
 /**
  * A mark job on an Anthropic model the Models API does not report strict
  * structured outputs for: `{model}` is the model.
  *
- * protocol/specs/src/worker/messages.json, /errors/11/error.
+ * protocol/specs/src/worker/messages.json, /errors/12/error.
  */
 export function workerMessagesErrorsNoStructuredOutputs(placeholders: {
   readonly model: string;
@@ -2174,67 +2212,66 @@ export function workerMessagesErrorsNoStructuredOutputs(placeholders: {
 }
 
 /**
- * `/api/show` refused: `{model}` is the model, `{status}` the status, and
- * `{said}` the body, as it was sent.
- *
- * protocol/specs/src/worker/messages.json, /errors/12/error.
- */
-export function workerMessagesErrorsOllamaLimitsRefused(placeholders: {
-  readonly model: string;
-  readonly status: string;
-  readonly said: string;
-}): string {
-  return `Failed to discover model limits for '${placeholders.model}' from Ollama's /api/show: refused with status ${placeholders.status}: ${placeholders.said}`;
-}
-
-/**
- * The Models API refused: `{model}` is the model, `{status}` the status, and
- * `{said}` what `anthropic-refused` says of the refusal.
+ * A generation of an array of objects on a Google, an OpenAI or a Together
+ * engine whose model the model catalogue does not say holds a reply to a
+ * schema, whether it says that it does not or says nothing of it: `{model}` is
+ * the model.
  *
  * protocol/specs/src/worker/messages.json, /errors/13/error.
  */
-export function workerMessagesErrorsAnthropicLimitsRefused(placeholders: {
+export function workerMessagesErrorsCatalogueNoStructuredOutputs(placeholders: {
   readonly model: string;
-  readonly status: string;
-  readonly said: string;
 }): string {
-  return `Failed to discover model limits for '${placeholders.model}' from the Models API: refused with status ${placeholders.status}: ${placeholders.said}`;
+  return `Model '${placeholders.model}' is not known to hold a reply to a JSON Schema: the model catalogue does not say that it does. It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model the catalogue says holds a reply to a schema.`;
 }
 
 /**
- * `/api/show` answered with no context length: `{model}` is the model.
+ * A request that learns a model's limits refused: `{model}` is the model,
+ * `{source}` what was asked, `said`'s row for the provider, `{status}` the
+ * status, in decimal digits, and `{message}` what `refused` fills its
+ * `{message}` with.
  *
  * protocol/specs/src/worker/messages.json, /errors/14/error.
  */
-export function workerMessagesErrorsNoContextLength(placeholders: {
+export function workerMessagesErrorsLimitsRefused(placeholders: {
   readonly model: string;
+  readonly source: string;
+  readonly status: string;
+  readonly message: string;
 }): string {
-  return `/api/show reports no context length for '${placeholders.model}'`;
+  return `Failed to discover model limits for '${placeholders.model}' from ${placeholders.source}: refused with status ${placeholders.status}: ${placeholders.message}`;
 }
 
 /**
- * The Models API answered without a `max_input_tokens` or without a
- * `max_tokens`, or with either null: `{model}` is the model.
+ * A request that learns a model's limits that ended with no status and no whole
+ * answer, on every asking it was given: `{model}` is the model, and `{source}`
+ * what was asked, `said`'s row for the provider.
  *
  * protocol/specs/src/worker/messages.json, /errors/15/error.
  */
-export function workerMessagesErrorsNoCeilings(placeholders: {
+export function workerMessagesErrorsLimitsUnanswered(placeholders: {
   readonly model: string;
+  readonly source: string;
 }): string {
-  return `Models API reports no context/output ceilings for '${placeholders.model}'`;
+  return `Failed to discover model limits for '${placeholders.model}' from ${placeholders.source}: no whole answer came`;
 }
 
 /**
- * A request that learns an Anthropic model's limits that ended with no answer
- * and no status on every asking, as a connection that ends unanswered does:
- * `{model}` is the model.
+ * A request that learns a model's limits answered without them: `{model}` is
+ * the model, and `{source}` what was asked, `said`'s row for the provider. An
+ * Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2).
+ * Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or
+ * either as null (M5). Google's `models.get` states no `inputTokenLimit` or no
+ * `outputTokenLimit` (M6). Together's model list is no array, or has no entry
+ * for the model (M8).
  *
  * protocol/specs/src/worker/messages.json, /errors/16/error.
  */
-export function workerMessagesErrorsAnthropicLimitsUnanswered(placeholders: {
+export function workerMessagesErrorsLimitsUnstated(placeholders: {
   readonly model: string;
+  readonly source: string;
 }): string {
-  return `Failed to discover model limits for '${placeholders.model}' from the Models API`;
+  return `Failed to discover model limits for '${placeholders.model}' from ${placeholders.source}: its answer states none`;
 }
 
 /**
@@ -2353,15 +2390,47 @@ export function workerMessagesFactoryCatalogueLacksModel(placeholders: {
 }
 
 /**
+ * A provider whose client is made with what the model catalogue says of its
+ * model, where the least reasoning effort the catalogue names is one the
+ * provider's API has no level for: `{effort}` is the effort, `{model}` the
+ * model, and `{called}` is the provider's `called` in
+ * definitions/tables/inference/provider_keys.ml.
+ *
+ * protocol/specs/src/worker/messages.json, /factory/3/refused.
+ */
+export function workerMessagesFactoryEffortUnsendable(placeholders: {
+  readonly effort: string;
+  readonly model: string;
+  readonly called: string;
+}): string {
+  return `the model catalogue names ${placeholders.effort} as the least reasoning effort of the model ${placeholders.model}, which ${placeholders.called}'s API has no level for`;
+}
+
+/**
  * A provider the implementation makes no client of: `{provider}` is the
  * provider.
  *
- * protocol/specs/src/worker/messages.json, /factory/3/refused.
+ * protocol/specs/src/worker/messages.json, /factory/4/refused.
  */
 export function workerMessagesFactoryNotMade(placeholders: {
   readonly provider: string;
 }): string {
   return `this implementation makes no client of the provider ${placeholders.provider}`;
+}
+
+/**
+ * A process that can make no client to send the provider's requests with, as
+ * one on a machine with no certificates to trust: `{called}` is the provider's
+ * `called` in definitions/tables/inference/provider_keys.ml, and `{why}` is the
+ * reason, which varies.
+ *
+ * protocol/specs/src/worker/messages.json, /factory/5/refused.
+ */
+export function workerMessagesFactoryUnready(placeholders: {
+  readonly called: string;
+  readonly why: string;
+}): string {
+  return `no client can be made to ask ${placeholders.called} with: ${placeholders.why}`;
 }
 
 /**
@@ -2395,13 +2464,37 @@ export function workerMessagesDetailsEmpty(): string {
 }
 
 /**
- * An Ollama engine's answer whose body is not a JSON object, so that it states
- * no text and no reason the model stopped, which is then `unknown`.
+ * An answer given whole, and not as a stream, whose body is not a JSON object,
+ * so that it states no text and no reason the model stopped, which is then
+ * `unknown`.
  *
  * protocol/specs/src/worker/messages.json, /details/3/detail.
  */
 export function workerMessagesDetailsNotAnObject(): string {
   return "the provider's answer is not a JSON object";
+}
+
+/**
+ * An answer that holds more than the one asked for, none of which is chosen:
+ * `{count}` is how many, in decimal digits: a Google answer's candidates, an
+ * OpenAI answer's final texts, or a Together answer's choices.
+ *
+ * protocol/specs/src/worker/messages.json, /details/4/detail.
+ */
+export function workerMessagesDetailsSeveral(placeholders: {
+  readonly count: string;
+}): string {
+  return `the reply holds ${placeholders.count} answers, not one`;
+}
+
+/**
+ * An OpenAI engine's answer that is JSON, and is not an object whose `elements`
+ * is an array (WORKER-SERVICE.md D24).
+ *
+ * protocol/specs/src/worker/messages.json, /details/5/detail.
+ */
+export function workerMessagesDetailsNoElements(): string {
+  return 'the reply is no object whose `elements` is an array';
 }
 
 /**
@@ -2427,18 +2520,55 @@ export function workerMessagesWaitsMilliseconds(placeholders: {
 }
 
 /**
- * An Anthropic engine's request refused: `{status}` is the refusal's status, in
- * decimal digits, and `{message}` the words of its body's `error.message`, or
- * the body as it was sent where it is not JSON whose `error` has a `message`
- * that is a text.
+ * A `retryDelay` of `{delay}`, as it was sent, in the `google.rpc.RetryInfo` of
+ * a Google refusal's body.
+ *
+ * protocol/specs/src/worker/messages.json, /waits/2/said.
+ */
+export function workerMessagesWaitsDelay(placeholders: {
+  readonly delay: string;
+}): string {
+  return `retryDelay: ${placeholders.delay}`;
+}
+
+/**
+ * What is asked of an Ollama model's limits (WORKER-SERVICE.md M2): the
+ * `{source}` of each error of learning them.
  *
  * protocol/specs/src/worker/messages.json, /said/0/said.
  */
-export function workerMessagesSaidAnthropic(placeholders: {
-  readonly status: string;
-  readonly message: string;
-}): string {
-  return `Anthropic API error (${placeholders.status}): ${placeholders.message}`;
+export function workerMessagesSaidLimitsFromOllama(): string {
+  return "Ollama's /api/show";
+}
+
+/**
+ * What is asked of an Anthropic model's limits (WORKER-SERVICE.md M5): the
+ * `{source}` of each error of learning them.
+ *
+ * protocol/specs/src/worker/messages.json, /said/1/said.
+ */
+export function workerMessagesSaidLimitsFromAnthropic(): string {
+  return 'the Models API';
+}
+
+/**
+ * What is asked of a Google model's limits (WORKER-SERVICE.md M6): the
+ * `{source}` of each error of learning them.
+ *
+ * protocol/specs/src/worker/messages.json, /said/2/said.
+ */
+export function workerMessagesSaidLimitsFromGoogle(): string {
+  return "Google's models.get";
+}
+
+/**
+ * What is asked of a Together model's limits (WORKER-SERVICE.md M8): the
+ * `{source}` of each error of learning them.
+ *
+ * protocol/specs/src/worker/messages.json, /said/3/said.
+ */
+export function workerMessagesSaidLimitsFromTogether(): string {
+  return "Together's model list";
 }
 
 /**
@@ -2447,7 +2577,7 @@ export function workerMessagesSaidAnthropic(placeholders: {
  * `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in
  * decimal digits.
  *
- * protocol/specs/src/worker/messages.json, /said/1/said.
+ * protocol/specs/src/worker/messages.json, /said/4/said.
  */
 export function workerMessagesSaidCompileTimedOut(placeholders: {
   readonly seconds: string;
@@ -2456,9 +2586,9 @@ export function workerMessagesSaidCompileTimedOut(placeholders: {
 }
 
 /**
- * The withheld answer's `stop_details.category` is a text that is not empty:
- * `{category}` is that text. It is null or absent where the refusal maps to no
- * category the provider names.
+ * The withheld answer's `stop_details.category` is a text that is not empty, as
+ * an Anthropic one's can be: `{category}` is that text. It is null or absent
+ * where the refusal maps to no category the provider names.
  *
  * protocol/specs/src/worker/messages.json, /stopDetails/0/said.
  */
@@ -2469,11 +2599,23 @@ export function workerMessagesStopDetailsCategory(placeholders: {
 }
 
 /**
- * The withheld answer's `stop_details.explanation` is a text that is not empty:
- * `{explanation}` is that text. It is null or absent where the refusal maps to
- * no category the provider names.
+ * What a Google engine's provider withheld it withheld for its prompt: the
+ * answer's `promptFeedback` states a `blockReason`.
  *
  * protocol/specs/src/worker/messages.json, /stopDetails/1/said.
+ */
+export function workerMessagesStopDetailsPromptBlocked(): string {
+  return ' (the prompt was blocked)';
+}
+
+/**
+ * The provider explains why in a text that is not empty: `{explanation}` is
+ * that text. It is an Anthropic answer's `stop_details.explanation`, a Google
+ * candidate's `finishMessage`, the `refusal` of an OpenAI answer's part of that
+ * `type`, or the `error.message` of an OpenAI answer that failed or of an
+ * `error` event in an Anthropic stream.
+ *
+ * protocol/specs/src/worker/messages.json, /stopDetails/2/said.
  */
 export function workerMessagesStopDetailsExplanation(placeholders: {
   readonly explanation: string;
@@ -2580,51 +2722,12 @@ export function workerMessagesLoggedOllamaThinkingFieldsThinkingChars(placeholde
 }
 
 /**
- * An Ollama engine's generation refused (`ollama-refused`): `{model}` is the
- * model, `{status}` the status, in decimal digits, and `{body}` the body, as it
- * was sent.
- *
- * protocol/specs/src/worker/messages.json, /logged/4/fields/model.
- */
-export function workerMessagesLoggedOllamaRefusedFieldsModel(placeholders: {
-  readonly model: string;
-}): string {
-  return `${placeholders.model}`;
-}
-
-/**
- * An Ollama engine's generation refused (`ollama-refused`): `{model}` is the
- * model, `{status}` the status, in decimal digits, and `{body}` the body, as it
- * was sent.
- *
- * protocol/specs/src/worker/messages.json, /logged/4/fields/status.
- */
-export function workerMessagesLoggedOllamaRefusedFieldsStatus(placeholders: {
-  readonly status: string;
-}): string {
-  return `${placeholders.status}`;
-}
-
-/**
- * An Ollama engine's generation refused (`ollama-refused`): `{model}` is the
- * model, `{status}` the status, in decimal digits, and `{body}` the body, as it
- * was sent.
- *
- * protocol/specs/src/worker/messages.json, /logged/4/fields/body.
- */
-export function workerMessagesLoggedOllamaRefusedFieldsBody(placeholders: {
-  readonly body: string;
-}): string {
-  return `${placeholders.body}`;
-}
-
-/**
  * An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the
  * model, and `{stopReason}` why the model stopped, as `unreadable` says it.
  * `thinkingChars` is the length of its `thinking` in code points, or null where
  * it carries none.
  *
- * protocol/specs/src/worker/messages.json, /logged/5/fields/model.
+ * protocol/specs/src/worker/messages.json, /logged/4/fields/model.
  */
 export function workerMessagesLoggedOllamaEmptyFieldsModel(placeholders: {
   readonly model: string;
@@ -2638,7 +2741,7 @@ export function workerMessagesLoggedOllamaEmptyFieldsModel(placeholders: {
  * `thinkingChars` is the length of its `thinking` in code points, or null where
  * it carries none.
  *
- * protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/4/fields/stopReason.
  */
 export function workerMessagesLoggedOllamaEmptyFieldsStopReason(placeholders: {
   readonly stopReason: string;
@@ -2651,7 +2754,7 @@ export function workerMessagesLoggedOllamaEmptyFieldsStopReason(placeholders: {
  * `{textLength}` the text's length in code points, in decimal digits, and
  * `{stopReason}` why the model stopped, as `unreadable` says it.
  *
- * protocol/specs/src/worker/messages.json, /logged/6/fields/model.
+ * protocol/specs/src/worker/messages.json, /logged/5/fields/model.
  */
 export function workerMessagesLoggedOllamaAnsweredFieldsModel(placeholders: {
   readonly model: string;
@@ -2664,7 +2767,7 @@ export function workerMessagesLoggedOllamaAnsweredFieldsModel(placeholders: {
  * `{textLength}` the text's length in code points, in decimal digits, and
  * `{stopReason}` why the model stopped, as `unreadable` says it.
  *
- * protocol/specs/src/worker/messages.json, /logged/6/fields/textLength.
+ * protocol/specs/src/worker/messages.json, /logged/5/fields/textLength.
  */
 export function workerMessagesLoggedOllamaAnsweredFieldsTextLength(placeholders: {
   readonly textLength: string;
@@ -2677,7 +2780,7 @@ export function workerMessagesLoggedOllamaAnsweredFieldsTextLength(placeholders:
  * `{textLength}` the text's length in code points, in decimal digits, and
  * `{stopReason}` why the model stopped, as `unreadable` says it.
  *
- * protocol/specs/src/worker/messages.json, /logged/6/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason.
  */
 export function workerMessagesLoggedOllamaAnsweredFieldsStopReason(placeholders: {
   readonly stopReason: string;
@@ -2686,174 +2789,195 @@ export function workerMessagesLoggedOllamaAnsweredFieldsStopReason(placeholders:
 }
 
 /**
- * An Anthropic engine's generation of text, before it is asked
- * (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the
- * prompt's length in code points, and `{maxTokens}` the tokens asked for, each
- * number in decimal digits. `temperature` is the temperature the caller asked
- * for, which is not sent.
+ * A generation of text on an engine of any provider but Ollama, before it is
+ * asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model,
+ * `{promptLength}` the prompt's length in code points, and `{maxTokens}` the
+ * tokens asked for, each number in decimal digits. `temperature` is the
+ * temperature the caller asked for, whether or not it is sent.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/6/fields/model.
+ */
+export function workerMessagesLoggedAskedFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A generation of text on an engine of any provider but Ollama, before it is
+ * asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model,
+ * `{promptLength}` the prompt's length in code points, and `{maxTokens}` the
+ * tokens asked for, each number in decimal digits. `temperature` is the
+ * temperature the caller asked for, whether or not it is sent.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/6/fields/promptLength.
+ */
+export function workerMessagesLoggedAskedFieldsPromptLength(placeholders: {
+  readonly promptLength: string;
+}): string {
+  return `${placeholders.promptLength}`;
+}
+
+/**
+ * A generation of text on an engine of any provider but Ollama, before it is
+ * asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model,
+ * `{promptLength}` the prompt's length in code points, and `{maxTokens}` the
+ * tokens asked for, each number in decimal digits. `temperature` is the
+ * temperature the caller asked for, whether or not it is sent.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/6/fields/maxTokens.
+ */
+export function workerMessagesLoggedAskedFieldsMaxTokens(placeholders: {
+  readonly maxTokens: string;
+}): string {
+  return `${placeholders.maxTokens}`;
+}
+
+/**
+ * A generation of an array of objects on an engine of any provider but Ollama,
+ * once its model is known to hold a reply to a schema (F13) and before it is
+ * asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's
+ * length in code points, and `{maxTokens}` the tokens asked for, each number in
+ * decimal digits. `temperature` is the temperature the caller asked for,
+ * whether or not it is sent.
  *
  * protocol/specs/src/worker/messages.json, /logged/7/fields/model.
  */
-export function workerMessagesLoggedAnthropicAskedFieldsModel(placeholders: {
+export function workerMessagesLoggedAskedStructuredFieldsModel(placeholders: {
   readonly model: string;
 }): string {
   return `${placeholders.model}`;
 }
 
 /**
- * An Anthropic engine's generation of text, before it is asked
- * (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the
- * prompt's length in code points, and `{maxTokens}` the tokens asked for, each
- * number in decimal digits. `temperature` is the temperature the caller asked
- * for, which is not sent.
+ * A generation of an array of objects on an engine of any provider but Ollama,
+ * once its model is known to hold a reply to a schema (F13) and before it is
+ * asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's
+ * length in code points, and `{maxTokens}` the tokens asked for, each number in
+ * decimal digits. `temperature` is the temperature the caller asked for,
+ * whether or not it is sent.
  *
  * protocol/specs/src/worker/messages.json, /logged/7/fields/promptLength.
  */
-export function workerMessagesLoggedAnthropicAskedFieldsPromptLength(placeholders: {
+export function workerMessagesLoggedAskedStructuredFieldsPromptLength(placeholders: {
   readonly promptLength: string;
 }): string {
   return `${placeholders.promptLength}`;
 }
 
 /**
- * An Anthropic engine's generation of text, before it is asked
- * (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the
- * prompt's length in code points, and `{maxTokens}` the tokens asked for, each
- * number in decimal digits. `temperature` is the temperature the caller asked
- * for, which is not sent.
+ * A generation of an array of objects on an engine of any provider but Ollama,
+ * once its model is known to hold a reply to a schema (F13) and before it is
+ * asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's
+ * length in code points, and `{maxTokens}` the tokens asked for, each number in
+ * decimal digits. `temperature` is the temperature the caller asked for,
+ * whether or not it is sent.
  *
  * protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens.
  */
-export function workerMessagesLoggedAnthropicAskedFieldsMaxTokens(placeholders: {
+export function workerMessagesLoggedAskedStructuredFieldsMaxTokens(placeholders: {
   readonly maxTokens: string;
 }): string {
   return `${placeholders.maxTokens}`;
 }
 
 /**
- * An Anthropic engine's generation of an array of objects, once its model is
- * known to hold a reply to a schema (F13) and before it is asked (D20):
- * `{model}` is the model, `{promptLength}` the prompt's length in code points,
- * and `{maxTokens}` the tokens asked for, each number in decimal digits.
- * `temperature` is the temperature the caller asked for, which is not sent.
+ * A generation of text answered, whether asked for as a stream or not, on an
+ * engine of any provider but Ollama: `{model}` is the model, `{textLength}` the
+ * text's length in code points, in decimal digits, and `{stopReason}` why the
+ * model stopped, as `unreadable` says it. `providerRequestId` is what the
+ * provider names the answer by: an Anthropic answer's `request-id` header, an
+ * OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a
+ * Together answer's `id`; or null where it has none.
  *
  * protocol/specs/src/worker/messages.json, /logged/8/fields/model.
  */
-export function workerMessagesLoggedAnthropicAskedStructuredFieldsModel(placeholders: {
+export function workerMessagesLoggedAnsweredFieldsModel(placeholders: {
   readonly model: string;
 }): string {
   return `${placeholders.model}`;
 }
 
 /**
- * An Anthropic engine's generation of an array of objects, once its model is
- * known to hold a reply to a schema (F13) and before it is asked (D20):
- * `{model}` is the model, `{promptLength}` the prompt's length in code points,
- * and `{maxTokens}` the tokens asked for, each number in decimal digits.
- * `temperature` is the temperature the caller asked for, which is not sent.
+ * A generation of text answered, whether asked for as a stream or not, on an
+ * engine of any provider but Ollama: `{model}` is the model, `{textLength}` the
+ * text's length in code points, in decimal digits, and `{stopReason}` why the
+ * model stopped, as `unreadable` says it. `providerRequestId` is what the
+ * provider names the answer by: an Anthropic answer's `request-id` header, an
+ * OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a
+ * Together answer's `id`; or null where it has none.
  *
- * protocol/specs/src/worker/messages.json, /logged/8/fields/promptLength.
+ * protocol/specs/src/worker/messages.json, /logged/8/fields/textLength.
  */
-export function workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength(placeholders: {
-  readonly promptLength: string;
-}): string {
-  return `${placeholders.promptLength}`;
-}
-
-/**
- * An Anthropic engine's generation of an array of objects, once its model is
- * known to hold a reply to a schema (F13) and before it is asked (D20):
- * `{model}` is the model, `{promptLength}` the prompt's length in code points,
- * and `{maxTokens}` the tokens asked for, each number in decimal digits.
- * `temperature` is the temperature the caller asked for, which is not sent.
- *
- * protocol/specs/src/worker/messages.json, /logged/8/fields/maxTokens.
- */
-export function workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens(placeholders: {
-  readonly maxTokens: string;
-}): string {
-  return `${placeholders.maxTokens}`;
-}
-
-/**
- * An Anthropic engine's generation of text answered, whether asked with
- * `stream` or not: `{model}` is the model, `{textLength}` the text's length in
- * code points, in decimal digits, and `{stopReason}` its `stop_reason`.
- * `requestId` is the answer's `request-id` header, or null where it has none.
- *
- * protocol/specs/src/worker/messages.json, /logged/9/fields/model.
- */
-export function workerMessagesLoggedAnthropicAnsweredFieldsModel(placeholders: {
-  readonly model: string;
-}): string {
-  return `${placeholders.model}`;
-}
-
-/**
- * An Anthropic engine's generation of text answered, whether asked with
- * `stream` or not: `{model}` is the model, `{textLength}` the text's length in
- * code points, in decimal digits, and `{stopReason}` its `stop_reason`.
- * `requestId` is the answer's `request-id` header, or null where it has none.
- *
- * protocol/specs/src/worker/messages.json, /logged/9/fields/textLength.
- */
-export function workerMessagesLoggedAnthropicAnsweredFieldsTextLength(placeholders: {
+export function workerMessagesLoggedAnsweredFieldsTextLength(placeholders: {
   readonly textLength: string;
 }): string {
   return `${placeholders.textLength}`;
 }
 
 /**
- * An Anthropic engine's generation of text answered, whether asked with
- * `stream` or not: `{model}` is the model, `{textLength}` the text's length in
- * code points, in decimal digits, and `{stopReason}` its `stop_reason`.
- * `requestId` is the answer's `request-id` header, or null where it has none.
+ * A generation of text answered, whether asked for as a stream or not, on an
+ * engine of any provider but Ollama: `{model}` is the model, `{textLength}` the
+ * text's length in code points, in decimal digits, and `{stopReason}` why the
+ * model stopped, as `unreadable` says it. `providerRequestId` is what the
+ * provider names the answer by: an Anthropic answer's `request-id` header, an
+ * OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a
+ * Together answer's `id`; or null where it has none.
  *
- * protocol/specs/src/worker/messages.json, /logged/9/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/8/fields/stopReason.
  */
-export function workerMessagesLoggedAnthropicAnsweredFieldsStopReason(placeholders: {
+export function workerMessagesLoggedAnsweredFieldsStopReason(placeholders: {
   readonly stopReason: string;
 }): string {
   return `${placeholders.stopReason}`;
 }
 
 /**
- * An Anthropic engine's generation of an array of objects answered with one:
- * `{model}` is the model, `{items}` how many objects it holds, in decimal
- * digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's
- * `request-id` header, or null where it has none.
+ * A generation of an array of objects answered with one, on an engine of any
+ * provider but Ollama: `{model}` is the model, `{items}` how many objects it
+ * holds, in decimal digits, and `{stopReason}` why the model stopped, as
+ * `unreadable` says it. `providerRequestId` is what the provider names the
+ * answer by: an Anthropic answer's `request-id` header, an OpenAI answer's
+ * `x-request-id` header, a Google answer's `responseId`, or a Together answer's
+ * `id`; or null where it has none.
  *
- * protocol/specs/src/worker/messages.json, /logged/10/fields/model.
+ * protocol/specs/src/worker/messages.json, /logged/9/fields/model.
  */
-export function workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel(placeholders: {
+export function workerMessagesLoggedAnsweredStructuredFieldsModel(placeholders: {
   readonly model: string;
 }): string {
   return `${placeholders.model}`;
 }
 
 /**
- * An Anthropic engine's generation of an array of objects answered with one:
- * `{model}` is the model, `{items}` how many objects it holds, in decimal
- * digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's
- * `request-id` header, or null where it has none.
+ * A generation of an array of objects answered with one, on an engine of any
+ * provider but Ollama: `{model}` is the model, `{items}` how many objects it
+ * holds, in decimal digits, and `{stopReason}` why the model stopped, as
+ * `unreadable` says it. `providerRequestId` is what the provider names the
+ * answer by: an Anthropic answer's `request-id` header, an OpenAI answer's
+ * `x-request-id` header, a Google answer's `responseId`, or a Together answer's
+ * `id`; or null where it has none.
  *
- * protocol/specs/src/worker/messages.json, /logged/10/fields/items.
+ * protocol/specs/src/worker/messages.json, /logged/9/fields/items.
  */
-export function workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems(placeholders: {
+export function workerMessagesLoggedAnsweredStructuredFieldsItems(placeholders: {
   readonly items: string;
 }): string {
   return `${placeholders.items}`;
 }
 
 /**
- * An Anthropic engine's generation of an array of objects answered with one:
- * `{model}` is the model, `{items}` how many objects it holds, in decimal
- * digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's
- * `request-id` header, or null where it has none.
+ * A generation of an array of objects answered with one, on an engine of any
+ * provider but Ollama: `{model}` is the model, `{items}` how many objects it
+ * holds, in decimal digits, and `{stopReason}` why the model stopped, as
+ * `unreadable` says it. `providerRequestId` is what the provider names the
+ * answer by: an Anthropic answer's `request-id` header, an OpenAI answer's
+ * `x-request-id` header, a Google answer's `responseId`, or a Together answer's
+ * `id`; or null where it has none.
  *
- * protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/9/fields/stopReason.
  */
-export function workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason(placeholders: {
+export function workerMessagesLoggedAnsweredStructuredFieldsStopReason(placeholders: {
   readonly stopReason: string;
 }): string {
   return `${placeholders.stopReason}`;
@@ -2861,10 +2985,11 @@ export function workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason(
 
 /**
  * An Anthropic engine's answer with no text block, or an empty one (`details`'
- * `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`.
- * `contentTypes` is the `type` of each block of its `content`, in order.
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `contentTypes` is the `type` of each block of its
+ * `content`, in order.
  *
- * protocol/specs/src/worker/messages.json, /logged/11/fields/model.
+ * protocol/specs/src/worker/messages.json, /logged/10/fields/model.
  */
 export function workerMessagesLoggedAnthropicEmptyFieldsModel(placeholders: {
   readonly model: string;
@@ -2874,10 +2999,11 @@ export function workerMessagesLoggedAnthropicEmptyFieldsModel(placeholders: {
 
 /**
  * An Anthropic engine's answer with no text block, or an empty one (`details`'
- * `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`.
- * `contentTypes` is the `type` of each block of its `content`, in order.
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `contentTypes` is the `type` of each block of its
+ * `content`, in order.
  *
- * protocol/specs/src/worker/messages.json, /logged/11/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason.
  */
 export function workerMessagesLoggedAnthropicEmptyFieldsStopReason(placeholders: {
   readonly stopReason: string;
@@ -2886,10 +3012,355 @@ export function workerMessagesLoggedAnthropicEmptyFieldsStopReason(placeholders:
 }
 
 /**
- * An answer the provider withheld (`withheld`): `{model}` is the model.
- * `category` is its `stop_details.category`, or null where it states none.
+ * A Google engine's answer with no text but the model's thoughts, or none
+ * (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the
+ * model stopped, as `unreadable` says it. `thoughtsTokens` is the answer's
+ * `thoughtsTokenCount`, or null where it states none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/11/fields/model.
+ */
+export function workerMessagesLoggedGoogleEmptyFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A Google engine's answer with no text but the model's thoughts, or none
+ * (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the
+ * model stopped, as `unreadable` says it. `thoughtsTokens` is the answer's
+ * `thoughtsTokenCount`, or null where it states none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/11/fields/stopReason.
+ */
+export function workerMessagesLoggedGoogleEmptyFieldsStopReason(placeholders: {
+  readonly stopReason: string;
+}): string {
+  return `${placeholders.stopReason}`;
+}
+
+/**
+ * An OpenAI engine's answer with no final text, or an empty one (`details`'
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `outputTypes` is the `type` of each item of its
+ * `output`, in order.
  *
  * protocol/specs/src/worker/messages.json, /logged/12/fields/model.
+ */
+export function workerMessagesLoggedOpenaiEmptyFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * An OpenAI engine's answer with no final text, or an empty one (`details`'
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `outputTypes` is the `type` of each item of its
+ * `output`, in order.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason.
+ */
+export function workerMessagesLoggedOpenaiEmptyFieldsStopReason(placeholders: {
+  readonly stopReason: string;
+}): string {
+  return `${placeholders.stopReason}`;
+}
+
+/**
+ * A Together engine's answer with no `content`, or an empty one (`details`'
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `thinkingChars` is the length of its `reasoning`, or
+ * of its `reasoning_content`, in code points, or null where it carries neither.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/13/fields/model.
+ */
+export function workerMessagesLoggedTogetherEmptyFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A Together engine's answer with no `content`, or an empty one (`details`'
+ * `empty`): `{model}` is the model, and `{stopReason}` why the model stopped,
+ * as `unreadable` says it. `thinkingChars` is the length of its `reasoning`, or
+ * of its `reasoning_content`, in code points, or null where it carries neither.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/13/fields/stopReason.
+ */
+export function workerMessagesLoggedTogetherEmptyFieldsStopReason(placeholders: {
+  readonly stopReason: string;
+}): string {
+  return `${placeholders.stopReason}`;
+}
+
+/**
+ * A Together engine's answer that carries a `reasoning` or a
+ * `reasoning_content` although it was asked with `reasoning.enabled` false,
+ * said once for the answer: `{model}` is the model, and `{thinkingChars}` its
+ * length in code points, in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/14/fields/model.
+ */
+export function workerMessagesLoggedTogetherThinkingFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A Together engine's answer that carries a `reasoning` or a
+ * `reasoning_content` although it was asked with `reasoning.enabled` false,
+ * said once for the answer: `{model}` is the model, and `{thinkingChars}` its
+ * length in code points, in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/14/fields/thinkingChars.
+ */
+export function workerMessagesLoggedTogetherThinkingFieldsThinkingChars(placeholders: {
+  readonly thinkingChars: string;
+}): string {
+  return `${placeholders.thinkingChars}`;
+}
+
+/**
+ * A Together model whose entry in the model list states no context length, so
+ * that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is
+ * the model, and `{contextTokens}` that window, in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/15/fields/model.
+ */
+export function workerMessagesLoggedTogetherWindowFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A Together model whose entry in the model list states no context length, so
+ * that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is
+ * the model, and `{contextTokens}` that window, in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/15/fields/contextTokens.
+ */
+export function workerMessagesLoggedTogetherWindowFieldsContextTokens(placeholders: {
+  readonly contextTokens: string;
+}): string {
+  return `${placeholders.contextTokens}`;
+}
+
+/**
+ * A generation the provider refused, once it is not to be asked again
+ * (`refused`): `{provider}` is the provider, `{model}` the model, `{status}`
+ * the status, in decimal digits, and `{message}` what `refused` fills its
+ * `{message}` with.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/16/fields/provider.
+ */
+export function workerMessagesLoggedGenerationRefusedFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * A generation the provider refused, once it is not to be asked again
+ * (`refused`): `{provider}` is the provider, `{model}` the model, `{status}`
+ * the status, in decimal digits, and `{message}` what `refused` fills its
+ * `{message}` with.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/16/fields/model.
+ */
+export function workerMessagesLoggedGenerationRefusedFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A generation the provider refused, once it is not to be asked again
+ * (`refused`): `{provider}` is the provider, `{model}` the model, `{status}`
+ * the status, in decimal digits, and `{message}` what `refused` fills its
+ * `{message}` with.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/16/fields/status.
+ */
+export function workerMessagesLoggedGenerationRefusedFieldsStatus(placeholders: {
+  readonly status: string;
+}): string {
+  return `${placeholders.status}`;
+}
+
+/**
+ * A generation the provider refused, once it is not to be asked again
+ * (`refused`): `{provider}` is the provider, `{model}` the model, `{status}`
+ * the status, in decimal digits, and `{message}` what `refused` fills its
+ * `{message}` with.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/16/fields/said.
+ */
+export function workerMessagesLoggedGenerationRefusedFieldsSaid(placeholders: {
+  readonly message: string;
+}): string {
+  return `${placeholders.message}`;
+}
+
+/**
+ * A generation that ended with no status and no whole answer, once it is not to
+ * be asked again (`generation-unanswered`): `{provider}` is the provider, and
+ * `{model}` the model. `reason` is the failure's words and those of what caused
+ * it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/17/fields/provider.
+ */
+export function workerMessagesLoggedGenerationUnansweredFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * A generation that ended with no status and no whole answer, once it is not to
+ * be asked again (`generation-unanswered`): `{provider}` is the provider, and
+ * `{model}` the model. `reason` is the failure's words and those of what caused
+ * it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/17/fields/model.
+ */
+export function workerMessagesLoggedGenerationUnansweredFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A generation the provider answered as failed (`generation-failed`):
+ * `{provider}` is the provider, `{model}` the model, and `{code}` the code it
+ * states, or `unknown` where it states none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/18/fields/provider.
+ */
+export function workerMessagesLoggedGenerationFailedFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * A generation the provider answered as failed (`generation-failed`):
+ * `{provider}` is the provider, `{model}` the model, and `{code}` the code it
+ * states, or `unknown` where it states none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/18/fields/model.
+ */
+export function workerMessagesLoggedGenerationFailedFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A generation the provider answered as failed (`generation-failed`):
+ * `{provider}` is the provider, `{model}` the model, and `{code}` the code it
+ * states, or `unknown` where it states none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/18/fields/code.
+ */
+export function workerMessagesLoggedGenerationFailedFieldsCode(placeholders: {
+  readonly code: string;
+}): string {
+  return `${placeholders.code}`;
+}
+
+/**
+ * An answer given whole, and not as a stream, whose body is not a JSON object
+ * (`details`' `not-an-object`): `{provider}` is the provider, and `{model}` the
+ * model.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/19/fields/provider.
+ */
+export function workerMessagesLoggedNotAnObjectFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * An answer given whole, and not as a stream, whose body is not a JSON object
+ * (`details`' `not-an-object`): `{provider}` is the provider, and `{model}` the
+ * model.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/19/fields/model.
+ */
+export function workerMessagesLoggedNotAnObjectFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * An answer that holds more than the one asked for (`details`' `several`):
+ * `{provider}` is the provider, `{model}` the model, `{stopReason}` why the
+ * model stopped, as `unreadable` says it, and `{count}` how many it holds, in
+ * decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/20/fields/provider.
+ */
+export function workerMessagesLoggedSeveralFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * An answer that holds more than the one asked for (`details`' `several`):
+ * `{provider}` is the provider, `{model}` the model, `{stopReason}` why the
+ * model stopped, as `unreadable` says it, and `{count}` how many it holds, in
+ * decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/20/fields/model.
+ */
+export function workerMessagesLoggedSeveralFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * An answer that holds more than the one asked for (`details`' `several`):
+ * `{provider}` is the provider, `{model}` the model, `{stopReason}` why the
+ * model stopped, as `unreadable` says it, and `{count}` how many it holds, in
+ * decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/20/fields/stopReason.
+ */
+export function workerMessagesLoggedSeveralFieldsStopReason(placeholders: {
+  readonly stopReason: string;
+}): string {
+  return `${placeholders.stopReason}`;
+}
+
+/**
+ * An answer that holds more than the one asked for (`details`' `several`):
+ * `{provider}` is the provider, `{model}` the model, `{stopReason}` why the
+ * model stopped, as `unreadable` says it, and `{count}` how many it holds, in
+ * decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/20/fields/answers.
+ */
+export function workerMessagesLoggedSeveralFieldsAnswers(placeholders: {
+  readonly count: string;
+}): string {
+  return `${placeholders.count}`;
+}
+
+/**
+ * An answer the provider withheld (`withheld`): `{model}` is the model, and
+ * `{reason}` the provider's word for why, as `withheld` fills it. `category` is
+ * an Anthropic answer's `stop_details.category`, or null where it states none
+ * or is another provider's.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/21/fields/model.
  */
 export function workerMessagesLoggedWithheldFieldsModel(placeholders: {
   readonly model: string;
@@ -2898,23 +3369,26 @@ export function workerMessagesLoggedWithheldFieldsModel(placeholders: {
 }
 
 /**
- * An answer the provider withheld (`withheld`): `{model}` is the model.
- * `category` is its `stop_details.category`, or null where it states none.
+ * An answer the provider withheld (`withheld`): `{model}` is the model, and
+ * `{reason}` the provider's word for why, as `withheld` fills it. `category` is
+ * an Anthropic answer's `stop_details.category`, or null where it states none
+ * or is another provider's.
  *
- * protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/21/fields/stopReason.
  */
-export function workerMessagesLoggedWithheldFieldsStopReason(): string {
-  return 'refusal';
+export function workerMessagesLoggedWithheldFieldsStopReason(placeholders: {
+  readonly reason: string;
+}): string {
+  return `${placeholders.reason}`;
 }
 
 /**
- * An answer an Ollama or an Anthropic engine was asked for as an array of
- * objects that cannot be read as one (`unreadable`): `{model}` is the model,
- * `{textLength}` the length of its text in code points, in decimal digits, and
- * `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is
- * the failure's words.
+ * An answer asked for as an array of objects that has a text and cannot be read
+ * as one (`unreadable`): `{model}` is the model, `{textLength}` the length of
+ * its text in code points, in decimal digits, and `{stopReason}` why the model
+ * stopped, as `unreadable` says it. `reason` is the failure's words.
  *
- * protocol/specs/src/worker/messages.json, /logged/13/fields/model.
+ * protocol/specs/src/worker/messages.json, /logged/22/fields/model.
  */
 export function workerMessagesLoggedUnreadableFieldsModel(placeholders: {
   readonly model: string;
@@ -2923,13 +3397,12 @@ export function workerMessagesLoggedUnreadableFieldsModel(placeholders: {
 }
 
 /**
- * An answer an Ollama or an Anthropic engine was asked for as an array of
- * objects that cannot be read as one (`unreadable`): `{model}` is the model,
- * `{textLength}` the length of its text in code points, in decimal digits, and
- * `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is
- * the failure's words.
+ * An answer asked for as an array of objects that has a text and cannot be read
+ * as one (`unreadable`): `{model}` is the model, `{textLength}` the length of
+ * its text in code points, in decimal digits, and `{stopReason}` why the model
+ * stopped, as `unreadable` says it. `reason` is the failure's words.
  *
- * protocol/specs/src/worker/messages.json, /logged/13/fields/textLength.
+ * protocol/specs/src/worker/messages.json, /logged/22/fields/textLength.
  */
 export function workerMessagesLoggedUnreadableFieldsTextLength(placeholders: {
   readonly textLength: string;
@@ -2938,13 +3411,12 @@ export function workerMessagesLoggedUnreadableFieldsTextLength(placeholders: {
 }
 
 /**
- * An answer an Ollama or an Anthropic engine was asked for as an array of
- * objects that cannot be read as one (`unreadable`): `{model}` is the model,
- * `{textLength}` the length of its text in code points, in decimal digits, and
- * `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is
- * the failure's words.
+ * An answer asked for as an array of objects that has a text and cannot be read
+ * as one (`unreadable`): `{model}` is the model, `{textLength}` the length of
+ * its text in code points, in decimal digits, and `{stopReason}` why the model
+ * stopped, as `unreadable` says it. `reason` is the failure's words.
  *
- * protocol/specs/src/worker/messages.json, /logged/13/fields/stopReason.
+ * protocol/specs/src/worker/messages.json, /logged/22/fields/stopReason.
  */
 export function workerMessagesLoggedUnreadableFieldsStopReason(placeholders: {
   readonly stopReason: string;
@@ -2957,7 +3429,7 @@ export function workerMessagesLoggedUnreadableFieldsStopReason(placeholders: {
  * (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider
  * and `{model}` its model. `reason` is the failure's words.
  *
- * protocol/specs/src/worker/messages.json, /logged/14/fields/engine.
+ * protocol/specs/src/worker/messages.json, /logged/23/fields/engine.
  */
 export function workerMessagesLoggedLimitsUnlearnedFieldsEngine(placeholders: {
   readonly provider: string;
@@ -2967,11 +3439,13 @@ export function workerMessagesLoggedLimitsUnlearnedFieldsEngine(placeholders: {
 }
 
 /**
- * An engine left out of a limits answer because its limits were not learned
- * within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits):
- * `{provider}` is its provider and `{model}` its model.
+ * An engine left out of a limits answer because its limits were not learned in
+ * time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
+ * provider and `{model}` its model, and `{budgetMs}` is
+ * `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal
+ * digits.
  *
- * protocol/specs/src/worker/messages.json, /logged/15/fields/engine.
+ * protocol/specs/src/worker/messages.json, /logged/24/fields/engine.
  */
 export function workerMessagesLoggedLimitsLateFieldsEngine(placeholders: {
   readonly provider: string;
@@ -2981,12 +3455,41 @@ export function workerMessagesLoggedLimitsLateFieldsEngine(placeholders: {
 }
 
 /**
+ * An engine left out of a limits answer because its limits were not learned in
+ * time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
+ * provider and `{model}` its model, and `{budgetMs}` is
+ * `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal
+ * digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.
+ */
+export function workerMessagesLoggedLimitsLateFieldsBudgetMs(placeholders: {
+  readonly budgetMs: string;
+}): string {
+  return `${placeholders.budgetMs}`;
+}
+
+/**
+ * Requests a service never read, because it fell behind the stream that carries
+ * them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits):
+ * `{missed}` is how many, in decimal digits. Which they were is not known, so
+ * none is answered, and each asker's own wait ends its request.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/25/fields/missed.
+ */
+export function workerMessagesLoggedLimitsMissedFieldsMissed(placeholders: {
+  readonly missed: string;
+}): string {
+  return `${placeholders.missed}`;
+}
+
+/**
  * A limits answer the bus did not take, after which the service goes on
  * answering: `{operation}` is the request's channel, `job:limits-requested`,
  * `match:limits-requested` or `gather:limits-requested`. `error` is the
  * failure's words.
  *
- * protocol/specs/src/worker/messages.json, /logged/16/fields/operation.
+ * protocol/specs/src/worker/messages.json, /logged/26/fields/operation.
  */
 export function workerMessagesLoggedLimitsUnsentFieldsOperation(placeholders: {
   readonly operation: string;
@@ -2999,7 +3502,7 @@ export function workerMessagesLoggedLimitsUnsentFieldsOperation(placeholders: {
  * `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler
  * said, or its first 500 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/17/fields/attempt.
+ * protocol/specs/src/worker/messages.json, /logged/27/fields/attempt.
  */
 export function workerMessagesLoggedPdfRepairedFieldsAttempt(placeholders: {
   readonly attempt: string;
@@ -3013,7 +3516,7 @@ export function workerMessagesLoggedPdfRepairedFieldsAttempt(placeholders: {
  * there were, in decimal digits. `error` is what the compiler said, or its
  * first 500 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/18/fields/citations.
+ * protocol/specs/src/worker/messages.json, /logged/28/fields/citations.
  */
 export function workerMessagesLoggedCitationsUnmarkedFieldsCitations(placeholders: {
   readonly citations: string;
@@ -3026,7 +3529,7 @@ export function workerMessagesLoggedCitationsUnmarkedFieldsCitations(placeholder
  * `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or
  * the claim's first 80 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+ * protocol/specs/src/worker/messages.json, /logged/29/fields/citedResourceId.
  */
 export function workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(placeholders: {
   readonly citedResourceId: string;
@@ -3041,7 +3544,7 @@ export function workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(placeh
  * answer's `declined`, or its `kind` where it states none, or the failure's
  * words where the asking failed.
  *
- * protocol/specs/src/worker/messages.json, /logged/20/fields/jobId.
+ * protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.
  */
 export function workerMessagesLoggedPdfTextAbsentFieldsJobId(placeholders: {
   readonly jobId: string;
@@ -3056,7 +3559,7 @@ export function workerMessagesLoggedPdfTextAbsentFieldsJobId(placeholders: {
  * answer's `declined`, or its `kind` where it states none, or the failure's
  * words where the asking failed.
  *
- * protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId.
+ * protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.
  */
 export function workerMessagesLoggedPdfTextAbsentFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -3071,7 +3574,7 @@ export function workerMessagesLoggedPdfTextAbsentFieldsResourceId(placeholders: 
  * answer's `declined`, or its `kind` where it states none, or the failure's
  * words where the asking failed.
  *
- * protocol/specs/src/worker/messages.json, /logged/20/fields/citations.
+ * protocol/specs/src/worker/messages.json, /logged/30/fields/citations.
  */
 export function workerMessagesLoggedPdfTextAbsentFieldsCitations(placeholders: {
   readonly citations: string;
@@ -3086,7 +3589,7 @@ export function workerMessagesLoggedPdfTextAbsentFieldsCitations(placeholders: {
  * compiler says, in decimal digits. `exactPreview` is the claim, or its first
  * 80 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/21/fields/jobId.
+ * protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.
  */
 export function workerMessagesLoggedCitationUnfoundFieldsJobId(placeholders: {
   readonly jobId: string;
@@ -3101,7 +3604,7 @@ export function workerMessagesLoggedCitationUnfoundFieldsJobId(placeholders: {
  * compiler says, in decimal digits. `exactPreview` is the claim, or its first
  * 80 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId.
+ * protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
  */
 export function workerMessagesLoggedCitationUnfoundFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -3116,7 +3619,7 @@ export function workerMessagesLoggedCitationUnfoundFieldsResourceId(placeholders
  * compiler says, in decimal digits. `exactPreview` is the claim, or its first
  * 80 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId.
+ * protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId.
  */
 export function workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(placeholders: {
   readonly citedResourceId: string;
@@ -3131,10 +3634,772 @@ export function workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(placeho
  * compiler says, in decimal digits. `exactPreview` is the claim, or its first
  * 80 code points.
  *
- * protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage.
+ * protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage.
  */
 export function workerMessagesLoggedCitationUnfoundFieldsLandedPage(placeholders: {
   readonly landedPage: string;
 }): string {
   return `${placeholders.landedPage}`;
+}
+
+/**
+ * A claim refused for any reason but `unauthorized`, after which the engine
+ * claims again at its next idle moment (P3): `{domain}` is the knowledge base's
+ * domain. `code` is the refusal's code as the SDK says it, or null where the
+ * refusal was the worker's own, and `refusal` what it said.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/32/fields/domain.
+ */
+export function workerMessagesLoggedClaimDeclinedFieldsDomain(placeholders: {
+  readonly domain: string;
+}): string {
+  return `${placeholders.domain}`;
+}
+
+/**
+ * A cancellation that names the job an engine holds, as it arrives (Q4):
+ * `{jobId}` is the job.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/33/fields/jobId.
+ */
+export function workerMessagesLoggedCancelRequestedFieldsJobId(placeholders: {
+  readonly jobId: string;
+}): string {
+  return `${placeholders.jobId}`;
+}
+
+/**
+ * What stopped a job's work, or the settling of it (F1): `{jobId}` is the job.
+ * `error` is the failure's words, and `failureClass` its class, or null where
+ * it has none.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
+ */
+export function workerMessagesLoggedJobFailedFieldsJobId(placeholders: {
+  readonly jobId: string;
+}): string {
+  return `${placeholders.jobId}`;
+}
+
+/**
+ * A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why,
+ * in words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
+ */
+export function workerMessagesLoggedFailureUnsentFieldsJobId(placeholders: {
+  readonly jobId: string;
+}): string {
+  return `${placeholders.jobId}`;
+}
+
+/**
+ * A generation ended because it was not answered in its time (F9): `{provider}`
+ * is the engine's provider, `{model}` its model, and `{boundMs}`
+ * `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
+ * digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/36/fields/provider.
+ */
+export function workerMessagesLoggedGenerationOutOfTimeFieldsProvider(placeholders: {
+  readonly provider: string;
+}): string {
+  return `${placeholders.provider}`;
+}
+
+/**
+ * A generation ended because it was not answered in its time (F9): `{provider}`
+ * is the engine's provider, `{model}` its model, and `{boundMs}`
+ * `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
+ * digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/36/fields/model.
+ */
+export function workerMessagesLoggedGenerationOutOfTimeFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
+ * A generation ended because it was not answered in its time (F9): `{provider}`
+ * is the engine's provider, `{model}` its model, and `{boundMs}`
+ * `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
+ * digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/36/fields/label.
+ */
+export function workerMessagesLoggedGenerationOutOfTimeFieldsLabel(placeholders: {
+  readonly provider: string;
+  readonly model: string;
+}): string {
+  return `${placeholders.provider}:${placeholders.model}`;
+}
+
+/**
+ * A generation ended because it was not answered in its time (F9): `{provider}`
+ * is the engine's provider, `{model}` its model, and `{boundMs}`
+ * `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
+ * digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs.
+ */
+export function workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(placeholders: {
+  readonly boundMs: string;
+}): string {
+  return `${placeholders.boundMs}`;
+}
+
+/**
+ * A piece that is asked about again in halves (F6, F7): `{depth}` is how many
+ * halvings make a half, `1` for a half of a piece of the text, `{pieceChars}`
+ * the piece's length in code points, and `{size}` the size its halves are cut
+ * at, in tokens, each in decimal digits. `error` is why, in words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/37/fields/depth.
+ */
+export function workerMessagesLoggedPieceHalvedFieldsDepth(placeholders: {
+  readonly depth: string;
+}): string {
+  return `${placeholders.depth}`;
+}
+
+/**
+ * A piece that is asked about again in halves (F6, F7): `{depth}` is how many
+ * halvings make a half, `1` for a half of a piece of the text, `{pieceChars}`
+ * the piece's length in code points, and `{size}` the size its halves are cut
+ * at, in tokens, each in decimal digits. `error` is why, in words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars.
+ */
+export function workerMessagesLoggedPieceHalvedFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * A piece that is asked about again in halves (F6, F7): `{depth}` is how many
+ * halvings make a half, `1` for a half of a piece of the text, `{pieceChars}`
+ * the piece's length in code points, and `{size}` the size its halves are cut
+ * at, in tokens, each in decimal digits. `error` is why, in words.
+ *
+ * protocol/specs/src/worker/messages.json,
+ * /logged/37/fields/nextChunkSizeTokens.
+ */
+export function workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(placeholders: {
+  readonly size: string;
+}): string {
+  return `${placeholders.size}`;
+}
+
+/**
+ * A piece that cannot be cut smaller, whose answer was cut off and which is
+ * asked about once more (F5): `{pieceChars}` is its length in code points, and
+ * `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in
+ * words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.
+ */
+export function workerMessagesLoggedPieceAskedAgainFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * A piece that cannot be cut smaller, whose answer was cut off and which is
+ * asked about once more (F5): `{pieceChars}` is its length in code points, and
+ * `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in
+ * words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens.
+ */
+export function workerMessagesLoggedPieceAskedAgainFieldsPieceTokens(placeholders: {
+  readonly pieceTokens: string;
+}): string {
+  return `${placeholders.pieceTokens}`;
+}
+
+/**
+ * A piece that cannot be cut smaller, whose extraction is taken to have missed
+ * mentions and is kept all the same (K5): `{pieceChars}` is its length in code
+ * points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions
+ * it found, each in decimal digits. `error` says what was found and what was
+ * counted.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.
+ */
+export function workerMessagesLoggedPieceKeptFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * A piece that cannot be cut smaller, whose extraction is taken to have missed
+ * mentions and is kept all the same (K5): `{pieceChars}` is its length in code
+ * points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions
+ * it found, each in decimal digits. `error` says what was found and what was
+ * counted.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.
+ */
+export function workerMessagesLoggedPieceKeptFieldsPieceTokens(placeholders: {
+  readonly pieceTokens: string;
+}): string {
+  return `${placeholders.pieceTokens}`;
+}
+
+/**
+ * A piece that cannot be cut smaller, whose extraction is taken to have missed
+ * mentions and is kept all the same (K5): `{pieceChars}` is its length in code
+ * points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions
+ * it found, each in decimal digits. `error` says what was found and what was
+ * counted.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged.
+ */
+export function workerMessagesLoggedPieceKeptFieldsSalvaged(placeholders: {
+  readonly mentions: string;
+}): string {
+  return `${placeholders.mentions}`;
+}
+
+/**
+ * An entity type of a linking job, before its first piece is asked about (K4):
+ * `{entityType}` is the type, `{textLength}` the text's length in code points,
+ * `{size}` the size its pieces open at, `{ceiling}` the most that size may
+ * become (D7), and `{output}` the tokens an answer is given (D3, D21), each
+ * number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes.
+ */
+export function workerMessagesLoggedExtractionAskedFieldsEntityTypes(placeholders: {
+  readonly entityType: string;
+}): string {
+  return `${placeholders.entityType}`;
+}
+
+/**
+ * An entity type of a linking job, before its first piece is asked about (K4):
+ * `{entityType}` is the type, `{textLength}` the text's length in code points,
+ * `{size}` the size its pieces open at, `{ceiling}` the most that size may
+ * become (D7), and `{output}` the tokens an answer is given (D3, D21), each
+ * number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/40/fields/chars.
+ */
+export function workerMessagesLoggedExtractionAskedFieldsChars(placeholders: {
+  readonly textLength: string;
+}): string {
+  return `${placeholders.textLength}`;
+}
+
+/**
+ * An entity type of a linking job, before its first piece is asked about (K4):
+ * `{entityType}` is the type, `{textLength}` the text's length in code points,
+ * `{size}` the size its pieces open at, `{ceiling}` the most that size may
+ * become (D7), and `{output}` the tokens an answer is given (D3, D21), each
+ * number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json,
+ * /logged/40/fields/openingChunkSizeTokens.
+ */
+export function workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(placeholders: {
+  readonly size: string;
+}): string {
+  return `${placeholders.size}`;
+}
+
+/**
+ * An entity type of a linking job, before its first piece is asked about (K4):
+ * `{entityType}` is the type, `{textLength}` the text's length in code points,
+ * `{size}` the size its pieces open at, `{ceiling}` the most that size may
+ * become (D7), and `{output}` the tokens an answer is given (D3, D21), each
+ * number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json,
+ * /logged/40/fields/ceilingChunkSizeTokens.
+ */
+export function workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(placeholders: {
+  readonly ceiling: string;
+}): string {
+  return `${placeholders.ceiling}`;
+}
+
+/**
+ * An entity type of a linking job, before its first piece is asked about (K4):
+ * `{entityType}` is the type, `{textLength}` the text's length in code points,
+ * `{size}` the size its pieces open at, `{ceiling}` the most that size may
+ * become (D7), and `{output}` the tokens an answer is given (D3, D21), each
+ * number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget.
+ */
+export function workerMessagesLoggedExtractionAskedFieldsOutputBudget(placeholders: {
+  readonly output: string;
+}): string {
+  return `${placeholders.output}`;
+}
+
+/**
+ * An extraction's answer, whatever is then made of it (K4): `{at}` is where its
+ * piece of the text starts, `{textLength}` the text's length, `{size}` the size
+ * the piece was cut at, in tokens, `{pieceChars}` the length of what was asked
+ * about, the piece or a half of it, and `{items}` how many elements the answer
+ * holds, each in decimal digits, and each length and place in code points.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/41/fields/at.
+ */
+export function workerMessagesLoggedExtractionAnsweredFieldsAt(placeholders: {
+  readonly at: string;
+}): string {
+  return `${placeholders.at}`;
+}
+
+/**
+ * An extraction's answer, whatever is then made of it (K4): `{at}` is where its
+ * piece of the text starts, `{textLength}` the text's length, `{size}` the size
+ * the piece was cut at, in tokens, `{pieceChars}` the length of what was asked
+ * about, the piece or a half of it, and `{items}` how many elements the answer
+ * holds, each in decimal digits, and each length and place in code points.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars.
+ */
+export function workerMessagesLoggedExtractionAnsweredFieldsTotalChars(placeholders: {
+  readonly textLength: string;
+}): string {
+  return `${placeholders.textLength}`;
+}
+
+/**
+ * An extraction's answer, whatever is then made of it (K4): `{at}` is where its
+ * piece of the text starts, `{textLength}` the text's length, `{size}` the size
+ * the piece was cut at, in tokens, `{pieceChars}` the length of what was asked
+ * about, the piece or a half of it, and `{items}` how many elements the answer
+ * holds, each in decimal digits, and each length and place in code points.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens.
+ */
+export function workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(placeholders: {
+  readonly size: string;
+}): string {
+  return `${placeholders.size}`;
+}
+
+/**
+ * An extraction's answer, whatever is then made of it (K4): `{at}` is where its
+ * piece of the text starts, `{textLength}` the text's length, `{size}` the size
+ * the piece was cut at, in tokens, `{pieceChars}` the length of what was asked
+ * about, the piece or a half of it, and `{items}` how many elements the answer
+ * holds, each in decimal digits, and each length and place in code points.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars.
+ */
+export function workerMessagesLoggedExtractionAnsweredFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * An extraction's answer, whatever is then made of it (K4): `{at}` is where its
+ * piece of the text starts, `{textLength}` the text's length, `{size}` the size
+ * the piece was cut at, in tokens, `{pieceChars}` the length of what was asked
+ * about, the piece or a half of it, and `{items}` how many elements the answer
+ * holds, each in decimal digits, and each length and place in code points.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/41/fields/items.
+ */
+export function workerMessagesLoggedExtractionAnsweredFieldsItems(placeholders: {
+  readonly items: string;
+}): string {
+  return `${placeholders.items}`;
+}
+
+/**
+ * A count that failed, and so checked nothing (K6): `{pieceChars}` is the
+ * length of its piece in code points, in decimal digits. `error` is why, in
+ * words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
+ */
+export function workerMessagesLoggedCountFailedFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * A count whose answer answers no count, and so checked nothing (K6):
+ * `{pieceChars}` is the length of its piece in code points, and `{elements}`
+ * how many elements the answer holds, each in decimal digits, and
+ * `{stopReason}` why the model stopped, as `unreadable` says it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
+ */
+export function workerMessagesLoggedCountUnansweredFieldsPieceChars(placeholders: {
+  readonly pieceChars: string;
+}): string {
+  return `${placeholders.pieceChars}`;
+}
+
+/**
+ * A count whose answer answers no count, and so checked nothing (K6):
+ * `{pieceChars}` is the length of its piece in code points, and `{elements}`
+ * how many elements the answer holds, each in decimal digits, and
+ * `{stopReason}` why the model stopped, as `unreadable` says it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason.
+ */
+export function workerMessagesLoggedCountUnansweredFieldsStopReason(placeholders: {
+  readonly stopReason: string;
+}): string {
+  return `${placeholders.stopReason}`;
+}
+
+/**
+ * A count whose answer answers no count, and so checked nothing (K6):
+ * `{pieceChars}` is the length of its piece in code points, and `{elements}`
+ * how many elements the answer holds, each in decimal digits, and
+ * `{stopReason}` why the model stopped, as `unreadable` says it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/43/fields/elements.
+ */
+export function workerMessagesLoggedCountUnansweredFieldsElements(placeholders: {
+  readonly elements: string;
+}): string {
+  return `${placeholders.elements}`;
+}
+
+/**
+ * A commenting or a tagging job's answer, read (D8): `{motivation}` is the
+ * job's motivation, `{proposals}` how many of the answer's elements are
+ * proposals, and `{elements}` how many it holds, each number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/44/fields/motivation.
+ */
+export function workerMessagesLoggedProposalsReadFieldsMotivation(placeholders: {
+  readonly motivation: string;
+}): string {
+  return `${placeholders.motivation}`;
+}
+
+/**
+ * A commenting or a tagging job's answer, read (D8): `{motivation}` is the
+ * job's motivation, `{proposals}` how many of the answer's elements are
+ * proposals, and `{elements}` how many it holds, each number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/44/fields/proposals.
+ */
+export function workerMessagesLoggedProposalsReadFieldsProposals(placeholders: {
+  readonly proposals: string;
+}): string {
+  return `${placeholders.proposals}`;
+}
+
+/**
+ * A commenting or a tagging job's answer, read (D8): `{motivation}` is the
+ * job's motivation, `{proposals}` how many of the answer's elements are
+ * proposals, and `{elements}` how many it holds, each number in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
+ */
+export function workerMessagesLoggedProposalsReadFieldsElements(placeholders: {
+  readonly elements: string;
+}): string {
+  return `${placeholders.elements}`;
+}
+
+/**
+ * A mention of another entity type than the one asked for (K4): `{exact}` is
+ * its text as the model quoted it, and `{entityType}` the type the model gave
+ * it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/46/fields/text.
+ */
+export function workerMessagesLoggedMentionOfAnotherTypeFieldsText(placeholders: {
+  readonly exact: string;
+}): string {
+  return `${placeholders.exact}`;
+}
+
+/**
+ * A mention of another entity type than the one asked for (K4): `{exact}` is
+ * its text as the model quoted it, and `{entityType}` the type the model gave
+ * it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/46/fields/entityType.
+ */
+export function workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(placeholders: {
+  readonly entityType: string;
+}): string {
+  return `${placeholders.entityType}`;
+}
+
+/**
+ * A mention whose text is nowhere in the resource (D8): `{exact}` is its text
+ * as the model quoted it, and `{entityType}` its type.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/47/fields/text.
+ */
+export function workerMessagesLoggedMentionUnfoundFieldsText(placeholders: {
+  readonly exact: string;
+}): string {
+  return `${placeholders.exact}`;
+}
+
+/**
+ * A mention whose text is nowhere in the resource (D8): `{exact}` is its text
+ * as the model quoted it, and `{entityType}` its type.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
+ */
+export function workerMessagesLoggedMentionUnfoundFieldsEntityType(placeholders: {
+  readonly entityType: string;
+}): string {
+  return `${placeholders.entityType}`;
+}
+
+/**
+ * A proposal of a highlighting, a commenting or an assessing job whose text is
+ * nowhere in the resource (D8): `{motivation}` is the job's motivation, and
+ * `{exact}` the text as the model quoted it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/48/fields/motivation.
+ */
+export function workerMessagesLoggedProposalUnfoundFieldsMotivation(placeholders: {
+  readonly motivation: string;
+}): string {
+  return `${placeholders.motivation}`;
+}
+
+/**
+ * A proposal of a highlighting, a commenting or an assessing job whose text is
+ * nowhere in the resource (D8): `{motivation}` is the job's motivation, and
+ * `{exact}` the text as the model quoted it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/48/fields/text.
+ */
+export function workerMessagesLoggedProposalUnfoundFieldsText(placeholders: {
+  readonly exact: string;
+}): string {
+  return `${placeholders.exact}`;
+}
+
+/**
+ * A proposal of a tagging job whose text is nowhere in the resource (D8):
+ * `{category}` is the category asked for, and `{exact}` the text as the model
+ * quoted it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
+ */
+export function workerMessagesLoggedTagUnfoundFieldsMotivation(): string {
+  return 'tagging';
+}
+
+/**
+ * A proposal of a tagging job whose text is nowhere in the resource (D8):
+ * `{category}` is the category asked for, and `{exact}` the text as the model
+ * quoted it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/49/fields/category.
+ */
+export function workerMessagesLoggedTagUnfoundFieldsCategory(placeholders: {
+  readonly category: string;
+}): string {
+  return `${placeholders.category}`;
+}
+
+/**
+ * A proposal of a tagging job whose text is nowhere in the resource (D8):
+ * `{category}` is the category asked for, and `{exact}` the text as the model
+ * quoted it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/49/fields/text.
+ */
+export function workerMessagesLoggedTagUnfoundFieldsText(placeholders: {
+  readonly exact: string;
+}): string {
+  return `${placeholders.exact}`;
+}
+
+/**
+ * A span whose place may not be the one the model meant (D8): `{label}` is what
+ * it is, as `xynolog.detection.anchors` counts it under `detection.label`
+ * (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
+ * the model quoted it, and `{anchorMethod}` how its place was found,
+ * `first-of-many` or `fuzzy-match`
+ * (definitions/tables/annotations/reconcile_cases.ml).
+ *
+ * protocol/specs/src/worker/messages.json, /logged/50/fields/label.
+ */
+export function workerMessagesLoggedAnchoredInDoubtFieldsLabel(placeholders: {
+  readonly label: string;
+}): string {
+  return `${placeholders.label}`;
+}
+
+/**
+ * A span whose place may not be the one the model meant (D8): `{label}` is what
+ * it is, as `xynolog.detection.anchors` counts it under `detection.label`
+ * (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
+ * the model quoted it, and `{anchorMethod}` how its place was found,
+ * `first-of-many` or `fuzzy-match`
+ * (definitions/tables/annotations/reconcile_cases.ml).
+ *
+ * protocol/specs/src/worker/messages.json, /logged/50/fields/text.
+ */
+export function workerMessagesLoggedAnchoredInDoubtFieldsText(placeholders: {
+  readonly exact: string;
+}): string {
+  return `${placeholders.exact}`;
+}
+
+/**
+ * A span whose place may not be the one the model meant (D8): `{label}` is what
+ * it is, as `xynolog.detection.anchors` counts it under `detection.label`
+ * (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
+ * the model quoted it, and `{anchorMethod}` how its place was found,
+ * `first-of-many` or `fuzzy-match`
+ * (definitions/tables/annotations/reconcile_cases.ml).
+ *
+ * protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.
+ */
+export function workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(placeholders: {
+  readonly anchorMethod: string;
+}): string {
+  return `${placeholders.anchorMethod}`;
+}
+
+/**
+ * A yield job whose `task` is none GenerationJobRequest names, and is the
+ * instruction its prompt gives, as it is written (Y2): `{task}` is the task.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/51/fields/task.
+ */
+export function workerMessagesLoggedTaskUnknownFieldsTask(placeholders: {
+  readonly task: string;
+}): string {
+  return `${placeholders.task}`;
+}
+
+/**
+ * A yield job whose `structure` is not empty and none GenerationJobRequest
+ * names, and is what its prompt asks the document to be organized as, as it is
+ * written (Y2): `{structure}` is the structure.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
+ */
+export function workerMessagesLoggedStructureUnknownFieldsStructure(placeholders: {
+  readonly structure: string;
+}): string {
+  return `${placeholders.structure}`;
+}
+
+/**
+ * A citation of a resource the context did not show (Y4): `{resourceId}` is the
+ * id the model wrote.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.
+ */
+export function workerMessagesLoggedCitationUnshownFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A citation of a resource the context showed, by an annotation it did not
+ * (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's
+ * id as the model wrote it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
+ */
+export function workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A citation of a resource the context showed, by an annotation it did not
+ * (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's
+ * id as the model wrote it.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId.
+ */
+export function workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(placeholders: {
+  readonly annotationId: string;
+}): string {
+  return `${placeholders.annotationId}`;
+}
+
+/**
+ * A mark without a claim whose source the context named only by its id (Y4):
+ * `{resourceId}` is the source.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
+ */
+export function workerMessagesLoggedCitationUnnamedFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A document whose `storageUri` does not end in its media type's `extension`
+ * (definitions/tables/media_types/registry.ml), in capital letters or small
+ * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
+ * the document's media type, and `{extension}` that extension.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/56/fields/jobId.
+ */
+export function workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(placeholders: {
+  readonly jobId: string;
+}): string {
+  return `${placeholders.jobId}`;
+}
+
+/**
+ * A document whose `storageUri` does not end in its media type's `extension`
+ * (definitions/tables/media_types/registry.ml), in capital letters or small
+ * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
+ * the document's media type, and `{extension}` that extension.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/56/fields/storageUri.
+ */
+export function workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(placeholders: {
+  readonly storageUri: string;
+}): string {
+  return `${placeholders.storageUri}`;
+}
+
+/**
+ * A document whose `storageUri` does not end in its media type's `extension`
+ * (definitions/tables/media_types/registry.ml), in capital letters or small
+ * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
+ * the document's media type, and `{extension}` that extension.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/56/fields/format.
+ */
+export function workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(placeholders: {
+  readonly mediaType: string;
+}): string {
+  return `${placeholders.mediaType}`;
+}
+
+/**
+ * A document whose `storageUri` does not end in its media type's `extension`
+ * (definitions/tables/media_types/registry.ml), in capital letters or small
+ * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
+ * the document's media type, and `{extension}` that extension.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/56/fields/expectedExtension.
+ */
+export function workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(placeholders: {
+  readonly extension: string;
+}): string {
+  return `${placeholders.extension}`;
 }
