@@ -1,9 +1,9 @@
 (* The locales group: the languages Xynolog supports, and what each is called
-   (protocol/specs/src/locales/registry.json), for the TypeScript SDK. The
-   interface is read in one of them and a resource is written in one of them,
-   so the frontend and the workers that tell a model what language a text is
-   in read this one table. A language is a lower-case code of two or three
-   letters, stated once, with its native and its English name. *)
+   (protocol/specs/src/locales/registry.json), for the TypeScript and Rust
+   SDKs. The interface is read in one of them and a resource is written in one
+   of them, so the frontend and the workers that tell a model what language a
+   text is in read this one table. A language is a lower-case code of two or
+   three letters, stated once, with its native and its English name. *)
 
 module T = Tables.Locales_registry
 
@@ -104,5 +104,66 @@ let typescript (t : T.t) =
         };
   }
 
+(* The registry as the Rust SDK reads it (rust/sdk/src/locales.rs). *)
+let rust (t : T.t) =
+  let module R = Rust_syntax in
+  let row (l : T.locales_item) =
+    R.Struct
+      ( [ "LocaleInfo" ],
+        [
+          ("code", R.Str l.code);
+          ("native_name", R.Str l.native_name);
+          ("english_name", R.Str l.english_name);
+        ],
+        None )
+  in
+  {
+    Output.path = "rust/sdk/src/generated/locales.rs";
+    text =
+      R.text
+        ~header:(Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__)
+        [
+          R.Struct_def
+            {
+              doc =
+                [
+                  "A supported language: its code, what it calls itself, and \
+                   its name in English.";
+                ];
+              attrs =
+                [
+                  R.List
+                    ( [ "derive" ],
+                      List.map
+                        (fun w -> R.Word [ w ])
+                        [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq" ] );
+                ];
+              vis = Pub;
+              name = "LocaleInfo";
+              generics = [];
+              body =
+                R.Fields
+                  [
+                    R.field "code" R.static_str;
+                    R.field "native_name" R.static_str;
+                    R.field "english_name" R.static_str
+                      ~doc:[ "What a model is told a text is written in." ];
+                  ];
+            };
+          R.Blank;
+          R.Const
+            {
+              doc = [ "A row per supported language, in the registry's order." ];
+              attrs = [];
+              vis = Pub;
+              name = "LOCALES";
+              ty = R.Ref (None, R.Slice (R.named "LocaleInfo"));
+              value = R.Ref_of (R.Array (List.map row t.locales));
+            };
+        ];
+  }
+
 let files ~root:_ ({ spec; _ } : Protocol.t) =
-  Result.map (fun t -> [ typescript t ]) (derive spec.tables.locales_registry)
+  Result.map
+    (fun t -> [ typescript t; rust t ])
+    (derive spec.tables.locales_registry)
