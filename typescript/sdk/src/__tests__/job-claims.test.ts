@@ -756,9 +756,9 @@ describe('job.claim — a worker claims when it becomes idle, and at no other ti
   // it answers, naming the member.
   const whole = runningJob('j1');
   const lacking = (way: string) =>
-    `a payload on job:claimed is not that channel's: it has no \`${way}\``;
+    `a payload on job:claimed is not that channel's: ${said({ member: way, reason: 'lacks' })}`;
   const malformed = (way: string) =>
-    `a payload on job:claimed is not that channel's: its \`${way}\` is malformed`;
+    `a payload on job:claimed is not that channel's: ${said({ member: way, reason: 'malformed' })}`;
   it.each([
     ['nothing', undefined, lacking('response')],
     [

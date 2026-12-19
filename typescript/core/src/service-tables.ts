@@ -1185,7 +1185,7 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
     $comment:
-      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker service and a Librarian refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker` or `librarian` and `{schema}` `WorkerConfig` or `LibrarianConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
+      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker service, a Librarian and a Weaver refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml, definitions/tables/weaver/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. The Weaver's `boot` has no row for some of its refusals, whose words are the implementation's. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
     services: ['gateway', 'archivist', 'dispatcher'],
     line: '[fatal] {refusal}',
     exitCode: 1,
@@ -2541,6 +2541,116 @@ export const WEAVER_FOLDED: tables['WeaverFolded'] = {
   ],
 };
 
+/** protocol/specs/src/weaver/messages.json, as `WeaverMessages` types it. */
+export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
+  $comment:
+    "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource that differs in several ways is logged once, with one of them.",
+  boot: [
+    {
+      name: 'no-service-account',
+      situation:
+        '`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.',
+      bootRefusal: 'no-service-account',
+    },
+  ],
+  logged: [
+    {
+      name: 'frame-unrecorded',
+      level: 'error',
+      situation:
+        'A frame on a channel of the record that carries no recorded event (WEAVER.md § What it follows): `{channel}` is the channel. `error` says why it carries none.',
+      message: 'A frame on a channel of the record is not a recorded event',
+      fields: {
+        channel: '{channel}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'divergent-missing-node',
+      level: 'warn',
+      situation:
+        'A resource of the catalog that the graph does not have (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'missing-node',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-archived-mismatch',
+      level: 'warn',
+      situation:
+        "A resource of the catalog whose archived flag in the graph is not the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.",
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'archived-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-entity-types-mismatch',
+      level: 'warn',
+      situation:
+        "A resource of the catalog whose entity types in the graph are not the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.",
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'entity-types-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-annotation-set-mismatch',
+      level: 'warn',
+      situation:
+        'A resource of the catalog of which the graph and the record do not hold the same annotations (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'annotation-set-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-annotation-creator-unrecorded',
+      level: 'warn',
+      situation:
+        'A resource of the catalog with an annotation in the graph whose creator the record does not state (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.',
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'annotation-creator-unrecorded',
+      },
+      carries: [],
+    },
+    {
+      name: 'divergent-annotation-content-mismatch',
+      level: 'warn',
+      situation:
+        "A resource of the catalog with an annotation in the graph that is not what the graph is to hold of the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource.",
+      message: 'Reconcile divergence: healing from the record',
+      fields: {
+        resourceId: '{resourceId}',
+        reason: 'annotation-content-mismatch',
+      },
+      carries: [],
+    },
+    {
+      name: 'rebuild-malformed',
+      level: 'error',
+      situation:
+        "A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in.",
+      message: 'A weave:rebuild that is no rebuild command was passed by',
+      fields: {
+        error: '{fault}',
+      },
+      carries: [],
+    },
+  ],
+};
+
 /** protocol/specs/src/worker/answer-formats.json, as `WorkerAnswerFormats` types it. */
 export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
   $comment:
@@ -3408,6 +3518,7 @@ export const SERVICE_TABLES = {
   'smelter/applied.json': SMELTER_APPLIED,
   'smelter/messages.json': SMELTER_MESSAGES,
   'weaver/folded.json': WEAVER_FOLDED,
+  'weaver/messages.json': WEAVER_MESSAGES,
   'worker/answer-formats.json': WORKER_ANSWER_FORMATS,
   'worker/messages.json': WORKER_MESSAGES,
   'bus/reply-bounds.json': BUS_REPLY_BOUNDS,

@@ -9075,6 +9075,21 @@ export interface tables {
     events: string[];
   };
   /**
+   * definitions/tables/weaver/messages.ml: the words of the Weaver's refusals
+   * to start, and of the messages it logs that a reader relies on.
+   */
+  WeaverMessages: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /**
+     * Each refusal to start whose words are stated, written in
+     * definitions/tables/service_environment/boot_refusals.ml's `line`.
+     */
+    boot: WorkerMessagesBootItem[];
+    /** Each message the Weaver logs that a reader of its output relies on. */
+    logged: SmelterMessagesLoggedItem[];
+  };
+  /**
    * definitions/tables/worker/answer_formats.ml: the element of the array each
    * kind of detection asks a model for.
    */

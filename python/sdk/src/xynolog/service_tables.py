@@ -37,6 +37,7 @@ from xynolog.types import (
     SmelterApplied,
     SmelterMessages,
     WeaverFolded,
+    WeaverMessages,
     WorkerAnswerFormats,
     WorkerMessages,
 )
@@ -67,6 +68,7 @@ __all__ = [
     "SMELTER_APPLIED",
     "SMELTER_MESSAGES",
     "WEAVER_FOLDED",
+    "WEAVER_MESSAGES",
     "WORKER_ANSWER_FORMATS",
     "WORKER_MESSAGES",
 ]
@@ -674,45 +676,47 @@ SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_
     " of `refusals`, word for word, with each `{name}` filled as the row's `situation"
     "` says and nothing else varying. `{service}` is the service's name, as `services"
     "` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistCo"
-    "nfig` or `DispatcherConfig`. A Worker service and a Librarian refuse in `line` t"
-    "oo, and exit with `exitCode`, in the words of their own tables' `boot` (definiti"
-    "ons/tables/worker/messages.ml, definitions/tables/librarian/messages.ml), a row "
-    "of which may be one of `refusals`, with `{service}` `worker` or `librarian` and "
-    "`{schema}` `WorkerConfig` or `LibrarianConfig`. The refusals are checked in the "
-    "order they are listed, and the first that fails is the one written. A refusal ne"
-    "ver carries a value of the document or of the environment: it names members and "
-    'variables.","services":["gateway","archivist","dispatcher"],"line":"[fatal] {ref'
-    'usal}","exitCode":1,"refusals":[{"name":"unnamed","situation":"Started without `'
-    '--config <path>` or `--config=<path>` naming a path.","refusal":"The {service}\'s'
-    ' configuration document is not named: start it with --config <path>"},{"name":"u'
-    'nreadable","situation":"The path names no file the service can read: `{path}` is'
-    ' the path as it was given, and `{reason}` the system\'s reason, which varies.","r'
-    'efusal":"Cannot read the {service}\'s configuration document at {path} ({reason})'
-    ". The launcher writes it; a {service} started another way is given one ({schema}"
-    ' in protocol/specs/)."},{"name":"not-json","situation":"The file is not JSON: `{'
-    "path}` is the path as it was given, and `{reason}` the parser's reason, which va"
-    'ries.","refusal":"{path} is not JSON: {reason}"},{"name":"invalid","situation":"'
-    "The document is not its schema's: `{path}` is the path as it was given, and `{me"
-    "mbers}` is one line of `members` for each way it is not, each on a line of its o"
-    'wn.","refusal":"{path} is not a {service} configuration document ({schema}):\\n{m'
-    'embers}"},{"name":"no-service-account","situation":"`XYNOLOG_OIDC_CLIENT_ID` or '
-    "`XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in "
-    'that order, joined by ` and `.","refusal":"{missing} not set \\u2014 this {servic'
-    "e} has no service account to sign in with.\\nThe launcher passes both for each se"
-    "rvice it starts; a {service} started another way needs the client its realm regi"
-    'sters for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-{service})."},{"name":"unset","situ'
-    'ation":"A member of the document names an environment variable that is unset or '
-    'empty: `{field}` is the member\'s JSON pointer, and `{name}` the variable.","refu'
-    'sal":"{field} names the environment variable {name}, which is not set"}],"member'
-    's":[{"name":"missing","situation":"An object without a member its schema require'
-    "s: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{"
-    'member}` the member.","line":"  {pointer} is missing {member}"},{"name":"undecla'
-    'red","situation":"An object with members its schema does not declare: `{pointer}'
-    "` is the object's JSON pointer, `/` for the document itself, and `{members}` the"
-    ' members, joined by `, `.","line":"  {pointer} does not declare {members}"},{"na'
-    'me":"other","situation":"Any other way a member is not its schema\'s: `{pointer}`'
-    " is the member's JSON pointer, and `{why}` the validator's words, which vary and"
-    ' never carry the member\'s value.","line":"  {pointer} {why}"}]}'
+    "nfig` or `DispatcherConfig`. A Worker service, a Librarian and a Weaver refuse i"
+    "n `line` too, and exit with `exitCode`, in the words of their own tables' `boot`"
+    " (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.m"
+    "l, definitions/tables/weaver/messages.ml), a row of which may be one of `refusal"
+    "s`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerCon"
+    "fig`, `LibrarianConfig` or `WeaverConfig`. The Weaver's `boot` has no row for so"
+    "me of its refusals, whose words are the implementation's. The refusals are check"
+    "ed in the order they are listed, and the first that fails is the one written. A "
+    "refusal never carries a value of the document or of the environment: it names me"
+    'mbers and variables.","services":["gateway","archivist","dispatcher"],"line":"[f'
+    'atal] {refusal}","exitCode":1,"refusals":[{"name":"unnamed","situation":"Started'
+    ' without `--config <path>` or `--config=<path>` naming a path.","refusal":"The {'
+    "service}'s configuration document is not named: start it with --config <path>\"},"
+    '{"name":"unreadable","situation":"The path names no file the service can read: `'
+    "{path}` is the path as it was given, and `{reason}` the system's reason, which v"
+    'aries.","refusal":"Cannot read the {service}\'s configuration document at {path} '
+    "({reason}). The launcher writes it; a {service} started another way is given one"
+    ' ({schema} in protocol/specs/)."},{"name":"not-json","situation":"The file is no'
+    "t JSON: `{path}` is the path as it was given, and `{reason}` the parser's reason"
+    ', which varies.","refusal":"{path} is not JSON: {reason}"},{"name":"invalid","si'
+    'tuation":"The document is not its schema\'s: `{path}` is the path as it was given'
+    ", and `{members}` is one line of `members` for each way it is not, each on a lin"
+    'e of its own.","refusal":"{path} is not a {service} configuration document ({sch'
+    'ema}):\\n{members}"},{"name":"no-service-account","situation":"`XYNOLOG_OIDC_CLIE'
+    "NT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each th"
+    'at is, in that order, joined by ` and `.","refusal":"{missing} not set \\u2014 th'
+    "is {service} has no service account to sign in with.\\nThe launcher passes both f"
+    "or each service it starts; a {service} started another way needs the client its "
+    'realm registers for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-{service})."},{"name":"un'
+    'set","situation":"A member of the document names an environment variable that is'
+    " unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variab"
+    'le.","refusal":"{field} names the environment variable {name}, which is not set"'
+    '}],"members":[{"name":"missing","situation":"An object without a member its sche'
+    "ma requires: `{pointer}` is the object's JSON pointer, `/` for the document itse"
+    'lf, and `{member}` the member.","line":"  {pointer} is missing {member}"},{"name'
+    '":"undeclared","situation":"An object with members its schema does not declare: '
+    "`{pointer}` is the object's JSON pointer, `/` for the document itself, and `{mem"
+    'bers}` the members, joined by `, `.","line":"  {pointer} does not declare {membe'
+    'rs}"},{"name":"other","situation":"Any other way a member is not its schema\'s: `'
+    "{pointer}` is the member's JSON pointer, and `{why}` the validator's words, whic"
+    'h vary and never carry the member\'s value.","line":"  {pointer} {why}"}]}'
 )
 """protocol/specs/src/service-environment/boot-refusals.json, read as
 `ServiceEnvironmentBootRefusals`.
@@ -1142,6 +1146,64 @@ WEAVER_FOLDED: Final = WeaverFolded.model_validate_json(
 )
 """protocol/specs/src/weaver/folded.json, read as `WeaverFolded`."""
 
+WEAVER_MESSAGES: Final = WeaverMessages.model_validate_json(
+    '{"$comment":"The words of the Weaver\'s refusals to start and of the messages it '
+    "logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is"
+    " each refusal to start whose words are stated, written in definitions/tables/ser"
+    "vice_environment/boot_refusals.ml's `line`, once, to stderr, before the service "
+    "exits with that table's `exitCode`: a row that names `bootRefusal` is that table"
+    "'s refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConf"
+    "ig`. A refusal to start with no row here is the implementation's to word. `logge"
+    "d` is each message of its own it logs, at its `level`, with the facts named in `"
+    "fields`, each of the form given, and the facts named in `carries` beside them. A"
+    " field's `{name}` is filled as the row's `situation` says, and nothing else in i"
+    "t varies. A message other services log too, such as `confirmed`, is definitions/"
+    "tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for eac"
+    "h `reason` it gives, and a resource that differs in several ways is logged once,"
+    ' with one of them.","boot":[{"name":"no-service-account","situation":"`XYNOLOG_O'
+    'IDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.","bootRefusal"'
+    ':"no-service-account"}],"logged":[{"name":"frame-unrecorded","level":"error","si'
+    'tuation":"A frame on a channel of the record that carries no recorded event (WEA'
+    "VER.md \\u00a7 What it follows): `{channel}` is the channel. `error` says why it "
+    'carries none.","message":"A frame on a channel of the record is not a recorded e'
+    'vent","fields":{"channel":"{channel}"},"carries":["error"]},{"name":"divergent-m'
+    'issing-node","level":"warn","situation":"A resource of the catalog that the grap'
+    "h does not have (WEAVER.md \\u00a7 Reconcile), before it is healed: `{resourceId}"
+    '` is the resource.","message":"Reconcile divergence: healing from the record","f'
+    'ields":{"resourceId":"{resourceId}","reason":"missing-node"},"carries":[]},{"nam'
+    'e":"divergent-archived-mismatch","level":"warn","situation":"A resource of the c'
+    "atalog whose archived flag in the graph is not the record's (WEAVER.md \\u00a7 Re"
+    'concile), before it is healed: `{resourceId}` is the resource.","message":"Recon'
+    'cile divergence: healing from the record","fields":{"resourceId":"{resourceId}",'
+    '"reason":"archived-mismatch"},"carries":[]},{"name":"divergent-entity-types-mism'
+    'atch","level":"warn","situation":"A resource of the catalog whose entity types i'
+    "n the graph are not the record's (WEAVER.md \\u00a7 Reconcile), before it is heal"
+    'ed: `{resourceId}` is the resource.","message":"Reconcile divergence: healing fr'
+    'om the record","fields":{"resourceId":"{resourceId}","reason":"entity-types-mism'
+    'atch"},"carries":[]},{"name":"divergent-annotation-set-mismatch","level":"warn",'
+    '"situation":"A resource of the catalog of which the graph and the record do not '
+    "hold the same annotations (WEAVER.md \\u00a7 Reconcile), before it is healed: `{r"
+    'esourceId}` is the resource.","message":"Reconcile divergence: healing from the '
+    'record","fields":{"resourceId":"{resourceId}","reason":"annotation-set-mismatch"'
+    '},"carries":[]},{"name":"divergent-annotation-creator-unrecorded","level":"warn"'
+    ',"situation":"A resource of the catalog with an annotation in the graph whose cr'
+    "eator the record does not state (WEAVER.md \\u00a7 Reconcile), before it is heale"
+    'd: `{resourceId}` is the resource.","message":"Reconcile divergence: healing fro'
+    'm the record","fields":{"resourceId":"{resourceId}","reason":"annotation-creator'
+    '-unrecorded"},"carries":[]},{"name":"divergent-annotation-content-mismatch","lev'
+    'el":"warn","situation":"A resource of the catalog with an annotation in the grap'
+    "h that is not what the graph is to hold of the record's (WEAVER.md \\u00a7 Reconc"
+    'ile), before it is healed: `{resourceId}` is the resource.","message":"Reconcile'
+    ' divergence: healing from the record","fields":{"resourceId":"{resourceId}","rea'
+    'son":"annotation-content-mismatch"},"carries":[]},{"name":"rebuild-malformed","l'
+    'evel":"error","situation":"A `weave:rebuild` whose payload is not its channel\'s '
+    "(WEAVER.md \\u00a7 Rebuild): `{fault}` is the payload's first fault, in the words"
+    ' TRANSPORT-CONTRACT.md \\u00a7 Identity says a fault in.","message":"A weave:rebu'
+    'ild that is no rebuild command was passed by","fields":{"error":"{fault}"},"carr'
+    'ies":[]}]}'
+)
+"""protocol/specs/src/weaver/messages.json, read as `WeaverMessages`."""
+
 WORKER_ANSWER_FORMATS: Final = WorkerAnswerFormats.model_validate_json(
     '{"$comment":"What a Worker service asks a model to answer in (WORKER-SERVICE.md '
     "\\u00a7 The request, \\u00a7 The five kinds of mark job): the JSON Schema of one e"
@@ -1549,6 +1611,7 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "smelter/applied.json": SMELTER_APPLIED,
         "smelter/messages.json": SMELTER_MESSAGES,
         "weaver/folded.json": WEAVER_FOLDED,
+        "weaver/messages.json": WEAVER_MESSAGES,
         "worker/answer-formats.json": WORKER_ANSWER_FORMATS,
         "worker/messages.json": WORKER_MESSAGES,
         "bus/reply-bounds.json": BUS_REPLY_BOUNDS,

@@ -41,6 +41,7 @@ use xynolog::types::{
     MediaTokenRequest, MediaTokenResponse, ProtectedResourceMetadata, StatusResponse, UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
+use xynolog::types::{Fault, FrameRefusalReason};
 use xynolog::types::{ResourceId, Schema};
 
 pub use xynolog::timing::TransportTiming;
@@ -79,18 +80,24 @@ fn unanswered(method: &reqwest::Method, path: &str, deadline: Duration) -> Trans
 
 /// What every SDK says of a declared body or a frame that is no JSON, or
 /// that serde refuses with no fault the table states (`xynolog::fault_said`
-/// says the rest).
-pub(crate) const MALFORMED: &str = "it is malformed";
+/// says the rest): the value itself is malformed.
+pub(crate) fn malformed() -> String {
+    Fault {
+        member: String::new(),
+        reason: FrameRefusalReason::Malformed,
+    }
+    .to_string()
+}
 
 /// The body of an answer read as `T`, the generated type of its declared
 /// schema, or what every SDK says of the first fault that keeps it from
 /// being one.
 pub(crate) fn declared<T: DeserializeOwned + Schema>(body: &[u8]) -> Result<T, String> {
-    let mut value: Value = serde_json::from_slice(body).map_err(|_| MALFORMED.to_owned())?;
+    let mut value: Value = serde_json::from_slice(body).map_err(|_| malformed())?;
     if let Some(said) = xynolog::fault_said::<T>(&mut value) {
         return Err(said);
     }
-    serde_json::from_value(value).map_err(|_| MALFORMED.to_owned())
+    serde_json::from_value(value).map_err(|_| malformed())
 }
 
 /// The SDK's deadline on one request to the gateway or an issuer: its

@@ -2,6 +2,7 @@
  (name xynolog)
  (public_name xynolog)
  (private_modules
+  fault_said
   lock
   json_scan
   printed_tree

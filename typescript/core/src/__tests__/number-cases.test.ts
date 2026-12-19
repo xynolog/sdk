@@ -23,7 +23,7 @@ import type { EventMap } from '../bus-protocol';
 import { ContentFormat } from '../held-kinds';
 import { jobId, resourceId } from '../identifiers';
 import { refuseNonFinite } from '../refuse-non-finite';
-import { said } from '../required';
+import { said } from '../fault-said';
 import * as protocolData from '../protocol-data';
 
 const table = protocolData.jsonNumberCases(inject('protocol'));

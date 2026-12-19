@@ -52,6 +52,7 @@ private func statedFault(_ row: ProtocolData.ResourcesReaderCasesRefused) throws
     probe.handle { _, _ in
       ["response": .object(["resource": resource, "lastSequence": .number(1)])]
     }
+    let said = Fault(member: "response.resource.\(fault.member)", reason: fault.reason).said
     do {
       _ = try await Bus(probe, timing: ClientTiming()).request(
         Operations.browseResourceRequested,
@@ -61,8 +62,7 @@ private func statedFault(_ row: ProtocolData.ResourcesReaderCasesRefused) throws
       #expect(error.reason == .error)
       #expect(
         error.description
-          == "a payload on browse:resource-result is not that channel's: it has no `response.resource.\(fault.member)`"
-      )
+          == "a payload on browse:resource-result is not that channel's: \(said)")
     }
   }
 }

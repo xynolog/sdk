@@ -9,8 +9,9 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
 import Xynolog.Internal.ReadJson (readStreamLine)
-import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
+import Xynolog.Internal.Required (faultOf, undecoded)
 import Xynolog.Types (BusFrame, Fault (..), FrameRefusal (..), FrameRefusalReason (..))
 
 data ReadFrame = Accepted BusFrame | Refused FrameRefusal | Rejected Fault deriving (Eq, Show)

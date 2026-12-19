@@ -1,6 +1,7 @@
 """What the table of what each schema requires holds a value to, besides its kinds and its members: read as every SDK reads it."""
 
 import pytest
+from fault_said_rows import FAULT_SAID_ROWS
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.identifiers import ResourceId
@@ -36,11 +37,15 @@ _NOTHING_DECODES: TypeAdapter[int] = TypeAdapter(int)
 """A decoder that refuses every value it is given that is no whole number."""
 
 
+@pytest.mark.parametrize(("fault", "words"), FAULT_SAID_ROWS)
+def test_each_fault_is_said_in_the_words_of_protocols_table(fault: Fault, words: str) -> None:
+    assert said(fault) == words
+
+
 def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_and_a_fault_the_table_states_comes_first() -> None:
     ping = BusPingMessage.model_validate
     assert read_as(BusPingMessage, b"{not json", ping) == UNDECODED
     assert read_as(BusPingMessage, b'{"event":"ping","data":""}', _NOTHING_DECODES.validate_python) == UNDECODED
-    assert said(UNDECODED) == "it is malformed"
     # The table's fault, where it states one, is the one said, whatever the decoder would have made of it.
     assert read_as(BusPingMessage, b'{"event":"pong","data":""}', _NOTHING_DECODES.validate_python) == malformed("event")
     assert read_as(BusPingMessage, b'{"event":"ping","data":""}', ping) == BusPingMessage(event="ping", data="")

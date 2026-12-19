@@ -62,6 +62,7 @@ from xynolog.types import (
     SmelterApplied,
     SmelterMessages,
     WeaverFolded,
+    WeaverMessages,
     WorkerAnswerFormats,
     WorkerMessages,
 )
@@ -932,6 +933,7 @@ __all__ = [
     "vectors_token_cases",
     "weaver_fold_cases",
     "weaver_folded",
+    "weaver_messages",
     "worker_answer_formats",
     "worker_chunk_plan_cases",
     "worker_citation_cases",
@@ -5570,6 +5572,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ClientClockCases.json": "specs/src/client/ClientClockCases.json",
         "https://xynolog.org/protocol/ClientConnectionStates.json": "specs/src/client/ClientConnectionStates.json",
         "https://xynolog.org/protocol/ClientDiscoveryAbsent.json": "specs/src/client/ClientDiscoveryAbsent.json",
+        "https://xynolog.org/protocol/ClientFaultWords.json": "specs/src/client/ClientFaultWords.json",
         "https://xynolog.org/protocol/ClientOptionDefaults.json": "specs/src/client/ClientOptionDefaults.json",
         "https://xynolog.org/protocol/ClientRefresh.json": "specs/src/client/ClientRefresh.json",
         "https://xynolog.org/protocol/ClientRegistry.json": "specs/src/client/ClientRegistry.json",
@@ -6167,6 +6170,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/WeaverFoldCases.json": "specs/src/weaver/WeaverFoldCases.json",
         "https://xynolog.org/protocol/WeaverFolded.json": "specs/src/weaver/WeaverFolded.json",
         "https://xynolog.org/protocol/WeaverHealth.json": "specs/src/weaver/WeaverHealth.json",
+        "https://xynolog.org/protocol/WeaverMessages.json": "specs/src/weaver/WeaverMessages.json",
         "https://xynolog.org/protocol/WorkerActiveJob.json": "specs/src/worker/WorkerActiveJob.json",
         "https://xynolog.org/protocol/WorkerAnswerFormats.json": "specs/src/worker/WorkerAnswerFormats.json",
         "https://xynolog.org/protocol/WorkerChunkPlanCases.json": "specs/src/worker/WorkerChunkPlanCases.json",
@@ -6858,6 +6862,11 @@ def weaver_folded(root: Path) -> WeaverFolded:
     return read_model(root, "specs/src/weaver/folded.json", WeaverFolded)
 
 
+def weaver_messages(root: Path) -> WeaverMessages:
+    """`weaver/messages.json`, read as `WeaverMessages`."""
+    return read_model(root, "specs/src/weaver/messages.json", WeaverMessages)
+
+
 def worker_answer_formats(root: Path) -> WorkerAnswerFormats:
     """`worker/answer-formats.json`, read as `WorkerAnswerFormats`."""
     return read_model(root, "specs/src/worker/answer-formats.json", WorkerAnswerFormats)
@@ -7026,6 +7035,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "vectors_token_cases": vectors_token_cases,
         "weaver_fold_cases": weaver_fold_cases,
         "weaver_folded": weaver_folded,
+        "weaver_messages": weaver_messages,
         "worker_answer_formats": worker_answer_formats,
         "worker_chunk_plan_cases": worker_chunk_plan_cases,
         "worker_citation_cases": worker_citation_cases,

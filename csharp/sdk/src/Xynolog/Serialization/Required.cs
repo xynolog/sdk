@@ -22,12 +22,6 @@ internal static partial class Required
     /// malformed.</summary>
     internal static readonly Fault Undecoded = At("", FrameRefusalReason.Malformed);
 
-    /// <summary>What every SDK says of <paramref name="fault"/>.</summary>
-    internal static string Said(this Fault fault) =>
-        fault.Reason == FrameRefusalReason.Lacks ? "it has no `" + fault.Member + "`"
-        : fault.Member.Length == 0 ? "it is malformed"
-        : "its `" + fault.Member + "` is malformed";
-
     private static readonly Dictionary<string, Shape> Schemas = ParseTable();
 
     /// <summary>The first fault <paramref name="value"/> has as the component schema <paramref name="schema"/>, by the

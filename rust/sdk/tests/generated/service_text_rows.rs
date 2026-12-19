@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 213] {
+pub fn rows() -> [Row; 221] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -866,6 +866,67 @@ pub fn rows() -> [Row; 213] {
             table: "smelter/messages.json",
             place: &["logged", "2", "fields", "status"],
             filled: smelter_messages_logged_event_failed_fields_status("{status}"),
+        },
+        Row {
+            function: "weaver_messages_logged_frame_unrecorded_fields_channel",
+            table: "weaver/messages.json",
+            place: &["logged", "0", "fields", "channel"],
+            filled: weaver_messages_logged_frame_unrecorded_fields_channel("{channel}"),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_missing_node_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "1", "fields", "resourceId"],
+            filled: weaver_messages_logged_divergent_missing_node_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_archived_mismatch_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "2", "fields", "resourceId"],
+            filled: weaver_messages_logged_divergent_archived_mismatch_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "3", "fields", "resourceId"],
+            filled: weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "4", "fields", "resourceId"],
+            filled: weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "5", "fields", "resourceId"],
+            filled:
+                weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id(
+                    "{resourceId}",
+                ),
+        },
+        Row {
+            function: "weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id",
+            table: "weaver/messages.json",
+            place: &["logged", "6", "fields", "resourceId"],
+            filled: weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "weaver_messages_logged_rebuild_malformed_fields_error",
+            table: "weaver/messages.json",
+            place: &["logged", "7", "fields", "error"],
+            filled: weaver_messages_logged_rebuild_malformed_fields_error("{fault}"),
         },
         Row {
             function: "worker_messages_boot_invalid",

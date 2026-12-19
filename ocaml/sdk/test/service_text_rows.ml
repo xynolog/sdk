@@ -1419,6 +1419,107 @@ let rows : row list =
           ~status:"{status}";
     };
     {
+      function_ = "weaver_messages_logged_frame_unrecorded_fields_channel";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "0"; "fields"; "channel" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_frame_unrecorded_fields_channel
+          ~channel:"{channel}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_missing_node_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "1"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_missing_node_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_archived_mismatch_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "2"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_archived_mismatch_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "3"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "4"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "5"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "6"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "weaver_messages_logged_rebuild_malformed_fields_error";
+      table = "weaver/messages.json";
+      json =
+        Xynolog.Service_tables.Weaver_messages.t_json
+          Xynolog.Service_tables.Weaver_messages.table;
+      place = [ "logged"; "7"; "fields"; "error" ];
+      filled =
+        Xynolog.Service_texts
+        .weaver_messages_logged_rebuild_malformed_fields_error ~fault:"{fault}";
+    };
+    {
       function_ = "worker_messages_boot_invalid";
       table = "worker/messages.json";
       json =

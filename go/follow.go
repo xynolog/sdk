@@ -246,7 +246,7 @@ func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourc
 		var fields map[string]json.RawMessage
 		if json.Unmarshal(raw, &fields) != nil || len(fields) > 0 {
 			if !isVerbsResult(delegated, raw) {
-				return unread("its `result` is malformed")
+				return unread(api.Fault{Member: "result", Reason: api.FrameRefusalReasonMalformed}.String())
 			}
 			stated["result"] = json.RawMessage(raw)
 		}

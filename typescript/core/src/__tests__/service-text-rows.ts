@@ -133,6 +133,14 @@ import {
   smelterMessagesLoggedEventFailedFieldsProvider,
   smelterMessagesLoggedEventFailedFieldsModel,
   smelterMessagesLoggedEventFailedFieldsStatus,
+  weaverMessagesLoggedFrameUnrecordedFieldsChannel,
+  weaverMessagesLoggedDivergentMissingNodeFieldsResourceId,
+  weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId,
+  weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId,
+  weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId,
+  weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId,
+  weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId,
+  weaverMessagesLoggedRebuildMalformedFieldsError,
   workerMessagesBootInvalid,
   workerMessagesBootKeyUnset,
   workerMessagesBootKeyUnreadable,
@@ -1178,6 +1186,76 @@ export const ROWS: readonly Row[] = [
     place: ['logged', '2', 'fields', 'status'],
     filled: smelterMessagesLoggedEventFailedFieldsStatus({
       status: '{status}',
+    }),
+  },
+  {
+    function: 'weaverMessagesLoggedFrameUnrecordedFieldsChannel',
+    table: 'weaver/messages.json',
+    place: ['logged', '0', 'fields', 'channel'],
+    filled: weaverMessagesLoggedFrameUnrecordedFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'weaverMessagesLoggedDivergentMissingNodeFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '1', 'fields', 'resourceId'],
+    filled: weaverMessagesLoggedDivergentMissingNodeFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '2', 'fields', 'resourceId'],
+    filled: weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function:
+      'weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '3', 'fields', 'resourceId'],
+    filled: weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function:
+      'weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '4', 'fields', 'resourceId'],
+    filled: weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function:
+      'weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '5', 'fields', 'resourceId'],
+    filled:
+      weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId({
+        resourceId: '{resourceId}',
+      }),
+  },
+  {
+    function:
+      'weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId',
+    table: 'weaver/messages.json',
+    place: ['logged', '6', 'fields', 'resourceId'],
+    filled:
+      weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId({
+        resourceId: '{resourceId}',
+      }),
+  },
+  {
+    function: 'weaverMessagesLoggedRebuildMalformedFieldsError',
+    table: 'weaver/messages.json',
+    place: ['logged', '7', 'fields', 'error'],
+    filled: weaverMessagesLoggedRebuildMalformedFieldsError({
+      fault: '{fault}',
     }),
   },
   {

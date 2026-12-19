@@ -25975,6 +25975,21 @@ impl WeaverHealthStatus {
     }
 }
 
+/// definitions/tables/weaver/messages.ml: the words of the Weaver's refusals to start, and of the messages it logs that a reader relies on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeaverMessages {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
+    pub boot: Vec<WorkerMessagesBootItem>,
+    /// Each message the Weaver logs that a reader of its output relies on.
+    pub logged: Vec<SmelterMessagesLoggedItem>,
+}
+
+schema!(WeaverMessages);
+
 /// The job an engine holds: which it is, of what type, and since when.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]

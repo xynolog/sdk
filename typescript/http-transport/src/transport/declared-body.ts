@@ -13,9 +13,6 @@ import { APIError } from './api-error';
 
 type Schemas = components['schemas'];
 
-/** What every SDK says of a body or a frame that is no JSON. */
-export const MALFORMED = 'it is malformed';
-
 /** The parts of an answer this reads: its status, and its body. */
 interface Answer {
   readonly status: number;
@@ -40,7 +37,7 @@ export async function declaredBody<K extends keyof Schemas>(
     body = readJson(await answer.text());
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    throw refused(MALFORMED);
+    throw refused(said({ member: '', reason: 'malformed' }));
   }
   const reading = readOfShape({ ref: schema }, body);
   if ('fault' in reading) throw refused(said(reading.fault));

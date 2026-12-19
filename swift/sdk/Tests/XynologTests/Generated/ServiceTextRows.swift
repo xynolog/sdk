@@ -511,6 +511,43 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["logged", "2", "fields", "status"],
     filled: smelterMessagesLoggedEventFailedFieldsStatus(status: "{status}")),
   ServiceTextRow(
+    function: "weaverMessagesLoggedFrameUnrecordedFieldsChannel", table: "weaver/messages.json",
+    place: ["logged", "0", "fields", "channel"],
+    filled: weaverMessagesLoggedFrameUnrecordedFieldsChannel(channel: "{channel}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentMissingNodeFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "1", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentMissingNodeFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "2", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "3", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "4", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "5", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId",
+    table: "weaver/messages.json", place: ["logged", "6", "fields", "resourceId"],
+    filled: weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "weaverMessagesLoggedRebuildMalformedFieldsError", table: "weaver/messages.json",
+    place: ["logged", "7", "fields", "error"],
+    filled: weaverMessagesLoggedRebuildMalformedFieldsError(fault: "{fault}")),
+  ServiceTextRow(
     function: "workerMessagesBootInvalid", table: "worker/messages.json",
     place: ["boot", "3", "refusal"],
     filled: workerMessagesBootInvalid(path: "{path}", reasons: "{reasons}")),

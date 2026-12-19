@@ -70,7 +70,8 @@ import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Delivery qualified as Delivery
-import Xynolog.Internal.Required (faultOfMember, faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Required (faultOfMember)
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Telemetry (traceCarrier)
 import Xynolog.Transport.Facts

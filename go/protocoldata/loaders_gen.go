@@ -126,6 +126,7 @@ var Tables = []Table{
 	{Name: "VectorsTokenCases", Load: protocoltable.Untyped(LoadVectorsTokenCases)},
 	{Name: "WeaverFoldCases", Load: protocoltable.Untyped(LoadWeaverFoldCases)},
 	{Name: "WeaverFolded", Load: protocoltable.Untyped(LoadWeaverFolded)},
+	{Name: "WeaverMessages", Load: protocoltable.Untyped(LoadWeaverMessages)},
 	{Name: "WorkerAnswerFormats", Load: protocoltable.Untyped(LoadWorkerAnswerFormats)},
 	{Name: "WorkerChunkPlanCases", Load: protocoltable.Untyped(LoadWorkerChunkPlanCases)},
 	{Name: "WorkerCitationCases", Load: protocoltable.Untyped(LoadWorkerCitationCases)},
@@ -756,6 +757,12 @@ func LoadWeaverFolded(root string) api.WeaverFolded {
 	return protocoltable.Load[api.WeaverFolded](root, "specs/src/weaver/folded.json")
 }
 
+// LoadWeaverMessages is specs/src/weaver/messages.json of the tree laid at
+// root.
+func LoadWeaverMessages(root string) api.WeaverMessages {
+	return protocoltable.Load[api.WeaverMessages](root, "specs/src/weaver/messages.json")
+}
+
 // LoadWorkerAnswerFormats is specs/src/worker/answer-formats.json of the tree
 // laid at root.
 func LoadWorkerAnswerFormats(root string) api.WorkerAnswerFormats {
@@ -834,6 +841,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/ClientClockCases.json",
 	"https://xynolog.org/protocol/ClientConnectionStates.json",
 	"https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
+	"https://xynolog.org/protocol/ClientFaultWords.json",
 	"https://xynolog.org/protocol/ClientOptionDefaults.json",
 	"https://xynolog.org/protocol/ClientRefresh.json",
 	"https://xynolog.org/protocol/ClientRegistry.json",
@@ -1431,6 +1439,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/WeaverFoldCases.json",
 	"https://xynolog.org/protocol/WeaverFolded.json",
 	"https://xynolog.org/protocol/WeaverHealth.json",
+	"https://xynolog.org/protocol/WeaverMessages.json",
 	"https://xynolog.org/protocol/WorkerActiveJob.json",
 	"https://xynolog.org/protocol/WorkerAnswerFormats.json",
 	"https://xynolog.org/protocol/WorkerChunkPlanCases.json",
@@ -1483,6 +1492,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/ClientClockCases.json":                        "specs/src/client/ClientClockCases.json",
 	"https://xynolog.org/protocol/ClientConnectionStates.json":                  "specs/src/client/ClientConnectionStates.json",
 	"https://xynolog.org/protocol/ClientDiscoveryAbsent.json":                   "specs/src/client/ClientDiscoveryAbsent.json",
+	"https://xynolog.org/protocol/ClientFaultWords.json":                        "specs/src/client/ClientFaultWords.json",
 	"https://xynolog.org/protocol/ClientOptionDefaults.json":                    "specs/src/client/ClientOptionDefaults.json",
 	"https://xynolog.org/protocol/ClientRefresh.json":                           "specs/src/client/ClientRefresh.json",
 	"https://xynolog.org/protocol/ClientRegistry.json":                          "specs/src/client/ClientRegistry.json",
@@ -2080,6 +2090,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/WeaverFoldCases.json":                         "specs/src/weaver/WeaverFoldCases.json",
 	"https://xynolog.org/protocol/WeaverFolded.json":                            "specs/src/weaver/WeaverFolded.json",
 	"https://xynolog.org/protocol/WeaverHealth.json":                            "specs/src/weaver/WeaverHealth.json",
+	"https://xynolog.org/protocol/WeaverMessages.json":                          "specs/src/weaver/WeaverMessages.json",
 	"https://xynolog.org/protocol/WorkerActiveJob.json":                         "specs/src/worker/WorkerActiveJob.json",
 	"https://xynolog.org/protocol/WorkerAnswerFormats.json":                     "specs/src/worker/WorkerAnswerFormats.json",
 	"https://xynolog.org/protocol/WorkerChunkPlanCases.json":                    "specs/src/worker/WorkerChunkPlanCases.json",

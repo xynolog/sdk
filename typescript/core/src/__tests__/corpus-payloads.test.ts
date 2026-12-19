@@ -37,7 +37,8 @@ import {
   type EventName,
 } from '../bus-protocol';
 import { PERSISTED_EVENT_PAYLOADS } from '../persisted-events';
-import { faultOf, readOfShape, said } from '../required';
+import { said } from '../fault-said';
+import { faultOf, readOfShape } from '../required';
 import type { ConformanceStepBackendTurnedAway, components } from '../types';
 import { BOUND, bindLet, isObject, known, shown } from './case-values';
 import * as protocolData from '../protocol-data';

@@ -18,6 +18,7 @@ import {
   XynologError,
   isObject,
   resourceId,
+  said,
   type EventMap,
   type Heard,
   DEFAULT_CLIENT_TIMING,
@@ -95,15 +96,6 @@ const CHANNELS = [
 
 /** The frame each case's line is followed by. */
 const AFTER = { channel: READ, payload: { resourceId: 'after' } };
-
-/** A fault in the words every SDK says one in. */
-function said(
-  member: string,
-  reason: protocolData.BusFrameCasesFrameRefusalReason,
-): string {
-  if (reason === 'lacks') return `it has no \`${member}\``;
-  return member === '' ? 'it is malformed' : `its \`${member}\` is malformed`;
-}
 
 function isAfter(heard: Heard<EventMap[typeof READ]>): boolean {
   return (
@@ -304,7 +296,7 @@ describe('frame-cases.json', () => {
         expect(told).toEqual([
           {
             code: 'error',
-            message: `the stream carried what is not a frame: ${said(stated.member, stated.reason)}`,
+            message: `the stream carried what is not a frame: ${said(stated)}`,
           },
         ]);
       }
@@ -317,7 +309,7 @@ describe('frame-cases.json', () => {
         expect(settled.error).toBeInstanceOf(XynologError);
         expect(settled.error).toMatchObject({
           code: 'error',
-          message: `a frame on ${channel} is not that channel's: ${said(stated.member, stated.reason)}`,
+          message: `a frame on ${channel} is not that channel's: ${said(stated)}`,
         });
       }
       if (request !== undefined && stated.request === 'waits') {

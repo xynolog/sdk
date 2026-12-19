@@ -182,18 +182,7 @@ impl Fault {
     }
 }
 
-/// What every SDK says of the fault.
-impl fmt::Display for Fault {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.reason {
-            FrameRefusalReason::Lacks => write!(f, "it has no `{}`", self.member),
-            FrameRefusalReason::Malformed if self.member.is_empty() => {
-                f.write_str("it is malformed")
-            }
-            FrameRefusalReason::Malformed => write!(f, "its `{}` is malformed", self.member),
-        }
-    }
-}
+include!("generated/fault_said.rs");
 
 /// What the component schema `name` requires of a value.
 pub(crate) fn schema(name: &str) -> &'static Shape {
@@ -494,10 +483,9 @@ pub(crate) fn fault_of(shape: &'static Shape, value: &mut Value) -> Option<Fault
 }
 
 /// What every SDK says of the first fault `body` has as the component schema
-/// `T` is generated from, as it refuses it: "it has no \`member\`", "its
-/// \`member\` is malformed", or "it is malformed"; `None` when it has none.
-/// Each member the table reads as absent is left out of `body`, as
-/// `fault_of` leaves it out.
+/// `T` is generated from, as it refuses it; `None` when it has none. Each
+/// member the table reads as absent is left out of `body`, as `fault_of`
+/// leaves it out.
 pub fn fault_said<T: Schema>(body: &mut Value) -> Option<String> {
     fault_of(schema(T::NAME), body).map(|fault| fault.to_string())
 }

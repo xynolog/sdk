@@ -22,7 +22,7 @@
 //! this one task in order, so the state machine has no locks and no races.
 
 use crate::sse::SseParser;
-use crate::transport::{MALFORMED, Shared, gateway_words, locked, method_of, refusal};
+use crate::transport::{Shared, gateway_words, locked, malformed, method_of, refusal};
 use futures::StreamExt;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
@@ -716,13 +716,13 @@ fn carried(data: &str) -> Line {
     // What serde ignores it holds to JSON's grammar without reading a
     // number's value, so a line it ignores is JSON whatever its numbers.
     if serde_json::from_str::<serde::de::IgnoredAny>(data).is_err() {
-        return Line::Unread(MALFORMED.to_owned());
+        return Line::Unread(malformed());
     }
     let Some(past) = past_double(data) else {
-        return Line::Unread(MALFORMED.to_owned());
+        return Line::Unread(malformed());
     };
     let Ok(value) = serde_json::from_str::<Value>(&past.line) else {
-        return Line::Unread(MALFORMED.to_owned());
+        return Line::Unread(malformed());
     };
     match read(value) {
         Line::Frame(frame) => Line::Told(FrameRefusal {
@@ -761,7 +761,7 @@ fn read(mut value: Value) -> Line {
             Some(said) => Line::Unread(said),
             None => match serde_json::from_value(value) {
                 Ok(frame) => Line::Frame(frame),
-                Err(_) => Line::Unread(MALFORMED.to_owned()),
+                Err(_) => Line::Unread(malformed()),
             },
         },
     }
@@ -1023,6 +1023,7 @@ mod tests {
         BusFrameCasesPayload, BusFrameCasesRequest, BusFrameCasesTold,
     };
     use xynolog::transport::Lagged;
+    use xynolog::types::Fault;
 
     #[test]
     fn the_ids_remembered_are_the_last_ones_delivered() {
@@ -1061,7 +1062,7 @@ mod tests {
             r#"{"channel":"beckon:focus","payload":{"share":01e400}}"#,
             r#"{"channel":"beckon:focus","payload":{"share":1.e400}}"#,
         ] {
-            assert_eq!(carried(line), Line::Unread(MALFORMED.to_owned()), "{line}");
+            assert_eq!(carried(line), Line::Unread(malformed()), "{line}");
         }
     }
 
@@ -1331,11 +1332,11 @@ mod tests {
             } = refused;
             let reason: FrameRefusalReason = serde_json::from_value(Value::from(reason.as_str()))
                 .unwrap_or_else(|error| panic!("{why}: {error}"));
-            let said = match reason {
-                FrameRefusalReason::Lacks => format!("it has no `{member}`"),
-                FrameRefusalReason::Malformed if member.is_empty() => MALFORMED.to_owned(),
-                FrameRefusalReason::Malformed => format!("its `{member}` is malformed"),
-            };
+            let said = Fault {
+                member: member.to_owned(),
+                reason,
+            }
+            .to_string();
             // A refusal told to its readers is told to its channel's; one
             // told to nobody is looked for on `beckon:focus`.
             let on = match told {

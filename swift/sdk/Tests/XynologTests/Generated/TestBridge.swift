@@ -578,6 +578,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "WeaverConfig": return try roundTrip(WeaverConfig.self, value)
   case "WeaverFolded": return try roundTrip(WeaverFolded.self, value)
   case "WeaverHealth": return try roundTrip(WeaverHealth.self, value)
+  case "WeaverMessages": return try roundTrip(WeaverMessages.self, value)
   case "WorkerActiveJob": return try roundTrip(WorkerActiveJob.self, value)
   case "WorkerAnswerFormats": return try roundTrip(WorkerAnswerFormats.self, value)
   case "WorkerConfig": return try roundTrip(WorkerConfig.self, value)
