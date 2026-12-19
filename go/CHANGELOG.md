@@ -94,6 +94,16 @@ the coming release's, and gathers its changes as they land.
   each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and
   protocol#229 leave `Neo4jUri`'s pattern as it was, and its doc comment says
   why no `bolt+ssc://` is reached.
+- Protocol a8f430c (protocol#232, protocol#233): the Weaver's refusal to start
+  without a service account and the messages it logs that a reader relies on
+  are rows, and so are the words every SDK says a value's first fault in.
+  `servicetables.WeaverMessages`, an `api.WeaverMessages`, holds the Weaver's,
+  and `protocoldata.LoadWeaverMessages` reads it from Protocol's tree.
+  `servicetexts` gains a function for each placeholder of a logged field,
+  `WeaverMessagesLogged*`, such as
+  `WeaverMessagesLoggedRebuildMalformedFieldsError(fault)`. `api.Fault`'s
+  `String` is generated from Protocol's new `client/fault-words.json`, word
+  for word what it was. `api` types no table of them.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

@@ -108,6 +108,16 @@ the coming release's, and gathers its changes as they land.
   each engine's `apiKeyEnv` say more, as Protocol does. protocol#227 and
   protocol#229 leave `Neo4jUri`'s pattern as it was, and its doc comment says
   why no `bolt+ssc://` is reached.
+- Protocol a8f430c (protocol#232, protocol#233): the Weaver's refusal to start
+  without a service account and the messages it logs that a reader relies on
+  are rows, and so are the words every SDK says a value's first fault in.
+  `service_tables::weaver_messages()`, a `WeaverMessages`, holds the Weaver's,
+  and `protocol_data::weaver_messages` reads it from Protocol's tree.
+  `service_texts` gains a function for each placeholder of a logged field,
+  `weaver_messages_logged_*`, such as
+  `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
+  `Display` is generated from Protocol's new `client/fault-words.json`, word
+  for word what it was. The SDK types no table of them.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no
