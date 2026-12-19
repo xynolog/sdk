@@ -6,7 +6,7 @@ import Data.Aeson (toJSON)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Xynolog.HostName (isValidHostname)
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Required (faultOf)
 import Xynolog.Types
 
@@ -29,7 +29,7 @@ data GatewayOperations = GatewayOperations
 -- Preserve a numeric-looking host as a name; URL parsers may reinterpret it.
 gatewayUrl :: HttpEndpoint -> Either Text Text
 gatewayUrl endpoint = do
-  maybe (Right ()) (Left . faultSaid) (faultOf "HttpEndpoint" (toJSON endpoint))
+  maybe (Right ()) (Left . said) (faultOf "HttpEndpoint" (toJSON endpoint))
   if not (isValidHostname (httpEndpointHost endpoint))
     then Left "invalid gateway hostname"
     else

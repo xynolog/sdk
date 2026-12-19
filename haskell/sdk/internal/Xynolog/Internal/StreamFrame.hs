@@ -9,7 +9,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.ReadJson (readStreamLine)
 import Xynolog.Internal.Required (faultOf, undecoded)
 import Xynolog.Types (BusFrame, Fault (..), FrameRefusal (..), FrameRefusalReason (..))
@@ -55,4 +55,4 @@ framed value past = case faultOf "BusFrame" value of
 
 -- | What the transport's failure report is told of a line that is no frame.
 notAFrame :: Fault -> TransportError
-notAFrame issue = TransportError Code.TransportError ("the stream carried what is not a frame: " <> faultSaid issue) Nothing Nothing
+notAFrame issue = TransportError Code.TransportError ("the stream carried what is not a frame: " <> said issue) Nothing Nothing

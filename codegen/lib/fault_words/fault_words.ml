@@ -1,6 +1,6 @@
 (* The fault words group: what every SDK says of a value's first fault, from
-   client/fault-words.json, as the body of its faultSaid (Rust's Display of a
-   Fault, Go's String, Python's and OCaml's said), and the rows its test
+   client/fault-words.json, as the body of its said (Rust's Display of a
+   Fault, Go's String), which every SDK makes public, and the rows its test
    holds that body to. It is the only way an SDK says a fault: none carries
    the table or reads it ([Roots.unread_tables]). *)
 

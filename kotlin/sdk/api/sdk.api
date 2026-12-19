@@ -226,6 +226,10 @@ public final class xynolog/bus/EventBus : xynolog/transport/FrameSink {
 	public final fun publish-HY7VUpc (Lxynolog/channels/Channel;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V
 }
 
+public final class xynolog/bus/FaultSaidKt {
+	public static final fun said (Lxynolog/types/Fault;)Ljava/lang/String;
+}
+
 public final class xynolog/bus/Operation {
 	public final fun getFailure ()Lxynolog/channels/Channel;
 	public final fun getFailureNames ()Ljava/util/List;

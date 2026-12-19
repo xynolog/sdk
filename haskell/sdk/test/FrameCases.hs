@@ -23,7 +23,7 @@ import Xynolog.Channels hiding (BrowseResourceResult)
 import Xynolog.Channels qualified as Channel
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.ReadJson (readStreamLine)
 import Xynolog.Internal.StreamFrame qualified as Frame
 import Xynolog.ProtocolData qualified as ProtocolData
@@ -184,7 +184,7 @@ refusedCase row = do
                 ( failure
                     == TransportError
                       Code.TransportError
-                      ("a frame on browse:resource-result is not that channel's: " <> faultSaid issue)
+                      ("a frame on browse:resource-result is not that channel's: " <> said issue)
                       Nothing
                       Nothing
                 )

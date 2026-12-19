@@ -70,13 +70,13 @@ import Xynolog.Channels qualified as Channels
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
 import Xynolog.Internal.Generated.FaultSaidRows (faultSaidRows)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.ServiceTextRows (numberedServiceTextRows, serviceTextRows)
 import Xynolog.Internal.Held (HeldAs (..))
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.ProtocolData qualified as ProtocolData
+import Xynolog.Refusals (said)
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
 import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutEventStreamPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
@@ -208,8 +208,8 @@ serviceTextCases = do
 
 -- What is said of a fault is each row of Protocol's table.
 faultSaidCases :: IO ()
-faultSaidCases = forM_ faultSaidRows $ \(fault, said) ->
-  require (show fault <> " is not said in the words of Protocol's table") (faultSaid fault == said)
+faultSaidCases = forM_ faultSaidRows $ \(fault, stated) ->
+  require (show fault <> " is not said in the words of Protocol's table") (said fault == stated)
 
 -- The text at a place in a table, as Xynolog.ServiceTables holds it.
 textAt :: Text -> [Text] -> Maybe Text
