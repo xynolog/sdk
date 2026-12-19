@@ -235,11 +235,54 @@ let table : t =
        [
          (Shared_boot_refusal
             ({
+               name = "unnamed";
+               situation =
+                 "Started without `--config <path>` or `--config=<path>` \
+                  naming a path.";
+               boot_refusal = "unnamed";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
+               name = "unreadable";
+               situation = "The path names no file the service can read.";
+               boot_refusal = "unreadable";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
+               name = "not-json";
+               situation = "The file is not JSON.";
+               boot_refusal = "not-json";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
+               name = "invalid";
+               situation = "The document is not a WeaverConfig.";
+               boot_refusal = "invalid";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
                name = "no-service-account";
                situation =
                  "`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is \
                   unset or empty.";
                boot_refusal = "no-service-account";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
+               name = "unset";
+               situation =
+                 "The variable `graph.passwordEnv` names is unset or empty.";
+               boot_refusal = "unset";
              }
               : shared_boot_refusal)
            : worker_messages_boot_item);

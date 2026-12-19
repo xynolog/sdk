@@ -625,12 +625,6 @@ ROWS: Final = (
         filled=service_texts.gateway_messages_challenges_refused(origin="{origin}"),
     ),
     Row(
-        function="librarian_messages_boot_invalid",
-        table="librarian/messages.json",
-        place=("boot", "3", "refusal"),
-        filled=service_texts.librarian_messages_boot_invalid(path="{path}", reasons="{reasons}"),
-    ),
-    Row(
         function="librarian_messages_boot_graph_in_memory",
         table="librarian/messages.json",
         place=("boot", "4", "refusal"),
@@ -681,6 +675,120 @@ ROWS: Final = (
         filled=service_texts.librarian_messages_boot_provider_unmade(actor="{actor}", provider="{provider}", refused="{refused}"),
     ),
     Row(
+        function="librarian_messages_logged_request_malformed_fields_channel",
+        table="librarian/messages.json",
+        place=("logged", "0", "fields", "channel"),
+        filled=service_texts.librarian_messages_logged_request_malformed_fields_channel(channel="{channel}"),
+    ),
+    Row(
+        function="librarian_messages_logged_request_malformed_fields_fault",
+        table="librarian/messages.json",
+        place=("logged", "0", "fields", "fault"),
+        filled=service_texts.librarian_messages_logged_request_malformed_fields_fault(fault="{fault}"),
+    ),
+    Row(
+        function="librarian_messages_logged_signal_malformed_fields_channel",
+        table="librarian/messages.json",
+        place=("logged", "1", "fields", "channel"),
+        filled=service_texts.librarian_messages_logged_signal_malformed_fields_channel(channel="{channel}"),
+    ),
+    Row(
+        function="librarian_messages_logged_signal_malformed_fields_fault",
+        table="librarian/messages.json",
+        place=("logged", "1", "fields", "fault"),
+        filled=service_texts.librarian_messages_logged_signal_malformed_fields_fault(fault="{fault}"),
+    ),
+    Row(
+        function="librarian_messages_logged_view_unread_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "2", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_view_unread_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="librarian_messages_logged_neighbours_from_views_fields_count",
+        table="librarian/messages.json",
+        place=("logged", "4", "fields", "count"),
+        filled=service_texts.librarian_messages_logged_neighbours_from_views_fields_count(count="{count}"),
+    ),
+    Row(
+        function="librarian_messages_logged_vector_hits_from_views_fields_count",
+        table="librarian/messages.json",
+        place=("logged", "5", "fields", "count"),
+        filled=service_texts.librarian_messages_logged_vector_hits_from_views_fields_count(count="{count}"),
+    ),
+    Row(
+        function="librarian_messages_logged_text_hits_from_views_fields_count",
+        table="librarian/messages.json",
+        place=("logged", "6", "fields", "count"),
+        filled=service_texts.librarian_messages_logged_text_hits_from_views_fields_count(count="{count}"),
+    ),
+    Row(
+        function="librarian_messages_logged_text_scores_fields_chunk_hits",
+        table="librarian/messages.json",
+        place=("logged", "7", "fields", "chunkHits"),
+        filled=service_texts.librarian_messages_logged_text_scores_fields_chunk_hits(chunk_hits="{chunkHits}"),
+    ),
+    Row(
+        function="librarian_messages_logged_text_scores_fields_resources",
+        table="librarian/messages.json",
+        place=("logged", "7", "fields", "resources"),
+        filled=service_texts.librarian_messages_logged_text_scores_fields_resources(resources="{resources}"),
+    ),
+    Row(
+        function="librarian_messages_logged_text_scores_fields_above_floor",
+        table="librarian/messages.json",
+        place=("logged", "7", "fields", "aboveFloor"),
+        filled=service_texts.librarian_messages_logged_text_scores_fields_above_floor(above_floor="{aboveFloor}"),
+    ),
+    Row(
+        function="librarian_messages_logged_text_scores_fields_below_floor",
+        table="librarian/messages.json",
+        place=("logged", "7", "fields", "belowFloor"),
+        filled=service_texts.librarian_messages_logged_text_scores_fields_below_floor(below_floor="{belowFloor}"),
+    ),
+    Row(
+        function="librarian_messages_logged_graph_behind_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "9", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_graph_behind_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="librarian_messages_logged_graph_behind_fields_last_sequence",
+        table="librarian/messages.json",
+        place=("logged", "9", "fields", "lastSequence"),
+        filled=service_texts.librarian_messages_logged_graph_behind_fields_last_sequence(last_sequence="{lastSequence}"),
+    ),
+    Row(
+        function="librarian_messages_logged_index_unsettled_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "10", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_index_unsettled_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="librarian_messages_logged_citations_sought_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "11", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_citations_sought_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="librarian_messages_logged_citations_sought_fields_motivation",
+        table="librarian/messages.json",
+        place=("logged", "11", "fields", "motivation"),
+        filled=service_texts.librarian_messages_logged_citations_sought_fields_motivation(motivation="{motivation}"),
+    ),
+    Row(
+        function="librarian_messages_logged_citing_from_view_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "12", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_citing_from_view_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
+        function="librarian_messages_logged_citing_undescribed_fields_resource_id",
+        table="librarian/messages.json",
+        place=("logged", "13", "fields", "resourceId"),
+        filled=service_texts.librarian_messages_logged_citing_undescribed_fields_resource_id(resource_id="{resourceId}"),
+    ),
+    Row(
         function="service_environment_boot_refusals_line",
         table="service-environment/boot-refusals.json",
         place=("line",),
@@ -711,7 +819,7 @@ ROWS: Final = (
         table="service-environment/boot-refusals.json",
         place=("refusals", "3", "refusal"),
         filled=service_texts.service_environment_boot_refusals_refusals_invalid(
-            path="{path}", service="{service}", schema="{schema}", members="{members}"
+            path="{path}", service="{service}", schema="{schema}", fault="{fault}"
         ),
     ),
     Row(
@@ -725,24 +833,6 @@ ROWS: Final = (
         table="service-environment/boot-refusals.json",
         place=("refusals", "5", "refusal"),
         filled=service_texts.service_environment_boot_refusals_refusals_unset(field="{field}", name="{name}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_missing",
-        table="service-environment/boot-refusals.json",
-        place=("members", "0", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_missing(pointer="{pointer}", member="{member}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_undeclared",
-        table="service-environment/boot-refusals.json",
-        place=("members", "1", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_undeclared(pointer="{pointer}", members="{members}"),
-    ),
-    Row(
-        function="service_environment_boot_refusals_members_other",
-        table="service-environment/boot-refusals.json",
-        place=("members", "2", "line"),
-        filled=service_texts.service_environment_boot_refusals_members_other(pointer="{pointer}", why="{why}"),
     ),
     Row(
         function="service_telemetry_log_lines_logger_simple",
@@ -889,12 +979,6 @@ ROWS: Final = (
         filled=service_texts.weaver_messages_logged_rebuild_malformed_fields_error(fault="{fault}"),
     ),
     Row(
-        function="worker_messages_boot_invalid",
-        table="worker/messages.json",
-        place=("boot", "3", "refusal"),
-        filled=service_texts.worker_messages_boot_invalid(path="{path}", reasons="{reasons}"),
-    ),
-    Row(
         function="worker_messages_boot_key_unset",
         table="worker/messages.json",
         place=("boot", "4", "refusal"),
@@ -959,18 +1043,6 @@ ROWS: Final = (
         table="worker/messages.json",
         place=("boot", "13", "refusal"),
         filled=service_texts.worker_messages_boot_cannot_listen(port="{port}", why="{why}"),
-    ),
-    Row(
-        function="worker_messages_reasons_missing",
-        table="worker/messages.json",
-        place=("reasons", "0", "line"),
-        filled=service_texts.worker_messages_reasons_missing(member="{member}"),
-    ),
-    Row(
-        function="worker_messages_reasons_other",
-        table="worker/messages.json",
-        place=("reasons", "1", "line"),
-        filled=service_texts.worker_messages_reasons_other(member="{member}"),
     ),
     Row(
         function="worker_messages_job_mark",

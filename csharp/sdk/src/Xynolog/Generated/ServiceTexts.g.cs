@@ -293,9 +293,6 @@ public static class ServiceTexts
     /// <summary>The `WWW-Authenticate` of a 401. For a request whose credential, a bearer token or a media token, is refused. The challenge. `{origin}` is the origin the Unauthorized response names: `http://` and the request's `Host`, or, for a request that names none, the gateway's `publicUrl`. protocol/specs/src/gateway/messages.json, /challenges/refused.</summary>
     public static string GatewayMessagesChallengesRefused(string origin) => global::System.String.Concat("Bearer error=\"invalid_token\", resource_metadata=\"", origin, "/.well-known/oauth-protected-resource\"");
 
-    /// <summary>The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not. protocol/specs/src/librarian/messages.json, /boot/3/refusal.</summary>
-    public static string LibrarianMessagesBootInvalid(string path, string reasons) => global::System.String.Concat(path, " is not a librarian configuration document (LibrarianConfig):\n", reasons);
-
     /// <summary>A graph whose `type` is `memory`. protocol/specs/src/librarian/messages.json, /boot/4/refusal.</summary>
     public static string LibrarianMessagesBootGraphInMemory() => "graph.type is memory: a graph held in the librarian's own memory is not the graph the Weaver writes";
 
@@ -320,6 +317,63 @@ public static class ServiceTexts
     /// <summary>An actor of a provider the implementation makes no client of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal.</summary>
     public static string LibrarianMessagesBootProviderUnmade(string actor, string provider, string refused) => global::System.String.Concat(actor, ".engine.provider is ", provider, ": ", refused);
 
+    /// <summary>A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.</summary>
+    public static string LibrarianMessagesLoggedRequestMalformedFieldsChannel(string channel) => channel;
+
+    /// <summary>A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.</summary>
+    public static string LibrarianMessagesLoggedRequestMalformedFieldsFault(string fault) => fault;
+
+    /// <summary>A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.</summary>
+    public static string LibrarianMessagesLoggedSignalMalformedFieldsChannel(string channel) => channel;
+
+    /// <summary>A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.</summary>
+    public static string LibrarianMessagesLoggedSignalMalformedFieldsFault(string fault) => fault;
+
+    /// <summary>A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why. protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedViewUnreadFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count.</summary>
+    public static string LibrarianMessagesLoggedNeighboursFromViewsFieldsCount(string count) => count;
+
+    /// <summary>A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/5/fields/count.</summary>
+    public static string LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount(string count) => count;
+
+    /// <summary>A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/6/fields/count.</summary>
+    public static string LibrarianMessagesLoggedTextHitsFromViewsFieldsCount(string count) => count;
+
+    /// <summary>A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.</summary>
+    public static string LibrarianMessagesLoggedTextScoresFieldsChunkHits(string chunkHits) => chunkHits;
+
+    /// <summary>A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.</summary>
+    public static string LibrarianMessagesLoggedTextScoresFieldsResources(string resources) => resources;
+
+    /// <summary>A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.</summary>
+    public static string LibrarianMessagesLoggedTextScoresFieldsAboveFloor(string aboveFloor) => aboveFloor;
+
+    /// <summary>A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.</summary>
+    public static string LibrarianMessagesLoggedTextScoresFieldsBelowFloor(string belowFloor) => belowFloor;
+
+    /// <summary>A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedGraphBehindFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.</summary>
+    public static string LibrarianMessagesLoggedGraphBehindFieldsLastSequence(string lastSequence) => lastSequence;
+
+    /// <summary>A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedCitationsSoughtFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.</summary>
+    public static string LibrarianMessagesLoggedCitationsSoughtFieldsMotivation(string motivation) => motivation;
+
+    /// <summary>A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedCitingFromViewFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too. protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.</summary>
+    public static string LibrarianMessagesLoggedCitingUndescribedFieldsResourceId(string resourceId) => resourceId;
+
     /// <summary>The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits. protocol/specs/src/service-environment/boot-refusals.json, /line.</summary>
     public static string ServiceEnvironmentBootRefusalsLine(string refusal) => global::System.String.Concat("[fatal] ", refusal);
 
@@ -332,23 +386,14 @@ public static class ServiceTexts
     /// <summary>The file is not JSON: `{path}` is the path as it was given, and `{reason}` the parser's reason, which varies. protocol/specs/src/service-environment/boot-refusals.json, /refusals/2/refusal.</summary>
     public static string ServiceEnvironmentBootRefusalsRefusalsNotJson(string path, string reason) => global::System.String.Concat(path, " is not JSON: ", reason);
 
-    /// <summary>The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own. protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.</summary>
-    public static string ServiceEnvironmentBootRefusalsRefusalsInvalid(string path, string service, string schema, string members) => global::System.String.Concat(path, " is not a ", service, " configuration document (", schema, "):\n", members);
+    /// <summary>The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`. protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.</summary>
+    public static string ServiceEnvironmentBootRefusalsRefusalsInvalid(string path, string service, string schema, string fault) => global::System.String.Concat(path, " is not a ", service, " configuration document (", schema, "): ", fault);
 
     /// <summary>`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined by ` and `. protocol/specs/src/service-environment/boot-refusals.json, /refusals/4/refusal.</summary>
     public static string ServiceEnvironmentBootRefusalsRefusalsNoServiceAccount(string missing, string service) => global::System.String.Concat(missing, " not set \u2014 this ", service, " has no service account to sign in with.\nThe launcher passes both for each service it starts; a ", service, " started another way needs the client its realm registers for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-", service, ").");
 
     /// <summary>A member of the document names an environment variable that is unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variable. protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal.</summary>
     public static string ServiceEnvironmentBootRefusalsRefusalsUnset(string field, string name) => global::System.String.Concat(field, " names the environment variable ", name, ", which is not set");
-
-    /// <summary>An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member. protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.</summary>
-    public static string ServiceEnvironmentBootRefusalsMembersMissing(string pointer, string member) => global::System.String.Concat("  ", pointer, " is missing ", member);
-
-    /// <summary>An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `. protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.</summary>
-    public static string ServiceEnvironmentBootRefusalsMembersUndeclared(string pointer, string members) => global::System.String.Concat("  ", pointer, " does not declare ", members);
-
-    /// <summary>Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value. protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.</summary>
-    public static string ServiceEnvironmentBootRefusalsMembersOther(string pointer, string why) => global::System.String.Concat("  ", pointer, " ", why);
 
     /// <summary>The lines of a service's logger. A line of the `simple` format. protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.</summary>
     public static string ServiceTelemetryLogLinesLoggerSimple(string timestamp, string level, string message) => global::System.String.Concat(timestamp, " [", level, "] ", message);
@@ -422,9 +467,6 @@ public static class ServiceTexts
     /// <summary>A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in. protocol/specs/src/weaver/messages.json, /logged/7/fields/error.</summary>
     public static string WeaverMessagesLoggedRebuildMalformedFieldsError(string fault) => fault;
 
-    /// <summary>The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not. protocol/specs/src/worker/messages.json, /boot/3/refusal.</summary>
-    public static string WorkerMessagesBootInvalid(string path, string reasons) => global::System.String.Concat(path, " is not a worker configuration document (WorkerConfig):\n", reasons);
-
     /// <summary>`XYNOLOG_OIDC_CLIENT_KEY` is unset or empty. protocol/specs/src/worker/messages.json, /boot/4/refusal.</summary>
     public static string WorkerMessagesBootKeyUnset() => "XYNOLOG_OIDC_CLIENT_KEY is not set in the worker's environment: a worker signs in as a service account";
 
@@ -454,12 +496,6 @@ public static class ServiceTexts
 
     /// <summary>The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /boot/13/refusal.</summary>
     public static string WorkerMessagesBootCannotListen(string port, string why) => global::System.String.Concat("Cannot listen on port ", port, ": ", why);
-
-    /// <summary>An object without a member its schema requires: `{member}` is the member's name. protocol/specs/src/worker/messages.json, /reasons/0/line.</summary>
-    public static string WorkerMessagesReasonsMissing(string member) => global::System.String.Concat("  Missing required property: ", member);
-
-    /// <summary>Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array. protocol/specs/src/worker/messages.json, /reasons/1/line.</summary>
-    public static string WorkerMessagesReasonsOther(string member) => global::System.String.Concat("  ", member, ": is not what the schema states");
 
     /// <summary>How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation. protocol/specs/src/worker/messages.json, /job/mark.</summary>
     public static string WorkerMessagesJobMark(string motivation) => global::System.String.Concat("mark (", motivation, ")");

@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 235] {
+pub fn rows() -> [Row; 247] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -633,12 +633,6 @@ pub fn rows() -> [Row; 235] {
             filled: gateway_messages_challenges_refused("{origin}"),
         },
         Row {
-            function: "librarian_messages_boot_invalid",
-            table: "librarian/messages.json",
-            place: &["boot", "3", "refusal"],
-            filled: librarian_messages_boot_invalid("{path}", "{reasons}"),
-        },
-        Row {
             function: "librarian_messages_boot_graph_in_memory",
             table: "librarian/messages.json",
             place: &["boot", "4", "refusal"],
@@ -695,6 +689,120 @@ pub fn rows() -> [Row; 235] {
             filled: librarian_messages_boot_provider_unmade("{actor}", "{provider}", "{refused}"),
         },
         Row {
+            function: "librarian_messages_logged_request_malformed_fields_channel",
+            table: "librarian/messages.json",
+            place: &["logged", "0", "fields", "channel"],
+            filled: librarian_messages_logged_request_malformed_fields_channel("{channel}"),
+        },
+        Row {
+            function: "librarian_messages_logged_request_malformed_fields_fault",
+            table: "librarian/messages.json",
+            place: &["logged", "0", "fields", "fault"],
+            filled: librarian_messages_logged_request_malformed_fields_fault("{fault}"),
+        },
+        Row {
+            function: "librarian_messages_logged_signal_malformed_fields_channel",
+            table: "librarian/messages.json",
+            place: &["logged", "1", "fields", "channel"],
+            filled: librarian_messages_logged_signal_malformed_fields_channel("{channel}"),
+        },
+        Row {
+            function: "librarian_messages_logged_signal_malformed_fields_fault",
+            table: "librarian/messages.json",
+            place: &["logged", "1", "fields", "fault"],
+            filled: librarian_messages_logged_signal_malformed_fields_fault("{fault}"),
+        },
+        Row {
+            function: "librarian_messages_logged_view_unread_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "2", "fields", "resourceId"],
+            filled: librarian_messages_logged_view_unread_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "librarian_messages_logged_neighbours_from_views_fields_count",
+            table: "librarian/messages.json",
+            place: &["logged", "4", "fields", "count"],
+            filled: librarian_messages_logged_neighbours_from_views_fields_count("{count}"),
+        },
+        Row {
+            function: "librarian_messages_logged_vector_hits_from_views_fields_count",
+            table: "librarian/messages.json",
+            place: &["logged", "5", "fields", "count"],
+            filled: librarian_messages_logged_vector_hits_from_views_fields_count("{count}"),
+        },
+        Row {
+            function: "librarian_messages_logged_text_hits_from_views_fields_count",
+            table: "librarian/messages.json",
+            place: &["logged", "6", "fields", "count"],
+            filled: librarian_messages_logged_text_hits_from_views_fields_count("{count}"),
+        },
+        Row {
+            function: "librarian_messages_logged_text_scores_fields_chunk_hits",
+            table: "librarian/messages.json",
+            place: &["logged", "7", "fields", "chunkHits"],
+            filled: librarian_messages_logged_text_scores_fields_chunk_hits("{chunkHits}"),
+        },
+        Row {
+            function: "librarian_messages_logged_text_scores_fields_resources",
+            table: "librarian/messages.json",
+            place: &["logged", "7", "fields", "resources"],
+            filled: librarian_messages_logged_text_scores_fields_resources("{resources}"),
+        },
+        Row {
+            function: "librarian_messages_logged_text_scores_fields_above_floor",
+            table: "librarian/messages.json",
+            place: &["logged", "7", "fields", "aboveFloor"],
+            filled: librarian_messages_logged_text_scores_fields_above_floor("{aboveFloor}"),
+        },
+        Row {
+            function: "librarian_messages_logged_text_scores_fields_below_floor",
+            table: "librarian/messages.json",
+            place: &["logged", "7", "fields", "belowFloor"],
+            filled: librarian_messages_logged_text_scores_fields_below_floor("{belowFloor}"),
+        },
+        Row {
+            function: "librarian_messages_logged_graph_behind_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "9", "fields", "resourceId"],
+            filled: librarian_messages_logged_graph_behind_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "librarian_messages_logged_graph_behind_fields_last_sequence",
+            table: "librarian/messages.json",
+            place: &["logged", "9", "fields", "lastSequence"],
+            filled: librarian_messages_logged_graph_behind_fields_last_sequence("{lastSequence}"),
+        },
+        Row {
+            function: "librarian_messages_logged_index_unsettled_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "10", "fields", "resourceId"],
+            filled: librarian_messages_logged_index_unsettled_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "librarian_messages_logged_citations_sought_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "11", "fields", "resourceId"],
+            filled: librarian_messages_logged_citations_sought_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "librarian_messages_logged_citations_sought_fields_motivation",
+            table: "librarian/messages.json",
+            place: &["logged", "11", "fields", "motivation"],
+            filled: librarian_messages_logged_citations_sought_fields_motivation("{motivation}"),
+        },
+        Row {
+            function: "librarian_messages_logged_citing_from_view_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "12", "fields", "resourceId"],
+            filled: librarian_messages_logged_citing_from_view_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "librarian_messages_logged_citing_undescribed_fields_resource_id",
+            table: "librarian/messages.json",
+            place: &["logged", "13", "fields", "resourceId"],
+            filled: librarian_messages_logged_citing_undescribed_fields_resource_id("{resourceId}"),
+        },
+        Row {
             function: "service_environment_boot_refusals_line",
             table: "service-environment/boot-refusals.json",
             place: &["line"],
@@ -731,7 +839,7 @@ pub fn rows() -> [Row; 235] {
                 "{path}",
                 "{service}",
                 "{schema}",
-                "{members}",
+                "{fault}",
             ),
         },
         Row {
@@ -748,24 +856,6 @@ pub fn rows() -> [Row; 235] {
             table: "service-environment/boot-refusals.json",
             place: &["refusals", "5", "refusal"],
             filled: service_environment_boot_refusals_refusals_unset("{field}", "{name}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_missing",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "0", "line"],
-            filled: service_environment_boot_refusals_members_missing("{pointer}", "{member}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_undeclared",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "1", "line"],
-            filled: service_environment_boot_refusals_members_undeclared("{pointer}", "{members}"),
-        },
-        Row {
-            function: "service_environment_boot_refusals_members_other",
-            table: "service-environment/boot-refusals.json",
-            place: &["members", "2", "line"],
-            filled: service_environment_boot_refusals_members_other("{pointer}", "{why}"),
         },
         Row {
             function: "service_telemetry_log_lines_logger_simple",
@@ -929,12 +1019,6 @@ pub fn rows() -> [Row; 235] {
             filled: weaver_messages_logged_rebuild_malformed_fields_error("{fault}"),
         },
         Row {
-            function: "worker_messages_boot_invalid",
-            table: "worker/messages.json",
-            place: &["boot", "3", "refusal"],
-            filled: worker_messages_boot_invalid("{path}", "{reasons}"),
-        },
-        Row {
             function: "worker_messages_boot_key_unset",
             table: "worker/messages.json",
             place: &["boot", "4", "refusal"],
@@ -1008,18 +1092,6 @@ pub fn rows() -> [Row; 235] {
             table: "worker/messages.json",
             place: &["boot", "13", "refusal"],
             filled: worker_messages_boot_cannot_listen("{port}", "{why}"),
-        },
-        Row {
-            function: "worker_messages_reasons_missing",
-            table: "worker/messages.json",
-            place: &["reasons", "0", "line"],
-            filled: worker_messages_reasons_missing("{member}"),
-        },
-        Row {
-            function: "worker_messages_reasons_other",
-            table: "worker/messages.json",
-            place: &["reasons", "1", "line"],
-            filled: worker_messages_reasons_other("{member}"),
         },
         Row {
             function: "worker_messages_job_mark",

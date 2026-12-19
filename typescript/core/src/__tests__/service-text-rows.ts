@@ -98,7 +98,6 @@ import {
   gatewayMessagesFailuresPeerUnavailable,
   gatewayMessagesChallengesNoCredential,
   gatewayMessagesChallengesRefused,
-  librarianMessagesBootInvalid,
   librarianMessagesBootGraphInMemory,
   librarianMessagesBootVectorsInMemory,
   librarianMessagesBootSettleTooLong,
@@ -107,6 +106,25 @@ import {
   librarianMessagesBootApiKeyUnnamed,
   librarianMessagesBootCatalogueRefused,
   librarianMessagesBootProviderUnmade,
+  librarianMessagesLoggedRequestMalformedFieldsChannel,
+  librarianMessagesLoggedRequestMalformedFieldsFault,
+  librarianMessagesLoggedSignalMalformedFieldsChannel,
+  librarianMessagesLoggedSignalMalformedFieldsFault,
+  librarianMessagesLoggedViewUnreadFieldsResourceId,
+  librarianMessagesLoggedNeighboursFromViewsFieldsCount,
+  librarianMessagesLoggedVectorHitsFromViewsFieldsCount,
+  librarianMessagesLoggedTextHitsFromViewsFieldsCount,
+  librarianMessagesLoggedTextScoresFieldsChunkHits,
+  librarianMessagesLoggedTextScoresFieldsResources,
+  librarianMessagesLoggedTextScoresFieldsAboveFloor,
+  librarianMessagesLoggedTextScoresFieldsBelowFloor,
+  librarianMessagesLoggedGraphBehindFieldsResourceId,
+  librarianMessagesLoggedGraphBehindFieldsLastSequence,
+  librarianMessagesLoggedIndexUnsettledFieldsResourceId,
+  librarianMessagesLoggedCitationsSoughtFieldsResourceId,
+  librarianMessagesLoggedCitationsSoughtFieldsMotivation,
+  librarianMessagesLoggedCitingFromViewFieldsResourceId,
+  librarianMessagesLoggedCitingUndescribedFieldsResourceId,
   serviceEnvironmentBootRefusalsLine,
   serviceEnvironmentBootRefusalsRefusalsUnnamed,
   serviceEnvironmentBootRefusalsRefusalsUnreadable,
@@ -114,9 +132,6 @@ import {
   serviceEnvironmentBootRefusalsRefusalsInvalid,
   serviceEnvironmentBootRefusalsRefusalsNoServiceAccount,
   serviceEnvironmentBootRefusalsRefusalsUnset,
-  serviceEnvironmentBootRefusalsMembersMissing,
-  serviceEnvironmentBootRefusalsMembersUndeclared,
-  serviceEnvironmentBootRefusalsMembersOther,
   serviceTelemetryLogLinesLoggerSimple,
   serviceTelemetryLogLinesSupervisorLine,
   serviceTelemetryLogLinesSupervisorCounted,
@@ -141,7 +156,6 @@ import {
   weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId,
   weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId,
   weaverMessagesLoggedRebuildMalformedFieldsError,
-  workerMessagesBootInvalid,
   workerMessagesBootKeyUnset,
   workerMessagesBootKeyUnreadable,
   workerMessagesBootKeyNotRsa,
@@ -152,8 +166,6 @@ import {
   workerMessagesBootDomainTwice,
   workerMessagesBootNoneAdmits,
   workerMessagesBootCannotListen,
-  workerMessagesReasonsMissing,
-  workerMessagesReasonsOther,
   workerMessagesJobMark,
   workerMessagesErrorsUnextractable,
   workerMessagesErrorsNotSettled,
@@ -913,15 +925,6 @@ export const ROWS: readonly Row[] = [
     filled: gatewayMessagesChallengesRefused({ origin: '{origin}' }),
   },
   {
-    function: 'librarianMessagesBootInvalid',
-    table: 'librarian/messages.json',
-    place: ['boot', '3', 'refusal'],
-    filled: librarianMessagesBootInvalid({
-      path: '{path}',
-      reasons: '{reasons}',
-    }),
-  },
-  {
     function: 'librarianMessagesBootGraphInMemory',
     table: 'librarian/messages.json',
     place: ['boot', '4', 'refusal'],
@@ -988,6 +991,158 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'librarianMessagesLoggedRequestMalformedFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'channel'],
+    filled: librarianMessagesLoggedRequestMalformedFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedRequestMalformedFieldsFault',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'fault'],
+    filled: librarianMessagesLoggedRequestMalformedFieldsFault({
+      fault: '{fault}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSignalMalformedFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '1', 'fields', 'channel'],
+    filled: librarianMessagesLoggedSignalMalformedFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSignalMalformedFieldsFault',
+    table: 'librarian/messages.json',
+    place: ['logged', '1', 'fields', 'fault'],
+    filled: librarianMessagesLoggedSignalMalformedFieldsFault({
+      fault: '{fault}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedViewUnreadFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '2', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedViewUnreadFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedNeighboursFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '4', 'fields', 'count'],
+    filled: librarianMessagesLoggedNeighboursFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedVectorHitsFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '5', 'fields', 'count'],
+    filled: librarianMessagesLoggedVectorHitsFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextHitsFromViewsFieldsCount',
+    table: 'librarian/messages.json',
+    place: ['logged', '6', 'fields', 'count'],
+    filled: librarianMessagesLoggedTextHitsFromViewsFieldsCount({
+      count: '{count}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsChunkHits',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'chunkHits'],
+    filled: librarianMessagesLoggedTextScoresFieldsChunkHits({
+      chunkHits: '{chunkHits}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsResources',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'resources'],
+    filled: librarianMessagesLoggedTextScoresFieldsResources({
+      resources: '{resources}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsAboveFloor',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'aboveFloor'],
+    filled: librarianMessagesLoggedTextScoresFieldsAboveFloor({
+      aboveFloor: '{aboveFloor}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedTextScoresFieldsBelowFloor',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'belowFloor'],
+    filled: librarianMessagesLoggedTextScoresFieldsBelowFloor({
+      belowFloor: '{belowFloor}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedGraphBehindFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '9', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedGraphBehindFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedGraphBehindFieldsLastSequence',
+    table: 'librarian/messages.json',
+    place: ['logged', '9', 'fields', 'lastSequence'],
+    filled: librarianMessagesLoggedGraphBehindFieldsLastSequence({
+      lastSequence: '{lastSequence}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedIndexUnsettledFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '10', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedIndexUnsettledFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitationsSoughtFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '11', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitationsSoughtFieldsMotivation',
+    table: 'librarian/messages.json',
+    place: ['logged', '11', 'fields', 'motivation'],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsMotivation({
+      motivation: '{motivation}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitingFromViewFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '12', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitingFromViewFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedCitingUndescribedFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '13', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedCitingUndescribedFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
     function: 'serviceEnvironmentBootRefusalsLine',
     table: 'service-environment/boot-refusals.json',
     place: ['line'],
@@ -1029,7 +1184,7 @@ export const ROWS: readonly Row[] = [
       path: '{path}',
       service: '{service}',
       schema: '{schema}',
-      members: '{members}',
+      fault: '{fault}',
     }),
   },
   {
@@ -1048,33 +1203,6 @@ export const ROWS: readonly Row[] = [
     filled: serviceEnvironmentBootRefusalsRefusalsUnset({
       field: '{field}',
       name: '{name}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersMissing',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '0', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersMissing({
-      pointer: '{pointer}',
-      member: '{member}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersUndeclared',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '1', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersUndeclared({
-      pointer: '{pointer}',
-      members: '{members}',
-    }),
-  },
-  {
-    function: 'serviceEnvironmentBootRefusalsMembersOther',
-    table: 'service-environment/boot-refusals.json',
-    place: ['members', '2', 'line'],
-    filled: serviceEnvironmentBootRefusalsMembersOther({
-      pointer: '{pointer}',
-      why: '{why}',
     }),
   },
   {
@@ -1273,12 +1401,6 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesBootInvalid',
-    table: 'worker/messages.json',
-    place: ['boot', '3', 'refusal'],
-    filled: workerMessagesBootInvalid({ path: '{path}', reasons: '{reasons}' }),
-  },
-  {
     function: 'workerMessagesBootKeyUnset',
     table: 'worker/messages.json',
     place: ['boot', '4', 'refusal'],
@@ -1358,18 +1480,6 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['boot', '13', 'refusal'],
     filled: workerMessagesBootCannotListen({ port: '{port}', why: '{why}' }),
-  },
-  {
-    function: 'workerMessagesReasonsMissing',
-    table: 'worker/messages.json',
-    place: ['reasons', '0', 'line'],
-    filled: workerMessagesReasonsMissing({ member: '{member}' }),
-  },
-  {
-    function: 'workerMessagesReasonsOther',
-    table: 'worker/messages.json',
-    place: ['reasons', '1', 'line'],
-    filled: workerMessagesReasonsOther({ member: '{member}' }),
   },
   {
     function: 'workerMessagesJobMark',

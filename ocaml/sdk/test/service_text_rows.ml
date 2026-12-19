@@ -1022,17 +1022,6 @@ let rows : row list =
           ~origin:"{origin}";
     };
     {
-      function_ = "librarian_messages_boot_invalid";
-      table = "librarian/messages.json";
-      json =
-        Xynolog.Service_tables.Librarian_messages.t_json
-          Xynolog.Service_tables.Librarian_messages.table;
-      place = [ "boot"; "3"; "refusal" ];
-      filled =
-        Xynolog.Service_texts.librarian_messages_boot_invalid ~path:"{path}"
-          ~reasons:"{reasons}";
-    };
-    {
       function_ = "librarian_messages_boot_graph_in_memory";
       table = "librarian/messages.json";
       json =
@@ -1119,6 +1108,238 @@ let rows : row list =
           ~actor:"{actor}" ~provider:"{provider}" ~refused:"{refused}";
     };
     {
+      function_ = "librarian_messages_logged_request_malformed_fields_channel";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "0"; "fields"; "channel" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_request_malformed_fields_channel
+          ~channel:"{channel}";
+    };
+    {
+      function_ = "librarian_messages_logged_request_malformed_fields_fault";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "0"; "fields"; "fault" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_request_malformed_fields_fault
+          ~fault:"{fault}";
+    };
+    {
+      function_ = "librarian_messages_logged_signal_malformed_fields_channel";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "1"; "fields"; "channel" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_signal_malformed_fields_channel
+          ~channel:"{channel}";
+    };
+    {
+      function_ = "librarian_messages_logged_signal_malformed_fields_fault";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "1"; "fields"; "fault" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_signal_malformed_fields_fault
+          ~fault:"{fault}";
+    };
+    {
+      function_ = "librarian_messages_logged_view_unread_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "2"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_view_unread_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_neighbours_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "4"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_neighbours_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_vector_hits_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "5"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_vector_hits_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_hits_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "6"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_hits_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_chunk_hits";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "chunkHits" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_chunk_hits
+          ~chunk_hits:"{chunkHits}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_resources";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "resources" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_resources
+          ~resources:"{resources}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_above_floor";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "aboveFloor" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_above_floor
+          ~above_floor:"{aboveFloor}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_below_floor";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "belowFloor" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_below_floor
+          ~below_floor:"{belowFloor}";
+    };
+    {
+      function_ = "librarian_messages_logged_graph_behind_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "9"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_graph_behind_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_graph_behind_fields_last_sequence";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "9"; "fields"; "lastSequence" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_graph_behind_fields_last_sequence
+          ~last_sequence:"{lastSequence}";
+    };
+    {
+      function_ = "librarian_messages_logged_index_unsettled_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "10"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_index_unsettled_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citations_sought_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "11"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citations_sought_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_citations_sought_fields_motivation";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "11"; "fields"; "motivation" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citations_sought_fields_motivation
+          ~motivation:"{motivation}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citing_from_view_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "12"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citing_from_view_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citing_undescribed_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "13"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citing_undescribed_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
       function_ = "service_environment_boot_refusals_line";
       table = "service-environment/boot-refusals.json";
       json =
@@ -1175,7 +1396,7 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.service_environment_boot_refusals_refusals_invalid
           ~path:"{path}" ~service:"{service}" ~schema:"{schema}"
-          ~members:"{members}";
+          ~fault:"{fault}";
     };
     {
       function_ =
@@ -1200,40 +1421,6 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.service_environment_boot_refusals_refusals_unset
           ~field:"{field}" ~name:"{name}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_missing";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "0"; "line" ];
-      filled =
-        Xynolog.Service_texts.service_environment_boot_refusals_members_missing
-          ~pointer:"{pointer}" ~member:"{member}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_undeclared";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "1"; "line" ];
-      filled =
-        Xynolog.Service_texts
-        .service_environment_boot_refusals_members_undeclared
-          ~pointer:"{pointer}" ~members:"{members}";
-    };
-    {
-      function_ = "service_environment_boot_refusals_members_other";
-      table = "service-environment/boot-refusals.json";
-      json =
-        Xynolog.Service_tables.Service_environment_boot_refusals.t_json
-          Xynolog.Service_tables.Service_environment_boot_refusals.table;
-      place = [ "members"; "2"; "line" ];
-      filled =
-        Xynolog.Service_texts.service_environment_boot_refusals_members_other
-          ~pointer:"{pointer}" ~why:"{why}";
     };
     {
       function_ = "service_telemetry_log_lines_logger_simple";
@@ -1520,17 +1707,6 @@ let rows : row list =
         .weaver_messages_logged_rebuild_malformed_fields_error ~fault:"{fault}";
     };
     {
-      function_ = "worker_messages_boot_invalid";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "boot"; "3"; "refusal" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_boot_invalid ~path:"{path}"
-          ~reasons:"{reasons}";
-    };
-    {
       function_ = "worker_messages_boot_key_unset";
       table = "worker/messages.json";
       json =
@@ -1634,26 +1810,6 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.worker_messages_boot_cannot_listen ~port:"{port}"
           ~why:"{why}";
-    };
-    {
-      function_ = "worker_messages_reasons_missing";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "reasons"; "0"; "line" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_reasons_missing ~member:"{member}";
-    };
-    {
-      function_ = "worker_messages_reasons_other";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "reasons"; "1"; "line" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_reasons_other ~member:"{member}";
     };
     {
       function_ = "worker_messages_job_mark";

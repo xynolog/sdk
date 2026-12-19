@@ -7,7 +7,7 @@ module Xynolog.Internal.Generated.Models.SmelterMessages (SmelterMessages (..), 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Generated.Models.ServiceTelemetryMessages
+import Xynolog.Internal.Generated.Models.LibrarianMessages
 
 data SmelterMessages = SmelterMessages
   { smelterMessagesComment :: Text,

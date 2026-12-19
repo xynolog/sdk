@@ -768,19 +768,6 @@ let gateway_messages_challenges_refused ~origin =
    or, for a request that names none, the gateway's `publicUrl`. \
    protocol/specs/src/gateway/messages.json, /challenges/refused."]
 
-let librarian_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path;
-      " is not a librarian configuration document (LibrarianConfig):\n";
-      reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a LibrarianConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of \
-   definitions/tables/worker/messages.ml's `reasons`, for the first way it is \
-   not. protocol/specs/src/librarian/messages.json, /boot/3/refusal."]
-
 let librarian_messages_boot_graph_in_memory () =
   "graph.type is memory: a graph held in the librarian's own memory is not the \
    graph the Weaver writes"
@@ -885,6 +872,186 @@ let librarian_messages_boot_provider_unmade ~actor ~provider ~refused =
    `\\{refused\\}` definitions/tables/worker/messages.ml's `factory` row \
    `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal."]
 
+let librarian_messages_logged_request_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/channel."]
+
+let librarian_messages_logged_request_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/fault."]
+
+let librarian_messages_logged_signal_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/channel."]
+
+let librarian_messages_logged_signal_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/fault."]
+
+let librarian_messages_logged_view_unread_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A view that only adds to an answer and cannot be read (LIBRARIAN.md \
+   \194\167 What a failed read does): `\\{resourceId\\}` is the resource it is \
+   the view of. `error` says why. protocol/specs/src/librarian/messages.json, \
+   /logged/2/fields/resourceId."]
+
+let librarian_messages_logged_neighbours_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   neighbours the graph does not hold, or could not read, and the views do, so \
+   that each is described from its view: `\\{count\\}` is how many, in decimal \
+   digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count."]
+
+let librarian_messages_logged_vector_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   resources the vector index answered the graph does not hold, or could not \
+   read, and the views do, so that each is described from its view: \
+   `\\{count\\}` is how many, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/5/fields/count."]
+
+let librarian_messages_logged_text_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A text search answered by meaning (LIBRARIAN.md \194\167 Text search) that \
+   had resources on its page the graph does not hold, or could not read, and \
+   the views do, so that each is described from its view: `\\{count\\}` is how \
+   many, in decimal digits. protocol/specs/src/librarian/messages.json, \
+   /logged/6/fields/count."]
+
+let librarian_messages_logged_text_scores_fields_chunk_hits ~chunk_hits =
+  String.concat "" [ chunk_hits ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/chunkHits."]
+
+let librarian_messages_logged_text_scores_fields_resources ~resources =
+  String.concat "" [ resources ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/resources."]
+
+let librarian_messages_logged_text_scores_fields_above_floor ~above_floor =
+  String.concat "" [ above_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/aboveFloor."]
+
+let librarian_messages_logged_text_scores_fields_below_floor ~below_floor =
+  String.concat "" [ below_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/belowFloor."]
+
+let librarian_messages_logged_graph_behind_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId."]
+
+let librarian_messages_logged_graph_behind_fields_last_sequence ~last_sequence =
+  String.concat "" [ last_sequence ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence."]
+
+let librarian_messages_logged_index_unsettled_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource whose bytes the Smelter decided nothing of within \
+   the settle bound (LIBRARIAN.md \194\167 The two waits): `\\{resourceId\\}` \
+   is the resource. protocol/specs/src/librarian/messages.json, \
+   /logged/10/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_motivation ~motivation =
+  String.concat "" [ motivation ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/motivation."]
+
+let librarian_messages_logged_citing_from_view_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on (LIBRARIAN.md \194\167 What refers \
+   to a resource) that the graph does not hold, or could not read, and the \
+   views do: `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId."]
+
+let librarian_messages_logged_citing_undescribed_fields_resource_id ~resource_id
+    =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on that neither the graph nor a view \
+   that can be read describes, so that its entries state no name (LIBRARIAN.md \
+   \194\167 What refers to a resource): `\\{resourceId\\}` is the resource. \
+   Where its view could not be read, `view-unread` is logged too. \
+   protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId."]
+
 let service_environment_boot_refusals_line ~refusal =
   String.concat "" [ "[fatal] "; refusal ]
 [@@ocaml.doc
@@ -935,7 +1102,7 @@ let service_environment_boot_refusals_refusals_not_json ~path ~reason =
    /refusals/2/refusal."]
 
 let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
-    ~members =
+    ~fault =
   String.concat ""
     [
       path;
@@ -943,13 +1110,16 @@ let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
       service;
       " configuration document (";
       schema;
-      "):\n";
-      members;
+      "): ";
+      fault;
     ]
 [@@ocaml.doc
   "The document is not its schema's: `\\{path\\}` is the path as it was given, \
-   and `\\{members\\}` is one line of `members` for each way it is not, each \
-   on a line of its own. \
+   and `\\{fault\\}` the document's first fault, named as a payload's is \
+   (TRANSPORT-CONTRACT.md \194\167 Identity), in the words \
+   definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` \
+   of `nats` with no `servers`, which its schema does not refuse, `lacks` \
+   `signal.servers`. \
    protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/3/refusal."]
 
@@ -982,30 +1152,6 @@ let service_environment_boot_refusals_refusals_unset ~field ~name =
    empty: `\\{field\\}` is the member's JSON pointer, and `\\{name\\}` the \
    variable. protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/5/refusal."]
-
-let service_environment_boot_refusals_members_missing ~pointer ~member =
-  String.concat "" [ "  "; pointer; " is missing "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{member\\}` the \
-   member. protocol/specs/src/service-environment/boot-refusals.json, \
-   /members/0/line."]
-
-let service_environment_boot_refusals_members_undeclared ~pointer ~members =
-  String.concat "" [ "  "; pointer; " does not declare "; members ]
-[@@ocaml.doc
-  "An object with members its schema does not declare: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{members\\}` the \
-   members, joined by `, `. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/1/line."]
-
-let service_environment_boot_refusals_members_other ~pointer ~why =
-  String.concat "" [ "  "; pointer; " "; why ]
-[@@ocaml.doc
-  "Any other way a member is not its schema's: `\\{pointer\\}` is the member's \
-   JSON pointer, and `\\{why\\}` the validator's words, which vary and never \
-   carry the member's value. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/2/line."]
 
 let service_telemetry_log_lines_logger_simple ~timestamp ~level ~message =
   String.concat "" [ timestamp; " ["; level; "] "; message ]
@@ -1234,16 +1380,6 @@ let weaver_messages_logged_rebuild_malformed_fields_error ~fault =
    TRANSPORT-CONTRACT.md \194\167 Identity says a fault in. \
    protocol/specs/src/weaver/messages.json, /logged/7/fields/error."]
 
-let worker_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path; " is not a worker configuration document (WorkerConfig):\n"; reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a WorkerConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of `reasons`, for the first way it is \
-   not. protocol/specs/src/worker/messages.json, /boot/3/refusal."]
-
 let worker_messages_boot_key_unset () =
   "XYNOLOG_OIDC_CLIENT_KEY is not set in the worker's environment: a worker \
    signs in as a service account"
@@ -1378,19 +1514,6 @@ let worker_messages_boot_cannot_listen ~port ~why =
   "The service cannot listen on its `port`: `\\{port\\}` is the port, in \
    decimal digits, and `\\{why\\}` the system's reason, which varies. \
    protocol/specs/src/worker/messages.json, /boot/13/refusal."]
-
-let worker_messages_reasons_missing ~member =
-  String.concat "" [ "  Missing required property: "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{member\\}` is the \
-   member's name. protocol/specs/src/worker/messages.json, /reasons/0/line."]
-
-let worker_messages_reasons_other ~member =
-  String.concat "" [ "  "; member; ": is not what the schema states" ]
-[@@ocaml.doc
-  "Any other way the document is not its schema's: `\\{member\\}` is the names \
-   on the way from the document to the member, joined by `.`, with no index of \
-   an array. protocol/specs/src/worker/messages.json, /reasons/1/line."]
 
 let worker_messages_job_mark ~motivation =
   String.concat "" [ "mark ("; motivation; ")" ]
