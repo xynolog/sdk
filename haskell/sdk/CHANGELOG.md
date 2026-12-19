@@ -239,6 +239,44 @@ the coming release's, and gathers its changes as they land.
   `workerMessagesReasons`. The table of the shared refusals lists the Smelter
   among its `services`, and the Weaver's `boot` has the rows `unnamed`,
   `unreadable`, `not-json`, `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `Xynolog.ServiceTexts` gains a function
+  for each text a row fills, such as
+  `workerMessagesLoggedClaimDeclinedFieldsDomain`.
+  `Xynolog.Timing.inferenceTimeoutMs` is how long a worker gives one
+  generation, and `Xynolog.Timing.inferenceHeartbeatMs` how often it says again
+  where a detection stands while it awaits one.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `Xynolog.ServiceTexts`, `workerMessagesErrorsRefused`
+  is the error of a generation a provider refused, given what the provider is
+  called, the status and the message, in place of
+  `workerMessagesErrorsOllamaRefused`, `workerMessagesErrorsAnthropicRefused`
+  and `workerMessagesSaidAnthropic`. `workerMessagesErrorsLimitsRefused`,
+  `workerMessagesErrorsLimitsUnanswered` and
+  `workerMessagesErrorsLimitsUnstated` are the errors of learning a model's
+  limits, given what was asked, such as `workerMessagesSaidLimitsFromOllama`,
+  in place of `workerMessagesErrorsOllamaLimitsRefused`,
+  `workerMessagesErrorsAnthropicLimitsRefused`,
+  `workerMessagesErrorsAnthropicLimitsUnanswered`,
+  `workerMessagesErrorsNoContextLength` and `workerMessagesErrorsNoCeilings`.
+  `workerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
+  before `why`. The functions of the log lines of a generation asked for and
+  answered no longer name Anthropic, so
+  `workerMessagesLoggedAnthropicAskedFieldsModel` is
+  `workerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
+  `workerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they
+  were named `workerMessagesLoggedOllamaRefusedFieldsStatus`. The keys of
+  `inferenceProviderKeysProviders` in `InferenceProviderKeys` are each an
+  inference provider, a string before.
+- Protocol ce5d8f8 (protocol#245): `Xynolog.ProtocolData.inferenceDriverCases`
+  reads Protocol's new `inference/driver-cases.json`, what a driver of Google,
+  OpenAI or Together sends and how it reads each answer, as
+  `InferenceDriverCasesTable`. No SDK calls a provider, so the SDK runs none of
+  its cases. `ServiceTelemetryTelemetryMetricsItem` gains
+  `serviceTelemetryTelemetryMetricsItemUnit`, what a metric's values are in.
+  `Xynolog.Timing.inferenceLimitsTimeoutMs` is how long a service asked for its
+  engines' limits waits for what a provider says of one.
 
 ### Fixed
 

@@ -151,6 +151,37 @@ the coming release's, and gathers its changes as they land.
   The table of the shared refusals lists the Smelter among its `services`, and
   the Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`,
   `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `servicetexts` gains a function for each
+  text a row fills, such as `WorkerMessagesLoggedClaimDeclinedFieldsDomain`.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `servicetexts`, `WorkerMessagesErrorsRefused` is the
+  error of a generation a provider refused, given what the provider is called,
+  the status and the message, in place of `WorkerMessagesErrorsOllamaRefused`,
+  `WorkerMessagesErrorsAnthropicRefused` and `WorkerMessagesSaidAnthropic`.
+  `WorkerMessagesErrorsLimitsRefused`, `WorkerMessagesErrorsLimitsUnanswered`
+  and `WorkerMessagesErrorsLimitsUnstated` are the errors of learning a model's
+  limits, given what was asked, such as `WorkerMessagesSaidLimitsFromOllama`,
+  in place of `WorkerMessagesErrorsOllamaLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsUnanswered`,
+  `WorkerMessagesErrorsNoContextLength` and `WorkerMessagesErrorsNoCeilings`.
+  `WorkerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
+  before `why`. The functions of the log lines of a generation asked for and
+  answered no longer name Anthropic, so
+  `WorkerMessagesLoggedAnthropicAskedFieldsModel` is
+  `WorkerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
+  `WorkerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they
+  were named `WorkerMessagesLoggedOllamaRefusedFieldsStatus`. The keys of
+  `Providers` in `api.InferenceProviderKeys` are each an inference provider, a
+  string before.
+- Protocol ce5d8f8 (protocol#245): `protocoldata.LoadInferenceDriverCases`
+  reads Protocol's new `inference/driver-cases.json`, what a driver of Google,
+  OpenAI or Together sends and how it reads each answer, as
+  `protocoldata.InferenceDriverCases`. No SDK calls a provider, so the SDK runs
+  none of its cases. `api.ServiceTelemetryTelemetryMetricsItem` gains `Unit`,
+  what a metric's values are in.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

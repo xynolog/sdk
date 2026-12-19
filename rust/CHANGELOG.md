@@ -170,6 +170,45 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessages`. The table of the shared refusals lists the Smelter among
   its `services`, and the Weaver's `boot` has the rows `unnamed`, `unreadable`,
   `not-json`, `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `service_texts` gains a function for each
+  text a row fills, such as
+  `worker_messages_logged_claim_declined_fields_domain`.
+  `timing::INFERENCE_TIMEOUT` is how long a worker gives one generation, and
+  `timing::INFERENCE_HEARTBEAT` how often it says again where a detection
+  stands while it awaits one.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `service_texts`, `worker_messages_errors_refused` is
+  the error of a generation a provider refused, given what the provider is
+  called, the status and the message, in place of
+  `worker_messages_errors_ollama_refused`,
+  `worker_messages_errors_anthropic_refused` and
+  `worker_messages_said_anthropic`. `worker_messages_errors_limits_refused`,
+  `worker_messages_errors_limits_unanswered` and
+  `worker_messages_errors_limits_unstated` are the errors of learning a model's
+  limits, given what was asked, such as
+  `worker_messages_said_limits_from_ollama`, in place of
+  `worker_messages_errors_ollama_limits_refused`,
+  `worker_messages_errors_anthropic_limits_refused`,
+  `worker_messages_errors_anthropic_limits_unanswered`,
+  `worker_messages_errors_no_context_length` and
+  `worker_messages_errors_no_ceilings`. `worker_messages_errors_withheld` takes
+  `reason`, the provider's word for why, before `why`. The functions of the log
+  lines of a generation asked for and answered no longer name Anthropic, so
+  `worker_messages_logged_anthropic_asked_fields_model` is
+  `worker_messages_logged_asked_fields_model`, and those of a refused one are
+  named `worker_messages_logged_generation_refused_fields_status` and the like,
+  where they were named `worker_messages_logged_ollama_refused_fields_status`.
+  The keys of `providers` in `InferenceProviderKeys` are each an inference
+  provider, a string before.
+- Protocol ce5d8f8 (protocol#245): `protocol_data::inference_driver_cases`
+  reads Protocol's new `inference/driver-cases.json`, what a driver of Google,
+  OpenAI or Together sends and how it reads each answer, as
+  `InferenceDriverCases`. No SDK calls a provider, so the SDK runs none of its
+  cases. `ServiceTelemetryTelemetryMetricsItem` gains `unit`, what a metric's
+  values are in. `timing::INFERENCE_LIMITS_TIMEOUT` is how long a service asked
+  for its engines' limits waits for what a provider says of one.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no
