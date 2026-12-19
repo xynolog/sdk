@@ -35,6 +35,46 @@ let case (row : T.cases_item) () =
       | Ok _ -> Alcotest.fail "the value was read"
       | Error (M.Invalid_json message) -> Alcotest.fail message)
 
+(* A map of a GatheredContext, of as many members as its schema states at
+   most, and of one more. *)
+let most_members () =
+  let context types =
+    `Assoc
+      [
+        ( "focus",
+          `Assoc
+            [
+              ("kind", `String "resource");
+              ( "resource",
+                `Assoc
+                  [
+                    ("@context", `String "c");
+                    ("@id", `String "res-1");
+                    ("name", `String "n");
+                    ("representations", `List []);
+                  ] );
+            ] );
+        ("graph", `Assoc [ ("nodes", `List []); ("edges", `List []) ]);
+        ( "metadata",
+          `Assoc
+            [
+              ( "entityTypeFrequencies",
+                `Assoc
+                  (List.init types (fun n -> (Printf.sprintf "T%d" n, `Int 1)))
+              );
+            ] );
+      ]
+  in
+  let fault types =
+    match held "GatheredContext" (context types) with
+    | Ok _ -> None
+    | Error (M.Invalid_payload fault) -> Some fault.member
+    | Error (M.Invalid_json message) -> Alcotest.fail message
+  in
+  Alcotest.(check (option string)) "100 members" None (fault 100);
+  Alcotest.(check (option string))
+    "101 members" (Some "metadata.entityTypeFrequencies") (fault 101)
+
 (* [text] as [schema]'s typed read reads it. *)
 let read schema text =
   match M.of_name schema with
@@ -147,6 +187,11 @@ let () =
         List.map
           (fun row -> Alcotest.test_case (why row) `Quick (case row))
           client_shape_cases.cases );
+      ( "sizes",
+        [
+          Alcotest.test_case "a map holds no more members than it says" `Quick
+            most_members;
+        ] );
       ( "read past",
         [
           Alcotest.test_case

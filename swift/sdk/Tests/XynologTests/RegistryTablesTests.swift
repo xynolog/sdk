@@ -209,7 +209,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     case nil: kept[name] = .string(whole)
     case .resource?: kept[name] = .string("res-1")
     case .annotation?: kept[name] = .string("ann-1")
-    case .filters?:
+    case .filters?, .resourceFilters?:
       throw ShapeFailure.shape("\(name) is persisted per filters, which keeps nothing")
     }
   }

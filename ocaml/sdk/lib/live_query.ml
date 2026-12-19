@@ -381,7 +381,8 @@ let refetch t ~on ~payload =
                           resource = None || resource = Some value)
                         (name resource_way)
                       && (List.mem query
-                            Live_facts.Query.[ annotations; events; referenced_by ]
+                            Live_facts.Query.
+                              [ annotations; events; referenced_by ]
                          || Option.fold ~none:true
                               ~some:(fun value -> argument = Some value)
                               (name annotation_way)))

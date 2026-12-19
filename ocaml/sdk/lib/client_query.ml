@@ -66,8 +66,7 @@ let misused (name, resource, _) =
 (* Whether [name] asks for a page: its key's argument is the request it sends,
    and its value the whole answer. *)
 let paged name =
-  List.mem name
-    Live_facts.Query.[ resources; matched_resources; referenced_by ]
+  List.mem name Live_facts.Query.[ resources; matched_resources; referenced_by ]
 
 let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     ~client_id ~key () =
