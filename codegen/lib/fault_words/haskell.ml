@@ -10,14 +10,6 @@ let banner = Banner.lines ~from_:Table.from_ __FILE__
 let reason s =
   Haskell_sdk.Models.constructor "FrameRefusalReason" (Schema.String_literal s)
 
-let models =
-  [
-    H.import (generated ^ "Models.Fault") ~items:[ All "Fault" ];
-    H.import
-      (generated ^ "Models.FrameRefusalReason")
-      ~items:[ All "FrameRefusalReason" ];
-  ]
-
 let file (t : Table.t) =
   let fault member s =
     H.Constructor ("Fault", [ member; Constructor (reason s, []) ])
@@ -48,7 +40,14 @@ let file (t : Table.t) =
       H.banner;
       extensions = [ "OverloadedStrings" ];
       name = generated ^ "FaultSaid";
-      imports = H.import "Data.Text" ~items:[ Plain "Text" ] :: models;
+      imports =
+        [
+          H.import "Data.Text" ~items:[ Plain "Text" ];
+          H.import (generated ^ "Models.Fault") ~items:[ All "Fault" ];
+          H.import
+            (generated ^ "Models.FrameRefusalReason")
+            ~items:[ All "FrameRefusalReason" ];
+        ];
       body =
         [
           H.Value
@@ -67,7 +66,12 @@ let rows_file (t : Table.t) =
       H.banner;
       extensions = [ "OverloadedStrings" ];
       name = generated ^ "FaultSaidRows";
-      imports = H.import "Data.Text" ~items:[ Plain "Text" ] :: models;
+      imports =
+        [
+          H.import "Data.Text" ~items:[ Plain "Text" ];
+          H.import "Xynolog.Types"
+            ~items:[ All "Fault"; All "FrameRefusalReason" ];
+        ];
       body =
         [
           H.value ~about:[ Table.rows_about ] "faultSaidRows"
