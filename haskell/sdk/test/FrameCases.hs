@@ -25,7 +25,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.Internal.Generated.FaultSaid (faultSaid)
 import Xynolog.Internal.ReadJson (readStreamLine)
-import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StreamFrame qualified as Frame
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Timing.Settings qualified as Settings
