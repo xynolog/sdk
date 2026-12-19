@@ -27,6 +27,10 @@ the coming release's, and gathers its changes as they land.
   resource's id. Protocol's
   `librarian/derive-views-cases.json` holds it to the views every
   implementation reads.
+- `xynolog::locales`, generated from `locales/registry.json`: `LOCALES`, each
+  supported language's code, native name and English name, as a `LocaleInfo`,
+  in the registry's order. A worker tells a model which language a text is in
+  by its English name.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
