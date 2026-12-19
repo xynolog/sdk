@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 221] {
+pub fn rows() -> [Row; 235] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -1153,6 +1153,24 @@ pub fn rows() -> [Row; 221] {
             ),
         },
         Row {
+            function: "worker_messages_errors_pdf_cut_off",
+            table: "worker/messages.json",
+            place: &["errors", "19", "error"],
+            filled: worker_messages_errors_pdf_cut_off("{maxTokens}", "{said}"),
+        },
+        Row {
+            function: "worker_messages_errors_pdf_uncompiled",
+            table: "worker/messages.json",
+            place: &["errors", "20", "error"],
+            filled: worker_messages_errors_pdf_uncompiled("{said}"),
+        },
+        Row {
+            function: "worker_messages_errors_output_too_large",
+            table: "worker/messages.json",
+            place: &["errors", "21", "error"],
+            filled: worker_messages_errors_output_too_large("{bytes}"),
+        },
+        Row {
             function: "worker_messages_factory_key_required",
             table: "worker/messages.json",
             place: &["factory", "0", "refused"],
@@ -1221,6 +1239,12 @@ pub fn rows() -> [Row; 221] {
             table: "worker/messages.json",
             place: &["said", "0", "said"],
             filled: worker_messages_said_anthropic("{status}", "{message}"),
+        },
+        Row {
+            function: "worker_messages_said_compile_timed_out",
+            table: "worker/messages.json",
+            place: &["said", "1", "said"],
+            filled: worker_messages_said_compile_timed_out("{seconds}"),
         },
         Row {
             function: "worker_messages_stop_details_category",
@@ -1461,6 +1485,70 @@ pub fn rows() -> [Row; 221] {
             table: "worker/messages.json",
             place: &["logged", "16", "fields", "operation"],
             filled: worker_messages_logged_limits_unsent_fields_operation("{operation}"),
+        },
+        Row {
+            function: "worker_messages_logged_pdf_repaired_fields_attempt",
+            table: "worker/messages.json",
+            place: &["logged", "17", "fields", "attempt"],
+            filled: worker_messages_logged_pdf_repaired_fields_attempt("{attempt}"),
+        },
+        Row {
+            function: "worker_messages_logged_citations_unmarked_fields_citations",
+            table: "worker/messages.json",
+            place: &["logged", "18", "fields", "citations"],
+            filled: worker_messages_logged_citations_unmarked_fields_citations("{citations}"),
+        },
+        Row {
+            function: "worker_messages_logged_citation_unlanded_fields_cited_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "19", "fields", "citedResourceId"],
+            filled: worker_messages_logged_citation_unlanded_fields_cited_resource_id(
+                "{citedResourceId}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_pdf_text_absent_fields_job_id",
+            table: "worker/messages.json",
+            place: &["logged", "20", "fields", "jobId"],
+            filled: worker_messages_logged_pdf_text_absent_fields_job_id("{jobId}"),
+        },
+        Row {
+            function: "worker_messages_logged_pdf_text_absent_fields_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "20", "fields", "resourceId"],
+            filled: worker_messages_logged_pdf_text_absent_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "worker_messages_logged_pdf_text_absent_fields_citations",
+            table: "worker/messages.json",
+            place: &["logged", "20", "fields", "citations"],
+            filled: worker_messages_logged_pdf_text_absent_fields_citations("{citations}"),
+        },
+        Row {
+            function: "worker_messages_logged_citation_unfound_fields_job_id",
+            table: "worker/messages.json",
+            place: &["logged", "21", "fields", "jobId"],
+            filled: worker_messages_logged_citation_unfound_fields_job_id("{jobId}"),
+        },
+        Row {
+            function: "worker_messages_logged_citation_unfound_fields_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "21", "fields", "resourceId"],
+            filled: worker_messages_logged_citation_unfound_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "worker_messages_logged_citation_unfound_fields_cited_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "21", "fields", "citedResourceId"],
+            filled: worker_messages_logged_citation_unfound_fields_cited_resource_id(
+                "{citedResourceId}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_citation_unfound_fields_landed_page",
+            table: "worker/messages.json",
+            place: &["logged", "21", "fields", "landedPage"],
+            filled: worker_messages_logged_citation_unfound_fields_landed_page("{landedPage}"),
         },
     ]
 }

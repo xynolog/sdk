@@ -13,7 +13,7 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 | control notifications | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
 | error codes | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 | 71 |
 | identifier kinds | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
-| timing | 41 | 41 | 41 | 41 | 41 | 41 | 41 | 41 | 41 | 41 |
+| timing | 42 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | 42 |
 | option defaults | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | stored keys | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
 | service environment variables | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 |

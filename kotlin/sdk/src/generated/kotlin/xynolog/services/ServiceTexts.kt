@@ -524,6 +524,15 @@ public object ServiceTexts {
     /** A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits. protocol/specs/src/worker/messages.json, /errors/18/error. */
     public fun workerMessagesErrorsOverWindow(promptTokens: String, maxTokens: String, model: String, contextTokens: String): String = "The prompt (~" + promptTokens + " tokens) and the " + maxTokens + " tokens asked for are together over the context window of '" + model + "' (" + contextTokens + " tokens)"
 
+    /** A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/19/error. */
+    public fun workerMessagesErrorsPdfCutOff(maxTokens: String, said: String): String = "Generation stopped at the maxTokens ceiling (" + maxTokens + " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: " + said
+
+    /** A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/20/error. */
+    public fun workerMessagesErrorsPdfUncompiled(said: String): String = "Typst compilation failed after 2 repair attempts: " + said
+
+    /** A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error. */
+    public fun workerMessagesErrorsOutputTooLarge(bytes: String): String = "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
+
     /** A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /factory/0/refused. */
     public fun workerMessagesFactoryKeyRequired(called: String): String = "api_key is required for the " + called + " inference client"
 
@@ -556,6 +565,9 @@ public object ServiceTexts {
 
     /** An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text. protocol/specs/src/worker/messages.json, /said/0/said. */
     public fun workerMessagesSaidAnthropic(status: String, message: String): String = "Anthropic API error (" + status + "): " + message
+
+    /** A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits. protocol/specs/src/worker/messages.json, /said/1/said. */
+    public fun workerMessagesSaidCompileTimedOut(seconds: String): String = "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
 
     /** The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names. protocol/specs/src/worker/messages.json, /stopDetails/0/said. */
     public fun workerMessagesStopDetailsCategory(category: String): String = " (" + category + ")"
@@ -673,4 +685,34 @@ public object ServiceTexts {
 
     /** A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words. protocol/specs/src/worker/messages.json, /logged/16/fields/operation. */
     public fun workerMessagesLoggedLimitsUnsentFieldsOperation(operation: String): String = operation
+
+    /** A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/17/fields/attempt. */
+    public fun workerMessagesLoggedPdfRepairedFieldsAttempt(attempt: String): String = attempt
+
+    /** A PDF whose source compiles, and does not with each claim's end marked, so that it is uploaded without its citations (Y13): `{citations}` is how many there were, in decimal digits. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/18/fields/citations. */
+    public fun workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations: String): String = citations
+
+    /** A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points. protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId. */
+    public fun workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId: String): String = citedResourceId
+
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/jobId. */
+    public fun workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: String): String = jobId
+
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId. */
+    public fun workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/citations. */
+    public fun workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: String): String = citations
+
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/jobId. */
+    public fun workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: String): String = jobId
+
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId. */
+    public fun workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId. */
+    public fun workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId: String): String = citedResourceId
+
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage. */
+    public fun workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: String): String = landedPage
 }

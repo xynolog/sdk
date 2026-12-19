@@ -28,7 +28,7 @@ public data class WorkerMessages(
     public val details: kotlin.collections.List<WorkerMessagesDetailsItem>,
     /** Each `{said}` of `wait-stated`. */
     public val waits: kotlin.collections.List<WorkerMessagesWaitsItem>,
-    /** Each `{said}` of `anthropic-refused`: what a provider's refusal says. */
+    /** Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none. */
     public val said: kotlin.collections.List<WorkerMessagesSaidItem>,
     /** Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does. */
     public val stopDetails: kotlin.collections.List<WorkerMessagesStopDetailsItem>,

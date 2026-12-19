@@ -820,6 +820,7 @@ __all__ = [
     "WorkerPromptCasesMark",
     "WorkerPromptCasesOllama",
     "WorkerPromptCasesOptions",
+    "WorkerPromptCasesRepair",
     "WorkerPromptCasesRequestsItem",
     "WorkerPromptCasesTable",
     "WorkerPromptCasesYield",
@@ -5518,11 +5519,17 @@ class WorkerPromptCasesMark(WireModel, frozen=True, extra="forbid"):
     requests: list[WorkerPromptCasesRequestsItem]
 
 
+class WorkerPromptCasesRepair(WireModel, frozen=True, extra="forbid"):
+    error: str
+    source: str
+
+
 class WorkerPromptCasesYield(WireModel, frozen=True, extra="forbid"):
     why: str
     name: str
     job: Literal["yield"]
     params: JsonValue
+    repair: WorkerPromptCasesRepair | None = None
     piece: str
     prompt: str
     requests: list[WorkerPromptCasesRequestsItem]

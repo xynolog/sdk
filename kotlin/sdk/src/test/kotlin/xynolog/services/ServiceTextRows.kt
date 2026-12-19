@@ -1060,6 +1060,24 @@ internal object ServiceTextRows {
             filled = ServiceTexts.workerMessagesErrorsOverWindow(promptTokens = "{promptTokens}", maxTokens = "{maxTokens}", model = "{model}", contextTokens = "{contextTokens}"),
         ),
         ServiceTextRow(
+            function = "workerMessagesErrorsPdfCutOff",
+            table = "worker/messages.json",
+            place = listOf("errors", "19", "error"),
+            filled = ServiceTexts.workerMessagesErrorsPdfCutOff(maxTokens = "{maxTokens}", said = "{said}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesErrorsPdfUncompiled",
+            table = "worker/messages.json",
+            place = listOf("errors", "20", "error"),
+            filled = ServiceTexts.workerMessagesErrorsPdfUncompiled(said = "{said}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesErrorsOutputTooLarge",
+            table = "worker/messages.json",
+            place = listOf("errors", "21", "error"),
+            filled = ServiceTexts.workerMessagesErrorsOutputTooLarge(bytes = "{bytes}"),
+        ),
+        ServiceTextRow(
             function = "workerMessagesFactoryKeyRequired",
             table = "worker/messages.json",
             place = listOf("factory", "0", "refused"),
@@ -1124,6 +1142,12 @@ internal object ServiceTextRows {
             table = "worker/messages.json",
             place = listOf("said", "0", "said"),
             filled = ServiceTexts.workerMessagesSaidAnthropic(status = "{status}", message = "{message}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesSaidCompileTimedOut",
+            table = "worker/messages.json",
+            place = listOf("said", "1", "said"),
+            filled = ServiceTexts.workerMessagesSaidCompileTimedOut(seconds = "{seconds}"),
         ),
         ServiceTextRow(
             function = "workerMessagesStopDetailsCategory",
@@ -1358,6 +1382,66 @@ internal object ServiceTextRows {
             table = "worker/messages.json",
             place = listOf("logged", "16", "fields", "operation"),
             filled = ServiceTexts.workerMessagesLoggedLimitsUnsentFieldsOperation(operation = "{operation}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedPdfRepairedFieldsAttempt",
+            table = "worker/messages.json",
+            place = listOf("logged", "17", "fields", "attempt"),
+            filled = ServiceTexts.workerMessagesLoggedPdfRepairedFieldsAttempt(attempt = "{attempt}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationsUnmarkedFieldsCitations",
+            table = "worker/messages.json",
+            place = listOf("logged", "18", "fields", "citations"),
+            filled = ServiceTexts.workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations = "{citations}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationUnlandedFieldsCitedResourceId",
+            table = "worker/messages.json",
+            place = listOf("logged", "19", "fields", "citedResourceId"),
+            filled = ServiceTexts.workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId = "{citedResourceId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedPdfTextAbsentFieldsJobId",
+            table = "worker/messages.json",
+            place = listOf("logged", "20", "fields", "jobId"),
+            filled = ServiceTexts.workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId = "{jobId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedPdfTextAbsentFieldsResourceId",
+            table = "worker/messages.json",
+            place = listOf("logged", "20", "fields", "resourceId"),
+            filled = ServiceTexts.workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId = "{resourceId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedPdfTextAbsentFieldsCitations",
+            table = "worker/messages.json",
+            place = listOf("logged", "20", "fields", "citations"),
+            filled = ServiceTexts.workerMessagesLoggedPdfTextAbsentFieldsCitations(citations = "{citations}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationUnfoundFieldsJobId",
+            table = "worker/messages.json",
+            place = listOf("logged", "21", "fields", "jobId"),
+            filled = ServiceTexts.workerMessagesLoggedCitationUnfoundFieldsJobId(jobId = "{jobId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationUnfoundFieldsResourceId",
+            table = "worker/messages.json",
+            place = listOf("logged", "21", "fields", "resourceId"),
+            filled = ServiceTexts.workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId = "{resourceId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationUnfoundFieldsCitedResourceId",
+            table = "worker/messages.json",
+            place = listOf("logged", "21", "fields", "citedResourceId"),
+            filled = ServiceTexts.workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId = "{citedResourceId}"),
+        ),
+        ServiceTextRow(
+            function = "workerMessagesLoggedCitationUnfoundFieldsLandedPage",
+            table = "worker/messages.json",
+            place = listOf("logged", "21", "fields", "landedPage"),
+            filled = ServiceTexts.workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage = "{landedPage}"),
         ),
     )
 
