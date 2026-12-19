@@ -275,6 +275,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The graph's stores answer these histories; no SDK reads or writes \
              a graph store." );
+    ( "inference/driver-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "Xynolog's inference drivers send these requests and read these \
+             answers; no SDK calls a provider." );
     ( "jobs/filter-cases.json",
       function
       | Typescript ->

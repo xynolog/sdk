@@ -804,7 +804,6 @@ __all__ = [
     "SemanticMatch",
     "ServiceAddress",
     "ServiceEnvironmentBootRefusals",
-    "ServiceEnvironmentBootRefusalsMembersItem",
     "ServiceEnvironmentBootRefusalsRefusalsItem",
     "ServiceEnvironmentVariables",
     "ServiceEnvironmentVariablesVariablesItem",
@@ -838,6 +837,7 @@ __all__ = [
     "ServiceTelemetryTelemetryMetricsItemAttributesItem",
     "ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem",
     "ServiceTelemetryTelemetryMetricsItemInstrument",
+    "ServiceTelemetryTelemetryMetricsItemUnit",
     "ServiceTelemetryTelemetryResourceItem",
     "ServiceTelemetryTelemetrySpansItem",
     "ServiceTelemetryTelemetrySpansItemAttributesItem",
@@ -987,7 +987,6 @@ __all__ = [
     "WorkerMessagesErrorsItem",
     "WorkerMessagesFactoryItem",
     "WorkerMessagesJob",
-    "WorkerMessagesReasonsItem",
     "WorkerMessagesSaidItem",
     "WorkerMessagesStopDetailsItem",
     "WorkerMessagesWaitsItem",
@@ -1699,7 +1698,7 @@ type LogFormat = Annotated[
 
 class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that does not validate is refused at boot, naming each failing field.
+    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     gateway_url: Annotated[
@@ -5867,7 +5866,7 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
+    Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     kb: KbIdentity
@@ -6039,14 +6038,14 @@ class EmbeddingRequests(WireModel, frozen=True, extra="forbid"):
 
 class InferenceLimits(WireModel, frozen=True):
     """
-    A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+    A model's ceilings as its engine has learned them: from the provider itself where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the window of Together's model list, M8), and otherwise from the model catalogue the service's document names (B4): all of an OpenAI model's (M7), and what a Together model writes. Semantics differ by provider shape: Anthropic and Google report maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
     """
 
     context_tokens: Annotated[
         int,
         Field(
             alias="contextTokens",
-            description="The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.",
+            description="The context window in tokens. Anthropic and Google: maximum input tokens (output has its own ceiling). Ollama, OpenAI and Together: the shared input+output window.",
         ),
     ]
     max_output_tokens: Annotated[
@@ -6060,7 +6059,7 @@ class InferenceLimits(WireModel, frozen=True):
         bool | None,
         Field(
             alias="acceptsTemperature",
-            description="Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
+            description="Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: what the model catalogue says, M6 to M8). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.",
         ),
     ] = None
 
@@ -6471,7 +6470,7 @@ class GatewayConfigCapacity(WireModel, frozen=True, extra="forbid"):
 
 class GatewayConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
+    Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     kb: KbIdentity
@@ -6894,7 +6893,7 @@ class GraphCiter(WireModel, frozen=True, extra="forbid"):
 
 Neo4jUri = NewType("Neo4jUri", str)
 """
-Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). A service that speaks Bolt only refuses an HTTP address when it starts.
 """
 
 
@@ -7310,7 +7309,7 @@ class InferenceProviderKeys(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     providers: Annotated[
-        dict[str, InferenceProviderKeysProvidersValue],
+        dict[InferenceProvider, InferenceProviderKeysProvidersValue],
         Field(description="Each provider, by its name (InferenceProvider): every provider, and no other."),
     ]
 
@@ -9167,7 +9166,7 @@ class LibrarianConfigSearch(WireModel, frozen=True, extra="forbid"):
 
 class LibrarianConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+    Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     kb: KbIdentity
@@ -9253,9 +9252,30 @@ class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="for
 type WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal
 
 
+class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    level: LogLevel
+    situation: Annotated[
+        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
+    ]
+    message: Annotated[str, Field(description="The line's message, word for word.")]
+    fields: Annotated[
+        dict[str, str],
+        Field(
+            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
+        ),
+    ]
+    carries: Annotated[
+        list[str],
+        Field(
+            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
+        ),
+    ]
+
+
 class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9264,6 +9284,9 @@ class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
         Field(
             description="Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
         ),
+    ]
+    logged: Annotated[
+        list[SmelterMessagesLoggedItem], Field(description="Each message the Librarian logs that a reader of its output relies on.")
     ]
 
 
@@ -11024,12 +11047,6 @@ class ServiceEnvironmentBootRefusalsRefusalsItem(WireModel, frozen=True, extra="
     ]
 
 
-class ServiceEnvironmentBootRefusalsMembersItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
-    line: Annotated[str, Field(description="The line, filled as the row's `situation` says.")]
-
-
 class ServiceEnvironmentBootRefusals(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/service_environment/boot_refusals.ml: what a service writes when it refuses to start on its configuration document or its environment.
@@ -11042,10 +11059,6 @@ class ServiceEnvironmentBootRefusals(WireModel, frozen=True, extra="forbid"):
     ]
     exit_code: Annotated[int, Field(alias="exitCode", description="The status it exits with.")]
     refusals: Annotated[list[ServiceEnvironmentBootRefusalsRefusalsItem], Field(description="Each refusal.")]
-    members: Annotated[
-        list[ServiceEnvironmentBootRefusalsMembersItem],
-        Field(description="Each line of the refusal `invalid`: one for each way the document is not its schema's."),
-    ]
 
 
 type ServiceEnvironmentVariablesVariablesItemReadBy = Annotated[
@@ -11314,27 +11327,6 @@ class ServiceTelemetryLogLines(WireModel, frozen=True, extra="forbid"):
     supervisor: ServiceTelemetryLogLinesSupervisor
 
 
-class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    level: LogLevel
-    situation: Annotated[
-        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
-    ]
-    message: Annotated[str, Field(description="The line's message, word for word.")]
-    fields: Annotated[
-        dict[str, str],
-        Field(
-            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
-        ),
-    ]
-    carries: Annotated[
-        list[str],
-        Field(
-            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
-        ),
-    ]
-
-
 class ServiceTelemetryMessages(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/service_telemetry/messages.ml: the words of the messages more than one service logs that a reader relies on.
@@ -11389,6 +11381,13 @@ class ServiceTelemetryTelemetrySpansItem(WireModel, frozen=True, extra="forbid")
     attributes: Annotated[list[ServiceTelemetryTelemetrySpansItemAttributesItem], Field(description="The attributes the span carries.")]
 
 
+type ServiceTelemetryTelemetryMetricsItemUnit = Annotated[
+    Literal["ms", "s", "By"],
+    Field(
+        description="What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none."
+    ),
+]
+
 type ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem = str | bool
 
 
@@ -11411,6 +11410,7 @@ class ServiceTelemetryTelemetryMetricsItem(WireModel, frozen=True, extra="forbid
     name: Annotated[str, Field(description="The row's name; `{channel}` in it is the bus channel, and `{jobType}` the job's type.")]
     services: Annotated[list[ServiceTelemetryTelemetrySpansItemServicesItem], Field(description="The services that export the row.")]
     instrument: Annotated[ServiceTelemetryTelemetryMetricsItemInstrument, Field(description="The metric's instrument.")]
+    unit: ServiceTelemetryTelemetryMetricsItemUnit | None = None
     when: Annotated[ServiceTelemetryTelemetrySpansItemWhen, Field(description="When the row arrives.")]
     planes: Annotated[list[GatewayConfigSignalType] | None, Field(description="The only signal planes a gateway row arrives on.")] = None
     meaning: Annotated[str, Field(description="What the row says.")]
@@ -11856,7 +11856,7 @@ class SmelterChunking(WireModel, frozen=True, extra="forbid"):
 
 class SmelterConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything a Smelter reads at boot: nothing in it is defaulted by the Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack documents, and the Smelter reads it from the path its `--config` flag names. This schema is the contract, and a Smelter needs no launcher. Started without `--config`, or with a path that names no file, the Smelter refuses to start and says which. No secret is a value here: an embedding provider's key is named by the environment variable that holds it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+    Everything a Smelter reads at boot: nothing in it is defaulted by the Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack documents, and the Smelter reads it from the path its `--config` flag names. This schema is the contract, and a Smelter needs no launcher. Started without `--config`, or with a path that names no file, the Smelter refuses to start and says which. No secret is a value here: an embedding provider's key is named by the environment variable that holds it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     kb: KbIdentity
@@ -12789,7 +12789,7 @@ class WeaveRebuildCommand(WireModel, frozen=True):
 
 class WeaverConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver. The launcher writes it for the Weaver it starts, from the knowledge base's stack documents, and the Weaver reads it from the path its `--config` flag names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver another way writes the same document: this schema is the contract, and a Weaver needs no launcher. Started without `--config`, or with a path that names no file, the Weaver refuses to start and says which. No secret is a value here: the graph database's password is named by the environment variable that holds it, and the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+    Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver. The launcher writes it for the Weaver it starts, from the knowledge base's stack documents, and the Weaver reads it from the path its `--config` flag names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver another way writes the same document: this schema is the contract, and a Weaver needs no launcher. Started without `--config`, or with a path that names no file, the Weaver refuses to start and says which. No secret is a value here: the graph database's password is named by the environment variable that holds it, and the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     kb: KbIdentity
@@ -12976,7 +12976,7 @@ class WorkerKnowledgeBaseConfig(WireModel, frozen=True, extra="forbid"):
 
 class WorkerConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that does not validate is refused at boot, naming each failing field.
+    Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     knowledge_bases: Annotated[
@@ -13053,17 +13053,6 @@ class WorkerHealth(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-class WorkerMessagesReasonsItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
-    line: Annotated[
-        str,
-        Field(
-            description="The line, indented by two spaces. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
-    ]
-
-
 class WorkerMessagesJob(WireModel, frozen=True, extra="forbid"):
     """
     How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
@@ -13108,7 +13097,7 @@ class WorkerMessagesWaitsItem(WireModel, frozen=True, extra="forbid"):
     said: Annotated[
         str,
         Field(
-            description="The wait, as the header stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            description="The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
         ),
     ]
 
@@ -13118,9 +13107,7 @@ class WorkerMessagesSaidItem(WireModel, frozen=True, extra="forbid"):
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
     said: Annotated[
         str,
-        Field(
-            description="What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
+        Field(description="The words. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."),
     ]
 
 
@@ -13142,7 +13129,6 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
         list[WorkerMessagesBootItem],
         Field(description="Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`."),
     ]
-    reasons: Annotated[list[WorkerMessagesReasonsItem], Field(description="Each line of the `{reasons}` of `invalid`.")]
     job: WorkerMessagesJob
     errors: Annotated[
         list[WorkerMessagesErrorsItem],
@@ -13159,14 +13145,14 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     said: Annotated[
         list[WorkerMessagesSaidItem],
         Field(
-            description="Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
+            description="Each hole of an error that has words of its own: the `{source}` of an error of learning a model's limits, by provider, and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
         ),
     ]
     stop_details: Annotated[
         list[WorkerMessagesStopDetailsItem],
         Field(
             alias="stopDetails",
-            description="Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
+            description="Each part of the `{why}` of `withheld` and of `generation-failed`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.",
         ),
     ]
     logged: Annotated[

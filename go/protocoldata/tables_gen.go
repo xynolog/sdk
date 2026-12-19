@@ -2821,6 +2821,192 @@ type GraphStoreCases struct {
 	Cases   []GraphStoreCasesCasesItem `json:"cases"`
 }
 
+// InferenceDriverCasesInferenceProvider is inference_provider of
+// InferenceDriverCases's model.
+type InferenceDriverCasesInferenceProvider string
+
+// The values of InferenceDriverCasesInferenceProvider.
+const (
+	InferenceDriverCasesInferenceProviderAnthropic InferenceDriverCasesInferenceProvider = "anthropic"
+	InferenceDriverCasesInferenceProviderGoogle    InferenceDriverCasesInferenceProvider = "google"
+	InferenceDriverCasesInferenceProviderLlamacpp  InferenceDriverCasesInferenceProvider = "llamacpp"
+	InferenceDriverCasesInferenceProviderOllama    InferenceDriverCasesInferenceProvider = "ollama"
+	InferenceDriverCasesInferenceProviderOpenai    InferenceDriverCasesInferenceProvider = "openai"
+	InferenceDriverCasesInferenceProviderTogether  InferenceDriverCasesInferenceProvider = "together"
+	InferenceDriverCasesInferenceProviderVllm      InferenceDriverCasesInferenceProvider = "vllm"
+)
+
+// Valid is whether e is one of InferenceDriverCasesInferenceProvider's
+// values.
+func (e InferenceDriverCasesInferenceProvider) Valid() bool {
+	switch e {
+	case InferenceDriverCasesInferenceProviderAnthropic, InferenceDriverCasesInferenceProviderGoogle, InferenceDriverCasesInferenceProviderLlamacpp, InferenceDriverCasesInferenceProviderOllama, InferenceDriverCasesInferenceProviderOpenai, InferenceDriverCasesInferenceProviderTogether, InferenceDriverCasesInferenceProviderVllm:
+		return true
+	}
+	return false
+}
+
+// InferenceDriverCasesProvidersValue is providers_value of
+// InferenceDriverCases's model.
+type InferenceDriverCasesProvidersValue struct {
+	KeyHeader      string `json:"keyHeader"`
+	KeyValue       string `json:"keyValue"`
+	AtOnce         int    `json:"atOnce"`
+	ChecksYield    bool   `json:"checksYield"`
+	ConnectSeconds int    `json:"connectSeconds"`
+	LimitsSeconds  *int   `json:"limitsSeconds,omitempty"`
+}
+
+// InferenceDriverCasesModelsValue is models_value of InferenceDriverCases's
+// model.
+type InferenceDriverCasesModelsValue struct {
+	Provider           InferenceDriverCasesInferenceProvider `json:"provider"`
+	ContextTokens      int                                   `json:"contextTokens"`
+	MaxOutputTokens    int                                   `json:"maxOutputTokens"`
+	AcceptsTemperature *bool                                 `json:"acceptsTemperature,omitempty"`
+	HoldsToSchema      *bool                                 `json:"holdsToSchema,omitempty"`
+	ThinkingOff        *bool                                 `json:"thinkingOff,omitempty"`
+	Efforts            *[]string                             `json:"efforts,omitempty"`
+	LeastBudget        *int                                  `json:"leastBudget,omitempty"`
+}
+
+// InferenceDriverCasesFailure is failure of InferenceDriverCases's model.
+type InferenceDriverCasesFailure struct {
+	Row        string  `json:"row"`
+	Says       string  `json:"says"`
+	Raises     *string `json:"raises,omitempty"`
+	Status     *int    `json:"status,omitempty"`
+	StopReason *string `json:"stopReason,omitempty"`
+}
+
+// InferenceDriverCasesUnmadeItem is unmade_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesUnmadeItem struct {
+	Why     string                      `json:"why"`
+	Name    string                      `json:"name"`
+	Model   string                      `json:"model"`
+	Failure InferenceDriverCasesFailure `json:"failure"`
+}
+
+// InferenceDriverCasesLimitsItem is limits_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesLimitsItem struct {
+	Why        string                       `json:"why"`
+	Name       string                       `json:"name"`
+	Model      string                       `json:"model"`
+	Asked      []string                     `json:"asked"`
+	Status     *int                         `json:"status,omitempty"`
+	Answer     json.RawMessage              `json:"answer,omitempty"`
+	AnswerText *string                      `json:"answerText,omitempty"`
+	Limits     json.RawMessage              `json:"limits,omitempty"`
+	Failure    *InferenceDriverCasesFailure `json:"failure,omitempty"`
+	Logged     []string                     `json:"logged"`
+}
+
+// InferenceDriverCasesService is service of InferenceDriverCases's model.
+type InferenceDriverCasesService string
+
+// The values of InferenceDriverCasesService.
+const (
+	InferenceDriverCasesServiceWorker    InferenceDriverCasesService = "worker"
+	InferenceDriverCasesServiceLibrarian InferenceDriverCasesService = "librarian"
+)
+
+// Valid is whether e is one of InferenceDriverCasesService's values.
+func (e InferenceDriverCasesService) Valid() bool {
+	switch e {
+	case InferenceDriverCasesServiceWorker, InferenceDriverCasesServiceLibrarian:
+		return true
+	}
+	return false
+}
+
+// InferenceDriverCasesElements is elements of InferenceDriverCases's model.
+type InferenceDriverCasesElements struct {
+	Service InferenceDriverCasesService `json:"service"`
+	Format  string                      `json:"format"`
+}
+
+// InferenceDriverCasesRequestsItem is requests_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesRequestsItem struct {
+	Why         string                        `json:"why"`
+	Name        string                        `json:"name"`
+	Model       string                        `json:"model"`
+	Prompt      string                        `json:"prompt"`
+	MaxTokens   int                           `json:"maxTokens"`
+	Temperature float64                       `json:"temperature"`
+	Elements    *InferenceDriverCasesElements `json:"elements,omitempty"`
+	Path        *string                       `json:"path,omitempty"`
+	Body        *map[string]json.RawMessage   `json:"body,omitempty"`
+	Failure     *InferenceDriverCasesFailure  `json:"failure,omitempty"`
+}
+
+// InferenceDriverCasesAnswersItem is answers_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesAnswersItem struct {
+	Why          string                        `json:"why"`
+	Name         string                        `json:"name"`
+	Model        string                        `json:"model"`
+	Structured   bool                          `json:"structured"`
+	Status       *int                          `json:"status,omitempty"`
+	Answer       json.RawMessage               `json:"answer,omitempty"`
+	AnswerText   *string                       `json:"answerText,omitempty"`
+	Text         *string                       `json:"text,omitempty"`
+	Elements     *[]map[string]json.RawMessage `json:"elements,omitempty"`
+	StopReason   *string                       `json:"stopReason,omitempty"`
+	InputTokens  *int                          `json:"inputTokens,omitempty"`
+	OutputTokens *int                          `json:"outputTokens,omitempty"`
+	Failure      *InferenceDriverCasesFailure  `json:"failure,omitempty"`
+	Logged       []string                      `json:"logged"`
+}
+
+// InferenceDriverCasesItemAnswersItem is item_answers_item of
+// InferenceDriverCases's model.
+type InferenceDriverCasesItemAnswersItem struct {
+	Status  *int                        `json:"status,omitempty"`
+	Headers *map[string]string          `json:"headers,omitempty"`
+	DateIn  *int                        `json:"dateIn,omitempty"`
+	Body    *map[string]json.RawMessage `json:"body,omitempty"`
+}
+
+// InferenceDriverCasesAskingsItem is askings_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesAskingsItem struct {
+	Why          string                                 `json:"why"`
+	Name         string                                 `json:"name"`
+	Provider     *InferenceDriverCasesInferenceProvider `json:"provider,omitempty"`
+	Answers      []InferenceDriverCasesItemAnswersItem  `json:"answers"`
+	LeastWaitsMs []int                                  `json:"leastWaitsMs"`
+	MostWaitsMs  *[]int                                 `json:"mostWaitsMs,omitempty"`
+	Fails        *string                                `json:"fails,omitempty"`
+}
+
+// InferenceDriverCasesCountedItem is counted_item of InferenceDriverCases's
+// model.
+type InferenceDriverCasesCountedItem struct {
+	Why        string                                  `json:"why"`
+	Name       string                                  `json:"name"`
+	Providers  []InferenceDriverCasesInferenceProvider `json:"providers"`
+	Structured bool                                    `json:"structured"`
+	Fails      *string                                 `json:"fails,omitempty"`
+	Detail     *string                                 `json:"detail,omitempty"`
+	Outcome    *string                                 `json:"outcome,omitempty"`
+}
+
+// InferenceDriverCases is the table, as its schema's model states it.
+type InferenceDriverCases struct {
+	Comment   string                                                                       `json:"$comment"`
+	Providers map[InferenceDriverCasesInferenceProvider]InferenceDriverCasesProvidersValue `json:"providers"`
+	Models    map[string]InferenceDriverCasesModelsValue                                   `json:"models"`
+	Unmade    []InferenceDriverCasesUnmadeItem                                             `json:"unmade"`
+	Limits    []InferenceDriverCasesLimitsItem                                             `json:"limits"`
+	Requests  []InferenceDriverCasesRequestsItem                                           `json:"requests"`
+	Answers   []InferenceDriverCasesAnswersItem                                            `json:"answers"`
+	Askings   []InferenceDriverCasesAskingsItem                                            `json:"askings"`
+	Counted   []InferenceDriverCasesCountedItem                                            `json:"counted"`
+}
+
 // JobsFilterCasesJobType is job_type of JobsFilterCases's model.
 type JobsFilterCasesJobType string
 

@@ -2,22 +2,38 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.LibrarianMessages (LibrarianMessages (..), WorkerMessagesBootItem (..), WorkerMessagesBootItemOwnBootRefusal (..), WorkerMessagesBootItemSharedBootRefusal (..)) where
+module Xynolog.Internal.Generated.Models.LibrarianMessages (LibrarianMessages (..), SmelterMessagesLoggedItem (..), WorkerMessagesBootItem (..), WorkerMessagesBootItemOwnBootRefusal (..), WorkerMessagesBootItemSharedBootRefusal (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.LogLevel
 
 data LibrarianMessages = LibrarianMessages
   { librarianMessagesComment :: Text,
-    librarianMessagesBoot :: [WorkerMessagesBootItem]
+    librarianMessagesBoot :: [WorkerMessagesBootItem],
+    librarianMessagesLogged :: [SmelterMessagesLoggedItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON LibrarianMessages where parseJSON = withObject "LibrarianMessages" (\fields -> LibrarianMessages <$> (fields .: "$comment") <*> (fields .: "boot"))
+instance FromJSON LibrarianMessages where parseJSON = withObject "LibrarianMessages" (\fields -> LibrarianMessages <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "logged"))
 
-instance ToJSON LibrarianMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (librarianMessagesComment value))], [("boot", toJSON (librarianMessagesBoot value))]]))
+instance ToJSON LibrarianMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (librarianMessagesComment value))], [("boot", toJSON (librarianMessagesBoot value))], [("logged", toJSON (librarianMessagesLogged value))]]))
+
+data SmelterMessagesLoggedItem = SmelterMessagesLoggedItem
+  { smelterMessagesLoggedItemName :: Text,
+    smelterMessagesLoggedItemLevel :: LogLevel,
+    smelterMessagesLoggedItemSituation :: Text,
+    smelterMessagesLoggedItemMessage :: Text,
+    smelterMessagesLoggedItemFields :: KM.KeyMap Text,
+    smelterMessagesLoggedItemCarries :: [Text]
+  }
+  deriving (Eq, Show)
+
+instance FromJSON SmelterMessagesLoggedItem where parseJSON = withObject "SmelterMessagesLoggedItem" (\fields -> SmelterMessagesLoggedItem <$> (fields .: "name") <*> (fields .: "level") <*> (fields .: "situation") <*> (fields .: "message") <*> (fields .: "fields") <*> (fields .: "carries"))
+
+instance ToJSON SmelterMessagesLoggedItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (smelterMessagesLoggedItemName value))], [("level", toJSON (smelterMessagesLoggedItemLevel value))], [("situation", toJSON (smelterMessagesLoggedItemSituation value))], [("message", toJSON (smelterMessagesLoggedItemMessage value))], [("fields", toJSON (smelterMessagesLoggedItemFields value))], [("carries", toJSON (smelterMessagesLoggedItemCarries value))]]))
 
 data WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal WorkerMessagesBootItemSharedBootRefusal deriving (Eq, Show)
 

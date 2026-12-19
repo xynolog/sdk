@@ -6,11 +6,13 @@ module Xynolog.Internal.Generated.Models.InferenceProviderKeys (InferenceProvide
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
+import Xynolog.Internal.Generated.Models.InferenceProvider
 
 data InferenceProviderKeys = InferenceProviderKeys
   { inferenceProviderKeysComment :: Text,
-    inferenceProviderKeysProviders :: KM.KeyMap InferenceProviderKeysProvidersValue
+    inferenceProviderKeysProviders :: Map.Map InferenceProvider InferenceProviderKeysProvidersValue
   }
   deriving (Eq, Show)
 

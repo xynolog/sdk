@@ -1052,7 +1052,7 @@ export const JOBS_STORAGE: tables['JobsStorage'] = {
 /** protocol/specs/src/librarian/answer-formats.json, as `LibrarianAnswerFormats` types it. */
 export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
   $comment:
-    "What the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt definitions/tables/librarian/prompt_cases.ml's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.",
+    "What the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt definitions/tables/librarian/prompt_cases.ml's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member, but for OpenAI, whose form of it is definitions/tables/inference/driver_cases.ml's.",
   formats: [
     {
       name: 'score',
@@ -1100,7 +1100,7 @@ export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
 /** protocol/specs/src/librarian/messages.json, as `LibrarianMessages` types it. */
 export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
   $comment:
-    "The words of a Librarian's refusals to start on its document or its environment (LIBRARIAN.md § Settings), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each such refusal, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian's own. A refusal names the member of the document that is refused, and never a variable the document names: a secret written where its variable's name belongs is a value found in the document.",
+    "The words of a Librarian's refusals to start on its document or its environment (LIBRARIAN.md § Settings), and of the messages it logs that a reader of its output relies on, word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each such refusal, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian's own. A refusal names the member of the document that is refused, and never a variable the document names: a secret written where its variable's name belongs is a value found in the document. `logged` is each such message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. What other services log too is stated once for all of them: `confirmed` in definitions/tables/service_telemetry/messages.ml, and what a driver of a model and a limits answer log in definitions/tables/worker/messages.ml.",
   boot: [
     {
       name: 'unnamed',
@@ -1120,10 +1120,8 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
     },
     {
       name: 'invalid',
-      situation:
-        "The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.",
-      refusal:
-        '{path} is not a librarian configuration document (LibrarianConfig):\n{reasons}',
+      situation: 'The document is not a LibrarianConfig.',
+      bootRefusal: 'invalid',
     },
     {
       name: 'graph-in-memory',
@@ -1168,15 +1166,179 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
     {
       name: 'catalogue-refused',
       situation:
-        "An actor whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable` or `catalogue-lacks-model`.",
+        "An actor whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read, states nothing of the model, or names a least reasoning effort the provider has no level for: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`.",
       refusal:
         'modelCatalogue names {catalogue}, which does not serve the {actor}: {refused}',
     },
     {
       name: 'provider-unmade',
       situation:
-        "An actor of a provider the implementation makes no client of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`.",
+        "An actor of a provider the implementation makes no client of, or can make none of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made` or `unready`.",
       refusal: '{actor}.engine.provider is {provider}: {refused}',
+    },
+  ],
+  logged: [
+    {
+      name: 'request-malformed',
+      level: 'error',
+      situation:
+        "A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.",
+      message: "A request that is not its channel's was not handled",
+      fields: {
+        channel: '{channel}',
+        fault: '{fault}',
+      },
+      carries: [],
+    },
+    {
+      name: 'signal-malformed',
+      level: 'error',
+      situation:
+        "A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.",
+      message: "A signal that is not its channel's was passed by",
+      fields: {
+        channel: '{channel}',
+        fault: '{fault}',
+      },
+      carries: [],
+    },
+    {
+      name: 'view-unread',
+      level: 'warn',
+      situation:
+        'A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.',
+      message:
+        "A resource's view could not be read: the answer is made without it",
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'profiles-unread',
+      level: 'warn',
+      situation:
+        'A reply whose principals are to be named, where the profiles of those it mentions cannot be read (LIBRARIAN.md § Names). `error` says why.',
+      message: 'Profiles projection unreadable: this reply names no one',
+      fields: {},
+      carries: ['error'],
+    },
+    {
+      name: 'neighbours-from-views',
+      level: 'info',
+      situation:
+        'A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] neighborhood candidates hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'vector-hits-from-views',
+      level: 'info',
+      situation:
+        'A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] semantic candidates hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'text-hits-from-views',
+      level: 'info',
+      situation:
+        'A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] text search hits hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'text-scores',
+      level: 'debug',
+      situation:
+        'A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.',
+      message: 'Semantic score distribution of a text search',
+      fields: {
+        chunkHits: '{chunkHits}',
+        resources: '{resources}',
+        aboveFloor: '{aboveFloor}',
+        belowFloor: '{belowFloor}',
+      },
+      carries: ['topScore', 'bottomScore', 'floor'],
+    },
+    {
+      name: 'text-unanswered-by-meaning',
+      level: 'warn',
+      situation:
+        'A text search whose embedding or whose read of the vector index failed (LIBRARIAN.md § Text search). `reason` says why.',
+      message:
+        'A text search could not be answered by meaning, and is answered as finding nothing',
+      fields: {},
+      carries: ['reason'],
+    },
+    {
+      name: 'graph-behind',
+      level: 'warn',
+      situation:
+        'A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.',
+      message:
+        'Gather degraded: the graph did not come to hold a resource its view holds',
+      fields: {
+        resourceId: '{resourceId}',
+        lastSequence: '{lastSequence}',
+      },
+      carries: [],
+    },
+    {
+      name: 'index-unsettled',
+      level: 'warn',
+      situation:
+        'A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.',
+      message:
+        'Gather degraded: no similar passages, the vector index did not settle within the bound',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citations-sought',
+      level: 'debug',
+      situation:
+        'A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.',
+      message: 'Looking for annotations referencing resource',
+      fields: {
+        resourceId: '{resourceId}',
+        motivation: '{motivation}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citing-from-view',
+      level: 'info',
+      situation:
+        "A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.",
+      message:
+        'A citing resource was read from its view: the graph does not hold it',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citing-undescribed',
+      level: 'warn',
+      situation:
+        "A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.",
+      message: 'Referenced resource not found in graph or view',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
     },
   ],
 };
@@ -1185,8 +1347,8 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
     $comment:
-      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker service, a Librarian and a Weaver refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml, definitions/tables/weaver/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. The Weaver's `boot` has no row for some of its refusals, whose words are the implementation's. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
-    services: ['gateway', 'archivist', 'dispatcher'],
+      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig`, `DispatcherConfig` or `SmelterConfig`. A Worker service, a Librarian and a Weaver refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml, definitions/tables/weaver/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. Some refusals of the Smelter and of the Weaver have no row, and their words are the implementation's. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
+    services: ['gateway', 'archivist', 'dispatcher', 'smelter'],
     line: '[fatal] {refusal}',
     exitCode: 1,
     refusals: [
@@ -1213,9 +1375,9 @@ export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRe
       {
         name: 'invalid',
         situation:
-          "The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.",
+          "The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.",
         refusal:
-          '{path} is not a {service} configuration document ({schema}):\n{members}',
+          '{path} is not a {service} configuration document ({schema}): {fault}',
       },
       {
         name: 'no-service-account',
@@ -1230,26 +1392,6 @@ export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRe
           "A member of the document names an environment variable that is unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variable.",
         refusal:
           '{field} names the environment variable {name}, which is not set',
-      },
-    ],
-    members: [
-      {
-        name: 'missing',
-        situation:
-          "An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.",
-        line: '  {pointer} is missing {member}',
-      },
-      {
-        name: 'undeclared',
-        situation:
-          "An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.",
-        line: '  {pointer} does not declare {members}',
-      },
-      {
-        name: 'other',
-        situation:
-          "Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.",
-        line: '  {pointer} {why}',
       },
     ],
   };
@@ -1992,6 +2134,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           'librarian',
         ],
         instrument: 'gauge',
+        unit: 's',
         when: 'export',
         meaning: 'When the process started.',
         attributes: [],
@@ -2008,6 +2151,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           'librarian',
         ],
         instrument: 'gauge',
+        unit: 'ms',
         when: 'export',
         meaning:
           'Time the process could not serve anything, over the last export interval.',
@@ -2030,6 +2174,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           'librarian',
         ],
         instrument: 'gauge',
+        unit: 'By',
         when: 'export',
         meaning: 'Memory in use, allocated, allowed, and resident.',
         attributes: [
@@ -2111,9 +2256,10 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         name: 'xynolog.git.duration',
         services: ['archivist'],
         instrument: 'histogram',
+        unit: 'ms',
         when: 'traffic',
         meaning:
-          'How long each git command the staging driver ran took, in milliseconds, the failing ones too.',
+          'How long each git command the staging driver ran took, the failing ones too.',
         attributes: [
           {
             key: 'git.command',
@@ -2170,8 +2316,9 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         name: 'xynolog.job.duration',
         services: ['worker'],
         instrument: 'histogram',
+        unit: 'ms',
         when: 'traffic',
-        meaning: 'How long a worker held a job, in milliseconds.',
+        meaning: 'How long a worker held a job.',
         attributes: [
           {
             key: 'job.type',
@@ -2230,9 +2377,9 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         name: 'xynolog.inference.duration',
         services: ['worker', 'librarian'],
         instrument: 'histogram',
+        unit: 'ms',
         when: 'traffic',
-        meaning:
-          'How long each generation took, in milliseconds, the failing ones too.',
+        meaning: 'How long each generation took, the failing ones too.',
         attributes: [
           {
             key: 'inference.provider',
@@ -2316,9 +2463,10 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         name: 'xynolog.detection.call.duration',
         services: ['worker'],
         instrument: 'histogram',
+        unit: 'ms',
         when: 'traffic',
         meaning:
-          'How long each of those generations took, in milliseconds, the failing ones too.',
+          'How long each of those generations took, the failing ones too.',
         attributes: [
           {
             key: 'detection.label',
@@ -2547,10 +2695,36 @@ export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
     "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource that differs in several ways is logged once, with one of them.",
   boot: [
     {
+      name: 'unnamed',
+      situation:
+        'Started without `--config <path>` or `--config=<path>` naming a path.',
+      bootRefusal: 'unnamed',
+    },
+    {
+      name: 'unreadable',
+      situation: 'The path names no file the service can read.',
+      bootRefusal: 'unreadable',
+    },
+    {
+      name: 'not-json',
+      situation: 'The file is not JSON.',
+      bootRefusal: 'not-json',
+    },
+    {
+      name: 'invalid',
+      situation: 'The document is not a WeaverConfig.',
+      bootRefusal: 'invalid',
+    },
+    {
       name: 'no-service-account',
       situation:
         '`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.',
       bootRefusal: 'no-service-account',
+    },
+    {
+      name: 'unset',
+      situation: 'The variable `graph.passwordEnv` names is unset or empty.',
+      bootRefusal: 'unset',
     },
   ],
   logged: [
@@ -2654,7 +2828,7 @@ export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
 /** protocol/specs/src/worker/answer-formats.json, as `WorkerAnswerFormats` types it. */
 export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
   $comment:
-    'What a Worker service asks a model to answer in (WORKER-SERVICE.md § The request, § The five kinds of mark job): the JSON Schema of one element of the array a detection asks for. `formats` has one row for each motivation a `mark` job takes (MarkJobParams), named by it, and `count`, the count a linking job asks of each piece beside its extraction. A request asks for an array of `element`: on an Ollama engine as `format`, `{"type": "array", "items": <element>}` (D1), and on an Anthropic one as `output_config`, `{"format": {"type": "json_schema", "schema": {"type": "array", "items": <element>}}}` (D20), the element written as it is here, member for member. A generation (a `yield` job) asks for no format: its answer is the document.',
+    'What a Worker service asks a model to answer in (WORKER-SERVICE.md § The request, § The five kinds of mark job): the JSON Schema of one element of the array a detection asks for. `formats` has one row for each motivation a `mark` job takes (MarkJobParams), named by it, and `count`, the count a linking job asks of each piece beside its extraction. A request asks for an array of `element`: on an Ollama engine as `format`, `{"type": "array", "items": <element>}` (D1), and on an Anthropic one as `output_config`, `{"format": {"type": "json_schema", "schema": {"type": "array", "items": <element>}}}` (D20), the element written as it is here, member for member. What a Google, an OpenAI or a Together engine is sent of each (D23 to D25) is made of it in definitions/tables/inference/driver_cases.ml\'s `requests`. A generation (a `yield` job) asks for no format: its answer is the document.',
   formats: [
     {
       name: 'highlighting',
@@ -2791,7 +2965,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, the `{said}` of `anthropic-refused`, of `pdf-cut-off` and of `pdf-uncompiled`, and `withheld`'s `{why}`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
+    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, the `{source}` of `limits-refused`, `limits-unanswered` and `limits-unstated` and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, and the `{why}` of `withheld` and `generation-failed`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
   boot: [
     {
       name: 'unnamed',
@@ -2811,10 +2985,8 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     },
     {
       name: 'invalid',
-      situation:
-        'The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not.',
-      refusal:
-        '{path} is not a worker configuration document (WorkerConfig):\n{reasons}',
+      situation: 'The document is not a WorkerConfig.',
+      bootRefusal: 'invalid',
     },
     {
       name: 'key-unset',
@@ -2852,14 +3024,14 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'catalogue-refused',
       situation:
-        "An engine whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s `catalogue-unreadable` or `catalogue-lacks-model`.",
+        "An engine whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read, states nothing of the model, or names a least reasoning effort the provider has no level for: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`.",
       refusal:
         'modelCatalogue names {catalogue}, which does not serve knowledgeBases[{knowledgeBase}].engines[{engine}]: {refused}',
     },
     {
       name: 'provider-unmade',
       situation:
-        "An engine of a provider the implementation makes no client of: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `not-made`.",
+        "An engine of a provider the implementation makes no client of, or can make none of: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `not-made` or `unready`.",
       refusal:
         'knowledgeBases[{knowledgeBase}].engines[{engine}].engine.provider is {provider}: {refused}',
     },
@@ -2882,20 +3054,6 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       situation:
         "The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies.",
       refusal: 'Cannot listen on port {port}: {why}',
-    },
-  ],
-  reasons: [
-    {
-      name: 'missing',
-      situation:
-        "An object without a member its schema requires: `{member}` is the member's name.",
-      line: '  Missing required property: {member}',
-    },
-    {
-      name: 'other',
-      situation:
-        "Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array.",
-      line: '  {member}: is not what the schema states',
     },
   ],
   job: {
@@ -2943,36 +3101,43 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         'Inference window too small for detection: context {contextTokens} tokens minus scaffold {scaffoldTokens} leaves an input budget of {inputBudget} (need > 64). Use a model with a larger context window or reduce the prompt scaffold.',
     },
     {
-      name: 'ollama-refused',
+      name: 'refused',
       situation:
-        "An Ollama engine's generation refused: `{status}` is the status, and `{body}` the body, as it was sent.",
-      error: 'Ollama API error ({status}): {body}',
+        "A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.",
+      error: '{called} API error ({status}): {message}',
     },
     {
-      name: 'anthropic-refused',
+      name: 'generation-unanswered',
       situation:
-        "An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`.",
-      error: '{said}',
+        "A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.",
+      error:
+        "Failed to generate with '{model}' from {called}: no whole answer came",
+    },
+    {
+      name: 'generation-failed',
+      situation:
+        "A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds.",
+      error: '{called} reported that the generation failed: {code}{why}',
     },
     {
       name: 'unreadable',
       situation:
-        "An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped, `end_turn` where an Ollama engine's says `stop`.",
+        "An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none.",
       error:
         'Structured response could not be read: {detail} (stop_reason: {stopReason})',
     },
     {
       name: 'wait-stated',
       situation:
-        "A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `anthropic-refused` or `anthropic-limits-refused`, and `{said}` one of `waits`.",
+        "A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`.",
       error:
         '{failure}; the provider said to wait ({said}), which is longer than the 120 seconds this driver waits',
     },
     {
       name: 'withheld',
       situation:
-        "An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.",
-      error: 'The provider withheld its answer: refusal{why}',
+        "An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.",
+      error: 'The provider withheld its answer: {reason}{why}',
     },
     {
       name: 'no-structured-outputs',
@@ -2982,37 +3147,32 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         "Model '{model}' does not report support for strict structured outputs (Models API capabilities.structured_outputs). It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model that reports supported: true.",
     },
     {
-      name: 'ollama-limits-refused',
+      name: 'catalogue-no-structured-outputs',
       situation:
-        '`/api/show` refused: `{model}` is the model, `{status}` the status, and `{said}` the body, as it was sent.',
+        'A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model.',
       error:
-        "Failed to discover model limits for '{model}' from Ollama's /api/show: refused with status {status}: {said}",
+        "Model '{model}' is not known to hold a reply to a JSON Schema: the model catalogue does not say that it does. It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model the catalogue says holds a reply to a schema.",
     },
     {
-      name: 'anthropic-limits-refused',
+      name: 'limits-refused',
       situation:
-        'The Models API refused: `{model}` is the model, `{status}` the status, and `{said}` what `anthropic-refused` says of the refusal.',
+        "A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with.",
       error:
-        "Failed to discover model limits for '{model}' from the Models API: refused with status {status}: {said}",
+        "Failed to discover model limits for '{model}' from {source}: refused with status {status}: {message}",
     },
     {
-      name: 'no-context-length',
+      name: 'limits-unanswered',
       situation:
-        '`/api/show` answered with no context length: `{model}` is the model.',
-      error: "/api/show reports no context length for '{model}'",
-    },
-    {
-      name: 'no-ceilings',
-      situation:
-        'The Models API answered without a `max_input_tokens` or without a `max_tokens`, or with either null: `{model}` is the model.',
-      error: "Models API reports no context/output ceilings for '{model}'",
-    },
-    {
-      name: 'anthropic-limits-unanswered',
-      situation:
-        "A request that learns an Anthropic model's limits that ended with no answer and no status on every asking, as a connection that ends unanswered does: `{model}` is the model.",
+        "A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider.",
       error:
-        "Failed to discover model limits for '{model}' from the Models API",
+        "Failed to discover model limits for '{model}' from {source}: no whole answer came",
+    },
+    {
+      name: 'limits-unstated',
+      situation:
+        "A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8).",
+      error:
+        "Failed to discover model limits for '{model}' from {source}: its answer states none",
     },
     {
       name: 'unsupported-output',
@@ -3070,10 +3230,23 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         'the model catalogue (models.dev, {generatedAt}) states nothing of the model {model} of the provider {provider}',
     },
     {
+      name: 'effort-unsendable',
+      situation:
+        "A provider whose client is made with what the model catalogue says of its model, where the least reasoning effort the catalogue names is one the provider's API has no level for: `{effort}` is the effort, `{model}` the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.",
+      refused:
+        "the model catalogue names {effort} as the least reasoning effort of the model {model}, which {called}'s API has no level for",
+    },
+    {
       name: 'not-made',
       situation:
         'A provider the implementation makes no client of: `{provider}` is the provider.',
       refused: 'this implementation makes no client of the provider {provider}',
+    },
+    {
+      name: 'unready',
+      situation:
+        "A process that can make no client to send the provider's requests with, as one on a machine with no certificates to trust: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, and `{why}` is the reason, which varies.",
+      refused: 'no client can be made to ask {called} with: {why}',
     },
   ],
   details: [
@@ -3096,8 +3269,20 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'not-an-object',
       situation:
-        "An Ollama engine's answer whose body is not a JSON object, so that it states no text and no reason the model stopped, which is then `unknown`.",
+        'An answer given whole, and not as a stream, whose body is not a JSON object, so that it states no text and no reason the model stopped, which is then `unknown`.',
       detail: "the provider's answer is not a JSON object",
+    },
+    {
+      name: 'several',
+      situation:
+        "An answer that holds more than the one asked for, none of which is chosen: `{count}` is how many, in decimal digits: a Google answer's candidates, an OpenAI answer's final texts, or a Together answer's choices.",
+      detail: 'the reply holds {count} answers, not one',
+    },
+    {
+      name: 'no-elements',
+      situation:
+        "An OpenAI engine's answer that is JSON, and is not an object whose `elements` is an array (WORKER-SERVICE.md D24).",
+      detail: 'the reply is no object whose `elements` is an array',
     },
   ],
   waits: [
@@ -3111,13 +3296,37 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       situation: 'A `retry-after-ms` of `{milliseconds}`, as it was sent.',
       said: 'retry-after-ms: {milliseconds}',
     },
+    {
+      name: 'delay',
+      situation:
+        "A `retryDelay` of `{delay}`, as it was sent, in the `google.rpc.RetryInfo` of a Google refusal's body.",
+      said: 'retryDelay: {delay}',
+    },
   ],
   said: [
     {
-      name: 'anthropic',
+      name: 'limits-from-ollama',
       situation:
-        "An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.",
-      said: 'Anthropic API error ({status}): {message}',
+        "What is asked of an Ollama model's limits (WORKER-SERVICE.md M2): the `{source}` of each error of learning them.",
+      said: "Ollama's /api/show",
+    },
+    {
+      name: 'limits-from-anthropic',
+      situation:
+        "What is asked of an Anthropic model's limits (WORKER-SERVICE.md M5): the `{source}` of each error of learning them.",
+      said: 'the Models API',
+    },
+    {
+      name: 'limits-from-google',
+      situation:
+        "What is asked of a Google model's limits (WORKER-SERVICE.md M6): the `{source}` of each error of learning them.",
+      said: "Google's models.get",
+    },
+    {
+      name: 'limits-from-together',
+      situation:
+        "What is asked of a Together model's limits (WORKER-SERVICE.md M8): the `{source}` of each error of learning them.",
+      said: "Together's model list",
     },
     {
       name: 'compile-timed-out',
@@ -3130,13 +3339,19 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     {
       name: 'category',
       situation:
-        "The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+        "The withheld answer's `stop_details.category` is a text that is not empty, as an Anthropic one's can be: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.",
       said: ' ({category})',
+    },
+    {
+      name: 'prompt-blocked',
+      situation:
+        "What a Google engine's provider withheld it withheld for its prompt: the answer's `promptFeedback` states a `blockReason`.",
+      said: ' (the prompt was blocked)',
     },
     {
       name: 'explanation',
       situation:
-        "The withheld answer's `stop_details.explanation` is a text that is not empty: `{explanation}` is that text. It is null or absent where the refusal maps to no category the provider names.",
+        "The provider explains why in a text that is not empty: `{explanation}` is that text. It is an Anthropic answer's `stop_details.explanation`, a Google candidate's `finishMessage`, the `refusal` of an OpenAI answer's part of that `type`, or the `error.message` of an OpenAI answer that failed or of an `error` event in an Anthropic stream.",
       said: ': {explanation}',
     },
   ],
@@ -3189,19 +3404,6 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       carries: [],
     },
     {
-      name: 'ollama-refused',
-      level: 'error',
-      situation:
-        "An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in decimal digits, and `{body}` the body, as it was sent.",
-      message: 'Ollama API error',
-      fields: {
-        model: '{model}',
-        status: '{status}',
-        body: '{body}',
-      },
-      carries: [],
-    },
-    {
       name: 'ollama-empty',
       level: 'error',
       situation:
@@ -3227,10 +3429,10 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       carries: [],
     },
     {
-      name: 'anthropic-asked',
+      name: 'asked',
       level: 'debug',
       situation:
-        "An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent.",
+        "A generation of text on an engine of any provider but Ollama, before it is asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent.",
       message: 'Generating text with inference client',
       fields: {
         model: '{model}',
@@ -3240,10 +3442,10 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       carries: ['temperature'],
     },
     {
-      name: 'anthropic-asked-structured',
+      name: 'asked-structured',
       level: 'debug',
       situation:
-        "An Anthropic engine's generation of an array of objects, once its model is known to hold a reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent.",
+        "A generation of an array of objects on an engine of any provider but Ollama, once its model is known to hold a reply to a schema (F13) and before it is asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent.",
       message: 'Generating structured output with inference client',
       fields: {
         model: '{model}',
@@ -3253,36 +3455,36 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       carries: ['temperature'],
     },
     {
-      name: 'anthropic-answered',
+      name: 'answered',
       level: 'info',
       situation:
-        "An Anthropic engine's generation of text answered, whether asked with `stream` or not: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.",
+        "A generation of text answered, whether asked for as a stream or not, on an engine of any provider but Ollama: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none.",
       message: 'Text generation completed',
       fields: {
         model: '{model}',
         textLength: '{textLength}',
         stopReason: '{stopReason}',
       },
-      carries: ['requestId'],
+      carries: ['providerRequestId'],
     },
     {
-      name: 'anthropic-answered-structured',
+      name: 'answered-structured',
       level: 'info',
       situation:
-        "An Anthropic engine's generation of an array of objects answered with one: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none.",
+        "A generation of an array of objects answered with one, on an engine of any provider but Ollama: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none.",
       message: 'Structured generation completed',
       fields: {
         model: '{model}',
         items: '{items}',
         stopReason: '{stopReason}',
       },
-      carries: ['requestId'],
+      carries: ['providerRequestId'],
     },
     {
       name: 'anthropic-empty',
       level: 'error',
       situation:
-        "An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type` of each block of its `content`, in order.",
+        "An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `contentTypes` is the `type` of each block of its `content`, in order.",
       message: 'Empty response from Anthropic',
       fields: {
         model: '{model}',
@@ -3291,14 +3493,140 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       carries: ['contentTypes'],
     },
     {
+      name: 'google-empty',
+      level: 'error',
+      situation:
+        "A Google engine's answer with no text but the model's thoughts, or none (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thoughtsTokens` is the answer's `thoughtsTokenCount`, or null where it states none.",
+      message: 'Empty response from Google',
+      fields: {
+        model: '{model}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['thoughtsTokens'],
+    },
+    {
+      name: 'openai-empty',
+      level: 'error',
+      situation:
+        "An OpenAI engine's answer with no final text, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `outputTypes` is the `type` of each item of its `output`, in order.",
+      message: 'Empty response from OpenAI',
+      fields: {
+        model: '{model}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['outputTypes'],
+    },
+    {
+      name: 'together-empty',
+      level: 'error',
+      situation:
+        "A Together engine's answer with no `content`, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `reasoning`, or of its `reasoning_content`, in code points, or null where it carries neither.",
+      message: 'Empty response from Together',
+      fields: {
+        model: '{model}',
+        stopReason: '{stopReason}',
+      },
+      carries: ['thinkingChars'],
+    },
+    {
+      name: 'together-thinking',
+      level: 'warn',
+      situation:
+        "A Together engine's answer that carries a `reasoning` or a `reasoning_content` although it was asked with `reasoning.enabled` false, said once for the answer: `{model}` is the model, and `{thinkingChars}` its length in code points, in decimal digits.",
+      message: 'Model produced hidden thinking despite reasoning.enabled:false',
+      fields: {
+        model: '{model}',
+        thinkingChars: '{thinkingChars}',
+      },
+      carries: [],
+    },
+    {
+      name: 'together-window',
+      level: 'warn',
+      situation:
+        "A Together model whose entry in the model list states no context length, so that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is the model, and `{contextTokens}` that window, in decimal digits.",
+      message:
+        "Together's model list states no context length for the model: its window is the model catalogue's word",
+      fields: {
+        model: '{model}',
+        contextTokens: '{contextTokens}',
+      },
+      carries: [],
+    },
+    {
+      name: 'generation-refused',
+      level: 'error',
+      situation:
+        'A generation the provider refused, once it is not to be asked again (`refused`): `{provider}` is the provider, `{model}` the model, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with.',
+      message: 'The provider refused a generation',
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+        status: '{status}',
+        said: '{message}',
+      },
+      carries: [],
+    },
+    {
+      name: 'generation-unanswered',
+      level: 'error',
+      situation:
+        "A generation that ended with no status and no whole answer, once it is not to be asked again (`generation-unanswered`): `{provider}` is the provider, and `{model}` the model. `reason` is the failure's words and those of what caused it.",
+      message: 'The provider left a generation unanswered',
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+      },
+      carries: ['reason'],
+    },
+    {
+      name: 'generation-failed',
+      level: 'error',
+      situation:
+        'A generation the provider answered as failed (`generation-failed`): `{provider}` is the provider, `{model}` the model, and `{code}` the code it states, or `unknown` where it states none.',
+      message: 'The provider reported that a generation failed',
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+        code: '{code}',
+      },
+      carries: [],
+    },
+    {
+      name: 'not-an-object',
+      level: 'error',
+      situation:
+        "An answer given whole, and not as a stream, whose body is not a JSON object (`details`' `not-an-object`): `{provider}` is the provider, and `{model}` the model.",
+      message: "The provider's answer is not a JSON object",
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+      },
+      carries: [],
+    },
+    {
+      name: 'several',
+      level: 'error',
+      situation:
+        "An answer that holds more than the one asked for (`details`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` says it, and `{count}` how many it holds, in decimal digits.",
+      message: 'The provider answered with more than the one answer asked for',
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+        stopReason: '{stopReason}',
+        answers: '{count}',
+      },
+      carries: [],
+    },
+    {
       name: 'withheld',
       level: 'error',
       situation:
-        'An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its `stop_details.category`, or null where it states none.',
+        "An answer the provider withheld (`withheld`): `{model}` is the model, and `{reason}` the provider's word for why, as `withheld` fills it. `category` is an Anthropic answer's `stop_details.category`, or null where it states none or is another provider's.",
       message: 'The provider withheld its answer',
       fields: {
         model: '{model}',
-        stopReason: 'refusal',
+        stopReason: '{reason}',
       },
       carries: ['category'],
     },
@@ -3306,7 +3634,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'unreadable',
       level: 'error',
       situation:
-        "An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words.",
+        "An answer asked for as an array of objects that has a text and cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words.",
       message: 'Structured response could not be read',
       fields: {
         model: '{model}',
@@ -3330,11 +3658,22 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'limits-late',
       level: 'debug',
       situation:
-        'An engine left out of a limits answer because its limits were not learned within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model.',
+        'An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.',
       message: 'Limits report: consult exceeded budget — engine left out',
       fields: {
         engine: '{provider} {model}',
-        budgetMs: '1500',
+        budgetMs: '{budgetMs}',
+      },
+      carries: [],
+    },
+    {
+      name: 'limits-missed',
+      level: 'warn',
+      situation:
+        "Requests a service never read, because it fell behind the stream that carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request.",
+      message: 'Limits report fell behind the requests for limits',
+      fields: {
+        missed: '{missed}',
       },
       carries: [],
     },
@@ -3412,6 +3751,320 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         landedPage: '{landedPage}',
       },
       carries: ['exactPreview'],
+    },
+    {
+      name: 'claim-declined',
+      level: 'warn',
+      situation:
+        "A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.",
+      message: 'Claim declined; parked until the next wake-up',
+      fields: {
+        domain: '{domain}',
+      },
+      carries: ['code', 'refusal'],
+    },
+    {
+      name: 'cancel-requested',
+      level: 'info',
+      situation:
+        'A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.',
+      message:
+        'Cancel requested for active job — stopping at its next stopping place',
+      fields: {
+        jobId: '{jobId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'job-failed',
+      level: 'error',
+      situation:
+        "What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none.",
+      message: 'Job failed',
+      fields: {
+        jobId: '{jobId}',
+      },
+      carries: ['error', 'failureClass'],
+    },
+    {
+      name: 'failure-unsent',
+      level: 'error',
+      situation:
+        'A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.',
+      message: 'Job failure could not be reported',
+      fields: {
+        jobId: '{jobId}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'generation-out-of-time',
+      level: 'warn',
+      situation:
+        "A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.",
+      message: 'Aborting in-flight inference call at the timeout bound',
+      fields: {
+        provider: '{provider}',
+        model: '{model}',
+        label: '{provider}:{model}',
+        boundMs: '{boundMs}',
+      },
+      carries: [],
+    },
+    {
+      name: 'piece-halved',
+      level: 'warn',
+      situation:
+        "A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.",
+      message:
+        'Chunk call failed at a size-shaped bound — subdividing and retrying smaller',
+      fields: {
+        depth: '{depth}',
+        pieceChars: '{pieceChars}',
+        nextChunkSizeTokens: '{size}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'piece-asked-again',
+      level: 'warn',
+      situation:
+        'A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words.',
+      message: 'Floor-size piece truncated — re-rolling once before giving up',
+      fields: {
+        pieceChars: '{pieceChars}',
+        pieceTokens: '{pieceTokens}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'piece-kept',
+      level: 'warn',
+      situation:
+        'A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.',
+      message:
+        'Floor-size piece still flagged as collapsed — accepting its under-reported salvage and continuing',
+      fields: {
+        pieceChars: '{pieceChars}',
+        pieceTokens: '{pieceTokens}',
+        salvaged: '{mentions}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'extraction-asked',
+      level: 'debug',
+      situation:
+        "An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.",
+      message: 'Sending entity extraction request',
+      fields: {
+        entityTypes: '{entityType}',
+        chars: '{textLength}',
+        openingChunkSizeTokens: '{size}',
+        ceilingChunkSizeTokens: '{ceiling}',
+        outputBudget: '{output}',
+      },
+      carries: [],
+    },
+    {
+      name: 'extraction-answered',
+      level: 'debug',
+      situation:
+        "An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.",
+      message: 'Got entity extraction response',
+      fields: {
+        at: '{at}',
+        totalChars: '{textLength}',
+        chunkSizeTokens: '{size}',
+        pieceChars: '{pieceChars}',
+        items: '{items}',
+      },
+      carries: [],
+    },
+    {
+      name: 'count-failed',
+      level: 'warn',
+      situation:
+        'A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words.',
+      message:
+        'Count-verifier call failed — yield check skipped for this chunk',
+      fields: {
+        pieceChars: '{pieceChars}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'count-unanswered',
+      level: 'warn',
+      situation:
+        'A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.',
+      message:
+        'Count-verifier answer carried no count — yield check skipped for this chunk',
+      fields: {
+        pieceChars: '{pieceChars}',
+        stopReason: '{stopReason}',
+        elements: '{elements}',
+      },
+      carries: [],
+    },
+    {
+      name: 'proposals-read',
+      level: 'debug',
+      situation:
+        "A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.",
+      message: 'Read the proposals of a reply',
+      fields: {
+        motivation: '{motivation}',
+        proposals: '{proposals}',
+        elements: '{elements}',
+      },
+      carries: [],
+    },
+    {
+      name: 'mention-malformed',
+      level: 'debug',
+      situation:
+        "An element of an extraction's answer that is no proposal (D8). `entity` is the element, as the model answered it.",
+      message: 'Dropped malformed LLM entity',
+      fields: {},
+      carries: ['entity'],
+    },
+    {
+      name: 'mention-of-another-type',
+      level: 'warn',
+      situation:
+        'A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it.',
+      message: 'Mention dropped — not of an entity type that was asked for',
+      fields: {
+        text: '{exact}',
+        entityType: '{entityType}',
+      },
+      carries: [],
+    },
+    {
+      name: 'mention-unfound',
+      level: 'error',
+      situation:
+        'A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type.',
+      message: 'Entity dropped — text not found in source',
+      fields: {
+        text: '{exact}',
+        entityType: '{entityType}',
+      },
+      carries: [],
+    },
+    {
+      name: 'proposal-unfound',
+      level: 'warn',
+      situation:
+        "A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it.",
+      message: 'Proposal dropped — text not found in source',
+      fields: {
+        motivation: '{motivation}',
+        text: '{exact}',
+      },
+      carries: [],
+    },
+    {
+      name: 'tag-unfound',
+      level: 'warn',
+      situation:
+        'A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.',
+      message: 'Proposal dropped — text not found in source',
+      fields: {
+        motivation: 'tagging',
+        category: '{category}',
+        text: '{exact}',
+      },
+      carries: [],
+    },
+    {
+      name: 'anchored-in-doubt',
+      level: 'warn',
+      situation:
+        'A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).',
+      message: 'Annotation anchored via degraded method',
+      fields: {
+        label: '{label}',
+        text: '{exact}',
+        anchorMethod: '{anchorMethod}',
+      },
+      carries: [],
+    },
+    {
+      name: 'task-unknown',
+      level: 'warn',
+      situation:
+        'A yield job whose `task` is none GenerationJobRequest names, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.',
+      message: 'Unknown task — using it verbatim as the framing instruction',
+      fields: {
+        task: '{task}',
+      },
+      carries: [],
+    },
+    {
+      name: 'structure-unknown',
+      level: 'warn',
+      situation:
+        'A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.',
+      message:
+        'Unknown structure — passing it through as freeform organization guidance',
+      fields: {
+        structure: '{structure}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citation-unshown',
+      level: 'warn',
+      situation:
+        'A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote.',
+      message:
+        'Citation token references an id absent from the provided context — dropped',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citation-annotation-unshown',
+      level: 'warn',
+      situation:
+        "A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it.",
+      message:
+        'Citation token references an annotation absent from the provided context — dropped',
+      fields: {
+        resourceId: '{resourceId}',
+        annotationId: '{annotationId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citation-unnamed',
+      level: 'warn',
+      situation:
+        'A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source.',
+      message:
+        'Citation token names a source the context gave no name but its id — dropped',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'extension-of-another-format',
+      level: 'warn',
+      situation:
+        "A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.",
+      message:
+        'Storage URI extension does not match the generated format — writing it as requested',
+      fields: {
+        jobId: '{jobId}',
+        storageUri: '{storageUri}',
+        format: '{mediaType}',
+        expectedExtension: '{extension}',
+      },
+      carries: [],
     },
   ],
 };

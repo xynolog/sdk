@@ -15,12 +15,12 @@ public data class InferenceProviderKeys(
     @SerialName("\$comment")
     public val comment: String,
     /** Each provider, by its name (InferenceProvider): every provider, and no other. */
-    public val providers: kotlin.collections.Map<String, InferenceProviderKeysProvidersValue>,
+    public val providers: kotlin.collections.Map<InferenceProvider, InferenceProviderKeysProvidersValue>,
 ) {
     /** How Java makes a `InferenceProviderKeys`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val comment: String,
-        private val providers: kotlin.collections.Map<String, InferenceProviderKeysProvidersValue>,
+        private val providers: kotlin.collections.Map<InferenceProvider, InferenceProviderKeysProvidersValue>,
     ) {
         public fun build(): InferenceProviderKeys = InferenceProviderKeys(comment = comment, providers = providers)
     }
@@ -28,6 +28,6 @@ public data class InferenceProviderKeys(
     public companion object {
         /** A builder of a `InferenceProviderKeys` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, providers: kotlin.collections.Map<String, InferenceProviderKeysProvidersValue>): Builder = Builder(comment, providers)
+        public fun builder(comment: String, providers: kotlin.collections.Map<InferenceProvider, InferenceProviderKeysProvidersValue>): Builder = Builder(comment, providers)
     }
 }

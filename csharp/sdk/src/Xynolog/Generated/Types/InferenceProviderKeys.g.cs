@@ -8,5 +8,5 @@ namespace Xynolog.Types;
 public sealed record InferenceProviderKeys
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
-    [global::Xynolog.Serialization.Wire("providers")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Types.InferenceProviderKeysProvidersValue> Providers { get; init; }
+    [global::Xynolog.Serialization.Wire("providers")] public required global::System.Collections.Generic.IReadOnlyDictionary<global::Xynolog.Types.InferenceProvider, global::Xynolog.Types.InferenceProviderKeysProvidersValue> Providers { get; init; }
 }

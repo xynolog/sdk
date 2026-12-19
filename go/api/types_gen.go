@@ -841,8 +841,8 @@ func (e ApiVersion) Valid() bool {
 // committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's
 // other inputs are the environment variables
 // definitions/tables/service_environment/variables.ml lists for it. A
-// document that does not validate is refused at boot, naming each failing
-// field.
+// document that is not this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type ArchivistConfig struct {
 	// GatewayUrl The URL the Archivist reaches the gateway at: its only route to
 	// the bus.
@@ -5746,8 +5746,9 @@ func (e DiscoveryUnchangedKind) Valid() bool {
 // are never values here: a field that needs one names the environment
 // variable holding it. The dispatcher's other inputs are the environment
 // variables definitions/tables/service_environment/variables.ml lists for it,
-// and the ones this document names. A document that does not validate is
-// refused at boot, naming each failing field.
+// and the ones this document names. A document that is not this schema's is
+// refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type DispatcherConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the dispatcher reaches the gateway at: its only route
@@ -6871,9 +6872,9 @@ func (e FrameRefusalReason) Valid() bool {
 // that needs one names the environment variable holding it. The gateway's
 // other inputs are the environment variables
 // definitions/tables/service_environment/variables.ml lists for it, and the
-// ones this document names. A document that does not validate is refused at
-// boot — the gateway exits without serving — and the refusal names each
-// failing field by its JSON pointer.
+// ones this document names. A document that is not this schema's is refused
+// at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type GatewayConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// Port The port the gateway listens on, on every address the host has: IPv4
@@ -8389,18 +8390,20 @@ func (e InferenceKind) Valid() bool {
 }
 
 // InferenceLimits A model's ceilings as its engine has learned them: from the
-// provider itself where the provider states them (Anthropic's Models API,
-// WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model
-// catalogue the service's document names (B4). Semantics differ by provider
-// shape: Anthropic reports maximum input tokens in contextTokens with a
+// provider itself where the provider states them (WORKER-SERVICE.md: Ollama's
+// /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the
+// window of Together's model list, M8), and otherwise from the model
+// catalogue the service's document names (B4): all of an OpenAI model's (M7),
+// and what a Together model writes. Semantics differ by provider shape:
+// Anthropic and Google report maximum input tokens in contextTokens with a
 // separate output ceiling in maxOutputTokens; Ollama reports the shared
 // input+output window and mirrors it into both fields (there is no separate
 // output ceiling), so maxOutputTokens === contextTokens signals a shared
 // window.
 type InferenceLimits struct {
-	// ContextTokens The context window in tokens. Anthropic: maximum input
-	// tokens (output has its own ceiling). Ollama: the shared input+output
-	// window.
+	// ContextTokens The context window in tokens. Anthropic and Google: maximum
+	// input tokens (output has its own ceiling). Ollama, OpenAI and Together:
+	// the shared input+output window.
 	ContextTokens int `json:"contextTokens"`
 	// MaxOutputTokens Maximum output tokens per generation. Equal to
 	// contextTokens when the provider has a single shared window.
@@ -8408,9 +8411,10 @@ type InferenceLimits struct {
 	// AcceptsTemperature Whether this engine accepts a caller-supplied sampling
 	// temperature (Anthropic: false, since under version 2026-10-21 of its API,
 	// which every request of an Anthropic engine names, the provider refuses a
-	// temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
-	// M2). Consumers treat only an explicit false as 'hide temperature controls'
-	// — absence means no claim.
+	// temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2;
+	// Google, OpenAI and Together: what the model catalogue says, M6 to M8).
+	// Consumers treat only an explicit false as 'hide temperature controls' —
+	// absence means no claim.
 	AcceptsTemperature *bool `json:"acceptsTemperature,omitempty"`
 }
 
@@ -8475,7 +8479,7 @@ type InferenceProviderKeys struct {
 	Comment string `json:"$comment"`
 	// Providers Each provider, by its name (InferenceProvider): every provider,
 	// and no other.
-	Providers map[string]InferenceProviderKeysProvidersValue `json:"providers"`
+	Providers map[InferenceProvider]InferenceProviderKeysProvidersValue `json:"providers"`
 }
 
 type InferenceProviderKeysProvidersValue struct {
@@ -10937,8 +10941,9 @@ type LibrarianAnswerFormatsFormatsItem struct {
 // here: the graph database's password, an embedding provider's key and a
 // model provider's key are each named by the environment variable that holds
 // it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type LibrarianConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Librarian reaches the gateway at: its route to the
@@ -11069,13 +11074,17 @@ func (e LibrarianHealthStatus) Valid() bool {
 }
 
 // LibrarianMessages definitions/tables/librarian/messages.ml: the words of a
-// Librarian's refusals to start on its document or its environment.
+// Librarian's refusals to start on its document or its environment, and of
+// the messages it logs that a reader relies on.
 type LibrarianMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Boot Each refusal to start on its document or its environment, written in
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
+	// Logged Each message the Librarian logs that a reader of its output relies
+	// on.
+	Logged []SmelterMessagesLoggedItem `json:"logged"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -11083,6 +11092,7 @@ type LibrarianMessages struct {
 func (v LibrarianMessages) MarshalJSON() ([]byte, error) {
 	type written LibrarianMessages
 	v.Boot = listOf(v.Boot)
+	v.Logged = listOf(v.Logged)
 	return json.Marshal(written(v))
 }
 
@@ -12652,8 +12662,8 @@ func (e Neo4jGraphConfigType) Valid() bool {
 // refused, since encryption to a server nobody verified proves nothing about
 // who answers. A private certificate authority is trusted through the system
 // certificates of the container that connects. `http://` or `https://` is the
-// server's Query API (`http://host:7474`). The Python Weaver and Librarian
-// speak Bolt only, and refuse an HTTP address when they start.
+// server's Query API (`http://host:7474`). A service that speaks Bolt only
+// refuses an HTTP address when it starts.
 type Neo4jUri string
 
 // NewKnowledgeBase What registering a knowledge base takes: everything a
@@ -15059,9 +15069,6 @@ type ServiceEnvironmentBootRefusals struct {
 	ExitCode int `json:"exitCode"`
 	// Refusals Each refusal.
 	Refusals []ServiceEnvironmentBootRefusalsRefusalsItem `json:"refusals"`
-	// Members Each line of the refusal `invalid`: one for each way the document
-	// is not its schema's.
-	Members []ServiceEnvironmentBootRefusalsMembersItem `json:"members"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -15070,17 +15077,7 @@ func (v ServiceEnvironmentBootRefusals) MarshalJSON() ([]byte, error) {
 	type written ServiceEnvironmentBootRefusals
 	v.Services = listOf(v.Services)
 	v.Refusals = listOf(v.Refusals)
-	v.Members = listOf(v.Members)
 	return json.Marshal(written(v))
-}
-
-type ServiceEnvironmentBootRefusalsMembersItem struct {
-	// Name The situation's name.
-	Name string `json:"name"`
-	// Situation When it is written, and what fills each `{name}` of its text.
-	Situation string `json:"situation"`
-	// Line The line, filled as the row's `situation` says.
-	Line string `json:"line"`
 }
 
 type ServiceEnvironmentBootRefusalsRefusalsItem struct {
@@ -15665,6 +15662,10 @@ type ServiceTelemetryTelemetryMetricsItem struct {
 	Services []ServiceTelemetryTelemetrySpansItemServicesItem `json:"services"`
 	// Instrument The metric's instrument.
 	Instrument ServiceTelemetryTelemetryMetricsItemInstrument `json:"instrument"`
+	// Unit What its values are in, as UCUM writes it: the unit the metric is
+	// exported with. Absent where its values count things, and it is exported
+	// with none.
+	Unit *ServiceTelemetryTelemetryMetricsItemUnit `json:"unit,omitempty"`
 	// When When the row arrives.
 	When ServiceTelemetryTelemetrySpansItemWhen `json:"when"`
 	// Planes The only signal planes a gateway row arrives on.
@@ -15753,6 +15754,28 @@ const (
 func (e ServiceTelemetryTelemetryMetricsItemInstrument) Valid() bool {
 	switch e {
 	case ServiceTelemetryTelemetryMetricsItemInstrumentCounter, ServiceTelemetryTelemetryMetricsItemInstrumentUpDownCounter, ServiceTelemetryTelemetryMetricsItemInstrumentGauge, ServiceTelemetryTelemetryMetricsItemInstrumentHistogram:
+		return true
+	}
+	return false
+}
+
+// ServiceTelemetryTelemetryMetricsItemUnit What its values are in, as UCUM
+// writes it: the unit the metric is exported with. Absent where its values
+// count things, and it is exported with none.
+type ServiceTelemetryTelemetryMetricsItemUnit string
+
+// The values of ServiceTelemetryTelemetryMetricsItemUnit.
+const (
+	ServiceTelemetryTelemetryMetricsItemUnitMs ServiceTelemetryTelemetryMetricsItemUnit = "ms"
+	ServiceTelemetryTelemetryMetricsItemUnitS  ServiceTelemetryTelemetryMetricsItemUnit = "s"
+	ServiceTelemetryTelemetryMetricsItemUnitBy ServiceTelemetryTelemetryMetricsItemUnit = "By"
+)
+
+// Valid is whether e is one of ServiceTelemetryTelemetryMetricsItemUnit's
+// values.
+func (e ServiceTelemetryTelemetryMetricsItemUnit) Valid() bool {
+	switch e {
+	case ServiceTelemetryTelemetryMetricsItemUnitMs, ServiceTelemetryTelemetryMetricsItemUnitS, ServiceTelemetryTelemetryMetricsItemUnitBy:
 		return true
 	}
 	return false
@@ -16460,8 +16483,9 @@ type SmelterChunking struct {
 // the Smelter refuses to start and says which. No secret is a value here: an
 // embedding provider's key is named by the environment variable that holds
 // it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type SmelterConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Smelter reaches the gateway at: its route to the
@@ -18157,8 +18181,9 @@ type WeaveRebuildCommand struct {
 // and says which. No secret is a value here: the graph database's password is
 // named by the environment variable that holds it, and the Weaver's own
 // service account is `XYNOLOG_OIDC_CLIENT_ID` and
-// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-// validate is refused at boot, naming each failing field.
+// `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+// this schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type WeaverConfig struct {
 	Kb KbIdentity `json:"kb"`
 	// GatewayUrl The URL the Weaver reaches the gateway at: its route to the
@@ -18342,8 +18367,9 @@ type WorkerAnswerFormatsFormatsItem struct {
 // key is named by the environment variable that holds it, and the key the
 // worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY`
 // in its environment, an RSA private key; each knowledge base names the
-// client that holds its public half there. A document that does not validate
-// is refused at boot, naming each failing field.
+// client that holds its public half there. A document that is not this
+// schema's is refused at boot, by its first fault
+// (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 type WorkerConfig struct {
 	// KnowledgeBases The knowledge bases this worker does jobs for. At each it
 	// signs in, confirms which knowledge base it reached and claims for its
@@ -18547,8 +18573,6 @@ type WorkerMessages struct {
 	// Boot Each refusal to start, written in
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
-	// Reasons Each line of the `{reasons}` of `invalid`.
-	Reasons []WorkerMessagesReasonsItem `json:"reasons"`
 	// Job How an error names the job, by its type, as `{job}`: `{motivation}` is
 	// a mark job's motivation.
 	Job WorkerMessagesJob `json:"job"`
@@ -18562,13 +18586,13 @@ type WorkerMessages struct {
 	Details []WorkerMessagesDetailsItem `json:"details"`
 	// Waits Each `{said}` of `wait-stated`.
 	Waits []WorkerMessagesWaitsItem `json:"waits"`
-	// Said Each `{said}` that is a refusal's own words: a provider's, in
-	// `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
-	// `pdf-uncompiled`, where the compiler had none.
+	// Said Each hole of an error that has words of its own: the `{source}` of an
+	// error of learning a model's limits, by provider, and the `{said}` of
+	// `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
 	Said []WorkerMessagesSaidItem `json:"said"`
-	// StopDetails Each part of `withheld`'s `{why}`, in the order of its rows: a
-	// part is there where its `situation` holds, and `{why}` is empty where none
-	// does.
+	// StopDetails Each part of the `{why}` of `withheld` and of
+	// `generation-failed`, in the order of its rows: a part is there where its
+	// `situation` holds, and `{why}` is empty where none does.
 	StopDetails []WorkerMessagesStopDetailsItem `json:"stopDetails"`
 	// Logged Each message a Worker service logs that a reader of its output
 	// relies on, among them what its inference drivers and its limits answers
@@ -18581,7 +18605,6 @@ type WorkerMessages struct {
 func (v WorkerMessages) MarshalJSON() ([]byte, error) {
 	type written WorkerMessages
 	v.Boot = listOf(v.Boot)
-	v.Reasons = listOf(v.Reasons)
 	v.Errors = listOf(v.Errors)
 	v.Factory = listOf(v.Factory)
 	v.Details = listOf(v.Details)
@@ -18680,23 +18703,13 @@ type WorkerMessagesJob struct {
 	Yield string `json:"yield"`
 }
 
-type WorkerMessagesReasonsItem struct {
-	// Name The situation's name.
-	Name string `json:"name"`
-	// Situation When it is written, and what fills each `{name}` of its text.
-	Situation string `json:"situation"`
-	// Line The line, indented by two spaces. A `{name}` in it is filled with
-	// what the row's `situation` names, and nothing else in it varies.
-	Line string `json:"line"`
-}
-
 type WorkerMessagesSaidItem struct {
 	// Name The situation's name.
 	Name string `json:"name"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
-	// Said What the refusal says. A `{name}` in it is filled with what the row's
-	// `situation` names, and nothing else in it varies.
+	// Said The words. A `{name}` in it is filled with what the row's `situation`
+	// names, and nothing else in it varies.
 	Said string `json:"said"`
 }
 
@@ -18715,7 +18728,7 @@ type WorkerMessagesWaitsItem struct {
 	Name string `json:"name"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
-	// Said The wait, as the header stated it. A `{name}` in it is filled with
+	// Said The wait, as the refusal stated it. A `{name}` in it is filled with
 	// what the row's `situation` names, and nothing else in it varies.
 	Said string `json:"said"`
 }

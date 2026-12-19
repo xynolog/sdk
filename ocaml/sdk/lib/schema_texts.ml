@@ -1419,16 +1419,19 @@ let gateway_openapi =
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
-   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
-   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
-   service's document names (B4). Semantics differ by provider shape: \
-   Anthropic reports maximum input tokens in contextTokens with a separate \
-   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
-   window and mirrors it into both fields (there is no separate output \
-   ceiling), so maxOutputTokens === contextTokens signals a shared \
+   where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
+   Anthropic's Models API, M5; Google's models.get, M6; the window of \
+   Together's model list, M8), and otherwise from the model catalogue the \
+   service's document names (B4): all of an OpenAI model's (M7), and what a \
+   Together model writes. Semantics differ by provider shape: Anthropic and \
+   Google report maximum input tokens in contextTokens with a separate output \
+   ceiling in maxOutputTokens; Ollama reports the shared input+output window \
+   and mirrors it into both fields (there is no separate output ceiling), so \
+   maxOutputTokens === contextTokens signals a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
-   context window in tokens. Anthropic: maximum input tokens (output has its \
-   own ceiling). Ollama: the shared input+output \
+   context window in tokens. Anthropic and Google: maximum input tokens \
+   (output has its own ceiling). Ollama, OpenAI and Together: the shared \
+   input+output \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
@@ -1436,8 +1439,9 @@ let gateway_openapi =
    this engine accepts a caller-supplied sampling temperature (Anthropic: \
    false, since under version 2026-10-21 of its API, which every request of an \
    Anthropic engine names, the provider refuses a temperature on every model, \
-   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
-   explicit false as 'hide temperature controls' \226\128\148 absence means no \
+   WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: \
+   what the model catalogue says, M6 to M8). Consumers treat only an explicit \
+   false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -4051,8 +4055,9 @@ let service_schemas =
    `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs \
    are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it. A \
-   document that does not validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
+   document that is not this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
    URL the Archivist reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Archivist's service account signs in at, and whose tokens it \
@@ -4567,9 +4572,10 @@ let service_schemas =
    a field that needs one names the environment variable holding it. The \
    dispatcher's other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the dispatcher reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the dispatcher's service account signs in \
@@ -4805,10 +4811,10 @@ let service_schemas =
    that needs one names the environment variable holding it. The gateway's \
    other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot \226\128\148 the gateway exits without serving \226\128\148 and the \
-   refusal names each failing field by its JSON \
-   pointer.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
    port the gateway listens on, on every address the host has: IPv4 and \
    IPv6.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"publicUrl\":{\"description\":\"The \
    URL clients reach this gateway at: the `servers` entry of the OpenAPI \
@@ -5134,16 +5140,19 @@ let service_schemas =
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
-   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
-   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
-   service's document names (B4). Semantics differ by provider shape: \
-   Anthropic reports maximum input tokens in contextTokens with a separate \
-   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
-   window and mirrors it into both fields (there is no separate output \
-   ceiling), so maxOutputTokens === contextTokens signals a shared \
+   where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
+   Anthropic's Models API, M5; Google's models.get, M6; the window of \
+   Together's model list, M8), and otherwise from the model catalogue the \
+   service's document names (B4): all of an OpenAI model's (M7), and what a \
+   Together model writes. Semantics differ by provider shape: Anthropic and \
+   Google report maximum input tokens in contextTokens with a separate output \
+   ceiling in maxOutputTokens; Ollama reports the shared input+output window \
+   and mirrors it into both fields (there is no separate output ceiling), so \
+   maxOutputTokens === contextTokens signals a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
-   context window in tokens. Anthropic: maximum input tokens (output has its \
-   own ceiling). Ollama: the shared input+output \
+   context window in tokens. Anthropic and Google: maximum input tokens \
+   (output has its own ceiling). Ollama, OpenAI and Together: the shared \
+   input+output \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
@@ -5151,8 +5160,9 @@ let service_schemas =
    this engine accepts a caller-supplied sampling temperature (Anthropic: \
    false, since under version 2026-10-21 of its API, which every request of an \
    Anthropic engine names, the provider refuses a temperature on every model, \
-   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
-   explicit false as 'hide temperature controls' \226\128\148 absence means no \
+   WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: \
+   what the model catalogue says, M6 to M8). Consumers treat only an explicit \
+   false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -5765,9 +5775,10 @@ let service_schemas =
    graph database's password, an embedding provider's key and a model \
    provider's key are each named by the environment variable that holds it, \
    and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Librarian reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Librarian's service account signs in \
@@ -6084,9 +6095,9 @@ let service_schemas =
    server nobody verified proves nothing about who answers. A private \
    certificate authority is trusted through the system certificates of the \
    container that connects. `http://` or `https://` is the server's Query API \
-   (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and \
-   refuse an HTTP address when they \
-   start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
+   (`http://host:7474`). A service that speaks Bolt only refuses an HTTP \
+   address when it \
+   starts.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
    registering a knowledge base takes: everything a registered one holds but \
    its id, which the client's list makes. It has a did, because registering \
    follows a sign-in: the knowledge base has already said what it \
@@ -6537,9 +6548,10 @@ let service_schemas =
    and says which. No secret is a value here: an embedding provider's key is \
    named by the environment variable that holds it, and the Smelter's own \
    service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Smelter reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Smelter's service account signs in \
@@ -6808,9 +6820,10 @@ let service_schemas =
    refuses to start and says which. No secret is a value here: the graph \
    database's password is named by the environment variable that holds it, and \
    the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Weaver reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Weaver's service account signs in \
@@ -6863,9 +6876,10 @@ let service_schemas =
    key is named by the environment variable that holds it, and the key the \
    worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` \
    in its environment, an RSA private key; each knowledge base names the \
-   client that holds its public half there. A document that does not validate \
-   is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
+   client that holds its public half there. A document that is not this \
+   schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
    knowledge bases this worker does jobs for. At each it signs in, confirms \
    which knowledge base it reached and claims for its engines, apart from \
    every other: one knowledge base's trouble stops that knowledge base's work \
@@ -8174,10 +8188,9 @@ let stack_schemas : (string * string) list =
        refused, since encryption to a server nobody verified proves nothing \
        about who answers. A private certificate authority is trusted through \
        the system certificates of the container that connects. `http://` or \
-       `https://` is the server's Query API (`http://host:7474`). The Python \
-       Weaver and Librarian speak Bolt only, and refuse an HTTP address when \
-       they \
-       start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
+       `https://` is the server's Query API (`http://host:7474`). A service \
+       that speaks Bolt only refuses an HTTP address when it \
+       starts.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
     );
     ( "https://xynolog.org/protocol/ProjectConfig.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ProjectConfig.json\",\"title\":\"ProjectConfig\",\"description\":\"A \

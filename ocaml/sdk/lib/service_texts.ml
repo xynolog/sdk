@@ -768,19 +768,6 @@ let gateway_messages_challenges_refused ~origin =
    or, for a request that names none, the gateway's `publicUrl`. \
    protocol/specs/src/gateway/messages.json, /challenges/refused."]
 
-let librarian_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path;
-      " is not a librarian configuration document (LibrarianConfig):\n";
-      reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a LibrarianConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of \
-   definitions/tables/worker/messages.ml's `reasons`, for the first way it is \
-   not. protocol/specs/src/librarian/messages.json, /boot/3/refusal."]
-
 let librarian_messages_boot_graph_in_memory () =
   "graph.type is memory: a graph held in the librarian's own memory is not the \
    graph the Weaver writes"
@@ -870,20 +857,202 @@ let librarian_messages_boot_catalogue_refused ~catalogue ~actor ~refused =
     ]
 [@@ocaml.doc
   "An actor whose client is made with what the model catalogue says of its \
-   model, where the file `modelCatalogue` names cannot be read or states \
-   nothing of the model: `\\{catalogue\\}` is `modelCatalogue`, `\\{actor\\}` \
-   the actor, `matcher` or `gatherer`, and `\\{refused\\}` \
+   model, where the file `modelCatalogue` names cannot be read, states nothing \
+   of the model, or names a least reasoning effort the provider has no level \
+   for: `\\{catalogue\\}` is `modelCatalogue`, `\\{actor\\}` the actor, \
+   `matcher` or `gatherer`, and `\\{refused\\}` \
    definitions/tables/worker/messages.ml's `factory` row \
-   `catalogue-unreadable` or `catalogue-lacks-model`. \
+   `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`. \
    protocol/specs/src/librarian/messages.json, /boot/10/refusal."]
 
 let librarian_messages_boot_provider_unmade ~actor ~provider ~refused =
   String.concat "" [ actor; ".engine.provider is "; provider; ": "; refused ]
 [@@ocaml.doc
-  "An actor of a provider the implementation makes no client of: `\\{actor\\}` \
-   is the actor, `matcher` or `gatherer`, `\\{provider\\}` its provider, and \
-   `\\{refused\\}` definitions/tables/worker/messages.ml's `factory` row \
-   `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal."]
+  "An actor of a provider the implementation makes no client of, or can make \
+   none of: `\\{actor\\}` is the actor, `matcher` or `gatherer`, \
+   `\\{provider\\}` its provider, and `\\{refused\\}` \
+   definitions/tables/worker/messages.ml's `factory` row `not-made` or \
+   `unready`. protocol/specs/src/librarian/messages.json, /boot/11/refusal."]
+
+let librarian_messages_logged_request_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/channel."]
+
+let librarian_messages_logged_request_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A request whose payload is not its channel's (LIBRARIAN.md \194\167 What it \
+   answers), answered or not: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/fault."]
+
+let librarian_messages_logged_signal_malformed_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/channel."]
+
+let librarian_messages_logged_signal_malformed_fields_fault ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A signal it follows (definitions/tables/librarian/followed.ml) whose \
+   payload is not its channel's: `\\{channel\\}` is the channel, and \
+   `\\{fault\\}` the frame's first fault, in the words of \
+   definitions/tables/client/fault_words.ml. \
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/fault."]
+
+let librarian_messages_logged_view_unread_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A view that only adds to an answer and cannot be read (LIBRARIAN.md \
+   \194\167 What a failed read does): `\\{resourceId\\}` is the resource it is \
+   the view of. `error` says why. protocol/specs/src/librarian/messages.json, \
+   /logged/2/fields/resourceId."]
+
+let librarian_messages_logged_neighbours_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   neighbours the graph does not hold, or could not read, and the views do, so \
+   that each is described from its view: `\\{count\\}` is how many, in decimal \
+   digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count."]
+
+let librarian_messages_logged_vector_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
+   resources the vector index answered the graph does not hold, or could not \
+   read, and the views do, so that each is described from its view: \
+   `\\{count\\}` is how many, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/5/fields/count."]
+
+let librarian_messages_logged_text_hits_from_views_fields_count ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "A text search answered by meaning (LIBRARIAN.md \194\167 Text search) that \
+   had resources on its page the graph does not hold, or could not read, and \
+   the views do, so that each is described from its view: `\\{count\\}` is how \
+   many, in decimal digits. protocol/specs/src/librarian/messages.json, \
+   /logged/6/fields/count."]
+
+let librarian_messages_logged_text_scores_fields_chunk_hits ~chunk_hits =
+  String.concat "" [ chunk_hits ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/chunkHits."]
+
+let librarian_messages_logged_text_scores_fields_resources ~resources =
+  String.concat "" [ resources ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/resources."]
+
+let librarian_messages_logged_text_scores_fields_above_floor ~above_floor =
+  String.concat "" [ above_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/aboveFloor."]
+
+let librarian_messages_logged_text_scores_fields_below_floor ~below_floor =
+  String.concat "" [ below_floor ]
+[@@ocaml.doc
+  "A text search the vector index answered (LIBRARIAN.md \194\167 Text \
+   search): `\\{chunkHits\\}` is how many chunks it answered, \
+   `\\{resources\\}` how many resources they are of, and `\\{aboveFloor\\}` \
+   and `\\{belowFloor\\}` how many of those are kept and are not, each in \
+   decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
+   score of those resources, each null where there are none, and `floor` the \
+   semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
+   /logged/7/fields/belowFloor."]
+
+let librarian_messages_logged_graph_behind_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId."]
+
+let librarian_messages_logged_graph_behind_fields_last_sequence ~last_sequence =
+  String.concat "" [ last_sequence ]
+[@@ocaml.doc
+  "A gather of a resource the views hold, and the graph did not come to hold \
+   within the wait for it (LIBRARIAN.md \194\167 The two waits): \
+   `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
+   number its view states, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence."]
+
+let librarian_messages_logged_index_unsettled_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A gather of a resource whose bytes the Smelter decided nothing of within \
+   the settle bound (LIBRARIAN.md \194\167 The two waits): `\\{resourceId\\}` \
+   is the resource. protocol/specs/src/librarian/messages.json, \
+   /logged/10/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/resourceId."]
+
+let librarian_messages_logged_citations_sought_fields_motivation ~motivation =
+  String.concat "" [ motivation ]
+[@@ocaml.doc
+  "A request for what refers to a resource, before anything is read \
+   (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
+   the resource, and `\\{motivation\\}` the motivation the request names, or \
+   `all` where it names none. protocol/specs/src/librarian/messages.json, \
+   /logged/11/fields/motivation."]
+
+let librarian_messages_logged_citing_from_view_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on (LIBRARIAN.md \194\167 What refers \
+   to a resource) that the graph does not hold, or could not read, and the \
+   views do: `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId."]
+
+let librarian_messages_logged_citing_undescribed_fields_resource_id ~resource_id
+    =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource a page's annotations are on that neither the graph nor a view \
+   that can be read describes, so that its entries state no name (LIBRARIAN.md \
+   \194\167 What refers to a resource): `\\{resourceId\\}` is the resource. \
+   Where its view could not be read, `view-unread` is logged too. \
+   protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId."]
 
 let service_environment_boot_refusals_line ~refusal =
   String.concat "" [ "[fatal] "; refusal ]
@@ -935,7 +1104,7 @@ let service_environment_boot_refusals_refusals_not_json ~path ~reason =
    /refusals/2/refusal."]
 
 let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
-    ~members =
+    ~fault =
   String.concat ""
     [
       path;
@@ -943,13 +1112,16 @@ let service_environment_boot_refusals_refusals_invalid ~path ~service ~schema
       service;
       " configuration document (";
       schema;
-      "):\n";
-      members;
+      "): ";
+      fault;
     ]
 [@@ocaml.doc
   "The document is not its schema's: `\\{path\\}` is the path as it was given, \
-   and `\\{members\\}` is one line of `members` for each way it is not, each \
-   on a line of its own. \
+   and `\\{fault\\}` the document's first fault, named as a payload's is \
+   (TRANSPORT-CONTRACT.md \194\167 Identity), in the words \
+   definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` \
+   of `nats` with no `servers`, which its schema does not refuse, `lacks` \
+   `signal.servers`. \
    protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/3/refusal."]
 
@@ -982,30 +1154,6 @@ let service_environment_boot_refusals_refusals_unset ~field ~name =
    empty: `\\{field\\}` is the member's JSON pointer, and `\\{name\\}` the \
    variable. protocol/specs/src/service-environment/boot-refusals.json, \
    /refusals/5/refusal."]
-
-let service_environment_boot_refusals_members_missing ~pointer ~member =
-  String.concat "" [ "  "; pointer; " is missing "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{member\\}` the \
-   member. protocol/specs/src/service-environment/boot-refusals.json, \
-   /members/0/line."]
-
-let service_environment_boot_refusals_members_undeclared ~pointer ~members =
-  String.concat "" [ "  "; pointer; " does not declare "; members ]
-[@@ocaml.doc
-  "An object with members its schema does not declare: `\\{pointer\\}` is the \
-   object's JSON pointer, `/` for the document itself, and `\\{members\\}` the \
-   members, joined by `, `. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/1/line."]
-
-let service_environment_boot_refusals_members_other ~pointer ~why =
-  String.concat "" [ "  "; pointer; " "; why ]
-[@@ocaml.doc
-  "Any other way a member is not its schema's: `\\{pointer\\}` is the member's \
-   JSON pointer, and `\\{why\\}` the validator's words, which vary and never \
-   carry the member's value. \
-   protocol/specs/src/service-environment/boot-refusals.json, /members/2/line."]
 
 let service_telemetry_log_lines_logger_simple ~timestamp ~level ~message =
   String.concat "" [ timestamp; " ["; level; "] "; message ]
@@ -1234,16 +1382,6 @@ let weaver_messages_logged_rebuild_malformed_fields_error ~fault =
    TRANSPORT-CONTRACT.md \194\167 Identity says a fault in. \
    protocol/specs/src/weaver/messages.json, /logged/7/fields/error."]
 
-let worker_messages_boot_invalid ~path ~reasons =
-  String.concat ""
-    [
-      path; " is not a worker configuration document (WorkerConfig):\n"; reasons;
-    ]
-[@@ocaml.doc
-  "The document is not a WorkerConfig: `\\{path\\}` is the path as it was \
-   given, and `\\{reasons\\}` one line of `reasons`, for the first way it is \
-   not. protocol/specs/src/worker/messages.json, /boot/3/refusal."]
-
 let worker_messages_boot_key_unset () =
   "XYNOLOG_OIDC_CLIENT_KEY is not set in the worker's environment: a worker \
    signs in as a service account"
@@ -1323,13 +1461,14 @@ let worker_messages_boot_catalogue_refused ~catalogue ~knowledge_base ~engine
     ]
 [@@ocaml.doc
   "An engine whose client is made with what the model catalogue says of its \
-   model, where the file `modelCatalogue` names cannot be read or states \
-   nothing of the model: `\\{catalogue\\}` is `modelCatalogue`, \
-   `\\{knowledgeBase\\}` the index of the engine's knowledge base in \
-   `knowledgeBases`, and `\\{engine\\}` its index in that one's `engines`, \
-   each in decimal digits, and `\\{refused\\}` `factory`'s \
-   `catalogue-unreadable` or `catalogue-lacks-model`. \
-   protocol/specs/src/worker/messages.json, /boot/9/refusal."]
+   model, where the file `modelCatalogue` names cannot be read, states nothing \
+   of the model, or names a least reasoning effort the provider has no level \
+   for: `\\{catalogue\\}` is `modelCatalogue`, `\\{knowledgeBase\\}` the index \
+   of the engine's knowledge base in `knowledgeBases`, and `\\{engine\\}` its \
+   index in that one's `engines`, each in decimal digits, and `\\{refused\\}` \
+   `factory`'s `catalogue-unreadable`, `catalogue-lacks-model` or \
+   `effort-unsendable`. protocol/specs/src/worker/messages.json, \
+   /boot/9/refusal."]
 
 let worker_messages_boot_provider_unmade ~knowledge_base ~engine ~provider
     ~refused =
@@ -1345,12 +1484,12 @@ let worker_messages_boot_provider_unmade ~knowledge_base ~engine ~provider
       refused;
     ]
 [@@ocaml.doc
-  "An engine of a provider the implementation makes no client of: \
-   `\\{knowledgeBase\\}` is the index of its knowledge base in \
+  "An engine of a provider the implementation makes no client of, or can make \
+   none of: `\\{knowledgeBase\\}` is the index of its knowledge base in \
    `knowledgeBases`, and `\\{engine\\}` its index in that one's `engines`, \
    each in decimal digits, `\\{provider\\}` its provider, and `\\{refused\\}` \
-   `factory`'s `not-made`. protocol/specs/src/worker/messages.json, \
-   /boot/10/refusal."]
+   `factory`'s `not-made` or `unready`. \
+   protocol/specs/src/worker/messages.json, /boot/10/refusal."]
 
 let worker_messages_boot_domain_twice ~later ~earlier =
   String.concat ""
@@ -1378,19 +1517,6 @@ let worker_messages_boot_cannot_listen ~port ~why =
   "The service cannot listen on its `port`: `\\{port\\}` is the port, in \
    decimal digits, and `\\{why\\}` the system's reason, which varies. \
    protocol/specs/src/worker/messages.json, /boot/13/refusal."]
-
-let worker_messages_reasons_missing ~member =
-  String.concat "" [ "  Missing required property: "; member ]
-[@@ocaml.doc
-  "An object without a member its schema requires: `\\{member\\}` is the \
-   member's name. protocol/specs/src/worker/messages.json, /reasons/0/line."]
-
-let worker_messages_reasons_other ~member =
-  String.concat "" [ "  "; member; ": is not what the schema states" ]
-[@@ocaml.doc
-  "Any other way the document is not its schema's: `\\{member\\}` is the names \
-   on the way from the document to the member, joined by `.`, with no index of \
-   an array. protocol/specs/src/worker/messages.json, /reasons/1/line."]
 
 let worker_messages_job_mark ~motivation =
   String.concat "" [ "mark ("; motivation; ")" ]
@@ -1474,17 +1600,46 @@ let worker_messages_errors_window_too_small ~context_tokens ~scaffold_tokens
    the prompt without its piece, and `\\{inputBudget\\}` what is left, each in \
    decimal digits. protocol/specs/src/worker/messages.json, /errors/5/error."]
 
-let worker_messages_errors_ollama_refused ~status ~body =
-  String.concat "" [ "Ollama API error ("; status; "): "; body ]
+let worker_messages_errors_refused ~called ~status ~message =
+  String.concat "" [ called; " API error ("; status; "): "; message ]
 [@@ocaml.doc
-  "An Ollama engine's generation refused: `\\{status\\}` is the status, and \
-   `\\{body\\}` the body, as it was sent. \
+  "A generation the provider refused: `\\{called\\}` is the provider's \
+   `called` in definitions/tables/inference/provider_keys.ml, `\\{status\\}` \
+   the refusal's status, in decimal digits, and `\\{message\\}` the words of \
+   its body's `error.message`, or the body as it was sent where it is not JSON \
+   whose `error` has a `message` that is a text. \
    protocol/specs/src/worker/messages.json, /errors/6/error."]
 
-let worker_messages_errors_anthropic_refused ~said = String.concat "" [ said ]
+let worker_messages_errors_generation_unanswered ~model ~called =
+  String.concat ""
+    [
+      "Failed to generate with '";
+      model;
+      "' from ";
+      called;
+      ": no whole answer came";
+    ]
 [@@ocaml.doc
-  "An Anthropic engine's request refused: `\\{said\\}` is `said`'s \
-   `anthropic`. protocol/specs/src/worker/messages.json, /errors/7/error."]
+  "A generation that ended with no status and no whole answer, on every asking \
+   it was given (WORKER-SERVICE.md F10): its connection was not made, or ended \
+   first, as one that ends part of the way through a stream does, or with no \
+   message in it, or it held an event that is not JSON. `\\{model\\}` is the \
+   model, and `\\{called\\}` is the provider's `called` in \
+   definitions/tables/inference/provider_keys.ml. \
+   protocol/specs/src/worker/messages.json, /errors/7/error."]
+
+let worker_messages_errors_generation_failed ~called ~code ~why =
+  String.concat ""
+    [ called; " reported that the generation failed: "; code; why ]
+[@@ocaml.doc
+  "A generation the provider says failed, for a reason that withholds nothing \
+   (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or \
+   an `error` event in the stream an Anthropic answer is. `\\{called\\}` is \
+   the provider's `called` in definitions/tables/inference/provider_keys.ml, \
+   `\\{code\\}` the OpenAI answer's `error.code` or the Anthropic event's \
+   `error.type`, or `unknown` where it states none, and `\\{why\\}` \
+   `stopDetails`' `explanation`, where its situation holds. \
+   protocol/specs/src/worker/messages.json, /errors/8/error."]
 
 let worker_messages_errors_unreadable ~detail ~stop_reason =
   String.concat ""
@@ -1497,9 +1652,10 @@ let worker_messages_errors_unreadable ~detail ~stop_reason =
     ]
 [@@ocaml.doc
   "An answer that cannot be read: `\\{detail\\}` is one of `details`, and \
-   `\\{stopReason\\}` why the model stopped, `end_turn` where an Ollama \
-   engine's says `stop`. protocol/specs/src/worker/messages.json, \
-   /errors/8/error."]
+   `\\{stopReason\\}` why the model stopped: `end_turn` where it finished, \
+   `max_tokens` where it was cut off, the provider's own word for any other \
+   reason, and `unknown` where the provider states none. \
+   protocol/specs/src/worker/messages.json, /errors/9/error."]
 
 let worker_messages_errors_wait_stated ~failure ~said =
   String.concat ""
@@ -1511,18 +1667,22 @@ let worker_messages_errors_wait_stated ~failure ~said =
     ]
 [@@ocaml.doc
   "A refusal whose stated wait is over 120 seconds: `\\{failure\\}` is the \
-   refusal's error, `anthropic-refused` or `anthropic-limits-refused`, and \
-   `\\{said\\}` one of `waits`. protocol/specs/src/worker/messages.json, \
-   /errors/9/error."]
+   refusal's error, `refused` or `limits-refused`, and `\\{said\\}` one of \
+   `waits`. protocol/specs/src/worker/messages.json, /errors/10/error."]
 
-let worker_messages_errors_withheld ~why =
-  String.concat "" [ "The provider withheld its answer: refusal"; why ]
+let worker_messages_errors_withheld ~reason ~why =
+  String.concat "" [ "The provider withheld its answer: "; reason; why ]
 [@@ocaml.doc
-  "An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: \
-   `\\{why\\}` is made of `stopDetails`' parts, each where its situation \
-   holds. A streamed answer states its `stop_details` on its `message_delta` \
-   event, beside its `stop_reason`. protocol/specs/src/worker/messages.json, \
-   /errors/10/error."]
+  "An answer the provider withheld (WORKER-SERVICE.md F12): `\\{reason\\}` is \
+   the provider's word for why, and `\\{why\\}` is made of `stopDetails`' \
+   parts, each where its situation holds. The word is `refusal` of an \
+   Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that \
+   holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that \
+   is incomplete for that reason, and the `error.code` of one that failed for \
+   what was asked; and of a Google answer its `promptFeedback.blockReason`, or \
+   its candidate's `finishReason`. A streamed Anthropic answer states its \
+   `stop_details` on its `message_delta` event, beside its `stop_reason`. \
+   protocol/specs/src/worker/messages.json, /errors/11/error."]
 
 let worker_messages_errors_no_structured_outputs ~model =
   String.concat ""
@@ -1537,60 +1697,78 @@ let worker_messages_errors_no_structured_outputs ~model =
 [@@ocaml.doc
   "A mark job on an Anthropic model the Models API does not report strict \
    structured outputs for: `\\{model\\}` is the model. \
-   protocol/specs/src/worker/messages.json, /errors/11/error."]
-
-let worker_messages_errors_ollama_limits_refused ~model ~status ~said =
-  String.concat ""
-    [
-      "Failed to discover model limits for '";
-      model;
-      "' from Ollama's /api/show: refused with status ";
-      status;
-      ": ";
-      said;
-    ]
-[@@ocaml.doc
-  "`/api/show` refused: `\\{model\\}` is the model, `\\{status\\}` the status, \
-   and `\\{said\\}` the body, as it was sent. \
    protocol/specs/src/worker/messages.json, /errors/12/error."]
 
-let worker_messages_errors_anthropic_limits_refused ~model ~status ~said =
+let worker_messages_errors_catalogue_no_structured_outputs ~model =
+  String.concat ""
+    [
+      "Model '";
+      model;
+      "' is not known to hold a reply to a JSON Schema: the model catalogue \
+       does not say that it does. It is refused: a generation the provider \
+       does not hold to the schema can come back unreadable. Give the agent \
+       that does this work a model the catalogue says holds a reply to a \
+       schema.";
+    ]
+[@@ocaml.doc
+  "A generation of an array of objects on a Google, an OpenAI or a Together \
+   engine whose model the model catalogue does not say holds a reply to a \
+   schema, whether it says that it does not or says nothing of it: \
+   `\\{model\\}` is the model. protocol/specs/src/worker/messages.json, \
+   /errors/13/error."]
+
+let worker_messages_errors_limits_refused ~model ~source ~status ~message =
   String.concat ""
     [
       "Failed to discover model limits for '";
       model;
-      "' from the Models API: refused with status ";
+      "' from ";
+      source;
+      ": refused with status ";
       status;
       ": ";
-      said;
+      message;
     ]
 [@@ocaml.doc
-  "The Models API refused: `\\{model\\}` is the model, `\\{status\\}` the \
-   status, and `\\{said\\}` what `anthropic-refused` says of the refusal. \
-   protocol/specs/src/worker/messages.json, /errors/13/error."]
-
-let worker_messages_errors_no_context_length ~model =
-  String.concat "" [ "/api/show reports no context length for '"; model; "'" ]
-[@@ocaml.doc
-  "`/api/show` answered with no context length: `\\{model\\}` is the model. \
+  "A request that learns a model's limits refused: `\\{model\\}` is the model, \
+   `\\{source\\}` what was asked, `said`'s row for the provider, \
+   `\\{status\\}` the status, in decimal digits, and `\\{message\\}` what \
+   `refused` fills its `\\{message\\}` with. \
    protocol/specs/src/worker/messages.json, /errors/14/error."]
 
-let worker_messages_errors_no_ceilings ~model =
+let worker_messages_errors_limits_unanswered ~model ~source =
   String.concat ""
-    [ "Models API reports no context/output ceilings for '"; model; "'" ]
+    [
+      "Failed to discover model limits for '";
+      model;
+      "' from ";
+      source;
+      ": no whole answer came";
+    ]
 [@@ocaml.doc
-  "The Models API answered without a `max_input_tokens` or without a \
-   `max_tokens`, or with either null: `\\{model\\}` is the model. \
+  "A request that learns a model's limits that ended with no status and no \
+   whole answer, on every asking it was given: `\\{model\\}` is the model, and \
+   `\\{source\\}` what was asked, `said`'s row for the provider. \
    protocol/specs/src/worker/messages.json, /errors/15/error."]
 
-let worker_messages_errors_anthropic_limits_unanswered ~model =
+let worker_messages_errors_limits_unstated ~model ~source =
   String.concat ""
-    [ "Failed to discover model limits for '"; model; "' from the Models API" ]
+    [
+      "Failed to discover model limits for '";
+      model;
+      "' from ";
+      source;
+      ": its answer states none";
+    ]
 [@@ocaml.doc
-  "A request that learns an Anthropic model's limits that ended with no answer \
-   and no status on every asking, as a connection that ends unanswered does: \
-   `\\{model\\}` is the model. protocol/specs/src/worker/messages.json, \
-   /errors/16/error."]
+  "A request that learns a model's limits answered without them: `\\{model\\}` \
+   is the model, and `\\{source\\}` what was asked, `said`'s row for the \
+   provider. An Ollama's `/api/show` states no context length \
+   (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` \
+   or no `max_tokens`, or either as null (M5). Google's `models.get` states no \
+   `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is \
+   no array, or has no entry for the model (M8). \
+   protocol/specs/src/worker/messages.json, /errors/16/error."]
 
 let worker_messages_errors_unsupported_output ~media_type ~generatable =
   String.concat ""
@@ -1703,12 +1881,40 @@ let worker_messages_factory_catalogue_lacks_model ~generated_at ~model ~provider
    `\\{model\\}` the model, and `\\{provider\\}` the provider. \
    protocol/specs/src/worker/messages.json, /factory/2/refused."]
 
+let worker_messages_factory_effort_unsendable ~effort ~model ~called =
+  String.concat ""
+    [
+      "the model catalogue names ";
+      effort;
+      " as the least reasoning effort of the model ";
+      model;
+      ", which ";
+      called;
+      "'s API has no level for";
+    ]
+[@@ocaml.doc
+  "A provider whose client is made with what the model catalogue says of its \
+   model, where the least reasoning effort the catalogue names is one the \
+   provider's API has no level for: `\\{effort\\}` is the effort, \
+   `\\{model\\}` the model, and `\\{called\\}` is the provider's `called` in \
+   definitions/tables/inference/provider_keys.ml. \
+   protocol/specs/src/worker/messages.json, /factory/3/refused."]
+
 let worker_messages_factory_not_made ~provider =
   String.concat ""
     [ "this implementation makes no client of the provider "; provider ]
 [@@ocaml.doc
   "A provider the implementation makes no client of: `\\{provider\\}` is the \
-   provider. protocol/specs/src/worker/messages.json, /factory/3/refused."]
+   provider. protocol/specs/src/worker/messages.json, /factory/4/refused."]
+
+let worker_messages_factory_unready ~called ~why =
+  String.concat "" [ "no client can be made to ask "; called; " with: "; why ]
+[@@ocaml.doc
+  "A process that can make no client to send the provider's requests with, as \
+   one on a machine with no certificates to trust: `\\{called\\}` is the \
+   provider's `called` in definitions/tables/inference/provider_keys.ml, and \
+   `\\{why\\}` is the reason, which varies. \
+   protocol/specs/src/worker/messages.json, /factory/5/refused."]
 
 let worker_messages_details_not_json () = "response is not valid JSON"
 [@@ocaml.doc
@@ -1730,9 +1936,24 @@ let worker_messages_details_empty () = "response is empty"
 let worker_messages_details_not_an_object () =
   "the provider's answer is not a JSON object"
 [@@ocaml.doc
-  "An Ollama engine's answer whose body is not a JSON object, so that it \
-   states no text and no reason the model stopped, which is then `unknown`. \
-   protocol/specs/src/worker/messages.json, /details/3/detail."]
+  "An answer given whole, and not as a stream, whose body is not a JSON \
+   object, so that it states no text and no reason the model stopped, which is \
+   then `unknown`. protocol/specs/src/worker/messages.json, /details/3/detail."]
+
+let worker_messages_details_several ~count =
+  String.concat "" [ "the reply holds "; count; " answers, not one" ]
+[@@ocaml.doc
+  "An answer that holds more than the one asked for, none of which is chosen: \
+   `\\{count\\}` is how many, in decimal digits: a Google answer's candidates, \
+   an OpenAI answer's final texts, or a Together answer's choices. \
+   protocol/specs/src/worker/messages.json, /details/4/detail."]
+
+let worker_messages_details_no_elements () =
+  "the reply is no object whose `elements` is an array"
+[@@ocaml.doc
+  "An OpenAI engine's answer that is JSON, and is not an object whose \
+   `elements` is an array (WORKER-SERVICE.md D24). \
+   protocol/specs/src/worker/messages.json, /details/5/detail."]
 
 let worker_messages_waits_seconds ~seconds =
   String.concat "" [ "retry-after: "; seconds ]
@@ -1746,14 +1967,36 @@ let worker_messages_waits_milliseconds ~milliseconds =
   "A `retry-after-ms` of `\\{milliseconds\\}`, as it was sent. \
    protocol/specs/src/worker/messages.json, /waits/1/said."]
 
-let worker_messages_said_anthropic ~status ~message =
-  String.concat "" [ "Anthropic API error ("; status; "): "; message ]
+let worker_messages_waits_delay ~delay =
+  String.concat "" [ "retryDelay: "; delay ]
 [@@ocaml.doc
-  "An Anthropic engine's request refused: `\\{status\\}` is the refusal's \
-   status, in decimal digits, and `\\{message\\}` the words of its body's \
-   `error.message`, or the body as it was sent where it is not JSON whose \
-   `error` has a `message` that is a text. \
+  "A `retryDelay` of `\\{delay\\}`, as it was sent, in the \
+   `google.rpc.RetryInfo` of a Google refusal's body. \
+   protocol/specs/src/worker/messages.json, /waits/2/said."]
+
+let worker_messages_said_limits_from_ollama () = "Ollama's /api/show"
+[@@ocaml.doc
+  "What is asked of an Ollama model's limits (WORKER-SERVICE.md M2): the \
+   `\\{source\\}` of each error of learning them. \
    protocol/specs/src/worker/messages.json, /said/0/said."]
+
+let worker_messages_said_limits_from_anthropic () = "the Models API"
+[@@ocaml.doc
+  "What is asked of an Anthropic model's limits (WORKER-SERVICE.md M5): the \
+   `\\{source\\}` of each error of learning them. \
+   protocol/specs/src/worker/messages.json, /said/1/said."]
+
+let worker_messages_said_limits_from_google () = "Google's models.get"
+[@@ocaml.doc
+  "What is asked of a Google model's limits (WORKER-SERVICE.md M6): the \
+   `\\{source\\}` of each error of learning them. \
+   protocol/specs/src/worker/messages.json, /said/2/said."]
+
+let worker_messages_said_limits_from_together () = "Together's model list"
+[@@ocaml.doc
+  "What is asked of a Together model's limits (WORKER-SERVICE.md M8): the \
+   `\\{source\\}` of each error of learning them. \
+   protocol/specs/src/worker/messages.json, /said/3/said."]
 
 let worker_messages_said_compile_timed_out ~seconds =
   String.concat ""
@@ -1766,23 +2009,31 @@ let worker_messages_said_compile_timed_out ~seconds =
   "A PDF's source whose compile was ended (Y19), in the place of what the \
    compiler says of one it refuses, wherever that is said: `\\{seconds\\}` is \
    `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, \
-   in decimal digits. protocol/specs/src/worker/messages.json, /said/1/said."]
+   in decimal digits. protocol/specs/src/worker/messages.json, /said/4/said."]
 
 let worker_messages_stop_details_category ~category =
   String.concat "" [ " ("; category; ")" ]
 [@@ocaml.doc
-  "The withheld answer's `stop_details.category` is a text that is not empty: \
-   `\\{category\\}` is that text. It is null or absent where the refusal maps \
-   to no category the provider names. protocol/specs/src/worker/messages.json, \
-   /stopDetails/0/said."]
+  "The withheld answer's `stop_details.category` is a text that is not empty, \
+   as an Anthropic one's can be: `\\{category\\}` is that text. It is null or \
+   absent where the refusal maps to no category the provider names. \
+   protocol/specs/src/worker/messages.json, /stopDetails/0/said."]
+
+let worker_messages_stop_details_prompt_blocked () = " (the prompt was blocked)"
+[@@ocaml.doc
+  "What a Google engine's provider withheld it withheld for its prompt: the \
+   answer's `promptFeedback` states a `blockReason`. \
+   protocol/specs/src/worker/messages.json, /stopDetails/1/said."]
 
 let worker_messages_stop_details_explanation ~explanation =
   String.concat "" [ ": "; explanation ]
 [@@ocaml.doc
-  "The withheld answer's `stop_details.explanation` is a text that is not \
-   empty: `\\{explanation\\}` is that text. It is null or absent where the \
-   refusal maps to no category the provider names. \
-   protocol/specs/src/worker/messages.json, /stopDetails/1/said."]
+  "The provider explains why in a text that is not empty: `\\{explanation\\}` \
+   is that text. It is an Anthropic answer's `stop_details.explanation`, a \
+   Google candidate's `finishMessage`, the `refusal` of an OpenAI answer's \
+   part of that `type`, or the `error.message` of an OpenAI answer that failed \
+   or of an `error` event in an Anthropic stream. \
+   protocol/specs/src/worker/messages.json, /stopDetails/2/said."]
 
 let worker_messages_logged_refused_fields_domain ~domain =
   String.concat "" [ domain ]
@@ -1848,30 +2099,6 @@ let worker_messages_logged_ollama_thinking_fields_thinking_chars ~thinking_chars
    decimal digits. protocol/specs/src/worker/messages.json, \
    /logged/3/fields/thinkingChars."]
 
-let worker_messages_logged_ollama_refused_fields_model ~model =
-  String.concat "" [ model ]
-[@@ocaml.doc
-  "An Ollama engine's generation refused (`ollama-refused`): `\\{model\\}` is \
-   the model, `\\{status\\}` the status, in decimal digits, and `\\{body\\}` \
-   the body, as it was sent. protocol/specs/src/worker/messages.json, \
-   /logged/4/fields/model."]
-
-let worker_messages_logged_ollama_refused_fields_status ~status =
-  String.concat "" [ status ]
-[@@ocaml.doc
-  "An Ollama engine's generation refused (`ollama-refused`): `\\{model\\}` is \
-   the model, `\\{status\\}` the status, in decimal digits, and `\\{body\\}` \
-   the body, as it was sent. protocol/specs/src/worker/messages.json, \
-   /logged/4/fields/status."]
-
-let worker_messages_logged_ollama_refused_fields_body ~body =
-  String.concat "" [ body ]
-[@@ocaml.doc
-  "An Ollama engine's generation refused (`ollama-refused`): `\\{model\\}` is \
-   the model, `\\{status\\}` the status, in decimal digits, and `\\{body\\}` \
-   the body, as it was sent. protocol/specs/src/worker/messages.json, \
-   /logged/4/fields/body."]
-
 let worker_messages_logged_ollama_empty_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
@@ -1879,7 +2106,7 @@ let worker_messages_logged_ollama_empty_fields_model ~model =
    is the model, and `\\{stopReason\\}` why the model stopped, as `unreadable` \
    says it. `thinkingChars` is the length of its `thinking` in code points, or \
    null where it carries none. protocol/specs/src/worker/messages.json, \
-   /logged/5/fields/model."]
+   /logged/4/fields/model."]
 
 let worker_messages_logged_ollama_empty_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
@@ -1888,7 +2115,7 @@ let worker_messages_logged_ollama_empty_fields_stop_reason ~stop_reason =
    is the model, and `\\{stopReason\\}` why the model stopped, as `unreadable` \
    says it. `thinkingChars` is the length of its `thinking` in code points, or \
    null where it carries none. protocol/specs/src/worker/messages.json, \
-   /logged/5/fields/stopReason."]
+   /logged/4/fields/stopReason."]
 
 let worker_messages_logged_ollama_answered_fields_model ~model =
   String.concat "" [ model ]
@@ -1896,7 +2123,7 @@ let worker_messages_logged_ollama_answered_fields_model ~model =
   "An Ollama engine's generation answered with text: `\\{model\\}` is the \
    model, `\\{textLength\\}` the text's length in code points, in decimal \
    digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. protocol/specs/src/worker/messages.json, /logged/6/fields/model."]
+   it. protocol/specs/src/worker/messages.json, /logged/5/fields/model."]
 
 let worker_messages_logged_ollama_answered_fields_text_length ~text_length =
   String.concat "" [ text_length ]
@@ -1904,7 +2131,7 @@ let worker_messages_logged_ollama_answered_fields_text_length ~text_length =
   "An Ollama engine's generation answered with text: `\\{model\\}` is the \
    model, `\\{textLength\\}` the text's length in code points, in decimal \
    digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. protocol/specs/src/worker/messages.json, /logged/6/fields/textLength."]
+   it. protocol/specs/src/worker/messages.json, /logged/5/fields/textLength."]
 
 let worker_messages_logged_ollama_answered_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
@@ -1912,191 +2139,437 @@ let worker_messages_logged_ollama_answered_fields_stop_reason ~stop_reason =
   "An Ollama engine's generation answered with text: `\\{model\\}` is the \
    model, `\\{textLength\\}` the text's length in code points, in decimal \
    digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. protocol/specs/src/worker/messages.json, /logged/6/fields/stopReason."]
+   it. protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason."]
 
-let worker_messages_logged_anthropic_asked_fields_model ~model =
+let worker_messages_logged_asked_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text, before it is asked \
-   (WORKER-SERVICE.md D20, Y9): `\\{model\\}` is the model, \
+  "A generation of text on an engine of any provider but Ollama, before it is \
+   asked (WORKER-SERVICE.md D20, D23, Y9): `\\{model\\}` is the model, \
    `\\{promptLength\\}` the prompt's length in code points, and \
    `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
-   `temperature` is the temperature the caller asked for, which is not sent. \
-   protocol/specs/src/worker/messages.json, /logged/7/fields/model."]
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, /logged/6/fields/model."]
 
-let worker_messages_logged_anthropic_asked_fields_prompt_length ~prompt_length =
+let worker_messages_logged_asked_fields_prompt_length ~prompt_length =
   String.concat "" [ prompt_length ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text, before it is asked \
-   (WORKER-SERVICE.md D20, Y9): `\\{model\\}` is the model, \
+  "A generation of text on an engine of any provider but Ollama, before it is \
+   asked (WORKER-SERVICE.md D20, D23, Y9): `\\{model\\}` is the model, \
    `\\{promptLength\\}` the prompt's length in code points, and \
    `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
-   `temperature` is the temperature the caller asked for, which is not sent. \
-   protocol/specs/src/worker/messages.json, /logged/7/fields/promptLength."]
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, \
+   /logged/6/fields/promptLength."]
 
-let worker_messages_logged_anthropic_asked_fields_max_tokens ~max_tokens =
+let worker_messages_logged_asked_fields_max_tokens ~max_tokens =
   String.concat "" [ max_tokens ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text, before it is asked \
-   (WORKER-SERVICE.md D20, Y9): `\\{model\\}` is the model, \
+  "A generation of text on an engine of any provider but Ollama, before it is \
+   asked (WORKER-SERVICE.md D20, D23, Y9): `\\{model\\}` is the model, \
    `\\{promptLength\\}` the prompt's length in code points, and \
    `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
-   `temperature` is the temperature the caller asked for, which is not sent. \
-   protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens."]
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, /logged/6/fields/maxTokens."]
 
-let worker_messages_logged_anthropic_asked_structured_fields_model ~model =
+let worker_messages_logged_asked_structured_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects, once its model is \
-   known to hold a reply to a schema (F13) and before it is asked (D20): \
-   `\\{model\\}` is the model, `\\{promptLength\\}` the prompt's length in \
-   code points, and `\\{maxTokens\\}` the tokens asked for, each number in \
-   decimal digits. `temperature` is the temperature the caller asked for, \
-   which is not sent. protocol/specs/src/worker/messages.json, \
-   /logged/8/fields/model."]
+  "A generation of an array of objects on an engine of any provider but \
+   Ollama, once its model is known to hold a reply to a schema (F13) and \
+   before it is asked (D20, D23): `\\{model\\}` is the model, \
+   `\\{promptLength\\}` the prompt's length in code points, and \
+   `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, /logged/7/fields/model."]
 
-let worker_messages_logged_anthropic_asked_structured_fields_prompt_length
-    ~prompt_length =
+let worker_messages_logged_asked_structured_fields_prompt_length ~prompt_length
+    =
   String.concat "" [ prompt_length ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects, once its model is \
-   known to hold a reply to a schema (F13) and before it is asked (D20): \
-   `\\{model\\}` is the model, `\\{promptLength\\}` the prompt's length in \
-   code points, and `\\{maxTokens\\}` the tokens asked for, each number in \
-   decimal digits. `temperature` is the temperature the caller asked for, \
-   which is not sent. protocol/specs/src/worker/messages.json, \
-   /logged/8/fields/promptLength."]
+  "A generation of an array of objects on an engine of any provider but \
+   Ollama, once its model is known to hold a reply to a schema (F13) and \
+   before it is asked (D20, D23): `\\{model\\}` is the model, \
+   `\\{promptLength\\}` the prompt's length in code points, and \
+   `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, \
+   /logged/7/fields/promptLength."]
 
-let worker_messages_logged_anthropic_asked_structured_fields_max_tokens
-    ~max_tokens =
+let worker_messages_logged_asked_structured_fields_max_tokens ~max_tokens =
   String.concat "" [ max_tokens ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects, once its model is \
-   known to hold a reply to a schema (F13) and before it is asked (D20): \
-   `\\{model\\}` is the model, `\\{promptLength\\}` the prompt's length in \
-   code points, and `\\{maxTokens\\}` the tokens asked for, each number in \
-   decimal digits. `temperature` is the temperature the caller asked for, \
-   which is not sent. protocol/specs/src/worker/messages.json, \
-   /logged/8/fields/maxTokens."]
+  "A generation of an array of objects on an engine of any provider but \
+   Ollama, once its model is known to hold a reply to a schema (F13) and \
+   before it is asked (D20, D23): `\\{model\\}` is the model, \
+   `\\{promptLength\\}` the prompt's length in code points, and \
+   `\\{maxTokens\\}` the tokens asked for, each number in decimal digits. \
+   `temperature` is the temperature the caller asked for, whether or not it is \
+   sent. protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens."]
 
-let worker_messages_logged_anthropic_answered_fields_model ~model =
+let worker_messages_logged_answered_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text answered, whether asked with \
-   `stream` or not: `\\{model\\}` is the model, `\\{textLength\\}` the text's \
-   length in code points, in decimal digits, and `\\{stopReason\\}` its \
-   `stop_reason`. `requestId` is the answer's `request-id` header, or null \
-   where it has none. protocol/specs/src/worker/messages.json, \
-   /logged/9/fields/model."]
+  "A generation of text answered, whether asked for as a stream or not, on an \
+   engine of any provider but Ollama: `\\{model\\}` is the model, \
+   `\\{textLength\\}` the text's length in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. \
+   `providerRequestId` is what the provider names the answer by: an Anthropic \
+   answer's `request-id` header, an OpenAI answer's `x-request-id` header, a \
+   Google answer's `responseId`, or a Together answer's `id`; or null where it \
+   has none. protocol/specs/src/worker/messages.json, /logged/8/fields/model."]
 
-let worker_messages_logged_anthropic_answered_fields_text_length ~text_length =
+let worker_messages_logged_answered_fields_text_length ~text_length =
   String.concat "" [ text_length ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text answered, whether asked with \
-   `stream` or not: `\\{model\\}` is the model, `\\{textLength\\}` the text's \
-   length in code points, in decimal digits, and `\\{stopReason\\}` its \
-   `stop_reason`. `requestId` is the answer's `request-id` header, or null \
-   where it has none. protocol/specs/src/worker/messages.json, \
-   /logged/9/fields/textLength."]
+  "A generation of text answered, whether asked for as a stream or not, on an \
+   engine of any provider but Ollama: `\\{model\\}` is the model, \
+   `\\{textLength\\}` the text's length in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. \
+   `providerRequestId` is what the provider names the answer by: an Anthropic \
+   answer's `request-id` header, an OpenAI answer's `x-request-id` header, a \
+   Google answer's `responseId`, or a Together answer's `id`; or null where it \
+   has none. protocol/specs/src/worker/messages.json, \
+   /logged/8/fields/textLength."]
 
-let worker_messages_logged_anthropic_answered_fields_stop_reason ~stop_reason =
+let worker_messages_logged_answered_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of text answered, whether asked with \
-   `stream` or not: `\\{model\\}` is the model, `\\{textLength\\}` the text's \
-   length in code points, in decimal digits, and `\\{stopReason\\}` its \
-   `stop_reason`. `requestId` is the answer's `request-id` header, or null \
-   where it has none. protocol/specs/src/worker/messages.json, \
-   /logged/9/fields/stopReason."]
+  "A generation of text answered, whether asked for as a stream or not, on an \
+   engine of any provider but Ollama: `\\{model\\}` is the model, \
+   `\\{textLength\\}` the text's length in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. \
+   `providerRequestId` is what the provider names the answer by: an Anthropic \
+   answer's `request-id` header, an OpenAI answer's `x-request-id` header, a \
+   Google answer's `responseId`, or a Together answer's `id`; or null where it \
+   has none. protocol/specs/src/worker/messages.json, \
+   /logged/8/fields/stopReason."]
 
-let worker_messages_logged_anthropic_answered_structured_fields_model ~model =
+let worker_messages_logged_answered_structured_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects answered with one: \
-   `\\{model\\}` is the model, `\\{items\\}` how many objects it holds, in \
-   decimal digits, and `\\{stopReason\\}` its `stop_reason`. `requestId` is \
-   the answer's `request-id` header, or null where it has none. \
-   protocol/specs/src/worker/messages.json, /logged/10/fields/model."]
+  "A generation of an array of objects answered with one, on an engine of any \
+   provider but Ollama: `\\{model\\}` is the model, `\\{items\\}` how many \
+   objects it holds, in decimal digits, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `providerRequestId` is what the provider \
+   names the answer by: an Anthropic answer's `request-id` header, an OpenAI \
+   answer's `x-request-id` header, a Google answer's `responseId`, or a \
+   Together answer's `id`; or null where it has none. \
+   protocol/specs/src/worker/messages.json, /logged/9/fields/model."]
 
-let worker_messages_logged_anthropic_answered_structured_fields_items ~items =
+let worker_messages_logged_answered_structured_fields_items ~items =
   String.concat "" [ items ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects answered with one: \
-   `\\{model\\}` is the model, `\\{items\\}` how many objects it holds, in \
-   decimal digits, and `\\{stopReason\\}` its `stop_reason`. `requestId` is \
-   the answer's `request-id` header, or null where it has none. \
-   protocol/specs/src/worker/messages.json, /logged/10/fields/items."]
+  "A generation of an array of objects answered with one, on an engine of any \
+   provider but Ollama: `\\{model\\}` is the model, `\\{items\\}` how many \
+   objects it holds, in decimal digits, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `providerRequestId` is what the provider \
+   names the answer by: an Anthropic answer's `request-id` header, an OpenAI \
+   answer's `x-request-id` header, a Google answer's `responseId`, or a \
+   Together answer's `id`; or null where it has none. \
+   protocol/specs/src/worker/messages.json, /logged/9/fields/items."]
 
-let worker_messages_logged_anthropic_answered_structured_fields_stop_reason
-    ~stop_reason =
+let worker_messages_logged_answered_structured_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
 [@@ocaml.doc
-  "An Anthropic engine's generation of an array of objects answered with one: \
-   `\\{model\\}` is the model, `\\{items\\}` how many objects it holds, in \
-   decimal digits, and `\\{stopReason\\}` its `stop_reason`. `requestId` is \
-   the answer's `request-id` header, or null where it has none. \
-   protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason."]
+  "A generation of an array of objects answered with one, on an engine of any \
+   provider but Ollama: `\\{model\\}` is the model, `\\{items\\}` how many \
+   objects it holds, in decimal digits, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `providerRequestId` is what the provider \
+   names the answer by: an Anthropic answer's `request-id` header, an OpenAI \
+   answer's `x-request-id` header, a Google answer's `responseId`, or a \
+   Together answer's `id`; or null where it has none. \
+   protocol/specs/src/worker/messages.json, /logged/9/fields/stopReason."]
 
 let worker_messages_logged_anthropic_empty_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
   "An Anthropic engine's answer with no text block, or an empty one \
    (`details`' `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` \
-   its `stop_reason`. `contentTypes` is the `type` of each block of its \
-   `content`, in order. protocol/specs/src/worker/messages.json, \
-   /logged/11/fields/model."]
+   why the model stopped, as `unreadable` says it. `contentTypes` is the \
+   `type` of each block of its `content`, in order. \
+   protocol/specs/src/worker/messages.json, /logged/10/fields/model."]
 
 let worker_messages_logged_anthropic_empty_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
 [@@ocaml.doc
   "An Anthropic engine's answer with no text block, or an empty one \
    (`details`' `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` \
-   its `stop_reason`. `contentTypes` is the `type` of each block of its \
-   `content`, in order. protocol/specs/src/worker/messages.json, \
-   /logged/11/fields/stopReason."]
+   why the model stopped, as `unreadable` says it. `contentTypes` is the \
+   `type` of each block of its `content`, in order. \
+   protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason."]
+
+let worker_messages_logged_google_empty_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A Google engine's answer with no text but the model's thoughts, or none \
+   (`details`' `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` \
+   why the model stopped, as `unreadable` says it. `thoughtsTokens` is the \
+   answer's `thoughtsTokenCount`, or null where it states none. \
+   protocol/specs/src/worker/messages.json, /logged/11/fields/model."]
+
+let worker_messages_logged_google_empty_fields_stop_reason ~stop_reason =
+  String.concat "" [ stop_reason ]
+[@@ocaml.doc
+  "A Google engine's answer with no text but the model's thoughts, or none \
+   (`details`' `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` \
+   why the model stopped, as `unreadable` says it. `thoughtsTokens` is the \
+   answer's `thoughtsTokenCount`, or null where it states none. \
+   protocol/specs/src/worker/messages.json, /logged/11/fields/stopReason."]
+
+let worker_messages_logged_openai_empty_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "An OpenAI engine's answer with no final text, or an empty one (`details`' \
+   `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `outputTypes` is the `type` of each item \
+   of its `output`, in order. protocol/specs/src/worker/messages.json, \
+   /logged/12/fields/model."]
+
+let worker_messages_logged_openai_empty_fields_stop_reason ~stop_reason =
+  String.concat "" [ stop_reason ]
+[@@ocaml.doc
+  "An OpenAI engine's answer with no final text, or an empty one (`details`' \
+   `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `outputTypes` is the `type` of each item \
+   of its `output`, in order. protocol/specs/src/worker/messages.json, \
+   /logged/12/fields/stopReason."]
+
+let worker_messages_logged_together_empty_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A Together engine's answer with no `content`, or an empty one (`details`' \
+   `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `thinkingChars` is the length of its \
+   `reasoning`, or of its `reasoning_content`, in code points, or null where \
+   it carries neither. protocol/specs/src/worker/messages.json, \
+   /logged/13/fields/model."]
+
+let worker_messages_logged_together_empty_fields_stop_reason ~stop_reason =
+  String.concat "" [ stop_reason ]
+[@@ocaml.doc
+  "A Together engine's answer with no `content`, or an empty one (`details`' \
+   `empty`): `\\{model\\}` is the model, and `\\{stopReason\\}` why the model \
+   stopped, as `unreadable` says it. `thinkingChars` is the length of its \
+   `reasoning`, or of its `reasoning_content`, in code points, or null where \
+   it carries neither. protocol/specs/src/worker/messages.json, \
+   /logged/13/fields/stopReason."]
+
+let worker_messages_logged_together_thinking_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A Together engine's answer that carries a `reasoning` or a \
+   `reasoning_content` although it was asked with `reasoning.enabled` false, \
+   said once for the answer: `\\{model\\}` is the model, and \
+   `\\{thinkingChars\\}` its length in code points, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/14/fields/model."]
+
+let worker_messages_logged_together_thinking_fields_thinking_chars
+    ~thinking_chars =
+  String.concat "" [ thinking_chars ]
+[@@ocaml.doc
+  "A Together engine's answer that carries a `reasoning` or a \
+   `reasoning_content` although it was asked with `reasoning.enabled` false, \
+   said once for the answer: `\\{model\\}` is the model, and \
+   `\\{thinkingChars\\}` its length in code points, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/14/fields/thinkingChars."]
+
+let worker_messages_logged_together_window_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A Together model whose entry in the model list states no context length, so \
+   that its window is the model catalogue's (WORKER-SERVICE.md M8): \
+   `\\{model\\}` is the model, and `\\{contextTokens\\}` that window, in \
+   decimal digits. protocol/specs/src/worker/messages.json, \
+   /logged/15/fields/model."]
+
+let worker_messages_logged_together_window_fields_context_tokens ~context_tokens
+    =
+  String.concat "" [ context_tokens ]
+[@@ocaml.doc
+  "A Together model whose entry in the model list states no context length, so \
+   that its window is the model catalogue's (WORKER-SERVICE.md M8): \
+   `\\{model\\}` is the model, and `\\{contextTokens\\}` that window, in \
+   decimal digits. protocol/specs/src/worker/messages.json, \
+   /logged/15/fields/contextTokens."]
+
+let worker_messages_logged_generation_refused_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "A generation the provider refused, once it is not to be asked again \
+   (`refused`): `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{status\\}` the status, in decimal digits, and `\\{message\\}` what \
+   `refused` fills its `\\{message\\}` with. \
+   protocol/specs/src/worker/messages.json, /logged/16/fields/provider."]
+
+let worker_messages_logged_generation_refused_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A generation the provider refused, once it is not to be asked again \
+   (`refused`): `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{status\\}` the status, in decimal digits, and `\\{message\\}` what \
+   `refused` fills its `\\{message\\}` with. \
+   protocol/specs/src/worker/messages.json, /logged/16/fields/model."]
+
+let worker_messages_logged_generation_refused_fields_status ~status =
+  String.concat "" [ status ]
+[@@ocaml.doc
+  "A generation the provider refused, once it is not to be asked again \
+   (`refused`): `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{status\\}` the status, in decimal digits, and `\\{message\\}` what \
+   `refused` fills its `\\{message\\}` with. \
+   protocol/specs/src/worker/messages.json, /logged/16/fields/status."]
+
+let worker_messages_logged_generation_refused_fields_said ~message =
+  String.concat "" [ message ]
+[@@ocaml.doc
+  "A generation the provider refused, once it is not to be asked again \
+   (`refused`): `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{status\\}` the status, in decimal digits, and `\\{message\\}` what \
+   `refused` fills its `\\{message\\}` with. \
+   protocol/specs/src/worker/messages.json, /logged/16/fields/said."]
+
+let worker_messages_logged_generation_unanswered_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "A generation that ended with no status and no whole answer, once it is not \
+   to be asked again (`generation-unanswered`): `\\{provider\\}` is the \
+   provider, and `\\{model\\}` the model. `reason` is the failure's words and \
+   those of what caused it. protocol/specs/src/worker/messages.json, \
+   /logged/17/fields/provider."]
+
+let worker_messages_logged_generation_unanswered_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A generation that ended with no status and no whole answer, once it is not \
+   to be asked again (`generation-unanswered`): `\\{provider\\}` is the \
+   provider, and `\\{model\\}` the model. `reason` is the failure's words and \
+   those of what caused it. protocol/specs/src/worker/messages.json, \
+   /logged/17/fields/model."]
+
+let worker_messages_logged_generation_failed_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "A generation the provider answered as failed (`generation-failed`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, and `\\{code\\}` \
+   the code it states, or `unknown` where it states none. \
+   protocol/specs/src/worker/messages.json, /logged/18/fields/provider."]
+
+let worker_messages_logged_generation_failed_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A generation the provider answered as failed (`generation-failed`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, and `\\{code\\}` \
+   the code it states, or `unknown` where it states none. \
+   protocol/specs/src/worker/messages.json, /logged/18/fields/model."]
+
+let worker_messages_logged_generation_failed_fields_code ~code =
+  String.concat "" [ code ]
+[@@ocaml.doc
+  "A generation the provider answered as failed (`generation-failed`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, and `\\{code\\}` \
+   the code it states, or `unknown` where it states none. \
+   protocol/specs/src/worker/messages.json, /logged/18/fields/code."]
+
+let worker_messages_logged_not_an_object_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "An answer given whole, and not as a stream, whose body is not a JSON object \
+   (`details`' `not-an-object`): `\\{provider\\}` is the provider, and \
+   `\\{model\\}` the model. protocol/specs/src/worker/messages.json, \
+   /logged/19/fields/provider."]
+
+let worker_messages_logged_not_an_object_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "An answer given whole, and not as a stream, whose body is not a JSON object \
+   (`details`' `not-an-object`): `\\{provider\\}` is the provider, and \
+   `\\{model\\}` the model. protocol/specs/src/worker/messages.json, \
+   /logged/19/fields/model."]
+
+let worker_messages_logged_several_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "An answer that holds more than the one asked for (`details`' `several`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it, and \
+   `\\{count\\}` how many it holds, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/provider."]
+
+let worker_messages_logged_several_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "An answer that holds more than the one asked for (`details`' `several`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it, and \
+   `\\{count\\}` how many it holds, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/model."]
+
+let worker_messages_logged_several_fields_stop_reason ~stop_reason =
+  String.concat "" [ stop_reason ]
+[@@ocaml.doc
+  "An answer that holds more than the one asked for (`details`' `several`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it, and \
+   `\\{count\\}` how many it holds, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/stopReason."]
+
+let worker_messages_logged_several_fields_answers ~count =
+  String.concat "" [ count ]
+[@@ocaml.doc
+  "An answer that holds more than the one asked for (`details`' `several`): \
+   `\\{provider\\}` is the provider, `\\{model\\}` the model, \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it, and \
+   `\\{count\\}` how many it holds, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/20/fields/answers."]
 
 let worker_messages_logged_withheld_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An answer the provider withheld (`withheld`): `\\{model\\}` is the model. \
-   `category` is its `stop_details.category`, or null where it states none. \
-   protocol/specs/src/worker/messages.json, /logged/12/fields/model."]
+  "An answer the provider withheld (`withheld`): `\\{model\\}` is the model, \
+   and `\\{reason\\}` the provider's word for why, as `withheld` fills it. \
+   `category` is an Anthropic answer's `stop_details.category`, or null where \
+   it states none or is another provider's. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/model."]
 
-let worker_messages_logged_withheld_fields_stop_reason () = "refusal"
+let worker_messages_logged_withheld_fields_stop_reason ~reason =
+  String.concat "" [ reason ]
 [@@ocaml.doc
-  "An answer the provider withheld (`withheld`): `\\{model\\}` is the model. \
-   `category` is its `stop_details.category`, or null where it states none. \
-   protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason."]
+  "An answer the provider withheld (`withheld`): `\\{model\\}` is the model, \
+   and `\\{reason\\}` the provider's word for why, as `withheld` fills it. \
+   `category` is an Anthropic answer's `stop_details.category`, or null where \
+   it states none or is another provider's. \
+   protocol/specs/src/worker/messages.json, /logged/21/fields/stopReason."]
 
 let worker_messages_logged_unreadable_fields_model ~model =
   String.concat "" [ model ]
 [@@ocaml.doc
-  "An answer an Ollama or an Anthropic engine was asked for as an array of \
-   objects that cannot be read as one (`unreadable`): `\\{model\\}` is the \
-   model, `\\{textLength\\}` the length of its text in code points, in decimal \
-   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. `reason` is the failure's words. \
-   protocol/specs/src/worker/messages.json, /logged/13/fields/model."]
+  "An answer asked for as an array of objects that has a text and cannot be \
+   read as one (`unreadable`): `\\{model\\}` is the model, `\\{textLength\\}` \
+   the length of its text in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. `reason` \
+   is the failure's words. protocol/specs/src/worker/messages.json, \
+   /logged/22/fields/model."]
 
 let worker_messages_logged_unreadable_fields_text_length ~text_length =
   String.concat "" [ text_length ]
 [@@ocaml.doc
-  "An answer an Ollama or an Anthropic engine was asked for as an array of \
-   objects that cannot be read as one (`unreadable`): `\\{model\\}` is the \
-   model, `\\{textLength\\}` the length of its text in code points, in decimal \
-   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. `reason` is the failure's words. \
-   protocol/specs/src/worker/messages.json, /logged/13/fields/textLength."]
+  "An answer asked for as an array of objects that has a text and cannot be \
+   read as one (`unreadable`): `\\{model\\}` is the model, `\\{textLength\\}` \
+   the length of its text in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. `reason` \
+   is the failure's words. protocol/specs/src/worker/messages.json, \
+   /logged/22/fields/textLength."]
 
 let worker_messages_logged_unreadable_fields_stop_reason ~stop_reason =
   String.concat "" [ stop_reason ]
 [@@ocaml.doc
-  "An answer an Ollama or an Anthropic engine was asked for as an array of \
-   objects that cannot be read as one (`unreadable`): `\\{model\\}` is the \
-   model, `\\{textLength\\}` the length of its text in code points, in decimal \
-   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
-   it. `reason` is the failure's words. \
-   protocol/specs/src/worker/messages.json, /logged/13/fields/stopReason."]
+  "An answer asked for as an array of objects that has a text and cannot be \
+   read as one (`unreadable`): `\\{model\\}` is the model, `\\{textLength\\}` \
+   the length of its text in code points, in decimal digits, and \
+   `\\{stopReason\\}` why the model stopped, as `unreadable` says it. `reason` \
+   is the failure's words. protocol/specs/src/worker/messages.json, \
+   /logged/22/fields/stopReason."]
 
 let worker_messages_logged_limits_unlearned_fields_engine ~provider ~model =
   String.concat "" [ provider; " "; model ]
@@ -2105,15 +2578,36 @@ let worker_messages_logged_limits_unlearned_fields_engine ~provider ~model =
    learned (WORKER-SERVICE.md M3, LIBRARIAN.md \194\167 Limits): \
    `\\{provider\\}` is its provider and `\\{model\\}` its model. `reason` is \
    the failure's words. protocol/specs/src/worker/messages.json, \
-   /logged/14/fields/engine."]
+   /logged/23/fields/engine."]
 
 let worker_messages_logged_limits_late_fields_engine ~provider ~model =
   String.concat "" [ provider; " "; model ]
 [@@ocaml.doc
   "An engine left out of a limits answer because its limits were not learned \
-   within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md \194\167 Limits): \
-   `\\{provider\\}` is its provider and `\\{model\\}` its model. \
-   protocol/specs/src/worker/messages.json, /logged/15/fields/engine."]
+   in time (WORKER-SERVICE.md M4, LIBRARIAN.md \194\167 Limits): \
+   `\\{provider\\}` is its provider and `\\{model\\}` its model, and \
+   `\\{budgetMs\\}` is `inferenceLimitsTimeoutMs` of \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/24/fields/engine."]
+
+let worker_messages_logged_limits_late_fields_budget_ms ~budget_ms =
+  String.concat "" [ budget_ms ]
+[@@ocaml.doc
+  "An engine left out of a limits answer because its limits were not learned \
+   in time (WORKER-SERVICE.md M4, LIBRARIAN.md \194\167 Limits): \
+   `\\{provider\\}` is its provider and `\\{model\\}` its model, and \
+   `\\{budgetMs\\}` is `inferenceLimitsTimeoutMs` of \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs."]
+
+let worker_messages_logged_limits_missed_fields_missed ~missed =
+  String.concat "" [ missed ]
+[@@ocaml.doc
+  "Requests a service never read, because it fell behind the stream that \
+   carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md \
+   \194\167 Limits): `\\{missed\\}` is how many, in decimal digits. Which they \
+   were is not known, so none is answered, and each asker's own wait ends its \
+   request. protocol/specs/src/worker/messages.json, /logged/25/fields/missed."]
 
 let worker_messages_logged_limits_unsent_fields_operation ~operation =
   String.concat "" [ operation ]
@@ -2122,7 +2616,7 @@ let worker_messages_logged_limits_unsent_fields_operation ~operation =
    answering: `\\{operation\\}` is the request's channel, \
    `job:limits-requested`, `match:limits-requested` or \
    `gather:limits-requested`. `error` is the failure's words. \
-   protocol/specs/src/worker/messages.json, /logged/16/fields/operation."]
+   protocol/specs/src/worker/messages.json, /logged/26/fields/operation."]
 
 let worker_messages_logged_pdf_repaired_fields_attempt ~attempt =
   String.concat "" [ attempt ]
@@ -2130,7 +2624,7 @@ let worker_messages_logged_pdf_repaired_fields_attempt ~attempt =
   "A PDF's source the compiler refused, handed back to the model (Y12): \
    `\\{attempt\\}` is which repair it is, `1` or `2`. `error` is what the \
    compiler said, or its first 500 code points. \
-   protocol/specs/src/worker/messages.json, /logged/17/fields/attempt."]
+   protocol/specs/src/worker/messages.json, /logged/27/fields/attempt."]
 
 let worker_messages_logged_citations_unmarked_fields_citations ~citations =
   String.concat "" [ citations ]
@@ -2139,7 +2633,7 @@ let worker_messages_logged_citations_unmarked_fields_citations ~citations =
    that it is uploaded without its citations (Y13): `\\{citations\\}` is how \
    many there were, in decimal digits. `error` is what the compiler said, or \
    its first 500 code points. protocol/specs/src/worker/messages.json, \
-   /logged/18/fields/citations."]
+   /logged/28/fields/citations."]
 
 let worker_messages_logged_citation_unlanded_fields_cited_resource_id
     ~cited_resource_id =
@@ -2148,7 +2642,7 @@ let worker_messages_logged_citation_unlanded_fields_cited_resource_id
   "A citation of a PDF the compiler gives no point for (Y13): \
    `\\{citedResourceId\\}` is the resource it cites. `exactPreview` is its \
    claim, or the claim's first 80 code points. \
-   protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId."]
+   protocol/specs/src/worker/messages.json, /logged/29/fields/citedResourceId."]
 
 let worker_messages_logged_pdf_text_absent_fields_job_id ~job_id =
   String.concat "" [ job_id ]
@@ -2158,7 +2652,7 @@ let worker_messages_logged_pdf_text_absent_fields_job_id ~job_id =
    PDF's resource, and `\\{citations\\}` how many there were, in decimal \
    digits. `reason` says why: the answer's `declined`, or its `kind` where it \
    states none, or the failure's words where the asking failed. \
-   protocol/specs/src/worker/messages.json, /logged/20/fields/jobId."]
+   protocol/specs/src/worker/messages.json, /logged/30/fields/jobId."]
 
 let worker_messages_logged_pdf_text_absent_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -2168,7 +2662,7 @@ let worker_messages_logged_pdf_text_absent_fields_resource_id ~resource_id =
    PDF's resource, and `\\{citations\\}` how many there were, in decimal \
    digits. `reason` says why: the answer's `declined`, or its `kind` where it \
    states none, or the failure's words where the asking failed. \
-   protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId."]
+   protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId."]
 
 let worker_messages_logged_pdf_text_absent_fields_citations ~citations =
   String.concat "" [ citations ]
@@ -2178,7 +2672,7 @@ let worker_messages_logged_pdf_text_absent_fields_citations ~citations =
    PDF's resource, and `\\{citations\\}` how many there were, in decimal \
    digits. `reason` says why: the answer's `declined`, or its `kind` where it \
    states none, or the failure's words where the asking failed. \
-   protocol/specs/src/worker/messages.json, /logged/20/fields/citations."]
+   protocol/specs/src/worker/messages.json, /logged/30/fields/citations."]
 
 let worker_messages_logged_citation_unfound_fields_job_id ~job_id =
   String.concat "" [ job_id ]
@@ -2188,7 +2682,7 @@ let worker_messages_logged_citation_unfound_fields_job_id ~job_id =
    resource, `\\{citedResourceId\\}` the resource it cites, and \
    `\\{landedPage\\}` the page the compiler says, in decimal digits. \
    `exactPreview` is the claim, or its first 80 code points. \
-   protocol/specs/src/worker/messages.json, /logged/21/fields/jobId."]
+   protocol/specs/src/worker/messages.json, /logged/31/fields/jobId."]
 
 let worker_messages_logged_citation_unfound_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -2198,7 +2692,7 @@ let worker_messages_logged_citation_unfound_fields_resource_id ~resource_id =
    resource, `\\{citedResourceId\\}` the resource it cites, and \
    `\\{landedPage\\}` the page the compiler says, in decimal digits. \
    `exactPreview` is the claim, or its first 80 code points. \
-   protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId."]
+   protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId."]
 
 let worker_messages_logged_citation_unfound_fields_cited_resource_id
     ~cited_resource_id =
@@ -2209,7 +2703,7 @@ let worker_messages_logged_citation_unfound_fields_cited_resource_id
    resource, `\\{citedResourceId\\}` the resource it cites, and \
    `\\{landedPage\\}` the page the compiler says, in decimal digits. \
    `exactPreview` is the claim, or its first 80 code points. \
-   protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId."]
+   protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId."]
 
 let worker_messages_logged_citation_unfound_fields_landed_page ~landed_page =
   String.concat "" [ landed_page ]
@@ -2219,4 +2713,515 @@ let worker_messages_logged_citation_unfound_fields_landed_page ~landed_page =
    resource, `\\{citedResourceId\\}` the resource it cites, and \
    `\\{landedPage\\}` the page the compiler says, in decimal digits. \
    `exactPreview` is the claim, or its first 80 code points. \
-   protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage."]
+   protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage."]
+
+let worker_messages_logged_claim_declined_fields_domain ~domain =
+  String.concat "" [ domain ]
+[@@ocaml.doc
+  "A claim refused for any reason but `unauthorized`, after which the engine \
+   claims again at its next idle moment (P3): `\\{domain\\}` is the knowledge \
+   base's domain. `code` is the refusal's code as the SDK says it, or null \
+   where the refusal was the worker's own, and `refusal` what it said. \
+   protocol/specs/src/worker/messages.json, /logged/32/fields/domain."]
+
+let worker_messages_logged_cancel_requested_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "A cancellation that names the job an engine holds, as it arrives (Q4): \
+   `\\{jobId\\}` is the job. protocol/specs/src/worker/messages.json, \
+   /logged/33/fields/jobId."]
+
+let worker_messages_logged_job_failed_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "What stopped a job's work, or the settling of it (F1): `\\{jobId\\}` is the \
+   job. `error` is the failure's words, and `failureClass` its class, or null \
+   where it has none. protocol/specs/src/worker/messages.json, \
+   /logged/34/fields/jobId."]
+
+let worker_messages_logged_failure_unsent_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "A `job:fail` the bus did not take (F1): `\\{jobId\\}` is the job. `error` \
+   is why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/35/fields/jobId."]
+
+let worker_messages_logged_generation_out_of_time_fields_provider ~provider =
+  String.concat "" [ provider ]
+[@@ocaml.doc
+  "A generation ended because it was not answered in its time (F9): \
+   `\\{provider\\}` is the engine's provider, `\\{model\\}` its model, and \
+   `\\{boundMs\\}` `inferenceTimeoutMs` in \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/36/fields/provider."]
+
+let worker_messages_logged_generation_out_of_time_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "A generation ended because it was not answered in its time (F9): \
+   `\\{provider\\}` is the engine's provider, `\\{model\\}` its model, and \
+   `\\{boundMs\\}` `inferenceTimeoutMs` in \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/36/fields/model."]
+
+let worker_messages_logged_generation_out_of_time_fields_label ~provider ~model
+    =
+  String.concat "" [ provider; ":"; model ]
+[@@ocaml.doc
+  "A generation ended because it was not answered in its time (F9): \
+   `\\{provider\\}` is the engine's provider, `\\{model\\}` its model, and \
+   `\\{boundMs\\}` `inferenceTimeoutMs` in \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/36/fields/label."]
+
+let worker_messages_logged_generation_out_of_time_fields_bound_ms ~bound_ms =
+  String.concat "" [ bound_ms ]
+[@@ocaml.doc
+  "A generation ended because it was not answered in its time (F9): \
+   `\\{provider\\}` is the engine's provider, `\\{model\\}` its model, and \
+   `\\{boundMs\\}` `inferenceTimeoutMs` in \
+   definitions/tables/client/timing.ml, in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs."]
+
+let worker_messages_logged_piece_halved_fields_depth ~depth =
+  String.concat "" [ depth ]
+[@@ocaml.doc
+  "A piece that is asked about again in halves (F6, F7): `\\{depth\\}` is how \
+   many halvings make a half, `1` for a half of a piece of the text, \
+   `\\{pieceChars\\}` the piece's length in code points, and `\\{size\\}` the \
+   size its halves are cut at, in tokens, each in decimal digits. `error` is \
+   why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/37/fields/depth."]
+
+let worker_messages_logged_piece_halved_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "A piece that is asked about again in halves (F6, F7): `\\{depth\\}` is how \
+   many halvings make a half, `1` for a half of a piece of the text, \
+   `\\{pieceChars\\}` the piece's length in code points, and `\\{size\\}` the \
+   size its halves are cut at, in tokens, each in decimal digits. `error` is \
+   why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/37/fields/pieceChars."]
+
+let worker_messages_logged_piece_halved_fields_next_chunk_size_tokens ~size =
+  String.concat "" [ size ]
+[@@ocaml.doc
+  "A piece that is asked about again in halves (F6, F7): `\\{depth\\}` is how \
+   many halvings make a half, `1` for a half of a piece of the text, \
+   `\\{pieceChars\\}` the piece's length in code points, and `\\{size\\}` the \
+   size its halves are cut at, in tokens, each in decimal digits. `error` is \
+   why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/37/fields/nextChunkSizeTokens."]
+
+let worker_messages_logged_piece_asked_again_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "A piece that cannot be cut smaller, whose answer was cut off and which is \
+   asked about once more (F5): `\\{pieceChars\\}` is its length in code \
+   points, and `\\{pieceTokens\\}` its tokens (D3), each in decimal digits. \
+   `error` is why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/38/fields/pieceChars."]
+
+let worker_messages_logged_piece_asked_again_fields_piece_tokens ~piece_tokens =
+  String.concat "" [ piece_tokens ]
+[@@ocaml.doc
+  "A piece that cannot be cut smaller, whose answer was cut off and which is \
+   asked about once more (F5): `\\{pieceChars\\}` is its length in code \
+   points, and `\\{pieceTokens\\}` its tokens (D3), each in decimal digits. \
+   `error` is why, in words. protocol/specs/src/worker/messages.json, \
+   /logged/38/fields/pieceTokens."]
+
+let worker_messages_logged_piece_kept_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "A piece that cannot be cut smaller, whose extraction is taken to have \
+   missed mentions and is kept all the same (K5): `\\{pieceChars\\}` is its \
+   length in code points, `\\{pieceTokens\\}` its tokens (D3), and \
+   `\\{mentions\\}` how many mentions it found, each in decimal digits. \
+   `error` says what was found and what was counted. \
+   protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars."]
+
+let worker_messages_logged_piece_kept_fields_piece_tokens ~piece_tokens =
+  String.concat "" [ piece_tokens ]
+[@@ocaml.doc
+  "A piece that cannot be cut smaller, whose extraction is taken to have \
+   missed mentions and is kept all the same (K5): `\\{pieceChars\\}` is its \
+   length in code points, `\\{pieceTokens\\}` its tokens (D3), and \
+   `\\{mentions\\}` how many mentions it found, each in decimal digits. \
+   `error` says what was found and what was counted. \
+   protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens."]
+
+let worker_messages_logged_piece_kept_fields_salvaged ~mentions =
+  String.concat "" [ mentions ]
+[@@ocaml.doc
+  "A piece that cannot be cut smaller, whose extraction is taken to have \
+   missed mentions and is kept all the same (K5): `\\{pieceChars\\}` is its \
+   length in code points, `\\{pieceTokens\\}` its tokens (D3), and \
+   `\\{mentions\\}` how many mentions it found, each in decimal digits. \
+   `error` says what was found and what was counted. \
+   protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged."]
+
+let worker_messages_logged_extraction_asked_fields_entity_types ~entity_type =
+  String.concat "" [ entity_type ]
+[@@ocaml.doc
+  "An entity type of a linking job, before its first piece is asked about \
+   (K4): `\\{entityType\\}` is the type, `\\{textLength\\}` the text's length \
+   in code points, `\\{size\\}` the size its pieces open at, `\\{ceiling\\}` \
+   the most that size may become (D7), and `\\{output\\}` the tokens an answer \
+   is given (D3, D21), each number in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes."]
+
+let worker_messages_logged_extraction_asked_fields_chars ~text_length =
+  String.concat "" [ text_length ]
+[@@ocaml.doc
+  "An entity type of a linking job, before its first piece is asked about \
+   (K4): `\\{entityType\\}` is the type, `\\{textLength\\}` the text's length \
+   in code points, `\\{size\\}` the size its pieces open at, `\\{ceiling\\}` \
+   the most that size may become (D7), and `\\{output\\}` the tokens an answer \
+   is given (D3, D21), each number in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/40/fields/chars."]
+
+let worker_messages_logged_extraction_asked_fields_opening_chunk_size_tokens
+    ~size =
+  String.concat "" [ size ]
+[@@ocaml.doc
+  "An entity type of a linking job, before its first piece is asked about \
+   (K4): `\\{entityType\\}` is the type, `\\{textLength\\}` the text's length \
+   in code points, `\\{size\\}` the size its pieces open at, `\\{ceiling\\}` \
+   the most that size may become (D7), and `\\{output\\}` the tokens an answer \
+   is given (D3, D21), each number in decimal digits. \
+   protocol/specs/src/worker/messages.json, \
+   /logged/40/fields/openingChunkSizeTokens."]
+
+let worker_messages_logged_extraction_asked_fields_ceiling_chunk_size_tokens
+    ~ceiling =
+  String.concat "" [ ceiling ]
+[@@ocaml.doc
+  "An entity type of a linking job, before its first piece is asked about \
+   (K4): `\\{entityType\\}` is the type, `\\{textLength\\}` the text's length \
+   in code points, `\\{size\\}` the size its pieces open at, `\\{ceiling\\}` \
+   the most that size may become (D7), and `\\{output\\}` the tokens an answer \
+   is given (D3, D21), each number in decimal digits. \
+   protocol/specs/src/worker/messages.json, \
+   /logged/40/fields/ceilingChunkSizeTokens."]
+
+let worker_messages_logged_extraction_asked_fields_output_budget ~output =
+  String.concat "" [ output ]
+[@@ocaml.doc
+  "An entity type of a linking job, before its first piece is asked about \
+   (K4): `\\{entityType\\}` is the type, `\\{textLength\\}` the text's length \
+   in code points, `\\{size\\}` the size its pieces open at, `\\{ceiling\\}` \
+   the most that size may become (D7), and `\\{output\\}` the tokens an answer \
+   is given (D3, D21), each number in decimal digits. \
+   protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget."]
+
+let worker_messages_logged_extraction_answered_fields_at ~at =
+  String.concat "" [ at ]
+[@@ocaml.doc
+  "An extraction's answer, whatever is then made of it (K4): `\\{at\\}` is \
+   where its piece of the text starts, `\\{textLength\\}` the text's length, \
+   `\\{size\\}` the size the piece was cut at, in tokens, `\\{pieceChars\\}` \
+   the length of what was asked about, the piece or a half of it, and \
+   `\\{items\\}` how many elements the answer holds, each in decimal digits, \
+   and each length and place in code points. \
+   protocol/specs/src/worker/messages.json, /logged/41/fields/at."]
+
+let worker_messages_logged_extraction_answered_fields_total_chars ~text_length =
+  String.concat "" [ text_length ]
+[@@ocaml.doc
+  "An extraction's answer, whatever is then made of it (K4): `\\{at\\}` is \
+   where its piece of the text starts, `\\{textLength\\}` the text's length, \
+   `\\{size\\}` the size the piece was cut at, in tokens, `\\{pieceChars\\}` \
+   the length of what was asked about, the piece or a half of it, and \
+   `\\{items\\}` how many elements the answer holds, each in decimal digits, \
+   and each length and place in code points. \
+   protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars."]
+
+let worker_messages_logged_extraction_answered_fields_chunk_size_tokens ~size =
+  String.concat "" [ size ]
+[@@ocaml.doc
+  "An extraction's answer, whatever is then made of it (K4): `\\{at\\}` is \
+   where its piece of the text starts, `\\{textLength\\}` the text's length, \
+   `\\{size\\}` the size the piece was cut at, in tokens, `\\{pieceChars\\}` \
+   the length of what was asked about, the piece or a half of it, and \
+   `\\{items\\}` how many elements the answer holds, each in decimal digits, \
+   and each length and place in code points. \
+   protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens."]
+
+let worker_messages_logged_extraction_answered_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "An extraction's answer, whatever is then made of it (K4): `\\{at\\}` is \
+   where its piece of the text starts, `\\{textLength\\}` the text's length, \
+   `\\{size\\}` the size the piece was cut at, in tokens, `\\{pieceChars\\}` \
+   the length of what was asked about, the piece or a half of it, and \
+   `\\{items\\}` how many elements the answer holds, each in decimal digits, \
+   and each length and place in code points. \
+   protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars."]
+
+let worker_messages_logged_extraction_answered_fields_items ~items =
+  String.concat "" [ items ]
+[@@ocaml.doc
+  "An extraction's answer, whatever is then made of it (K4): `\\{at\\}` is \
+   where its piece of the text starts, `\\{textLength\\}` the text's length, \
+   `\\{size\\}` the size the piece was cut at, in tokens, `\\{pieceChars\\}` \
+   the length of what was asked about, the piece or a half of it, and \
+   `\\{items\\}` how many elements the answer holds, each in decimal digits, \
+   and each length and place in code points. \
+   protocol/specs/src/worker/messages.json, /logged/41/fields/items."]
+
+let worker_messages_logged_count_failed_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "A count that failed, and so checked nothing (K6): `\\{pieceChars\\}` is the \
+   length of its piece in code points, in decimal digits. `error` is why, in \
+   words. protocol/specs/src/worker/messages.json, \
+   /logged/42/fields/pieceChars."]
+
+let worker_messages_logged_count_unanswered_fields_piece_chars ~piece_chars =
+  String.concat "" [ piece_chars ]
+[@@ocaml.doc
+  "A count whose answer answers no count, and so checked nothing (K6): \
+   `\\{pieceChars\\}` is the length of its piece in code points, and \
+   `\\{elements\\}` how many elements the answer holds, each in decimal \
+   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
+   it. protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars."]
+
+let worker_messages_logged_count_unanswered_fields_stop_reason ~stop_reason =
+  String.concat "" [ stop_reason ]
+[@@ocaml.doc
+  "A count whose answer answers no count, and so checked nothing (K6): \
+   `\\{pieceChars\\}` is the length of its piece in code points, and \
+   `\\{elements\\}` how many elements the answer holds, each in decimal \
+   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
+   it. protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason."]
+
+let worker_messages_logged_count_unanswered_fields_elements ~elements =
+  String.concat "" [ elements ]
+[@@ocaml.doc
+  "A count whose answer answers no count, and so checked nothing (K6): \
+   `\\{pieceChars\\}` is the length of its piece in code points, and \
+   `\\{elements\\}` how many elements the answer holds, each in decimal \
+   digits, and `\\{stopReason\\}` why the model stopped, as `unreadable` says \
+   it. protocol/specs/src/worker/messages.json, /logged/43/fields/elements."]
+
+let worker_messages_logged_proposals_read_fields_motivation ~motivation =
+  String.concat "" [ motivation ]
+[@@ocaml.doc
+  "A commenting or a tagging job's answer, read (D8): `\\{motivation\\}` is \
+   the job's motivation, `\\{proposals\\}` how many of the answer's elements \
+   are proposals, and `\\{elements\\}` how many it holds, each number in \
+   decimal digits. protocol/specs/src/worker/messages.json, \
+   /logged/44/fields/motivation."]
+
+let worker_messages_logged_proposals_read_fields_proposals ~proposals =
+  String.concat "" [ proposals ]
+[@@ocaml.doc
+  "A commenting or a tagging job's answer, read (D8): `\\{motivation\\}` is \
+   the job's motivation, `\\{proposals\\}` how many of the answer's elements \
+   are proposals, and `\\{elements\\}` how many it holds, each number in \
+   decimal digits. protocol/specs/src/worker/messages.json, \
+   /logged/44/fields/proposals."]
+
+let worker_messages_logged_proposals_read_fields_elements ~elements =
+  String.concat "" [ elements ]
+[@@ocaml.doc
+  "A commenting or a tagging job's answer, read (D8): `\\{motivation\\}` is \
+   the job's motivation, `\\{proposals\\}` how many of the answer's elements \
+   are proposals, and `\\{elements\\}` how many it holds, each number in \
+   decimal digits. protocol/specs/src/worker/messages.json, \
+   /logged/44/fields/elements."]
+
+let worker_messages_logged_mention_of_another_type_fields_text ~exact =
+  String.concat "" [ exact ]
+[@@ocaml.doc
+  "A mention of another entity type than the one asked for (K4): `\\{exact\\}` \
+   is its text as the model quoted it, and `\\{entityType\\}` the type the \
+   model gave it. protocol/specs/src/worker/messages.json, \
+   /logged/46/fields/text."]
+
+let worker_messages_logged_mention_of_another_type_fields_entity_type
+    ~entity_type =
+  String.concat "" [ entity_type ]
+[@@ocaml.doc
+  "A mention of another entity type than the one asked for (K4): `\\{exact\\}` \
+   is its text as the model quoted it, and `\\{entityType\\}` the type the \
+   model gave it. protocol/specs/src/worker/messages.json, \
+   /logged/46/fields/entityType."]
+
+let worker_messages_logged_mention_unfound_fields_text ~exact =
+  String.concat "" [ exact ]
+[@@ocaml.doc
+  "A mention whose text is nowhere in the resource (D8): `\\{exact\\}` is its \
+   text as the model quoted it, and `\\{entityType\\}` its type. \
+   protocol/specs/src/worker/messages.json, /logged/47/fields/text."]
+
+let worker_messages_logged_mention_unfound_fields_entity_type ~entity_type =
+  String.concat "" [ entity_type ]
+[@@ocaml.doc
+  "A mention whose text is nowhere in the resource (D8): `\\{exact\\}` is its \
+   text as the model quoted it, and `\\{entityType\\}` its type. \
+   protocol/specs/src/worker/messages.json, /logged/47/fields/entityType."]
+
+let worker_messages_logged_proposal_unfound_fields_motivation ~motivation =
+  String.concat "" [ motivation ]
+[@@ocaml.doc
+  "A proposal of a highlighting, a commenting or an assessing job whose text \
+   is nowhere in the resource (D8): `\\{motivation\\}` is the job's \
+   motivation, and `\\{exact\\}` the text as the model quoted it. \
+   protocol/specs/src/worker/messages.json, /logged/48/fields/motivation."]
+
+let worker_messages_logged_proposal_unfound_fields_text ~exact =
+  String.concat "" [ exact ]
+[@@ocaml.doc
+  "A proposal of a highlighting, a commenting or an assessing job whose text \
+   is nowhere in the resource (D8): `\\{motivation\\}` is the job's \
+   motivation, and `\\{exact\\}` the text as the model quoted it. \
+   protocol/specs/src/worker/messages.json, /logged/48/fields/text."]
+
+let worker_messages_logged_tag_unfound_fields_motivation () = "tagging"
+[@@ocaml.doc
+  "A proposal of a tagging job whose text is nowhere in the resource (D8): \
+   `\\{category\\}` is the category asked for, and `\\{exact\\}` the text as \
+   the model quoted it. protocol/specs/src/worker/messages.json, \
+   /logged/49/fields/motivation."]
+
+let worker_messages_logged_tag_unfound_fields_category ~category =
+  String.concat "" [ category ]
+[@@ocaml.doc
+  "A proposal of a tagging job whose text is nowhere in the resource (D8): \
+   `\\{category\\}` is the category asked for, and `\\{exact\\}` the text as \
+   the model quoted it. protocol/specs/src/worker/messages.json, \
+   /logged/49/fields/category."]
+
+let worker_messages_logged_tag_unfound_fields_text ~exact =
+  String.concat "" [ exact ]
+[@@ocaml.doc
+  "A proposal of a tagging job whose text is nowhere in the resource (D8): \
+   `\\{category\\}` is the category asked for, and `\\{exact\\}` the text as \
+   the model quoted it. protocol/specs/src/worker/messages.json, \
+   /logged/49/fields/text."]
+
+let worker_messages_logged_anchored_in_doubt_fields_label ~label =
+  String.concat "" [ label ]
+[@@ocaml.doc
+  "A span whose place may not be the one the model meant (D8): `\\{label\\}` \
+   is what it is, as `xynolog.detection.anchors` counts it under \
+   `detection.label` (definitions/tables/service_telemetry/telemetry.ml), \
+   `\\{exact\\}` its text as the model quoted it, and `\\{anchorMethod\\}` how \
+   its place was found, `first-of-many` or `fuzzy-match` \
+   (definitions/tables/annotations/reconcile_cases.ml). \
+   protocol/specs/src/worker/messages.json, /logged/50/fields/label."]
+
+let worker_messages_logged_anchored_in_doubt_fields_text ~exact =
+  String.concat "" [ exact ]
+[@@ocaml.doc
+  "A span whose place may not be the one the model meant (D8): `\\{label\\}` \
+   is what it is, as `xynolog.detection.anchors` counts it under \
+   `detection.label` (definitions/tables/service_telemetry/telemetry.ml), \
+   `\\{exact\\}` its text as the model quoted it, and `\\{anchorMethod\\}` how \
+   its place was found, `first-of-many` or `fuzzy-match` \
+   (definitions/tables/annotations/reconcile_cases.ml). \
+   protocol/specs/src/worker/messages.json, /logged/50/fields/text."]
+
+let worker_messages_logged_anchored_in_doubt_fields_anchor_method ~anchor_method
+    =
+  String.concat "" [ anchor_method ]
+[@@ocaml.doc
+  "A span whose place may not be the one the model meant (D8): `\\{label\\}` \
+   is what it is, as `xynolog.detection.anchors` counts it under \
+   `detection.label` (definitions/tables/service_telemetry/telemetry.ml), \
+   `\\{exact\\}` its text as the model quoted it, and `\\{anchorMethod\\}` how \
+   its place was found, `first-of-many` or `fuzzy-match` \
+   (definitions/tables/annotations/reconcile_cases.ml). \
+   protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod."]
+
+let worker_messages_logged_task_unknown_fields_task ~task =
+  String.concat "" [ task ]
+[@@ocaml.doc
+  "A yield job whose `task` is none GenerationJobRequest names, and is the \
+   instruction its prompt gives, as it is written (Y2): `\\{task\\}` is the \
+   task. protocol/specs/src/worker/messages.json, /logged/51/fields/task."]
+
+let worker_messages_logged_structure_unknown_fields_structure ~structure =
+  String.concat "" [ structure ]
+[@@ocaml.doc
+  "A yield job whose `structure` is not empty and none GenerationJobRequest \
+   names, and is what its prompt asks the document to be organized as, as it \
+   is written (Y2): `\\{structure\\}` is the structure. \
+   protocol/specs/src/worker/messages.json, /logged/52/fields/structure."]
+
+let worker_messages_logged_citation_unshown_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A citation of a resource the context did not show (Y4): `\\{resourceId\\}` \
+   is the id the model wrote. protocol/specs/src/worker/messages.json, \
+   /logged/53/fields/resourceId."]
+
+let worker_messages_logged_citation_annotation_unshown_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A citation of a resource the context showed, by an annotation it did not \
+   (Y4): `\\{resourceId\\}` is the resource, and `\\{annotationId\\}` the \
+   annotation's id as the model wrote it. \
+   protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId."]
+
+let worker_messages_logged_citation_annotation_unshown_fields_annotation_id
+    ~annotation_id =
+  String.concat "" [ annotation_id ]
+[@@ocaml.doc
+  "A citation of a resource the context showed, by an annotation it did not \
+   (Y4): `\\{resourceId\\}` is the resource, and `\\{annotationId\\}` the \
+   annotation's id as the model wrote it. \
+   protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId."]
+
+let worker_messages_logged_citation_unnamed_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A mark without a claim whose source the context named only by its id (Y4): \
+   `\\{resourceId\\}` is the source. protocol/specs/src/worker/messages.json, \
+   /logged/55/fields/resourceId."]
+
+let worker_messages_logged_extension_of_another_format_fields_job_id ~job_id =
+  String.concat "" [ job_id ]
+[@@ocaml.doc
+  "A document whose `storageUri` does not end in its media type's `extension` \
+   (definitions/tables/media_types/registry.ml), in capital letters or small \
+   (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
+   `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
+   extension. protocol/specs/src/worker/messages.json, \
+   /logged/56/fields/jobId."]
+
+let worker_messages_logged_extension_of_another_format_fields_storage_uri
+    ~storage_uri =
+  String.concat "" [ storage_uri ]
+[@@ocaml.doc
+  "A document whose `storageUri` does not end in its media type's `extension` \
+   (definitions/tables/media_types/registry.ml), in capital letters or small \
+   (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
+   `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
+   extension. protocol/specs/src/worker/messages.json, \
+   /logged/56/fields/storageUri."]
+
+let worker_messages_logged_extension_of_another_format_fields_format ~media_type
+    =
+  String.concat "" [ media_type ]
+[@@ocaml.doc
+  "A document whose `storageUri` does not end in its media type's `extension` \
+   (definitions/tables/media_types/registry.ml), in capital letters or small \
+   (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
+   `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
+   extension. protocol/specs/src/worker/messages.json, \
+   /logged/56/fields/format."]
+
+let worker_messages_logged_extension_of_another_format_fields_expected_extension
+    ~extension =
+  String.concat "" [ extension ]
+[@@ocaml.doc
+  "A document whose `storageUri` does not end in its media type's `extension` \
+   (definitions/tables/media_types/registry.ml), in capital letters or small \
+   (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
+   `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
+   extension. protocol/specs/src/worker/messages.json, \
+   /logged/56/fields/expectedExtension."]

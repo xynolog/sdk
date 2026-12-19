@@ -12,5 +12,4 @@ public sealed record ServiceEnvironmentBootRefusals
     [global::Xynolog.Serialization.Wire("line")] public required string Line { get; init; }
     [global::Xynolog.Serialization.Wire("exitCode")] public required long ExitCode { get; init; }
     [global::Xynolog.Serialization.Wire("refusals")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.ServiceEnvironmentBootRefusalsRefusalsItem> Refusals { get; init; }
-    [global::Xynolog.Serialization.Wire("members")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.ServiceEnvironmentBootRefusalsMembersItem> Members { get; init; }
 }
