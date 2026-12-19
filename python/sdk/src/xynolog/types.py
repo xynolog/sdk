@@ -964,6 +964,7 @@ __all__ = [
     "WeaverHealthReconcilePhase",
     "WeaverHealthReconcileSummary",
     "WeaverHealthStatus",
+    "WeaverMessages",
     "WorkerActiveJob",
     "WorkerAnswerFormats",
     "WorkerAnswerFormatsFormatsItem",
@@ -12796,6 +12797,23 @@ class WeaverHealth(WireModel, frozen=True, extra="forbid"):
     ]
     following: FollowerFollowing
     reconcile: WeaverHealthReconcile
+
+
+class WeaverMessages(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/weaver/messages.ml: the words of the Weaver's refusals to start, and of the messages it logs that a reader relies on.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    boot: Annotated[
+        list[WorkerMessagesBootItem],
+        Field(
+            description="Each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
+        ),
+    ]
+    logged: Annotated[
+        list[SmelterMessagesLoggedItem], Field(description="Each message the Weaver logs that a reader of its output relies on.")
+    ]
 
 
 class WorkerActiveJob(WireModel, frozen=True, extra="forbid"):

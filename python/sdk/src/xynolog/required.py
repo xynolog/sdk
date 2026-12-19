@@ -25,6 +25,7 @@ from typing import Final, Literal, NewType, TypeAliasType, final, get_args, get_
 
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
+from xynolog._fault_said import said
 from xynolog._identifier import Identifier
 from xynolog._required_table import SCHEMAS
 from xynolog.model import Empty, Response, WireModel, json_value
@@ -102,13 +103,6 @@ _SCHEMAS: Final = TypeAdapter(dict[str, _Shape]).validate_json(SCHEMAS)
 def within(fault: Fault, name: str) -> Fault:
     """`fault` as one of the value that holds the faulty value as its member `name`: the value itself is that member."""
     return Fault(member=name if fault.member == "" else f"{name}.{fault.member}", reason=fault.reason)
-
-
-def said(fault: Fault) -> str:
-    """What every SDK says of the fault."""
-    if fault.reason == "lacks":
-        return f"it has no `{fault.member}`"
-    return "it is malformed" if fault.member == "" else f"its `{fault.member}` is malformed"
 
 
 UNDECODED: Final = Fault(member="", reason="malformed")

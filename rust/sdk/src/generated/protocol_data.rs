@@ -13248,6 +13248,11 @@ pub fn weaver_folded(root: &Path) -> Result<types::WeaverFolded, Error> {
     read(root, "specs/src/weaver/folded.json")
 }
 
+/// `specs/src/weaver/messages.json`, read as `types::WeaverMessages`.
+pub fn weaver_messages(root: &Path) -> Result<types::WeaverMessages, Error> {
+    read(root, "specs/src/weaver/messages.json")
+}
+
 /// `specs/src/worker/answer-formats.json`, read as `types::WorkerAnswerFormats`.
 pub fn worker_answer_formats(root: &Path) -> Result<types::WorkerAnswerFormats, Error> {
     read(root, "specs/src/worker/answer-formats.json")
@@ -14944,6 +14949,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
         "specs/src/client/ClientDiscoveryAbsent.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ClientFaultWords.json",
+        "specs/src/client/ClientFaultWords.json",
     ),
     (
         "https://xynolog.org/protocol/ClientOptionDefaults.json",
@@ -17334,6 +17343,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/weaver/WeaverHealth.json",
     ),
     (
+        "https://xynolog.org/protocol/WeaverMessages.json",
+        "specs/src/weaver/WeaverMessages.json",
+    ),
+    (
         "https://xynolog.org/protocol/WorkerActiveJob.json",
         "specs/src/worker/WorkerActiveJob.json",
     ),
@@ -17863,6 +17876,7 @@ pub const TABLES: &[&str] = &[
     "vectors_token_cases",
     "weaver_fold_cases",
     "weaver_folded",
+    "weaver_messages",
     "worker_answer_formats",
     "worker_chunk_plan_cases",
     "worker_citation_cases",
@@ -17984,6 +17998,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "vectors_token_cases" => Some(vectors_token_cases(root).map(drop)),
         "weaver_fold_cases" => Some(weaver_fold_cases(root).map(drop)),
         "weaver_folded" => Some(weaver_folded(root).map(drop)),
+        "weaver_messages" => Some(weaver_messages(root).map(drop)),
         "worker_answer_formats" => Some(worker_answer_formats(root).map(drop)),
         "worker_chunk_plan_cases" => Some(worker_chunk_plan_cases(root).map(drop)),
         "worker_citation_cases" => Some(worker_citation_cases(root).map(drop)),

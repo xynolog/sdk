@@ -401,6 +401,30 @@ public object ServiceTexts {
     /** An event the Smelter could not apply because its embedding provider failed a request (SMELTER.md § The embedding provider): `{resourceId}` is the event's resource, `{provider}` the provider's `type` (EmbeddingConfig), `{model}` the model it was asked for, and `{status}` the status it answered with. `slice` is which request of the batch it was, and `error` says why. protocol/specs/src/smelter/messages.json, /logged/2/fields/status. */
     public fun smelterMessagesLoggedEventFailedFieldsStatus(status: String): String = status
 
+    /** A frame on a channel of the record that carries no recorded event (WEAVER.md § What it follows): `{channel}` is the channel. `error` says why it carries none. protocol/specs/src/weaver/messages.json, /logged/0/fields/channel. */
+    public fun weaverMessagesLoggedFrameUnrecordedFieldsChannel(channel: String): String = channel
+
+    /** A resource of the catalog that the graph does not have (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/1/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentMissingNodeFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of the catalog whose archived flag in the graph is not the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/2/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of the catalog whose entity types in the graph are not the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/3/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of the catalog of which the graph and the record do not hold the same annotations (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/4/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of the catalog with an annotation in the graph whose creator the record does not state (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/5/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of the catalog with an annotation in the graph that is not what the graph is to hold of the record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the resource. protocol/specs/src/weaver/messages.json, /logged/6/fields/resourceId. */
+    public fun weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in. protocol/specs/src/weaver/messages.json, /logged/7/fields/error. */
+    public fun weaverMessagesLoggedRebuildMalformedFieldsError(fault: String): String = fault
+
     /** The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not. protocol/specs/src/worker/messages.json, /boot/3/refusal. */
     public fun workerMessagesBootInvalid(path: String, reasons: String): String = path + " is not a worker configuration document (WorkerConfig):\n" + reasons
 

@@ -70,6 +70,8 @@ import Xynolog.Channels qualified as Channels
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaidRows (faultSaidRows)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.ServiceTextRows (numberedServiceTextRows, serviceTextRows)
 import Xynolog.Internal.Held (HeldAs (..))
@@ -203,6 +205,11 @@ serviceTextCases = do
     require
       (T.unpack function <> " given its placeholders' names is not its table's text")
       (Just filled == fmap (T.replace "{number}" number) (textAt table place))
+
+-- What is said of a fault is each row of Protocol's table.
+faultSaidCases :: IO ()
+faultSaidCases = forM_ faultSaidRows $ \(fault, said) ->
+  require (show fault <> " is not said in the words of Protocol's table") (faultSaid fault == said)
 
 -- The text at a place in a table, as Xynolog.ServiceTables holds it.
 textAt :: Text -> [Text] -> Maybe Text
@@ -605,6 +612,7 @@ runCases root = do
   identifierCases protocol
   putStrLn "PASS shared identifier acceptance/refusal cases"
   serviceTextCases
+  faultSaidCases
   putStrLn "PASS each text of the services' tables filled by its function"
   channelCases
   factCases protocol

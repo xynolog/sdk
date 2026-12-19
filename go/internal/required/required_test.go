@@ -289,18 +289,6 @@ func TestATypeWrappingOneOfASchemaHoldsItToTheSchema(t *testing.T) {
 	faults(t, reflect.TypeFor[response[api.JobCancelResult]](), `{"response":{"cancelled":true}}`, none)
 }
 
-func TestEveryFaultIsSaidAsEverySDKSaysIt(t *testing.T) {
-	for fault, said := range map[api.Fault]string{
-		lacks("representations.mediaType"): "it has no `representations.mediaType`",
-		malformed("representations"):       "its `representations` is malformed",
-		Undecoded:                          "it is malformed",
-	} {
-		if fault.String() != said {
-			t.Errorf("%+v is said %q, not %q", fault, fault.String(), said)
-		}
-	}
-}
-
 func TestAPayloadIsReadAsATypeOnlyWhenItHasNoFault(t *testing.T) {
 	if read, ok := ReadAs[written]([]byte(`{"name":"a","nickname":null}`)); !ok || read.Name != "a" {
 		t.Errorf("a payload with what written requires reads as %+v, %v", read, ok)

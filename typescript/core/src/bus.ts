@@ -53,7 +53,8 @@ import {
   type BusResult,
 } from './bus-request';
 import { TransportError } from './errors';
-import { readOfShape, said, within, type Shape } from './required';
+import { said } from './fault-said';
+import { readOfShape, within, type Shape } from './required';
 import type { components } from './types';
 import type { ClientTiming } from './client-timing';
 import type {

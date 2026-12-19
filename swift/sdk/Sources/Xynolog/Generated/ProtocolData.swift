@@ -453,6 +453,10 @@ public enum ProtocolData: Sendable {
   public static func weaverFolded(_ root: URL) throws -> WeaverFolded {
     return try readTable(root, "specs/src/weaver/folded.json")
   }
+  /// specs/src/weaver/messages.json of the tree laid at `root`.
+  public static func weaverMessages(_ root: URL) throws -> WeaverMessages {
+    return try readTable(root, "specs/src/weaver/messages.json")
+  }
   /// specs/src/worker/answer-formats.json of the tree laid at `root`.
   public static func workerAnswerFormats(_ root: URL) throws -> WorkerAnswerFormats {
     return try readTable(root, "specs/src/worker/answer-formats.json")
@@ -623,6 +627,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/vectors/token-cases.json", load: ProtocolData.vectorsTokenCases),
     Table(file: "specs/src/weaver/fold-cases.json", load: ProtocolData.weaverFoldCases),
     Table(file: "specs/src/weaver/folded.json", load: ProtocolData.weaverFolded),
+    Table(file: "specs/src/weaver/messages.json", load: ProtocolData.weaverMessages),
     Table(file: "specs/src/worker/answer-formats.json", load: ProtocolData.workerAnswerFormats),
     Table(file: "specs/src/worker/chunk-plan-cases.json", load: ProtocolData.workerChunkPlanCases),
     Table(file: "specs/src/worker/citation-cases.json", load: ProtocolData.workerCitationCases),
@@ -668,6 +673,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ClientClockCases.json",
     "https://xynolog.org/protocol/ClientConnectionStates.json",
     "https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
+    "https://xynolog.org/protocol/ClientFaultWords.json",
     "https://xynolog.org/protocol/ClientOptionDefaults.json",
     "https://xynolog.org/protocol/ClientRefresh.json",
     "https://xynolog.org/protocol/ClientRegistry.json",
@@ -1265,6 +1271,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/WeaverFoldCases.json",
     "https://xynolog.org/protocol/WeaverFolded.json",
     "https://xynolog.org/protocol/WeaverHealth.json",
+    "https://xynolog.org/protocol/WeaverMessages.json",
     "https://xynolog.org/protocol/WorkerActiveJob.json",
     "https://xynolog.org/protocol/WorkerAnswerFormats.json",
     "https://xynolog.org/protocol/WorkerChunkPlanCases.json",
@@ -1336,6 +1343,7 @@ public enum ProtocolData: Sendable {
       "specs/src/client/ClientConnectionStates.json",
     "https://xynolog.org/protocol/ClientDiscoveryAbsent.json":
       "specs/src/client/ClientDiscoveryAbsent.json",
+    "https://xynolog.org/protocol/ClientFaultWords.json": "specs/src/client/ClientFaultWords.json",
     "https://xynolog.org/protocol/ClientOptionDefaults.json":
       "specs/src/client/ClientOptionDefaults.json",
     "https://xynolog.org/protocol/ClientRefresh.json": "specs/src/client/ClientRefresh.json",
@@ -2336,6 +2344,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/WeaverFoldCases.json": "specs/src/weaver/WeaverFoldCases.json",
     "https://xynolog.org/protocol/WeaverFolded.json": "specs/src/weaver/WeaverFolded.json",
     "https://xynolog.org/protocol/WeaverHealth.json": "specs/src/weaver/WeaverHealth.json",
+    "https://xynolog.org/protocol/WeaverMessages.json": "specs/src/weaver/WeaverMessages.json",
     "https://xynolog.org/protocol/WorkerActiveJob.json": "specs/src/worker/WorkerActiveJob.json",
     "https://xynolog.org/protocol/WorkerAnswerFormats.json":
       "specs/src/worker/WorkerAnswerFormats.json",

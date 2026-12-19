@@ -29467,6 +29467,10 @@ let weaver_folded root =
   Printed_tree.decoded root "specs/src/weaver/folded.json"
     Weaver_folded.t_of_json
 
+let weaver_messages root =
+  Printed_tree.decoded root "specs/src/weaver/messages.json"
+    Weaver_messages.t_of_json
+
 let worker_answer_formats root =
   Printed_tree.decoded root "specs/src/worker/answer-formats.json"
     Worker_answer_formats.t_of_json
@@ -30332,6 +30336,12 @@ let tables : table list =
         (fun root -> Printed_tree.json root "specs/src/weaver/folded.json");
     };
     {
+      path = "specs/src/weaver/messages.json";
+      read = (fun root -> Weaver_messages.t_json (weaver_messages root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/weaver/messages.json");
+    };
+    {
       path = "specs/src/worker/answer-formats.json";
       read =
         (fun root -> Worker_answer_formats.t_json (worker_answer_formats root));
@@ -30427,6 +30437,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ClientClockCases.json";
     "https://xynolog.org/protocol/ClientConnectionStates.json";
     "https://xynolog.org/protocol/ClientDiscoveryAbsent.json";
+    "https://xynolog.org/protocol/ClientFaultWords.json";
     "https://xynolog.org/protocol/ClientOptionDefaults.json";
     "https://xynolog.org/protocol/ClientRefresh.json";
     "https://xynolog.org/protocol/ClientRegistry.json";
@@ -31024,6 +31035,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/WeaverFoldCases.json";
     "https://xynolog.org/protocol/WeaverFolded.json";
     "https://xynolog.org/protocol/WeaverHealth.json";
+    "https://xynolog.org/protocol/WeaverMessages.json";
     "https://xynolog.org/protocol/WorkerActiveJob.json";
     "https://xynolog.org/protocol/WorkerAnswerFormats.json";
     "https://xynolog.org/protocol/WorkerChunkPlanCases.json";
@@ -31112,6 +31124,8 @@ let schema root id =
         "specs/src/client/ClientConnectionStates.json"
     | "https://xynolog.org/protocol/ClientDiscoveryAbsent.json" ->
         "specs/src/client/ClientDiscoveryAbsent.json"
+    | "https://xynolog.org/protocol/ClientFaultWords.json" ->
+        "specs/src/client/ClientFaultWords.json"
     | "https://xynolog.org/protocol/ClientOptionDefaults.json" ->
         "specs/src/client/ClientOptionDefaults.json"
     | "https://xynolog.org/protocol/ClientRefresh.json" ->
@@ -32305,6 +32319,8 @@ let schema root id =
         "specs/src/weaver/WeaverFolded.json"
     | "https://xynolog.org/protocol/WeaverHealth.json" ->
         "specs/src/weaver/WeaverHealth.json"
+    | "https://xynolog.org/protocol/WeaverMessages.json" ->
+        "specs/src/weaver/WeaverMessages.json"
     | "https://xynolog.org/protocol/WorkerActiveJob.json" ->
         "specs/src/worker/WorkerActiveJob.json"
     | "https://xynolog.org/protocol/WorkerAnswerFormats.json" ->

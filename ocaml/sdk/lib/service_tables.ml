@@ -24,6 +24,7 @@ module Service_telemetry_telemetry = Service_telemetry_telemetry
 module Smelter_applied = Smelter_applied
 module Smelter_messages = Smelter_messages
 module Weaver_folded = Weaver_folded
+module Weaver_messages = Weaver_messages
 module Worker_answer_formats = Worker_answer_formats
 module Worker_messages = Worker_messages
 module Bus_reply_bounds = Bus_reply_bounds

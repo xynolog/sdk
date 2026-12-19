@@ -7,7 +7,8 @@
 
 import { describe, it, expect, inject } from 'vitest';
 import { deriveViews } from '../knowledge-graph-views';
-import { faultOf, said } from '../required';
+import { said } from '../fault-said';
+import { faultOf } from '../required';
 import type { KnowledgeGraph } from '../types';
 import * as protocolData from '../protocol-data';
 

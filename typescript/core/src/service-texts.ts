@@ -1559,6 +1559,109 @@ export function smelterMessagesLoggedEventFailedFieldsStatus(placeholders: {
 }
 
 /**
+ * A frame on a channel of the record that carries no recorded event (WEAVER.md
+ * § What it follows): `{channel}` is the channel. `error` says why it carries
+ * none.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/0/fields/channel.
+ */
+export function weaverMessagesLoggedFrameUnrecordedFieldsChannel(placeholders: {
+  readonly channel: string;
+}): string {
+  return `${placeholders.channel}`;
+}
+
+/**
+ * A resource of the catalog that the graph does not have (WEAVER.md §
+ * Reconcile), before it is healed: `{resourceId}` is the resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/1/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentMissingNodeFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A resource of the catalog whose archived flag in the graph is not the
+ * record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the
+ * resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/2/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A resource of the catalog whose entity types in the graph are not the
+ * record's (WEAVER.md § Reconcile), before it is healed: `{resourceId}` is the
+ * resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/3/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A resource of the catalog of which the graph and the record do not hold the
+ * same annotations (WEAVER.md § Reconcile), before it is healed: `{resourceId}`
+ * is the resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/4/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A resource of the catalog with an annotation in the graph whose creator the
+ * record does not state (WEAVER.md § Reconcile), before it is healed:
+ * `{resourceId}` is the resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/5/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A resource of the catalog with an annotation in the graph that is not what
+ * the graph is to hold of the record's (WEAVER.md § Reconcile), before it is
+ * healed: `{resourceId}` is the resource.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/6/fields/resourceId.
+ */
+export function weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild):
+ * `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md §
+ * Identity says a fault in.
+ *
+ * protocol/specs/src/weaver/messages.json, /logged/7/fields/error.
+ */
+export function weaverMessagesLoggedRebuildMalformedFieldsError(placeholders: {
+  readonly fault: string;
+}): string {
+  return `${placeholders.fault}`;
+}
+
+/**
  * The document is not a WorkerConfig: `{path}` is the path as it was given, and
  * `{reasons}` one line of `reasons`, for the first way it is not.
  *

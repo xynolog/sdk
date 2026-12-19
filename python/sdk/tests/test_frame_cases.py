@@ -32,13 +32,13 @@ from xynolog.operations import BROWSE_RESOURCE_REQUESTED
 from xynolog.protocol_data import (
     BusFrameCasesCasesItem,
     BusFrameCasesDelivered,
-    BusFrameCasesFrameRefusalReason,
     BusFrameCasesFrameRefused,
     BusFrameCasesLineRefused,
 )
+from xynolog.required import said
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
-from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, FrameRefusal, GatherFailed, RetryBudget
+from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, Fault, FrameRefusal, GatherFailed, RetryBudget
 from xynolog.watched import Variable, reached
 
 TABLE: Final = protocol_data.bus_frame_cases(PROTOCOL)
@@ -56,13 +56,6 @@ AWAITED: Final = "c-1"
 AFTER: Final[JsonObject] = {"channel": BECKON_FOCUS.name, "payload": {"resourceId": "after"}}
 """The frame each case's line is followed by."""
 _JSON: Final = TypeAdapter[JsonValue](JsonValue)
-
-
-def said(member: str, reason: BusFrameCasesFrameRefusalReason) -> str:
-    """A fault in the words every SDK says one in."""
-    if reason == "lacks":
-        return f"it has no `{member}`"
-    return "it is malformed" if member == "" else f"its `{member}` is malformed"
 
 
 def stated(frame: Frame) -> JsonObject:
@@ -243,5 +236,5 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
     else:
         assert before == []
         assert [(failure.code, failure.status, str(failure)) for failure in told] == [
-            ("error", None, f"the stream carried what is not a frame: {said(case.member, case.reason)}")
+            ("error", None, f"the stream carried what is not a frame: {said(Fault(member=case.member, reason=case.reason))}")
         ]

@@ -8,7 +8,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readOfShape, said, type Shape } from './required';
+import { said } from './fault-said';
+import { readOfShape, type Shape } from './required';
 
 /** A JSON value. */
 export type Json =

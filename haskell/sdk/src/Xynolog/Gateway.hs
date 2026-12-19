@@ -6,7 +6,8 @@ import Data.Aeson (toJSON)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Xynolog.HostName (isValidHostname)
-import Xynolog.Internal.Required (faultOf, faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Required (faultOf)
 import Xynolog.Types
 
 data GatewayOperations = GatewayOperations

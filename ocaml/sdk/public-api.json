@@ -158,12 +158,13 @@
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "5e9d6493bc867097e70b50638f1215552e30dbf4b3dafa273998cc5433b5dc11",
     "lib/dispatcher_messages.ml": "5fc9f3b53566ea81faef1c750f50a8276f6e61532dd3e03b1b1932a48f875c85",
-    "lib/dune": "19a590b4545241642ecd618834a80340680068485a7d1e6d18c7f1ac69543b4b",
+    "lib/dune": "02733767e52e60cc7fcab3bb63f98c82d0c2f55847919cff45938d2c9c604af5",
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/enums.ml": "52ac920872367fc6d6293e9e2f7112ffe000c8d2103d21f51f30b3f42a1b9285",
     "lib/error_codes.ml": "1138c009d5ded274208f4965960c53c6b6dd2dbf1ed6de0394c2639a7a0abdd1",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
+    "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
     "lib/gateway_http.ml": "6450f31ec1dddebbc313cd30b13d06e5eef57c3f34ac2d430e45f20f07f1a313",
     "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
@@ -229,13 +230,13 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "de3659be6a7e838d3855439991427339266ce08ebe85ee36e4c622b27dde007c",
+    "lib/protocol_data.ml": "2499e71a14fca73b410955a8fbb1c0b2f71f5227ba9fb09e1130dd48ba343a7f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "bfddb3c2be4edd8bcdff6895abb6a403b8ddebc22a5903dbfe6a69b33015bed4",
     "lib/records.mli": "78ba167732a423591cdfffde172297d45535c3d4f1eb059c83daf0317cf221eb",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
-    "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
+    "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
     "lib/registry.mli": "17671645e3d692bf6103b45958f83808f1012c0efacfbf25615c3f9ec62b25d2",
     "lib/registry_facts.ml": "69fc39a56bd695764e417897f56bbfd606afb74a356a7db61a22145d1aae6093",
@@ -260,13 +261,13 @@
     "lib/selector_codec.ml": "52eee990c4afbe10977fab6871ad3917516f1c43e2c0a75f19b460088a1e0300",
     "lib/selector_codec.mli": "877510c3925a038d673f6c617d4d7c057603d4a72c7d8f1e8e996d84c1363068",
     "lib/service_environment.ml": "3e4eacc38c73c3582c7e3028eb93c991fd4be2384dd6f43173db335011440333",
-    "lib/service_environment_boot_refusals.ml": "108b75d43ab0e7d0b5da0b8cbf91c2937ac264d401afd07bc6aa59abc73ccbd8",
+    "lib/service_environment_boot_refusals.ml": "bfc8e5cd8399bdb07f14f45dbb86b2ae34ddd03bc823644104c4372a4d61f960",
     "lib/service_environment_variables.ml": "0114f900014801cc7955a201ab7262e54fb2a73df187ef361342f2d8b52d6bd0",
-    "lib/service_tables.ml": "e063e2547f72ede731305b94b090e06cd57206674cbd15d463cb58aa1b5cf09a",
+    "lib/service_tables.ml": "a8aa4c9d15a6ea1097512147957690a4d94d3e1493c72d9d6dc16d09adf63fc7",
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "e5d9c641acdd91586e0f79cfdc55299c8340f32a109a7afc4435e47b7738bd41",
-    "lib/service_texts.ml": "44464ddb39f13aefcf939fea64e13f99ead13897144defdf59f1eb244b09d95b",
+    "lib/service_texts.ml": "f8e703ee0892972efe63055822d8b5ec17c847bef0397eeada5db537a1e21300",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -317,6 +318,7 @@
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
     "lib/upload.mli": "5e510fb95782d188c6033b01cc5185471fad5925e824c4d944f5bfe0178cf4b3",
     "lib/weaver_folded.ml": "3d2c7a654918802e41fba23fed2af8ec709c368711f9a459eafd940c1f4ca051",
+    "lib/weaver_messages.ml": "8ada365faa28a8a0f97c901251c46a7baf8857e7031eca67be200b7bf5e76a70",
     "lib/wire_stream.ml": "388e6d20998f9e514d35d75b16ce8a1c855e1cadf0b26f06e1e5546dd3e3fd7b",
     "lib/wire_stream.mli": "3aeb20d06d8fd9234f6822c234fa2f6e27c0d33769faebc41c94e233ed96fb03",
     "lib/worker.ml": "9632681a4ce2e43147f1f3fdc3a89f7c4c4d8c17be985ec7a7761f9f6ac6e0c7",
@@ -45928,6 +45930,191 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Service_tables.Weaver_messages",
+      "declaration": "module Weaver_messages = Xynolog__.Weaver_messages",
+      "alias": "Xynolog__.Weaver_messages"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.own_boot_refusal",
+      "declaration": "type own_boot_refusal = {\n  name : string;\n  situation : string;\n  refusal : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "refusal"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.own_boot_refusal_json",
+      "declaration": "val own_boot_refusal_json :\n  own_boot_refusal -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.own_boot_refusal_of_json",
+      "declaration": "val own_boot_refusal_of_json :\n  Yojson.Safe.t -> (own_boot_refusal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.shared_boot_refusal",
+      "declaration": "type shared_boot_refusal = {\n  name : string;\n  situation : string;\n  boot_refusal : string;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "situation",
+        "boot_refusal"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.shared_boot_refusal_json",
+      "declaration": "val shared_boot_refusal_json :\n  shared_boot_refusal ->\n  [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.shared_boot_refusal_of_json",
+      "declaration": "val shared_boot_refusal_of_json :\n  Yojson.Safe.t -> (shared_boot_refusal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.worker_messages_boot_item",
+      "declaration": "type worker_messages_boot_item =\n    Own_boot_refusal of own_boot_refusal\n  | Shared_boot_refusal of shared_boot_refusal",
+      "representation": "variant",
+      "constructors": [
+        "Own_boot_refusal",
+        "Shared_boot_refusal"
+      ],
+      "variants": [
+        {
+          "name": "Own_boot_refusal",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Shared_boot_refusal",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.worker_messages_boot_item_json",
+      "declaration": "val worker_messages_boot_item_json :\n  worker_messages_boot_item ->\n  [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.worker_messages_boot_item_of_json",
+      "declaration": "val worker_messages_boot_item_of_json :\n  Yojson.Safe.t -> (worker_messages_boot_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.log_level",
+      "declaration": "type log_level = Error | Warn | Info | Http | Debug",
+      "representation": "variant",
+      "constructors": [
+        "Error",
+        "Warn",
+        "Info",
+        "Http",
+        "Debug"
+      ],
+      "variants": [
+        {
+          "name": "Error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Warn",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Info",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Http",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Debug",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.log_level_value",
+      "declaration": "val log_level_value : log_level -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.log_level_json",
+      "declaration": "val log_level_json : log_level -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.log_level_of_value",
+      "declaration": "val log_level_of_value : string -> log_level option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.smelter_messages_logged_item",
+      "declaration": "type smelter_messages_logged_item = {\n  name : string;\n  level : log_level;\n  situation : string;\n  message : string;\n  fields : (string * string) list;\n  carries : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "level",
+        "situation",
+        "message",
+        "fields",
+        "carries"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.smelter_messages_logged_item_json",
+      "declaration": "val smelter_messages_logged_item_json :\n  smelter_messages_logged_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `String of string ]) list\n         | `List of [> `String of string ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.smelter_messages_logged_item_of_json",
+      "declaration": "val smelter_messages_logged_item_of_json :\n  Yojson.Safe.t -> (smelter_messages_logged_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_messages.t",
+      "declaration": "type t = {\n  comment : string;\n  boot : worker_messages_boot_item list;\n  logged : smelter_messages_logged_item list;\n}",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "boot",
+        "logged"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of (string * [> `String of string ]) list\n                    | `List of [> `String of string ] list\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_messages.table",
+      "declaration": "val table : t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Service_tables.Worker_answer_formats",
       "declaration": "module Worker_answer_formats = Xynolog__.Worker_answer_formats",
       "alias": "Xynolog__.Worker_answer_formats"
@@ -66998,6 +67185,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Protocol_data.weaver_messages",
+      "declaration": "val weaver_messages : string -> Xynolog__.Weaver_messages.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Protocol_data.worker_answer_formats",
       "declaration": "val worker_answer_formats : string -> Xynolog__.Worker_answer_formats.t"
     },
@@ -67747,6 +67939,46 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.smelter_messages_logged_event_failed_fields_status",
       "declaration": "val smelter_messages_logged_event_failed_fields_status :\n  status:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_frame_unrecorded_fields_channel",
+      "declaration": "val weaver_messages_logged_frame_unrecorded_fields_channel :\n  channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_missing_node_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_missing_node_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_archived_mismatch_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_archived_mismatch_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id",
+      "declaration": "val weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.weaver_messages_logged_rebuild_malformed_fields_error",
+      "declaration": "val weaver_messages_logged_rebuild_malformed_fields_error :\n  fault:string -> string"
     },
     {
       "kind": "value",

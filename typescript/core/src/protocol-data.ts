@@ -15001,6 +15001,80 @@ export function weaverFolded(root: string): tables['WeaverFolded'] {
   );
 }
 
+const weaverMessagesOwnBootRefusalShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'refusal'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    refusal: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'refusal'],
+};
+
+const weaverMessagesSharedBootRefusalShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'bootRefusal'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    bootRefusal: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'bootRefusal'],
+};
+
+const weaverMessagesWorkerMessagesBootItemShape: Shape = {
+  oneOf: [
+    weaverMessagesOwnBootRefusalShape,
+    weaverMessagesSharedBootRefusalShape,
+  ],
+};
+
+const weaverMessagesLogLevelShape: Shape = {
+  kinds: ['string'],
+  enum: ['error', 'warn', 'info', 'http', 'debug'],
+};
+
+const weaverMessagesSmelterMessagesLoggedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+  members: {
+    name: { kinds: ['string'] },
+    level: weaverMessagesLogLevelShape,
+    situation: { kinds: ['string'] },
+    message: { kinds: ['string'] },
+    fields: { kinds: ['object'], values: { kinds: ['string'] } },
+    carries: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+};
+
+const weaverMessagesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'boot', 'logged'],
+  members: {
+    $comment: { kinds: ['string'] },
+    boot: {
+      kinds: ['array'],
+      items: weaverMessagesWorkerMessagesBootItemShape,
+    },
+    logged: {
+      kinds: ['array'],
+      items: weaverMessagesSmelterMessagesLoggedItemShape,
+    },
+  },
+  closed: ['$comment', 'boot', 'logged'],
+};
+
+/** protocol/specs/src/weaver/messages.json, read as its table's model. */
+export function weaverMessages(root: string): tables['WeaverMessages'] {
+  return printed<tables['WeaverMessages']>(
+    root,
+    'specs/src/weaver/messages.json',
+    weaverMessagesTableShape,
+  );
+}
+
 const workerAnswerFormatsFormatsItemShape: Shape = {
   kinds: ['object'],
   required: ['name', 'about', 'element'],
@@ -16558,6 +16632,7 @@ export const TABLES = {
   vectorsTokenCases: vectorsTokenCases,
   weaverFoldCases: weaverFoldCases,
   weaverFolded: weaverFolded,
+  weaverMessages: weaverMessages,
   workerAnswerFormats: workerAnswerFormats,
   workerChunkPlanCases: workerChunkPlanCases,
   workerCitationCases: workerCitationCases,
@@ -16603,6 +16678,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ClientClockCases.json',
   'https://xynolog.org/protocol/ClientConnectionStates.json',
   'https://xynolog.org/protocol/ClientDiscoveryAbsent.json',
+  'https://xynolog.org/protocol/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json',
   'https://xynolog.org/protocol/ClientRefresh.json',
   'https://xynolog.org/protocol/ClientRegistry.json',
@@ -17200,6 +17276,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/WeaverFoldCases.json',
   'https://xynolog.org/protocol/WeaverFolded.json',
   'https://xynolog.org/protocol/WeaverHealth.json',
+  'https://xynolog.org/protocol/WeaverMessages.json',
   'https://xynolog.org/protocol/WorkerActiveJob.json',
   'https://xynolog.org/protocol/WorkerAnswerFormats.json',
   'https://xynolog.org/protocol/WorkerChunkPlanCases.json',
@@ -17284,6 +17361,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/ClientConnectionStates.json',
   'https://xynolog.org/protocol/ClientDiscoveryAbsent.json':
     'specs/src/client/ClientDiscoveryAbsent.json',
+  'https://xynolog.org/protocol/ClientFaultWords.json':
+    'specs/src/client/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json':
     'specs/src/client/ClientOptionDefaults.json',
   'https://xynolog.org/protocol/ClientRefresh.json':
@@ -18464,6 +18543,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/weaver/WeaverFolded.json',
   'https://xynolog.org/protocol/WeaverHealth.json':
     'specs/src/weaver/WeaverHealth.json',
+  'https://xynolog.org/protocol/WeaverMessages.json':
+    'specs/src/weaver/WeaverMessages.json',
   'https://xynolog.org/protocol/WorkerActiveJob.json':
     'specs/src/worker/WorkerActiveJob.json',
   'https://xynolog.org/protocol/WorkerAnswerFormats.json':

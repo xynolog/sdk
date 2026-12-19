@@ -435,6 +435,10 @@ public object ProtocolData {
     @JvmStatic
     public fun weaverFolded(root: Path): xynolog.types.WeaverFolded = readTable(root, "specs/src/weaver/folded.json", xynolog.types.WeaverFolded.serializer())
 
+    /** specs/src/weaver/messages.json of the tree laid at `root`, read as `WeaverMessages`. */
+    @JvmStatic
+    public fun weaverMessages(root: Path): xynolog.types.WeaverMessages = readTable(root, "specs/src/weaver/messages.json", xynolog.types.WeaverMessages.serializer())
+
     /** specs/src/worker/answer-formats.json of the tree laid at `root`, read as `WorkerAnswerFormats`. */
     @JvmStatic
     public fun workerAnswerFormats(root: Path): xynolog.types.WorkerAnswerFormats = readTable(root, "specs/src/worker/answer-formats.json", xynolog.types.WorkerAnswerFormats.serializer())
@@ -574,6 +578,7 @@ public object ProtocolData {
             Table("vectorsTokenCases", "specs/src/vectors/token-cases.json", VectorsTokenCasesTable.serializer()),
             Table("weaverFoldCases", "specs/src/weaver/fold-cases.json", WeaverFoldCasesTable.serializer()),
             Table("weaverFolded", "specs/src/weaver/folded.json", xynolog.types.WeaverFolded.serializer()),
+            Table("weaverMessages", "specs/src/weaver/messages.json", xynolog.types.WeaverMessages.serializer()),
             Table("workerAnswerFormats", "specs/src/worker/answer-formats.json", xynolog.types.WorkerAnswerFormats.serializer()),
             Table("workerChunkPlanCases", "specs/src/worker/chunk-plan-cases.json", WorkerChunkPlanCasesTable.serializer()),
             Table("workerCitationCases", "specs/src/worker/citation-cases.json", WorkerCitationCasesTable.serializer()),
@@ -622,6 +627,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ClientClockCases.json",
             "https://xynolog.org/protocol/ClientConnectionStates.json",
             "https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
+            "https://xynolog.org/protocol/ClientFaultWords.json",
             "https://xynolog.org/protocol/ClientOptionDefaults.json",
             "https://xynolog.org/protocol/ClientRefresh.json",
             "https://xynolog.org/protocol/ClientRegistry.json",
@@ -1219,6 +1225,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/WeaverFoldCases.json",
             "https://xynolog.org/protocol/WeaverFolded.json",
             "https://xynolog.org/protocol/WeaverHealth.json",
+            "https://xynolog.org/protocol/WeaverMessages.json",
             "https://xynolog.org/protocol/WorkerActiveJob.json",
             "https://xynolog.org/protocol/WorkerAnswerFormats.json",
             "https://xynolog.org/protocol/WorkerChunkPlanCases.json",
@@ -1272,6 +1279,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ClientClockCases.json" to "specs/src/client/ClientClockCases.json",
             "https://xynolog.org/protocol/ClientConnectionStates.json" to "specs/src/client/ClientConnectionStates.json",
             "https://xynolog.org/protocol/ClientDiscoveryAbsent.json" to "specs/src/client/ClientDiscoveryAbsent.json",
+            "https://xynolog.org/protocol/ClientFaultWords.json" to "specs/src/client/ClientFaultWords.json",
             "https://xynolog.org/protocol/ClientOptionDefaults.json" to "specs/src/client/ClientOptionDefaults.json",
             "https://xynolog.org/protocol/ClientRefresh.json" to "specs/src/client/ClientRefresh.json",
             "https://xynolog.org/protocol/ClientRegistry.json" to "specs/src/client/ClientRegistry.json",
@@ -1869,6 +1877,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/WeaverFoldCases.json" to "specs/src/weaver/WeaverFoldCases.json",
             "https://xynolog.org/protocol/WeaverFolded.json" to "specs/src/weaver/WeaverFolded.json",
             "https://xynolog.org/protocol/WeaverHealth.json" to "specs/src/weaver/WeaverHealth.json",
+            "https://xynolog.org/protocol/WeaverMessages.json" to "specs/src/weaver/WeaverMessages.json",
             "https://xynolog.org/protocol/WorkerActiveJob.json" to "specs/src/worker/WorkerActiveJob.json",
             "https://xynolog.org/protocol/WorkerAnswerFormats.json" to "specs/src/worker/WorkerAnswerFormats.json",
             "https://xynolog.org/protocol/WorkerChunkPlanCases.json" to "specs/src/worker/WorkerChunkPlanCases.json",

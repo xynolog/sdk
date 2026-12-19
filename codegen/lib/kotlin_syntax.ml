@@ -162,6 +162,7 @@ type decl =
       override : bool;
       suspend : bool;
       type_params : type_param list;
+      receiver : type_ option;  (** What an extension is called on. *)
       name : string;
       params : param list;  (** Plain, neither documented nor annotated. *)
       returns : type_ option;
@@ -231,8 +232,8 @@ let property ?about ?(annotations = []) ?(visibility = Default)
     }
 
 let function_ ?about ?(annotations = []) ?(visibility = Default)
-    ?(override = false) ?(suspend = false) ?(type_params = []) ?(params = [])
-    ?returns name body =
+    ?(override = false) ?(suspend = false) ?(type_params = []) ?receiver
+    ?(params = []) ?returns name body =
   Function
     {
       about;
@@ -241,6 +242,7 @@ let function_ ?about ?(annotations = []) ?(visibility = Default)
       override;
       suspend;
       type_params;
+      receiver;
       name;
       params;
       returns;
@@ -258,6 +260,7 @@ let abstract_function ?about ?(annotations = []) ?(visibility = Default)
       override = false;
       suspend;
       type_params = [];
+      receiver = None;
       name;
       params;
       returns;
@@ -723,6 +726,7 @@ let rec decl ~depth d =
         override;
         suspend;
         type_params;
+        receiver;
         name;
         params;
         returns;
@@ -736,6 +740,7 @@ let rec decl ~depth d =
       ^ (match type_params with
         | [] -> ""
         | ps -> "<" ^ String.concat ", " (List.map type_param_text ps) ^ "> ")
+      ^ (match receiver with None -> "" | Some t -> type_ t ^ ".")
       ^ simple name ^ "("
       ^ String.concat ", "
           (List.map
@@ -968,8 +973,10 @@ let referenced decls =
         of_annotations annotations
         @ Option.fold ~none:[] ~some:of_type t
         @ Option.fold ~none:[] ~some:of_body value
-    | Function { annotations; type_params; params; returns; body; _ } ->
+    | Function { annotations; type_params; receiver; params; returns; body; _ }
+      ->
         of_annotations annotations @ of_type_params type_params
+        @ Option.fold ~none:[] ~some:of_type receiver
         @ List.concat_map of_param params
         @ Option.fold ~none:[] ~some:of_type returns
         @ Option.fold ~none:[] ~some:of_body body

@@ -18225,6 +18225,28 @@ func (e WeaverHealthStatus) Valid() bool {
 	return false
 }
 
+// WeaverMessages definitions/tables/weaver/messages.ml: the words of the
+// Weaver's refusals to start, and of the messages it logs that a reader
+// relies on.
+type WeaverMessages struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Boot Each refusal to start whose words are stated, written in
+	// definitions/tables/service_environment/boot_refusals.ml's `line`.
+	Boot []WorkerMessagesBootItem `json:"boot"`
+	// Logged Each message the Weaver logs that a reader of its output relies on.
+	Logged []SmelterMessagesLoggedItem `json:"logged"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WeaverMessages) MarshalJSON() ([]byte, error) {
+	type written WeaverMessages
+	v.Boot = listOf(v.Boot)
+	v.Logged = listOf(v.Logged)
+	return json.Marshal(written(v))
+}
+
 // WorkerActiveJob The job an engine holds: which it is, of what type, and
 // since when.
 type WorkerActiveJob struct {

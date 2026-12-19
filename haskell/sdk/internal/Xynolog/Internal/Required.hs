@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, readNamed, faultOf, faultOfMember, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
+module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, readNamed, faultOf, faultOfMember, faultChannel, undecoded, channelValue, channelRead, faultHttp) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless)
@@ -20,6 +20,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Data.Vector qualified as Vector
 import Xynolog.Internal.Codec (nearestDouble)
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
 import Xynolog.Internal.Generated.Required (shapesJSON)
@@ -27,11 +28,6 @@ import Xynolog.Internal.Held (HeldAs (..))
 
 undecoded :: Fault
 undecoded = Fault "" FrameRefusalReasonMalformed
-
-faultSaid :: Fault -> Text
-faultSaid (Fault way FrameRefusalReasonLacks) = "it has no `" <> way <> "`"
-faultSaid (Fault "" FrameRefusalReasonMalformed) = "it is malformed"
-faultSaid (Fault way FrameRefusalReasonMalformed) = "its `" <> way <> "` is malformed"
 
 -- | One term of a pattern, repeated at least its least and at most its most
 -- times (Nothing: any number): a step, a text's next code point in one of its

@@ -1057,6 +1057,7 @@ roundTrip name value = case name of
   "WeaverHealthReconcilePhase" -> toJSON <$> (parseEither parseJSON value :: Either String WeaverHealthReconcilePhase)
   "WeaverHealthReconcileSummary" -> toJSON <$> (parseEither parseJSON value :: Either String WeaverHealthReconcileSummary)
   "WeaverHealthStatus" -> toJSON <$> (parseEither parseJSON value :: Either String WeaverHealthStatus)
+  "WeaverMessages" -> toJSON <$> (parseEither parseJSON value :: Either String WeaverMessages)
   "WorkerActiveJob" -> toJSON <$> (parseEither parseJSON value :: Either String WorkerActiveJob)
   "WorkerAnswerFormats" -> toJSON <$> (parseEither parseJSON value :: Either String WorkerAnswerFormats)
   "WorkerAnswerFormatsFormatsItem" -> toJSON <$> (parseEither parseJSON value :: Either String WorkerAnswerFormatsFormatsItem)

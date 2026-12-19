@@ -92,6 +92,11 @@ public sealed class RequiredTests
         FaultsAs("""{"kinds":["object"],"required":["a"],"minMembers":1}""", "{}", Malformed(""));
     }
 
+    // What is said of a fault is each row of Protocol's table.
+    [Fact]
+    public void EachFaultIsSaidInTheWordsOfProtocolsTable() =>
+        Assert.All(FaultSaidRows.Rows, row => Assert.Equal(row.Said, row.Fault.Said()));
+
     private static Fault Lacks(string member) => At(member, FrameRefusalReason.Lacks);
 
     private static Fault Malformed(string member) => At(member, FrameRefusalReason.Malformed);

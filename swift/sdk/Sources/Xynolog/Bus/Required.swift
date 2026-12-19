@@ -11,14 +11,6 @@ import Foundation
 extension Fault: Error {
   /// The fault of a value its decoder refuses where the table finds none: the value itself.
   static let undecoded = Fault(member: "", reason: .malformed)
-
-  /// What every SDK says of it.
-  public var said: String {
-    switch reason {
-    case .lacks: "it has no `\(member)`"
-    case .malformed: member.isEmpty ? "it is malformed" : "its `\(member)` is malformed"
-    }
-  }
 }
 
 enum Kind: Sendable {

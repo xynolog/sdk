@@ -392,8 +392,8 @@ export {
   isSchemaName,
   membersOf,
   readOfShape,
-  said,
 } from './required';
+export { said } from './fault-said';
 
 // Knowledge-graph view derivation — pure fn over the KnowledgeGraph type,
 // run by @xynolog/react-ui.

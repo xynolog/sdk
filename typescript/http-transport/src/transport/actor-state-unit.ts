@@ -50,7 +50,6 @@ import {
   retryableUnlessRefused,
 } from './api-error';
 import { CONNECTION_STATE_MOVES } from './connection-state-moves';
-import { MALFORMED } from './declared-body';
 import { fetchOf } from './fetch-of';
 import type { TokenRefresher } from './http-transport';
 
@@ -134,7 +133,7 @@ function carried(data: string): Received | RefusedLine | string {
     value = JSON.parse(data);
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    return MALFORMED;
+    return said({ member: '', reason: 'malformed' });
   }
   const fault = faultOf('BusFrame', value);
   if (fault === undefined) {

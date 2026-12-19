@@ -32,7 +32,8 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import System.IO.Error (isDoesNotExistError)
 import Xynolog.Internal.Generated.DiscoveryUrlPath (discoveryUrlPath)
-import Xynolog.Internal.Required (faultOf, faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Required (faultOf)
 import Xynolog.Types
   ( DiscoveredKB (..),
     DiscoveryAbsent (..),

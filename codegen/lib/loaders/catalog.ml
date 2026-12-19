@@ -1,5 +1,6 @@
 (* What the typed loaders cover: everything Protocol prints that a test can
-   read, from the pinned model, each with its path in the printed tree. A
+   read, from the pinned model, each with its path in the printed tree: every
+   table but those no loader reads ([Roots.unread_tables]). A
    path is from Protocol's root, where sdk lays the tree over its protocol/
    checkout and a product over its own: specs/src/retry/cases.json. Each
    language's loader writer renders this; Printed_reads holds the SDKs' tests
@@ -43,7 +44,7 @@ type suite = { name : string; cases : case list }
     name. *)
 
 type t = {
-  tables : table list;
+  tables : table list;  (** Each table but [Roots.unread_tables]. *)
   schemas : schema list;
   documents : document list;
   suites : suite list;
@@ -117,9 +118,10 @@ let of_protocol (protocol : Protocol.t) =
   in
   {
     tables =
-      List.map
+      List.filter_map
         (fun (model : M.model) ->
-          { path = in_specs model.path; model; typed = typed model })
+          if List.mem model.path Roots.unread_tables then None
+          else Some { path = in_specs model.path; model; typed = typed model })
         protocol.models.tables;
     schemas =
       List.map

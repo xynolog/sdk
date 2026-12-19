@@ -1165,6 +1165,75 @@ let smelter_messages_logged_event_failed_fields_status ~status =
    batch it was, and `error` says why. \
    protocol/specs/src/smelter/messages.json, /logged/2/fields/status."]
 
+let weaver_messages_logged_frame_unrecorded_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A frame on a channel of the record that carries no recorded event \
+   (WEAVER.md \194\167 What it follows): `\\{channel\\}` is the channel. \
+   `error` says why it carries none. protocol/specs/src/weaver/messages.json, \
+   /logged/0/fields/channel."]
+
+let weaver_messages_logged_divergent_missing_node_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog that the graph does not have (WEAVER.md \194\167 \
+   Reconcile), before it is healed: `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/1/fields/resourceId."]
+
+let weaver_messages_logged_divergent_archived_mismatch_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog whose archived flag in the graph is not the \
+   record's (WEAVER.md \194\167 Reconcile), before it is healed: \
+   `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/2/fields/resourceId."]
+
+let weaver_messages_logged_divergent_entity_types_mismatch_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog whose entity types in the graph are not the \
+   record's (WEAVER.md \194\167 Reconcile), before it is healed: \
+   `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/3/fields/resourceId."]
+
+let weaver_messages_logged_divergent_annotation_set_mismatch_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog of which the graph and the record do not hold the \
+   same annotations (WEAVER.md \194\167 Reconcile), before it is healed: \
+   `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/4/fields/resourceId."]
+
+let weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog with an annotation in the graph whose creator the \
+   record does not state (WEAVER.md \194\167 Reconcile), before it is healed: \
+   `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/5/fields/resourceId."]
+
+let weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of the catalog with an annotation in the graph that is not what \
+   the graph is to hold of the record's (WEAVER.md \194\167 Reconcile), before \
+   it is healed: `\\{resourceId\\}` is the resource. \
+   protocol/specs/src/weaver/messages.json, /logged/6/fields/resourceId."]
+
+let weaver_messages_logged_rebuild_malformed_fields_error ~fault =
+  String.concat "" [ fault ]
+[@@ocaml.doc
+  "A `weave:rebuild` whose payload is not its channel's (WEAVER.md \194\167 \
+   Rebuild): `\\{fault\\}` is the payload's first fault, in the words \
+   TRANSPORT-CONTRACT.md \194\167 Identity says a fault in. \
+   protocol/specs/src/weaver/messages.json, /logged/7/fields/error."]
+
 let worker_messages_boot_invalid ~path ~reasons =
   String.concat ""
     [

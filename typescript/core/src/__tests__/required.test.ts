@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { faultOf, membersOf, readOfShape, said, type Shape } from '../required';
+import { faultOf, membersOf, readOfShape, type Shape } from '../required';
 import type { Fault } from '../types';
 
 const lacks = (member: string): Fault => ({ member, reason: 'lacks' });
@@ -430,17 +430,5 @@ describe('membersOf', () => {
       expect.arrayContaining([...membersOf('GenerationJobRequest'), 'context']),
     );
     expect(new Set(members).size).toBe(members.length);
-  });
-});
-
-describe('said', () => {
-  it('says each fault as every SDK says it', () => {
-    expect(said(lacks('representations.mediaType'))).toBe(
-      'it has no `representations.mediaType`',
-    );
-    expect(said(malformed('representations'))).toBe(
-      'its `representations` is malformed',
-    );
-    expect(said(malformed(''))).toBe('it is malformed');
   });
 });

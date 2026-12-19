@@ -58,9 +58,10 @@ import Xynolog.ErrorCodes
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Bus qualified as Bus
+import Xynolog.Internal.Generated.FaultSaid (faultSaid)
 import Xynolog.Internal.Generated.HeldJob
 import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
-import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
+import Xynolog.Internal.Required (faultOf, undecoded)
 import Xynolog.Internal.Telemetry (freshTrace, inTrace, withinTrace)
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.StateValue qualified as State

@@ -460,11 +460,3 @@ export function readOfShape(shape: Shape, value: unknown): Reading {
   if (fault !== undefined) return { fault };
   return { read: keptOf(value, kept) };
 }
-
-/** What every SDK says of `fault`, as it refuses what has it: `it has no \`member\``, `its \`member\` is malformed`, or `it is malformed`. */
-export function said(fault: Fault): string {
-  if (fault.reason === 'lacks') return `it has no \`${fault.member}\``;
-  return fault.member === ''
-    ? 'it is malformed'
-    : `its \`${fault.member}\` is malformed`;
-}

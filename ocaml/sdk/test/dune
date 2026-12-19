@@ -116,7 +116,7 @@
 
 (test
  (name surface_behavior)
- (modules surface_behavior)
+ (modules surface_behavior fault_said_rows)
  (libraries protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test

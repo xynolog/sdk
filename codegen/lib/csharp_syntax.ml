@@ -88,10 +88,11 @@ type modifier =
   | Required
   | Const
 
-(* How a parameter is passed: by value, by reference, out, or by value with
-   a value that stands where a caller passes none ([`Optional]). *)
+(* How a parameter is passed: by value, by reference, out, by value with
+   a value that stands where a caller passes none ([`Optional]), or as what an
+   extension method is called on ([`This]). *)
 type param = {
-  by : [ `Value | `Ref | `Out | `Optional of expr ];
+  by : [ `Value | `Ref | `Out | `Optional of expr | `This ];
   type_ : type_;
   name : string;
 }
@@ -569,12 +570,16 @@ and braced ~depth body =
   @ [ indent depth ^ "}" ]
 
 let param_text { by; type_; name } =
-  (match by with `Value | `Optional _ -> "" | `Ref -> "ref " | `Out -> "out ")
+  (match by with
+    | `Value | `Optional _ -> ""
+    | `Ref -> "ref "
+    | `Out -> "out "
+    | `This -> "this ")
   ^ type_text type_ ^ " " ^ checked name
   ^
   match by with
   | `Optional e -> " = " ^ String.concat "\n" (expr ~depth:0 e)
-  | `Value | `Ref | `Out -> ""
+  | `Value | `Ref | `Out | `This -> ""
 
 let params_text params = "(" ^ listed param_text params ^ ")"
 
