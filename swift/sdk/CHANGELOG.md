@@ -221,6 +221,24 @@ the coming release's, and gathers its changes as they land.
   `weaverMessagesLoggedRebuildMalformedFieldsError(fault:)`. `Fault.said` is
   generated from Protocol's new `client/fault-words.json`, word for word what
   it was. The SDK types no table of them.
+- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+  configuration document that is not its schema's in one line.
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` of the service texts writes
+  that line, and its last parameter is `fault`, where it was `members`: the
+  `said` of the document's first fault, in place of a line for each way the
+  document is not its schema's. The functions that wrote those lines are gone:
+  `serviceEnvironmentBootRefusalsMembersMissing`,
+  `serviceEnvironmentBootRefusalsMembersUndeclared`,
+  `serviceEnvironmentBootRefusalsMembersOther`, `workerMessagesReasonsMissing`
+  and `workerMessagesReasonsOther`. So are `workerMessagesBootInvalid` and
+  `librarianMessagesBootInvalid`:
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `ServiceEnvironmentBootRefusalsMembersItem` and
+  `WorkerMessagesReasonsItem` are gone with `members` of
+  `ServiceEnvironmentBootRefusals` and `reasons` of `WorkerMessages`. The table
+  of the shared refusals lists the Smelter among its `services`, and the
+  Weaver's `boot` has the row `invalid`.
 
 ### Fixed
 

@@ -190,6 +190,26 @@ the coming release's, and gathers its changes as they land.
   of the first fault of a value it refuses is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The SDK types no table
   of them.
+- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+  configuration document that is not its schema's in one line.
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` of `ServiceTexts` writes that
+  line, and its last parameter is `fault`, where it was `members`: the
+  document's first fault in the words of Protocol's `client/fault-words.json`,
+  in place of a line for each way the document is not its schema's. A call that
+  gives its arguments by position still compiles, and says the wrong thing
+  until it is given the fault. The functions that wrote those lines are gone:
+  `ServiceEnvironmentBootRefusalsMembersMissing`,
+  `ServiceEnvironmentBootRefusalsMembersUndeclared`,
+  `ServiceEnvironmentBootRefusalsMembersOther`, `WorkerMessagesReasonsMissing`
+  and `WorkerMessagesReasonsOther`. So are `WorkerMessagesBootInvalid` and
+  `LibrarianMessagesBootInvalid`:
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `ServiceEnvironmentBootRefusalsMembersItem` and
+  `WorkerMessagesReasonsItem` are gone with `Members` of
+  `ServiceEnvironmentBootRefusals` and `Reasons` of `WorkerMessages`. The table
+  of the shared refusals lists the Smelter among its `services`, and the
+  Weaver's `boot` has the row `invalid`.
 
 ### Fixed
 

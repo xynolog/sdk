@@ -115,6 +115,26 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error ~fault`.
   `Refusals.said` is generated from Protocol's new `client/fault-words.json`,
   word for word what it was. The SDK types no table of them.
+- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+  configuration document that is not its schema's in one line.
+  `service_environment_boot_refusals_refusals_invalid` of `Service_texts`
+  writes that line, and its last parameter is `fault`, where it was `members`:
+  what `Refusals.said` says of the document's first fault, in place of a line
+  for each way the document is not its schema's. The functions that wrote those
+  lines are gone: `service_environment_boot_refusals_members_missing`,
+  `service_environment_boot_refusals_members_undeclared`,
+  `service_environment_boot_refusals_members_other`,
+  `worker_messages_reasons_missing` and `worker_messages_reasons_other`. So are
+  `worker_messages_boot_invalid` and `librarian_messages_boot_invalid`:
+  `service_environment_boot_refusals_refusals_invalid` writes a Worker's
+  refusal, given `worker` and `WorkerConfig`, and a Librarian's, given
+  `librarian` and `LibrarianConfig`. The types
+  `Service_tables.Service_environment_boot_refusals.members_item` and
+  `Service_tables.Worker_messages.reasons_item` are gone with `members` of
+  `Service_tables.Service_environment_boot_refusals.t` and `reasons` of
+  `Service_tables.Worker_messages.t`. The table of the shared refusals lists
+  the Smelter among its `services`, and the Weaver's `boot` has the row
+  `invalid`.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

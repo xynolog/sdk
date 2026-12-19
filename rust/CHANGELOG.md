@@ -118,6 +118,26 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
   `Display` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. The SDK types no table of them.
+- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+  configuration document that is not its schema's in one line.
+  `service_environment_boot_refusals_refusals_invalid` of `service_texts`
+  writes that line, and its last parameter is `fault`, where it was `members`:
+  what `Fault`'s `Display` writes of the document's first fault, in place of a
+  line for each way the document is not its schema's. A call that gives its
+  arguments by position still compiles, and says the wrong thing until it is
+  given the fault. The functions that wrote those lines are gone:
+  `service_environment_boot_refusals_members_missing`,
+  `service_environment_boot_refusals_members_undeclared`,
+  `service_environment_boot_refusals_members_other`,
+  `worker_messages_reasons_missing` and `worker_messages_reasons_other`. So are
+  `worker_messages_boot_invalid` and `librarian_messages_boot_invalid`:
+  `service_environment_boot_refusals_refusals_invalid` writes a Worker's
+  refusal, given `worker` and `WorkerConfig`, and a Librarian's, given
+  `librarian` and `LibrarianConfig`. The types
+  `ServiceEnvironmentBootRefusalsMembersItem` and `WorkerMessagesReasonsItem`
+  are gone with `members` of `ServiceEnvironmentBootRefusals` and `reasons` of
+  `WorkerMessages`. The table of the shared refusals lists the Smelter among
+  its `services`, and the Weaver's `boot` has the row `invalid`.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

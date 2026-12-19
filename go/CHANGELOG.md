@@ -104,6 +104,26 @@ the coming release's, and gathers its changes as they land.
   `WeaverMessagesLoggedRebuildMalformedFieldsError(fault)`. `api.Fault`'s
   `String` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. `api` types no table of them.
+- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+  configuration document that is not its schema's in one line.
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` of `servicetexts` writes that
+  line, and its last parameter is `fault`, where it was `members`: what
+  `api.Fault`'s `String` says of the document's first fault, in place of a line
+  for each way the document is not its schema's. A call that gives its
+  arguments by position still compiles, and says the wrong thing until it is
+  given the fault. The functions that wrote those lines are gone:
+  `ServiceEnvironmentBootRefusalsMembersMissing`,
+  `ServiceEnvironmentBootRefusalsMembersUndeclared`,
+  `ServiceEnvironmentBootRefusalsMembersOther`, `WorkerMessagesReasonsMissing`
+  and `WorkerMessagesReasonsOther`. So are `WorkerMessagesBootInvalid` and
+  `LibrarianMessagesBootInvalid`:
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `api.ServiceEnvironmentBootRefusalsMembersItem`
+  and `api.WorkerMessagesReasonsItem` are gone with `Members` of
+  `api.ServiceEnvironmentBootRefusals` and `Reasons` of `api.WorkerMessages`.
+  The table of the shared refusals lists the Smelter among its `services`, and
+  the Weaver's `boot` has the row `invalid`.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an
