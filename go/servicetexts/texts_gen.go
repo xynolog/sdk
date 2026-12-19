@@ -819,6 +819,198 @@ func LibrarianMessagesBootProviderUnmade(actor string, provider string, refused 
 	return actor + ".engine.provider is " + provider + ": " + refused
 }
 
+// LibrarianMessagesLoggedRequestMalformedFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel. A
+// request whose payload is not its channel's (LIBRARIAN.md § What it
+// answers), answered or not: `{channel}` is the channel, and `{fault}` the
+// frame's first fault, in the words of
+// definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedRequestMalformedFieldsChannel(channel string) string {
+	return channel
+}
+
+// LibrarianMessagesLoggedRequestMalformedFieldsFault fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault. A
+// request whose payload is not its channel's (LIBRARIAN.md § What it
+// answers), answered or not: `{channel}` is the channel, and `{fault}` the
+// frame's first fault, in the words of
+// definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedRequestMalformedFieldsFault(fault string) string {
+	return fault
+}
+
+// LibrarianMessagesLoggedSignalMalformedFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. A
+// signal it follows (definitions/tables/librarian/followed.ml) whose payload
+// is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
+// first fault, in the words of definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedSignalMalformedFieldsChannel(channel string) string {
+	return channel
+}
+
+// LibrarianMessagesLoggedSignalMalformedFieldsFault fills
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. A
+// signal it follows (definitions/tables/librarian/followed.ml) whose payload
+// is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
+// first fault, in the words of definitions/tables/client/fault_words.ml.
+func LibrarianMessagesLoggedSignalMalformedFieldsFault(fault string) string {
+	return fault
+}
+
+// LibrarianMessagesLoggedViewUnreadFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId. A
+// view that only adds to an answer and cannot be read (LIBRARIAN.md § What a
+// failed read does): `{resourceId}` is the resource it is the view of.
+// `error` says why.
+func LibrarianMessagesLoggedViewUnreadFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedNeighboursFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/4/fields/count. A
+// reference search (LIBRARIAN.md § Reference search) that had neighbours the
+// graph does not hold, or could not read, and the views do, so that each is
+// described from its view: `{count}` is how many, in decimal digits.
+func LibrarianMessagesLoggedNeighboursFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/5/fields/count. A
+// reference search (LIBRARIAN.md § Reference search) that had resources the
+// vector index answered the graph does not hold, or could not read, and the
+// views do, so that each is described from its view: `{count}` is how many,
+// in decimal digits.
+func LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedTextHitsFromViewsFieldsCount fills
+// protocol/specs/src/librarian/messages.json, /logged/6/fields/count. A text
+// search answered by meaning (LIBRARIAN.md § Text search) that had resources
+// on its page the graph does not hold, or could not read, and the views do,
+// so that each is described from its view: `{count}` is how many, in decimal
+// digits.
+func LibrarianMessagesLoggedTextHitsFromViewsFieldsCount(count string) string {
+	return count
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsChunkHits fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits string) string {
+	return chunkHits
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsResources fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsResources(resources string) string {
+	return resources
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsAboveFloor fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor string) string {
+	return aboveFloor
+}
+
+// LibrarianMessagesLoggedTextScoresFieldsBelowFloor fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor. A
+// text search the vector index answered (LIBRARIAN.md § Text search):
+// `{chunkHits}` is how many chunks it answered, `{resources}` how many
+// resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
+// those are kept and are not, each in decimal digits. `topScore` and
+// `bottomScore` are the highest and the lowest score of those resources, each
+// null where there are none, and `floor` the semantic floor: three numbers.
+func LibrarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor string) string {
+	return belowFloor
+}
+
+// LibrarianMessagesLoggedGraphBehindFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId. A
+// gather of a resource the views hold, and the graph did not come to hold
+// within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
+// the resource, and `{lastSequence}` the sequence number its view states, in
+// decimal digits.
+func LibrarianMessagesLoggedGraphBehindFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedGraphBehindFieldsLastSequence fills
+// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+// A gather of a resource the views hold, and the graph did not come to hold
+// within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
+// the resource, and `{lastSequence}` the sequence number its view states, in
+// decimal digits.
+func LibrarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence string) string {
+	return lastSequence
+}
+
+// LibrarianMessagesLoggedIndexUnsettledFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId. A
+// gather of a resource whose bytes the Smelter decided nothing of within the
+// settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the
+// resource.
+func LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitationsSoughtFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId. A
+// request for what refers to a resource, before anything is read
+// (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
+// and `{motivation}` the motivation the request names, or `all` where it
+// names none.
+func LibrarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitationsSoughtFieldsMotivation fills
+// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation. A
+// request for what refers to a resource, before anything is read
+// (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
+// and `{motivation}` the motivation the request names, or `all` where it
+// names none.
+func LibrarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation string) string {
+	return motivation
+}
+
+// LibrarianMessagesLoggedCitingFromViewFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId. A
+// resource a page's annotations are on (LIBRARIAN.md § What refers to a
+// resource) that the graph does not hold, or could not read, and the views
+// do: `{resourceId}` is the resource.
+func LibrarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedCitingUndescribedFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId. A
+// resource a page's annotations are on that neither the graph nor a view that
+// can be read describes, so that its entries state no name (LIBRARIAN.md §
+// What refers to a resource): `{resourceId}` is the resource. Where its view
+// could not be read, `view-unread` is logged too.
+func LibrarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
 // ServiceEnvironmentBootRefusalsLine fills
 // protocol/specs/src/service-environment/boot-refusals.json, /line. The one
 // line the service writes to stderr, its refusal in place of `{refusal}`,

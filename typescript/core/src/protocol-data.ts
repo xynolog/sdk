@@ -7059,17 +7059,40 @@ const librarianMessagesWorkerMessagesBootItemShape: Shape = {
   ],
 };
 
+const librarianMessagesLogLevelShape: Shape = {
+  kinds: ['string'],
+  enum: ['error', 'warn', 'info', 'http', 'debug'],
+};
+
+const librarianMessagesSmelterMessagesLoggedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+  members: {
+    name: { kinds: ['string'] },
+    level: librarianMessagesLogLevelShape,
+    situation: { kinds: ['string'] },
+    message: { kinds: ['string'] },
+    fields: { kinds: ['object'], values: { kinds: ['string'] } },
+    carries: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+};
+
 const librarianMessagesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'boot'],
+  required: ['$comment', 'boot', 'logged'],
   members: {
     $comment: { kinds: ['string'] },
     boot: {
       kinds: ['array'],
       items: librarianMessagesWorkerMessagesBootItemShape,
     },
+    logged: {
+      kinds: ['array'],
+      items: librarianMessagesSmelterMessagesLoggedItemShape,
+    },
   },
-  closed: ['$comment', 'boot'],
+  closed: ['$comment', 'boot', 'logged'],
 };
 
 /** protocol/specs/src/librarian/messages.json, read as its table's model. */

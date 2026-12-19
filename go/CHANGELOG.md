@@ -126,8 +126,12 @@ the coming release's, and gathers its changes as they land.
   (`protocoldata.WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
-- **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `api.LibrarianMessages` gains `Logged`, and
+  `servicetexts` a function for each text a row fills, such as
+  `LibrarianMessagesLoggedTextScoresFieldsResources(resources)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `ServiceEnvironmentBootRefusalsRefusalsInvalid` of `servicetexts` writes that
   line, and its last parameter is `fault`, where it was `members`: what
   `api.Fault`'s `String` says of the document's first fault, in place of a line
@@ -145,8 +149,8 @@ the coming release's, and gathers its changes as they land.
   and `api.WorkerMessagesReasonsItem` are gone with `Members` of
   `api.ServiceEnvironmentBootRefusals` and `Reasons` of `api.WorkerMessages`.
   The table of the shared refusals lists the Smelter among its `services`, and
-  the Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json` and
-  `invalid`.
+  the Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`,
+  `invalid` and `unset`.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

@@ -145,8 +145,12 @@ the coming release's, and gathers its changes as they land.
   with what it hands back (`WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
-- **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains `logged`, and
+  `service_texts` a function for each text a row fills, such as
+  `librarian_messages_logged_text_scores_fields_resources(resources)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `service_texts`
   writes that line, and its last parameter is `fault`, where it was `members`:
   what `Fault`'s `Display` writes of the document's first fault, in place of a
@@ -165,7 +169,7 @@ the coming release's, and gathers its changes as they land.
   are gone with `members` of `ServiceEnvironmentBootRefusals` and `reasons` of
   `WorkerMessages`. The table of the shared refusals lists the Smelter among
   its `services`, and the Weaver's `boot` has the rows `unnamed`, `unreadable`,
-  `not-json` and `invalid`.
+  `not-json`, `invalid` and `unset`.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

@@ -15635,7 +15635,7 @@ impl LibrarianHealthStatus {
     }
 }
 
-/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianMessages {
@@ -15644,6 +15644,8 @@ pub struct LibrarianMessages {
     pub _comment: String,
     /// Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
+    /// Each message the Librarian logs that a reader of its output relies on.
+    pub logged: Vec<SmelterMessagesLoggedItem>,
 }
 
 schema!(LibrarianMessages);

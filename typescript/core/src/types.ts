@@ -8971,7 +8971,8 @@ export interface tables {
   };
   /**
    * definitions/tables/librarian/messages.ml: the words of a Librarian's
-   * refusals to start on its document or its environment.
+   * refusals to start on its document or its environment, and of the messages
+   * it logs that a reader relies on.
    */
   LibrarianMessages: {
     /** The rule the table states, in prose. */
@@ -8981,6 +8982,10 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
+    /**
+     * Each message the Librarian logs that a reader of its output relies on.
+     */
+    logged: SmelterMessagesLoggedItem[];
   };
   /**
    * definitions/tables/retry/rules.ml: what each of the five retry rules
@@ -13538,6 +13543,30 @@ export type WorkerMessagesBootItemSharedBootRefusal = {
   bootRefusal: string;
 };
 
+export type SmelterMessagesLoggedItem = {
+  /** The situation's name. */
+  name: string;
+  level: components['schemas']['LogLevel'];
+  /**
+   * When it is written, what fills each `{name}` of its fields, and what each
+   * fact it carries says.
+   */
+  situation: string;
+  /** The line's message, word for word. */
+  message: string;
+  /**
+   * The facts the line is logged with whose form is stated, by name: each a
+   * text whose `{name}` is filled as the row's `situation` says. A fact that is
+   * a number is its decimal digits.
+   */
+  fields: { [key: string]: string };
+  /**
+   * The facts the line is logged with beside `fields`, whose value the row's
+   * `situation` says and whose form is not stated. The line may carry others.
+   */
+  carries: string[];
+};
+
 /** A boot pass or a bus request, asked about a response's status. */
 export type RetryRulesBoot = {
   /** The statuses the rule retries, in ascending order. */
@@ -13701,30 +13730,6 @@ export type ServiceTelemetryLogLinesSupervisor = {
   line: string;
   /** What a service counts the lines that hold of, for each of its lives. */
   counted: string;
-};
-
-export type SmelterMessagesLoggedItem = {
-  /** The situation's name. */
-  name: string;
-  level: components['schemas']['LogLevel'];
-  /**
-   * When it is written, what fills each `{name}` of its fields, and what each
-   * fact it carries says.
-   */
-  situation: string;
-  /** The line's message, word for word. */
-  message: string;
-  /**
-   * The facts the line is logged with whose form is stated, by name: each a
-   * text whose `{name}` is filled as the row's `situation` says. A fact that is
-   * a number is its decimal digits.
-   */
-  fields: { [key: string]: string };
-  /**
-   * The facts the line is logged with beside `fields`, whose value the row's
-   * `situation` says and whose form is not stated. The line may carry others.
-   */
-  carries: string[];
 };
 
 /**

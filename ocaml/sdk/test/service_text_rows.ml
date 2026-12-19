@@ -1108,6 +1108,238 @@ let rows : row list =
           ~actor:"{actor}" ~provider:"{provider}" ~refused:"{refused}";
     };
     {
+      function_ = "librarian_messages_logged_request_malformed_fields_channel";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "0"; "fields"; "channel" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_request_malformed_fields_channel
+          ~channel:"{channel}";
+    };
+    {
+      function_ = "librarian_messages_logged_request_malformed_fields_fault";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "0"; "fields"; "fault" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_request_malformed_fields_fault
+          ~fault:"{fault}";
+    };
+    {
+      function_ = "librarian_messages_logged_signal_malformed_fields_channel";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "1"; "fields"; "channel" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_signal_malformed_fields_channel
+          ~channel:"{channel}";
+    };
+    {
+      function_ = "librarian_messages_logged_signal_malformed_fields_fault";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "1"; "fields"; "fault" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_signal_malformed_fields_fault
+          ~fault:"{fault}";
+    };
+    {
+      function_ = "librarian_messages_logged_view_unread_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "2"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_view_unread_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_neighbours_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "4"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_neighbours_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_vector_hits_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "5"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_vector_hits_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_hits_from_views_fields_count";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "6"; "fields"; "count" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_hits_from_views_fields_count
+          ~count:"{count}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_chunk_hits";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "chunkHits" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_chunk_hits
+          ~chunk_hits:"{chunkHits}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_resources";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "resources" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_resources
+          ~resources:"{resources}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_above_floor";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "aboveFloor" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_above_floor
+          ~above_floor:"{aboveFloor}";
+    };
+    {
+      function_ = "librarian_messages_logged_text_scores_fields_below_floor";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "7"; "fields"; "belowFloor" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_text_scores_fields_below_floor
+          ~below_floor:"{belowFloor}";
+    };
+    {
+      function_ = "librarian_messages_logged_graph_behind_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "9"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_graph_behind_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_graph_behind_fields_last_sequence";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "9"; "fields"; "lastSequence" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_graph_behind_fields_last_sequence
+          ~last_sequence:"{lastSequence}";
+    };
+    {
+      function_ = "librarian_messages_logged_index_unsettled_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "10"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_index_unsettled_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citations_sought_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "11"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citations_sought_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "librarian_messages_logged_citations_sought_fields_motivation";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "11"; "fields"; "motivation" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citations_sought_fields_motivation
+          ~motivation:"{motivation}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citing_from_view_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "12"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citing_from_view_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "librarian_messages_logged_citing_undescribed_fields_resource_id";
+      table = "librarian/messages.json";
+      json =
+        Xynolog.Service_tables.Librarian_messages.t_json
+          Xynolog.Service_tables.Librarian_messages.table;
+      place = [ "logged"; "13"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .librarian_messages_logged_citing_undescribed_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
       function_ = "service_environment_boot_refusals_line";
       table = "service-environment/boot-refusals.json";
       json =

@@ -320,6 +320,63 @@ public object ServiceTexts {
     /** An actor of a provider the implementation makes no client of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal. */
     public fun librarianMessagesBootProviderUnmade(actor: String, provider: String, refused: String): String = actor + ".engine.provider is " + provider + ": " + refused
 
+    /** A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/0/fields/channel. */
+    public fun librarianMessagesLoggedRequestMalformedFieldsChannel(channel: String): String = channel
+
+    /** A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/0/fields/fault. */
+    public fun librarianMessagesLoggedRequestMalformedFieldsFault(fault: String): String = fault
+
+    /** A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. */
+    public fun librarianMessagesLoggedSignalMalformedFieldsChannel(channel: String): String = channel
+
+    /** A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. */
+    public fun librarianMessagesLoggedSignalMalformedFieldsFault(fault: String): String = fault
+
+    /** A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why. protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId. */
+    public fun librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count. */
+    public fun librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: String): String = count
+
+    /** A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/5/fields/count. */
+    public fun librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: String): String = count
+
+    /** A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/6/fields/count. */
+    public fun librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: String): String = count
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits. */
+    public fun librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: String): String = chunkHits
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/resources. */
+    public fun librarianMessagesLoggedTextScoresFieldsResources(resources: String): String = resources
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor. */
+    public fun librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: String): String = aboveFloor
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor. */
+    public fun librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: String): String = belowFloor
+
+    /** A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId. */
+    public fun librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence. */
+    public fun librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: String): String = lastSequence
+
+    /** A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId. */
+    public fun librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId. */
+    public fun librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation. */
+    public fun librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: String): String = motivation
+
+    /** A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId. */
+    public fun librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too. protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId. */
+    public fun librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: String): String = resourceId
+
     /** The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits. protocol/specs/src/service-environment/boot-refusals.json, /line. */
     public fun serviceEnvironmentBootRefusalsLine(refusal: String): String = "[fatal] " + refusal
 

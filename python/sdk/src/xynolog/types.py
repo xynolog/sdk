@@ -9251,9 +9251,30 @@ class WorkerMessagesBootItemSharedBootRefusal(WireModel, frozen=True, extra="for
 type WorkerMessagesBootItem = WorkerMessagesBootItemOwnBootRefusal | WorkerMessagesBootItemSharedBootRefusal
 
 
+class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    level: LogLevel
+    situation: Annotated[
+        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
+    ]
+    message: Annotated[str, Field(description="The line's message, word for word.")]
+    fields: Annotated[
+        dict[str, str],
+        Field(
+            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
+        ),
+    ]
+    carries: Annotated[
+        list[str],
+        Field(
+            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
+        ),
+    ]
+
+
 class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9262,6 +9283,9 @@ class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
         Field(
             description="Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
         ),
+    ]
+    logged: Annotated[
+        list[SmelterMessagesLoggedItem], Field(description="Each message the Librarian logs that a reader of its output relies on.")
     ]
 
 
@@ -11300,27 +11324,6 @@ class ServiceTelemetryLogLines(WireModel, frozen=True, extra="forbid"):
     logger: ServiceTelemetryLogLinesLogger
     bus: ServiceTelemetryLogLinesBus
     supervisor: ServiceTelemetryLogLinesSupervisor
-
-
-class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    level: LogLevel
-    situation: Annotated[
-        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
-    ]
-    message: Annotated[str, Field(description="The line's message, word for word.")]
-    fields: Annotated[
-        dict[str, str],
-        Field(
-            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
-        ),
-    ]
-    carries: Annotated[
-        list[str],
-        Field(
-            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
-        ),
-    ]
 
 
 class ServiceTelemetryMessages(WireModel, frozen=True, extra="forbid"):

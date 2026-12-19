@@ -991,6 +991,141 @@ pub fn librarian_messages_boot_provider_unmade(
     [actor, ".engine.provider is ", provider, ": ", refused].concat()
 }
 
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+pub fn librarian_messages_logged_request_malformed_fields_channel(channel: &str) -> String {
+    [channel].concat()
+}
+
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+pub fn librarian_messages_logged_request_malformed_fields_fault(fault: &str) -> String {
+    [fault].concat()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+pub fn librarian_messages_logged_signal_malformed_fields_channel(channel: &str) -> String {
+    [channel].concat()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+pub fn librarian_messages_logged_signal_malformed_fields_fault(fault: &str) -> String {
+    [fault].concat()
+}
+
+/// A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+pub fn librarian_messages_logged_view_unread_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+pub fn librarian_messages_logged_neighbours_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+pub fn librarian_messages_logged_vector_hits_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+pub fn librarian_messages_logged_text_hits_from_views_fields_count(count: &str) -> String {
+    [count].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+pub fn librarian_messages_logged_text_scores_fields_chunk_hits(chunk_hits: &str) -> String {
+    [chunk_hits].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+pub fn librarian_messages_logged_text_scores_fields_resources(resources: &str) -> String {
+    [resources].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+pub fn librarian_messages_logged_text_scores_fields_above_floor(above_floor: &str) -> String {
+    [above_floor].concat()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+pub fn librarian_messages_logged_text_scores_fields_below_floor(below_floor: &str) -> String {
+    [below_floor].concat()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+pub fn librarian_messages_logged_graph_behind_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+pub fn librarian_messages_logged_graph_behind_fields_last_sequence(last_sequence: &str) -> String {
+    [last_sequence].concat()
+}
+
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+pub fn librarian_messages_logged_index_unsettled_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+pub fn librarian_messages_logged_citations_sought_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+pub fn librarian_messages_logged_citations_sought_fields_motivation(motivation: &str) -> String {
+    [motivation].concat()
+}
+
+/// A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+pub fn librarian_messages_logged_citing_from_view_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+pub fn librarian_messages_logged_citing_undescribed_fields_resource_id(
+    resource_id: &str,
+) -> String {
+    [resource_id].concat()
+}
+
 /// The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /line.

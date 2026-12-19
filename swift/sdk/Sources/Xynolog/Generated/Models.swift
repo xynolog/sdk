@@ -16870,20 +16870,25 @@ public enum LibrarianHealthStatus: String, Codable, Sendable, CaseIterable {
 public struct LibrarianMessages: Codable, Sendable, Hashable {
   public var comment: String
   public var boot: [WorkerMessagesBootItem]
-  public init(comment: String, boot: [WorkerMessagesBootItem]) {
+  public var logged: [SmelterMessagesLoggedItem]
+  public init(comment: String, boot: [WorkerMessagesBootItem], logged: [SmelterMessagesLoggedItem])
+  {
     self.comment = comment
     self.boot = boot
+    self.logged = logged
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "boot"], in: "LibrarianMessages")
+    try c.refuseUnknown(["$comment", "boot", "logged"], in: "LibrarianMessages")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
+    self.logged = try c.value("logged")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.boot, as: "boot")
+    try c.encode(self.logged, as: "logged")
   }
 }
 

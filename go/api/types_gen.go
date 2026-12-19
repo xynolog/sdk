@@ -11071,13 +11071,17 @@ func (e LibrarianHealthStatus) Valid() bool {
 }
 
 // LibrarianMessages definitions/tables/librarian/messages.ml: the words of a
-// Librarian's refusals to start on its document or its environment.
+// Librarian's refusals to start on its document or its environment, and of
+// the messages it logs that a reader relies on.
 type LibrarianMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Boot Each refusal to start on its document or its environment, written in
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
+	// Logged Each message the Librarian logs that a reader of its output relies
+	// on.
+	Logged []SmelterMessagesLoggedItem `json:"logged"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -11085,6 +11089,7 @@ type LibrarianMessages struct {
 func (v LibrarianMessages) MarshalJSON() ([]byte, error) {
 	type written LibrarianMessages
 	v.Boot = listOf(v.Boot)
+	v.Logged = listOf(v.Logged)
 	return json.Marshal(written(v))
 }
 

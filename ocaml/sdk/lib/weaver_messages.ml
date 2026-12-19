@@ -277,6 +277,15 @@ let table : t =
              }
               : shared_boot_refusal)
            : worker_messages_boot_item);
+         (Shared_boot_refusal
+            ({
+               name = "unset";
+               situation =
+                 "The variable `graph.passwordEnv` names is unset or empty.";
+               boot_refusal = "unset";
+             }
+              : shared_boot_refusal)
+           : worker_messages_boot_item);
        ];
      logged =
        [

@@ -212,8 +212,12 @@ the coming release's, and gathers its changes as they land.
   The `count` element of `worker/answer-formats.json` states no `minimum` and
   no `maximum`. The doc comments of the worker's messages say more, as Protocol
   does.
-- **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
-  configuration document that is not its schema's in one line.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains `Logged`, and
+  `ServiceTexts` a function for each text a row fills, such as
+  `LibrarianMessagesLoggedTextScoresFieldsResources(resources)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
   `ServiceEnvironmentBootRefusalsRefusalsInvalid` of `ServiceTexts` writes that
   line, and its last parameter is `fault`, where it was `members`: the
   document's first fault in the words of Protocol's `client/fault-words.json`,
@@ -231,8 +235,8 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessagesReasonsItem` are gone with `Members` of
   `ServiceEnvironmentBootRefusals` and `Reasons` of `WorkerMessages`. The table
   of the shared refusals lists the Smelter among its `services`, and the
-  Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json` and
-  `invalid`.
+  Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`, `invalid`
+  and `unset`.
 
 ### Fixed
 

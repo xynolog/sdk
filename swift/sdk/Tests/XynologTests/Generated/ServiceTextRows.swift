@@ -398,6 +398,82 @@ let serviceTextRows: [ServiceTextRow] = [
     filled: librarianMessagesBootProviderUnmade(
       actor: "{actor}", provider: "{provider}", refused: "{refused}")),
   ServiceTextRow(
+    function: "librarianMessagesLoggedRequestMalformedFieldsChannel",
+    table: "librarian/messages.json", place: ["logged", "0", "fields", "channel"],
+    filled: librarianMessagesLoggedRequestMalformedFieldsChannel(channel: "{channel}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedRequestMalformedFieldsFault",
+    table: "librarian/messages.json", place: ["logged", "0", "fields", "fault"],
+    filled: librarianMessagesLoggedRequestMalformedFieldsFault(fault: "{fault}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedSignalMalformedFieldsChannel",
+    table: "librarian/messages.json", place: ["logged", "1", "fields", "channel"],
+    filled: librarianMessagesLoggedSignalMalformedFieldsChannel(channel: "{channel}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedSignalMalformedFieldsFault", table: "librarian/messages.json",
+    place: ["logged", "1", "fields", "fault"],
+    filled: librarianMessagesLoggedSignalMalformedFieldsFault(fault: "{fault}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedViewUnreadFieldsResourceId", table: "librarian/messages.json",
+    place: ["logged", "2", "fields", "resourceId"],
+    filled: librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedNeighboursFromViewsFieldsCount",
+    table: "librarian/messages.json", place: ["logged", "4", "fields", "count"],
+    filled: librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: "{count}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedVectorHitsFromViewsFieldsCount",
+    table: "librarian/messages.json", place: ["logged", "5", "fields", "count"],
+    filled: librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: "{count}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedTextHitsFromViewsFieldsCount",
+    table: "librarian/messages.json", place: ["logged", "6", "fields", "count"],
+    filled: librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: "{count}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedTextScoresFieldsChunkHits", table: "librarian/messages.json",
+    place: ["logged", "7", "fields", "chunkHits"],
+    filled: librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: "{chunkHits}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedTextScoresFieldsResources", table: "librarian/messages.json",
+    place: ["logged", "7", "fields", "resources"],
+    filled: librarianMessagesLoggedTextScoresFieldsResources(resources: "{resources}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedTextScoresFieldsAboveFloor", table: "librarian/messages.json",
+    place: ["logged", "7", "fields", "aboveFloor"],
+    filled: librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: "{aboveFloor}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedTextScoresFieldsBelowFloor", table: "librarian/messages.json",
+    place: ["logged", "7", "fields", "belowFloor"],
+    filled: librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: "{belowFloor}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedGraphBehindFieldsResourceId",
+    table: "librarian/messages.json", place: ["logged", "9", "fields", "resourceId"],
+    filled: librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedGraphBehindFieldsLastSequence",
+    table: "librarian/messages.json", place: ["logged", "9", "fields", "lastSequence"],
+    filled: librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: "{lastSequence}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedIndexUnsettledFieldsResourceId",
+    table: "librarian/messages.json", place: ["logged", "10", "fields", "resourceId"],
+    filled: librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedCitationsSoughtFieldsResourceId",
+    table: "librarian/messages.json", place: ["logged", "11", "fields", "resourceId"],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedCitationsSoughtFieldsMotivation",
+    table: "librarian/messages.json", place: ["logged", "11", "fields", "motivation"],
+    filled: librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: "{motivation}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedCitingFromViewFieldsResourceId",
+    table: "librarian/messages.json", place: ["logged", "12", "fields", "resourceId"],
+    filled: librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "librarianMessagesLoggedCitingUndescribedFieldsResourceId",
+    table: "librarian/messages.json", place: ["logged", "13", "fields", "resourceId"],
+    filled: librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
     function: "serviceEnvironmentBootRefusalsLine", table: "service-environment/boot-refusals.json",
     place: ["line"], filled: serviceEnvironmentBootRefusalsLine(refusal: "{refusal}")),
   ServiceTextRow(

@@ -1100,7 +1100,7 @@ export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
 /** protocol/specs/src/librarian/messages.json, as `LibrarianMessages` types it. */
 export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
   $comment:
-    "The words of a Librarian's refusals to start on its document or its environment (LIBRARIAN.md § Settings), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each such refusal, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian's own. A refusal names the member of the document that is refused, and never a variable the document names: a secret written where its variable's name belongs is a value found in the document.",
+    "The words of a Librarian's refusals to start on its document or its environment (LIBRARIAN.md § Settings), and of the messages it logs that a reader of its output relies on, word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies. `boot` is each such refusal, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian's own. A refusal names the member of the document that is refused, and never a variable the document names: a secret written where its variable's name belongs is a value found in the document. `logged` is each such message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. What other services log too is stated once for all of them: `confirmed` in definitions/tables/service_telemetry/messages.ml, and what a driver of a model and a limits answer log in definitions/tables/worker/messages.ml.",
   boot: [
     {
       name: 'unnamed',
@@ -1120,10 +1120,8 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
     },
     {
       name: 'invalid',
-      situation:
-        "The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.",
-      refusal:
-        '{path} is not a librarian configuration document (LibrarianConfig):\n{reasons}',
+      situation: 'The document is not a LibrarianConfig.',
+      bootRefusal: 'invalid',
     },
     {
       name: 'graph-in-memory',
@@ -1179,14 +1177,178 @@ export const LIBRARIAN_MESSAGES: tables['LibrarianMessages'] = {
       refusal: '{actor}.engine.provider is {provider}: {refused}',
     },
   ],
+  logged: [
+    {
+      name: 'request-malformed',
+      level: 'error',
+      situation:
+        "A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.",
+      message: "A request that is not its channel's was not handled",
+      fields: {
+        channel: '{channel}',
+        fault: '{fault}',
+      },
+      carries: [],
+    },
+    {
+      name: 'signal-malformed',
+      level: 'error',
+      situation:
+        "A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.",
+      message: "A signal that is not its channel's was passed by",
+      fields: {
+        channel: '{channel}',
+        fault: '{fault}',
+      },
+      carries: [],
+    },
+    {
+      name: 'view-unread',
+      level: 'warn',
+      situation:
+        'A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.',
+      message:
+        "A resource's view could not be read: the answer is made without it",
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: ['error'],
+    },
+    {
+      name: 'profiles-unread',
+      level: 'warn',
+      situation:
+        'A reply whose principals are to be named, where the profiles of those it mentions cannot be read (LIBRARIAN.md § Names). `error` says why.',
+      message: 'Profiles projection unreadable: this reply names no one',
+      fields: {},
+      carries: ['error'],
+    },
+    {
+      name: 'neighbours-from-views',
+      level: 'info',
+      situation:
+        'A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] neighborhood candidates hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'vector-hits-from-views',
+      level: 'info',
+      situation:
+        'A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] semantic candidates hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'text-hits-from-views',
+      level: 'info',
+      situation:
+        'A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.',
+      message: '[graph lag] text search hits hydrated from view',
+      fields: {
+        count: '{count}',
+      },
+      carries: [],
+    },
+    {
+      name: 'text-scores',
+      level: 'debug',
+      situation:
+        'A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.',
+      message: 'Semantic score distribution of a text search',
+      fields: {
+        chunkHits: '{chunkHits}',
+        resources: '{resources}',
+        aboveFloor: '{aboveFloor}',
+        belowFloor: '{belowFloor}',
+      },
+      carries: ['topScore', 'bottomScore', 'floor'],
+    },
+    {
+      name: 'text-unanswered-by-meaning',
+      level: 'warn',
+      situation:
+        'A text search whose embedding or whose read of the vector index failed (LIBRARIAN.md § Text search). `reason` says why.',
+      message:
+        'A text search could not be answered by meaning, and is answered as finding nothing',
+      fields: {},
+      carries: ['reason'],
+    },
+    {
+      name: 'graph-behind',
+      level: 'warn',
+      situation:
+        'A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.',
+      message:
+        'Gather degraded: the graph did not come to hold a resource its view holds',
+      fields: {
+        resourceId: '{resourceId}',
+        lastSequence: '{lastSequence}',
+      },
+      carries: [],
+    },
+    {
+      name: 'index-unsettled',
+      level: 'warn',
+      situation:
+        'A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.',
+      message:
+        'Gather degraded: no similar passages, the vector index did not settle within the bound',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citations-sought',
+      level: 'debug',
+      situation:
+        'A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.',
+      message: 'Looking for annotations referencing resource',
+      fields: {
+        resourceId: '{resourceId}',
+        motivation: '{motivation}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citing-from-view',
+      level: 'info',
+      situation:
+        "A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.",
+      message:
+        'A citing resource was read from its view: the graph does not hold it',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citing-undescribed',
+      level: 'warn',
+      situation:
+        "A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.",
+      message: 'Referenced resource not found in graph or view',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+  ],
 };
 
 /** protocol/specs/src/service-environment/boot-refusals.json, as `ServiceEnvironmentBootRefusals` types it. */
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
     $comment:
-      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker service, a Librarian and a Weaver refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml, definitions/tables/weaver/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. The Weaver's `boot` has no row for some of its refusals, whose words are the implementation's. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
-    services: ['gateway', 'archivist', 'dispatcher'],
+      "What a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig`, `DispatcherConfig` or `SmelterConfig`. A Worker service, a Librarian and a Weaver refuse in `line` too, and exit with `exitCode`, in the words of their own tables' `boot` (definitions/tables/worker/messages.ml, definitions/tables/librarian/messages.ml, definitions/tables/weaver/messages.ml), a row of which may be one of `refusals`, with `{service}` `worker`, `librarian` or `weaver` and `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. Some refusals of the Smelter and of the Weaver have no row, and their words are the implementation's. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.",
+    services: ['gateway', 'archivist', 'dispatcher', 'smelter'],
     line: '[fatal] {refusal}',
     exitCode: 1,
     refusals: [
@@ -1213,9 +1375,9 @@ export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRe
       {
         name: 'invalid',
         situation:
-          "The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.",
+          "The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.",
         refusal:
-          '{path} is not a {service} configuration document ({schema}):\n{members}',
+          '{path} is not a {service} configuration document ({schema}): {fault}',
       },
       {
         name: 'no-service-account',
@@ -1230,26 +1392,6 @@ export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRe
           "A member of the document names an environment variable that is unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variable.",
         refusal:
           '{field} names the environment variable {name}, which is not set',
-      },
-    ],
-    members: [
-      {
-        name: 'missing',
-        situation:
-          "An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.",
-        line: '  {pointer} is missing {member}',
-      },
-      {
-        name: 'undeclared',
-        situation:
-          "An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.",
-        line: '  {pointer} does not declare {members}',
-      },
-      {
-        name: 'other',
-        situation:
-          "Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.",
-        line: '  {pointer} {why}',
       },
     ],
   };
@@ -2547,10 +2689,36 @@ export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
     "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource that differs in several ways is logged once, with one of them.",
   boot: [
     {
+      name: 'unnamed',
+      situation:
+        'Started without `--config <path>` or `--config=<path>` naming a path.',
+      bootRefusal: 'unnamed',
+    },
+    {
+      name: 'unreadable',
+      situation: 'The path names no file the service can read.',
+      bootRefusal: 'unreadable',
+    },
+    {
+      name: 'not-json',
+      situation: 'The file is not JSON.',
+      bootRefusal: 'not-json',
+    },
+    {
+      name: 'invalid',
+      situation: 'The document is not a WeaverConfig.',
+      bootRefusal: 'invalid',
+    },
+    {
       name: 'no-service-account',
       situation:
         '`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.',
       bootRefusal: 'no-service-account',
+    },
+    {
+      name: 'unset',
+      situation: 'The variable `graph.passwordEnv` names is unset or empty.',
+      bootRefusal: 'unset',
     },
   ],
   logged: [
@@ -2791,7 +2959,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, the `{said}` of `anthropic-refused`, of `pdf-cut-off` and of `pdf-uncompiled`, and `withheld`'s `{why}`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
+    "The words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `factory` is each refusal of the factory that makes an engine's client, carried as the `{refused}` of a refusal to start, of this table's `boot` and of definitions/tables/librarian/messages.ml's. `details`, `waits`, `said` and `stopDetails` are the words a hole of an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, the `{said}` of `anthropic-refused`, of `pdf-cut-off` and of `pdf-uncompiled`, and `withheld`'s `{why}`. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, but for what an engine's driver logs of its generations and what a limits answer logs of the engines it leaves out: a Librarian asks its models through the same drivers and answers its limits requests the same way, and logs these rows as they are, as an error a driver fails with is one of `errors` in a Librarian too.",
   boot: [
     {
       name: 'unnamed',
@@ -2811,10 +2979,8 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
     },
     {
       name: 'invalid',
-      situation:
-        'The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not.',
-      refusal:
-        '{path} is not a worker configuration document (WorkerConfig):\n{reasons}',
+      situation: 'The document is not a WorkerConfig.',
+      bootRefusal: 'invalid',
     },
     {
       name: 'key-unset',
@@ -2882,20 +3048,6 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       situation:
         "The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies.",
       refusal: 'Cannot listen on port {port}: {why}',
-    },
-  ],
-  reasons: [
-    {
-      name: 'missing',
-      situation:
-        "An object without a member its schema requires: `{member}` is the member's name.",
-      line: '  Missing required property: {member}',
-    },
-    {
-      name: 'other',
-      situation:
-        "Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array.",
-      line: '  {member}: is not what the schema states',
     },
   ],
   job: {

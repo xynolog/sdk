@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/texts.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.ServiceTexts (archivistLayoutEventStreamPath, archivistLayoutEventFileName, archivistLayoutViewPath, archivistLayoutStorageUriIndexPath, archivistLayoutAnchoredTextEntryPath, archivistMessagesBootNoProjectFile, archivistMessagesBootNotACheckout, archivistMessagesBootGatewaySilent, archivistMessagesBootGatewayElsewhere, archivistMessagesUnsentTooLarge, archivistMessagesUnsentNotSent, archivistMessagesRefusalsUncitedWorker, archivistMessagesRefusalsUnassignedJob, archivistMessagesRefusalsNotTheHolder, archivistMessagesRefusalsSourcelessCreate, archivistMessagesRefusalsMultiAgentCreate, archivistMessagesRefusalsGeneratorNotExecutor, archivistMessagesRefusalsExecutorNotSoftware, archivistMessagesRefusalsAnnotationWithCreator, archivistMessagesRefusalsMultiAgentAnnotation, archivistMessagesRefusalsNotAnnotatable, archivistMessagesRefusalsStorageUriScheme, archivistMessagesRefusalsStorageUriOutside, archivistMessagesRefusalsChecksumMismatch, archivistMessagesRefusalsUnarchiveWithoutFile, archivistMessagesRefusalsEntityTypeNotRegistered, archivistMessagesRefusalsResourceNotFound, archivistMessagesRefusalsAnnotationNotFound, archivistMessagesRefusalsPathEscapes, archivistMessagesRefusalsPathNotFound, archivistMessagesRefusalsCloneSourceNotFound, archivistMessagesRefusalsCloneContentNotFound, archivistMessagesRefusalsInvalidToken, archivistMessagesRefusalsTokenExpired, archivistMessagesRefusalsTokenSourceNotFound, archivistMessagesHttpStreamListingFailed, archivistMessagesHttpEventsBadRequest, archivistMessagesHttpEventReadFailed, archivistMessagesHttpContentReadFailed, archivistMessagesHttpContentNoResource, archivistMessagesHttpContentNoRepresentation, archivistMessagesHttpJsonldNotFound, archivistMessagesHttpAnnotationsNotFound, archivistMessagesHttpAnchoredTextReadFailed, archivistMessagesHttpAnchoredTextNotAWrite, archivistMessagesHttpAnchoredTextWriteNotFound, archivistMessagesHttpAnchoredTextStoredNotFound, archivistMessagesHttpAnchoredTextNoEntry, archivistMessagesHttpUploadUnattributed, archivistMessagesHttpUploadNotMultipart, archivistMessagesHttpUploadUnsupportedMedia, archivistMessagesHttpUploadKeyReused, archivistMessagesHttpUploadRefused, archivistMessagesLoggedNotAnEventFieldsWhat, dispatcherMessagesRefusalsCreateWithoutUser, dispatcherMessagesRefusalsEntityTypeNotRegistered, dispatcherMessagesRefusalsTagSchemaNotRegistered, dispatcherMessagesRefusalsYieldParameter, dispatcherMessagesRefusalsNotAWorker, dispatcherMessagesRefusalsNonePending, dispatcherMessagesRefusalsClaimWithoutUser, dispatcherMessagesRefusalsJobNotFound, dispatcherMessagesErrorsPresumedDead, gatewayMediaTokenClaimsIss, gatewayMediaTokenClaimsSub, gatewayMessagesMessagesNoCredential, gatewayMessagesMessagesRefusedToken, gatewayMessagesMessagesRefusedMediaToken, gatewayMessagesMessagesRefusalRate, gatewayMessagesMessagesNotJson, gatewayMessagesMessagesNoIdempotencyKey, gatewayMessagesMessagesIdempotencyKeyNotText, gatewayMessagesMessagesIdempotencyKeyLength, gatewayMessagesMessagesUnknownChannel, gatewayMessagesMessagesNotEmitted, gatewayMessagesMessagesEmitForbidden, gatewayMessagesMessagesInvalidPayload, gatewayMessagesMessagesCorrelationWithoutClient, gatewayMessagesMessagesNoSubscription, gatewayMessagesMessagesDuplicateScope, gatewayMessagesMessagesNotFound, gatewayMessagesMessagesResourceNotFound, gatewayMessagesMessagesRepresentationNotFound, gatewayMessagesMessagesCorrelationClaimed, gatewayMessagesMessagesTooLarge, gatewayMessagesMessagesIdempotencyKeyReused, gatewayMessagesMessagesEmitRate, gatewayMessagesMessagesUnansweredRequests, gatewayMessagesMessagesStreams, gatewayMessagesMessagesInternal, gatewayMessagesMessagesContentStoreUnavailable, gatewayMessagesMessagesPlaneUnavailable, gatewayMessagesMessagesCapacity, gatewayMessagesFailuresPeerUnavailable, gatewayMessagesChallengesNoCredential, gatewayMessagesChallengesRefused, librarianMessagesBootInvalid, librarianMessagesBootGraphInMemory, librarianMessagesBootVectorsInMemory, librarianMessagesBootSettleTooLong, librarianMessagesBootServiceAccountUnset, librarianMessagesBootSecretUnset, librarianMessagesBootApiKeyUnnamed, librarianMessagesBootCatalogueRefused, librarianMessagesBootProviderUnmade, serviceEnvironmentBootRefusalsLine, serviceEnvironmentBootRefusalsRefusalsUnnamed, serviceEnvironmentBootRefusalsRefusalsUnreadable, serviceEnvironmentBootRefusalsRefusalsNotJson, serviceEnvironmentBootRefusalsRefusalsInvalid, serviceEnvironmentBootRefusalsRefusalsNoServiceAccount, serviceEnvironmentBootRefusalsRefusalsUnset, serviceEnvironmentBootRefusalsMembersMissing, serviceEnvironmentBootRefusalsMembersUndeclared, serviceEnvironmentBootRefusalsMembersOther, serviceTelemetryLogLinesLoggerSimple, serviceTelemetryLogLinesSupervisorLine, serviceTelemetryLogLinesSupervisorCounted, serviceTelemetryMessagesLoggedConfirmedFieldsDomain, serviceTelemetryMessagesLoggedConfirmedFieldsDid, serviceTelemetryTelemetryResourceServiceName, smelterMessagesRefusalsRebuildIncomplete, smelterMessagesLoggedNotIndexedFieldsResourceId, smelterMessagesLoggedNotIndexedFieldsReason, smelterMessagesLoggedNotIndexedFieldsContentType, smelterMessagesLoggedNotIndexedFieldsContentChecksum, smelterMessagesLoggedContentUnreadFieldsResourceId, smelterMessagesLoggedEventFailedFieldsResourceId, smelterMessagesLoggedEventFailedFieldsProvider, smelterMessagesLoggedEventFailedFieldsModel, smelterMessagesLoggedEventFailedFieldsStatus, weaverMessagesLoggedFrameUnrecordedFieldsChannel, weaverMessagesLoggedDivergentMissingNodeFieldsResourceId, weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId, weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId, weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId, weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId, weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId, weaverMessagesLoggedRebuildMalformedFieldsError, workerMessagesBootInvalid, workerMessagesBootKeyUnset, workerMessagesBootKeyUnreadable, workerMessagesBootKeyNotRsa, workerMessagesBootApiKeyUnset, workerMessagesBootApiKeyUnnamed, workerMessagesBootCatalogueRefused, workerMessagesBootProviderUnmade, workerMessagesBootDomainTwice, workerMessagesBootNoneAdmits, workerMessagesBootCannotListen, workerMessagesReasonsMissing, workerMessagesReasonsOther, workerMessagesJobMark, workerMessagesErrorsUnextractable, workerMessagesErrorsNotSettled, workerMessagesErrorsAnchoredDeclined, workerMessagesErrorsNotServed, workerMessagesErrorsNoProcessor, workerMessagesErrorsWindowTooSmall, workerMessagesErrorsOllamaRefused, workerMessagesErrorsAnthropicRefused, workerMessagesErrorsUnreadable, workerMessagesErrorsWaitStated, workerMessagesErrorsWithheld, workerMessagesErrorsNoStructuredOutputs, workerMessagesErrorsOllamaLimitsRefused, workerMessagesErrorsAnthropicLimitsRefused, workerMessagesErrorsNoContextLength, workerMessagesErrorsNoCeilings, workerMessagesErrorsAnthropicLimitsUnanswered, workerMessagesErrorsUnsupportedOutput, workerMessagesErrorsOverWindow, workerMessagesErrorsPdfCutOff, workerMessagesErrorsPdfUncompiled, workerMessagesErrorsOutputTooLarge, workerMessagesFactoryKeyRequired, workerMessagesFactoryCatalogueUnreadable, workerMessagesFactoryCatalogueLacksModel, workerMessagesFactoryNotMade, workerMessagesDetailsNotJson, workerMessagesDetailsNotArray, workerMessagesDetailsEmpty, workerMessagesDetailsNotAnObject, workerMessagesWaitsSeconds, workerMessagesWaitsMilliseconds, workerMessagesSaidAnthropic, workerMessagesSaidCompileTimedOut, workerMessagesStopDetailsCategory, workerMessagesStopDetailsExplanation, workerMessagesLoggedRefusedFieldsDomain, workerMessagesLoggedTroubleFieldsDomain, workerMessagesLoggedOllamaAskedFieldsModel, workerMessagesLoggedOllamaAskedFieldsPromptLength, workerMessagesLoggedOllamaAskedFieldsMaxTokens, workerMessagesLoggedOllamaThinkingFieldsModel, workerMessagesLoggedOllamaThinkingFieldsThinkingChars, workerMessagesLoggedOllamaRefusedFieldsModel, workerMessagesLoggedOllamaRefusedFieldsStatus, workerMessagesLoggedOllamaRefusedFieldsBody, workerMessagesLoggedOllamaEmptyFieldsModel, workerMessagesLoggedOllamaEmptyFieldsStopReason, workerMessagesLoggedOllamaAnsweredFieldsModel, workerMessagesLoggedOllamaAnsweredFieldsTextLength, workerMessagesLoggedOllamaAnsweredFieldsStopReason, workerMessagesLoggedAnthropicAskedFieldsModel, workerMessagesLoggedAnthropicAskedFieldsPromptLength, workerMessagesLoggedAnthropicAskedFieldsMaxTokens, workerMessagesLoggedAnthropicAskedStructuredFieldsModel, workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength, workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens, workerMessagesLoggedAnthropicAnsweredFieldsModel, workerMessagesLoggedAnthropicAnsweredFieldsTextLength, workerMessagesLoggedAnthropicAnsweredFieldsStopReason, workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel, workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems, workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason, workerMessagesLoggedAnthropicEmptyFieldsModel, workerMessagesLoggedAnthropicEmptyFieldsStopReason, workerMessagesLoggedWithheldFieldsModel, workerMessagesLoggedWithheldFieldsStopReason, workerMessagesLoggedUnreadableFieldsModel, workerMessagesLoggedUnreadableFieldsTextLength, workerMessagesLoggedUnreadableFieldsStopReason, workerMessagesLoggedLimitsUnlearnedFieldsEngine, workerMessagesLoggedLimitsLateFieldsEngine, workerMessagesLoggedLimitsUnsentFieldsOperation, workerMessagesLoggedPdfRepairedFieldsAttempt, workerMessagesLoggedCitationsUnmarkedFieldsCitations, workerMessagesLoggedCitationUnlandedFieldsCitedResourceId, workerMessagesLoggedPdfTextAbsentFieldsJobId, workerMessagesLoggedPdfTextAbsentFieldsResourceId, workerMessagesLoggedPdfTextAbsentFieldsCitations, workerMessagesLoggedCitationUnfoundFieldsJobId, workerMessagesLoggedCitationUnfoundFieldsResourceId, workerMessagesLoggedCitationUnfoundFieldsCitedResourceId, workerMessagesLoggedCitationUnfoundFieldsLandedPage) where
+module Xynolog.ServiceTexts (archivistLayoutEventStreamPath, archivistLayoutEventFileName, archivistLayoutViewPath, archivistLayoutStorageUriIndexPath, archivistLayoutAnchoredTextEntryPath, archivistMessagesBootNoProjectFile, archivistMessagesBootNotACheckout, archivistMessagesBootGatewaySilent, archivistMessagesBootGatewayElsewhere, archivistMessagesUnsentTooLarge, archivistMessagesUnsentNotSent, archivistMessagesRefusalsUncitedWorker, archivistMessagesRefusalsUnassignedJob, archivistMessagesRefusalsNotTheHolder, archivistMessagesRefusalsSourcelessCreate, archivistMessagesRefusalsMultiAgentCreate, archivistMessagesRefusalsGeneratorNotExecutor, archivistMessagesRefusalsExecutorNotSoftware, archivistMessagesRefusalsAnnotationWithCreator, archivistMessagesRefusalsMultiAgentAnnotation, archivistMessagesRefusalsNotAnnotatable, archivistMessagesRefusalsStorageUriScheme, archivistMessagesRefusalsStorageUriOutside, archivistMessagesRefusalsChecksumMismatch, archivistMessagesRefusalsUnarchiveWithoutFile, archivistMessagesRefusalsEntityTypeNotRegistered, archivistMessagesRefusalsResourceNotFound, archivistMessagesRefusalsAnnotationNotFound, archivistMessagesRefusalsPathEscapes, archivistMessagesRefusalsPathNotFound, archivistMessagesRefusalsCloneSourceNotFound, archivistMessagesRefusalsCloneContentNotFound, archivistMessagesRefusalsInvalidToken, archivistMessagesRefusalsTokenExpired, archivistMessagesRefusalsTokenSourceNotFound, archivistMessagesHttpStreamListingFailed, archivistMessagesHttpEventsBadRequest, archivistMessagesHttpEventReadFailed, archivistMessagesHttpContentReadFailed, archivistMessagesHttpContentNoResource, archivistMessagesHttpContentNoRepresentation, archivistMessagesHttpJsonldNotFound, archivistMessagesHttpAnnotationsNotFound, archivistMessagesHttpAnchoredTextReadFailed, archivistMessagesHttpAnchoredTextNotAWrite, archivistMessagesHttpAnchoredTextWriteNotFound, archivistMessagesHttpAnchoredTextStoredNotFound, archivistMessagesHttpAnchoredTextNoEntry, archivistMessagesHttpUploadUnattributed, archivistMessagesHttpUploadNotMultipart, archivistMessagesHttpUploadUnsupportedMedia, archivistMessagesHttpUploadKeyReused, archivistMessagesHttpUploadRefused, archivistMessagesLoggedNotAnEventFieldsWhat, dispatcherMessagesRefusalsCreateWithoutUser, dispatcherMessagesRefusalsEntityTypeNotRegistered, dispatcherMessagesRefusalsTagSchemaNotRegistered, dispatcherMessagesRefusalsYieldParameter, dispatcherMessagesRefusalsNotAWorker, dispatcherMessagesRefusalsNonePending, dispatcherMessagesRefusalsClaimWithoutUser, dispatcherMessagesRefusalsJobNotFound, dispatcherMessagesErrorsPresumedDead, gatewayMediaTokenClaimsIss, gatewayMediaTokenClaimsSub, gatewayMessagesMessagesNoCredential, gatewayMessagesMessagesRefusedToken, gatewayMessagesMessagesRefusedMediaToken, gatewayMessagesMessagesRefusalRate, gatewayMessagesMessagesNotJson, gatewayMessagesMessagesNoIdempotencyKey, gatewayMessagesMessagesIdempotencyKeyNotText, gatewayMessagesMessagesIdempotencyKeyLength, gatewayMessagesMessagesUnknownChannel, gatewayMessagesMessagesNotEmitted, gatewayMessagesMessagesEmitForbidden, gatewayMessagesMessagesInvalidPayload, gatewayMessagesMessagesCorrelationWithoutClient, gatewayMessagesMessagesNoSubscription, gatewayMessagesMessagesDuplicateScope, gatewayMessagesMessagesNotFound, gatewayMessagesMessagesResourceNotFound, gatewayMessagesMessagesRepresentationNotFound, gatewayMessagesMessagesCorrelationClaimed, gatewayMessagesMessagesTooLarge, gatewayMessagesMessagesIdempotencyKeyReused, gatewayMessagesMessagesEmitRate, gatewayMessagesMessagesUnansweredRequests, gatewayMessagesMessagesStreams, gatewayMessagesMessagesInternal, gatewayMessagesMessagesContentStoreUnavailable, gatewayMessagesMessagesPlaneUnavailable, gatewayMessagesMessagesCapacity, gatewayMessagesFailuresPeerUnavailable, gatewayMessagesChallengesNoCredential, gatewayMessagesChallengesRefused, librarianMessagesBootGraphInMemory, librarianMessagesBootVectorsInMemory, librarianMessagesBootSettleTooLong, librarianMessagesBootServiceAccountUnset, librarianMessagesBootSecretUnset, librarianMessagesBootApiKeyUnnamed, librarianMessagesBootCatalogueRefused, librarianMessagesBootProviderUnmade, librarianMessagesLoggedRequestMalformedFieldsChannel, librarianMessagesLoggedRequestMalformedFieldsFault, librarianMessagesLoggedSignalMalformedFieldsChannel, librarianMessagesLoggedSignalMalformedFieldsFault, librarianMessagesLoggedViewUnreadFieldsResourceId, librarianMessagesLoggedNeighboursFromViewsFieldsCount, librarianMessagesLoggedVectorHitsFromViewsFieldsCount, librarianMessagesLoggedTextHitsFromViewsFieldsCount, librarianMessagesLoggedTextScoresFieldsChunkHits, librarianMessagesLoggedTextScoresFieldsResources, librarianMessagesLoggedTextScoresFieldsAboveFloor, librarianMessagesLoggedTextScoresFieldsBelowFloor, librarianMessagesLoggedGraphBehindFieldsResourceId, librarianMessagesLoggedGraphBehindFieldsLastSequence, librarianMessagesLoggedIndexUnsettledFieldsResourceId, librarianMessagesLoggedCitationsSoughtFieldsResourceId, librarianMessagesLoggedCitationsSoughtFieldsMotivation, librarianMessagesLoggedCitingFromViewFieldsResourceId, librarianMessagesLoggedCitingUndescribedFieldsResourceId, serviceEnvironmentBootRefusalsLine, serviceEnvironmentBootRefusalsRefusalsUnnamed, serviceEnvironmentBootRefusalsRefusalsUnreadable, serviceEnvironmentBootRefusalsRefusalsNotJson, serviceEnvironmentBootRefusalsRefusalsInvalid, serviceEnvironmentBootRefusalsRefusalsNoServiceAccount, serviceEnvironmentBootRefusalsRefusalsUnset, serviceTelemetryLogLinesLoggerSimple, serviceTelemetryLogLinesSupervisorLine, serviceTelemetryLogLinesSupervisorCounted, serviceTelemetryMessagesLoggedConfirmedFieldsDomain, serviceTelemetryMessagesLoggedConfirmedFieldsDid, serviceTelemetryTelemetryResourceServiceName, smelterMessagesRefusalsRebuildIncomplete, smelterMessagesLoggedNotIndexedFieldsResourceId, smelterMessagesLoggedNotIndexedFieldsReason, smelterMessagesLoggedNotIndexedFieldsContentType, smelterMessagesLoggedNotIndexedFieldsContentChecksum, smelterMessagesLoggedContentUnreadFieldsResourceId, smelterMessagesLoggedEventFailedFieldsResourceId, smelterMessagesLoggedEventFailedFieldsProvider, smelterMessagesLoggedEventFailedFieldsModel, smelterMessagesLoggedEventFailedFieldsStatus, weaverMessagesLoggedFrameUnrecordedFieldsChannel, weaverMessagesLoggedDivergentMissingNodeFieldsResourceId, weaverMessagesLoggedDivergentArchivedMismatchFieldsResourceId, weaverMessagesLoggedDivergentEntityTypesMismatchFieldsResourceId, weaverMessagesLoggedDivergentAnnotationSetMismatchFieldsResourceId, weaverMessagesLoggedDivergentAnnotationCreatorUnrecordedFieldsResourceId, weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId, weaverMessagesLoggedRebuildMalformedFieldsError, workerMessagesBootKeyUnset, workerMessagesBootKeyUnreadable, workerMessagesBootKeyNotRsa, workerMessagesBootApiKeyUnset, workerMessagesBootApiKeyUnnamed, workerMessagesBootCatalogueRefused, workerMessagesBootProviderUnmade, workerMessagesBootDomainTwice, workerMessagesBootNoneAdmits, workerMessagesBootCannotListen, workerMessagesJobMark, workerMessagesErrorsUnextractable, workerMessagesErrorsNotSettled, workerMessagesErrorsAnchoredDeclined, workerMessagesErrorsNotServed, workerMessagesErrorsNoProcessor, workerMessagesErrorsWindowTooSmall, workerMessagesErrorsOllamaRefused, workerMessagesErrorsAnthropicRefused, workerMessagesErrorsUnreadable, workerMessagesErrorsWaitStated, workerMessagesErrorsWithheld, workerMessagesErrorsNoStructuredOutputs, workerMessagesErrorsOllamaLimitsRefused, workerMessagesErrorsAnthropicLimitsRefused, workerMessagesErrorsNoContextLength, workerMessagesErrorsNoCeilings, workerMessagesErrorsAnthropicLimitsUnanswered, workerMessagesErrorsUnsupportedOutput, workerMessagesErrorsOverWindow, workerMessagesErrorsPdfCutOff, workerMessagesErrorsPdfUncompiled, workerMessagesErrorsOutputTooLarge, workerMessagesFactoryKeyRequired, workerMessagesFactoryCatalogueUnreadable, workerMessagesFactoryCatalogueLacksModel, workerMessagesFactoryNotMade, workerMessagesDetailsNotJson, workerMessagesDetailsNotArray, workerMessagesDetailsEmpty, workerMessagesDetailsNotAnObject, workerMessagesWaitsSeconds, workerMessagesWaitsMilliseconds, workerMessagesSaidAnthropic, workerMessagesSaidCompileTimedOut, workerMessagesStopDetailsCategory, workerMessagesStopDetailsExplanation, workerMessagesLoggedRefusedFieldsDomain, workerMessagesLoggedTroubleFieldsDomain, workerMessagesLoggedOllamaAskedFieldsModel, workerMessagesLoggedOllamaAskedFieldsPromptLength, workerMessagesLoggedOllamaAskedFieldsMaxTokens, workerMessagesLoggedOllamaThinkingFieldsModel, workerMessagesLoggedOllamaThinkingFieldsThinkingChars, workerMessagesLoggedOllamaRefusedFieldsModel, workerMessagesLoggedOllamaRefusedFieldsStatus, workerMessagesLoggedOllamaRefusedFieldsBody, workerMessagesLoggedOllamaEmptyFieldsModel, workerMessagesLoggedOllamaEmptyFieldsStopReason, workerMessagesLoggedOllamaAnsweredFieldsModel, workerMessagesLoggedOllamaAnsweredFieldsTextLength, workerMessagesLoggedOllamaAnsweredFieldsStopReason, workerMessagesLoggedAnthropicAskedFieldsModel, workerMessagesLoggedAnthropicAskedFieldsPromptLength, workerMessagesLoggedAnthropicAskedFieldsMaxTokens, workerMessagesLoggedAnthropicAskedStructuredFieldsModel, workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength, workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens, workerMessagesLoggedAnthropicAnsweredFieldsModel, workerMessagesLoggedAnthropicAnsweredFieldsTextLength, workerMessagesLoggedAnthropicAnsweredFieldsStopReason, workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel, workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems, workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason, workerMessagesLoggedAnthropicEmptyFieldsModel, workerMessagesLoggedAnthropicEmptyFieldsStopReason, workerMessagesLoggedWithheldFieldsModel, workerMessagesLoggedWithheldFieldsStopReason, workerMessagesLoggedUnreadableFieldsModel, workerMessagesLoggedUnreadableFieldsTextLength, workerMessagesLoggedUnreadableFieldsStopReason, workerMessagesLoggedLimitsUnlearnedFieldsEngine, workerMessagesLoggedLimitsLateFieldsEngine, workerMessagesLoggedLimitsUnsentFieldsOperation, workerMessagesLoggedPdfRepairedFieldsAttempt, workerMessagesLoggedCitationsUnmarkedFieldsCitations, workerMessagesLoggedCitationUnlandedFieldsCitedResourceId, workerMessagesLoggedPdfTextAbsentFieldsJobId, workerMessagesLoggedPdfTextAbsentFieldsResourceId, workerMessagesLoggedPdfTextAbsentFieldsCitations, workerMessagesLoggedCitationUnfoundFieldsJobId, workerMessagesLoggedCitationUnfoundFieldsResourceId, workerMessagesLoggedCitationUnfoundFieldsCitedResourceId, workerMessagesLoggedCitationUnfoundFieldsLandedPage) where
 
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -584,12 +584,6 @@ gatewayMessagesChallengesNoCredential origin = "Bearer resource_metadata=\"" <> 
 gatewayMessagesChallengesRefused :: Text -> Text
 gatewayMessagesChallengesRefused origin = "Bearer error=\"invalid_token\", resource_metadata=\"" <> origin <> "/.well-known/oauth-protected-resource\""
 
--- | The document is not a LibrarianConfig: \`{path}\` is the path as it was given, and \`{reasons}\` one line of definitions\/tables\/worker\/messages.ml's \`reasons\`, for the first way it is not.
---
--- protocol\/specs\/src\/librarian\/messages.json, \/boot\/3\/refusal.
-librarianMessagesBootInvalid :: Text -> Text -> Text
-librarianMessagesBootInvalid path reasons = path <> " is not a librarian configuration document (LibrarianConfig):\xa\&" <> reasons
-
 -- | A graph whose \`type\` is \`memory\`.
 --
 -- protocol\/specs\/src\/librarian\/messages.json, \/boot\/4\/refusal.
@@ -638,6 +632,120 @@ librarianMessagesBootCatalogueRefused catalogue actor refused = "modelCatalogue 
 librarianMessagesBootProviderUnmade :: Text -> Text -> Text -> Text
 librarianMessagesBootProviderUnmade actor provider refused = actor <> ".engine.provider is " <> provider <> ": " <> refused
 
+-- | A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: \`{channel}\` is the channel, and \`{fault}\` the frame's first fault, in the words of definitions\/tables\/client\/fault\_words.ml.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/0\/fields\/channel.
+librarianMessagesLoggedRequestMalformedFieldsChannel :: Text -> Text
+librarianMessagesLoggedRequestMalformedFieldsChannel channel = channel
+
+-- | A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: \`{channel}\` is the channel, and \`{fault}\` the frame's first fault, in the words of definitions\/tables\/client\/fault\_words.ml.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/0\/fields\/fault.
+librarianMessagesLoggedRequestMalformedFieldsFault :: Text -> Text
+librarianMessagesLoggedRequestMalformedFieldsFault fault = fault
+
+-- | A signal it follows (definitions\/tables\/librarian\/followed.ml) whose payload is not its channel's: \`{channel}\` is the channel, and \`{fault}\` the frame's first fault, in the words of definitions\/tables\/client\/fault\_words.ml.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/1\/fields\/channel.
+librarianMessagesLoggedSignalMalformedFieldsChannel :: Text -> Text
+librarianMessagesLoggedSignalMalformedFieldsChannel channel = channel
+
+-- | A signal it follows (definitions\/tables\/librarian\/followed.ml) whose payload is not its channel's: \`{channel}\` is the channel, and \`{fault}\` the frame's first fault, in the words of definitions\/tables\/client\/fault\_words.ml.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/1\/fields\/fault.
+librarianMessagesLoggedSignalMalformedFieldsFault :: Text -> Text
+librarianMessagesLoggedSignalMalformedFieldsFault fault = fault
+
+-- | A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): \`{resourceId}\` is the resource it is the view of. \`error\` says why.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/2\/fields\/resourceId.
+librarianMessagesLoggedViewUnreadFieldsResourceId :: Text -> Text
+librarianMessagesLoggedViewUnreadFieldsResourceId resourceId = resourceId
+
+-- | A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: \`{count}\` is how many, in decimal digits.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/4\/fields\/count.
+librarianMessagesLoggedNeighboursFromViewsFieldsCount :: Text -> Text
+librarianMessagesLoggedNeighboursFromViewsFieldsCount count = count
+
+-- | A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: \`{count}\` is how many, in decimal digits.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/5\/fields\/count.
+librarianMessagesLoggedVectorHitsFromViewsFieldsCount :: Text -> Text
+librarianMessagesLoggedVectorHitsFromViewsFieldsCount count = count
+
+-- | A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: \`{count}\` is how many, in decimal digits.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/6\/fields\/count.
+librarianMessagesLoggedTextHitsFromViewsFieldsCount :: Text -> Text
+librarianMessagesLoggedTextHitsFromViewsFieldsCount count = count
+
+-- | A text search the vector index answered (LIBRARIAN.md § Text search): \`{chunkHits}\` is how many chunks it answered, \`{resources}\` how many resources they are of, and \`{aboveFloor}\` and \`{belowFloor}\` how many of those are kept and are not, each in decimal digits. \`topScore\` and \`bottomScore\` are the highest and the lowest score of those resources, each null where there are none, and \`floor\` the semantic floor: three numbers.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/7\/fields\/chunkHits.
+librarianMessagesLoggedTextScoresFieldsChunkHits :: Text -> Text
+librarianMessagesLoggedTextScoresFieldsChunkHits chunkHits = chunkHits
+
+-- | A text search the vector index answered (LIBRARIAN.md § Text search): \`{chunkHits}\` is how many chunks it answered, \`{resources}\` how many resources they are of, and \`{aboveFloor}\` and \`{belowFloor}\` how many of those are kept and are not, each in decimal digits. \`topScore\` and \`bottomScore\` are the highest and the lowest score of those resources, each null where there are none, and \`floor\` the semantic floor: three numbers.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/7\/fields\/resources.
+librarianMessagesLoggedTextScoresFieldsResources :: Text -> Text
+librarianMessagesLoggedTextScoresFieldsResources resources = resources
+
+-- | A text search the vector index answered (LIBRARIAN.md § Text search): \`{chunkHits}\` is how many chunks it answered, \`{resources}\` how many resources they are of, and \`{aboveFloor}\` and \`{belowFloor}\` how many of those are kept and are not, each in decimal digits. \`topScore\` and \`bottomScore\` are the highest and the lowest score of those resources, each null where there are none, and \`floor\` the semantic floor: three numbers.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/7\/fields\/aboveFloor.
+librarianMessagesLoggedTextScoresFieldsAboveFloor :: Text -> Text
+librarianMessagesLoggedTextScoresFieldsAboveFloor aboveFloor = aboveFloor
+
+-- | A text search the vector index answered (LIBRARIAN.md § Text search): \`{chunkHits}\` is how many chunks it answered, \`{resources}\` how many resources they are of, and \`{aboveFloor}\` and \`{belowFloor}\` how many of those are kept and are not, each in decimal digits. \`topScore\` and \`bottomScore\` are the highest and the lowest score of those resources, each null where there are none, and \`floor\` the semantic floor: three numbers.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/7\/fields\/belowFloor.
+librarianMessagesLoggedTextScoresFieldsBelowFloor :: Text -> Text
+librarianMessagesLoggedTextScoresFieldsBelowFloor belowFloor = belowFloor
+
+-- | A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): \`{resourceId}\` is the resource, and \`{lastSequence}\` the sequence number its view states, in decimal digits.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/9\/fields\/resourceId.
+librarianMessagesLoggedGraphBehindFieldsResourceId :: Text -> Text
+librarianMessagesLoggedGraphBehindFieldsResourceId resourceId = resourceId
+
+-- | A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): \`{resourceId}\` is the resource, and \`{lastSequence}\` the sequence number its view states, in decimal digits.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/9\/fields\/lastSequence.
+librarianMessagesLoggedGraphBehindFieldsLastSequence :: Text -> Text
+librarianMessagesLoggedGraphBehindFieldsLastSequence lastSequence = lastSequence
+
+-- | A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): \`{resourceId}\` is the resource.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/10\/fields\/resourceId.
+librarianMessagesLoggedIndexUnsettledFieldsResourceId :: Text -> Text
+librarianMessagesLoggedIndexUnsettledFieldsResourceId resourceId = resourceId
+
+-- | A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): \`{resourceId}\` is the resource, and \`{motivation}\` the motivation the request names, or \`all\` where it names none.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/11\/fields\/resourceId.
+librarianMessagesLoggedCitationsSoughtFieldsResourceId :: Text -> Text
+librarianMessagesLoggedCitationsSoughtFieldsResourceId resourceId = resourceId
+
+-- | A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): \`{resourceId}\` is the resource, and \`{motivation}\` the motivation the request names, or \`all\` where it names none.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/11\/fields\/motivation.
+librarianMessagesLoggedCitationsSoughtFieldsMotivation :: Text -> Text
+librarianMessagesLoggedCitationsSoughtFieldsMotivation motivation = motivation
+
+-- | A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: \`{resourceId}\` is the resource.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/12\/fields\/resourceId.
+librarianMessagesLoggedCitingFromViewFieldsResourceId :: Text -> Text
+librarianMessagesLoggedCitingFromViewFieldsResourceId resourceId = resourceId
+
+-- | A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): \`{resourceId}\` is the resource. Where its view could not be read, \`view-unread\` is logged too.
+--
+-- protocol\/specs\/src\/librarian\/messages.json, \/logged\/13\/fields\/resourceId.
+librarianMessagesLoggedCitingUndescribedFieldsResourceId :: Text -> Text
+librarianMessagesLoggedCitingUndescribedFieldsResourceId resourceId = resourceId
+
 -- | The one line the service writes to stderr, its refusal in place of \`{refusal}\`, before it exits.
 --
 -- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/line.
@@ -662,11 +770,11 @@ serviceEnvironmentBootRefusalsRefusalsUnreadable service path reason schema = "C
 serviceEnvironmentBootRefusalsRefusalsNotJson :: Text -> Text -> Text
 serviceEnvironmentBootRefusalsRefusalsNotJson path reason = path <> " is not JSON: " <> reason
 
--- | The document is not its schema's: \`{path}\` is the path as it was given, and \`{members}\` is one line of \`members\` for each way it is not, each on a line of its own.
+-- | The document is not its schema's: \`{path}\` is the path as it was given, and \`{fault}\` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions\/tables\/client\/fault\_words.ml says one in. A Gateway's \`signal\` of \`nats\` with no \`servers\`, which its schema does not refuse, \`lacks\` \`signal.servers\`.
 --
 -- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/refusals\/3\/refusal.
 serviceEnvironmentBootRefusalsRefusalsInvalid :: Text -> Text -> Text -> Text -> Text
-serviceEnvironmentBootRefusalsRefusalsInvalid path service schema members = path <> " is not a " <> service <> " configuration document (" <> schema <> "):\xa\&" <> members
+serviceEnvironmentBootRefusalsRefusalsInvalid path service schema fault = path <> " is not a " <> service <> " configuration document (" <> schema <> "): " <> fault
 
 -- | \`XYNOLOG\_OIDC\_CLIENT\_ID\` or \`XYNOLOG\_OIDC\_CLIENT\_SECRET\` is unset or empty: \`{missing}\` is each that is, in that order, joined by \` and \`.
 --
@@ -679,24 +787,6 @@ serviceEnvironmentBootRefusalsRefusalsNoServiceAccount missing service = missing
 -- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/refusals\/5\/refusal.
 serviceEnvironmentBootRefusalsRefusalsUnset :: Text -> Text -> Text
 serviceEnvironmentBootRefusalsRefusalsUnset field name = field <> " names the environment variable " <> name <> ", which is not set"
-
--- | An object without a member its schema requires: \`{pointer}\` is the object's JSON pointer, \`\/\` for the document itself, and \`{member}\` the member.
---
--- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/members\/0\/line.
-serviceEnvironmentBootRefusalsMembersMissing :: Text -> Text -> Text
-serviceEnvironmentBootRefusalsMembersMissing pointer member = "  " <> pointer <> " is missing " <> member
-
--- | An object with members its schema does not declare: \`{pointer}\` is the object's JSON pointer, \`\/\` for the document itself, and \`{members}\` the members, joined by \`, \`.
---
--- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/members\/1\/line.
-serviceEnvironmentBootRefusalsMembersUndeclared :: Text -> Text -> Text
-serviceEnvironmentBootRefusalsMembersUndeclared pointer members = "  " <> pointer <> " does not declare " <> members
-
--- | Any other way a member is not its schema's: \`{pointer}\` is the member's JSON pointer, and \`{why}\` the validator's words, which vary and never carry the member's value.
---
--- protocol\/specs\/src\/service-environment\/boot-refusals.json, \/members\/2\/line.
-serviceEnvironmentBootRefusalsMembersOther :: Text -> Text -> Text
-serviceEnvironmentBootRefusalsMembersOther pointer why = "  " <> pointer <> " " <> why
 
 -- | The lines of a service's logger. A line of the \`simple\` format.
 --
@@ -842,12 +932,6 @@ weaverMessagesLoggedDivergentAnnotationContentMismatchFieldsResourceId resourceI
 weaverMessagesLoggedRebuildMalformedFieldsError :: Text -> Text
 weaverMessagesLoggedRebuildMalformedFieldsError fault = fault
 
--- | The document is not a WorkerConfig: \`{path}\` is the path as it was given, and \`{reasons}\` one line of \`reasons\`, for the first way it is not.
---
--- protocol\/specs\/src\/worker\/messages.json, \/boot\/3\/refusal.
-workerMessagesBootInvalid :: Text -> Text -> Text
-workerMessagesBootInvalid path reasons = path <> " is not a worker configuration document (WorkerConfig):\xa\&" <> reasons
-
 -- | \`XYNOLOG\_OIDC\_CLIENT\_KEY\` is unset or empty.
 --
 -- protocol\/specs\/src\/worker\/messages.json, \/boot\/4\/refusal.
@@ -907,18 +991,6 @@ workerMessagesBootNoneAdmits = "No knowledge base admits this worker: each of it
 -- protocol\/specs\/src\/worker\/messages.json, \/boot\/13\/refusal.
 workerMessagesBootCannotListen :: Text -> Text -> Text
 workerMessagesBootCannotListen port why = "Cannot listen on port " <> port <> ": " <> why
-
--- | An object without a member its schema requires: \`{member}\` is the member's name.
---
--- protocol\/specs\/src\/worker\/messages.json, \/reasons\/0\/line.
-workerMessagesReasonsMissing :: Text -> Text
-workerMessagesReasonsMissing member = "  Missing required property: " <> member
-
--- | Any other way the document is not its schema's: \`{member}\` is the names on the way from the document to the member, joined by \`.\`, with no index of an array.
---
--- protocol\/specs\/src\/worker\/messages.json, \/reasons\/1\/line.
-workerMessagesReasonsOther :: Text -> Text
-workerMessagesReasonsOther member = "  " <> member <> ": is not what the schema states"
 
 -- | How an error names the job, by its type, as \`{job}\`: \`{motivation}\` is a mark job's motivation.
 --
