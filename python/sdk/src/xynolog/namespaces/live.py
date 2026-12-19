@@ -49,7 +49,7 @@ from xynolog.types import (
     EngineLimits,
     GatherReferencedByRequest,
     GetAnnotationsResponse,
-    GetReferencedByResponseReferencedByItem,
+    GetReferencedByResponse,
     InferenceLimitsRequest,
     ListResourcesResponse,
     MatchResourcesRequest,
@@ -81,7 +81,7 @@ type ResourceValue = ResourceDescriptor
 type AnnotationsValue = GetAnnotationsResponse
 type AnnotationValue = Annotation
 type EventsValue = list[AttributedEvent]
-type ReferencedByValue = list[GetReferencedByResponseReferencedByItem]
+type ReferencedByValue = GetReferencedByResponse
 type ResourcesValue = ListResourcesResponse
 type MatchedResourcesValue = MatchResourcesResponse
 type EntityTypesValue = list[str]
@@ -183,7 +183,7 @@ class Live:
         self.limits: Final = Cache[str, list[EngineLimits]](self._limits, tasks=links)
         """Each key holder's report of its engines' limits, by the operation that asks it."""
         self.events: Final = Cache[ResourceId, EventsValue](self.events_of, tasks=links)
-        self.referenced_by: Final = Cache[ResourceId, ReferencedByValue](self._referenced_by, tasks=links)
+        self.referenced_by: Final = Cache[GatherReferencedByRequest, ReferencedByValue](self._referenced_by, tasks=links)
         self.searches: Final = Cache[MatchResourcesRequest, MatchedResourcesValue](self._search, tasks=links)
         self._caches: Final = (
             self.resource,
@@ -270,9 +270,8 @@ class Live:
         """A resource's events, each with who it is attributed to, asked for now."""
         return (await self._links.request(BROWSE_EVENTS_REQUESTED, BrowseEventsRequest(resource_id=resource_id))).response.events
 
-    async def _referenced_by(self, resource_id: ResourceId) -> ReferencedByValue:
-        answer = await self._links.request(GATHER_REFERENCED_BY_REQUESTED, GatherReferencedByRequest(resource_id=resource_id))
-        return answer.response.referenced_by
+    async def _referenced_by(self, request: GatherReferencedByRequest) -> ReferencedByValue:
+        return (await self._links.request(GATHER_REFERENCED_BY_REQUESTED, request)).response
 
     async def _search(self, request: MatchResourcesRequest) -> MatchedResourcesValue:
         return (await self._links.request(MATCH_RESOURCES_REQUESTED, request)).response

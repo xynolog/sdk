@@ -15,7 +15,7 @@ import xynolog.Generated
 public data class KnowledgeGraph(
     public val nodes: kotlin.collections.List<KnowledgeGraphNodesItem>,
     public val edges: kotlin.collections.List<KnowledgeGraphEdgesItem>,
-    /** Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then */
+    /** Whether one of the graph's bounds kept something within the depth asked for out of it: the most nodes it holds, 500; the most edges, 1000; or, beyond the first link out, the most resource nodes, 200. Present, and true, only then */
     public val truncated: Boolean? = null,
 ) {
     /** How Java makes a `KnowledgeGraph`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

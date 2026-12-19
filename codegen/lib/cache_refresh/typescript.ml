@@ -53,12 +53,16 @@ let spelled (per : Tables.Client_refresh.per option) =
   | Some Resource -> "resource"
   | Some Annotation -> "annotation"
   | Some Filters -> "filters"
+  | Some Resource_filters -> "resource-filters"
   | None -> "whole"
 
 let per (q : Table.query) = spelled q.per
 
 let pers =
-  List.map spelled [ Some Resource; Some Annotation; Some Filters; None ]
+  List.map spelled
+    [
+      Some Resource; Some Annotation; Some Filters; Some Resource_filters; None;
+    ]
 
 let interface ~about name members =
   T.Interface { about = [ Doc about ]; export = true; name; members }
@@ -92,9 +96,9 @@ let text (t : Table.t) =
                   [
                     Doc
                       "What each live query is asked for per: a resource, an \
-                       annotation, or the filters it is asked with; `whole` \
-                       for one asked for whole, whose one answer is kept under \
-                       `wholeKey`.";
+                       annotation, the filters it is asked with, or a resource \
+                       and the filters it is asked with; `whole` for one asked \
+                       for whole, whose one answer is kept under `wholeKey`.";
                   ]
                 ~satisfies:
                   (T_mapped

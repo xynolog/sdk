@@ -146,6 +146,48 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
   }
 }
 
+@Test func anEventAboutAResourceRefreshesEachPageHeldOfWhatRefersToIt() async throws {
+  let transport = ProbeTransport(channels: bridgedChannels)
+  surfaceReplies(transport, cloneAnswer: nil)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
+  defer { client.dispose() }
+
+  try await withinTestDeadline {
+    let first = try ResourceId("first")
+    let second = try ResourceId("second")
+    let nearer = client.gather.referencedBy(first)
+    let further = client.gather.referencedBy(first, filters: ReferencedByFilters(offset: 50))
+    #expect(client.gather.referencedBy(first, filters: ReferencedByFilters()) === nearer)
+    #expect(further !== nearer)
+    var nearerReader = nearer.makeAsyncIterator()
+    var furtherReader = further.makeAsyncIterator()
+    guard case .pending? = await nearerReader.next(), case .ready? = await nearerReader.next(),
+      case .pending? = await furtherReader.next(), case .ready? = await furtherReader.next()
+    else {
+      Issue.record("Each page should load on its own")
+      return
+    }
+    _ = try await client.gather.referencedBy(second).fresh()
+
+    let gap = BusResumeGap(scope: first, lastSeenId: "p-first-1", reason: .retentionExceeded)
+    transport.deliver(
+      .frame(ReceivedFrame(channel: Channels.busResumeGap.name, payload: try wirePayload(gap))))
+    guard case .ready? = await nearerReader.next(), case .ready? = await furtherReader.next()
+    else {
+      Issue.record("A replay gap should refresh each page of its resource")
+      return
+    }
+    let asked = transport.calls.map {
+      [$0.payload["resourceId"] ?? .null, $0.payload["offset"] ?? .null]
+    }
+    let page: [JSONValue] = [.string(first.value), .null]
+    let next: [JSONValue] = [.string(first.value), .number(50)]
+    #expect(asked.prefix(3) == [page, next, [.string(second.value), .null]])
+    #expect(Set(asked.dropFirst(3)) == [page, next])
+    #expect(asked.count == 5)
+  }
+}
+
 @Test func scopedEventsRefreshOnlyTheirResourceAndScopesEndWithObservation() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
   surfaceReplies(transport, cloneAnswer: nil)

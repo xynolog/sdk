@@ -242,7 +242,10 @@ internal class Refresher(private val links: Links, private val live: Live, priva
             CacheQuery.Resource -> reached(live.resource.keys()).forEach { again(live.resource, it, "resource/${it.value}") }
             CacheQuery.Annotations -> reached(live.annotations.keys()).forEach { again(live.annotations, it, "annotations/${it.value}") }
             CacheQuery.Events -> reached(live.events.keys()).forEach { again(live.events, it, "events/${it.value}") }
-            CacheQuery.ReferencedBy -> reached(live.referencedBy.keys()).forEach { again(live.referencedBy, it, "referenced-by/${it.value}") }
+            // Each page held of what refers to the resource.
+            CacheQuery.ReferencedBy -> live.referencedBy.keys()
+                .filter { reach == CacheRefreshReach.Held || it.resourceId == subject.resource }
+                .forEach { again(live.referencedBy, it, "referenced-by/$it") }
             CacheQuery.Annotation -> {
                 // The annotation the event names; when it names none, each one held of the resource it names.
                 val annotations = when {

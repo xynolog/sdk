@@ -142,9 +142,8 @@ export interface GatherNamespace {
   ) => Promise<components['schemas']['GatheredContext']>;
   referencedBy: (
     resourceId: components['schemas']['ResourceId'],
-  ) => CacheObservable<
-    components['schemas']['GetReferencedByResponseReferencedByItem'][]
-  >;
+    filters?: records['ReferencedByFilters'],
+  ) => CacheObservable<components['schemas']['GetReferencedByResponse']>;
 }
 
 /**

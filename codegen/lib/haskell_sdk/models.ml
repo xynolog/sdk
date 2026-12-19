@@ -703,9 +703,11 @@ let holds_only state original keywords =
   | _ -> Ok false
 
 (* The keywords a map's type carries: its kind, its members' values and, of a
-   named key, their names. *)
+   named key, their names. How many members it has no type carries, as none
+   carries how many items a list has: the required table holds a value to
+   both. *)
 let map_keywords key =
-  [ "type"; "additionalProperties" ]
+  [ "type"; "additionalProperties"; "minProperties"; "maxProperties" ]
   @ match key with Some _ -> [ "propertyNames" ] | None -> []
 
 (* The type [ty] is in Haskell, [original] the schema it is read from, at

@@ -197,6 +197,7 @@ let per : Tables.Client_refresh.per option -> string = function
   | Some Resource -> "resource"
   | Some Annotation -> "annotation"
   | Some Filters -> "filters"
+  | Some Resource_filters -> "resource-filters"
   | None -> "whole"
 
 let way = function None -> "-" | Some names -> String.concat "." names
@@ -386,6 +387,13 @@ let values =
     case "a persisted query per filters is refused"
       (refuses
          (query_value ~per:R.Filters ~persisted:true "")
+         [
+           "/queries/0/persisted: is true of a query per filters, which is not \
+            kept";
+         ]);
+    case "a persisted query per a resource and filters is refused"
+      (refuses
+         (query_value ~per:R.Resource_filters ~persisted:true "")
          [
            "/queries/0/persisted: is true of a query per filters, which is not \
             kept";

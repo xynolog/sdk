@@ -81,7 +81,9 @@ public protocol GatherNamespaceProtocol: Sendable {
   ) -> Running<GatherAnnotationComplete>
   func resource(_ resourceId: ResourceId, options: GatherResourceOptions?) async throws
     -> GatheredContext
-  func referencedBy(_ resourceId: ResourceId) -> Cached<[GetReferencedByResponseReferencedByItem]>
+  func referencedBy(_ resourceId: ResourceId, filters: ReferencedByFilters?) -> Cached<
+    GetReferencedByResponse
+  >
 }
 
 extension GatherNamespaceProtocol {
@@ -90,6 +92,9 @@ extension GatherNamespaceProtocol {
   > { annotation(resourceId: resourceId, annotationId: annotationId, options: nil) }
   public func resource(_ resourceId: ResourceId) async throws -> GatheredContext {
     try await resource(resourceId, options: nil)
+  }
+  public func referencedBy(_ resourceId: ResourceId) -> Cached<GetReferencedByResponse> {
+    referencedBy(resourceId, filters: nil)
   }
 }
 

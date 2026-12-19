@@ -21,7 +21,7 @@
 //! event asks for is neither owed nor in flight (B17).
 
 use super::browse::{self, Browse, WholeKey, invalidate_engines};
-use super::gather::{Gather, ReferencedBy};
+use super::gather::{Gather, ReferringPage};
 use super::match_::{Match, ResourceSearch};
 use crate::bus::held_to;
 use crate::cache::{Cache, CacheKey, CacheValue};
@@ -33,7 +33,9 @@ use crate::resume::CoupledBookmarks;
 use crate::transport::{Frame, Lagged};
 use crate::types::ConnectionState;
 use crate::types::FrameRefusal;
-use crate::types::{Annotation, AnnotationId, MatchResourcesResponse, ResourceId};
+use crate::types::{
+    Annotation, AnnotationId, GetReferencedByResponse, MatchResourcesResponse, ResourceId,
+};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -239,7 +241,7 @@ fn subject(trigger: RefreshTrigger, frame: Frame) -> Result<Subject, Unreadable>
 /// See the module's documentation.
 pub(crate) struct Refresher {
     browse: Arc<browse::Live>,
-    referenced_by: Cache<ResourceId, Vec<ReferencedBy>>,
+    referenced_by: Cache<ReferringPage, GetReferencedByResponse>,
     matched_resources: Cache<ResourceSearch, MatchResourcesResponse>,
     windows: Arc<Windows>,
     /// The stream's places of the client, once they are coupled to it
@@ -452,9 +454,12 @@ impl Refresher {
                 }
             }
             CacheQuery::ReferencedBy => {
-                for id in reached(self.referenced_by.keys()) {
-                    let window = format!("{}/{id}", query.name());
-                    self.again(&self.referenced_by, id, window);
+                // Each page held of what refers to the resource.
+                for page in self.referenced_by.keys() {
+                    if reach == Reach::Held || Some(&page.0) == subject.resource.as_ref() {
+                        let window = format!("{}/{page:?}", query.name());
+                        self.again(&self.referenced_by, page, window);
+                    }
                 }
             }
             CacheQuery::Annotation => {

@@ -9,7 +9,11 @@ import type {
   EventBus,
   GatheredContext,
 } from '@xynolog/core';
-import type { GatherResourceOptions, ITransport } from '@xynolog/core';
+import type {
+  GatherResourceOptions,
+  ITransport,
+  ReferencedByFilters,
+} from '@xynolog/core';
 import { CacheObservable, StreamObservable } from '../awaitable';
 import { createCache, type Cache } from '../cache';
 import { CacheRefresher, ScopedSources } from '../cache-refresh';
@@ -31,11 +35,16 @@ export const GATHER_QUERIES = [
 type GatherQuery = (typeof GATHER_QUERIES)[number];
 
 export class Gather implements GatherNamespace {
-  /** In memory only: an answer of the graph, asked again on each session. */
+  /** One per resource and set of filters asked for. In memory only: an answer of the graph, asked again on each session. */
   private readonly referencedByCache: Cache<
-    ResourceId,
+    string,
     CacheValues['referencedBy']
   >;
+  /** What each key asks, so a refetch can ask it again, and an event can find its resource's. */
+  private readonly referencedByAsked = new Map<
+    string,
+    { resourceId: ResourceId; filters: ReferencedByFilters }
+  >();
   private readonly scoped: ScopedSources;
   private readonly refresher: CacheRefresher<GatherQuery>;
 
@@ -49,16 +58,25 @@ export class Gather implements GatherNamespace {
     const { invalidationWindowMs } = timing;
     this.scoped = new ScopedSources(this.transport);
 
-    this.referencedByCache = createCache<
-      ResourceId,
-      CacheValues['referencedBy']
-    >(async (resourceId) => {
-      const { response: result } = await this.wire.request(
-        'gather:referenced-by-requested',
-        { resourceId },
-      );
-      return result.referencedBy;
-    });
+    this.referencedByCache = createCache<string, CacheValues['referencedBy']>(
+      async (key) => {
+        const asked = this.referencedByAsked.get(key);
+        if (!asked)
+          throw new Error(
+            `Cannot ask what refers to a resource for ${key}: nothing asked it`,
+          );
+        const { response } = await this.wire.request(
+          'gather:referenced-by-requested',
+          {
+            resourceId: asked.resourceId,
+            motivation: asked.filters.motivation,
+            offset: asked.filters.offset,
+            limit: asked.filters.limit,
+          },
+        );
+        return response;
+      },
+    );
 
     this.refresher = new CacheRefresher<GatherQuery>(
       this.transport,
@@ -66,18 +84,18 @@ export class Gather implements GatherNamespace {
       {
         referencedBy: {
           refetch: (subject, reach) => {
-            const resources =
+            const keys =
               reach === 'held'
                 ? this.referencedByCache.keys()
                 : subject.resource
-                  ? [subject.resource]
+                  ? this.pagesOf(subject.resource)
                   : [];
-            for (const rId of resources) {
+            for (const key of keys) {
               this.refresher.held(
                 this.referencedByCache,
-                rId,
-                `referenced-by/${rId}`,
-                () => this.invalidateReferencedBy(rId),
+                key,
+                `referenced-by/${key}`,
+                () => this.referencedByCache.invalidate(key),
               );
             }
           },
@@ -88,30 +106,43 @@ export class Gather implements GatherNamespace {
   }
 
   /**
-   * The annotations elsewhere that refer to a resource — a live query, kept
-   * per resource. Subscribing acquires the resource's scope.
+   * A page of the annotations elsewhere that refer to a resource — a live
+   * query, kept per resource and set of filters: the page they state, and
+   * the Librarian's own where they state none. The answer's `total` counts
+   * them all. Subscribing acquires the resource's scope.
    */
   referencedBy(
     resourceId: ResourceId,
-  ): CacheObservable<
-    components['schemas']['GetReferencedByResponseReferencedByItem'][]
-  > {
+    filters: ReferencedByFilters = {},
+  ): CacheObservable<components['schemas']['GetReferencedByResponse']> {
+    const { motivation, offset, limit } = filters;
+    const key = JSON.stringify({ resourceId, motivation, offset, limit });
+    this.referencedByAsked.set(key, { resourceId, filters });
     return CacheObservable.from(
-      this.scoped.of(resourceId, this.referencedByCache.observe(resourceId)),
-      () => this.referencedByCache.fetch(resourceId),
-      () => this.referencedByCache.invalidate(resourceId),
+      this.scoped.of(resourceId, this.referencedByCache.observe(key)),
+      () => this.referencedByCache.fetch(key),
+      () => this.referencedByCache.invalidate(key),
     );
   }
 
-  /** A direct caller says the key is out of date: asked again at once, whatever it holds (B8). */
+  /** A direct caller says what refers to the resource is out of date: each page held of it is asked again at once (B8). */
   invalidateReferencedBy(resourceId: ResourceId): void {
-    this.referencedByCache.invalidate(resourceId);
+    for (const key of this.pagesOf(resourceId))
+      this.referencedByCache.invalidate(key);
+  }
+
+  /** The key of each page asked for of what refers to the resource. */
+  private pagesOf(resourceId: ResourceId): string[] {
+    return [...this.referencedByAsked]
+      .filter(([, asked]) => asked.resourceId === resourceId)
+      .map(([key]) => key);
   }
 
   /** B16: detach from the bus and dispose the cache this namespace built. Idempotent. */
   dispose(): void {
     this.refresher.dispose();
     this.referencedByCache.dispose();
+    this.referencedByAsked.clear();
   }
 
   annotation(

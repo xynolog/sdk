@@ -50,7 +50,7 @@ import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.EnginesWithLimits
 import xynolog.types.GenerationJobParams
-import xynolog.types.GetReferencedByResponseReferencedByItem
+import xynolog.types.GetReferencedByResponse
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreatedResultResponse
 import xynolog.types.JobEvent
@@ -59,6 +59,7 @@ import xynolog.types.JobProgress
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MarkJobParams
 import xynolog.types.MatchResourcesResponse
+import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceSearchFilters
 import xynolog.types.TagSchema
@@ -211,7 +212,7 @@ private class LiveDriver : Driver {
             "annotations" -> Query(client.browse.annotations(of()), ListSerializer(Annotation.serializer()))
             "annotation" -> Query(client.browse.annotation(of(), annotation(stated.text("annotation"))), Annotation.serializer())
             "events" -> Query(client.browse.events(of()), ListSerializer(AttributedEvent.serializer()))
-            "referencedBy" -> Query(client.gather.referencedBy(of()), ListSerializer(GetReferencedByResponseReferencedByItem.serializer()))
+            "referencedBy" -> Query(client.gather.referencedBy(of(), filters(stated, ReferencedByFilters.serializer())), GetReferencedByResponse.serializer())
             "entityTypes" -> Query(client.browse.entityTypes(), ListSerializer(String.serializer()))
             "tagSchemas" -> Query(client.browse.tagSchemas(), ListSerializer(TagSchema.serializer()))
             "engines" -> Query(client.browse.engines(), EnginesWithLimits.serializer())
@@ -221,7 +222,7 @@ private class LiveDriver : Driver {
         }
     }
 
-    /** The filters of a list or a search, as the suite states them: none stated is none sent. */
+    /** The filters of a list, a search or what refers to a resource, as the suite states them: none stated is none sent. */
     private fun <T> filters(stated: JsonObject, serializer: KSerializer<T>): T {
         val filters = stated["filters"] as? JsonObject ?: JsonObject(emptyMap())
         filters.keys.firstOrNull { it !in serializer.descriptor.elementNames }?.let { throw Misuse("$it is no filter of a list") }

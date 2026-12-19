@@ -984,13 +984,13 @@ let tools : tool list =
            consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
            focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource this context was gathered \
-           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
+           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":3},\"content\":{\"description\":\"Resource \
            content (included when \
            requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
            of the focal \
            resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map \
            of related resource IDs to their \
-           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
+           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"maxProperties\":199}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
            graph backbone \226\128\148 resources AND annotations as typed \
            nodes. The flattened views (connections, citedBy, siblings) are \
            derived from \
@@ -998,7 +998,7 @@ let tools : tool list =
            similar passages from across the knowledge base, found via vector \
            search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
            ranked by cosine similarity to the focal \
-           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
+           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"},\"maxItems\":200},\"excludedEntityTypes\":{\"description\":\"Entity \
            types excluded from this recall \226\128\148 a record of how \
            `similar` was filtered (e.g. ['Question'] so answer-generation \
            never surfaces prior questions). Absent when no exclusion was \
@@ -1010,11 +1010,12 @@ let tools : tool list =
            47 language tag of source \
            content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types associated with the focal \
-           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
-           frequency counts for entity types (for IDF-like weighting). A \
+           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":100},\"entityTypeFrequencies\":{\"description\":\"How \
+           many of the knowledge base's resources carry each of `entityTypes` \
+           (for IDF-like weighting): one no resource carries is not named. A \
            KB-wide statistic, not a neighborhood property \226\128\148 kept \
            here rather than on the \
-           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
+           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
            graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
            annotation's graph presence. The node IS the annotation, so the \
@@ -1044,7 +1045,7 @@ let tools : tool list =
            (optionally bidirectional) edges. The flat views the matcher and \
            generation read, KnowledgeGraphViews, are derived from these nodes \
            and \
-           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}},\"maxItems\":500},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \
@@ -1052,10 +1053,11 @@ let tools : tool list =
            to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether \
            the connection goes both ways. Absent on a `link` edge found \
            through what cites a resource, which says nothing of the way \
-           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
-           the graph stopped taking resources at its ceiling of 200 resource \
-           nodes, so that a resource within the depth asked for is not in it. \
-           Present, and true, only \
+           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]},\"maxItems\":1000},\"truncated\":{\"description\":\"Whether \
+           one of the graph's bounds kept something within the depth asked for \
+           out of it: the most nodes it holds, 500; the most edges, 1000; or, \
+           beyond the first link out, the most resource nodes, 200. Present, \
+           and true, only \
            then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
@@ -1218,9 +1220,10 @@ let tools : tool list =
          many links out from the resource the knowledge graph reaches, nearest \
          first: 1 is what the resource links to and what cites it, and each \
          further link out adds what those link to and what cites \
-         them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"Maximum \
-         number of related resources to \
-         include\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
+         them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"The \
+         most resources the context takes, the resource it is gathered around \
+         among them, and the most passages like \
+         it\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
          to include resource content in the gathered \
          result\",\"type\":\"boolean\"},\"includeSummary\":{\"description\":\"Whether \
          to include resource summaries in the gathered \
@@ -1394,13 +1397,13 @@ let tools : tool list =
            consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
            focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource this context was gathered \
-           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
+           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":3},\"content\":{\"description\":\"Resource \
            content (included when \
            requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
            of the focal \
            resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map \
            of related resource IDs to their \
-           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
+           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"maxProperties\":199}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
            graph backbone \226\128\148 resources AND annotations as typed \
            nodes. The flattened views (connections, citedBy, siblings) are \
            derived from \
@@ -1408,7 +1411,7 @@ let tools : tool list =
            similar passages from across the knowledge base, found via vector \
            search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
            ranked by cosine similarity to the focal \
-           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
+           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"},\"maxItems\":200},\"excludedEntityTypes\":{\"description\":\"Entity \
            types excluded from this recall \226\128\148 a record of how \
            `similar` was filtered (e.g. ['Question'] so answer-generation \
            never surfaces prior questions). Absent when no exclusion was \
@@ -1420,11 +1423,12 @@ let tools : tool list =
            47 language tag of source \
            content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types associated with the focal \
-           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
-           frequency counts for entity types (for IDF-like weighting). A \
+           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":100},\"entityTypeFrequencies\":{\"description\":\"How \
+           many of the knowledge base's resources carry each of `entityTypes` \
+           (for IDF-like weighting): one no resource carries is not named. A \
            KB-wide statistic, not a neighborhood property \226\128\148 kept \
            here rather than on the \
-           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
+           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
            graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
            annotation's graph presence. The node IS the annotation, so the \
@@ -1454,7 +1458,7 @@ let tools : tool list =
            (optionally bidirectional) edges. The flat views the matcher and \
            generation read, KnowledgeGraphViews, are derived from these nodes \
            and \
-           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}},\"maxItems\":500},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \
@@ -1462,10 +1466,11 @@ let tools : tool list =
            to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether \
            the connection goes both ways. Absent on a `link` edge found \
            through what cites a resource, which says nothing of the way \
-           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
-           the graph stopped taking resources at its ceiling of 200 resource \
-           nodes, so that a resource within the depth asked for is not in it. \
-           Present, and true, only \
+           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]},\"maxItems\":1000},\"truncated\":{\"description\":\"Whether \
+           one of the graph's bounds kept something within the depth asked for \
+           out of it: the most nodes it holds, 500; the most edges, 1000; or, \
+           beyond the first link out, the most resource nodes, 200. Present, \
+           and true, only \
            then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
@@ -1612,7 +1617,9 @@ let tools : tool list =
       title = "A resource's relations";
       description =
         "What a resource links to and is linked from, and the annotations \
-         elsewhere that refer to it.";
+         elsewhere that refer to it, newest first, a page at a time: `limit` \
+         annotations from `offset` on. The answer's `total` says how many \
+         refer to it.";
       calls = [ "browse.resourceGraph"; "gather.referencedBy" ];
       read_only = true;
       destructive = false;
@@ -1621,7 +1628,12 @@ let tools : tool list =
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"limit\":{\"description\":\"The \
+         most annotations a page \
+         has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100},\"offset\":{\"description\":\"How \
+         many of the annotations that refer to the resource are passed over \
+         before the page \
+         begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -1632,7 +1644,15 @@ let tools : tool list =
          under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/GetReferencedByResponseReferencedByItem\"}}},\"required\":[\"graph\",\"referencedBy\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
+          "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
+           many annotations refer to the resource in all, of the motivation \
+           the request states where it states one, and not only on this \
+           page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
+           many of the annotations that refer to the resource were passed over \
+           before this page, as the request \
+           stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+           limit the page was made \
+           with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"graph\",\"referencedBy\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
            Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
            Person, Organization, or Software (named member schemas: \
            AgentPerson, AgentOrganization, AgentSoftware). Software peers are \

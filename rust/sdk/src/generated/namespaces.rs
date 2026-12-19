@@ -35,7 +35,7 @@ use crate::types::GatherResourceOptions;
 use crate::types::GatheredContext;
 use crate::types::GenerationJobParams;
 use crate::types::GetAnnotationHistoryResponse;
-use crate::types::GetReferencedByResponseReferencedByItem;
+use crate::types::GetReferencedByResponse;
 use crate::types::GetResourceResponse;
 use crate::types::HealthResponse;
 use crate::types::JobId;
@@ -55,6 +55,7 @@ use crate::types::MediaTokenResponse;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
 use crate::types::PutBinaryRequest;
+use crate::types::ReferencedByFilters;
 use crate::types::ResourceDescriptor;
 use crate::types::ResourceErrorEvent;
 use crate::types::ResourceId;
@@ -208,7 +209,8 @@ pub trait GatherNamespace {
     fn referenced_by(
         &self,
         resource_id: &ResourceId,
-    ) -> Cached<Vec<GetReferencedByResponseReferencedByItem>>;
+        filters: Option<ReferencedByFilters>,
+    ) -> Cached<GetReferencedByResponse>;
 }
 
 /// Searching: for what a reference could refer to, and for resources by text.

@@ -112,6 +112,7 @@ let rec shape : Shape.shape -> Parsetree.expression = function
               (fun sets -> O.list (List.map strings sets))
               b.not_all;
             part "min_members" (some O.int) b.min_members;
+            part "max_members" (some O.int) b.max_members;
             part "names" (some shape) b.names;
           ]
       in

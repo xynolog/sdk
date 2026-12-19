@@ -3234,6 +3234,7 @@ schema!(BusReplyBounds);
 #[serde(untagged)]
 pub enum BusReplyBoundsRepliesValueValue {
     By(BusReplyBoundsRepliesValueValueBy),
+    Never(BusReplyBoundsRepliesValueValueNever),
     Grows(BusReplyBoundsRepliesValueValueGrows),
 }
 
@@ -3249,6 +3250,13 @@ impl BusReplyBoundsRepliesValueValue {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["never"],
+            allowed: Some(&["never"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["grows"],
             allowed: Some(&["grows"]),
             fixed: &[],
@@ -3257,13 +3265,13 @@ impl BusReplyBoundsRepliesValueValue {
     ];
 }
 
-union!(BusReplyBoundsRepliesValueValue, By, Grows);
+union!(BusReplyBoundsRepliesValueValue, By, Never, Grows);
 
 /// A list or map bounded by a member of the request.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusReplyBoundsRepliesValueValueBy {
-    /// The member of the request that bounds it: an array, or an integer with a maximum.
+    /// The way to the member of the request that bounds it, an array or an integer with a maximum: the names of the members it is within and its own, joined by dots.
     pub by: String,
 }
 
@@ -3273,6 +3281,14 @@ pub struct BusReplyBoundsRepliesValueValueBy {
 pub struct BusReplyBoundsRepliesValueValueGrows {
     /// What it grows with.
     pub grows: String,
+}
+
+/// A list or map of a schema the reply shares with another operation's, which this one never states.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusReplyBoundsRepliesValueValueNever {
+    /// Why it never states it.
+    pub never: String,
 }
 
 /// The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant.
@@ -4666,6 +4682,7 @@ impl ClientRefreshQueriesItem {
                         Literal::Text("resource"),
                         Literal::Text("annotation"),
                         Literal::Text("filters"),
+                        Literal::Text("resource-filters"),
                     ],
                 ),
                 ("persisted", &[Literal::Boolean(true)]),
@@ -4683,6 +4700,7 @@ impl ClientRefreshQueriesItem {
                         Literal::Text("resource"),
                         Literal::Text("annotation"),
                         Literal::Text("filters"),
+                        Literal::Text("resource-filters"),
                     ],
                 ),
                 ("persisted", &[Literal::Boolean(true)]),
@@ -4744,6 +4762,8 @@ pub enum ClientRefreshQueriesItemAsksPer {
     Annotation,
     #[serde(rename = "filters")]
     Filters,
+    #[serde(rename = "resource-filters")]
+    ResourceFilters,
 }
 
 impl ClientRefreshQueriesItemAsksPer {
@@ -4753,6 +4773,7 @@ impl ClientRefreshQueriesItemAsksPer {
             ClientRefreshQueriesItemAsksPer::Resource => "resource",
             ClientRefreshQueriesItemAsksPer::Annotation => "annotation",
             ClientRefreshQueriesItemAsksPer::Filters => "filters",
+            ClientRefreshQueriesItemAsksPer::ResourceFilters => "resource-filters",
         }
     }
 }
@@ -4822,6 +4843,8 @@ pub enum ClientRefreshQueriesItemReadsPer {
     Annotation,
     #[serde(rename = "filters")]
     Filters,
+    #[serde(rename = "resource-filters")]
+    ResourceFilters,
 }
 
 impl ClientRefreshQueriesItemReadsPer {
@@ -4831,6 +4854,7 @@ impl ClientRefreshQueriesItemReadsPer {
             ClientRefreshQueriesItemReadsPer::Resource => "resource",
             ClientRefreshQueriesItemReadsPer::Annotation => "annotation",
             ClientRefreshQueriesItemReadsPer::Filters => "filters",
+            ClientRefreshQueriesItemReadsPer::ResourceFilters => "resource-filters",
         }
     }
 }
@@ -10190,7 +10214,7 @@ impl GatherFailed {
 schema!(GatherFailed);
 held!(GatherFailed);
 
-/// Request for the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
+/// Request for a page of the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherReferencedByRequest {
     #[serde(rename = "resourceId")]
@@ -10198,6 +10222,12 @@ pub struct GatherReferencedByRequest {
     /// The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motivation: Option<Motivation>,
+    /// How many of the annotations that refer to the resource are passed over before the page begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// The most annotations a page has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u16>,
 }
 
 impl GatherReferencedByRequest {
@@ -10206,6 +10236,8 @@ impl GatherReferencedByRequest {
         Self {
             resource_id,
             motivation: None,
+            offset: None,
+            limit: None,
         }
     }
 }
@@ -10213,7 +10245,7 @@ impl GatherReferencedByRequest {
 schema!(GatherReferencedByRequest);
 held!(GatherReferencedByRequest);
 
-/// The annotations elsewhere that refer to a resource
+/// A page of the annotations elsewhere that refer to a resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherReferencedByResult {
     pub response: GetReferencedByResponse,
@@ -10273,7 +10305,7 @@ pub struct GatherResourceOptions {
     /// How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u16>,
-    /// Maximum number of related resources to include
+    /// The most resources the context takes, the resource it is gathered around among them, and the most passages like it
     #[serde(rename = "maxResources")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_resources: Option<u16>,
@@ -10311,7 +10343,7 @@ held!(GatherResourceRequest);
 pub struct GatherResourceRequestOptions {
     /// How many links out from the resource the knowledge graph reaches, nearest first: 1 is what the resource links to and what cites it, and each further link out adds what those link to and what cites them
     pub depth: u16,
-    /// Maximum number of related resources to include
+    /// The most resources the context takes, the resource it is gathered around among them, and the most passages like it
     #[serde(rename = "maxResources")]
     pub max_resources: u16,
     /// Whether to include resource content in the gathered result
@@ -10599,7 +10631,7 @@ pub struct GatheredContextMetadata {
     #[serde(rename = "entityTypes")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_types: Option<Vec<String>>,
-    /// Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.
+    /// How many of the knowledge base's resources carry each of `entityTypes` (for IDF-like weighting): one no resource carries is not named. A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.
     #[serde(rename = "entityTypeFrequencies")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_type_frequencies: Option<std::collections::BTreeMap<String, u64>>,
@@ -10837,10 +10869,17 @@ pub struct GetEventsResponse {
 schema!(GetEventsResponse);
 held!(GetEventsResponse);
 
+/// One page of the annotations elsewhere that refer to a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetReferencedByResponse {
     #[serde(rename = "referencedBy")]
     pub referenced_by: Vec<GetReferencedByResponseReferencedByItem>,
+    /// How many annotations refer to the resource in all, of the motivation the request states where it states one, and not only on this page.
+    pub total: u64,
+    /// How many of the annotations that refer to the resource were passed over before this page, as the request stated.
+    pub offset: u64,
+    /// The limit the page was made with.
+    pub limit: u64,
 }
 
 schema!(GetReferencedByResponse);
@@ -15049,7 +15088,7 @@ held!(KnowledgeBaseStatus);
 pub struct KnowledgeGraph {
     pub nodes: Vec<KnowledgeGraphNodesItem>,
     pub edges: Vec<KnowledgeGraphEdgesItem>,
-    /// Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then
+    /// Whether one of the graph's bounds kept something within the depth asked for out of it: the most nodes it holds, 500; the most edges, 1000; or, beyond the first link out, the most resource nodes, 200. Present, and true, only then
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub truncated: Option<bool>,
 }
@@ -19032,6 +19071,24 @@ impl ReconciledSpanUniqueMatchAnchorMethod {
         }
     }
 }
+
+/// What a reading of what refers to a resource is told beside the resource: GatherReferencedByRequest's other members. definitions/tables/client/surface.ml's `gather.referencedBy` cases state what is sent for one left out.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReferencedByFilters {
+    /// The one motivation the annotations answered have. Every annotation that refers to the resource is answered where none is stated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motivation: Option<Motivation>,
+    /// How many of the annotations that refer to the resource are passed over before the page begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// The most annotations a page has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u16>,
+}
+
+schema!(ReferencedByFilters);
+held!(ReferencedByFilters);
 
 /// `e-<channel>:<correlationId>` — the id of a frame that carries a correlationId. Deterministic: the same reply has the same id on every connection, so a copy arriving on two connections (a reconnect overlap, or a replay of a retained reply) dedups. Never a resumption watermark.
 #[derive(

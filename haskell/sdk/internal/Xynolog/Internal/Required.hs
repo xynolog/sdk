@@ -58,6 +58,7 @@ data Shape = Shape
     allOf :: [Shape],
     notAll :: [[Text]],
     minMembers :: Maybe Integer,
+    maxMembers :: Maybe Integer,
     shapeNames :: Maybe Shape
   }
 
@@ -87,7 +88,7 @@ instance FromJSON Discriminator where
 
 instance FromJSON Shape where
   parseJSON = withObject "required shape" $ \fields -> do
-    only ["ref", "kinds", "enum", "recognized", "pattern", "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "required", "members", "closed", "items", "values", "oneOf", "discriminator", "allOf", "notAll", "minMembers", "names"] fields
+    only ["ref", "kinds", "enum", "recognized", "pattern", "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "required", "members", "closed", "items", "values", "oneOf", "discriminator", "allOf", "notAll", "minMembers", "maxMembers", "names"] fields
     kinds <- fields .:? "kinds"
     unless
       (maybe True (all (`elem` (["object", "array", "string", "integer", "number", "boolean", "null"] :: [Text]))) kinds)
@@ -114,6 +115,7 @@ instance FromJSON Shape where
       <*> fields .:? "allOf" .!= []
       <*> fields .:? "notAll" .!= []
       <*> fields .:? "minMembers"
+      <*> fields .:? "maxMembers"
       <*> fields .:? "names"
 
 instance FromJSON Tables where
@@ -182,7 +184,7 @@ stated shape value =
         && maybe True (\terms -> series terms 0 (Text.unpack text) (\_ left -> null left)) (shapePattern shape)
     Number n -> bounded (minimumValue shape) n (maximumValue shape)
     Array array -> bounded (minItems shape) (fromIntegral (Vector.length array)) (maxItems shape)
-    Object fields -> bounded (minMembers shape) (fromIntegral (KM.size fields)) Nothing
+    Object fields -> bounded (minMembers shape) (fromIntegral (KM.size fields)) (maxMembers shape)
     _ -> True
 
 first :: [Maybe value] -> Maybe value
@@ -275,6 +277,7 @@ statesNothing =
       allOf = [],
       notAll = [],
       minMembers = Nothing,
+      maxMembers = Nothing,
       shapeNames = Nothing
     }
 

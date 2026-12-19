@@ -162,7 +162,10 @@ function live(query: Arguments): CacheObservable<unknown> {
     case 'events':
       return browse.events(resource());
     case 'referencedBy':
-      return gather.referencedBy(resource());
+      return gather.referencedBy(
+        resource(),
+        query['filters'] === undefined ? undefined : object(query, 'filters'),
+      );
     case 'resources':
       return browse.resources(
         query['filters'] === undefined ? undefined : object(query, 'filters'),

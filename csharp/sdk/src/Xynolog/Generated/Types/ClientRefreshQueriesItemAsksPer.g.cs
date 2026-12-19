@@ -10,4 +10,5 @@ public enum ClientRefreshQueriesItemAsksPer
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("annotation")] Annotation,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("filters")] Filters,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource-filters")] ResourceFilters,
 }

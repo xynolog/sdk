@@ -21,9 +21,11 @@ from xynolog.types import (
     GatherAnnotationOptions,
     GatherAnnotationRequest,
     GatheredContext,
+    GatherReferencedByRequest,
     GatherResourceRequest,
     GatherResourceRequestOptions,
-    GetReferencedByResponseReferencedByItem,
+    GetReferencedByResponse,
+    Motivation,
 )
 
 __all__ = ["GatherNamespace"]
@@ -94,6 +96,25 @@ class GatherNamespace:
         )
         return gathered.response
 
-    def referenced_by(self, resource_id: ResourceId) -> Cached[list[GetReferencedByResponseReferencedByItem]]:
-        """The annotations elsewhere that refer to a resource. Watching it holds the resource's scope."""
-        return self._live.query(Keyed(self._live.referenced_by, resource_id, itself, scope=(self._links.transport, resource_id)))
+    def referenced_by(
+        self,
+        resource_id: ResourceId,
+        *,
+        motivation: Motivation | None = None,
+        offset: int | None = None,
+        limit: int | None = None,
+    ) -> Cached[GetReferencedByResponse]:
+        """A page of the annotations elsewhere that refer to a resource, as stated: the Librarian's own page when none is.
+
+        Only those of `motivation` are answered, and `offset` of them are
+        passed over before the page begins. The answer's `total` counts them
+        all. Watching it holds the resource's scope.
+        """
+        return self._live.query(
+            Keyed(
+                self._live.referenced_by,
+                GatherReferencedByRequest(resource_id=resource_id, motivation=motivation, offset=offset, limit=limit),
+                itself,
+                scope=(self._links.transport, resource_id),
+            )
+        )

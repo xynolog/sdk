@@ -16,9 +16,16 @@ internal sealed class GatherNamespace : IGatherNamespace
         this.live = live;
     }
 
-    /// <summary>A live query of the annotations that refer to the resource.</summary>
-    public Cached<IReadOnlyList<GetReferencedByResponseReferencedByItem>> ReferencedBy(ResourceId resourceId) =>
-        live.ReferencedBy.Observe(resourceId);
+    /// <summary>A live query of the annotations elsewhere that refer to the resource, a page at a time: the page the filters
+    /// name, and the service's own when they name none. The answer's total counts them all.</summary>
+    public Cached<GetReferencedByResponse> ReferencedBy(ResourceId resourceId, ReferencedByFilters? filters = null) =>
+        live.ReferencedBy.Observe(new GatherReferencedByRequest
+        {
+            ResourceId = resourceId,
+            Motivation = filters?.Motivation,
+            Offset = filters?.Offset,
+            Limit = filters?.Limit,
+        });
 
     /// <summary>Gathers the context around the annotation: the text on each side of it, as much as the options say and as
     /// the gatherer decides when they do not. Options that state nothing are not sent.</summary>

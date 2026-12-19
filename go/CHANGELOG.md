@@ -104,6 +104,19 @@ the coming release's, and gathers its changes as they land.
   `WeaverMessagesLoggedRebuildMalformedFieldsError(fault)`. `api.Fault`'s
   `String` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. `api` types no table of them.
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `Gather.ReferencedBy` takes filters, an `*api.ReferencedByFilters` of
+  `Motivation`, `Offset` and `Limit`, after the resource, nil for none, and
+  answers a `*Cached[api.GetReferencedByResponse]`, where it answered the list
+  of them all. A page has 50 of them where no limit is stated, and 100 at most,
+  and its `Total` counts them all. The live query is kept per resource and
+  filters, and an event that asks again for what refers to a resource asks
+  again for each page of it held. The `browse_related` tool takes `limit` and
+  `offset`, and answers `total`, `offset` and `limit` beside its page. A
+  `GatheredContext` states the most nodes, edges, related texts, similar
+  passages, suggested references and entity types it holds: one with more is
+  refused as malformed, as is any object with more members than its schema's
+  `maxProperties`, which the SDK now reads.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

@@ -111,6 +111,7 @@ pub(crate) struct Shape {
     /// Sets of members an object does not carry all of.
     pub(crate) not_all: &'static [&'static [&'static str]],
     pub(crate) min_members: Option<usize>,
+    pub(crate) max_members: Option<usize>,
     /// What each of an object's members' names must be.
     pub(crate) names: Option<&'static Shape>,
 }
@@ -138,6 +139,7 @@ pub(crate) const NONE: Shape = Shape {
     all_of: &[],
     not_all: &[],
     min_members: None,
+    max_members: None,
     names: None,
 };
 
@@ -315,7 +317,7 @@ fn is_as_stated(shape: &Shape, value: &Value) -> bool {
                 && shape.maximum.is_none_or(|most| number <= most)
         }),
         Value::Array(items) => counted(shape.min_items, items.len(), shape.max_items),
-        Value::Object(members) => counted(shape.min_members, members.len(), None),
+        Value::Object(members) => counted(shape.min_members, members.len(), shape.max_members),
         _ => true,
     }
 }
@@ -690,6 +692,13 @@ mod tests {
         ..NONE
     };
 
+    /// An object of at most one member.
+    const ONE_OR_NONE: Shape = Shape {
+        kinds: Some(&[Kind::Object]),
+        max_members: Some(1),
+        ..NONE
+    };
+
     fn malformed(member: &str) -> Option<Fault> {
         Some(Fault {
             member: member.to_owned(),
@@ -835,6 +844,18 @@ mod tests {
         ];
         for (mut value, fault) in cases {
             assert_eq!(fault_of(&EXCLUSIVE, &mut value), fault, "{value}");
+        }
+    }
+
+    #[test]
+    fn an_object_is_held_to_its_most_members() {
+        let cases = [
+            (json!({}), None),
+            (json!({"a": 1}), None),
+            (json!({"a": 1, "b": null}), malformed("")),
+        ];
+        for (mut value, fault) in cases {
+            assert_eq!(fault_of(&ONE_OR_NONE, &mut value), fault, "{value}");
         }
     }
 

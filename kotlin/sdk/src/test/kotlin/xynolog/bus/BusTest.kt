@@ -345,11 +345,12 @@ class BusTest {
     }
 
     @Test
-    fun anObjectCarriesNoSetOfNotAllWholeAtLeastMinMembersAndNamesItsMembersAsNamesSays() {
+    fun anObjectCarriesNoSetOfNotAllWholeMinMembersToMaxMembersAndNamesItsMembersAsNamesSays() {
         fun malformed(member: String) = Fault(member, FrameRefusalReason.Malformed)
         val lowerNames = """{"kinds":["string"],"pattern":[{"of":[[97,122]],"min":1}]}"""
         val either = """{"kinds":["object"],"notAll":[["port","external"]]}"""
         val some = """{"kinds":["object"],"minMembers":1}"""
+        val few = """{"kinds":["object"],"maxMembers":1}"""
         val lower = """{"kinds":["object"],"names":$lowerNames}"""
         val ordered = """{"kinds":["object"],"required":["a"],"names":$lowerNames,"notAll":[["a","b"]]}"""
         val fewest = """{"kinds":["object"],"minMembers":2,"required":["a"]}"""
@@ -361,6 +362,9 @@ class BusTest {
             Triple(either, """{"port":1,"external":null}""", malformed("")),
             Triple(some, """{"a":1}""", null),
             Triple(some, "{}", malformed("")),
+            Triple(few, "{}", null),
+            Triple(few, """{"a":1}""", null),
+            Triple(few, """{"a":1,"b":null}""", malformed("")),
             Triple(lower, """{"ab":1,"cd":2}""", null),
             // The first name not of names, by code point.
             Triple(lower, """{"ab":1,"X":3,"Cd":2}""", malformed("Cd")),

@@ -194,7 +194,8 @@ const CALLS: Calls = {
     annotation: (c, a) =>
       c.gather.annotation(rid(a), aid(a), optional(a['options'])),
     resource: (c, a) => c.gather.resource(rid(a), optional(a['options'])),
-    referencedBy: (c, a) => c.gather.referencedBy(rid(a)),
+    referencedBy: (c, a) =>
+      c.gather.referencedBy(rid(a), optional(a['filters'])),
   },
   match: {
     search: (c, a) =>

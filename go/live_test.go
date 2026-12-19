@@ -91,7 +91,7 @@ func knowing() xynologtest.MakeResponse {
 		bus.BrowseResourceRequested.Request().Channel():     `{"resource":` + describing("res-1", "A resource") + `,"lastSequence":1}`,
 		bus.BrowseAnnotationRequested.Request().Channel():   `{"annotation":` + annotating("ann-1", "res-1", "") + `,"resource":null,"resolvedResource":null}`,
 		bus.BrowseEventsRequested.Request().Channel():       `{"events":[],"total":0,"resourceId":"res-1"}`,
-		bus.GatherReferencedByRequested.Request().Channel(): `{"referencedBy":[]}`,
+		bus.GatherReferencedByRequested.Request().Channel(): `{"referencedBy":[],"total":0,"offset":0,"limit":50}`,
 		bus.BrowseResourcesRequested.Request().Channel():    `{` + page + `}`,
 		bus.MatchResourcesRequested.Request().Channel():     `{` + page + `,"matchKind":"lexical"}`,
 		bus.BrowseEntityTypesRequested.Request().Channel():  `{"entityTypes":["Person"]}`,
@@ -337,7 +337,7 @@ func everything(t *testing.T, c *xynolog.Client) []aQuery {
 			queryOf("resource "+resource, c.Browse.Resource(id)),
 			queryOf("annotations of "+resource, c.Browse.Annotations(id)),
 			queryOf("events of "+resource, c.Browse.Events(id)),
-			queryOf("references to "+resource, c.Gather.ReferencedBy(id)),
+			queryOf("references to "+resource, c.Gather.ReferencedBy(id, nil)),
 		)
 	}
 	return append(all,
@@ -361,7 +361,7 @@ func eachQuery(t *testing.T, c *xynolog.Client) map[xynolog.CacheQuery]aQuery {
 		xynolog.CacheQueryAnnotations:      queryOf("annotations", c.Browse.Annotations(resource)),
 		xynolog.CacheQueryAnnotation:       queryOf("annotation", c.Browse.Annotation(resource, annotation)),
 		xynolog.CacheQueryEvents:           queryOf("events", c.Browse.Events(resource)),
-		xynolog.CacheQueryReferencedBy:     queryOf("references", c.Gather.ReferencedBy(resource)),
+		xynolog.CacheQueryReferencedBy:     queryOf("references", c.Gather.ReferencedBy(resource, nil)),
 		xynolog.CacheQueryResources:        queryOf("resources", c.Browse.Resources(nil)),
 		xynolog.CacheQueryMatchedResources: queryOf("a search", c.Match.Resources("text", nil)),
 		xynolog.CacheQueryEntityTypes:      queryOf("entity types", c.Browse.EntityTypes()),
@@ -558,7 +558,7 @@ func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.
 		w.asksCome(t, askedMark{}, map[string]int{asks[xynolog.CacheQueryEvents][0]: 1})
 
 		// A second watcher, of the same query or of another of the resource, is a second hold.
-		more := []*watcher{watch(t, query), watch(t, c.Browse.Annotation(res1, annotationIdOf(t, "ann-1"))), watch(t, c.Gather.ReferencedBy(res2))}
+		more := []*watcher{watch(t, query), watch(t, c.Browse.Annotation(res1, annotationIdOf(t, "ann-1"))), watch(t, c.Gather.ReferencedBy(res2, nil))}
 		for _, each := range more {
 			each.now(t)
 		}
@@ -582,7 +582,7 @@ func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.
 			queryOf("annotations", c.Browse.Annotations(res2)),
 			queryOf("annotation", c.Browse.Annotation(res2, annotationIdOf(t, "ann-1"))),
 			queryOf("events", c.Browse.Events(res2)),
-			queryOf("references", c.Gather.ReferencedBy(res2)),
+			queryOf("references", c.Gather.ReferencedBy(res2, nil)),
 		} {
 			watching := watchStates(t, of.query)
 			watching.now(t)

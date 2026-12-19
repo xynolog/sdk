@@ -67,6 +67,7 @@ internal data class Shape(
     /** Sets of members an object does not carry all of. */
     val notAll: List<List<String>>? = null,
     val minMembers: Int? = null,
+    val maxMembers: Int? = null,
     /** What each of an object's members' names must be. */
     val names: Shape? = null,
 )
@@ -214,7 +215,7 @@ private fun isAsStated(shape: Shape, value: JsonElement): Boolean {
     if (shape.enum != null && shape.enum.none { isValue(it, value) }) return false
     return when {
         value is JsonArray -> counted(shape.minItems, value.size, shape.maxItems)
-        value is JsonObject -> counted(shape.minMembers, value.size, null)
+        value is JsonObject -> counted(shape.minMembers, value.size, shape.maxMembers)
         value !is JsonPrimitive || value is JsonNull -> true
         value.isString -> {
             val points = codePointsOf(value.content)

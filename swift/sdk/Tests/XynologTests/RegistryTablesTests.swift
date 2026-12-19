@@ -165,7 +165,10 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     try await live.details.set(
       LiveQueries.AnnotationKey(resource: resource, annotation: annotation.id), value: annotation)
   case .events: try await live.events.set(resource, value: [])
-  case .referencedBy: try await live.referencedBy.set(resource, value: [])
+  case .referencedBy:
+    try await live.referencedBy.set(
+      GatherReferencedByRequest(resourceId: resource),
+      value: GetReferencedByResponse(referencedBy: [], total: 0, offset: 0, limit: 50))
   case .resources:
     try await live.listedResources.set(
       BrowseResourcesRequest(), value: try decoded(ListResourcesResponse.self, listed))

@@ -12,17 +12,14 @@ import Xynolog.Internal.Refresh qualified as Refresh
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
 
-data GatherNamespace = GatherNamespace Bus.Bus (Cache.Cache ResourceId Fact.ReferencedByValue)
+data GatherNamespace = GatherNamespace Bus.Bus (Cache.Cache GatherReferencedByRequest Fact.ReferencedByValue)
 
 newGather :: Bus.Bus -> Transport.Transport -> Bus.BusOptions -> IO GatherNamespace
 newGather wire carrier clock =
   GatherNamespace wire
     <$> Cache.newCache
-      ( \identity ->
-          getReferencedByResponseReferencedBy . gatherReferencedByResultResponse
-            <$> Bus.request wire GatherReferencedByRequestedOperation (GatherReferencedByRequest {gatherReferencedByRequestMotivation = Nothing, gatherReferencedByRequestResourceId = identity}) Nothing
-      )
-      (cacheOptions clock (Transport.subscribeToResource carrier))
+      (\page -> gatherReferencedByResultResponse <$> Bus.request wire GatherReferencedByRequestedOperation page Nothing)
+      (cacheOptions clock (Transport.subscribeToResource carrier . gatherReferencedByRequestResourceId))
 
 annotation :: GatherNamespace -> GatherNamespaceAnnotation
 annotation (GatherNamespace wire _) identity mark options =
@@ -39,13 +36,16 @@ resource (GatherNamespace wire _) identity options =
       GatherResourceRequestOptions {gatherResourceRequestOptionsDepth = (fromMaybe Option.gatherResourceDepth (gatherResourceOptionsDepth chosen)), gatherResourceRequestOptionsExcludeEntityTypes = (case gatherResourceOptionsExcludeEntityTypes chosen of Just [] -> Nothing; other -> other), gatherResourceRequestOptionsIncludeContent = (fromMaybe Option.gatherResourceIncludeContent (gatherResourceOptionsIncludeContent chosen)), gatherResourceRequestOptionsIncludeSummary = (fromMaybe Option.gatherResourceIncludeSummary (gatherResourceOptionsIncludeSummary chosen)), gatherResourceRequestOptionsMaxResources = (fromMaybe Option.gatherResourceMaxResources (gatherResourceOptionsMaxResources chosen))}
 
 referencedBy :: GatherNamespace -> GatherNamespaceReferencedBy
-referencedBy (GatherNamespace _ cache) = Cache.query cache
+referencedBy (GatherNamespace _ cache) identity filters =
+  Cache.query
+    cache
+    (GatherReferencedByRequest {gatherReferencedByRequestLimit = (filters >>= referencedByFiltersLimit), gatherReferencedByRequestMotivation = (filters >>= referencedByFiltersMotivation), gatherReferencedByRequestOffset = (filters >>= referencedByFiltersOffset), gatherReferencedByRequestResourceId = identity})
 
 controls :: GatherNamespace -> [(Fact.Query, Refresh.Acts)]
 controls (GatherNamespace _ cache) =
   [ ( Fact.ReferencedBy,
       Refresh.Acts
-        (Refresh.cacheTargets cache (\info identity -> Refresh.subjectResource info == Just identity))
+        (Refresh.cacheTargets cache (\info page -> Refresh.subjectResource info == Just (gatherReferencedByRequestResourceId page)))
         Nothing
         Nothing
     )
