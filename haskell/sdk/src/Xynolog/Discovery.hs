@@ -32,7 +32,7 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import System.IO.Error (isDoesNotExistError)
 import Xynolog.Internal.Generated.DiscoveryUrlPath (discoveryUrlPath)
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Required (faultOf)
 import Xynolog.Types
   ( DiscoveredKB (..),
@@ -72,7 +72,7 @@ parseDiscoveryDocument raw = case readJson (encodeUtf8 raw) of
       Right _ -> case parseEither parseJSON version :: Either String DiscoveryDocumentVersion of
         Left _ -> absent DiscoveryAbsentReasonUnsupportedVersion (Just "unsupported discovery document version")
         Right _ -> case faultOf "DiscoveryDocument" value of
-          Just fault -> invalid (faultSaid fault)
+          Just fault -> invalid (said fault)
           Nothing -> case parseEither parseJSON value of
             Left diagnostic -> invalid (T.pack diagnostic)
             Right document -> DiscoveryStateDiscoveryManaged (DiscoveryManaged DiscoveryManagedKindManaged (discoveryDocumentKbs document))

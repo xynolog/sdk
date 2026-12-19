@@ -58,7 +58,7 @@ import Xynolog.ErrorCodes
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Bus qualified as Bus
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Generated.HeldJob
 import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
 import Xynolog.Internal.Required (faultOf, undecoded)
@@ -188,7 +188,7 @@ paramsOf kind sent = case faultOf paramsSchema callers of
   where
     callers = Object (jobParamsAdditionalProperties sent)
     paramsSchema = jobTypeParamsSchema kind
-    notIts fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> paramsSchema <> "`'s: " <> faultSaid fault
+    notIts fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> paramsSchema <> "`'s: " <> said fault
 
 -- | The trace the job is in: the one its claim's reply carried, or, where it
 -- carried none, one begun afresh as the reply was read (WORKER-CONTRACT T1).

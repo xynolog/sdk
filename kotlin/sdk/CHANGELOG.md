@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.bus.said`: what every SDK says of a `Fault`, in the words of
+  Protocol's `client/fault-words.json`, as an extension function. It was
+  internal. A service can refuse its settings document in the words a
+  transport refuses an answer in.
 - `xynolog.protocoldata.ProtocolData`: Protocol's printed tree, read from
   the root a test names. Each of Protocol's tables reads, strictly, as
   `xynolog.types`' type of it where the SDK has one, else as a type of

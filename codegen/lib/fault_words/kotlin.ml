@@ -38,7 +38,7 @@ let file (t : Table.t) =
   Kotlin_sdk.table ~from_:Table.file __FILE__ ~package ~name:"FaultSaid"
     ~imports
     [
-      K.function_ ~about:(K.Doc Table.about) ~visibility:K.Internal
+      K.function_ ~about:(K.Doc Table.about) ~visibility:K.Public
         ~receiver:(K.Type "Fault") ~returns:(K.Type "String") "said"
         (K.Same_line
            (K.When

@@ -158,9 +158,9 @@ writes:
   for every reader of a channel's events. `Required.Go` holds it to the
   types the `go-types` group declares.
 - `fault-words`: what every SDK says of a value's first fault, from
-  `client/fault-words.json`: the body of each one's `faultSaid` (Rust's
-  `Display` of a `Fault`, Go's `String`, Python's, TypeScript's and OCaml's
-  `said`), and the rows its test holds that body to. `Fault_words.Table`
+  `client/fault-words.json`: the body of each one's `said` (Rust's `Display`
+  of a `Fault`, Go's `String`), which every SDK makes public, and the rows its
+  test holds that body to. `Fault_words.Table`
   reads a reason's texts: one of a member's fault, and at most one of the
   value's own. No SDK types the table or has a loader of it
   (`Roots.unread_tables`), so each has one way to say a fault.
@@ -493,7 +493,9 @@ whose loader writer is registered, no file under its directory but those
 the generator writes reads Protocol's printed tree but through the loader
 (`Loaders.Printed_reads`): a test names no path of the tree.
 Every surface item named is one the
-surface has, named once, and each SDK lacking it once; that an SDK has an
+surface has, named once, and each SDK lacking it once. Every SDK makes public
+what it says of a fault, in the file `Module_declarations.says_a_fault` names,
+which has the text that does. That an SDK has an
 item named nowhere is its own surface test's to hold. The readers
 `annotations/reader-cases.json` names are the annotations module's readers
 that no SDK lacks.

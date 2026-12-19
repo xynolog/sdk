@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Refusals.Said`: what every SDK says of a `Fault`, in the words of
+  Protocol's `client/fault-words.json`, as an extension method. It was
+  internal. A service can refuse its settings document in the words a
+  transport refuses an answer in.
 - `Xynolog.KnowledgeGraphs.DeriveViews`: the flat views of a knowledge
   graph's main resource, read off the graph as the generated
   `Xynolog.Types.KnowledgeGraphViews`: its connections (`GraphConnection`),

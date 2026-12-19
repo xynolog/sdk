@@ -43,7 +43,7 @@ import Xynolog.ErrorCodes hiding (TransportError)
 import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors
 import Xynolog.Internal.Generated.ClientTiming (ClientTiming (..))
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Generated.OperationFailure qualified as OperationFailure
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StateValue qualified as State
@@ -191,7 +191,7 @@ payloadRefusalSaid refusal =
   "a payload on "
     <> frameRefusalChannel refusal
     <> " is not that channel's: "
-    <> faultSaid (Fault (if frameRefusalMember refusal == "payload" then "" else Text.drop 8 (frameRefusalMember refusal)) (frameRefusalReason refusal))
+    <> said (Fault (if frameRefusalMember refusal == "payload" then "" else Text.drop 8 (frameRefusalMember refusal)) (frameRefusalReason refusal))
 
 -- A refused reply is told to the request awaiting it and to no one else: the
 -- transport's failure report is for a refused frame that names no reader.
@@ -244,7 +244,7 @@ requestDelivered bus@(Bus options waited transport) operation input within = do
                     throwIO
                       ( TransportError
                           Codes.TransportError
-                          ("a payload on " <> channelName failure <> " is not that channel's: " <> faultSaid issue)
+                          ("a payload on " <> channelName failure <> " is not that channel's: " <> said issue)
                           Nothing
                           Nothing
                       )

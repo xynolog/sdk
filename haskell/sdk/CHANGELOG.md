@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Refusals.said`: what every SDK says of a `Fault`, in the words of
+  Protocol's `client/fault-words.json`. It was internal. A service can refuse
+  its settings document in the words a transport refuses an answer in.
 - `Xynolog.ProtocolData`: Protocol's printed tree, laid at the root a caller
   names, read as types. A function for each table reads it as its type:
   `Xynolog.Types`' type of it where the SDK has one, else a type the module

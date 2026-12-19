@@ -65,7 +65,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -454,7 +454,7 @@ readAnswer route bytes = do
           ( HttpFailure
               ( TransportError
                   Code.TransportError
-                  ("HTTP answer is not its declared schema: " <> faultSaid issue)
+                  ("HTTP answer is not its declared schema: " <> said issue)
                   (Just (routeStatus route))
                   Nothing
               )

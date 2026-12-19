@@ -11,7 +11,8 @@
    (specs/README.md, "Case tables"). Surface_coverage names only items the pinned Protocol's
    client surface has, each once, with each SDK that lacks it once and a
    reason; and every SDK declares each member of the surface's modules that
-   Surface_coverage does not say it lacks (Module_declarations). That an SDK
+   Surface_coverage does not say it lacks, and makes public what it says of a
+   fault (Module_declarations). That an SDK
    has another item it names nowhere is its own surface test's to hold. The readers annotations/reader-cases.json names are the readers of
    the surface's annotations module that no SDK lacks. SDK is the checkout's
    root. *)
@@ -337,12 +338,22 @@ let module_refusals =
         (String.concat " or " looked))
     (Module_declarations.absences ~root ~lacks spec.tables.client_surface)
 
+(* Each SDK that keeps to itself what it says of a fault. *)
+let fault_refusals =
+  List.map
+    (fun (sdk, path, text) ->
+      Printf.sprintf
+        "%s does not make public what it says of a fault: %s has no %S"
+        (Coverage_sdk.label sdk) path text)
+    (Module_declarations.unsaid ~root)
+
 let refusals =
   sdk_refusals @ table_refusals
   @ List.concat_map
       (fun table -> List.concat_map (coverage_refusals table) Coverage_sdk.all)
       (List.sort_uniq compare named)
   @ loader_refusals @ surface_refusals @ reader_refusals @ module_refusals
+  @ fault_refusals
 
 let () =
   List.iter prerr_endline refusals;
