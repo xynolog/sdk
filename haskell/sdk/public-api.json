@@ -11,7 +11,7 @@
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
     "generated/Xynolog/Internal/Generated/ClientTiming.hs": "65b3c22c2bddf058e4dfad6ae2b01f9abbaa081fb5b56f31f31357d17314e715",
     "generated/Xynolog/Internal/Generated/DiscoveryUrlPath.hs": "f155ba75a2dd2255c20357bb580d3c0ded96890c9a18df2e0c00f07d0fc3819b",
-    "generated/Xynolog/Internal/Generated/FaultSaid.hs": "fbf44ab7e912da92f6e05c3dbfc1a7bd8701c5374f0d97ac6b4039c90a492d81",
+    "generated/Xynolog/Internal/Generated/FaultSaid.hs": "73e0a6406e0bfc7945a40f4cb8c757a419fd6845b0e5ecdbc441b91ed68141b9",
     "generated/Xynolog/Internal/Generated/HeldJob.hs": "39f1de05af23d7e4e7c36f19d93148f7596309d166f7cb1800e11d2afb02272c",
     "generated/Xynolog/Internal/Generated/JobParamsSchema.hs": "565147464ecbfaf78208710f1576d0208702b2888dc9c66aeb4dcb4225a2f048",
     "generated/Xynolog/Internal/Generated/MarkMotivation.hs": "7e304bc0cbadbb579aa4ffbc0548d42a7f70b43f4f30306a34a59cc4c180ebf6",
@@ -635,7 +635,7 @@
     "internal/Xynolog/Internal/Auth.hs": "82cc5244b137e5ce5edeef4bd0c73d0494b768ab4e8d13b0ed4bbecd11db72f2",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "dd7a74f3b5a19ab26b1785e56dce9836714f529cbba9dc4cd80be33c708872eb",
-    "internal/Xynolog/Internal/Bus.hs": "4a81571c2a51339eed7201043c4d0a883d5bbcf2cf6f8ce9d653c4eb68874346",
+    "internal/Xynolog/Internal/Bus.hs": "b22ce08fd3ccf1b3aba78200198ffa4b13997caf327667074b201f1fe8dc90cb",
     "internal/Xynolog/Internal/BusLog.hs": "957e72af460a16b5063bba4e3569cb5c5735b4dbf4f970fdfe47f6a36713abf7",
     "internal/Xynolog/Internal/Cache.hs": "ae53e9205f593a008713096d4f619313d1d06e94fc069eb40ff9df8eff7f8cfc",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
@@ -648,7 +648,7 @@
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
     "internal/Xynolog/Internal/Gather.hs": "ffb135ba56138c4793123dbc713dae895c03640571e8d431680b3469c0b18c3e",
     "internal/Xynolog/Internal/Held.hs": "793fe71f10f607f59145d5022ce3e9ce2be45489188036c1d45a8d8cba110757",
-    "internal/Xynolog/Internal/Http.hs": "8bf587a4ea5a015f1eda7e113cdcc797de8bad1aa4852cf6b8562c150447674f",
+    "internal/Xynolog/Internal/Http.hs": "e640bb786594941272fc59bb14386e886abdf392eacf85c202a2c94198e915cc",
     "internal/Xynolog/Internal/HttpActor.hs": "14f393ffa1d95055f7cb8cde174c94eeedf56baeb1f1c5cb9980b60fb0d985a0",
     "internal/Xynolog/Internal/HttpContent.hs": "85166a51546c17466a6b06fbed1c2cc6845a3ec0d9fa71ffcfc343b7c71b8cfa",
     "internal/Xynolog/Internal/Issuer.hs": "cb2723388f03448270c7935276b00da05afda9fd418ca0fcedff4319c2fd5b90",
@@ -664,7 +664,7 @@
     "internal/Xynolog/Internal/Queries.hs": "49f3ef8eb3a52d15246fa0ea4a37a2d4f4678ba63e067277235ce67fdd190cf7",
     "internal/Xynolog/Internal/ReadJson.hs": "25a45855e2b4d161c8b50cfcab12f3f0d7652e512f6641cf886a4479197e8a48",
     "internal/Xynolog/Internal/Refresh.hs": "c03e3d79e81e170536ec17249f1118900537ef2eccc5e4e0af02db61d3dd85c3",
-    "internal/Xynolog/Internal/Required.hs": "8825e17fbf1275b3ff719d1e5882021049a75a2fff987372ad50a9a3155bb6d9",
+    "internal/Xynolog/Internal/Required.hs": "4410cdf8385b7a890583fd96dc77b6127b56e2575b7c94a859474feb8e97b1a9",
     "internal/Xynolog/Internal/Required.hs-boot": "8f80be2ab630d3db447ba58aed6ee785bca44ea57d996bda82d61be585cb4ae0",
     "internal/Xynolog/Internal/RetryPolicy.hs": "8e36ff3dedaba147129efab746ee506ab565cecf5c670515f796fd2e32cb176a",
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",
@@ -673,10 +673,10 @@
     "internal/Xynolog/Internal/StateTasks.hs": "13b771268f3fd2f5ec34b19ac2c6a98d43cd153dcf5ea313182f02270adf7fd8",
     "internal/Xynolog/Internal/StateValue.hs": "b606d06bc98038a3ac06fc2146b5626933c43e90e07b45686d445b0e33ac29c9",
     "internal/Xynolog/Internal/Stored.hs": "299627a98915b9bef0bef50ff241e7f1070c0155e4dfdbf4804a91f71d741645",
-    "internal/Xynolog/Internal/StreamFrame.hs": "3b7bef9ef11b3f6d89888695444685dc04e79fbd0a90de8183037b65eccb0a49",
+    "internal/Xynolog/Internal/StreamFrame.hs": "32a63689b535d1e8eecc88b0c5ebe3562e772f004868942029ae5763b5a74e89",
     "internal/Xynolog/Internal/Telemetry.hs": "8749ef765ea1a2adc4d1ae4076c1110ba271a7537479c9b12f2efa157a6dc76e",
     "internal/Xynolog/Internal/Text.hs": "0299e35162f447e7c7e5cb521e0e75593351d413ff8041ab93bf2236fab1a11b",
-    "internal/Xynolog/Internal/Transport.hs": "52dca77d2f8404cfcd0b7023d5b7c024a3a36e570c94af845235e076a6591bb9",
+    "internal/Xynolog/Internal/Transport.hs": "9fdd927bad688dfa50beb410d8f235e087de3c861eefad685ab0fa3a1c1ad0f6",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",
     "internal/Xynolog/Internal/Utf8.hs": "109a7cb49bc473d5e423a8a63a4e311063c862dc966a98fa5b35bc5943ab79d4",
     "internal/Xynolog/Internal/Yield.hs": "96dfd114e5344717b42ae70eb89f5622f4640056dbfd8c06c09bdaef618f1c03",
@@ -696,12 +696,12 @@
     "src/Xynolog/Content.hs": "067e96e8448b4a9687adbad19bb4fb927f4e39c026e7102df9c13b3be6064559",
     "src/Xynolog/Control.hs": "5bcdafb300db8d81f249cf6660e9a366ca3928957157074374fdb2c0d4ced650",
     "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
-    "src/Xynolog/Discovery.hs": "21017724f3d3880b05e1c1246487a6bc69c73236966f4d0d17bdb39b783ce5d3",
+    "src/Xynolog/Discovery.hs": "f9065f4b171133efcb5ba817b0e8ee38ae6850e5c0e6060624e1e9662834c9e2",
     "src/Xynolog/ErrorCodes.hs": "3f7b764c7cd40921ce5d7f7d102db449078ec186021a2fcbc8fb4e3b89ba2a88",
     "src/Xynolog/Errors.hs": "6ae257b12d83e9325fa6f4d22dc48a3c3fe9bca544377019015dd7d763cc977d",
     "src/Xynolog/EventBus.hs": "3bcaf7c024c351ddf744a3bc193052176ce9357437c5775e327ddcec35acd742",
     "src/Xynolog/Frame.hs": "1566c9ba695e5ca9d61b04e68a1f8280660faecc7105de6bb287025119342864",
-    "src/Xynolog/Gateway.hs": "6263aadb998585a44e7467c999d974025dc009d151a99e3f25de2f5ea0258434",
+    "src/Xynolog/Gateway.hs": "4370317a03c55118da69b76dca49b78810b05a56ac0e9184064bf4b66193bf62",
     "src/Xynolog/Gather.hs": "8ec50d7b89dc8b82cfd14073e38365e0233e7a2d41bb2b33875b3d70b5080db7",
     "src/Xynolog/HostName.hs": "9d4bb080b49ac459843a2f26c8b049d8a6c0c949bc9faf58ff7376e89fbf8cd1",
     "src/Xynolog/Http.hs": "cf2cf488be8cbd3414287817dc75a1dcaf2b4513714f64627b8e3338606dedc9",
@@ -715,6 +715,7 @@
     "src/Xynolog/Mark.hs": "3039d9baa578700b451abe82f447d497c8310b768041f0802a3fe361a31182cb",
     "src/Xynolog/Match.hs": "ebb1bfd010be43f44e9e766c81dfc76d2afa1a37a295f3719769051c5422e3fb",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
+    "src/Xynolog/Refusals.hs": "db5f7948f35e8dd2d9bb399fa16744907cec57b95fcd2f08de4550e50525b7e5",
     "src/Xynolog/Registry.hs": "bbcb365a05602348cf4c70b57d939a4cbbb562732982f26cce9875128c14aca4",
     "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
     "src/Xynolog/Registry/Identity.hs": "31416f329ceccccf4788b0346f0948a0dbe0ba1cbe0cda571e2ec663ef7c206c",
@@ -756,9 +757,9 @@
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "10dcae3eebe054dc0963d368036305c8a565b288bf60121d901082c3c4831b00",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
-    "src/Xynolog/Worker.hs": "40818bf2ce72fd08dbdf95434e93482e695849dfac0bd2de62dc83db421ca058",
+    "src/Xynolog/Worker.hs": "a9e9f6dde2115a35a22ce4deb097f8b616647c2a60c067449a454f2f531b3575",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "a31444496aaadd4c90557b043fa908a7e1aef30401efa38bf8e59906ed47126b"
+    "xynolog.cabal.in": "076c5e1e014fb35254dd1878bb670a587f2caa07adbd2e8e04eea45b21016605"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -8746,6 +8747,12 @@
         "workerPromptCasesYieldRequests": "Xynolog.ProtocolData.WorkerPromptCasesYield -> [Xynolog.ProtocolData.WorkerPromptCasesRequestsItem]",
         "workerPromptCasesYieldWhy": "Xynolog.ProtocolData.WorkerPromptCasesYield -> Data.Text.Internal.Text",
         "workerSuite": "FilePath -> IO [Xynolog.ProtocolData.CorpusCase]"
+      }
+    },
+    "Xynolog.Refusals": {
+      "types": {},
+      "values": {
+        "said": "Xynolog.Internal.Generated.Models.Fault.Fault -> Data.Text.Internal.Text"
       }
     },
     "Xynolog.Registry": {
