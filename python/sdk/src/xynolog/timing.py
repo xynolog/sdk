@@ -43,6 +43,7 @@ __all__ = [
     "MAX_RECONNECT_MS",
     "MAX_STORED_BYTES_COUNT",
     "MIN_REFRESH_DELAY_MS",
+    "PDF_COMPILE_TIMEOUT_MS",
     "RECONNECT_DEBOUNCE_MS",
     "REFRESH_BEFORE_EXP_MS",
     "REFRESH_RETRY",
@@ -193,6 +194,14 @@ MARK_COMMIT_TIMEOUT_MS: Final = 60000
 # the resource and without the citations.
 GENERATED_TEXT_ASKS_COUNT: Final = 8
 
+# How long a worker lets one run of the `typst` program go on: a compile of the source its model
+# wrote for a PDF, and the asking where that source's marks landed. One still running here is
+# ended, and the source is as one the compiler refused (WORKER-SERVICE.md Y19). Typst is a
+# language with loops, and a model can write one that runs for days. A source of 64000 tokens of
+# prose compiles in under a fifth of a second, so one that reaches this is at fault, and is not
+# only long.
+PDF_COMPILE_TIMEOUT_MS: Final = 30000
+
 # How long a viewer waits before it asks again for a resource's anchored text (`GET
 # /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that
 # got no answer. The Archivist holds an ask while the Smelter reads the content and answers as
@@ -256,6 +265,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "heldJobStallCheckMs",
     "markCommitTimeoutMs",
     "generatedTextAsksCount",
+    "pdfCompileTimeoutMs",
     "anchoredTextReaskMs",
     "hoverDelayMs",
     "searchDebounceMs",

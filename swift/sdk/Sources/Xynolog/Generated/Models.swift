@@ -29191,6 +29191,7 @@ public enum Timings {
   public static let heldJobStallCheckMs: Int = 60000
   public static let markCommitTimeoutMs: Int = 60000
   public static let generatedTextAsksCount: Int = 8
+  public static let pdfCompileTimeoutMs: Int = 30000
   public static let anchoredTextReaskMs: Int = 5000
   public static let hoverDelayMs: Int = 150
   public static let searchDebounceMs: Int = 250

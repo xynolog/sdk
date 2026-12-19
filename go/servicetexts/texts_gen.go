@@ -1358,6 +1358,32 @@ func WorkerMessagesErrorsOverWindow(promptTokens string, maxTokens string, model
 	return "The prompt (~" + promptTokens + " tokens) and the " + maxTokens + " tokens asked for are together over the context window of '" + model + "' (" + contextTokens + " tokens)"
 }
 
+// WorkerMessagesErrorsPdfCutOff fills
+// protocol/specs/src/worker/messages.json, /errors/19/error. A yield job to
+// PDF whose model was cut off in a source that does not compile (Y12):
+// `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what
+// the compiler said, which varies, or `said`'s `compile-timed-out`.
+func WorkerMessagesErrorsPdfCutOff(maxTokens string, said string) string {
+	return "Generation stopped at the maxTokens ceiling (" + maxTokens + " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: " + said
+}
+
+// WorkerMessagesErrorsPdfUncompiled fills
+// protocol/specs/src/worker/messages.json, /errors/20/error. A yield job to
+// PDF whose source did not compile, and neither did either repair of it
+// (Y12): `{said}` is what the compiler said of the last, which varies, or
+// `said`'s `compile-timed-out`.
+func WorkerMessagesErrorsPdfUncompiled(said string) string {
+	return "Typst compilation failed after 2 repair attempts: " + said
+}
+
+// WorkerMessagesErrorsOutputTooLarge fills
+// protocol/specs/src/worker/messages.json, /errors/21/error. A yield job that
+// made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
+// it is, in decimal digits.
+func WorkerMessagesErrorsOutputTooLarge(bytes string) string {
+	return "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
+}
+
 // WorkerMessagesFactoryKeyRequired fills
 // protocol/specs/src/worker/messages.json, /factory/0/refused. A provider
 // that always takes a key, given none: `{called}` is the provider's `called`
@@ -1440,6 +1466,15 @@ func WorkerMessagesWaitsMilliseconds(milliseconds string) string {
 // whose `error` has a `message` that is a text.
 func WorkerMessagesSaidAnthropic(status string, message string) string {
 	return "Anthropic API error (" + status + "): " + message
+}
+
+// WorkerMessagesSaidCompileTimedOut fills
+// protocol/specs/src/worker/messages.json, /said/1/said. A PDF's source whose
+// compile was ended (Y19), in the place of what the compiler says of one it
+// refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
+// definitions/tables/client/timing.ml, in seconds, in decimal digits.
+func WorkerMessagesSaidCompileTimedOut(seconds string) string {
+	return "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
 }
 
 // WorkerMessagesStopDetailsCategory fills
@@ -1826,4 +1861,109 @@ func WorkerMessagesLoggedLimitsLateFieldsEngine(provider string, model string) s
 // failure's words.
 func WorkerMessagesLoggedLimitsUnsentFieldsOperation(operation string) string {
 	return operation
+}
+
+// WorkerMessagesLoggedPdfRepairedFieldsAttempt fills
+// protocol/specs/src/worker/messages.json, /logged/17/fields/attempt. A PDF's
+// source the compiler refused, handed back to the model (Y12): `{attempt}` is
+// which repair it is, `1` or `2`. `error` is what the compiler said, or its
+// first 500 code points.
+func WorkerMessagesLoggedPdfRepairedFieldsAttempt(attempt string) string {
+	return attempt
+}
+
+// WorkerMessagesLoggedCitationsUnmarkedFieldsCitations fills
+// protocol/specs/src/worker/messages.json, /logged/18/fields/citations. A PDF
+// whose source compiles, and does not with each claim's end marked, so that
+// it is uploaded without its citations (Y13): `{citations}` is how many there
+// were, in decimal digits. `error` is what the compiler said, or its first
+// 500 code points.
+func WorkerMessagesLoggedCitationsUnmarkedFieldsCitations(citations string) string {
+	return citations
+}
+
+// WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+// A citation of a PDF the compiler gives no point for (Y13):
+// `{citedResourceId}` is the resource it cites. `exactPreview` is its claim,
+// or the claim's first 80 code points.
+func WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId string) string {
+	return citedResourceId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsJobId fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/jobId. A PDF the
+// job made whose text is not to be had, so that none of its citations is made
+// (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsJobId(jobId string) string {
+	return jobId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId. A
+// PDF the job made whose text is not to be had, so that none of its citations
+// is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// WorkerMessagesLoggedPdfTextAbsentFieldsCitations fills
+// protocol/specs/src/worker/messages.json, /logged/20/fields/citations. A PDF
+// the job made whose text is not to be had, so that none of its citations is
+// made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
+// `{citations}` how many there were, in decimal digits. `reason` says why:
+// the answer's `declined`, or its `kind` where it states none, or the
+// failure's words where the asking failed.
+func WorkerMessagesLoggedPdfTextAbsentFieldsCitations(citations string) string {
+	return citations
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsJobId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/jobId. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsJobId(jobId string) string {
+	return jobId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId.
+// A citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId string) string {
+	return citedResourceId
+}
+
+// WorkerMessagesLoggedCitationUnfoundFieldsLandedPage fills
+// protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage. A
+// citation whose claim is not in the PDF's text where the compiler says it
+// ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
+// `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
+// compiler says, in decimal digits. `exactPreview` is the claim, or its first
+// 80 code points.
+func WorkerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage string) string {
+	return landedPage
 }

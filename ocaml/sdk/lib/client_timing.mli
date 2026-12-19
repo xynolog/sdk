@@ -26,6 +26,7 @@ val held_job_stall_ms : int
 val held_job_stall_check_ms : int
 val mark_commit_timeout_ms : int
 val generated_text_asks_count : int
+val pdf_compile_timeout_ms : int
 val anchored_text_reask_ms : int
 val hover_delay_ms : int
 val search_debounce_ms : int

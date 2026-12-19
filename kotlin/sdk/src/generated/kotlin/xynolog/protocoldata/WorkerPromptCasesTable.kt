@@ -122,6 +122,14 @@ public data class WorkerPromptCasesMark(
     }
 }
 
+/** `repair` of the model of WorkerPromptCases. */
+@Generated
+@Serializable
+public data class WorkerPromptCasesRepair(
+    public val error: String,
+    public val source: String,
+)
+
 /** `yield` of the model of WorkerPromptCases. */
 @Generated
 @Serializable
@@ -130,6 +138,7 @@ public data class WorkerPromptCasesYield(
     public val name: String,
     public val job: String,
     public val params: JsonElement,
+    public val repair: WorkerPromptCasesRepair? = null,
     public val piece: String,
     public val prompt: String,
     public val requests: List<WorkerPromptCasesRequestsItem>,
@@ -172,7 +181,7 @@ internal object WorkerPromptCasesCasesItemSerializer : SignatureUnionSerializer<
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("why", "name", "job", "params", "piece", "prompt", "requests"),
-                allowed = listOf("why", "name", "job", "params", "piece", "prompt", "requests"),
+                allowed = listOf("why", "name", "job", "params", "repair", "piece", "prompt", "requests"),
                 fixed = listOf("job" to listOf(Literal.Text("yield"))),
                 values = null,
             ),

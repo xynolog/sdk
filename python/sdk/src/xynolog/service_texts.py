@@ -173,6 +173,9 @@ __all__ = [
     "worker_messages_errors_anthropic_limits_unanswered",
     "worker_messages_errors_unsupported_output",
     "worker_messages_errors_over_window",
+    "worker_messages_errors_pdf_cut_off",
+    "worker_messages_errors_pdf_uncompiled",
+    "worker_messages_errors_output_too_large",
     "worker_messages_factory_key_required",
     "worker_messages_factory_catalogue_unreadable",
     "worker_messages_factory_catalogue_lacks_model",
@@ -184,6 +187,7 @@ __all__ = [
     "worker_messages_waits_seconds",
     "worker_messages_waits_milliseconds",
     "worker_messages_said_anthropic",
+    "worker_messages_said_compile_timed_out",
     "worker_messages_stop_details_category",
     "worker_messages_stop_details_explanation",
     "worker_messages_logged_refused_fields_domain",
@@ -223,6 +227,16 @@ __all__ = [
     "worker_messages_logged_limits_unlearned_fields_engine",
     "worker_messages_logged_limits_late_fields_engine",
     "worker_messages_logged_limits_unsent_fields_operation",
+    "worker_messages_logged_pdf_repaired_fields_attempt",
+    "worker_messages_logged_citations_unmarked_fields_citations",
+    "worker_messages_logged_citation_unlanded_fields_cited_resource_id",
+    "worker_messages_logged_pdf_text_absent_fields_job_id",
+    "worker_messages_logged_pdf_text_absent_fields_resource_id",
+    "worker_messages_logged_pdf_text_absent_fields_citations",
+    "worker_messages_logged_citation_unfound_fields_job_id",
+    "worker_messages_logged_citation_unfound_fields_resource_id",
+    "worker_messages_logged_citation_unfound_fields_cited_resource_id",
+    "worker_messages_logged_citation_unfound_fields_landed_page",
 ]
 
 
@@ -1604,6 +1618,35 @@ def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, m
     )
 
 
+def worker_messages_errors_pdf_cut_off(*, max_tokens: str, said: str) -> str:
+    """A yield job to PDF whose model was cut off in a source that does not compile (Y12):
+    `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler
+    said, which varies, or `said`'s `compile-timed-out`.
+    protocol/specs/src/worker/messages.json, /errors/19/error.
+    """
+    return (
+        "Generation stopped at the maxTokens ceiling ("
+        + max_tokens
+        + " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: "
+        + said
+    )
+
+
+def worker_messages_errors_pdf_uncompiled(*, said: str) -> str:
+    """A yield job to PDF whose source did not compile, and neither did either repair of it (Y12):
+    `{said}` is what the compiler said of the last, which varies, or `said`'s
+    `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/20/error.
+    """
+    return "Typst compilation failed after 2 repair attempts: " + said
+
+
+def worker_messages_errors_output_too_large(*, bytes: str) -> str:
+    """A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
+    it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error.
+    """
+    return "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
+
+
 def worker_messages_factory_key_required(*, called: str) -> str:
     """A provider that always takes a key, given none: `{called}` is the provider's `called` in
     definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json,
@@ -1682,6 +1725,15 @@ def worker_messages_said_anthropic(*, status: str, message: str) -> str:
     protocol/specs/src/worker/messages.json, /said/0/said.
     """
     return "Anthropic API error (" + status + "): " + message
+
+
+def worker_messages_said_compile_timed_out(*, seconds: str) -> str:
+    """A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one
+    it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
+    definitions/tables/client/timing.ml, in seconds, in decimal digits.
+    protocol/specs/src/worker/messages.json, /said/1/said.
+    """
+    return "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
 
 
 def worker_messages_stop_details_category(*, category: str) -> str:
@@ -2035,3 +2087,98 @@ def worker_messages_logged_limits_unsent_fields_operation(*, operation: str) -> 
     protocol/specs/src/worker/messages.json, /logged/16/fields/operation.
     """
     return operation
+
+
+def worker_messages_logged_pdf_repaired_fields_attempt(*, attempt: str) -> str:
+    """A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which
+    repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points.
+    protocol/specs/src/worker/messages.json, /logged/17/fields/attempt.
+    """
+    return attempt
+
+
+def worker_messages_logged_citations_unmarked_fields_citations(*, citations: str) -> str:
+    """A PDF whose source compiles, and does not with each claim's end marked, so that it is
+    uploaded without its citations (Y13): `{citations}` is how many there were, in decimal
+    digits. `error` is what the compiler said, or its first 500 code points.
+    protocol/specs/src/worker/messages.json, /logged/18/fields/citations.
+    """
+    return citations
+
+
+def worker_messages_logged_citation_unlanded_fields_cited_resource_id(*, cited_resource_id: str) -> str:
+    """A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the
+    resource it cites. `exactPreview` is its claim, or the claim's first 80 code points.
+    protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId.
+    """
+    return cited_resource_id
+
+
+def worker_messages_logged_pdf_text_absent_fields_job_id(*, job_id: str) -> str:
+    """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
+    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
+    states none, or the failure's words where the asking failed.
+    protocol/specs/src/worker/messages.json, /logged/20/fields/jobId.
+    """
+    return job_id
+
+
+def worker_messages_logged_pdf_text_absent_fields_resource_id(*, resource_id: str) -> str:
+    """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
+    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
+    states none, or the failure's words where the asking failed.
+    protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId.
+    """
+    return resource_id
+
+
+def worker_messages_logged_pdf_text_absent_fields_citations(*, citations: str) -> str:
+    """A PDF the job made whose text is not to be had, so that none of its citations is made (Y15):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there
+    were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it
+    states none, or the failure's words where the asking failed.
+    protocol/specs/src/worker/messages.json, /logged/20/fields/citations.
+    """
+    return citations
+
+
+def worker_messages_logged_citation_unfound_fields_job_id(*, job_id: str) -> str:
+    """A citation whose claim is not in the PDF's text where the compiler says it ended (Y16):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
+    cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
+    the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
+    /logged/21/fields/jobId.
+    """
+    return job_id
+
+
+def worker_messages_logged_citation_unfound_fields_resource_id(*, resource_id: str) -> str:
+    """A citation whose claim is not in the PDF's text where the compiler says it ended (Y16):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
+    cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
+    the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
+    /logged/21/fields/resourceId.
+    """
+    return resource_id
+
+
+def worker_messages_logged_citation_unfound_fields_cited_resource_id(*, cited_resource_id: str) -> str:
+    """A citation whose claim is not in the PDF's text where the compiler says it ended (Y16):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
+    cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
+    the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
+    /logged/21/fields/citedResourceId.
+    """
+    return cited_resource_id
+
+
+def worker_messages_logged_citation_unfound_fields_landed_page(*, landed_page: str) -> str:
+    """A citation whose claim is not in the PDF's text where the compiler says it ended (Y16):
+    `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it
+    cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is
+    the claim, or its first 80 code points. protocol/specs/src/worker/messages.json,
+    /logged/21/fields/landedPage.
+    """
+    return landed_page

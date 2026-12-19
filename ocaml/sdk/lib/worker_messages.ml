@@ -460,17 +460,17 @@ let table : t =
         this table's `boot` and of definitions/tables/librarian/messages.ml's. \
         `details`, `waits`, `said` and `stopDetails` are the words a hole of \
         an error is made of: `unreadable`'s `{detail}`, `wait-stated`'s \
-        `{said}`, `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. \
-        `logged` is each message a Worker service logs that no other service \
-        logs, at its `level`, with the facts named in `fields`, each of the \
-        form given, and the facts named in `carries` beside them. A message \
-        other services log too, such as `confirmed`, is \
-        definitions/tables/service_telemetry/messages.ml's, but for what an \
-        engine's driver logs of its generations and what a limits answer logs \
-        of the engines it leaves out: a Librarian asks its models through the \
-        same drivers and answers its limits requests the same way, and logs \
-        these rows as they are, as an error a driver fails with is one of \
-        `errors` in a Librarian too.";
+        `{said}`, the `{said}` of `anthropic-refused`, of `pdf-cut-off` and of \
+        `pdf-uncompiled`, and `withheld`'s `{why}`. `logged` is each message a \
+        Worker service logs that no other service logs, at its `level`, with \
+        the facts named in `fields`, each of the form given, and the facts \
+        named in `carries` beside them. A message other services log too, such \
+        as `confirmed`, is definitions/tables/service_telemetry/messages.ml's, \
+        but for what an engine's driver logs of its generations and what a \
+        limits answer logs of the engines it leaves out: a Librarian asks its \
+        models through the same drivers and answers its limits requests the \
+        same way, and logs these rows as they are, as an error a driver fails \
+        with is one of `errors` in a Librarian too.";
      boot =
        [
          (Shared_boot_refusal
@@ -847,6 +847,40 @@ let table : t =
                ({contextTokens} tokens)";
           }
            : errors_item);
+         ({
+            name = "pdf-cut-off";
+            situation =
+              "A yield job to PDF whose model was cut off in a source that \
+               does not compile (Y12): `{maxTokens}` is the tokens asked for, \
+               in decimal digits, and `{said}` what the compiler said, which \
+               varies, or `said`'s `compile-timed-out`.";
+            error =
+              "Generation stopped at the maxTokens ceiling ({maxTokens} \
+               tokens) and the cut-off Typst source does not compile \
+               \226\128\148 repair cannot help; raise maxTokens. Compile \
+               error: {said}";
+          }
+           : errors_item);
+         ({
+            name = "pdf-uncompiled";
+            situation =
+              "A yield job to PDF whose source did not compile, and neither \
+               did either repair of it (Y12): `{said}` is what the compiler \
+               said of the last, which varies, or `said`'s \
+               `compile-timed-out`.";
+            error = "Typst compilation failed after 2 repair attempts: {said}";
+          }
+           : errors_item);
+         ({
+            name = "output-too-large";
+            situation =
+              "A yield job that made a document of more than 209715200 bytes \
+               (Y14): `{bytes}` is how many it is, in decimal digits.";
+            error =
+              "Generated artifact exceeds the output byte budget: {bytes} \
+               bytes > 209715200. Refusing a runaway generation.";
+          }
+           : errors_item);
        ];
      factory =
        [
@@ -949,6 +983,19 @@ let table : t =
                of its body's `error.message`, or the body as it was sent where \
                it is not JSON whose `error` has a `message` that is a text.";
             said = "Anthropic API error ({status}): {message}";
+          }
+           : said_item);
+         ({
+            name = "compile-timed-out";
+            situation =
+              "A PDF's source whose compile was ended (Y19), in the place of \
+               what the compiler says of one it refuses, wherever that is \
+               said: `{seconds}` is `pdfCompileTimeoutMs` in \
+               definitions/tables/client/timing.ml, in seconds, in decimal \
+               digits.";
+            said =
+              "error: the source was still compiling after {seconds} seconds \
+               and was stopped. Look for a loop that runs too long";
           }
            : said_item);
        ];
@@ -1243,6 +1290,95 @@ let table : t =
             message = "Limits report could not be sent";
             fields = [ ("operation", "{operation}") ];
             carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "pdf-repaired";
+            level = (Warn : log_level);
+            situation =
+              "A PDF's source the compiler refused, handed back to the model \
+               (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` \
+               is what the compiler said, or its first 500 code points.";
+            message =
+              "Typst compile failed \226\128\148 feeding the error back for \
+               repair";
+            fields = [ ("attempt", "{attempt}") ];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "citations-unmarked";
+            level = (Warn : log_level);
+            situation =
+              "A PDF whose source compiles, and does not with each claim's end \
+               marked, so that it is uploaded without its citations (Y13): \
+               `{citations}` is how many there were, in decimal digits. \
+               `error` is what the compiler said, or its first 500 code \
+               points.";
+            message =
+              "PDF citations dropped \226\128\148 the source does not compile \
+               with each claim's end marked";
+            fields = [ ("citations", "{citations}") ];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "citation-unlanded";
+            level = (Warn : log_level);
+            situation =
+              "A citation of a PDF the compiler gives no point for (Y13): \
+               `{citedResourceId}` is the resource it cites. `exactPreview` is \
+               its claim, or the claim's first 80 code points.";
+            message =
+              "PDF citation dropped \226\128\148 the compiler gave no point on \
+               its page for where the claim ended";
+            fields = [ ("citedResourceId", "{citedResourceId}") ];
+            carries = [ "exactPreview" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "pdf-text-absent";
+            level = (Warn : log_level);
+            situation =
+              "A PDF the job made whose text is not to be had, so that none of \
+               its citations is made (Y15): `{jobId}` is the job, \
+               `{resourceId}` the PDF's resource, and `{citations}` how many \
+               there were, in decimal digits. `reason` says why: the answer's \
+               `declined`, or its `kind` where it states none, or the \
+               failure's words where the asking failed.";
+            message =
+              "PDF citations dropped \226\128\148 the generated artifact's \
+               text is not to be had";
+            fields =
+              [
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+                ("citations", "{citations}");
+              ];
+            carries = [ "reason" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "citation-unfound";
+            level = (Warn : log_level);
+            situation =
+              "A citation whose claim is not in the PDF's text where the \
+               compiler says it ended (Y16): `{jobId}` is the job, \
+               `{resourceId}` the PDF's resource, `{citedResourceId}` the \
+               resource it cites, and `{landedPage}` the page the compiler \
+               says, in decimal digits. `exactPreview` is the claim, or its \
+               first 80 code points.";
+            message =
+              "PDF citation dropped \226\128\148 the claim is not in the \
+               rendered text where the compiler says it ended";
+            fields =
+              [
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+                ("citedResourceId", "{citedResourceId}");
+                ("landedPage", "{landedPage}");
+              ];
+            carries = [ "exactPreview" ];
           }
            : smelter_messages_logged_item);
        ];

@@ -167,6 +167,9 @@ import {
   workerMessagesErrorsAnthropicLimitsUnanswered,
   workerMessagesErrorsUnsupportedOutput,
   workerMessagesErrorsOverWindow,
+  workerMessagesErrorsPdfCutOff,
+  workerMessagesErrorsPdfUncompiled,
+  workerMessagesErrorsOutputTooLarge,
   workerMessagesFactoryKeyRequired,
   workerMessagesFactoryCatalogueUnreadable,
   workerMessagesFactoryCatalogueLacksModel,
@@ -178,6 +181,7 @@ import {
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
   workerMessagesSaidAnthropic,
+  workerMessagesSaidCompileTimedOut,
   workerMessagesStopDetailsCategory,
   workerMessagesStopDetailsExplanation,
   workerMessagesLoggedRefusedFieldsDomain,
@@ -217,6 +221,16 @@ import {
   workerMessagesLoggedLimitsUnlearnedFieldsEngine,
   workerMessagesLoggedLimitsLateFieldsEngine,
   workerMessagesLoggedLimitsUnsentFieldsOperation,
+  workerMessagesLoggedPdfRepairedFieldsAttempt,
+  workerMessagesLoggedCitationsUnmarkedFieldsCitations,
+  workerMessagesLoggedCitationUnlandedFieldsCitedResourceId,
+  workerMessagesLoggedPdfTextAbsentFieldsJobId,
+  workerMessagesLoggedPdfTextAbsentFieldsResourceId,
+  workerMessagesLoggedPdfTextAbsentFieldsCitations,
+  workerMessagesLoggedCitationUnfoundFieldsJobId,
+  workerMessagesLoggedCitationUnfoundFieldsResourceId,
+  workerMessagesLoggedCitationUnfoundFieldsCitedResourceId,
+  workerMessagesLoggedCitationUnfoundFieldsLandedPage,
 } from '../service-texts';
 
 /** A text's function, called as `ROWS` says. */
@@ -1454,6 +1468,27 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'workerMessagesErrorsPdfCutOff',
+    table: 'worker/messages.json',
+    place: ['errors', '19', 'error'],
+    filled: workerMessagesErrorsPdfCutOff({
+      maxTokens: '{maxTokens}',
+      said: '{said}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsPdfUncompiled',
+    table: 'worker/messages.json',
+    place: ['errors', '20', 'error'],
+    filled: workerMessagesErrorsPdfUncompiled({ said: '{said}' }),
+  },
+  {
+    function: 'workerMessagesErrorsOutputTooLarge',
+    table: 'worker/messages.json',
+    place: ['errors', '21', 'error'],
+    filled: workerMessagesErrorsOutputTooLarge({ bytes: '{bytes}' }),
+  },
+  {
     function: 'workerMessagesFactoryKeyRequired',
     table: 'worker/messages.json',
     place: ['factory', '0', 'refused'],
@@ -1525,6 +1560,12 @@ export const ROWS: readonly Row[] = [
       status: '{status}',
       message: '{message}',
     }),
+  },
+  {
+    function: 'workerMessagesSaidCompileTimedOut',
+    table: 'worker/messages.json',
+    place: ['said', '1', 'said'],
+    filled: workerMessagesSaidCompileTimedOut({ seconds: '{seconds}' }),
   },
   {
     function: 'workerMessagesStopDetailsCategory',
@@ -1810,6 +1851,84 @@ export const ROWS: readonly Row[] = [
     place: ['logged', '16', 'fields', 'operation'],
     filled: workerMessagesLoggedLimitsUnsentFieldsOperation({
       operation: '{operation}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfRepairedFieldsAttempt',
+    table: 'worker/messages.json',
+    place: ['logged', '17', 'fields', 'attempt'],
+    filled: workerMessagesLoggedPdfRepairedFieldsAttempt({
+      attempt: '{attempt}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationsUnmarkedFieldsCitations',
+    table: 'worker/messages.json',
+    place: ['logged', '18', 'fields', 'citations'],
+    filled: workerMessagesLoggedCitationsUnmarkedFieldsCitations({
+      citations: '{citations}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnlandedFieldsCitedResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '19', 'fields', 'citedResourceId'],
+    filled: workerMessagesLoggedCitationUnlandedFieldsCitedResourceId({
+      citedResourceId: '{citedResourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'jobId'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsJobId({ jobId: '{jobId}' }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPdfTextAbsentFieldsCitations',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'citations'],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsCitations({
+      citations: '{citations}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'jobId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsJobId({
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsCitedResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'citedResourceId'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId({
+      citedResourceId: '{citedResourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsLandedPage',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'landedPage'],
+    filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage({
+      landedPage: '{landedPage}',
     }),
   },
 ];

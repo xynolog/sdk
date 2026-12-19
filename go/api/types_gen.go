@@ -18552,7 +18552,9 @@ type WorkerMessages struct {
 	Details []WorkerMessagesDetailsItem `json:"details"`
 	// Waits Each `{said}` of `wait-stated`.
 	Waits []WorkerMessagesWaitsItem `json:"waits"`
-	// Said Each `{said}` of `anthropic-refused`: what a provider's refusal says.
+	// Said Each `{said}` that is a refusal's own words: a provider's, in
+	// `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
+	// `pdf-uncompiled`, where the compiler had none.
 	Said []WorkerMessagesSaidItem `json:"said"`
 	// StopDetails Each part of `withheld`'s `{why}`, in the order of its rows: a
 	// part is there where its `situation` holds, and `{why}` is empty where none

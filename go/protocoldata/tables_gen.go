@@ -7515,12 +7515,19 @@ type WorkerPromptCasesMark struct {
 	Requests []WorkerPromptCasesRequestsItem `json:"requests"`
 }
 
+// WorkerPromptCasesRepair is repair of WorkerPromptCases's model.
+type WorkerPromptCasesRepair struct {
+	Error  string `json:"error"`
+	Source string `json:"source"`
+}
+
 // WorkerPromptCasesYield is yield of WorkerPromptCases's model.
 type WorkerPromptCasesYield struct {
 	Why      string                          `json:"why"`
 	Name     string                          `json:"name"`
 	Job      string                          `json:"job"`
 	Params   json.RawMessage                 `json:"params"`
+	Repair   *WorkerPromptCasesRepair        `json:"repair,omitempty"`
 	Piece    string                          `json:"piece"`
 	Prompt   string                          `json:"prompt"`
 	Requests []WorkerPromptCasesRequestsItem `json:"requests"`
@@ -7537,7 +7544,7 @@ type WorkerPromptCasesCasesItem struct {
 func (v *WorkerPromptCasesCasesItem) UnmarshalJSON(raw []byte) error {
 	return protocoltable.OneOf(raw, []protocoltable.Member{
 		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "asks", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "schema", "asks", "about", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"mark\""}, Into: &v.Mark},
-		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"yield\""}, Into: &v.Yield},
+		{Kind: protocoltable.Object, Required: []string{"why", "name", "job", "params", "piece", "prompt", "requests"}, Stated: []string{"why", "name", "job", "params", "repair", "piece", "prompt", "requests"}, Fixed: map[string]string{"job": "\"yield\""}, Into: &v.Yield},
 	})
 }
 

@@ -655,6 +655,16 @@ let serviceTextRows: [ServiceTextRow] = [
       promptTokens: "{promptTokens}", maxTokens: "{maxTokens}", model: "{model}",
       contextTokens: "{contextTokens}")),
   ServiceTextRow(
+    function: "workerMessagesErrorsPdfCutOff", table: "worker/messages.json",
+    place: ["errors", "19", "error"],
+    filled: workerMessagesErrorsPdfCutOff(maxTokens: "{maxTokens}", said: "{said}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsPdfUncompiled", table: "worker/messages.json",
+    place: ["errors", "20", "error"], filled: workerMessagesErrorsPdfUncompiled(said: "{said}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsOutputTooLarge", table: "worker/messages.json",
+    place: ["errors", "21", "error"], filled: workerMessagesErrorsOutputTooLarge(bytes: "{bytes}")),
+  ServiceTextRow(
     function: "workerMessagesFactoryKeyRequired", table: "worker/messages.json",
     place: ["factory", "0", "refused"], filled: workerMessagesFactoryKeyRequired(called: "{called}")
   ),
@@ -694,6 +704,9 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "workerMessagesSaidAnthropic", table: "worker/messages.json",
     place: ["said", "0", "said"],
     filled: workerMessagesSaidAnthropic(status: "{status}", message: "{message}")),
+  ServiceTextRow(
+    function: "workerMessagesSaidCompileTimedOut", table: "worker/messages.json",
+    place: ["said", "1", "said"], filled: workerMessagesSaidCompileTimedOut(seconds: "{seconds}")),
   ServiceTextRow(
     function: "workerMessagesStopDetailsCategory", table: "worker/messages.json",
     place: ["stopDetails", "0", "said"],
@@ -853,6 +866,48 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "workerMessagesLoggedLimitsUnsentFieldsOperation", table: "worker/messages.json",
     place: ["logged", "16", "fields", "operation"],
     filled: workerMessagesLoggedLimitsUnsentFieldsOperation(operation: "{operation}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPdfRepairedFieldsAttempt", table: "worker/messages.json",
+    place: ["logged", "17", "fields", "attempt"],
+    filled: workerMessagesLoggedPdfRepairedFieldsAttempt(attempt: "{attempt}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationsUnmarkedFieldsCitations", table: "worker/messages.json",
+    place: ["logged", "18", "fields", "citations"],
+    filled: workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations: "{citations}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnlandedFieldsCitedResourceId",
+    table: "worker/messages.json", place: ["logged", "19", "fields", "citedResourceId"],
+    filled: workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(
+      citedResourceId: "{citedResourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPdfTextAbsentFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "jobId"],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPdfTextAbsentFieldsResourceId", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "resourceId"],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPdfTextAbsentFieldsCitations", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "citations"],
+    filled: workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: "{citations}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnfoundFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "21", "fields", "jobId"],
+    filled: workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnfoundFieldsResourceId", table: "worker/messages.json",
+    place: ["logged", "21", "fields", "resourceId"],
+    filled: workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnfoundFieldsCitedResourceId",
+    table: "worker/messages.json", place: ["logged", "21", "fields", "citedResourceId"],
+    filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(
+      citedResourceId: "{citedResourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnfoundFieldsLandedPage", table: "worker/messages.json",
+    place: ["logged", "21", "fields", "landedPage"],
+    filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: "{landedPage}")),
 ]
 
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes a number.

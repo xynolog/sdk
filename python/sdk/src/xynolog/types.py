@@ -13133,7 +13133,10 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     details: Annotated[list[WorkerMessagesDetailsItem], Field(description="Each `{detail}` of `unreadable`.")]
     waits: Annotated[list[WorkerMessagesWaitsItem], Field(description="Each `{said}` of `wait-stated`.")]
     said: Annotated[
-        list[WorkerMessagesSaidItem], Field(description="Each `{said}` of `anthropic-refused`: what a provider's refusal says.")
+        list[WorkerMessagesSaidItem],
+        Field(
+            description="Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none."
+        ),
     ]
     stop_details: Annotated[
         list[WorkerMessagesStopDetailsItem],

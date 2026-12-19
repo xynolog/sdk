@@ -17316,23 +17316,41 @@ extension ProtocolData {
       try c.encode(self.requests, as: "requests")
     }
   }
+  /// `repair` of the model `worker_prompt_cases`.
+  public struct WorkerPromptCasesRepair: Codable, Sendable, Hashable {
+    public let error: String
+    public let source: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["error", "source"], in: "ProtocolData.WorkerPromptCasesRepair")
+      self.error = try c.value("error")
+      self.source = try c.value("source")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.error, as: "error")
+      try c.encode(self.source, as: "source")
+    }
+  }
   /// `yield` of the model `worker_prompt_cases`.
   public struct WorkerPromptCasesYield: Codable, Sendable, Hashable {
     public let why: String
     public let name: String
     public let params: JSONValue
+    public let repair: WorkerPromptCasesRepair?
     public let piece: String
     public let prompt: String
     public let requests: [WorkerPromptCasesRequestsItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "name", "job", "params", "piece", "prompt", "requests"],
+        ["why", "name", "job", "params", "repair", "piece", "prompt", "requests"],
         in: "ProtocolData.WorkerPromptCasesYield")
       self.why = try c.value("why")
       self.name = try c.value("name")
       try c.fixed("job", "yield")
       self.params = try c.value("params")
+      self.repair = try c.ifPresent("repair")
       self.piece = try c.value("piece")
       self.prompt = try c.value("prompt")
       self.requests = try c.value("requests")
@@ -17343,6 +17361,7 @@ extension ProtocolData {
       try c.encode(self.name, as: "name")
       try c.encode("yield", as: "job")
       try c.encode(self.params, as: "params")
+      try c.encodeIfPresent(self.repair, as: "repair")
       try c.encode(self.piece, as: "piece")
       try c.encode(self.prompt, as: "prompt")
       try c.encode(self.requests, as: "requests")
@@ -17365,7 +17384,7 @@ extension ProtocolData {
       [
         UnionSignature(
           kind: .object, required: ["why", "name", "job", "params", "piece", "prompt", "requests"],
-          allowed: ["why", "name", "job", "params", "piece", "prompt", "requests"],
+          allowed: ["why", "name", "job", "params", "repair", "piece", "prompt", "requests"],
           fixed: [.init(property: "job", values: [.text("yield")])], values: nil)
       ],
     ]

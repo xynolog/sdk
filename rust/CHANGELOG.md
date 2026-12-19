@@ -135,6 +135,16 @@ the coming release's, and gathers its changes as they land.
   references and entity types it holds: one with more is refused as malformed,
   as is any object with more members than its schema's `maxProperties`, which
   the SDK now reads.
+- Protocol 07ea031 (protocol#237 to protocol#241): a worker's messages for a
+  `yield` job to PDF are rows. `service_texts` gains a function for each new
+  text: its three errors, such as
+  `worker_messages_errors_pdf_uncompiled(said)`, what is said of a compile that
+  was ended, and the fields of its logged rows. `timing::PDF_COMPILE_TIMEOUT`
+  is how long one run of the `typst` program may go on. The worker's prompt
+  cases hold a prompt that asks again for a PDF whose source did not compile,
+  with what it hands back (`WorkerPromptCasesRepair`). The `count` element of
+  `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
+  comments of the worker's messages say more, as Protocol does.
 - **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `service_texts`
