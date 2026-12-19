@@ -130,7 +130,8 @@ the coming release's, and gathers its changes as they land.
   refusal, given `worker` and `WorkerConfig`, and a Librarian's, given
   `librarian` and `LibrarianConfig`. The types
   `Service_tables.Service_environment_boot_refusals.members_item` and
-  `Service_tables.Worker_messages.reasons_item` are gone with `members` of
+  `Service_tables.Worker_messages.reasons_item`, each with its `_json` and
+  `_of_json`, are gone with `members` of
   `Service_tables.Service_environment_boot_refusals.t` and `reasons` of
   `Service_tables.Worker_messages.t`. The table of the shared refusals lists
   the Smelter among its `services`, and the Weaver's `boot` has the rows
