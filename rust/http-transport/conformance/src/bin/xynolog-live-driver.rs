@@ -72,8 +72,8 @@ fn value<T: Serialize>(of: &T) -> Result<Value, Ended> {
         .map_err(|e| Ended::Misuse(format!("a value that does not serialize: {e}")))
 }
 
-/// The filters a case states for a list of resources, or for a search, as
-/// the type the query takes: none stated when the case states none.
+/// The filters a case states for a list of resources, for a search, or for
+/// what refers to a resource, as the type the query takes: none stated when the case states none.
 fn filters<T: DeserializeOwned + Default>(query: &Arguments) -> Result<T, Ended> {
     match query.get("filters") {
         None => Ok(T::default()),
@@ -120,7 +120,7 @@ macro_rules! with_query {
                 $then
             }
             CacheQuery::ReferencedBy => {
-                let $cached = gather.referenced_by(&resource()?);
+                let $cached = gather.referenced_by(&resource()?, filters(query)?);
                 $then
             }
             CacheQuery::Resources => {

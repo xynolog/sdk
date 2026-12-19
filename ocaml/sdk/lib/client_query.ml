@@ -63,8 +63,10 @@ let misused (name, resource, _) =
   "no live query asks " ^ name
   ^ Option.fold ~none:"" ~some:(fun id -> " of " ^ id) resource
 
-let listing name =
-  name = Live_facts.Query.resources || name = Live_facts.Query.matched_resources
+(* Whether [name] asks for a page: its key's argument is the request it sends,
+   and its value the whole answer. *)
+let paged name =
+  List.mem name Live_facts.Query.[ resources; matched_resources; referenced_by ]
 
 let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     ~client_id ~key () =
@@ -82,7 +84,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
           match argument with
-          | Some encoded when listing name -> Yojson.Safe.from_string encoded
+          | Some encoded when paged name -> Yojson.Safe.from_string encoded
           | _ ->
               `Assoc
                 (List.filter_map Fun.id
@@ -125,7 +127,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
             !answer)
         else
           Result.map
-            (fun json -> if listing name then json else J.member name json)
+            (fun json -> if paged name then json else J.member name json)
             (read ())
   in
   let hold (_, id, _) =

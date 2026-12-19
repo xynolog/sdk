@@ -262,8 +262,11 @@ class Refresher:
                 for resource in reached(live.events.keys()):
                     self._again(live.events, resource, f"events/{resource}")
             case "referencedBy":
-                for resource in reached(live.referenced_by.keys()):
-                    self._again(live.referenced_by, resource, f"referenced-by/{resource}")
+                # Each page held of what refers to the resource.
+                pages = live.referenced_by.keys()
+                for page in pages:
+                    if reach == "held" or page.resource_id == subject.resource:
+                        self._again(live.referenced_by, page, f"referenced-by/{page.model_dump_json()}")
             case "annotation":
                 # The annotation the event names; when it names none, each one held of the resource it names.
                 if reach == "held":

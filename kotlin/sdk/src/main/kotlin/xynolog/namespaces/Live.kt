@@ -29,7 +29,7 @@ import xynolog.types.BrowseTagSchemasRequest
 import xynolog.types.EngineLimits
 import xynolog.types.GatherReferencedByRequest
 import xynolog.types.GetAnnotationsResponse
-import xynolog.types.GetReferencedByResponseReferencedByItem
+import xynolog.types.GetReferencedByResponse
 import xynolog.types.InferenceLimitsRequest
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MatchResourcesRequest
@@ -126,8 +126,8 @@ internal class Live(private val links: Links, private val content: ContentTransp
     suspend fun eventsOf(resourceId: ResourceId): List<AttributedEvent> =
         links.request(Operations.BROWSE_EVENTS_REQUESTED, BrowseEventsRequest(resourceId = resourceId)).response.events
 
-    private suspend fun referencedByOf(resourceId: ResourceId): List<GetReferencedByResponseReferencedByItem> =
-        links.request(Operations.GATHER_REFERENCED_BY_REQUESTED, GatherReferencedByRequest(resourceId = resourceId)).response.referencedBy
+    private suspend fun referencedByOf(request: GatherReferencedByRequest): GetReferencedByResponse =
+        links.request(Operations.GATHER_REFERENCED_BY_REQUESTED, request).response
 
     private suspend fun searchOf(request: MatchResourcesRequest): MatchResourcesResponse =
         links.request(Operations.MATCH_RESOURCES_REQUESTED, request).response

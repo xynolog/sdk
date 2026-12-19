@@ -93,6 +93,7 @@ class _Shape(BaseModel, frozen=True, extra="forbid"):
     not_all: tuple[tuple[str, ...], ...] | None = Field(default=None, alias="notAll")
     """Sets of members an object does not carry all of, a member that holds null being carried."""
     min_members: int | None = Field(default=None, alias="minMembers")
+    max_members: int | None = Field(default=None, alias="maxMembers")
     names: "_Shape | None" = None
     """What each of an object's members' names must be."""
 
@@ -255,7 +256,7 @@ def _is_as_stated(shape: _Shape, value: JsonValue) -> bool:
     if isinstance(value, list):
         return _counted(shape.min_items, len(value), shape.max_items)
     if isinstance(value, dict):
-        return _counted(shape.min_members, len(value), None)
+        return _counted(shape.min_members, len(value), shape.max_members)
     return True
 
 

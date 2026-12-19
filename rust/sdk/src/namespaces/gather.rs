@@ -18,33 +18,35 @@ use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
     GatherAnnotationComplete, GatherAnnotationOptions, GatherAnnotationRequest,
     GatherReferencedByRequest, GatherResourceOptions, GatherResourceRequest,
-    GatherResourceRequestOptions, GatheredContext, GetReferencedByResponseReferencedByItem,
+    GatherResourceRequestOptions, GatheredContext, GetReferencedByResponse, ReferencedByFilters,
 };
 
-/// An annotation elsewhere that refers to a resource.
-pub(super) type ReferencedBy = GetReferencedByResponseReferencedByItem;
+/// A page of what refers to a resource: the resource, and which page.
+pub(super) type ReferringPage = (ResourceId, ReferencedByFilters);
 
 pub struct Gather {
     links: Links,
-    /// What refers to each resource asked about. Kept as long as the client
-    /// is: an answer of the graph, asked for again by the next client.
-    pub(super) referenced_by: Cache<ResourceId, Vec<ReferencedBy>>,
+    /// Each page asked for of what refers to a resource. Kept as long as the
+    /// client is: an answer of the graph, asked for again by the next client.
+    pub(super) referenced_by: Cache<ReferringPage, GetReferencedByResponse>,
 }
 
 impl Gather {
     pub(crate) fn new(links: Links) -> Gather {
         let referenced_by = Cache::new({
             let links = links.clone();
-            move |resource_id: ResourceId| {
+            move |(resource_id, filters): ReferringPage| {
                 let links = links.clone();
                 async move {
                     let answer = links
                         .request::<GatherReferencedByRequested>(&GatherReferencedByRequest {
                             resource_id,
-                            motivation: None,
+                            motivation: filters.motivation,
+                            offset: filters.offset,
+                            limit: filters.limit,
                         })
                         .await?;
-                    Ok(answer.response.referenced_by)
+                    Ok(answer.response)
                 }
             }
         });
@@ -61,15 +63,18 @@ impl Gather {
 }
 
 impl GatherNamespace for Gather {
-    /// The annotations elsewhere that refer to a resource, kept per
-    /// resource. Watching it holds the resource's scope.
+    /// A page of the annotations elsewhere that refer to a resource, kept per
+    /// resource and set of filters: the page they state, and the service's
+    /// own when they state none. The answer's `total` counts them all.
+    /// Watching it holds the resource's scope.
     fn referenced_by(
         &self,
         resource_id: &ResourceId,
-    ) -> Cached<Vec<GetReferencedByResponseReferencedByItem>> {
+        filters: Option<ReferencedByFilters>,
+    ) -> Cached<GetReferencedByResponse> {
         Cached::of(Keyed {
             cache: self.referenced_by.clone(),
-            key: resource_id.clone(),
+            key: (resource_id.clone(), filters.unwrap_or_default()),
             view: |value| value,
             scope: Some((self.links.transport.clone(), resource_id.clone())),
         })

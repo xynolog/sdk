@@ -71,7 +71,7 @@
      carries every member of a set, whatever each holds, is malformed. It is
      what a schema's [not] states of a [required] or an [anyOf] of them, the
      one [not] the table states;
-   - [minMembers]: the fewest members an object carries;
+   - [minMembers], [maxMembers]: the fewest and most members an object carries;
    - [names]: what each of an object's members' names must be, a name that is
      not being a fault of that member.
 
@@ -79,15 +79,15 @@
    whose variants can be: what is left is what a value can be wrong in. A
    component that can be wrong in no way is the empty shape.
 
-   A value's first fault is found in this order. Its [kinds], its [enum] and
-   its bounds ([pattern], [minLength] to [maxItems], [minMembers]): the value
-   is malformed. Of an object: each member [required] names, in its order,
-   that it lacks; each member [members] names, by name, that it holds; each
-   member [closed] does not name, by name, malformed; each member whose name
-   is not of [names], by name, malformed; each set of [notAll], in its order,
-   that it carries all of, the object malformed. Then [values], each by name;
-   [items], each by place; [oneOf]; and [allOf], each in its order. A reader
-   that meets a part it does not know refuses the table. *)
+   A value's first fault is found in this order. Its [kinds], its [enum] and its
+   bounds ([pattern], [minLength] to [maxItems], [minMembers], [maxMembers]):
+   the value is malformed. Of an object: each member [required] names, in its
+   order, that it lacks; each member [members] names, by name, that it holds;
+   each member [closed] does not name, by name, malformed; each member whose
+   name is not of [names], by name, malformed; each set of [notAll], in its
+   order, that it carries all of, the object malformed. Then [values], each by
+   name; [items], each by place; [oneOf]; and [allOf], each in its order. A
+   reader that meets a part it does not know refuses the table. *)
 
 type kind = Object | Array | String | Integer | Number | Boolean | Null
 
@@ -133,6 +133,7 @@ and body = {
   all_of : shape list;
   not_all : string list list;
   min_members : int option;
+  max_members : int option;
   names : shape option;
 }
 
@@ -159,6 +160,7 @@ let empty =
     all_of = [];
     not_all = [];
     min_members = None;
+    max_members = None;
     names = None;
   }
 
@@ -843,12 +845,12 @@ let derive ~ids ~unrecognized
             match (additional_properties, max_properties) with
             | Some (Schema.Boolean_schema false, _), _ -> Some names
             | _, Some 0 when names = [] -> Some []
-            | _, Some n ->
-                refuse file (at ^ "/maxProperties")
-                  "is %d beside %d properties, and the table states only an \
-                   object that carries none"
-                  n (List.length names)
-            | _, None -> None
+            | _ -> None
+          in
+          (* An object closed to every member carries at most none already. *)
+          let max_members =
+            if closed = Some [] then None
+            else count "maxProperties" max_properties
           in
           (* Whether the object holds any member, by its own
              additionalProperties or a part's: then none of it is read
@@ -1068,6 +1070,7 @@ let derive ~ids ~unrecognized
                 | None -> []
                 | Some (negated, _) -> member_sets file (at ^ "/not") negated);
               min_members = count "minProperties" min_properties;
+              max_members;
               names =
                 Option.map
                   (fun (_, n) -> n.shape_of file (at ^ "/propertyNames"))
@@ -1124,7 +1127,7 @@ let derive ~ids ~unrecognized
           || Option.fold ~none:false ~some:can_fault b.values
           || List.exists can_fault b.one_of
           || List.exists can_fault b.all_of
-          || b.not_all <> [] || b.min_members <> None
+          || b.not_all <> [] || b.min_members <> None || b.max_members <> None
           || Option.fold ~none:false ~some:can_fault b.names
     in
     let rec settle () =
@@ -1324,5 +1327,6 @@ let rec to_json ~pairs = function
              list "allOf" (List.map (to_json ~pairs) b.all_of);
              list "notAll" (List.map strings b.not_all);
              part "minMembers" (int b.min_members);
+             part "maxMembers" (int b.max_members);
              part "names" (Option.map (to_json ~pairs) b.names);
            ])

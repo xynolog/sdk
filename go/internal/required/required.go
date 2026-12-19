@@ -60,6 +60,7 @@ type shape struct {
 	// NotAll is sets of members an object does not carry all of.
 	NotAll     [][]string `json:"notAll"`
 	MinMembers *int       `json:"minMembers"`
+	MaxMembers *int       `json:"maxMembers"`
 	// Names is what each of an object's members' names must be.
 	Names *shape `json:"names"`
 }
@@ -684,7 +685,7 @@ func inBounds(s *shape, value any) bool {
 	case []any:
 		return counted(s.MinItems, len(held), s.MaxItems)
 	case map[string]any:
-		return counted(s.MinMembers, len(held), nil)
+		return counted(s.MinMembers, len(held), s.MaxMembers)
 	default:
 		return true
 	}

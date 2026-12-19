@@ -1157,13 +1157,17 @@ let gateway_openapi =
    gathered.\",\"allOf\":[{\"$ref\":\"#/components/schemas/CommandError\"},{\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the gather was asked \
    for.\"}},\"required\":[\"annotationId\"]}]},\"GatherReferencedByRequest\":{\"description\":\"Request \
-   for the annotations elsewhere that refer to a resource. The Librarian \
-   answers from the \
+   for a page of the annotations elsewhere that refer to a resource. The \
+   Librarian answers from the \
    graph.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"The \
    one motivation the annotations answered have. Every annotation that refers \
    to the resource is answered where none is \
-   stated.\"}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"The \
-   annotations elsewhere that refer to a \
+   stated.\"},\"offset\":{\"description\":\"How many of the annotations that \
+   refer to the resource are passed over before the page \
+   begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most annotations a page \
+   has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"A \
+   page of the annotations elsewhere that refer to a \
    resource\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/GetReferencedByResponse\"}},\"required\":[\"response\"]},\"GatherResourceComplete\":{\"description\":\"Completion \
    payload emitted on the gather:resource-complete bus channel when resource \
    context gathering \
@@ -1186,9 +1190,10 @@ let gateway_openapi =
    many links out from the resource the knowledge graph reaches, nearest \
    first: 1 is what the resource links to and what cites it, and each further \
    link out adds what those link to and what cites \
-   them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"Maximum \
-   number of related resources to \
-   include\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
+   them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"The \
+   most resources the context takes, the resource it is gathered around among \
+   them, and the most passages like \
+   it\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
    to include resource content in the gathered \
    result\",\"type\":\"boolean\"},\"includeSummary\":{\"description\":\"Whether \
    to include resource summaries in the gathered \
@@ -1227,20 +1232,20 @@ let gateway_openapi =
    consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
    focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\",\"description\":\"The \
    resource this context was gathered \
-   for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
+   for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":3},\"content\":{\"description\":\"Resource \
    content (included when \
    requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
    of the focal \
    resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map of \
    related resource IDs to their \
-   content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/components/schemas/KnowledgeGraph\",\"description\":\"Knowledge \
+   content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"maxProperties\":199}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/components/schemas/KnowledgeGraph\",\"description\":\"Knowledge \
    graph backbone \226\128\148 resources AND annotations as typed nodes. The \
    flattened views (connections, citedBy, siblings) are derived from \
    this.\"},\"semanticContext\":{\"description\":\"Semantically similar \
    passages from across the knowledge base, found via vector \
    search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
    ranked by cosine similarity to the focal \
-   text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
+   text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/SemanticMatch\"},\"maxItems\":200},\"excludedEntityTypes\":{\"description\":\"Entity \
    types excluded from this recall \226\128\148 a record of how `similar` was \
    filtered (e.g. ['Question'] so answer-generation never surfaces prior \
    questions). Absent when no exclusion was \
@@ -1252,11 +1257,12 @@ let gateway_openapi =
    language tag of source \
    content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
    types associated with the focal \
-   anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
-   frequency counts for entity types (for IDF-like weighting). A KB-wide \
+   anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":100},\"entityTypeFrequencies\":{\"description\":\"How \
+   many of the knowledge base's resources carry each of `entityTypes` (for \
+   IDF-like weighting): one no resource carries is not named. A KB-wide \
    statistic, not a neighborhood property \226\128\148 kept here rather than \
    on the \
-   graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
+   graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
    summary of the focal anchor's relationships in the knowledge \
    graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GenerationJobParams\":{\"description\":\"The \
    parameters of a `yield` job: what it is asked to make \
@@ -1329,7 +1335,17 @@ let gateway_openapi =
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"Motivation \
    filter applied (if \
-   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/GetReferencedByResponseReferencedByItem\"}}},\"required\":[\"referencedBy\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Reference \
+   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"description\":\"One \
+   page of the annotations elsewhere that refer to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
+   many annotations refer to the resource in all, of the motivation the \
+   request states where it states one, and not only on this \
+   page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
+   many of the annotations that refer to the resource were passed over before \
+   this page, as the request \
+   stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   limit the page was made \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Reference \
    annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
    containing the reference. Absent where no description of that resource is \
    held, and where its name is \
@@ -1991,17 +2007,17 @@ let gateway_openapi =
    resources AND annotations are typed nodes, connected by typed (optionally \
    bidirectional) edges. The flat views the matcher and generation read, \
    KnowledgeGraphViews, are derived from these nodes and \
-   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/GraphResourceNode\"},{\"$ref\":\"#/components/schemas/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/components/schemas/GraphResourceNode\",\"annotation\":\"#/components/schemas/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/GraphResourceNode\"},{\"$ref\":\"#/components/schemas/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/components/schemas/GraphResourceNode\",\"annotation\":\"#/components/schemas/GraphAnnotationNode\"}}},\"maxItems\":500},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
    kind: `annotation-of` (an annotation \226\134\146 the resource it lives \
    on), `cites` (a citing linking annotation \226\134\146 the focal resource), \
    or `link` (a resource \226\134\146 a resource it links \
    to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether the \
    connection goes both ways. Absent on a `link` edge found through what cites \
    a resource, which says nothing of the way \
-   back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
-   the graph stopped taking resources at its ceiling of 200 resource nodes, so \
-   that a resource within the depth asked for is not in it. Present, and true, \
-   only \
+   back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]},\"maxItems\":1000},\"truncated\":{\"description\":\"Whether \
+   one of the graph's bounds kept something within the depth asked for out of \
+   it: the most nodes it holds, 500; the most edges, 1000; or, beyond the \
+   first link out, the most resource nodes, 200. Present, and true, only \
    then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"KnowledgeGraphViews\":{\"description\":\"The \
    flat views of a knowledge graph's main resource: what it is connected to, \
    which resources cite it, and the entity types of the other annotations on \
@@ -4853,13 +4869,17 @@ let service_schemas =
    gathered.\",\"allOf\":[{\"$ref\":\"#/definitions/CommandError\"},{\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation the gather was asked \
    for.\"}},\"required\":[\"annotationId\"]}]},\"GatherReferencedByRequest\":{\"description\":\"Request \
-   for the annotations elsewhere that refer to a resource. The Librarian \
-   answers from the \
+   for a page of the annotations elsewhere that refer to a resource. The \
+   Librarian answers from the \
    graph.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"The \
    one motivation the annotations answered have. Every annotation that refers \
    to the resource is answered where none is \
-   stated.\"}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"The \
-   annotations elsewhere that refer to a \
+   stated.\"},\"offset\":{\"description\":\"How many of the annotations that \
+   refer to the resource are passed over before the page \
+   begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most annotations a page \
+   has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":100}},\"required\":[\"resourceId\"]},\"GatherReferencedByResult\":{\"description\":\"A \
+   page of the annotations elsewhere that refer to a \
    resource\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/GetReferencedByResponse\"}},\"required\":[\"response\"]},\"GatherResourceComplete\":{\"description\":\"Completion \
    payload emitted on the gather:resource-complete bus channel when resource \
    context gathering \
@@ -4882,9 +4902,10 @@ let service_schemas =
    many links out from the resource the knowledge graph reaches, nearest \
    first: 1 is what the resource links to and what cites it, and each further \
    link out adds what those link to and what cites \
-   them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"Maximum \
-   number of related resources to \
-   include\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
+   them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"The \
+   most resources the context takes, the resource it is gathered around among \
+   them, and the most passages like \
+   it\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
    to include resource content in the gathered \
    result\",\"type\":\"boolean\"},\"includeSummary\":{\"description\":\"Whether \
    to include resource summaries in the gathered \
@@ -4923,20 +4944,20 @@ let service_schemas =
    consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
    focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\",\"description\":\"The \
    resource this context was gathered \
-   for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
+   for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":3},\"content\":{\"description\":\"Resource \
    content (included when \
    requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
    of the focal \
    resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map of \
    related resource IDs to their \
-   content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/definitions/KnowledgeGraph\",\"description\":\"Knowledge \
+   content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"maxProperties\":199}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/definitions/KnowledgeGraph\",\"description\":\"Knowledge \
    graph backbone \226\128\148 resources AND annotations as typed nodes. The \
    flattened views (connections, citedBy, siblings) are derived from \
    this.\"},\"semanticContext\":{\"description\":\"Semantically similar \
    passages from across the knowledge base, found via vector \
    search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
    ranked by cosine similarity to the focal \
-   text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
+   text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/SemanticMatch\"},\"maxItems\":200},\"excludedEntityTypes\":{\"description\":\"Entity \
    types excluded from this recall \226\128\148 a record of how `similar` was \
    filtered (e.g. ['Question'] so answer-generation never surfaces prior \
    questions). Absent when no exclusion was \
@@ -4948,11 +4969,12 @@ let service_schemas =
    language tag of source \
    content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
    types associated with the focal \
-   anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
-   frequency counts for entity types (for IDF-like weighting). A KB-wide \
+   anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":100},\"entityTypeFrequencies\":{\"description\":\"How \
+   many of the knowledge base's resources carry each of `entityTypes` (for \
+   IDF-like weighting): one no resource carries is not named. A KB-wide \
    statistic, not a neighborhood property \226\128\148 kept here rather than \
    on the \
-   graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
+   graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
    summary of the focal anchor's relationships in the knowledge \
    graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GenerationJobParams\":{\"description\":\"The \
    parameters of a `yield` job: what it is asked to make \
@@ -5025,7 +5047,17 @@ let service_schemas =
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"Motivation \
    filter applied (if \
-   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/GetReferencedByResponseReferencedByItem\"}}},\"required\":[\"referencedBy\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Reference \
+   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetEntityTypesResponse\":{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"]},\"GetEventsResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"events\",\"total\",\"resourceId\"]},\"GetReferencedByResponse\":{\"description\":\"One \
+   page of the annotations elsewhere that refer to a \
+   resource.\",\"type\":\"object\",\"properties\":{\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
+   many annotations refer to the resource in all, of the motivation the \
+   request states where it states one, and not only on this \
+   page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
+   many of the annotations that refer to the resource were passed over before \
+   this page, as the request \
+   stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   limit the page was made \
+   with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Reference \
    annotation ID\"},\"resourceName\":{\"description\":\"Name of the resource \
    containing the reference. Absent where no description of that resource is \
    held, and where its name is \
@@ -5699,17 +5731,17 @@ let service_schemas =
    resources AND annotations are typed nodes, connected by typed (optionally \
    bidirectional) edges. The flat views the matcher and generation read, \
    KnowledgeGraphViews, are derived from these nodes and \
-   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/definitions/GraphResourceNode\"},{\"$ref\":\"#/definitions/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/definitions/GraphResourceNode\",\"annotation\":\"#/definitions/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/definitions/GraphResourceNode\"},{\"$ref\":\"#/definitions/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/definitions/GraphResourceNode\",\"annotation\":\"#/definitions/GraphAnnotationNode\"}}},\"maxItems\":500},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
    kind: `annotation-of` (an annotation \226\134\146 the resource it lives \
    on), `cites` (a citing linking annotation \226\134\146 the focal resource), \
    or `link` (a resource \226\134\146 a resource it links \
    to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether the \
    connection goes both ways. Absent on a `link` edge found through what cites \
    a resource, which says nothing of the way \
-   back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
-   the graph stopped taking resources at its ceiling of 200 resource nodes, so \
-   that a resource within the depth asked for is not in it. Present, and true, \
-   only \
+   back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]},\"maxItems\":1000},\"truncated\":{\"description\":\"Whether \
+   one of the graph's bounds kept something within the depth asked for out of \
+   it: the most nodes it holds, 500; the most edges, 1000; or, beyond the \
+   first link out, the most resource nodes, 200. Present, and true, only \
    then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"KnowledgeGraphViews\":{\"description\":\"The \
    flat views of a knowledge graph's main resource: what it is connected to, \
    which resources cite it, and the entity types of the other annotations on \

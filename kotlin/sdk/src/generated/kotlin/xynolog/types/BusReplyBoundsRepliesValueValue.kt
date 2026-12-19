@@ -26,6 +26,15 @@ internal object BusReplyBoundsRepliesValueValueSerializer : SignatureUnionSerial
         listOf(
             Signature(
                 kind = Kind.OBJECT,
+                required = listOf("never"),
+                allowed = listOf("never"),
+                fixed = emptyList(),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
                 required = listOf("grows"),
                 allowed = listOf("grows"),
                 fixed = emptyList(),
@@ -36,6 +45,7 @@ internal object BusReplyBoundsRepliesValueValueSerializer : SignatureUnionSerial
     variants = {
         listOf(
             BusReplyBoundsRepliesValueValueBy.serializer(),
+            BusReplyBoundsRepliesValueValueNever.serializer(),
             BusReplyBoundsRepliesValueValueGrows.serializer(),
         )
     },

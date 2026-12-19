@@ -280,6 +280,14 @@ describe('readOfShape', () => {
     ]);
   });
 
+  it('refuses an object with more members than it may carry', () => {
+    faultsAs({ kinds: ['object'], maxMembers: 1 }, [
+      ['{}', undefined],
+      ['{"a":1}', undefined],
+      ['{"a":1,"b":null}', malformed('')],
+    ]);
+  });
+
   it("refuses a member whose name is not of the object's names, the first by code point", () => {
     faultsAs(
       {

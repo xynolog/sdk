@@ -39,6 +39,9 @@ import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
 
 const RID = resourceId('res-1');
 
+/** The Librarian's first page for a resource nothing refers to. */
+const NOTHING_REFERS = { referencedBy: [], total: 0, offset: 0, limit: 50 };
+
 const resource = (id: string): ResourceDescriptor => ({
   '@context': 'http://schema.org',
   '@id': resourceId(id),
@@ -97,7 +100,7 @@ function harness(matchKind: 'lexical' | 'semantic' = 'lexical') {
           bus.emit(
             'gather:referenced-by-result',
             {
-              response: { referencedBy: [] },
+              response: NOTHING_REFERS,
             },
             { correlationId },
           ),
@@ -277,7 +280,7 @@ describe('gather.referencedBy()', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('asks the Librarian, once per resource, and gives the same observable per key', async () => {
+  it('asks the Librarian, once per resource and set of filters, and gives the same observable per key', async () => {
     const h = harness();
     const gather = new Gather(
       h.transport,
@@ -286,16 +289,27 @@ describe('gather.referencedBy()', () => {
       DEFAULT_CLIENT_TIMING,
     );
 
-    expect(await ready(gather.referencedBy(RID))).toEqual([]);
+    expect(await ready(gather.referencedBy(RID))).toEqual(NOTHING_REFERS);
     await ready(gather.referencedBy(RID));
+    // Filters that state nothing are none, and the order they are stated in says nothing.
+    await ready(gather.referencedBy(RID, {}));
+    await ready(gather.referencedBy(RID, { offset: 50, limit: 10 }));
+    await ready(gather.referencedBy(RID, { limit: 10, offset: 50 }));
 
     expect(h.asked).toEqual([
       {
         channel: 'gather:referenced-by-requested',
         payload: { resourceId: RID },
       },
+      {
+        channel: 'gather:referenced-by-requested',
+        payload: { resourceId: RID, offset: 50, limit: 10 },
+      },
     ]);
     expect(gather.referencedBy(RID)).toBe(gather.referencedBy(RID));
+    expect(gather.referencedBy(RID)).not.toBe(
+      gather.referencedBy(RID, { offset: 50 }),
+    );
     expect(gather.referencedBy(RID)).not.toBe(
       gather.referencedBy(resourceId('res-2')),
     );
@@ -321,7 +335,7 @@ describe('gather.referencedBy()', () => {
     gather.dispose();
   });
 
-  it('a gap in what the scope replayed asks again for the resource it names, and no other', async () => {
+  it('a gap in what the scope replayed asks again for each page of the resource it names, and no other', async () => {
     const h = harness();
     const gather = new Gather(
       h.transport,
@@ -335,6 +349,7 @@ describe('gather.referencedBy()', () => {
     const other = resourceId('res-2');
     const held = gather.referencedBy(RID);
     await ready(held);
+    await ready(gather.referencedBy(RID, { offset: 50 }));
     await ready(gather.referencedBy(other));
 
     h.bus.emit('bus:resume-gap', {
@@ -352,8 +367,10 @@ describe('gather.referencedBy()', () => {
 
     expect(h.asked.map((a) => a.payload)).toEqual([
       { resourceId: RID },
+      { resourceId: RID, offset: 50 },
       { resourceId: other },
       { resourceId: RID },
+      { resourceId: RID, offset: 50 },
     ]);
     // The observable a subscriber holds is the one that carries the new answer.
     expect(gather.referencedBy(RID)).toBe(held);

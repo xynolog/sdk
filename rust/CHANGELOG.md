@@ -27,6 +27,10 @@ the coming release's, and gathers its changes as they land.
   resource's id. Protocol's
   `librarian/derive-views-cases.json` holds it to the views every
   implementation reads.
+- `xynolog::locales`, generated from `locales/registry.json`: `LOCALES`, each
+  supported language's code, native name and English name, as a `LocaleInfo`,
+  in the registry's order. A worker tells a model which language a text is in
+  by its English name.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
@@ -118,7 +122,20 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
   `Display` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. The SDK types no table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referenced_by` takes filters, an `Option<ReferencedByFilters>`
+  of `motivation`, `offset` and `limit`, after the resource, and answers a
+  `Cached<GetReferencedByResponse>`, where it answered the list of them all. A
+  page has 50 of them where no limit is stated, and 100 at most, and its
+  `total` counts them all. The live query is kept per resource and filters, and
+  an event that asks again for what refers to a resource asks again for each
+  page of it held. The `browse_related` tool takes `limit` and `offset`, and
+  answers `total`, `offset` and `limit` beside its page. A `GatheredContext`
+  states the most nodes, edges, related texts, similar passages, suggested
+  references and entity types it holds: one with more is refused as malformed,
+  as is any object with more members than its schema's `maxProperties`, which
+  the SDK now reads.
+- **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `service_texts`
   writes that line, and its last parameter is `fault`, where it was `members`:

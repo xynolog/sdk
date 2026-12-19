@@ -221,7 +221,24 @@ the coming release's, and gathers its changes as they land.
   `@xynolog/core`'s `said` is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The package types no
   table of them.
-- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
+- **Breaking:** Protocol 10e0798 (protocol#234): what refers to a resource is a
+  page. `gather.referencedBy` takes filters, a `ReferencedByFilters` of
+  `motivation`, `offset` and `limit`, after the resource, and none where it is
+  left out, and answers a `CacheObservable` of the whole
+  `GetReferencedByResponse`, where it answered the list of them all. A page has
+  50 of them where no limit is stated, and 100 at most, and its `total` counts
+  them all. The live query is kept per resource and filters, and an event that
+  asks again for what refers to a resource asks again for each page of it held.
+  The `browse_related` tool takes `limit` and `offset`, and answers `total`,
+  `offset` and `limit` beside its page. A `GatheredContext` states the most
+  nodes, edges, related texts, similar passages, suggested references and
+  entity types it holds: one with more is refused as malformed, as is any
+  object with more members than its schema's `maxProperties`, which the SDK now
+  reads. In `@xynolog/react-ui`, `ReferencesPanel` and
+  `UnifiedAnnotationsPanel` take that page, or null until it arrives, as
+  `referencedBy`, where they took the list, and the panel's count is the page's
+  `total`. The resource viewer page's state unit holds the same.
+- **Breaking:** Protocol 7582c10 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `serviceEnvironmentBootRefusalsRefusalsInvalid` of `service-texts` writes
   that line, and its last parameter is `fault`, where it was `members`: what

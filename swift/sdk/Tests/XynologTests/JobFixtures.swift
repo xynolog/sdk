@@ -93,7 +93,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
     case Operations.gatherReferencedByRequested.request.name:
       return try wirePayload(
         GatherReferencedByResult(
-          response: GetReferencedByResponse(referencedBy: [])))
+          response: GetReferencedByResponse(referencedBy: [], total: 0, offset: 0, limit: 50)))
     case Operations.browseEventsRequested.request.name:
       let request = try decoded(BrowseEventsRequest.self, .object(payload))
       return try wirePayload(

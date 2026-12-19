@@ -1190,6 +1190,38 @@ module Reconciled_span = struct
           ]
 end
 
+module Referenced_by_filters = struct
+  type t = {
+    motivation : Enums.Motivation.t option;
+    offset : int option;
+    limit : int option;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* motivation =
+          optional (enum Enums.Motivation.of_string) "motivation" members
+        in
+        let* offset = optional int "offset" members in
+        let* limit = optional int "limit" members in
+        Ok { motivation; offset; limit }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ( "motivation",
+            Option.map (json_enum Enums.Motivation.to_string) value.motivation
+          );
+          ("offset", Option.map json_int value.offset);
+          ("limit", Option.map json_int value.limit);
+        ]
+end
+
 module Resource_search_filters = struct
   type t = {
     archived : bool option;
@@ -3393,13 +3425,20 @@ module Gather_summary_request = struct
 end
 
 module Gather_referenced_by_request = struct
-  type t = { resource_id : string; motivation : Enums.Motivation.t option }
+  type t = {
+    resource_id : string;
+    motivation : Enums.Motivation.t option;
+    offset : int option;
+    limit : int option;
+  }
 
   let project fields =
     let reader = start fields in
     {
       resource_id = required reader string "resourceId";
       motivation = maybe reader (enum Enums.Motivation.of_string) "motivation";
+      offset = maybe reader int "offset";
+      limit = maybe reader int "limit";
     }
 
   let of_model (model : [ `GatherReferencedByRequest ] Models.t) =
@@ -3411,6 +3450,8 @@ module Gather_referenced_by_request = struct
         ("resourceId", Some (json_string value.resource_id));
         ( "motivation",
           Option.map (json_enum Enums.Motivation.to_string) value.motivation );
+        ("offset", Option.map json_int value.offset);
+        ("limit", Option.map json_int value.limit);
       ]
 
   let to_model value =
@@ -15333,17 +15374,19 @@ end
 
 module Client_refresh_queries_item_asks = struct
   module Per = struct
-    type t = Resource | Annotation | Filters
+    type t = Resource | Annotation | Filters | Resource_filters
 
     let to_string = function
       | Resource -> "resource"
       | Annotation -> "annotation"
       | Filters -> "filters"
+      | Resource_filters -> "resource-filters"
 
     let of_string = function
       | "resource" -> Some Resource
       | "annotation" -> Some Annotation
       | "filters" -> Some Filters
+      | "resource-filters" -> Some Resource_filters
       | _ -> None
   end
 
@@ -15385,17 +15428,19 @@ end
 
 module Client_refresh_queries_item_reads = struct
   module Per = struct
-    type t = Resource | Annotation | Filters
+    type t = Resource | Annotation | Filters | Resource_filters
 
     let to_string = function
       | Resource -> "resource"
       | Annotation -> "annotation"
       | Filters -> "filters"
+      | Resource_filters -> "resource-filters"
 
     let of_string = function
       | "resource" -> Some Resource
       | "annotation" -> Some Annotation
       | "filters" -> Some Filters
+      | "resource-filters" -> Some Resource_filters
       | _ -> None
   end
 
@@ -18540,6 +18585,7 @@ module Client_refresh_queries_item = struct
                   Text_value "resource";
                   Text_value "annotation";
                   Text_value "filters";
+                  Text_value "resource-filters";
                 ] );
               ("persisted", [ Boolean_value true ]);
             ];
@@ -18559,6 +18605,7 @@ module Client_refresh_queries_item = struct
                   Text_value "resource";
                   Text_value "annotation";
                   Text_value "filters";
+                  Text_value "resource-filters";
                 ] );
               ("persisted", [ Boolean_value true ]);
             ];
@@ -19929,6 +19976,9 @@ end
 module Get_referenced_by_response = struct
   type t = {
     referenced_by : Get_referenced_by_response_referenced_by_item.t list;
+    total : int;
+    offset : int;
+    limit : int;
   }
 
   let project fields =
@@ -19938,6 +19988,9 @@ module Get_referenced_by_response = struct
         required reader
           (list (record Get_referenced_by_response_referenced_by_item.project))
           "referencedBy";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
     }
 
   let of_model (model : [ `GetReferencedByResponse ] Models.t) =
@@ -19950,6 +20003,9 @@ module Get_referenced_by_response = struct
           Some
             ((json_list Get_referenced_by_response_referenced_by_item.to_json)
                value.referenced_by) );
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
       ]
 
   let to_model value =

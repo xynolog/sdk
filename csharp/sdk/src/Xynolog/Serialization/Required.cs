@@ -183,6 +183,7 @@ internal static partial class Required
         /// <summary>Sets of members an object does not carry all of.</summary>
         public IReadOnlyList<IReadOnlyList<string>>? NotAll { get; init; }
         public int? MinMembers { get; init; }
+        public int? MaxMembers { get; init; }
         /// <summary>What each of an object's members' names must be.</summary>
         public Shape? Names { get; init; }
     }
@@ -234,6 +235,7 @@ internal static partial class Required
                 "allOf" => shape with { AllOf = value.EnumerateArray().Select(ParseShape).ToArray() },
                 "notAll" => shape with { NotAll = value.EnumerateArray().Select(set => set.EnumerateArray().Select(Text).ToArray()).ToArray() },
                 "minMembers" => shape with { MinMembers = value.GetInt32() },
+                "maxMembers" => shape with { MaxMembers = value.GetInt32() },
                 "names" => shape with { Names = ParseShape(value) },
                 _ => throw new InvalidOperationException("A shape states " + part.Name + ", which the walk does not read."),
             };
@@ -392,7 +394,7 @@ internal static partial class Required
             case JsonValueKind.Array:
                 return Counted(shape.MinItems, value.GetArrayLength(), shape.MaxItems);
             case JsonValueKind.Object:
-                return Counted(shape.MinMembers, value.EnumerateObject().Select(member => member.Name).Distinct(StringComparer.Ordinal).Count(), null);
+                return Counted(shape.MinMembers, value.EnumerateObject().Select(member => member.Name).Distinct(StringComparer.Ordinal).Count(), shape.MaxMembers);
             default:
                 return true;
         }

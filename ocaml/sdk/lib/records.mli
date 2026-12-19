@@ -387,6 +387,17 @@ module Reconciled_span : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Referenced_by_filters : sig
+  type t = {
+    motivation : Enums.Motivation.t option;
+    offset : int option;
+    limit : int option;
+  }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Resource_search_filters : sig
   type t = {
     archived : bool option;
@@ -1285,7 +1296,12 @@ module Gather_summary_request : sig
 end
 
 module Gather_referenced_by_request : sig
-  type t = { resource_id : string; motivation : Enums.Motivation.t option }
+  type t = {
+    resource_id : string;
+    motivation : Enums.Motivation.t option;
+    offset : int option;
+    limit : int option;
+  }
 
   val of_model : [ `GatherReferencedByRequest ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -5971,7 +5987,7 @@ end
 
 module Client_refresh_queries_item_asks : sig
   module Per : sig
-    type t = Resource | Annotation | Filters
+    type t = Resource | Annotation | Filters | Resource_filters
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -5991,7 +6007,7 @@ end
 
 module Client_refresh_queries_item_reads : sig
   module Per : sig
-    type t = Resource | Annotation | Filters
+    type t = Resource | Annotation | Filters | Resource_filters
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -7441,6 +7457,9 @@ end
 module Get_referenced_by_response : sig
   type t = {
     referenced_by : Get_referenced_by_response_referenced_by_item.t list;
+    total : int;
+    offset : int;
+    limit : int;
   }
 
   val of_model : [ `GetReferencedByResponse ] Models.t -> t

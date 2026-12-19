@@ -177,6 +177,7 @@ let rec shape ~constant ~place : Shape.shape -> R.expr = function
               (fun sets -> slice (List.map strings sets))
               b.not_all;
             part "min_members" (fun n -> some (R.Int n)) b.min_members;
+            part "max_members" (fun n -> some (R.Int n)) b.max_members;
             part "names" (fun s -> some (R.Ref_of (shape "names" s))) b.names;
           ]
       in

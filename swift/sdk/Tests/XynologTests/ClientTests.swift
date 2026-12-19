@@ -270,7 +270,10 @@ private let callsByName:
     },
     "gather.referencedBy": { client, args in
       try await encoded(
-        client.gather.referencedBy(decoded(ResourceId.self, required(args, "resourceId"))).fresh())
+        client.gather.referencedBy(
+          decoded(ResourceId.self, required(args, "resourceId")),
+          filters: args["filters"].map { try decoded(ReferencedByFilters.self, $0) }
+        ).fresh())
     },
     "browse.entityTypes": { client, _ in
       try await encoded(client.browse.entityTypes().fresh())
@@ -963,6 +966,11 @@ private let malformedItself = Fault(member: "", reason: .malformed)
   let nonEmpty = Shape(kinds: [.object], minMembers: 1)
   #expect(faultOf(nonEmpty, .object(["a": .number(1)])) == nil)
   #expect(faultOf(nonEmpty, .object([:])) == malformedItself)
+
+  let few = Shape(kinds: [.object], maxMembers: 1)
+  #expect(faultOf(few, .object([:])) == nil)
+  #expect(faultOf(few, .object(["a": .number(1)])) == nil)
+  #expect(faultOf(few, .object(["a": .number(1), "b": .null])) == malformedItself)
 
   let lowerNames = Shape(kinds: [.string], pattern: [lowercase])
   let lower = Shape(kinds: [.object], names: lowerNames)

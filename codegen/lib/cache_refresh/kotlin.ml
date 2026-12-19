@@ -38,7 +38,7 @@ let kept ~(types : Typing.t) (q : Table.query) =
         (K.Type "ResourceId", K.call (K.Name "ResourceId.serializer") [])
     | Some Annotation ->
         (K.Type "AnnotationId", K.call (K.Name "AnnotationId.serializer") [])
-    | Some Filters ->
+    | Some (Filters | Resource_filters) ->
         Names.refuse
           "%s is persisted, and kept per filters: a persisted query is kept \
            per a resource, an annotation or nothing"

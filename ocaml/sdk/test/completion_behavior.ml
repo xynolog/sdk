@@ -996,6 +996,39 @@ let unobserved_refresh () =
         (Live_query.get query key = Some (`Int 2))
         "an event left stale a value no one observes")
 
+(* An event about a resource reaches each page held of what refers to it, and
+   no other resource's. *)
+let pages_refresh () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let clock, _, _ = mock_clock () in
+  let asked = ref [] in
+  let query =
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
+      ~load:(fun key ->
+        asked := key :: !asked;
+        Ok (`Int (List.length !asked)))
+      ~hold:(fun _ () -> ())
+      ()
+  in
+  let page resource filters = ("referencedBy", Some resource, Some filters) in
+  let first = page "res-1" "{}" in
+  let further = page "res-1" {|{"offset":50}|} in
+  Fun.protect
+    ~finally:(fun () -> Live_query.close query)
+    (fun () ->
+      List.iter
+        (fun key -> ignore (Live_query.fresh query key))
+        [ first; further; page "res-2" "{}" ];
+      asked := [];
+      Live_query.refetch query ~on:"bus:resume-gap"
+        ~payload:(Some (`Assoc [ ("scope", `String "res-1") ]));
+      settle ();
+      check
+        (List.sort compare !asked = List.sort compare [ first; further ])
+        "a gap did not ask again for each page of its resource alone")
+
 (* session/stored.json, lastEventIdKeyPrefix: a place waits while any kept
    key has a fetch in flight, not only the keys of its own scope; a fetch of a
    query no one keeps holds nothing back. *)
@@ -1576,6 +1609,9 @@ let () =
             place_after_handlers;
           Alcotest.test_case "an event refreshes an unobserved value" `Quick
             unobserved_refresh;
+          Alcotest.test_case
+            "an event refreshes each page of what refers to its resource" `Quick
+            pages_refresh;
           Alcotest.test_case "a place waits for every kept key" `Quick
             replay_waits_for_every_key;
           Alcotest.test_case "B9 a replaced fetch's later reply is not stored"

@@ -30498,6 +30498,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/PutBinaryRequest.json";
     "https://xynolog.org/protocol/QuotedText.json";
     "https://xynolog.org/protocol/ReconciledSpan.json";
+    "https://xynolog.org/protocol/ReferencedByFilters.json";
     "https://xynolog.org/protocol/RequestFailureCode.json";
     "https://xynolog.org/protocol/ResourceRepresentation.json";
     "https://xynolog.org/protocol/ResourceRepresentationStream.json";
@@ -31246,6 +31247,8 @@ let schema root id =
         "specs/src/client/types/QuotedText.json"
     | "https://xynolog.org/protocol/ReconciledSpan.json" ->
         "specs/src/client/types/ReconciledSpan.json"
+    | "https://xynolog.org/protocol/ReferencedByFilters.json" ->
+        "specs/src/client/types/ReferencedByFilters.json"
     | "https://xynolog.org/protocol/RequestFailureCode.json" ->
         "specs/src/client/types/RequestFailureCode.json"
     | "https://xynolog.org/protocol/ResourceRepresentation.json" ->

@@ -13,7 +13,8 @@
 //! admits (`media_types`); the readers of a resource's description, and of
 //! its bytes as text (`resources`); the views of a knowledge graph's main
 //! resource (`knowledge_graph_views`); the knowledge bases a launcher
-//! manages (`discovery`), and its control API (`control`); the tables the
+//! manages (`discovery`), and its control API (`control`); the languages
+//! Xynolog supports (`locales`); the tables the
 //! services keep to (`service_tables`), each of their texts filled
 //! (`service_texts`), the Archivist's routes and waits
 //! (`archivist_http`), and the texts a service or the launcher validates
@@ -64,6 +65,7 @@ pub mod job_storage;
 pub mod json_number;
 mod kept_for_first_reader;
 pub mod knowledge_graph_views;
+pub mod locales;
 pub mod mcp_tools;
 pub mod media_types;
 pub mod namespaces;

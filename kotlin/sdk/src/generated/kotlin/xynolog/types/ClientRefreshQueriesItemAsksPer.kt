@@ -22,4 +22,7 @@ public enum class ClientRefreshQueriesItemAsksPer(
 
     @SerialName("filters")
     Filters("filters"),
+
+    @SerialName("resource-filters")
+    ResourceFilters("resource-filters"),
 }

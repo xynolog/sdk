@@ -47,6 +47,7 @@ let files (spec : Spec.t) (shapes : (string * Required.Shape.shape) list) =
                    all_of = [];
                    not_all = [];
                    min_members = None;
+                   max_members = None;
                    names = None;
                  }) ->
               steps

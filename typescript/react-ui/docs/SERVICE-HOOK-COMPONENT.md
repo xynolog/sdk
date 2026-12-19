@@ -44,7 +44,7 @@ explicit `subscribeToResource` call.
 // tracks, each through trackList, which exposes it as a ListState (value$, loading$, error$):
 const annotations = client.browse.annotations(resourceId); // CacheObservable<Annotation[]>
 const events = client.browse.events(resourceId); // CacheObservable<AttributedEvent[]>
-const referencedBy = client.gather.referencedBy(resourceId); // CacheObservable<ReferencedByEntry[]>
+const referencedBy = client.gather.referencedBy(resourceId); // CacheObservable<GetReferencedByResponse>
 // Subscribing to any of these (from Layer 2 / Layer 3) keeps the resource
 // scope live; dropping the last subscriber releases it on teardown.
 ```

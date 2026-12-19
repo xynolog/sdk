@@ -321,7 +321,7 @@ var calls = map[string]call{
 		_, _ = c.Gather.Resource(ctx, a.rid("resourceId"), optional[api.GatherResourceOptions](a, "options"))
 	},
 	"gather.referencedBy": func(ctx context.Context, c *xynolog.Client, a args) {
-		fresh(ctx, c.Gather.ReferencedBy(a.rid("resourceId")))
+		fresh(ctx, c.Gather.ReferencedBy(a.rid("resourceId"), optional[api.ReferencedByFilters](a, "filters")))
 	},
 	"match.search": func(ctx context.Context, c *xynolog.Client, a args) {
 		gathered := decodeInto[api.GatheredContext](a, a.given["context"])

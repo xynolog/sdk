@@ -57,6 +57,7 @@ import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.Motivation
 import xynolog.types.PutBinaryRequest
+import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceErrorEvent
 import xynolog.types.ResourceSearchFilters
 import xynolog.types.TagSchema
@@ -137,7 +138,7 @@ private val calls: Map<String, Call> = mapOf(
     "bind.initiate" to { c, a -> c.bind.initiate(a.read("input", BindInitiateCommand.serializer())) },
     "bind.reportBodyError" to { c, a -> c.bind.reportBodyError(a.read("input", ResourceErrorEvent.serializer())) },
     "gather.resource" to { c, a -> c.gather.resource(a.resource(), a.stated("options", GatherResourceOptions.serializer())) },
-    "gather.referencedBy" to { c, a -> c.gather.referencedBy(a.resource()).fresh() },
+    "gather.referencedBy" to { c, a -> c.gather.referencedBy(a.resource(), a.stated("filters", ReferencedByFilters.serializer())).fresh() },
     "gather.annotation" to { c, a -> c.gather.annotation(a.resource(), a.annotation(), a.stated("options", GatherAnnotationOptions.serializer())).await() },
     "match.search" to { c, a ->
         c.match.search(

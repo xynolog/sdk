@@ -321,7 +321,10 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "resourceId" args
     options <- optional "options" args
     void (Gather.resource (Client.gather client) identity options)
-  ("gather", "referencedBy") -> field "resourceId" args >>= void . Cache.fresh . Gather.referencedBy (Client.gather client)
+  ("gather", "referencedBy") -> do
+    identity <- field "resourceId" args
+    filters <- optional "filters" args
+    void (Cache.fresh (Gather.referencedBy (Client.gather client) identity filters))
   ("match", "search") -> do
     identity <- field "resourceId" args
     reference <- field "referenceId" args

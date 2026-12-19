@@ -9,4 +9,6 @@ public sealed record GatherReferencedByRequest
 {
     [global::Xynolog.Serialization.Wire("resourceId")] public required global::Xynolog.Identifiers.ResourceId ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public global::Xynolog.Types.Motivation? Motivation { get; init; }
+    [global::Xynolog.Serialization.Wire("offset")] public long? Offset { get; init; }
+    [global::Xynolog.Serialization.Wire("limit")] public long? Limit { get; init; }
 }

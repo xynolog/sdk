@@ -34,7 +34,7 @@ import xynolog.types.GatherResourceOptions
 import xynolog.types.GatheredContext
 import xynolog.types.GenerationJobParams
 import xynolog.types.GetAnnotationHistoryResponse
-import xynolog.types.GetReferencedByResponseReferencedByItem
+import xynolog.types.GetReferencedByResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.JobCompleteCommand
@@ -57,6 +57,7 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceErrorEvent
 import xynolog.types.ResourceRepresentation
@@ -214,7 +215,7 @@ public interface GatherNamespace {
     /** `resource`, for Java. */
     public fun resourceFuture(resourceId: ResourceId, options: GatherResourceOptions? = null): CompletableFuture<GatheredContext>
 
-    public fun referencedBy(resourceId: ResourceId): Cached<kotlin.collections.List<GetReferencedByResponseReferencedByItem>>
+    public fun referencedBy(resourceId: ResourceId, filters: ReferencedByFilters? = null): Cached<GetReferencedByResponse>
 }
 
 /** Searching: for what a reference could refer to, and for resources by text. */

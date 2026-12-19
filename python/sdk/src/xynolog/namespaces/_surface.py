@@ -38,7 +38,7 @@ if TYPE_CHECKING:
         GatheredContext,
         GenerationJobParams,
         GetAnnotationHistoryResponse,
-        GetReferencedByResponseReferencedByItem,
+        GetReferencedByResponse,
         GetResourceResponse,
         HealthResponse,
         JobCompleteCommand,
@@ -189,7 +189,14 @@ class GatherNamespace(Protocol):
         exclude_entity_types: Sequence[str] | None = ...,
     ) -> GatheredContext: ...
 
-    def referenced_by(self, resource_id: ResourceId) -> Cached[list[GetReferencedByResponseReferencedByItem]]: ...
+    def referenced_by(
+        self,
+        resource_id: ResourceId,
+        *,
+        motivation: Motivation | None = ...,
+        offset: int | None = ...,
+        limit: int | None = ...,
+    ) -> Cached[GetReferencedByResponse]: ...
 
 
 class MatchNamespace(Protocol):

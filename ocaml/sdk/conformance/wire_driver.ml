@@ -246,6 +246,7 @@ let query_key value =
     | "matchedResources" ->
         Some
           (Yojson.Safe.to_string (`Assoc [ ("search", field "search" value) ]))
+    | "referencedBy" -> optional Yojson.Safe.to_string "filters" value
     | _ -> optional J.to_string "annotation" value
   in
   (name, resource, argument)
@@ -543,8 +544,14 @@ let run mode env =
           (Browse.events client (resource ()), each R.Attributed_event.to_json)
     | "referencedBy" ->
         Observed
-          ( Xynolog.Client.Gather.referenced_by client (resource ()),
-            each R.Get_referenced_by_response_referenced_by_item.to_json )
+          ( Xynolog.Client.Gather.referenced_by client
+              ?filters:
+                (Option.map
+                   (fun filters ->
+                     record R.Referenced_by_filters.of_json (received filters))
+                   argument)
+              (resource ()),
+            written R.Get_referenced_by_response.to_json )
     | "entityTypes" ->
         Observed
           ( Browse.entity_types client,

@@ -326,7 +326,13 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
                     get (Records.Gather_resource_options.of_json v)))
              (resource ()))
     | "gather.referencedBy" ->
-        ignore (C.fresh (C.Gather.referenced_by client (resource ())))
+        ignore
+          (C.fresh
+             (C.Gather.referenced_by client
+                ?filters:
+                  (given "filters" (fun v ->
+                       get (Records.Referenced_by_filters.of_json v)))
+                (resource ())))
     | "match.search" ->
         ignore
           (Running.await

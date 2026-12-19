@@ -30,6 +30,7 @@ type t = {
   all_of : t list;
   not_all : string list list;
   min_members : int option;
+  max_members : int option;
   names : t option;
 }
 
@@ -57,6 +58,7 @@ let any =
     all_of = [];
     not_all = [];
     min_members = None;
+    max_members = None;
     names = None;
   }
 

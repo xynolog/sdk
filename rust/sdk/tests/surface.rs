@@ -341,7 +341,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         ("gather", "referencedBy") => {
             go!(client
                 .gather
-                .referenced_by(&as_id(&args.text("resourceId")))
+                .referenced_by(&as_id(&args.text("resourceId")), args.given("filters"))
                 .fresh())
         }
 

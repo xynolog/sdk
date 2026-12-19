@@ -380,6 +380,16 @@ let objects =
          "S"
          {|{"kinds":["object"],"values":{"kinds":["string"]},"minMembers":1,
             "names":{"kinds":["string"],"pattern":[{"of":[[97,122]],"min":1}]}}|});
+    case "the most members of a map"
+      (derives
+         [
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~additional_properties:(Author.schema ~type_:[ String ] ())
+               ~max_properties:2 () );
+         ]
+         "S"
+         {|{"kinds":["object"],"values":{"kinds":["string"]},"maxMembers":2}|});
     case "members as pairs, for a reader whose objects keep no order"
       (derives ~pairs:true
          [
@@ -407,12 +417,6 @@ let objects =
       (derives
          [ ("S", Author.schema ~type_:[ Object ] ~max_properties:0 ()) ]
          "S" {|{"kinds":["object"],"closed":[]}|});
-    case "a maxProperties above zero is refused"
-      (refuses
-         [ ("S", Author.schema ~type_:[ Object ] ~max_properties:1 ()) ]
-         (s
-        ^ ": /maxProperties: is 1 beside 0 properties, and the table states \
-           only an object that carries none"));
     case "a map's values"
       (derives
          [

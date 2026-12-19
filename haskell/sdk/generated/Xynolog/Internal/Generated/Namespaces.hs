@@ -8,7 +8,7 @@ import Streaming (Of, Stream)
 import Xynolog.Internal.Bus (Heard)
 import Xynolog.Internal.Cache (Query)
 import Xynolog.Internal.Running (Running)
-import Xynolog.Types (AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponseReferencedByItem, GetResourceResponse, HealthResponse, JobCompleteCommand, JobEvent, JobFailCommand, JobId, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, JobStatusResponse, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
+import Xynolog.Types (AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, JobCompleteCommand, JobEvent, JobFailCommand, JobId, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, JobStatusResponse, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
 import Xynolog.Worker (Claims)
 
 type FrameNamespaceAddEntityType = Text -> IO ()
@@ -85,7 +85,7 @@ type GatherNamespaceAnnotation = ResourceId -> AnnotationId -> Maybe GatherAnnot
 
 type GatherNamespaceResource = ResourceId -> Maybe GatherResourceOptions -> IO GatheredContext
 
-type GatherNamespaceReferencedBy = ResourceId -> Query [GetReferencedByResponseReferencedByItem]
+type GatherNamespaceReferencedBy = ResourceId -> Maybe ReferencedByFilters -> Query GetReferencedByResponse
 
 type MatchNamespaceSearch = ResourceId -> AnnotationId -> GatheredContext -> Maybe MatchSearchOptions -> IO (Running MatchSearchResult MatchSearchResult)
 

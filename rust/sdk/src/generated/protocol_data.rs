@@ -15195,6 +15195,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/ReconciledSpan.json",
     ),
     (
+        "https://xynolog.org/protocol/ReferencedByFilters.json",
+        "specs/src/client/types/ReferencedByFilters.json",
+    ),
+    (
         "https://xynolog.org/protocol/RequestFailureCode.json",
         "specs/src/client/types/RequestFailureCode.json",
     ),

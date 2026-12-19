@@ -3118,6 +3118,7 @@ let shape_106 () =
                                       `Stringlit "\"resource\"";
                                       `Stringlit "\"annotation\"";
                                       `Stringlit "\"filters\"";
+                                      `Stringlit "\"resource-filters\"";
                                     ];
                               } );
                             ( "persisted",
@@ -3304,6 +3305,7 @@ let shape_106 () =
                                       `Stringlit "\"resource\"";
                                       `Stringlit "\"annotation\"";
                                       `Stringlit "\"filters\"";
+                                      `Stringlit "\"resource-filters\"";
                                     ];
                               } );
                             ( "persisted",
@@ -8385,10 +8387,24 @@ let shape_186 () =
     required = [ "resourceId" ];
     members =
       [
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "100";
+          } );
         ("motivation", { any with reference = Some "Motivation" });
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
-    held = Some [ "motivation"; "resourceId" ];
+    held = Some [ "limit"; "motivation"; "offset"; "resourceId" ];
   }
 
 let shape_187 () =
@@ -8627,6 +8643,7 @@ let shape_194 () =
                                   kinds = Some [ Object ];
                                   values =
                                     Some { any with kinds = Some [ String ] };
+                                  max_members = Some 199;
                                 } );
                             ];
                           held = Some [ "main"; "related" ];
@@ -8643,6 +8660,7 @@ let shape_194 () =
                         {
                           any with
                           kinds = Some [ Array ];
+                          max_items = Some 3;
                           items = Some { any with kinds = Some [ String ] };
                         } );
                       ("summary", { any with kinds = Some [ String ] });
@@ -8679,11 +8697,13 @@ let shape_194 () =
                           minimum = Some "0";
                           maximum = Some "9007199254740991";
                         };
+                    max_members = Some 100;
                   } );
                 ( "entityTypes",
                   {
                     any with
                     kinds = Some [ Array ];
+                    max_items = Some 100;
                     items = Some { any with kinds = Some [ String ] };
                   } );
                 ("language", { any with kinds = Some [ String ] });
@@ -8715,6 +8735,7 @@ let shape_194 () =
                   {
                     any with
                     kinds = Some [ Array ];
+                    max_items = Some 200;
                     items = Some { any with reference = Some "SemanticMatch" };
                   } );
               ];
@@ -8928,9 +8949,23 @@ let shape_202 () =
   {
     any with
     kinds = Some [ Object ];
-    required = [ "referencedBy" ];
+    required = [ "referencedBy"; "total"; "offset"; "limit" ];
     members =
       [
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "referencedBy",
           {
             any with
@@ -8942,8 +8977,15 @@ let shape_202 () =
                   reference = Some "GetReferencedByResponseReferencedByItem";
                 };
           } );
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
-    held = Some [ "referencedBy" ];
+    held = Some [ "limit"; "offset"; "referencedBy"; "total" ];
   }
 
 let shape_203 () =
@@ -11760,6 +11802,7 @@ let shape_303 () =
           {
             any with
             kinds = Some [ Array ];
+            max_items = Some 1000;
             items =
               Some
                 {
@@ -11785,6 +11828,7 @@ let shape_303 () =
           {
             any with
             kinds = Some [ Array ];
+            max_items = Some 500;
             items =
               Some
                 {
@@ -15444,6 +15488,31 @@ let shape_389 () =
 let shape_390 () =
   {
     any with
+    kinds = Some [ Object ];
+    members =
+      [
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "100";
+          } );
+        ("motivation", { any with reference = Some "Motivation" });
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+      ];
+    closed = Some [ "limit"; "motivation"; "offset" ];
+  }
+
+let shape_391 () =
+  {
+    any with
     kinds = Some [ String ];
     pattern =
       Some
@@ -15458,7 +15527,7 @@ let shape_390 () =
         ];
   }
 
-let shape_391 () =
+let shape_392 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15522,7 +15591,7 @@ let shape_391 () =
       ];
   }
 
-let shape_392 () =
+let shape_393 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15532,7 +15601,7 @@ let shape_392 () =
     held = Some [ "representation" ];
   }
 
-let shape_393 () =
+let shape_394 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15562,7 +15631,7 @@ let shape_393 () =
       ];
   }
 
-let shape_394 () =
+let shape_395 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15571,7 +15640,7 @@ let shape_394 () =
     held = Some [ "checksum" ];
   }
 
-let shape_395 () =
+let shape_396 () =
   {
     any with
     kinds = Some [ String ];
@@ -15598,7 +15667,7 @@ let shape_395 () =
         ];
   }
 
-let shape_396 () =
+let shape_397 () =
   {
     any with
     kinds = Some [ String; Integer ];
@@ -15606,7 +15675,7 @@ let shape_396 () =
     maximum = Some "9007199254740991";
   }
 
-let shape_397 () =
+let shape_398 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15632,7 +15701,7 @@ let shape_397 () =
     closed = Some [ "annotations"; "resourceId"; "updatedAt"; "version" ];
   }
 
-let shape_398 () =
+let shape_399 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15640,7 +15709,7 @@ let shape_398 () =
     held = Some [ "reason" ];
   }
 
-let shape_399 () =
+let shape_400 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15685,7 +15754,7 @@ let shape_399 () =
         ];
   }
 
-let shape_400 () =
+let shape_401 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15749,7 +15818,7 @@ let shape_400 () =
         ];
   }
 
-let shape_401 () =
+let shape_402 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15884,7 +15953,7 @@ let shape_401 () =
       ];
   }
 
-let shape_402 () =
+let shape_403 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15897,7 +15966,7 @@ let shape_402 () =
     held = Some [ "message"; "resourceId" ];
   }
 
-let shape_403 () =
+let shape_404 () =
   {
     any with
     kinds = Some [ String ];
@@ -15909,7 +15978,7 @@ let shape_403 () =
         ];
   }
 
-let shape_404 () =
+let shape_405 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15922,7 +15991,7 @@ let shape_404 () =
     held = Some [ "fromUri"; "toUri" ];
   }
 
-let shape_405 () =
+let shape_406 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15936,7 +16005,7 @@ let shape_405 () =
     closed = Some [ "contentType"; "data" ];
   }
 
-let shape_406 () =
+let shape_407 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15962,9 +16031,9 @@ let shape_406 () =
     closed = Some [ "archived"; "entityType"; "limit"; "offset" ];
   }
 
-let shape_407 () = { any with kinds = Some [ Object ] }
+let shape_408 () = { any with kinds = Some [ Object ] }
 
-let shape_408 () =
+let shape_409 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15983,7 +16052,7 @@ let shape_408 () =
     held = Some [ "contentByteSize"; "contentChecksum" ];
   }
 
-let shape_409 () =
+let shape_410 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16025,7 +16094,7 @@ let shape_409 () =
         ];
   }
 
-let shape_410 () =
+let shape_411 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16045,7 +16114,7 @@ let shape_410 () =
     closed = Some [ "annotations"; "lastSequence"; "resource" ];
   }
 
-let shape_411 () =
+let shape_412 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16078,7 +16147,7 @@ let shape_411 () =
     closed = Some [ "limits" ];
   }
 
-let shape_412 () =
+let shape_413 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16110,7 +16179,7 @@ let shape_412 () =
     closed = Some [ "attempts"; "initialDelayMs"; "maxDelayMs" ];
   }
 
-let shape_413 () =
+let shape_414 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16122,7 +16191,7 @@ let shape_413 () =
     discriminator = Some ("placement", [ ("local", 0); ("codespace", 1) ]);
   }
 
-let shape_414 () =
+let shape_415 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16135,7 +16204,7 @@ let shape_414 () =
     closed = Some [ "apiVersion"; "root" ];
   }
 
-let shape_415 () =
+let shape_416 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16149,7 +16218,7 @@ let shape_415 () =
     closed = Some [ "directoryMissing"; "path"; "persistentState" ];
   }
 
-let shape_416 () =
+let shape_417 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16196,7 +16265,7 @@ let shape_416 () =
         ];
   }
 
-let shape_417 () =
+let shape_418 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16206,7 +16275,7 @@ let shape_417 () =
     closed = Some [ "path" ];
   }
 
-let shape_418 () =
+let shape_419 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16215,7 +16284,7 @@ let shape_418 () =
     closed = Some [ "apiVersion" ];
   }
 
-let shape_419 () =
+let shape_420 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16238,7 +16307,7 @@ let shape_419 () =
     closed = Some [ "roots"; "warnings" ];
   }
 
-let shape_420 () =
+let shape_421 () =
   {
     any with
     kinds = Some [ String ];
@@ -16258,7 +16327,7 @@ let shape_420 () =
         ];
   }
 
-let shape_421 () =
+let shape_422 () =
   {
     any with
     kinds = Some [ String ];
@@ -16275,7 +16344,7 @@ let shape_421 () =
         ];
   }
 
-let shape_422 () =
+let shape_423 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16296,7 +16365,7 @@ let shape_422 () =
       ];
   }
 
-let shape_423 () =
+let shape_424 () =
   {
     any with
     kinds = Some [ String ];
@@ -16309,7 +16378,7 @@ let shape_423 () =
         ];
   }
 
-let shape_424 () =
+let shape_425 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16322,7 +16391,7 @@ let shape_424 () =
     closed = Some [ "apiVersion"; "runtime" ];
   }
 
-let shape_425 () =
+let shape_426 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16331,7 +16400,7 @@ let shape_425 () =
     closed = Some [ "runtime" ];
   }
 
-let shape_426 () =
+let shape_427 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16345,7 +16414,7 @@ let shape_426 () =
     closed = Some [ "found"; "name"; "verdict" ];
   }
 
-let shape_427 () =
+let shape_428 () =
   {
     any with
     kinds = Some [ String ];
@@ -16358,7 +16427,7 @@ let shape_427 () =
         ];
   }
 
-let shape_428 () =
+let shape_429 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16367,7 +16436,7 @@ let shape_428 () =
     closed = Some [ "apiVersion" ];
   }
 
-let shape_429 () =
+let shape_430 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16386,7 +16455,7 @@ let shape_429 () =
     closed = Some [ "chosen"; "preference"; "runtimes" ];
   }
 
-let shape_430 () =
+let shape_431 () =
   {
     any with
     kinds = Some [ String ];
@@ -16409,7 +16478,7 @@ let shape_430 () =
         ];
   }
 
-let shape_431 () =
+let shape_432 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16428,7 +16497,7 @@ let shape_431 () =
       ];
   }
 
-let shape_432 () =
+let shape_433 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16735,7 +16804,7 @@ let shape_432 () =
     closed = Some [ "$comment"; "metrics"; "spans" ];
   }
 
-let shape_433 () =
+let shape_434 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16748,7 +16817,7 @@ let shape_433 () =
     closed = Some [ "isSearching"; "results" ];
   }
 
-let shape_434 () =
+let shape_435 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16770,7 +16839,7 @@ let shape_434 () =
     closed = Some [ "fromEnv" ];
   }
 
-let shape_435 () =
+let shape_436 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16792,7 +16861,7 @@ let shape_435 () =
           ] );
   }
 
-let shape_436 () =
+let shape_437 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16825,7 +16894,7 @@ let shape_436 () =
         ];
   }
 
-let shape_437 () =
+let shape_438 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16844,7 +16913,7 @@ let shape_437 () =
     closed = Some [ "host"; "port" ];
   }
 
-let shape_438 () =
+let shape_439 () =
   {
     any with
     kinds = Some [ String ];
@@ -16860,7 +16929,7 @@ let shape_438 () =
         ];
   }
 
-let shape_439 () =
+let shape_440 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16873,7 +16942,7 @@ let shape_439 () =
     closed = Some [ "apiVersion"; "runtime" ];
   }
 
-let shape_440 () =
+let shape_441 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16886,7 +16955,7 @@ let shape_440 () =
     closed = Some [ "address"; "runtime" ];
   }
 
-let shape_441 () =
+let shape_442 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16896,7 +16965,7 @@ let shape_441 () =
     closed = Some [ "issuer" ];
   }
 
-let shape_442 () =
+let shape_443 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16911,7 +16980,7 @@ let shape_442 () =
     closed = Some [ "instance"; "line"; "requestId"; "stream" ];
   }
 
-let shape_443 () =
+let shape_444 () =
   {
     any with
     kinds = Some [ String ];
@@ -16939,7 +17008,7 @@ let shape_443 () =
         ];
   }
 
-let shape_444 () =
+let shape_445 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17039,7 +17108,7 @@ let shape_444 () =
         ];
   }
 
-let shape_445 () =
+let shape_446 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17065,7 +17134,7 @@ let shape_445 () =
     closed = Some [ "exitCode"; "instance"; "ranMs" ];
   }
 
-let shape_446 () =
+let shape_447 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17086,7 +17155,7 @@ let shape_446 () =
     closed = Some [ "apiVersion"; "instance"; "runtime"; "signal"; "target" ];
   }
 
-let shape_447 () =
+let shape_448 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17095,7 +17164,7 @@ let shape_447 () =
     closed = Some [ "delivered" ];
   }
 
-let shape_448 () =
+let shape_449 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17122,7 +17191,7 @@ let shape_448 () =
       Some [ "address"; "container"; "documentPath"; "instance"; "requestId" ];
   }
 
-let shape_449 () =
+let shape_450 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17180,7 +17249,7 @@ let shape_449 () =
         ];
   }
 
-let shape_450 () =
+let shape_451 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17205,33 +17274,20 @@ let shape_450 () =
     closed = Some [ "email"; "state" ];
   }
 
-let shape_451 () =
+let shape_452 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"expired\""; `Stringlit "\"refused\"" ];
   }
 
-let shape_452 () =
+let shape_453 () =
   {
     any with
     kinds = Some [ Object ];
     required = [ "reason" ];
     members = [ ("reason", { any with reference = Some "SessionEndReason" }) ];
     closed = Some [ "reason" ];
-  }
-
-let shape_453 () =
-  {
-    any with
-    kinds = Some [ Object ];
-    required = [ "participant"; "connectionId" ];
-    members =
-      [
-        ("connectionId", { any with kinds = Some [ String ] });
-        ("participant", { any with reference = Some "UserId" });
-      ];
-    held = Some [ "connectionId"; "participant" ];
   }
 
 let shape_454 () =
@@ -17248,6 +17304,19 @@ let shape_454 () =
   }
 
 let shape_455 () =
+  {
+    any with
+    kinds = Some [ Object ];
+    required = [ "participant"; "connectionId" ];
+    members =
+      [
+        ("connectionId", { any with kinds = Some [ String ] });
+        ("participant", { any with reference = Some "UserId" });
+      ];
+    held = Some [ "connectionId"; "participant" ];
+  }
+
+let shape_456 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17380,7 +17449,7 @@ let shape_455 () =
     closed = Some [ "$comment"; "clients"; "scopes" ];
   }
 
-let shape_456 () =
+let shape_457 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17409,7 +17478,7 @@ let shape_456 () =
       Some [ "appliesTo"; "changedBy"; "default"; "name"; "settable"; "values" ];
   }
 
-let shape_457 () =
+let shape_458 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17422,7 +17491,7 @@ let shape_457 () =
     closed = Some [ "source"; "value" ];
   }
 
-let shape_458 () =
+let shape_459 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17437,7 +17506,7 @@ let shape_458 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root" ];
   }
 
-let shape_459 () =
+let shape_460 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17455,7 +17524,7 @@ let shape_459 () =
     held = Some [ "hoverDelayMs" ];
   }
 
-let shape_460 () =
+let shape_461 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17468,7 +17537,7 @@ let shape_460 () =
     closed = Some [ "apiVersion"; "root" ];
   }
 
-let shape_461 () =
+let shape_462 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17487,7 +17556,7 @@ let shape_461 () =
     closed = Some [ "root"; "settings"; "unresolved" ];
   }
 
-let shape_462 () =
+let shape_463 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17496,7 +17565,7 @@ let shape_462 () =
     held = Some [ "locale" ];
   }
 
-let shape_463 () =
+let shape_464 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17521,7 +17590,7 @@ let shape_463 () =
     closed = Some [ "apiVersion"; "document" ];
   }
 
-let shape_464 () =
+let shape_465 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17530,7 +17599,7 @@ let shape_464 () =
     closed = Some [ "path" ];
   }
 
-let shape_465 () =
+let shape_466 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17546,7 +17615,7 @@ let shape_465 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root"; "value" ];
   }
 
-let shape_466 () =
+let shape_467 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17569,7 +17638,7 @@ let shape_466 () =
     held = Some [ "theme" ];
   }
 
-let shape_467 () =
+let shape_468 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17584,7 +17653,7 @@ let shape_467 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root" ];
   }
 
-let shape_468 () =
+let shape_469 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17614,7 +17683,7 @@ let shape_468 () =
         ];
   }
 
-let shape_469 () =
+let shape_470 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17627,7 +17696,7 @@ let shape_469 () =
     closed = Some [ "expected"; "kb" ];
   }
 
-let shape_470 () =
+let shape_471 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17874,7 +17943,7 @@ let shape_470 () =
         ];
   }
 
-let shape_471 () =
+let shape_472 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18151,7 +18220,7 @@ let shape_471 () =
         ];
   }
 
-let shape_472 () =
+let shape_473 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18177,7 +18246,7 @@ let shape_472 () =
         ];
   }
 
-let shape_473 () =
+let shape_474 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18189,7 +18258,7 @@ let shape_473 () =
     held = Some [ "_userId"; "resourceId" ];
   }
 
-let shape_474 () =
+let shape_475 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18223,7 +18292,7 @@ let shape_474 () =
     held = Some [ "contentChecksum"; "outcome"; "reason"; "resourceId" ];
   }
 
-let shape_475 () =
+let shape_476 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18248,7 +18317,7 @@ let shape_475 () =
     closed = Some [ "chunkSize"; "overlap" ];
   }
 
-let shape_476 () =
+let shape_477 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18312,7 +18381,7 @@ let shape_476 () =
         ];
   }
 
-let shape_477 () =
+let shape_478 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18429,7 +18498,7 @@ let shape_477 () =
         ];
   }
 
-let shape_478 () =
+let shape_479 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18559,7 +18628,7 @@ let shape_478 () =
         ];
   }
 
-let shape_479 () =
+let shape_480 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18578,14 +18647,14 @@ let shape_479 () =
     held = Some [ "purpose"; "source"; "type" ];
   }
 
-let shape_480 () =
+let shape_481 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"xynolog.org/v1alpha1\"" ];
   }
 
-let shape_481 () =
+let shape_482 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18817,7 +18886,7 @@ let shape_481 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_482 () =
+let shape_483 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18865,7 +18934,7 @@ let shape_482 () =
         ];
   }
 
-let shape_483 () =
+let shape_484 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18884,7 +18953,7 @@ let shape_483 () =
     closed = Some [ "dryRun"; "knowledgeBase"; "shared" ];
   }
 
-let shape_484 () =
+let shape_485 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18914,7 +18983,7 @@ let shape_484 () =
         ];
   }
 
-let shape_485 () =
+let shape_486 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18938,7 +19007,7 @@ let shape_485 () =
     closed = Some [ "dryRun"; "knowledgeBases"; "shared" ];
   }
 
-let shape_486 () =
+let shape_487 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18966,7 +19035,7 @@ let shape_486 () =
       Some [ "authenticatedAs"; "features"; "message"; "status"; "version" ];
   }
 
-let shape_487 () =
+let shape_488 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18980,7 +19049,7 @@ let shape_487 () =
     closed = Some [ "apiVersion"; "runtime"; "target" ];
   }
 
-let shape_488 () =
+let shape_489 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19003,7 +19072,7 @@ let shape_488 () =
     closed = Some [ "knowledgeBases"; "shared" ];
   }
 
-let shape_489 () =
+let shape_490 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19016,7 +19085,7 @@ let shape_489 () =
     closed = Some [ "resourceId"; "uri" ];
   }
 
-let shape_490 () =
+let shape_491 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19053,7 +19122,7 @@ let shape_490 () =
         ];
   }
 
-let shape_491 () =
+let shape_492 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19079,7 +19148,7 @@ let shape_491 () =
         ];
   }
 
-let shape_492 () =
+let shape_493 () =
   {
     any with
     kinds = Some [ String ];
@@ -19155,7 +19224,7 @@ let shape_492 () =
         ];
   }
 
-let shape_493 () =
+let shape_494 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19173,7 +19242,7 @@ let shape_493 () =
     held = Some [ "type"; "value" ];
   }
 
-let shape_494 () =
+let shape_495 () =
   {
     any with
     kinds = Some [ String ];
@@ -19186,7 +19255,7 @@ let shape_494 () =
         ];
   }
 
-let shape_495 () =
+let shape_496 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19247,7 +19316,7 @@ let shape_495 () =
       Some ("verdict", [ ("gone", 0); ("ready", 1); ("unknown", 2) ]);
   }
 
-let shape_496 () =
+let shape_497 () =
   {
     any with
     kinds = Some [ String ];
@@ -19260,7 +19329,7 @@ let shape_496 () =
         ];
   }
 
-let shape_497 () =
+let shape_498 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19279,7 +19348,7 @@ let shape_497 () =
     held = Some [ "description"; "examples"; "name" ];
   }
 
-let shape_498 () =
+let shape_499 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19300,7 +19369,7 @@ let shape_498 () =
     held = Some [ "description"; "domain"; "id"; "name"; "tags" ];
   }
 
-let shape_499 () =
+let shape_500 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19309,7 +19378,7 @@ let shape_499 () =
     held = Some [ "schema" ];
   }
 
-let shape_500 () =
+let shape_501 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19326,7 +19395,7 @@ let shape_500 () =
     closed = Some [ "tagSchemas" ];
   }
 
-let shape_501 () =
+let shape_502 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19355,7 +19424,7 @@ let shape_501 () =
         [ "categories"; "language"; "motivation"; "schemaId"; "sourceLanguage" ];
   }
 
-let shape_502 () =
+let shape_503 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19446,7 +19515,7 @@ let shape_502 () =
       ];
   }
 
-let shape_503 () =
+let shape_504 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19477,7 +19546,7 @@ let shape_503 () =
     held = Some [ "end"; "start"; "type" ];
   }
 
-let shape_504 () =
+let shape_505 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19497,7 +19566,7 @@ let shape_504 () =
     held = Some [ "exact"; "prefix"; "suffix"; "type" ];
   }
 
-let shape_505 () =
+let shape_506 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19525,7 +19594,7 @@ let shape_505 () =
     closed = Some [ "end"; "exact"; "prefix"; "start"; "suffix" ];
   }
 
-let shape_506 () =
+let shape_507 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19546,7 +19615,7 @@ let shape_506 () =
     held = Some [ "format"; "language"; "purpose"; "type"; "value" ];
   }
 
-let shape_507 () =
+let shape_508 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19560,7 +19629,7 @@ let shape_507 () =
     closed = Some [ "traceparent"; "tracestate" ];
   }
 
-let shape_508 () =
+let shape_509 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19606,7 +19675,7 @@ let shape_508 () =
     held = Some [ "emitted"; "errors"; "found"; "next"; "size" ];
   }
 
-let shape_509 () =
+let shape_510 () =
   {
     any with
     kinds = Some [ String ];
@@ -19790,7 +19859,7 @@ let shape_509 () =
         ];
   }
 
-let shape_510 () =
+let shape_511 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19809,7 +19878,7 @@ let shape_510 () =
     held = Some [ "operations"; "resourceId" ];
   }
 
-let shape_511 () =
+let shape_512 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19887,7 +19956,7 @@ let shape_511 () =
       Some ("phase", [ ("started", 0); ("progress", 1); ("finished", 2) ]);
   }
 
-let shape_512 () =
+let shape_513 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19918,7 +19987,7 @@ let shape_512 () =
         ];
   }
 
-let shape_513 () =
+let shape_514 () =
   {
     any with
     kinds = Some [ String ];
@@ -19948,7 +20017,7 @@ let shape_513 () =
         ];
   }
 
-let shape_514 () =
+let shape_515 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19964,7 +20033,7 @@ let shape_514 () =
     held = Some [ "did"; "domain"; "email"; "image"; "name" ];
   }
 
-let shape_515 () =
+let shape_516 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20004,7 +20073,7 @@ let shape_515 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_516 () =
+let shape_517 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20016,7 +20085,7 @@ let shape_516 () =
     discriminator = Some ("type", [ ("qdrant", 0); ("memory", 1) ]);
   }
 
-let shape_517 () =
+let shape_518 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20036,7 +20105,7 @@ let shape_517 () =
     closed = Some [ "apiKeyEnv"; "endpoint"; "model"; "type" ];
   }
 
-let shape_518 () =
+let shape_519 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20055,7 +20124,7 @@ let shape_518 () =
     held = Some [ "resourceId"; "sequenceNumber" ];
   }
 
-let shape_519 () =
+let shape_520 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20067,7 +20136,7 @@ let shape_519 () =
     held = Some [ "_userId"; "resourceId" ];
   }
 
-let shape_520 () =
+let shape_521 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20116,7 +20185,7 @@ let shape_520 () =
         ];
   }
 
-let shape_521 () =
+let shape_522 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20219,7 +20288,7 @@ let shape_521 () =
     closed = Some [ "following"; "kb"; "reconcile"; "status" ];
   }
 
-let shape_522 () =
+let shape_523 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20233,7 +20302,7 @@ let shape_522 () =
     closed = Some [ "jobId"; "since"; "type" ];
   }
 
-let shape_523 () =
+let shape_524 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20266,7 +20335,7 @@ let shape_523 () =
         [ "knowledgeBases"; "logFormat"; "logLevel"; "modelCatalogue"; "port" ];
   }
 
-let shape_524 () =
+let shape_525 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20287,7 +20356,7 @@ let shape_524 () =
     closed = Some [ "apiKeyEnv"; "baseUrl"; "engine"; "jobs" ];
   }
 
-let shape_525 () =
+let shape_526 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20348,7 +20417,7 @@ let shape_525 () =
         ];
   }
 
-let shape_526 () =
+let shape_527 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20373,7 +20442,7 @@ let shape_526 () =
     closed = Some [ "knowledgeBases"; "status" ];
   }
 
-let shape_527 () =
+let shape_528 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20407,7 +20476,7 @@ let shape_527 () =
     closed = Some [ "domain"; "engines"; "gatewayUrl"; "identity" ];
   }
 
-let shape_528 () =
+let shape_529 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20439,7 +20508,7 @@ let shape_528 () =
     closed = Some [ "did"; "domain"; "engines"; "state" ];
   }
 
-let shape_529 () =
+let shape_530 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20481,7 +20550,7 @@ let shape_529 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_530 () =
+let shape_531 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20530,7 +20599,7 @@ let shape_530 () =
         ];
   }
 
-let shape_531 () =
+let shape_532 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20602,7 +20671,7 @@ let shape_531 () =
     closed = Some [ "ledger"; "queue" ];
   }
 
-let shape_532 () =
+let shape_533 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20639,7 +20708,7 @@ let shape_532 () =
         ];
   }
 
-let shape_533 () =
+let shape_534 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20648,7 +20717,7 @@ let shape_533 () =
     held = Some [ "response" ];
   }
 
-let shape_534 () =
+let shape_535 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20699,7 +20768,7 @@ let shape_534 () =
         ];
   }
 
-let shape_535 () =
+let shape_536 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20708,7 +20777,7 @@ let shape_535 () =
     held = Some [ "response" ];
   }
 
-let shape_536 () =
+let shape_537 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20717,7 +20786,7 @@ let shape_536 () =
     held = Some [ "token" ];
   }
 
-let shape_537 () =
+let shape_538 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20726,7 +20795,7 @@ let shape_537 () =
     held = Some [ "resourceId" ];
   }
 
-let shape_538 () =
+let shape_539 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20794,7 +20863,7 @@ let shape_538 () =
         ];
   }
 
-let shape_539 () =
+let shape_540 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20803,7 +20872,7 @@ let shape_539 () =
     held = Some [ "response" ];
   }
 
-let shape_540 () =
+let shape_541 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20844,7 +20913,7 @@ let shape_540 () =
         ];
   }
 
-let shape_541 () =
+let shape_542 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20869,7 +20938,7 @@ let shape_541 () =
     closed = Some [ "_roles"; "_userId"; "jobType"; "params" ];
   }
 
-let shape_542 () =
+let shape_543 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20883,7 +20952,7 @@ let shape_542 () =
     closed = Some [ "resourceId"; "resourceName"; "truncated" ];
   }
 
-let shape_543 () =
+let shape_544 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20900,7 +20969,7 @@ let shape_543 () =
     closed = Some [ "jobType" ];
   }
 
-let shape_544 () =
+let shape_545 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20921,7 +20990,7 @@ let shape_544 () =
     held = Some [ "jobId"; "jobType"; "params"; "resourceId"; "userId" ];
   }
 
-let shape_545 () =
+let shape_546 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20932,7 +21001,7 @@ let shape_545 () =
       ];
   }
 
-let shape_546 () =
+let shape_547 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20956,7 +21025,7 @@ let shape_546 () =
         [ "_userId"; "byteSize"; "contentChecksum"; "resourceId"; "storageUri" ];
   }
 
-let shape_547 () =
+let shape_548 () =
   {
     any with
     kinds = Some [ Object ];
@@ -20965,7 +21034,7 @@ let shape_547 () =
     held = Some [ "response" ];
   }
 
-let shape_548 () =
+let shape_549 () =
   {
     any with
     kinds = Some [ Object ];
@@ -21366,163 +21435,164 @@ let all =
     ("QdrantVectorsConfig", shape_387);
     ("QuotedText", shape_388);
     ("ReconciledSpan", shape_389);
-    ("ReplyEventId", shape_390);
-    ("Representation", shape_391);
-    ("RepresentationAddedPayload", shape_392);
-    ("RepresentationNotFound", shape_393);
-    ("RepresentationRemovedPayload", shape_394);
-    ("RequestFailureCode", shape_395);
-    ("RequestId", shape_396);
-    ("ResourceAnnotations", shape_397);
-    ("ResourceArchivedPayload", shape_398);
-    ("ResourceClonedPayload", shape_399);
-    ("ResourceCreatedPayload", shape_400);
-    ("ResourceDescriptor", shape_401);
-    ("ResourceErrorEvent", shape_402);
-    ("ResourceId", shape_403);
-    ("ResourceMovedPayload", shape_404);
-    ("ResourceRepresentation", shape_405);
-    ("ResourceSearchFilters", shape_406);
-    ("ResourceUnarchivedPayload", shape_407);
-    ("ResourceUpdatedPayload", shape_408);
-    ("ResourceUpload", shape_409);
-    ("ResourceView", shape_410);
-    ("Resources", shape_411);
-    ("RetryBudget", shape_412);
-    ("Root", shape_413);
-    ("RootsForgetParams", shape_414);
-    ("RootsForgetResult", shape_415);
-    ("RootsInitParams", shape_416);
-    ("RootsInitResult", shape_417);
-    ("RootsListParams", shape_418);
-    ("RootsListResult", shape_419);
-    ("RunInstance", shape_420);
-    ("RunService", shape_421);
-    ("Runner", shape_422);
-    ("Runtime", shape_423);
-    ("RuntimeStartParams", shape_424);
-    ("RuntimeStartResult", shape_425);
-    ("RuntimeState", shape_426);
-    ("RuntimeVerdict", shape_427);
-    ("RuntimesStatusParams", shape_428);
-    ("RuntimesStatusResult", shape_429);
-    ("ScopedChannelName", shape_430);
-    ("ScoredResource", shape_431);
-    ("SdkTelemetryTelemetry", shape_432);
-    ("SearchState", shape_433);
-    ("SecretRef", shape_434);
-    ("Selector", shape_435);
-    ("SemanticMatch", shape_436);
-    ("ServiceAddress", shape_437);
-    ("ServiceGroup", shape_438);
-    ("ServiceHostParams", shape_439);
-    ("ServiceHostResult", shape_440);
-    ("ServiceIdentity", shape_441);
-    ("ServiceOutput", shape_442);
-    ("ServiceRole", shape_443);
-    ("ServiceRunParams", shape_444);
-    ("ServiceRunResult", shape_445);
-    ("ServiceSignalParams", shape_446);
-    ("ServiceSignalResult", shape_447);
-    ("ServiceStarted", shape_448);
-    ("ServiceStatus", shape_449);
-    ("Session", shape_450);
-    ("SessionEndReason", shape_451);
-    ("SessionEnded", shape_452);
-    ("SessionJoinedEvent", shape_453);
-    ("SessionLeftEvent", shape_454);
-    ("SessionOauth", shape_455);
-    ("Setting", shape_456);
-    ("SettingLine", shape_457);
-    ("SettingsGetParams", shape_458);
-    ("SettingsHoverDelayChangedEvent", shape_459);
-    ("SettingsListParams", shape_460);
-    ("SettingsListResult", shape_461);
-    ("SettingsLocaleChangedEvent", shape_462);
-    ("SettingsPathParams", shape_463);
-    ("SettingsPathResult", shape_464);
-    ("SettingsSetParams", shape_465);
-    ("SettingsThemeChangedEvent", shape_466);
-    ("SettingsUnsetParams", shape_467);
-    ("SignIn", shape_468);
-    ("SignInOutcome", shape_469);
-    ("SignInStoreNames", shape_470);
-    ("SignInStoreOwnerOnly", shape_471);
-    ("SignedIn", shape_472);
-    ("SmeltRebuildAnchorsCommand", shape_473);
-    ("SmeltSettled", shape_474);
-    ("SmelterChunking", shape_475);
-    ("SmelterConfig", shape_476);
-    ("SmelterHealth", shape_477);
-    ("SmelterReconcileSummary", shape_478);
-    ("SpecificResource", shape_479);
-    ("StackApiVersion", shape_480);
-    ("StackKnowledgeBase", shape_481);
-    ("StackStartParams", shape_482);
-    ("StackStartResult", shape_483);
-    ("StackStopParams", shape_484);
-    ("StackStopResult", shape_485);
-    ("StatusResponse", shape_486);
-    ("StatusSnapshotParams", shape_487);
-    ("StatusSnapshotResult", shape_488);
-    ("StorageUriEntry", shape_489);
-    ("StoredEventResponse", shape_490);
-    ("StoredSession", shape_491);
-    ("SupportedMediaType", shape_492);
-    ("SvgSelector", shape_493);
-    ("System", shape_494);
-    ("TabCheck", shape_495);
-    ("TabVerdict", shape_496);
-    ("TagCategory", shape_497);
-    ("TagSchema", shape_498);
-    ("TagSchemaAddedPayload", shape_499);
-    ("TagSchemasProjection", shape_500);
-    ("TaggingJobParams", shape_501);
-    ("Target", shape_502);
-    ("TextPositionSelector", shape_503);
-    ("TextQuoteSelector", shape_504);
-    ("TextSpan", shape_505);
-    ("TextualBody", shape_506);
-    ("TraceCarrier", shape_507);
-    ("UnitCursor", shape_508);
-    ("UnscopedChannelName", shape_509);
-    ("UpdateAnnotationBodyRequest", shape_510);
-    ("UploadProgress", shape_511);
-    ("UserAction", shape_512);
-    ("UserId", shape_513);
-    ("UserResponse", shape_514);
-    ("VectorStore", shape_515);
-    ("VectorsConfig", shape_516);
-    ("VoyageEmbeddingConfig", shape_517);
-    ("WeaveApplied", shape_518);
-    ("WeaveRebuildCommand", shape_519);
-    ("WeaverConfig", shape_520);
-    ("WeaverHealth", shape_521);
-    ("WorkerActiveJob", shape_522);
-    ("WorkerConfig", shape_523);
-    ("WorkerEngineConfig", shape_524);
-    ("WorkerEngineHealth", shape_525);
-    ("WorkerHealth", shape_526);
-    ("WorkerKnowledgeBaseConfig", shape_527);
-    ("WorkerKnowledgeBaseHealth", shape_528);
-    ("WorkerPool", shape_529);
-    ("WorkerVitals", shape_530);
-    ("WorkloadStatus", shape_531);
-    ("YieldCloneCreateCommand", shape_532);
-    ("YieldCloneCreated", shape_533);
-    ("YieldClonePersistCommand", shape_534);
-    ("YieldClonePersistOk", shape_535);
-    ("YieldCloneResourceRequest", shape_536);
-    ("YieldCloneTokenRequest", shape_537);
-    ("YieldCreateCommand", shape_538);
-    ("YieldCreateOk", shape_539);
-    ("YieldJobCompleteCommand", shape_540);
-    ("YieldJobCreateCommand", shape_541);
-    ("YieldJobDone", shape_542);
-    ("YieldJobFilter", shape_543);
-    ("YieldJobQueuedEvent", shape_544);
-    ("YieldJobResult", shape_545);
-    ("YieldUpdateCommand", shape_546);
-    ("YieldUpdateOk", shape_547);
-    ("YieldedResource", shape_548);
+    ("ReferencedByFilters", shape_390);
+    ("ReplyEventId", shape_391);
+    ("Representation", shape_392);
+    ("RepresentationAddedPayload", shape_393);
+    ("RepresentationNotFound", shape_394);
+    ("RepresentationRemovedPayload", shape_395);
+    ("RequestFailureCode", shape_396);
+    ("RequestId", shape_397);
+    ("ResourceAnnotations", shape_398);
+    ("ResourceArchivedPayload", shape_399);
+    ("ResourceClonedPayload", shape_400);
+    ("ResourceCreatedPayload", shape_401);
+    ("ResourceDescriptor", shape_402);
+    ("ResourceErrorEvent", shape_403);
+    ("ResourceId", shape_404);
+    ("ResourceMovedPayload", shape_405);
+    ("ResourceRepresentation", shape_406);
+    ("ResourceSearchFilters", shape_407);
+    ("ResourceUnarchivedPayload", shape_408);
+    ("ResourceUpdatedPayload", shape_409);
+    ("ResourceUpload", shape_410);
+    ("ResourceView", shape_411);
+    ("Resources", shape_412);
+    ("RetryBudget", shape_413);
+    ("Root", shape_414);
+    ("RootsForgetParams", shape_415);
+    ("RootsForgetResult", shape_416);
+    ("RootsInitParams", shape_417);
+    ("RootsInitResult", shape_418);
+    ("RootsListParams", shape_419);
+    ("RootsListResult", shape_420);
+    ("RunInstance", shape_421);
+    ("RunService", shape_422);
+    ("Runner", shape_423);
+    ("Runtime", shape_424);
+    ("RuntimeStartParams", shape_425);
+    ("RuntimeStartResult", shape_426);
+    ("RuntimeState", shape_427);
+    ("RuntimeVerdict", shape_428);
+    ("RuntimesStatusParams", shape_429);
+    ("RuntimesStatusResult", shape_430);
+    ("ScopedChannelName", shape_431);
+    ("ScoredResource", shape_432);
+    ("SdkTelemetryTelemetry", shape_433);
+    ("SearchState", shape_434);
+    ("SecretRef", shape_435);
+    ("Selector", shape_436);
+    ("SemanticMatch", shape_437);
+    ("ServiceAddress", shape_438);
+    ("ServiceGroup", shape_439);
+    ("ServiceHostParams", shape_440);
+    ("ServiceHostResult", shape_441);
+    ("ServiceIdentity", shape_442);
+    ("ServiceOutput", shape_443);
+    ("ServiceRole", shape_444);
+    ("ServiceRunParams", shape_445);
+    ("ServiceRunResult", shape_446);
+    ("ServiceSignalParams", shape_447);
+    ("ServiceSignalResult", shape_448);
+    ("ServiceStarted", shape_449);
+    ("ServiceStatus", shape_450);
+    ("Session", shape_451);
+    ("SessionEndReason", shape_452);
+    ("SessionEnded", shape_453);
+    ("SessionJoinedEvent", shape_454);
+    ("SessionLeftEvent", shape_455);
+    ("SessionOauth", shape_456);
+    ("Setting", shape_457);
+    ("SettingLine", shape_458);
+    ("SettingsGetParams", shape_459);
+    ("SettingsHoverDelayChangedEvent", shape_460);
+    ("SettingsListParams", shape_461);
+    ("SettingsListResult", shape_462);
+    ("SettingsLocaleChangedEvent", shape_463);
+    ("SettingsPathParams", shape_464);
+    ("SettingsPathResult", shape_465);
+    ("SettingsSetParams", shape_466);
+    ("SettingsThemeChangedEvent", shape_467);
+    ("SettingsUnsetParams", shape_468);
+    ("SignIn", shape_469);
+    ("SignInOutcome", shape_470);
+    ("SignInStoreNames", shape_471);
+    ("SignInStoreOwnerOnly", shape_472);
+    ("SignedIn", shape_473);
+    ("SmeltRebuildAnchorsCommand", shape_474);
+    ("SmeltSettled", shape_475);
+    ("SmelterChunking", shape_476);
+    ("SmelterConfig", shape_477);
+    ("SmelterHealth", shape_478);
+    ("SmelterReconcileSummary", shape_479);
+    ("SpecificResource", shape_480);
+    ("StackApiVersion", shape_481);
+    ("StackKnowledgeBase", shape_482);
+    ("StackStartParams", shape_483);
+    ("StackStartResult", shape_484);
+    ("StackStopParams", shape_485);
+    ("StackStopResult", shape_486);
+    ("StatusResponse", shape_487);
+    ("StatusSnapshotParams", shape_488);
+    ("StatusSnapshotResult", shape_489);
+    ("StorageUriEntry", shape_490);
+    ("StoredEventResponse", shape_491);
+    ("StoredSession", shape_492);
+    ("SupportedMediaType", shape_493);
+    ("SvgSelector", shape_494);
+    ("System", shape_495);
+    ("TabCheck", shape_496);
+    ("TabVerdict", shape_497);
+    ("TagCategory", shape_498);
+    ("TagSchema", shape_499);
+    ("TagSchemaAddedPayload", shape_500);
+    ("TagSchemasProjection", shape_501);
+    ("TaggingJobParams", shape_502);
+    ("Target", shape_503);
+    ("TextPositionSelector", shape_504);
+    ("TextQuoteSelector", shape_505);
+    ("TextSpan", shape_506);
+    ("TextualBody", shape_507);
+    ("TraceCarrier", shape_508);
+    ("UnitCursor", shape_509);
+    ("UnscopedChannelName", shape_510);
+    ("UpdateAnnotationBodyRequest", shape_511);
+    ("UploadProgress", shape_512);
+    ("UserAction", shape_513);
+    ("UserId", shape_514);
+    ("UserResponse", shape_515);
+    ("VectorStore", shape_516);
+    ("VectorsConfig", shape_517);
+    ("VoyageEmbeddingConfig", shape_518);
+    ("WeaveApplied", shape_519);
+    ("WeaveRebuildCommand", shape_520);
+    ("WeaverConfig", shape_521);
+    ("WeaverHealth", shape_522);
+    ("WorkerActiveJob", shape_523);
+    ("WorkerConfig", shape_524);
+    ("WorkerEngineConfig", shape_525);
+    ("WorkerEngineHealth", shape_526);
+    ("WorkerHealth", shape_527);
+    ("WorkerKnowledgeBaseConfig", shape_528);
+    ("WorkerKnowledgeBaseHealth", shape_529);
+    ("WorkerPool", shape_530);
+    ("WorkerVitals", shape_531);
+    ("WorkloadStatus", shape_532);
+    ("YieldCloneCreateCommand", shape_533);
+    ("YieldCloneCreated", shape_534);
+    ("YieldClonePersistCommand", shape_535);
+    ("YieldClonePersistOk", shape_536);
+    ("YieldCloneResourceRequest", shape_537);
+    ("YieldCloneTokenRequest", shape_538);
+    ("YieldCreateCommand", shape_539);
+    ("YieldCreateOk", shape_540);
+    ("YieldJobCompleteCommand", shape_541);
+    ("YieldJobCreateCommand", shape_542);
+    ("YieldJobDone", shape_543);
+    ("YieldJobFilter", shape_544);
+    ("YieldJobQueuedEvent", shape_545);
+    ("YieldJobResult", shape_546);
+    ("YieldUpdateCommand", shape_547);
+    ("YieldUpdateOk", shape_548);
+    ("YieldedResource", shape_549);
   ]

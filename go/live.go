@@ -52,6 +52,13 @@ type searchKey struct {
 	filters sentKey
 }
 
+// referringKey is the page of what refers to a resource that its filters ask
+// for.
+type referringKey struct {
+	resource api.ResourceId
+	filters  sentKey
+}
+
 // cacheSubject is what an event names: which of a split channel's rows it
 // is, the keys a row that reaches its subject acts on, and the value an
 // enriched event carries.
@@ -87,7 +94,7 @@ type live struct {
 	tagSchemas       *Cache[whole, tagSchemasValue]
 	engines          *Cache[whole, enginesValue]
 	events           *Cache[api.ResourceId, eventsValue]
-	referencedBy     *Cache[api.ResourceId, referencedByValue]
+	referencedBy     *Cache[referringKey, referencedByValue]
 	matchedResources *Cache[searchKey, matchedResourcesValue]
 
 	// limits is what each inference key holder reports, joined with the
@@ -143,9 +150,13 @@ func newLive(l *links, content ContentTransport) *live {
 		answer, err := Request(ctx, l.wire, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: id})
 		return answer.Response.Events, err
 	}, l.run, nil)
-	v.referencedBy = NewCache(func(ctx context.Context, id api.ResourceId) ([]api.GetReferencedByResponseReferencedByItem, error) {
-		answer, err := Request(ctx, l.wire, bus.GatherReferencedByRequested, api.GatherReferencedByRequest{ResourceId: id})
-		return answer.Response.ReferencedBy, err
+	v.referencedBy = NewCache(func(ctx context.Context, key referringKey) (api.GetReferencedByResponse, error) {
+		request := api.GatherReferencedByRequest{ResourceId: key.resource}
+		if err := key.filters.into(&request); err != nil {
+			return api.GetReferencedByResponse{}, err
+		}
+		answer, err := Request(ctx, l.wire, bus.GatherReferencedByRequested, request)
+		return answer.Response, err
 	}, l.run, nil)
 	v.matchedResources = NewCache(func(ctx context.Context, key searchKey) (api.MatchResourcesResponse, error) {
 		request := api.MatchResourcesRequest{Search: key.search}
