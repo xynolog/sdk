@@ -1151,48 +1151,52 @@ WEAVER_MESSAGES: Final = WeaverMessages.model_validate_json(
     "t varies. A message other services log too, such as `confirmed`, is definitions/"
     "tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for eac"
     "h `reason` it gives, and a resource that differs in several ways is logged once,"
-    ' with one of them.","boot":[{"name":"invalid","situation":"The document is not a'
-    ' WeaverConfig.","bootRefusal":"invalid"},{"name":"no-service-account","situation'
-    '":"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.",'
-    '"bootRefusal":"no-service-account"}],"logged":[{"name":"frame-unrecorded","level'
-    '":"error","situation":"A frame on a channel of the record that carries no record'
-    "ed event (WEAVER.md \\u00a7 What it follows): `{channel}` is the channel. `error`"
-    ' says why it carries none.","message":"A frame on a channel of the record is not'
-    ' a recorded event","fields":{"channel":"{channel}"},"carries":["error"]},{"name"'
-    ':"divergent-missing-node","level":"warn","situation":"A resource of the catalog '
-    "that the graph does not have (WEAVER.md \\u00a7 Reconcile), before it is healed: "
-    '`{resourceId}` is the resource.","message":"Reconcile divergence: healing from t'
-    'he record","fields":{"resourceId":"{resourceId}","reason":"missing-node"},"carri'
-    'es":[]},{"name":"divergent-archived-mismatch","level":"warn","situation":"A reso'
-    "urce of the catalog whose archived flag in the graph is not the record's (WEAVER"
-    '.md \\u00a7 Reconcile), before it is healed: `{resourceId}` is the resource.","me'
-    'ssage":"Reconcile divergence: healing from the record","fields":{"resourceId":"{'
-    'resourceId}","reason":"archived-mismatch"},"carries":[]},{"name":"divergent-enti'
-    'ty-types-mismatch","level":"warn","situation":"A resource of the catalog whose e'
-    "ntity types in the graph are not the record's (WEAVER.md \\u00a7 Reconcile), befo"
-    're it is healed: `{resourceId}` is the resource.","message":"Reconcile divergenc'
-    'e: healing from the record","fields":{"resourceId":"{resourceId}","reason":"enti'
-    'ty-types-mismatch"},"carries":[]},{"name":"divergent-annotation-set-mismatch","l'
-    'evel":"warn","situation":"A resource of the catalog of which the graph and the r'
-    "ecord do not hold the same annotations (WEAVER.md \\u00a7 Reconcile), before it i"
-    's healed: `{resourceId}` is the resource.","message":"Reconcile divergence: heal'
-    'ing from the record","fields":{"resourceId":"{resourceId}","reason":"annotation-'
-    'set-mismatch"},"carries":[]},{"name":"divergent-annotation-creator-unrecorded","'
-    'level":"warn","situation":"A resource of the catalog with an annotation in the g'
-    "raph whose creator the record does not state (WEAVER.md \\u00a7 Reconcile), befor"
-    'e it is healed: `{resourceId}` is the resource.","message":"Reconcile divergence'
-    ': healing from the record","fields":{"resourceId":"{resourceId}","reason":"annot'
-    'ation-creator-unrecorded"},"carries":[]},{"name":"divergent-annotation-content-m'
-    'ismatch","level":"warn","situation":"A resource of the catalog with an annotatio'
-    "n in the graph that is not what the graph is to hold of the record's (WEAVER.md "
+    ' with one of them.","boot":[{"name":"unnamed","situation":"Started without `--co'
+    'nfig <path>` or `--config=<path>` naming a path.","bootRefusal":"unnamed"},{"nam'
+    'e":"unreadable","situation":"The path names no file the service can read.","boot'
+    'Refusal":"unreadable"},{"name":"not-json","situation":"The file is not JSON.","b'
+    'ootRefusal":"not-json"},{"name":"invalid","situation":"The document is not a Wea'
+    'verConfig.","bootRefusal":"invalid"},{"name":"no-service-account","situation":"`'
+    'XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty.","boo'
+    'tRefusal":"no-service-account"}],"logged":[{"name":"frame-unrecorded","level":"e'
+    'rror","situation":"A frame on a channel of the record that carries no recorded e'
+    "vent (WEAVER.md \\u00a7 What it follows): `{channel}` is the channel. `error` say"
+    's why it carries none.","message":"A frame on a channel of the record is not a r'
+    'ecorded event","fields":{"channel":"{channel}"},"carries":["error"]},{"name":"di'
+    'vergent-missing-node","level":"warn","situation":"A resource of the catalog that'
+    " the graph does not have (WEAVER.md \\u00a7 Reconcile), before it is healed: `{re"
+    'sourceId}` is the resource.","message":"Reconcile divergence: healing from the r'
+    'ecord","fields":{"resourceId":"{resourceId}","reason":"missing-node"},"carries":'
+    '[]},{"name":"divergent-archived-mismatch","level":"warn","situation":"A resource'
+    " of the catalog whose archived flag in the graph is not the record's (WEAVER.md "
     '\\u00a7 Reconcile), before it is healed: `{resourceId}` is the resource.","messag'
     'e":"Reconcile divergence: healing from the record","fields":{"resourceId":"{reso'
-    'urceId}","reason":"annotation-content-mismatch"},"carries":[]},{"name":"rebuild-'
-    'malformed","level":"error","situation":"A `weave:rebuild` whose payload is not i'
-    "ts channel's (WEAVER.md \\u00a7 Rebuild): `{fault}` is the payload's first fault,"
-    ' in the words TRANSPORT-CONTRACT.md \\u00a7 Identity says a fault in.","message":'
-    '"A weave:rebuild that is no rebuild command was passed by","fields":{"error":"{f'
-    'ault}"},"carries":[]}]}'
+    'urceId}","reason":"archived-mismatch"},"carries":[]},{"name":"divergent-entity-t'
+    'ypes-mismatch","level":"warn","situation":"A resource of the catalog whose entit'
+    "y types in the graph are not the record's (WEAVER.md \\u00a7 Reconcile), before i"
+    't is healed: `{resourceId}` is the resource.","message":"Reconcile divergence: h'
+    'ealing from the record","fields":{"resourceId":"{resourceId}","reason":"entity-t'
+    'ypes-mismatch"},"carries":[]},{"name":"divergent-annotation-set-mismatch","level'
+    '":"warn","situation":"A resource of the catalog of which the graph and the recor'
+    "d do not hold the same annotations (WEAVER.md \\u00a7 Reconcile), before it is he"
+    'aled: `{resourceId}` is the resource.","message":"Reconcile divergence: healing '
+    'from the record","fields":{"resourceId":"{resourceId}","reason":"annotation-set-'
+    'mismatch"},"carries":[]},{"name":"divergent-annotation-creator-unrecorded","leve'
+    'l":"warn","situation":"A resource of the catalog with an annotation in the graph'
+    " whose creator the record does not state (WEAVER.md \\u00a7 Reconcile), before it"
+    ' is healed: `{resourceId}` is the resource.","message":"Reconcile divergence: he'
+    'aling from the record","fields":{"resourceId":"{resourceId}","reason":"annotatio'
+    'n-creator-unrecorded"},"carries":[]},{"name":"divergent-annotation-content-misma'
+    'tch","level":"warn","situation":"A resource of the catalog with an annotation in'
+    " the graph that is not what the graph is to hold of the record's (WEAVER.md \\u00"
+    'a7 Reconcile), before it is healed: `{resourceId}` is the resource.","message":"'
+    'Reconcile divergence: healing from the record","fields":{"resourceId":"{resource'
+    'Id}","reason":"annotation-content-mismatch"},"carries":[]},{"name":"rebuild-malf'
+    'ormed","level":"error","situation":"A `weave:rebuild` whose payload is not its c'
+    "hannel's (WEAVER.md \\u00a7 Rebuild): `{fault}` is the payload's first fault, in "
+    'the words TRANSPORT-CONTRACT.md \\u00a7 Identity says a fault in.","message":"A w'
+    'eave:rebuild that is no rebuild command was passed by","fields":{"error":"{fault'
+    '}"},"carries":[]}]}'
 )
 """protocol/specs/src/weaver/messages.json, read as `WeaverMessages`."""
 

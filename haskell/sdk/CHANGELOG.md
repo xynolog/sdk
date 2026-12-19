@@ -191,7 +191,7 @@ the coming release's, and gathers its changes as they land.
   of the first fault of a value it refuses is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The SDK types no table
   of them.
-- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `serviceEnvironmentBootRefusalsRefusalsInvalid` of `Xynolog.ServiceTexts`
   writes that line, and its last parameter is `fault`, where it was `members`:
@@ -210,7 +210,8 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessagesReasonsItem` are gone with the field
   `serviceEnvironmentBootRefusalsMembers` and the field
   `workerMessagesReasons`. The table of the shared refusals lists the Smelter
-  among its `services`, and the Weaver's `boot` has the row `invalid`.
+  among its `services`, and the Weaver's `boot` has the rows `unnamed`,
+  `unreadable`, `not-json` and `invalid`.
 
 ### Fixed
 

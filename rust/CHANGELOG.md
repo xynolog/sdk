@@ -118,7 +118,7 @@ the coming release's, and gathers its changes as they land.
   `weaver_messages_logged_rebuild_malformed_fields_error(fault)`. `Fault`'s
   `Display` is generated from Protocol's new `client/fault-words.json`, word
   for word what it was. The SDK types no table of them.
-- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `service_environment_boot_refusals_refusals_invalid` of `service_texts`
   writes that line, and its last parameter is `fault`, where it was `members`:
@@ -137,7 +137,8 @@ the coming release's, and gathers its changes as they land.
   `ServiceEnvironmentBootRefusalsMembersItem` and `WorkerMessagesReasonsItem`
   are gone with `members` of `ServiceEnvironmentBootRefusals` and `reasons` of
   `WorkerMessages`. The table of the shared refusals lists the Smelter among
-  its `services`, and the Weaver's `boot` has the row `invalid`.
+  its `services`, and the Weaver's `boot` has the rows `unnamed`, `unreadable`,
+  `not-json` and `invalid`.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

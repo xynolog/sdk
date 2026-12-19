@@ -221,7 +221,7 @@ the coming release's, and gathers its changes as they land.
   `@xynolog/core`'s `said` is generated from Protocol's new
   `client/fault-words.json`, word for word what it was. The package types no
   table of them.
-- **Breaking:** Protocol d836de2 (protocol#236): a service refuses a
+- **Breaking:** Protocol f3b7716 (protocol#236): a service refuses a
   configuration document that is not its schema's in one line.
   `serviceEnvironmentBootRefusalsRefusalsInvalid` of `service-texts` writes
   that line, and its last parameter is `fault`, where it was `members`: what
@@ -238,7 +238,8 @@ the coming release's, and gathers its changes as they land.
   `WorkerMessagesReasonsItem` are gone with `members` of
   `tables['ServiceEnvironmentBootRefusals']` and `reasons` of
   `tables['WorkerMessages']`. The table of the shared refusals lists the
-  Smelter among its `services`, and the Weaver's `boot` has the row `invalid`.
+  Smelter among its `services`, and the Weaver's `boot` has the rows `unnamed`,
+  `unreadable`, `not-json` and `invalid`.
 
 ### Removed
 

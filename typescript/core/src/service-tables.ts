@@ -2525,6 +2525,22 @@ export const WEAVER_MESSAGES: tables['WeaverMessages'] = {
     "The words of the Weaver's refusals to start and of the messages it logs that a reader of its output relies on (WEAVER.md), word for word. `boot` is each refusal to start whose words are stated, written in definitions/tables/service_environment/boot_refusals.ml's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `weaver` and its `{schema}` `WeaverConfig`. A refusal to start with no row here is the implementation's to word. `logged` is each message of its own it logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies. A message other services log too, such as `confirmed`, is definitions/tables/service_telemetry/messages.ml's. Reconcile's divergence has a row for each `reason` it gives, and a resource that differs in several ways is logged once, with one of them.",
   boot: [
     {
+      name: 'unnamed',
+      situation:
+        'Started without `--config <path>` or `--config=<path>` naming a path.',
+      bootRefusal: 'unnamed',
+    },
+    {
+      name: 'unreadable',
+      situation: 'The path names no file the service can read.',
+      bootRefusal: 'unreadable',
+    },
+    {
+      name: 'not-json',
+      situation: 'The file is not JSON.',
+      bootRefusal: 'not-json',
+    },
+    {
       name: 'invalid',
       situation: 'The document is not a WeaverConfig.',
       bootRefusal: 'invalid',
