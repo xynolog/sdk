@@ -1,7 +1,7 @@
-(* protocol_free_census.exe ROOT: every group of every target writes the same
-   files on ROOT, the sdk's checkout, as on a checkout without Protocol's. A
-   group that reads Protocol's checkout but through the model refuses there,
-   or writes otherwise, by whatever name it reads.
+(* protocol_free_census.exe ROOT: every group writes the same files on ROOT,
+   the sdk's checkout, as on a checkout without Protocol's. A group that reads
+   Protocol's checkout but through the model refuses there, or writes
+   otherwise, by whatever name it reads.
    protocol_reads_census.exe names the readers no source may call. *)
 
 open Xynolog_codegen
@@ -52,34 +52,29 @@ let () =
         exit 1
   in
   let bare = without_protocol root in
-  let groups =
-    List.concat_map
-      (fun (name, target) ->
-        List.map (fun group -> (name, group)) (Groups.of_target target))
-      Groups.targets
-  in
   let breaks =
     List.filter_map
-      (fun (target, (group : Groups.group)) ->
-        let named = target ^ "/" ^ group.name in
+      (fun (group : Groups.group) ->
         match (written root protocol group, written bare protocol group) with
         | Error why, _ ->
-            Some (named ^ " refuses on " ^ root ^ ": " ^ String.concat "; " why)
+            Some
+              (group.name ^ " refuses on " ^ root ^ ": "
+             ^ String.concat "; " why)
         | Ok _, Error why ->
             Some
-              (named ^ " refuses without Protocol's checkout: "
+              (group.name ^ " refuses without Protocol's checkout: "
              ^ String.concat "; " why)
         | Ok files, Ok bare_files when files = bare_files -> None
         | Ok _, Ok _ ->
-            Some (named ^ " writes otherwise without Protocol's checkout"))
-      groups
+            Some (group.name ^ " writes otherwise without Protocol's checkout"))
+      Groups.all
   in
   remove bare;
   match breaks with
   | [] ->
       Printf.printf
         "Each of %d groups writes the same files without Protocol's checkout\n"
-        (List.length groups)
+        (List.length Groups.all)
   | breaks ->
       List.iter prerr_endline breaks;
       Printf.eprintf

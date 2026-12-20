@@ -1,5 +1,5 @@
-; Linked statically, so the binary the SDK bundle carries runs in any Linux
-; container another repository checks its generated files in.
+; Linked statically, so the binary CI's codegen job hands its generated job
+; runs in the Node image that lays the TypeScript files out.
 (executable
  (name main)
  (public_name xynolog-codegen)

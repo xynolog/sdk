@@ -28,7 +28,7 @@ Each `make test-<language>` measures its tests' coverage and writes the reports 
 
 ## Protocol-derived code generation
 
-[`codegen/`](codegen/README.md) is the generator that writes every SDK's generated code from the pinned Protocol, and cli's and images'.
+[`codegen/`](codegen/README.md) is the generator that writes every SDK's generated code from the pinned Protocol.
 
 `protocol/specs/src/` is the only source for protocol schemas and registries.
 The SDK build checks that the submodule is initialized at the commit recorded by
