@@ -52,6 +52,7 @@ use crate::storage::SessionStorage;
 use crate::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use crate::transport::BoxFuture;
 use crate::types::CacheState;
+use opentelemetry::context::FutureExt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -414,17 +415,20 @@ where
             .insert(self.flight(fetches, key))
     }
 
-    /// Start a fetch for `key`, numbered after the `fetches` begun before it.
+    /// Start a fetch for `key`, numbered after the `fetches` begun before it,
+    /// in the trace of whoever it is started for. One who joins it later is
+    /// answered by it, in that trace and not in their own.
     fn flight(self: &Arc<Self>, fetches: &mut u64, key: &K) -> Flight<V> {
         *fetches += 1;
         let number = *fetches;
         let (answered, outcome) = watch::channel(None);
         let cache = self.clone();
         let key = key.clone();
-        tokio::spawn(async move {
+        let fetching = async move {
             let fetched = (cache.fetch)(key.clone()).await;
             let _ = answered.send(Some(cache.settled(&key, number, fetched)));
-        });
+        };
+        tokio::spawn(fetching.with_current_context());
         Flight {
             number,
             outcome,

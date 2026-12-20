@@ -59,6 +59,7 @@ use crate::types::{
     JobStatusRequest, JobStatusResponse, JobStatusResponseStatus, JobStoredResult,
     MarkJobCompleteCommand, ResourceId, YieldJobCompleteCommand,
 };
+use opentelemetry::context::FutureExt;
 use serde::de::DeserializeOwned;
 use std::future::Future;
 use std::time::Duration;
@@ -356,15 +357,17 @@ async fn followed<C: Completion>(
             Step::Stalled => {
                 let Some(within) = stall else { continue };
                 // A job whose creation was never answered has no id, and
-                // there is nothing to cancel. Asked for on its own task: the
-                // follower ends here, and the request must outlive it.
+                // there is nothing to cancel. Asked for on its own task, in
+                // the follower's trace: the follower ends here, and the
+                // request must outlive it.
                 if let Some(stalled) = job_id.clone() {
                     let links = links.clone();
-                    tokio::spawn(async move {
+                    let cancelling = async move {
                         let _ = links
                             .request::<JobCancelRequested>(&JobCancelRequest { job_id: stalled })
                             .await;
-                    });
+                    };
+                    tokio::spawn(cancelling.with_current_context());
                 }
                 return Err(JobError {
                     code: JobErrorCode::Stalled,

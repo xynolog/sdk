@@ -53,6 +53,7 @@ use xynolog::protocol_data::{
     SessionClientAssertionCases, SessionClientAssertionCasesGrantType,
 };
 use xynolog::refresh::CacheQuery;
+use xynolog::retry::REFRESH;
 use xynolog::roles::{AGENT_KIND, KIND_CLAIM, is_agent};
 use xynolog::session::{
     MemorySignIn, OpenedSession, SignInKept, XynologBrowser, XynologBrowserConfig, XynologSession,
@@ -88,7 +89,7 @@ use xynolog_http_transport::oauth::{
     discover_issuer, refresh_at_issuer, renew_kept, revoke_at_issuer, sign_in_with_device_grant,
 };
 use xynolog_http_transport::service_account::{
-    Credential, KeyCredential, KeyError, SecretCredential, ServiceToken, private_key_from_pem,
+    self, Credential, KeyCredential, KeyError, SecretCredential, ServiceToken, private_key_from_pem,
 };
 use xynolog_http_transport::session::{
     HttpSessionFactory, SessionFromKept, begin_sign_in, complete_sign_in, describe_connection,
@@ -3422,6 +3423,46 @@ async fn an_agent_whose_token_the_gateway_refuses_is_not_signed_in() {
         .expect("the gateway refused the token");
 
     assert_eq!(refused, AgentSignInError::CredentialRefused { status: 401 });
+}
+
+#[test]
+fn a_retry_rule_reads_why_an_agent_is_not_signed_in_as_who_signs_it_in_does() {
+    let at_the_issuer = service_account::SignInError::Refused {
+        status: 400,
+        message: "unauthorized_client".to_owned(),
+    };
+    // Each failure's status, and whether the same account signing in again may be answered otherwise.
+    for (failure, status, again) in [
+        (AgentSignInError::SignIn(at_the_issuer), Some(400), false),
+        (
+            AgentSignInError::SignIn(service_account::SignInError::Unreachable(
+                "no answer".to_owned(),
+            )),
+            None,
+            true,
+        ),
+        (
+            AgentSignInError::Unreachable("no answer".to_owned()),
+            None,
+            true,
+        ),
+        (AgentSignInError::Refused { status: 503 }, Some(503), true),
+        (AgentSignInError::Refused { status: 403 }, Some(403), false),
+        (
+            AgentSignInError::CredentialRefused { status: 401 },
+            Some(401),
+            false,
+        ),
+        (
+            AgentSignInError::Malformed("no DID".to_owned()),
+            Some(200),
+            false,
+        ),
+    ] {
+        let facts = failure.retry_facts();
+        assert_eq!(facts.status, status, "{failure:?}");
+        assert_eq!(REFRESH.retryable(&facts), again, "{failure:?}");
+    }
 }
 
 // ── A service account that proves itself with a key ─────────────────────
