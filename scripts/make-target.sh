@@ -14,7 +14,6 @@ prune_checkout_dirs "$ROOT"
 usage() {
   echo 'Usage: make-target.sh test-<language>|conformance-<language>|haskell-dependencies|test-tooling' >&2
   echo '       make-target.sh test-codegen|generate|check-generated [DIRECTORY]' >&2
-  echo '       make-target.sh codegen-binary DIRECTORY' >&2
   echo '       make-target.sh --ocaml-toolchain TARGET' >&2
   echo '       make-target.sh --generator-fingerprint' >&2
   exit 2
@@ -28,7 +27,7 @@ ocaml_toolchain_use() {
     # Handed a directory that holds the generator's binary, it builds none.
     generate|check-generated)
       if (($# == 2)); then OCAML_WORKSPACE=none; else OCAML_WORKSPACE=codegen; fi ;;
-    test-codegen|codegen-binary) OCAML_WORKSPACE=codegen ;;
+    test-codegen) OCAML_WORKSPACE=codegen ;;
     test-ocaml) OCAML_WORKSPACE=ocaml/sdk ;;
     test-typescript|test-python|test-rust|test-csharp|test-kotlin|test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
       OCAML_WORKSPACE=none ;;
@@ -49,7 +48,7 @@ if [[ "${1:-}" == --ocaml-toolchain ]]; then
   exit
 fi
 # --generator-fingerprint prints, as a line CI adds to a step's outputs, the
-# fingerprint of the workspace codegen-binary builds the generator from
+# fingerprint of the workspace the generator is built from
 # (generator-workspace.sh). CI's codegen job hands the binary to the generated
 # job under it (.github/actions/fetch-generator).
 if [[ "${1:-}" == --generator-fingerprint ]]; then
@@ -60,7 +59,6 @@ if [[ "${1:-}" == --generator-fingerprint ]]; then
 fi
 ocaml_toolchain_use "$@"
 case "$1" in
-  codegen-binary) (($# == 2)) || usage ;;
   test-codegen|generate|check-generated) (($# <= 2)) || usage ;;
 esac
 
@@ -395,48 +393,38 @@ case "${1:-}" in
       dune build @conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" --volume "$COVERAGE:/coverage"
     coverage_reports ocaml coveralls ocaml/sdk
     ;;
-  test-codegen|codegen-binary)
-    if [[ "$1" == test-codegen ]]; then
-      # No source of the generator reads Protocol's files, and every group
-      # writes the same without Protocol's checkout. The pinned Protocol's
-      # model reads, and Swift's table values are its own. Every case table
-      # is run by a named test of each SDK, or absent from it for a reason,
-      # and every surface item an SDK lacks is one Protocol has, with a
-      # reason. Every sdk path the pinned Protocol names is one this checkout
-      # has, each base module a generated one imports stays below it, and
-      # every SDK declares every item of every contract Protocol states, each
-      # schema of which Typing gives a form, reading every keyword Protocol
-      # states, and the OCaml SDK holds as raw JSON only what Typing gives no
-      # type. The pinned opam overlay is what the pinned opam repositories
-      # derive.
-      build='
-        python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
-        cd /tmp/sdk/codegen
-        dune build @all @opam
-        dune build @fmt
-        dune runtest
-        dune exec -- ./test/protocol_reads_census.exe .
-        dune exec -- ./test/protocol_free_census.exe ..
-        dune exec -- ./test/census.exe
-        dune exec -- ./test/coverage_census.exe ..
-        dune exec -- ./test/cli_groups.exe ..
-        dune exec -- ./test/images_groups.exe ..
-        dune exec -- xynolog-codegen read
-        dune exec -- ./test/boundary_census.exe ..
-        dune exec -- ./test/contracts_census.exe ..
-        dune exec -- ./test/typing_census.exe
-        dune exec -- ./test/ocaml_raw_census.exe
-        dune exec -- ./test/protocol_paths_census.exe .. ../protocol'
-    else
-      build='
-        cd /tmp/sdk/codegen
-        dune build ./bin/main.exe'
-    fi
-    # Handed a directory, either writes the generator it built there, as
-    # xynolog-codegen: the generator as the SDK bundle carries it, for another
-    # repository to run against its own checkout, linked statically, so it
-    # runs in any Linux container. test-codegen writes the one it tested, so
-    # CI's codegen job bundles and hands on that one, building no other.
+  test-codegen)
+    # No source of the generator reads Protocol's files, and every group
+    # writes the same without Protocol's checkout. The pinned Protocol's
+    # model reads, and Swift's table values are its own. Every case table
+    # is run by a named test of each SDK, or absent from it for a reason,
+    # and every surface item an SDK lacks is one Protocol has, with a
+    # reason. Every sdk path the pinned Protocol names is one this checkout
+    # has, each base module a generated one imports stays below it, and
+    # every SDK declares every item of every contract Protocol states, each
+    # schema of which Typing gives a form, reading every keyword Protocol
+    # states, and the OCaml SDK holds as raw JSON only what Typing gives no
+    # type. The pinned opam overlay is what the pinned opam repositories
+    # derive.
+    build='
+      python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
+      cd /tmp/sdk/codegen
+      dune build @all @opam
+      dune build @fmt
+      dune runtest
+      dune exec -- ./test/protocol_reads_census.exe .
+      dune exec -- ./test/protocol_free_census.exe ..
+      dune exec -- ./test/census.exe
+      dune exec -- ./test/coverage_census.exe ..
+      dune exec -- xynolog-codegen read
+      dune exec -- ./test/boundary_census.exe ..
+      dune exec -- ./test/contracts_census.exe ..
+      dune exec -- ./test/typing_census.exe
+      dune exec -- ./test/ocaml_raw_census.exe
+      dune exec -- ./test/protocol_paths_census.exe .. ../protocol'
+    # Handed a directory, it writes the generator it tested there, as
+    # xynolog-codegen: CI's codegen job hands that one to its generated job,
+    # which builds no other. Linked statically, it runs in the Node step's image.
     if (($# == 2)); then
       mkdir -p "$2"
       in_container xynolog-ocaml-toolchain "$build
@@ -453,8 +441,8 @@ case "${1:-}" in
     # codegen/, never in the checkout; check-generated runs the same into a
     # copy of the checkout, and fails when a file the generator names differs
     # from the committed one. Handed a directory, either runs the
-    # xynolog-codegen in it, as test-codegen or codegen-binary writes it,
-    # building none: CI's generated job runs the one its codegen job tested.
+    # xynolog-codegen in it, as test-codegen writes it, building none: CI's
+    # generated job runs the one its codegen job tested.
     #
     # check-generated first empties, in the copy, every file that says it is
     # generated, so the run must write each again from Protocol alone, and a
@@ -482,7 +470,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
       "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$WORK:/work" --volume "$generator:/generator:ro" \
         --workdir /tmp --memory 4g node:$NODE_MAJOR-bookworm bash -euc '
           set -o pipefail
-          /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
+          /generator/xynolog-codegen generate /sdk | tee /work/written'
     else
       checkout_archive "$target" codegen protocol |
         "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$WORK:/work" --workdir /tmp --memory 4g \
@@ -492,7 +480,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
             tar -C /tmp/sdk -xf -
             cd /tmp/sdk/codegen
             dune build ./bin/main.exe
-            dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+            dune exec -- xynolog-codegen generate /sdk | tee /work/written'
     fi
     # Prettier is installed in the container's copy of typescript/, not into
     # the checkout it lays out.

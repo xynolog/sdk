@@ -4,7 +4,7 @@ LANGUAGES := typescript python rust go csharp haskell kotlin ocaml swift
 # The registries publish.yml's `registry` input offers, in its order.
 REGISTRIES := $(shell sed -n '/^ *registry:$$/,/^ *options:/s/^ *options: \[\(.*\)\]$$/\1/p' .github/workflows/publish.yml | tr -d ,)
 
-.PHONY: help build codegen test conformance test-tooling generate check-generated test-codegen verify-artifacts tag-release publish $(addprefix publish-,$(REGISTRIES)) clean clean-local $(LANGUAGES) $(addprefix test-,$(LANGUAGES)) $(addprefix conformance-,$(LANGUAGES)) $(addsuffix -clean,$(LANGUAGES))
+.PHONY: help build test conformance test-tooling generate check-generated test-codegen verify-artifacts tag-release publish $(addprefix publish-,$(REGISTRIES)) clean clean-local $(LANGUAGES) $(addprefix test-,$(LANGUAGES)) $(addprefix conformance-,$(LANGUAGES)) $(addsuffix -clean,$(LANGUAGES))
 
 # `make help` prints the `##` lines below, in order (build-tools/make-help.awk).
 ##@ Xynolog SDK: make [target] [VARIABLE=value ...]
@@ -26,10 +26,6 @@ build:
 ## <language>: One SDK: <list>
 $(LANGUAGES):
 	bash scripts/publish-local.sh $@
-
-## codegen: The generator, as a local artifact and an artifact bundle, for another repository to write its generated files with
-codegen:
-	bash scripts/publish-local.sh codegen
 
 ## verify-artifacts: Check the artifact bundle SDK_ARTIFACTS names against this checkout's commit and Protocol pin
 verify-artifacts:
