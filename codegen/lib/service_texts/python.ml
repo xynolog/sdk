@@ -115,8 +115,7 @@ let rows_file texts =
       ~annotation:
         (P.sub "Final"
            [
-             P.item
-               (P.sub "tuple" [ P.item (P.Name type_); P.item P.Ellipsis ]);
+             P.item (P.sub "tuple" [ P.item (P.Name type_); P.item P.Ellipsis ]);
            ])
       ~value:(P.tuple ~magic:true (List.map (fun r -> P.item (row r)) rows))
       ~doc:(P.As_is doc) name
