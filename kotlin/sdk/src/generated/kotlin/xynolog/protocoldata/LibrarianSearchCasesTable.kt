@@ -592,7 +592,7 @@ internal object LibrarianSearchCasesServedValueSerializer : SignatureUnionSerial
 public data class LibrarianSearchCasesPreviewPreview(
     public val resources: List<JsonElement>,
     public val served: Map<String, LibrarianSearchCasesServedValue>,
-    public val previews: List<String>,
+    public val previews: List<String?>,
 )
 
 /** `preview` of the model of LibrarianSearchCases. */

@@ -184,6 +184,32 @@ module Kb_placement = struct
     | _ -> None
 end
 
+module Librarian_model_asked = struct
+  type t = Unasked | Answered | Failed
+
+  let to_string = function
+    | Unasked -> "unasked"
+    | Answered -> "answered"
+    | Failed -> "failed"
+
+  let of_string = function
+    | "unasked" -> Some Unasked
+    | "answered" -> Some Answered
+    | "failed" -> Some Failed
+    | _ -> None
+end
+
+module Librarian_store_asked = struct
+  type t = Answered | Failed
+
+  let to_string = function Answered -> "answered" | Failed -> "failed"
+
+  let of_string = function
+    | "answered" -> Some Answered
+    | "failed" -> Some Failed
+    | _ -> None
+end
+
 module Log_format = struct
   type t = Json | Simple
 

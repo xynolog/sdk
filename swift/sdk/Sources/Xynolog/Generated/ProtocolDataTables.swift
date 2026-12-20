@@ -6510,6 +6510,129 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `links_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesLinksItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let link: String
+    public let knowledgeBase: String
+    public let resourceId: String?
+    public let annotationId: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "link", "knowledgeBase", "resourceId", "annotationId"],
+        in: "ProtocolData.IdentifiersLinkCasesLinksItem")
+      self.why = try c.value("why")
+      self.link = try c.value("link")
+      self.knowledgeBase = try c.value("knowledgeBase")
+      self.resourceId = try c.value("resourceId")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.link, as: "link")
+      try c.encode(self.knowledgeBase, as: "knowledgeBase")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `spellings_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesSpellingsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let spelling: String
+    public let knowledgeBase: String
+    public let resourceId: String?
+    public let annotationId: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "spelling", "knowledgeBase", "resourceId", "annotationId"],
+        in: "ProtocolData.IdentifiersLinkCasesSpellingsItem")
+      self.why = try c.value("why")
+      self.spelling = try c.value("spelling")
+      self.knowledgeBase = try c.value("knowledgeBase")
+      self.resourceId = try c.value("resourceId")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.spelling, as: "spelling")
+      try c.encode(self.knowledgeBase, as: "knowledgeBase")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `reason` of the model `identifiers_link_cases`.
+  public enum IdentifiersLinkCasesReason: String, Codable, Sendable, CaseIterable {
+    case readsAsResource = "reads-as-resource"
+    case readsAsAnnotation = "reads-as-annotation"
+    case notDidWeb = "not-did-web"
+  }
+  /// `unwritable_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesUnwritableItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let knowledgeBase: String
+    public let reason: IdentifiersLinkCasesReason
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "knowledgeBase", "reason"], in: "ProtocolData.IdentifiersLinkCasesUnwritableItem")
+      self.why = try c.value("why")
+      self.knowledgeBase = try c.value("knowledgeBase")
+      self.reason = try c.value("reason")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.knowledgeBase, as: "knowledgeBase")
+      try c.encode(self.reason, as: "reason")
+    }
+  }
+  /// `refused_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesRefusedItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let link: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "link"], in: "ProtocolData.IdentifiersLinkCasesRefusedItem")
+      self.why = try c.value("why")
+      self.link = try c.value("link")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.link, as: "link")
+    }
+  }
+  /// The table, as its schema's model `identifiers_link_cases` states it.
+  public struct IdentifiersLinkCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let links: [IdentifiersLinkCasesLinksItem]
+    public let spellings: [IdentifiersLinkCasesSpellingsItem]
+    public let unwritable: [IdentifiersLinkCasesUnwritableItem]
+    public let refused: [IdentifiersLinkCasesRefusedItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "links", "spellings", "unwritable", "refused"],
+        in: "ProtocolData.IdentifiersLinkCasesTable")
+      self.comment = try c.value("$comment")
+      self.links = try c.value("links")
+      self.spellings = try c.value("spellings")
+      self.unwritable = try c.value("unwritable")
+      self.refused = try c.value("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.links, as: "links")
+      try c.encode(self.spellings, as: "spellings")
+      try c.encode(self.unwritable, as: "unwritable")
+      try c.encode(self.refused, as: "refused")
+    }
+  }
   /// `inference_provider` of the model `inference_driver_cases`.
   public enum InferenceDriverCasesInferenceProvider: String, Codable, Sendable, CaseIterable,
     CodingKeyRepresentable
@@ -9242,7 +9365,7 @@ extension ProtocolData {
   public struct LibrarianSearchCasesPreviewPreview: Codable, Sendable, Hashable {
     public let resources: [JSONValue]
     public let served: [String: LibrarianSearchCasesServedValue]
-    public let previews: [String]
+    public let previews: [String?]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(

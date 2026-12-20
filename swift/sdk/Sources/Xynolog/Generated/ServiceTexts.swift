@@ -804,135 +804,189 @@ public func librarianMessagesBootProviderUnmade(actor: String, provider: String,
   return [actor, ".engine.provider is ", provider, ": ", refused].joined()
 }
 
+/// An actor whose model's provider says that it does not hold a reply to a schema, or does not say that it does (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, `{model}` its model, and `{refused}` definitions/tables/worker/messages.ml's `errors` row `no-structured-outputs` or `catalogue-no-structured-outputs`.
+///
+/// protocol/specs/src/librarian/messages.json, /boot/12/refusal.
+public func librarianMessagesBootSchemaUnheld(actor: String, model: String, refused: String)
+  -> String
+{
+  return [actor, ".engine.model is ", model, ": ", refused].joined()
+}
+
+/// A request that arrives while as many of its channel wait as definitions/tables/librarian/places.ml lets wait: `{channel}` is the channel, and `{waiting}` how many wait, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /failures/0/message.
+public func librarianMessagesFailuresBusy(waiting: String, channel: String) -> String {
+  return [
+    "The librarian is busy: ", waiting, " requests on ", channel,
+    " already wait to be answered. Ask again later",
+  ].joined()
+}
+
+/// An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/actor.
+public func librarianMessagesLoggedSchemaUnansweredFieldsActor(actor: String) -> String {
+  return [actor].joined()
+}
+
+/// An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/model.
+public func librarianMessagesLoggedSchemaUnansweredFieldsModel(model: String) -> String {
+  return [model].joined()
+}
+
 /// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
 public func librarianMessagesLoggedRequestMalformedFieldsChannel(channel: String) -> String {
   return [channel].joined()
 }
 
 /// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
 public func librarianMessagesLoggedRequestMalformedFieldsFault(fault: String) -> String {
   return [fault].joined()
 }
 
 /// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/channel.
 public func librarianMessagesLoggedSignalMalformedFieldsChannel(channel: String) -> String {
   return [channel].joined()
 }
 
 /// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/fault.
 public func librarianMessagesLoggedSignalMalformedFieldsFault(fault: String) -> String {
   return [fault].joined()
 }
 
 /// A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/3/fields/resourceId.
 public func librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
+/// A resource of a lexical page whose bytes, which are its text, cannot be read or decoded (LIBRARIAN.md § Text search): `{resourceId}` is the resource. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/5/fields/resourceId.
+public func librarianMessagesLoggedPreviewUnreadFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A reply that cannot be sent, once the transport gives up (LIBRARIAN.md § Order): `{channel}` is the channel of the request. `correlationId` is the request's, and `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/6/fields/channel.
+public func librarianMessagesLoggedReplyUnsentFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
+/// The failure that tells whoever asked of a `reply-unsent`, where it cannot be sent either: `{channel}` is the channel of the request. `correlationId` is the request's, and `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/channel.
+public func librarianMessagesLoggedFailureUnsentFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
 /// A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+/// protocol/specs/src/librarian/messages.json, /logged/10/fields/count.
 public func librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: String) -> String {
   return [count].joined()
 }
 
 /// A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/count.
 public func librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: String) -> String {
   return [count].joined()
 }
 
 /// A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+/// protocol/specs/src/librarian/messages.json, /logged/12/fields/count.
 public func librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: String) -> String {
   return [count].joined()
 }
 
 /// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/chunkHits.
 public func librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: String) -> String {
   return [chunkHits].joined()
 }
 
 /// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resources.
 public func librarianMessagesLoggedTextScoresFieldsResources(resources: String) -> String {
   return [resources].joined()
 }
 
 /// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/aboveFloor.
 public func librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: String) -> String {
   return [aboveFloor].joined()
 }
 
 /// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/belowFloor.
 public func librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: String) -> String {
   return [belowFloor].joined()
 }
 
 /// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId.
 public func librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+/// protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence.
 public func librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: String) -> String {
   return [lastSequence].joined()
 }
 
 /// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
 public func librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/17/fields/resourceId.
 public func librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+/// protocol/specs/src/librarian/messages.json, /logged/17/fields/motivation.
 public func librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: String) -> String {
   return [motivation].joined()
 }
 
 /// A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId.
 public func librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.
 ///
-/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+/// protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId.
 public func librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }

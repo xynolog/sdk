@@ -277,6 +277,23 @@ the coming release's, and gathers its changes as they land.
   what something else holds just then, is tried again. The `job` rule of
   `ClientTables.RetryRules` lists the status. Nothing the SDK does asks that
   rule.
+- **Breaking:** Protocol cf5c3f7 (protocol#256): a Librarian's health says more
+  than that it is up. `LibrarianHealth` requires `Stream`, `Stores` and
+  `Models`: the state of its stream of the bus, and how the last thing it asked
+  of each store and of each model ended, as `LibrarianStoreAsked` and
+  `LibrarianModelAsked`.
+- Protocol cf5c3f7 (protocol#256):
+  `ServiceTexts.LibrarianMessagesBootSchemaUnheld` is a Librarian's refusal to
+  start with a model that holds no reply to a schema.
+  `ServiceTables.LibrarianPlaces` is `librarian/places.json`, how many requests
+  of a channel it answers at once and how many wait, and
+  `ServiceTexts.LibrarianMessagesFailuresBusy` is what it says to one more. The
+  other messages it logs of its own have a function for each text they fill.
+- Protocol cf5c3f7 (protocol#255): `ProtocolData.IdentifiersLinkCases` reads
+  Protocol's new `identifiers/link-cases.json`, how a `xynolog://` link to a
+  knowledge base, a resource or an annotation is written and read, as
+  `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
+  none of its cases.
 
 ### Fixed
 

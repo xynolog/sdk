@@ -72,6 +72,8 @@ pub const DISCOVERY_INTERVAL: std::time::Duration = std::time::Duration::from_mi
 pub const CHECKS_AT_ONCE_COUNT: usize = 4;
 /// How long a service asked for its engines' limits waits for what a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one provider that is slow or gone does not keep back what the others said. Whoever asks is choosing a model, and is told of the rest at once.
 pub const INFERENCE_LIMITS_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
+/// How long a Librarian that starts waits to learn whether each of its actors' models holds a reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from starting: it logs that it does not know, and starts.
+pub const INFERENCE_SCHEMA_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

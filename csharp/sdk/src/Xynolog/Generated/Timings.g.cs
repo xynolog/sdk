@@ -44,4 +44,5 @@ internal static class Timings
     internal const int DiscoveryIntervalMs = 5000;
     internal const int ChecksAtOnceCount = 4;
     internal const int InferenceLimitsTimeoutMs = 1500;
+    internal const int InferenceSchemaTimeoutMs = 1500;
 }

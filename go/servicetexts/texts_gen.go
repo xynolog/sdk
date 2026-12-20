@@ -822,8 +822,48 @@ func LibrarianMessagesBootProviderUnmade(actor string, provider string, refused 
 	return actor + ".engine.provider is " + provider + ": " + refused
 }
 
+// LibrarianMessagesBootSchemaUnheld fills
+// protocol/specs/src/librarian/messages.json, /boot/12/refusal. An actor
+// whose model's provider says that it does not hold a reply to a schema, or
+// does not say that it does (LIBRARIAN.md § Boot): `{actor}` is the actor,
+// `matcher` or `gatherer`, `{model}` its model, and `{refused}`
+// definitions/tables/worker/messages.ml's `errors` row
+// `no-structured-outputs` or `catalogue-no-structured-outputs`.
+func LibrarianMessagesBootSchemaUnheld(actor string, model string, refused string) string {
+	return actor + ".engine.model is " + model + ": " + refused
+}
+
+// LibrarianMessagesFailuresBusy fills
+// protocol/specs/src/librarian/messages.json, /failures/0/message. A request
+// that arrives while as many of its channel wait as
+// definitions/tables/librarian/places.ml lets wait: `{channel}` is the
+// channel, and `{waiting}` how many wait, in decimal digits.
+func LibrarianMessagesFailuresBusy(waiting string, channel string) string {
+	return "The librarian is busy: " + waiting + " requests on " + channel + " already wait to be answered. Ask again later"
+}
+
+// LibrarianMessagesLoggedSchemaUnansweredFieldsActor fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/actor. An
+// actor whose model's provider did not say, within `inferenceSchemaTimeoutMs`
+// of definitions/tables/client/timing.ml, whether the model holds a reply to
+// a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor,
+// `matcher` or `gatherer`, and `{model}` its model. `error` says why.
+func LibrarianMessagesLoggedSchemaUnansweredFieldsActor(actor string) string {
+	return actor
+}
+
+// LibrarianMessagesLoggedSchemaUnansweredFieldsModel fills
+// protocol/specs/src/librarian/messages.json, /logged/0/fields/model. An
+// actor whose model's provider did not say, within `inferenceSchemaTimeoutMs`
+// of definitions/tables/client/timing.ml, whether the model holds a reply to
+// a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor,
+// `matcher` or `gatherer`, and `{model}` its model. `error` says why.
+func LibrarianMessagesLoggedSchemaUnansweredFieldsModel(model string) string {
+	return model
+}
+
 // LibrarianMessagesLoggedRequestMalformedFieldsChannel fills
-// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel. A
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. A
 // request whose payload is not its channel's (LIBRARIAN.md § What it
 // answers), answered or not: `{channel}` is the channel, and `{fault}` the
 // frame's first fault, in the words of
@@ -833,7 +873,7 @@ func LibrarianMessagesLoggedRequestMalformedFieldsChannel(channel string) string
 }
 
 // LibrarianMessagesLoggedRequestMalformedFieldsFault fills
-// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault. A
+// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. A
 // request whose payload is not its channel's (LIBRARIAN.md § What it
 // answers), answered or not: `{channel}` is the channel, and `{fault}` the
 // frame's first fault, in the words of
@@ -843,7 +883,7 @@ func LibrarianMessagesLoggedRequestMalformedFieldsFault(fault string) string {
 }
 
 // LibrarianMessagesLoggedSignalMalformedFieldsChannel fills
-// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. A
+// protocol/specs/src/librarian/messages.json, /logged/2/fields/channel. A
 // signal it follows (definitions/tables/librarian/followed.ml) whose payload
 // is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
 // first fault, in the words of definitions/tables/client/fault_words.ml.
@@ -852,7 +892,7 @@ func LibrarianMessagesLoggedSignalMalformedFieldsChannel(channel string) string 
 }
 
 // LibrarianMessagesLoggedSignalMalformedFieldsFault fills
-// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. A
+// protocol/specs/src/librarian/messages.json, /logged/2/fields/fault. A
 // signal it follows (definitions/tables/librarian/followed.ml) whose payload
 // is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
 // first fault, in the words of definitions/tables/client/fault_words.ml.
@@ -861,7 +901,7 @@ func LibrarianMessagesLoggedSignalMalformedFieldsFault(fault string) string {
 }
 
 // LibrarianMessagesLoggedViewUnreadFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/3/fields/resourceId. A
 // view that only adds to an answer and cannot be read (LIBRARIAN.md § What a
 // failed read does): `{resourceId}` is the resource it is the view of.
 // `error` says why.
@@ -869,8 +909,35 @@ func LibrarianMessagesLoggedViewUnreadFieldsResourceId(resourceId string) string
 	return resourceId
 }
 
+// LibrarianMessagesLoggedPreviewUnreadFieldsResourceId fills
+// protocol/specs/src/librarian/messages.json, /logged/5/fields/resourceId. A
+// resource of a lexical page whose bytes, which are its text, cannot be read
+// or decoded (LIBRARIAN.md § Text search): `{resourceId}` is the resource.
+// `error` says why.
+func LibrarianMessagesLoggedPreviewUnreadFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
+// LibrarianMessagesLoggedReplyUnsentFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/6/fields/channel. A
+// reply that cannot be sent, once the transport gives up (LIBRARIAN.md §
+// Order): `{channel}` is the channel of the request. `correlationId` is the
+// request's, and `error` says why.
+func LibrarianMessagesLoggedReplyUnsentFieldsChannel(channel string) string {
+	return channel
+}
+
+// LibrarianMessagesLoggedFailureUnsentFieldsChannel fills
+// protocol/specs/src/librarian/messages.json, /logged/7/fields/channel. The
+// failure that tells whoever asked of a `reply-unsent`, where it cannot be
+// sent either: `{channel}` is the channel of the request. `correlationId` is
+// the request's, and `error` says why.
+func LibrarianMessagesLoggedFailureUnsentFieldsChannel(channel string) string {
+	return channel
+}
+
 // LibrarianMessagesLoggedNeighboursFromViewsFieldsCount fills
-// protocol/specs/src/librarian/messages.json, /logged/4/fields/count. A
+// protocol/specs/src/librarian/messages.json, /logged/10/fields/count. A
 // reference search (LIBRARIAN.md § Reference search) that had neighbours the
 // graph does not hold, or could not read, and the views do, so that each is
 // described from its view: `{count}` is how many, in decimal digits.
@@ -879,7 +946,7 @@ func LibrarianMessagesLoggedNeighboursFromViewsFieldsCount(count string) string 
 }
 
 // LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount fills
-// protocol/specs/src/librarian/messages.json, /logged/5/fields/count. A
+// protocol/specs/src/librarian/messages.json, /logged/11/fields/count. A
 // reference search (LIBRARIAN.md § Reference search) that had resources the
 // vector index answered the graph does not hold, or could not read, and the
 // views do, so that each is described from its view: `{count}` is how many,
@@ -889,7 +956,7 @@ func LibrarianMessagesLoggedVectorHitsFromViewsFieldsCount(count string) string 
 }
 
 // LibrarianMessagesLoggedTextHitsFromViewsFieldsCount fills
-// protocol/specs/src/librarian/messages.json, /logged/6/fields/count. A text
+// protocol/specs/src/librarian/messages.json, /logged/12/fields/count. A text
 // search answered by meaning (LIBRARIAN.md § Text search) that had resources
 // on its page the graph does not hold, or could not read, and the views do,
 // so that each is described from its view: `{count}` is how many, in decimal
@@ -899,7 +966,7 @@ func LibrarianMessagesLoggedTextHitsFromViewsFieldsCount(count string) string {
 }
 
 // LibrarianMessagesLoggedTextScoresFieldsChunkHits fills
-// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits. A
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/chunkHits. A
 // text search the vector index answered (LIBRARIAN.md § Text search):
 // `{chunkHits}` is how many chunks it answered, `{resources}` how many
 // resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
@@ -911,7 +978,7 @@ func LibrarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits string) string {
 }
 
 // LibrarianMessagesLoggedTextScoresFieldsResources fills
-// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources. A
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/resources. A
 // text search the vector index answered (LIBRARIAN.md § Text search):
 // `{chunkHits}` is how many chunks it answered, `{resources}` how many
 // resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
@@ -923,7 +990,7 @@ func LibrarianMessagesLoggedTextScoresFieldsResources(resources string) string {
 }
 
 // LibrarianMessagesLoggedTextScoresFieldsAboveFloor fills
-// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor. A
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/aboveFloor. A
 // text search the vector index answered (LIBRARIAN.md § Text search):
 // `{chunkHits}` is how many chunks it answered, `{resources}` how many
 // resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
@@ -935,7 +1002,7 @@ func LibrarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor string) string
 }
 
 // LibrarianMessagesLoggedTextScoresFieldsBelowFloor fills
-// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor. A
+// protocol/specs/src/librarian/messages.json, /logged/13/fields/belowFloor. A
 // text search the vector index answered (LIBRARIAN.md § Text search):
 // `{chunkHits}` is how many chunks it answered, `{resources}` how many
 // resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of
@@ -947,7 +1014,7 @@ func LibrarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor string) string
 }
 
 // LibrarianMessagesLoggedGraphBehindFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId. A
 // gather of a resource the views hold, and the graph did not come to hold
 // within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
 // the resource, and `{lastSequence}` the sequence number its view states, in
@@ -957,7 +1024,7 @@ func LibrarianMessagesLoggedGraphBehindFieldsResourceId(resourceId string) strin
 }
 
 // LibrarianMessagesLoggedGraphBehindFieldsLastSequence fills
-// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+// protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence.
 // A gather of a resource the views hold, and the graph did not come to hold
 // within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is
 // the resource, and `{lastSequence}` the sequence number its view states, in
@@ -967,7 +1034,7 @@ func LibrarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence string) s
 }
 
 // LibrarianMessagesLoggedIndexUnsettledFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId. A
 // gather of a resource whose bytes the Smelter decided nothing of within the
 // settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the
 // resource.
@@ -976,7 +1043,7 @@ func LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId string) st
 }
 
 // LibrarianMessagesLoggedCitationsSoughtFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/17/fields/resourceId. A
 // request for what refers to a resource, before anything is read
 // (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
 // and `{motivation}` the motivation the request names, or `all` where it
@@ -986,7 +1053,7 @@ func LibrarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId string) s
 }
 
 // LibrarianMessagesLoggedCitationsSoughtFieldsMotivation fills
-// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation. A
+// protocol/specs/src/librarian/messages.json, /logged/17/fields/motivation. A
 // request for what refers to a resource, before anything is read
 // (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource,
 // and `{motivation}` the motivation the request names, or `all` where it
@@ -996,7 +1063,7 @@ func LibrarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation string) s
 }
 
 // LibrarianMessagesLoggedCitingFromViewFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId. A
 // resource a page's annotations are on (LIBRARIAN.md § What refers to a
 // resource) that the graph does not hold, or could not read, and the views
 // do: `{resourceId}` is the resource.
@@ -1005,7 +1072,7 @@ func LibrarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId string) st
 }
 
 // LibrarianMessagesLoggedCitingUndescribedFieldsResourceId fills
-// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId. A
+// protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId. A
 // resource a page's annotations are on that neither the graph nor a view that
 // can be read describes, so that its entries state no name (LIBRARIAN.md §
 // What refers to a resource): `{resourceId}` is the resource. Where its view

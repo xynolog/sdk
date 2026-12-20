@@ -8252,7 +8252,7 @@ export const REQUIRED_SCHEMAS: {
   },
   LibrarianHealth: {
     kinds: ['object'],
-    required: ['status', 'kb', 'actors'],
+    required: ['status', 'kb', 'actors', 'stream', 'stores', 'models'],
     members: {
       actors: {
         kinds: ['array'],
@@ -8260,9 +8260,33 @@ export const REQUIRED_SCHEMAS: {
         items: { kinds: ['string'], enum: ['matcher', 'gatherer'] },
       },
       kb: { ref: 'KbDid' },
+      models: {
+        kinds: ['object'],
+        required: ['embedding', 'matcher', 'gatherer'],
+        members: {
+          embedding: { ref: 'LibrarianModelAsked' },
+          gatherer: { ref: 'LibrarianModelAsked' },
+          matcher: { ref: 'LibrarianModelAsked' },
+        },
+        closed: ['embedding', 'gatherer', 'matcher'],
+      },
       status: { kinds: ['string'], enum: ['ok'] },
+      stores: {
+        kinds: ['object'],
+        required: ['graph', 'vectors'],
+        members: {
+          graph: { ref: 'LibrarianStoreAsked' },
+          vectors: { ref: 'LibrarianStoreAsked' },
+        },
+        closed: ['graph', 'vectors'],
+      },
+      stream: { ref: 'ConnectionState' },
     },
-    closed: ['actors', 'kb', 'status'],
+    closed: ['actors', 'kb', 'models', 'status', 'stores', 'stream'],
+  },
+  LibrarianModelAsked: {
+    kinds: ['string'],
+    enum: ['unasked', 'answered', 'failed'],
   },
   LibrarianPromptScore: {
     kinds: ['object'],
@@ -8276,6 +8300,7 @@ export const REQUIRED_SCHEMAS: {
     members: { suggestion: { kinds: ['string'] } },
     closed: ['suggestion'],
   },
+  LibrarianStoreAsked: { kinds: ['string'], enum: ['answered', 'failed'] },
   LimitRefusal: {
     kinds: ['object'],
     allOf: [

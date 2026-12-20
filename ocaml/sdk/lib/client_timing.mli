@@ -35,6 +35,7 @@ val search_debounce_ms : int
 val discovery_interval_ms : int
 val checks_at_once_count : int
 val inference_limits_timeout_ms : int
+val inference_schema_timeout_ms : int
 
 type client = {
   bus_request_timeout_ms : int;

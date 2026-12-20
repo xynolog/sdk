@@ -16,6 +16,7 @@ module Jobs_storage = Jobs_storage
 module Librarian_answer_formats = Librarian_answer_formats
 module Librarian_followed = Librarian_followed
 module Librarian_messages = Librarian_messages
+module Librarian_places = Librarian_places
 module Service_environment_boot_refusals = Service_environment_boot_refusals
 module Service_environment_variables = Service_environment_variables
 module Service_telemetry_log_lines = Service_telemetry_log_lines

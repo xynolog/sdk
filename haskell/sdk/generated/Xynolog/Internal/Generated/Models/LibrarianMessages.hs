@@ -8,18 +8,20 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.ArchivistMessages
 import Xynolog.Internal.Generated.Models.LogLevel
 
 data LibrarianMessages = LibrarianMessages
   { librarianMessagesComment :: Text,
     librarianMessagesBoot :: [WorkerMessagesBootItem],
+    librarianMessagesFailures :: [ArchivistMessagesUnsentItem],
     librarianMessagesLogged :: [SmelterMessagesLoggedItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON LibrarianMessages where parseJSON = withObject "LibrarianMessages" (\fields -> LibrarianMessages <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "logged"))
+instance FromJSON LibrarianMessages where parseJSON = withObject "LibrarianMessages" (\fields -> LibrarianMessages <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "failures") <*> (fields .: "logged"))
 
-instance ToJSON LibrarianMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (librarianMessagesComment value))], [("boot", toJSON (librarianMessagesBoot value))], [("logged", toJSON (librarianMessagesLogged value))]]))
+instance ToJSON LibrarianMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (librarianMessagesComment value))], [("boot", toJSON (librarianMessagesBoot value))], [("failures", toJSON (librarianMessagesFailures value))], [("logged", toJSON (librarianMessagesLogged value))]]))
 
 data SmelterMessagesLoggedItem = SmelterMessagesLoggedItem
   { smelterMessagesLoggedItemName :: Text,

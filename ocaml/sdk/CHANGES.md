@@ -210,6 +210,26 @@ the coming release's, and gathers its changes as they land.
   what something else holds just then, is tried again. `Retry.Job` is the rule
   that says so, and it answers that the status is worth another attempt, where
   it answered that it was not.
+- **Breaking:** Protocol cf5c3f7 (protocol#256): a Librarian's health says more
+  than that it is up. `Records.Librarian_health` requires `stream`, `stores` and
+  `models`: the state of its stream of the bus, and how the last thing it asked
+  of each store and of each model ended, as `Enums.Librarian_store_asked` and
+  `Enums.Librarian_model_asked`.
+- Protocol cf5c3f7 (protocol#256):
+  `Service_texts.librarian_messages_boot_schema_unheld` is a Librarian's
+  refusal to start with a model that holds no reply to a schema.
+  `Client_timing.inference_schema_timeout_ms` is how long one that starts waits
+  to learn whether its models hold a reply to a schema.
+  `Service_tables.Librarian_places.table` is `librarian/places.json`, how many
+  requests of a channel it answers at once and how many wait, and
+  `Service_texts.librarian_messages_failures_busy` is what it says to one more.
+  The other messages it logs of its own have a function for each text they
+  fill.
+- Protocol cf5c3f7 (protocol#255): `Protocol_data.identifiers_link_cases` reads
+  Protocol's new `identifiers/link-cases.json`, how a `xynolog://` link to a
+  knowledge base, a resource or an annotation is written and read, as
+  `Protocol_data.Identifiers_link_cases.t`. The SDK writes and reads no link
+  yet, so it runs none of its cases.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

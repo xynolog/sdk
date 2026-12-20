@@ -38,6 +38,7 @@ __all__ = [
     "HOVER_DELAY_MS",
     "INFERENCE_HEARTBEAT_MS",
     "INFERENCE_LIMITS_TIMEOUT_MS",
+    "INFERENCE_SCHEMA_TIMEOUT_MS",
     "INFERENCE_TIMEOUT_MS",
     "JOB_CLAIM_TIMEOUT_MS",
     "JOB_POLL_MS",
@@ -250,6 +251,11 @@ CHECKS_AT_ONCE_COUNT: Final = 4
 # Whoever asks is choosing a model, and is told of the rest at once.
 INFERENCE_LIMITS_TIMEOUT_MS: Final = 1500
 
+# How long a Librarian that starts waits to learn whether each of its actors' models holds a
+# reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from
+# starting: it logs that it does not know, and starts.
+INFERENCE_SCHEMA_TIMEOUT_MS: Final = 1500
+
 # Every entry's name, as the table states it.
 TIMING_NAMES: Final[tuple[str, ...]] = (
     "busRequestTimeoutMs",
@@ -297,6 +303,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "discoveryIntervalMs",
     "checksAtOnceCount",
     "inferenceLimitsTimeoutMs",
+    "inferenceSchemaTimeoutMs",
 )
 
 

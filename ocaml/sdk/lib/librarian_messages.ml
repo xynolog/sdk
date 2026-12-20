@@ -98,6 +98,35 @@ let worker_messages_boot_item_of_json :
     ]
     ""
 
+type archivist_messages_unsent_item = {
+  name : string;
+  situation : string;
+  message : string;
+}
+
+let archivist_messages_unsent_item_json (r : archivist_messages_unsent_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("name", (fun s -> `String s) r.name);
+         Option.Some ("situation", (fun s -> `String s) r.situation);
+         Option.Some ("message", (fun s -> `String s) r.message);
+       ])
+
+let archivist_messages_unsent_item_of_json :
+    Yojson.Safe.t -> (archivist_messages_unsent_item, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "situation"; "message" ] members in
+      let* v_name = required string "name" members in
+      let* v_situation = required string "situation" members in
+      let* v_message = required string "message" members in
+      Ok
+        ({ name = v_name; situation = v_situation; message = v_message }
+          : archivist_messages_unsent_item)
+  | _ -> malformed ""
+
 type log_level = Error | Warn | Info | Http | Debug
 
 let log_level_value = function
@@ -175,6 +204,7 @@ let smelter_messages_logged_item_of_json :
 type t = {
   comment : string;
   boot : worker_messages_boot_item list;
+  failures : archivist_messages_unsent_item list;
   logged : smelter_messages_logged_item list;
 }
 
@@ -188,6 +218,10 @@ let t_json (r : t) =
              (fun l -> `List (List.map worker_messages_boot_item_json l)) r.boot
            );
          Option.Some
+           ( "failures",
+             (fun l -> `List (List.map archivist_messages_unsent_item_json l))
+               r.failures );
+         Option.Some
            ( "logged",
              (fun l -> `List (List.map smelter_messages_logged_item_json l))
                r.logged );
@@ -197,19 +231,31 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "$comment"; "boot"; "logged" ] members in
+      let* () = only [ "$comment"; "boot"; "failures"; "logged" ] members in
       let* v_comment = required string "$comment" members in
       let* v_boot =
         required
           (list (record worker_messages_boot_item_of_json))
           "boot" members
       in
+      let* v_failures =
+        required
+          (list (record archivist_messages_unsent_item_of_json))
+          "failures" members
+      in
       let* v_logged =
         required
           (list (record smelter_messages_logged_item_of_json))
           "logged" members
       in
-      Ok ({ comment = v_comment; boot = v_boot; logged = v_logged } : t)
+      Ok
+        ({
+           comment = v_comment;
+           boot = v_boot;
+           failures = v_failures;
+           logged = v_logged;
+         }
+          : t)
   | _ -> malformed ""
 
 let table : t =
@@ -227,10 +273,12 @@ let table : t =
         `LibrarianConfig`; any other row is the Librarian's own. A refusal \
         names the member of the document that is refused, and never a variable \
         the document names: a secret written where its variable's name belongs \
-        is a value found in the document. `logged` is each such message of its \
-        own it logs, at its `level`, with the facts named in `fields`, each of \
-        the form given, and the facts named in `carries` beside them. What \
-        other services log too is stated once for all of them: `confirmed` in \
+        is a value found in the document. `failures` is each failure of a \
+        request that is the Librarian's own, as its `message`, on the \
+        request's failure channel. `logged` is each such message of its own it \
+        logs, at its `level`, with the facts named in `fields`, each of the \
+        form given, and the facts named in `carries` beside them. What other \
+        services log too is stated once for all of them: `confirmed` in \
         definitions/tables/service_telemetry/messages.ml, and what a driver of \
         a model and a limits answer log in \
         definitions/tables/worker/messages.ml.";
@@ -383,9 +431,56 @@ let table : t =
              }
               : own_boot_refusal)
            : worker_messages_boot_item);
+         (Own_boot_refusal
+            ({
+               name = "schema-unheld";
+               situation =
+                 "An actor whose model's provider says that it does not hold a \
+                  reply to a schema, or does not say that it does \
+                  (LIBRARIAN.md \194\167 Boot): `{actor}` is the actor, \
+                  `matcher` or `gatherer`, `{model}` its model, and \
+                  `{refused}` definitions/tables/worker/messages.ml's `errors` \
+                  row `no-structured-outputs` or \
+                  `catalogue-no-structured-outputs`.";
+               refusal = "{actor}.engine.model is {model}: {refused}";
+             }
+              : own_boot_refusal)
+           : worker_messages_boot_item);
+       ];
+     failures =
+       [
+         ({
+            name = "busy";
+            situation =
+              "A request that arrives while as many of its channel wait as \
+               definitions/tables/librarian/places.ml lets wait: `{channel}` \
+               is the channel, and `{waiting}` how many wait, in decimal \
+               digits.";
+            message =
+              "The librarian is busy: {waiting} requests on {channel} already \
+               wait to be answered. Ask again later";
+          }
+           : archivist_messages_unsent_item);
        ];
      logged =
        [
+         ({
+            name = "schema-unanswered";
+            level = (Warn : log_level);
+            situation =
+              "An actor whose model's provider did not say, within \
+               `inferenceSchemaTimeoutMs` of \
+               definitions/tables/client/timing.ml, whether the model holds a \
+               reply to a schema, or failed to (LIBRARIAN.md \194\167 Boot): \
+               `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` \
+               its model. `error` says why.";
+            message =
+              "Not known whether a model holds a reply to a schema: the \
+               Librarian starts without knowing";
+            fields = [ ("actor", "{actor}"); ("model", "{model}") ];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
          ({
             name = "request-malformed";
             level = (Error : log_level);
@@ -434,6 +529,70 @@ let table : t =
                those it mentions cannot be read (LIBRARIAN.md \194\167 Names). \
                `error` says why.";
             message = "Profiles projection unreadable: this reply names no one";
+            fields = [];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "preview-unread";
+            level = (Warn : log_level);
+            situation =
+              "A resource of a lexical page whose bytes, which are its text, \
+               cannot be read or decoded (LIBRARIAN.md \194\167 Text search): \
+               `{resourceId}` is the resource. `error` says why.";
+            message =
+              "A resource's text could not be read: it is found without a \
+               preview";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "reply-unsent";
+            level = (Error : log_level);
+            situation =
+              "A reply that cannot be sent, once the transport gives up \
+               (LIBRARIAN.md \194\167 Order): `{channel}` is the channel of \
+               the request. `correlationId` is the request's, and `error` says \
+               why.";
+            message = "A reply could not be sent";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "correlationId"; "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "failure-unsent";
+            level = (Error : log_level);
+            situation =
+              "The failure that tells whoever asked of a `reply-unsent`, where \
+               it cannot be sent either: `{channel}` is the channel of the \
+               request. `correlationId` is the request's, and `error` says \
+               why.";
+            message = "Nor was the failure that says so";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "correlationId"; "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "search-without-vectors";
+            level = (Warn : log_level);
+            situation =
+              "A reference search whose embedding or whose read of the vector \
+               index failed (LIBRARIAN.md \194\167 Reference search). `error` \
+               says why.";
+            message = "Vector search failed, falling back to structural search";
+            fields = [];
+            carries = [ "error" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "search-without-scores";
+            level = (Warn : log_level);
+            situation =
+              "A reference search whose model gave no scores (LIBRARIAN.md \
+               \194\167 Reference search). `error` says why.";
+            message =
+              "Inference semantic scoring failed, using structural scores only";
             fields = [];
             carries = [ "error" ];
           }

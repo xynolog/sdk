@@ -15574,7 +15574,7 @@ pub struct LibrarianFollowed {
 
 schema!(LibrarianFollowed);
 
-/// The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
+/// The Librarian's health answer (LIBRARIAN.md § Health): six members, each from what the Librarian holds, for it asks nothing of the gateway, its stores or its models to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it. Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers has begun to answer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianHealth {
@@ -15583,15 +15583,30 @@ pub struct LibrarianHealth {
     pub kb: KbDid,
     /// The two actors it runs, `matcher` and `gatherer`.
     pub actors: Vec<LibrarianHealthActorsItem>,
+    /// The state of its own stream of the bus, one of definitions/tables/client/connection_states.ml's. Requests reach it while it is `open`.
+    pub stream: ConnectionState,
+    /// How the last thing it asked of each of its stores ended.
+    pub stores: LibrarianHealthStores,
+    /// How the last thing it asked of each of its models ended.
+    pub models: LibrarianHealthModels,
 }
 
 impl LibrarianHealth {
     /// The `LibrarianHealth` that states these and nothing else.
-    pub fn new(kb: KbDid, actors: Vec<LibrarianHealthActorsItem>) -> Self {
+    pub fn new(
+        kb: KbDid,
+        actors: Vec<LibrarianHealthActorsItem>,
+        stream: ConnectionState,
+        stores: LibrarianHealthStores,
+        models: LibrarianHealthModels,
+    ) -> Self {
         Self {
             status: LibrarianHealthStatus::Ok,
             kb,
             actors,
+            stream,
+            stores,
+            models,
         }
     }
 }
@@ -15619,6 +15634,18 @@ impl LibrarianHealthActorsItem {
     }
 }
 
+/// How the last thing it asked of each of its models ended.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianHealthModels {
+    /// The model that makes the vector of a search's words, by its last embedding.
+    pub embedding: LibrarianModelAsked,
+    /// The model that scores the candidates of a reference, by its last generation.
+    pub matcher: LibrarianModelAsked,
+    /// The model that writes what a gather and a summary carry, by its last generation.
+    pub gatherer: LibrarianModelAsked,
+}
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -15636,7 +15663,17 @@ impl LibrarianHealthStatus {
     }
 }
 
-/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
+/// How the last thing it asked of each of its stores ended.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianHealthStores {
+    /// Its graph database.
+    pub graph: LibrarianStoreAsked,
+    /// Its vector index. One that says it has no such collection answered.
+    pub vectors: LibrarianStoreAsked,
+}
+
+/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, of the failures it answers that are the Librarian's own, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianMessages {
@@ -15645,11 +15682,58 @@ pub struct LibrarianMessages {
     pub _comment: String,
     /// Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
+    /// Each failure of a request that is the Librarian's own, on the request's failure channel.
+    pub failures: Vec<ArchivistMessagesUnsentItem>,
     /// Each message the Librarian logs that a reader of its output relies on.
     pub logged: Vec<SmelterMessagesLoggedItem>,
 }
 
 schema!(LibrarianMessages);
+
+/// How the last thing a Librarian asked of one of its models ended (LIBRARIAN.md § Health): `unasked` of one it has asked nothing since it started.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LibrarianModelAsked {
+    #[serde(rename = "unasked")]
+    Unasked,
+    #[serde(rename = "answered")]
+    Answered,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+impl LibrarianModelAsked {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LibrarianModelAsked::Unasked => "unasked",
+            LibrarianModelAsked::Answered => "answered",
+            LibrarianModelAsked::Failed => "failed",
+        }
+    }
+}
+
+schema!(LibrarianModelAsked);
+held!(LibrarianModelAsked);
+
+/// definitions/tables/librarian/places.ml: how many requests of one channel a Librarian answers at once, and how many wait.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianPlaces {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each request the two bounds are of: each has places of its own.
+    pub requests: Vec<String>,
+    /// How many requests of one channel are answered at once, at most.
+    #[serde(rename = "atOnce")]
+    pub at_once: u64,
+    /// How many requests of one channel wait, at most, beside those being answered.
+    pub waiting: u64,
+}
+
+schema!(LibrarianPlaces);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -15671,6 +15755,30 @@ pub struct LibrarianPromptSuggestion {
 
 schema!(LibrarianPromptSuggestion);
 held!(LibrarianPromptSuggestion);
+
+/// How the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md § Health). Reaching a store at its start is such a thing, so none is ever unasked.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LibrarianStoreAsked {
+    #[serde(rename = "answered")]
+    Answered,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+impl LibrarianStoreAsked {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LibrarianStoreAsked::Answered => "answered",
+            LibrarianStoreAsked::Failed => "failed",
+        }
+    }
+}
+
+schema!(LibrarianStoreAsked);
+held!(LibrarianStoreAsked);
 
 /// An ErrorResponse that names, in `code`, the limit the request met.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

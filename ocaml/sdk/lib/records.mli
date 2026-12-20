@@ -3518,30 +3518,6 @@ module Neo4j_graph_config : sig
     t -> ([ `Neo4jGraphConfig ] Models.t, Models.decode_error) result
 end
 
-module Librarian_health : sig
-  module Status : sig
-    type t = Ok
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  module Actors : sig
-    type t = Matcher | Gatherer
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { status : Status.t; kb : string; actors : Actors.t list }
-
-  val of_model : [ `LibrarianHealth ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `LibrarianHealth ] Models.t, Models.decode_error) result
-end
-
 module Librarian_prompt_score : sig
   type t = { candidate : float; score : float }
 
@@ -4460,6 +4436,25 @@ end
 
 module Librarian_config_search : sig
   type t = { semantic_floor : float }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Librarian_health_stores : sig
+  type t = {
+    graph : Enums.Librarian_store_asked.t;
+    vectors : Enums.Librarian_store_asked.t;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Librarian_health_models : sig
+  type t = {
+    embedding : Enums.Librarian_model_asked.t;
+    matcher : Enums.Librarian_model_asked.t;
+    gatherer : Enums.Librarian_model_asked.t;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5684,6 +5679,37 @@ module Librarian_engine_config : sig
 
   val to_model :
     t -> ([ `LibrarianEngineConfig ] Models.t, Models.decode_error) result
+end
+
+module Librarian_health : sig
+  module Status : sig
+    type t = Ok
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Actors : sig
+    type t = Matcher | Gatherer
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    status : Status.t;
+    kb : string;
+    actors : Actors.t list;
+    stream : Enums.Connection_state.t;
+    stores : Librarian_health_stores.t;
+    models : Librarian_health_models.t;
+  }
+
+  val of_model : [ `LibrarianHealth ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `LibrarianHealth ] Models.t, Models.decode_error) result
 end
 
 module Media_types_registry : sig
