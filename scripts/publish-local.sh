@@ -23,7 +23,7 @@ else
 fi
 for language in "${LANGUAGES[@]}"; do
   case "$language" in
-    typescript|python|rust|go|csharp|haskell|kotlin|ocaml|swift|codegen) ;;
+    typescript|python|rust|go|csharp|haskell|kotlin|ocaml|swift) ;;
     *) echo "Unknown SDK language: $language" >&2; exit 2 ;;
   esac
 done
@@ -120,11 +120,6 @@ for language in go csharp haskell kotlin ocaml swift; do
   fi
 done
 
-if has_language codegen; then
-  echo 'Building the generator in the OCaml toolchain container…'
-  bash "$ROOT/scripts/make-target.sh" codegen-binary "$LOCAL_PACKAGES/codegen"
-fi
-
 python3 "$ROOT/scripts/create-artifact-bundle.py" "${LANGUAGES[@]}"
 
 if [[ "$ALL_LANGUAGES" == true ]]; then
@@ -154,6 +149,5 @@ else
     kotlin) echo "Kotlin Maven artifacts are ready under: $LOCAL_PACKAGES/kotlin-maven" ;;
     ocaml) echo "OCaml package repository is ready under: $LOCAL_PACKAGES/opam-repo/repo" ;;
     swift) echo "Swift package archive is ready under: $LOCAL_PACKAGES/swift" ;;
-    codegen) echo "The generator is ready under: $LOCAL_PACKAGES/codegen" ;;
   esac
 fi

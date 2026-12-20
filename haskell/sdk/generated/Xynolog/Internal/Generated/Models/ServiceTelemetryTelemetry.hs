@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ServiceTelemetryTelemetry (ServiceTelemetryTelemetry (..), ServiceTelemetryTelemetryMetricsItem (..), ServiceTelemetryTelemetryMetricsItemAttributesItem (..), ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem (..), ServiceTelemetryTelemetryResourceItem (..), ServiceTelemetryTelemetrySpansItem (..), ServiceTelemetryTelemetrySpansItemAttributesItem (..), ServiceTelemetryTelemetrySpansItemAttributesItemValuesItem (..), ServiceTelemetryTelemetrySpansItemWhen (..), serviceTelemetryTelemetrySpansItemWhenText) where
+module Xynolog.Internal.Generated.Models.ServiceTelemetryTelemetry (ServiceTelemetryTelemetry (..), ServiceTelemetryTelemetryMetricsItem (..), ServiceTelemetryTelemetryMetricsItemAttributesItem (..), ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem (..), ServiceTelemetryTelemetryMetricsItemUnit (..), serviceTelemetryTelemetryMetricsItemUnitText, ServiceTelemetryTelemetryResourceItem (..), ServiceTelemetryTelemetrySpansItem (..), ServiceTelemetryTelemetrySpansItemAttributesItem (..), ServiceTelemetryTelemetrySpansItemAttributesItemValuesItem (..), ServiceTelemetryTelemetrySpansItemWhen (..), serviceTelemetryTelemetrySpansItemWhenText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -30,6 +30,7 @@ data ServiceTelemetryTelemetryMetricsItem = ServiceTelemetryTelemetryMetricsItem
   { serviceTelemetryTelemetryMetricsItemName :: Text,
     serviceTelemetryTelemetryMetricsItemServices :: [ServiceTelemetryTelemetrySpansItemServicesItem],
     serviceTelemetryTelemetryMetricsItemInstrument :: ServiceTelemetryTelemetryMetricsItemInstrument,
+    serviceTelemetryTelemetryMetricsItemUnit :: Maybe ServiceTelemetryTelemetryMetricsItemUnit,
     serviceTelemetryTelemetryMetricsItemWhen :: ServiceTelemetryTelemetrySpansItemWhen,
     serviceTelemetryTelemetryMetricsItemPlanes :: Maybe [GatewayConfigSignalType],
     serviceTelemetryTelemetryMetricsItemMeaning :: Text,
@@ -37,9 +38,9 @@ data ServiceTelemetryTelemetryMetricsItem = ServiceTelemetryTelemetryMetricsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceTelemetryTelemetryMetricsItem where parseJSON = withObject "ServiceTelemetryTelemetryMetricsItem" (\fields -> ServiceTelemetryTelemetryMetricsItem <$> (fields .: "name") <*> (fields .: "services") <*> (fields .: "instrument") <*> (fields .: "when") <*> optional fields "planes" <*> (fields .: "meaning") <*> (fields .: "attributes"))
+instance FromJSON ServiceTelemetryTelemetryMetricsItem where parseJSON = withObject "ServiceTelemetryTelemetryMetricsItem" (\fields -> ServiceTelemetryTelemetryMetricsItem <$> (fields .: "name") <*> (fields .: "services") <*> (fields .: "instrument") <*> optional fields "unit" <*> (fields .: "when") <*> optional fields "planes" <*> (fields .: "meaning") <*> (fields .: "attributes"))
 
-instance ToJSON ServiceTelemetryTelemetryMetricsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceTelemetryTelemetryMetricsItemName value))], [("services", toJSON (serviceTelemetryTelemetryMetricsItemServices value))], [("instrument", toJSON (serviceTelemetryTelemetryMetricsItemInstrument value))], [("when", toJSON (serviceTelemetryTelemetryMetricsItemWhen value))], optionalPair "planes" (serviceTelemetryTelemetryMetricsItemPlanes value), [("meaning", toJSON (serviceTelemetryTelemetryMetricsItemMeaning value))], [("attributes", toJSON (serviceTelemetryTelemetryMetricsItemAttributes value))]]))
+instance ToJSON ServiceTelemetryTelemetryMetricsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceTelemetryTelemetryMetricsItemName value))], [("services", toJSON (serviceTelemetryTelemetryMetricsItemServices value))], [("instrument", toJSON (serviceTelemetryTelemetryMetricsItemInstrument value))], optionalPair "unit" (serviceTelemetryTelemetryMetricsItemUnit value), [("when", toJSON (serviceTelemetryTelemetryMetricsItemWhen value))], optionalPair "planes" (serviceTelemetryTelemetryMetricsItemPlanes value), [("meaning", toJSON (serviceTelemetryTelemetryMetricsItemMeaning value))], [("attributes", toJSON (serviceTelemetryTelemetryMetricsItemAttributes value))]]))
 
 data ServiceTelemetryTelemetryMetricsItemAttributesItem = ServiceTelemetryTelemetryMetricsItemAttributesItem
   { serviceTelemetryTelemetryMetricsItemAttributesItemKey :: Text,
@@ -59,6 +60,20 @@ instance FromJSON ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem w
 instance ToJSON ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem where
   toJSON (ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItemText value) = toJSON value
   toJSON (ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItemBoolean value) = toJSON value
+
+data ServiceTelemetryTelemetryMetricsItemUnit = ServiceTelemetryTelemetryMetricsItemUnitMs | ServiceTelemetryTelemetryMetricsItemUnitS | ServiceTelemetryTelemetryMetricsItemUnitBy deriving (Eq, Show)
+
+instance FromJSON ServiceTelemetryTelemetryMetricsItemUnit where parseJSON = \value -> if value == String "ms" then pure ServiceTelemetryTelemetryMetricsItemUnitMs else if value == String "s" then pure ServiceTelemetryTelemetryMetricsItemUnitS else if value == String "By" then pure ServiceTelemetryTelemetryMetricsItemUnitBy else fail "unknown enumeration member"
+
+instance ToJSON ServiceTelemetryTelemetryMetricsItemUnit where
+  toJSON ServiceTelemetryTelemetryMetricsItemUnitMs = String "ms"
+  toJSON ServiceTelemetryTelemetryMetricsItemUnitS = String "s"
+  toJSON ServiceTelemetryTelemetryMetricsItemUnitBy = String "By"
+
+serviceTelemetryTelemetryMetricsItemUnitText :: ServiceTelemetryTelemetryMetricsItemUnit -> Text
+serviceTelemetryTelemetryMetricsItemUnitText ServiceTelemetryTelemetryMetricsItemUnitMs = "ms"
+serviceTelemetryTelemetryMetricsItemUnitText ServiceTelemetryTelemetryMetricsItemUnitS = "s"
+serviceTelemetryTelemetryMetricsItemUnitText ServiceTelemetryTelemetryMetricsItemUnitBy = "By"
 
 data ServiceTelemetryTelemetryResourceItem = ServiceTelemetryTelemetryResourceItem
   { serviceTelemetryTelemetryResourceItemKey :: Text,

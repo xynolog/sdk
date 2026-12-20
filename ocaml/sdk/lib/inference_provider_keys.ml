@@ -1,6 +1,36 @@
 (* Generated from protocol/specs/src/inference/provider-keys.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
+type inference_provider =
+  | Anthropic
+  | Google
+  | Llamacpp
+  | Ollama
+  | Openai
+  | Together
+  | Vllm
+
+let inference_provider_value = function
+  | (Anthropic : inference_provider) -> "anthropic"
+  | (Google : inference_provider) -> "google"
+  | (Llamacpp : inference_provider) -> "llamacpp"
+  | (Ollama : inference_provider) -> "ollama"
+  | (Openai : inference_provider) -> "openai"
+  | (Together : inference_provider) -> "together"
+  | (Vllm : inference_provider) -> "vllm"
+
+let inference_provider_json v = `String (inference_provider_value v)
+
+let inference_provider_of_value = function
+  | "anthropic" -> Some (Anthropic : inference_provider)
+  | "google" -> Some (Google : inference_provider)
+  | "llamacpp" -> Some (Llamacpp : inference_provider)
+  | "ollama" -> Some (Ollama : inference_provider)
+  | "openai" -> Some (Openai : inference_provider)
+  | "together" -> Some (Together : inference_provider)
+  | "vllm" -> Some (Vllm : inference_provider)
+  | _ -> None
+
 type key = Always | Where_set | Never
 
 let key_value = function
@@ -37,7 +67,10 @@ let providers_value_of_json :
       Ok ({ key = v_key; called = v_called } : providers_value)
   | _ -> malformed ""
 
-type t = { comment : string; providers : (string * providers_value) list }
+type t = {
+  comment : string;
+  providers : (inference_provider * providers_value) list;
+}
 
 let t_json (r : t) =
   `Assoc
@@ -47,7 +80,11 @@ let t_json (r : t) =
          Option.Some
            ( "providers",
              (fun l ->
-               `Assoc (List.map (fun (k, v) -> (k, providers_value_json v)) l))
+               `Assoc
+                 (List.map
+                    (fun (k, v) ->
+                      (inference_provider_value k, providers_value_json v))
+                    l))
                r.providers );
        ])
 
@@ -58,7 +95,10 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       let* () = only [ "$comment"; "providers" ] members in
       let* v_comment = required string "$comment" members in
       let* v_providers =
-        required (assoc (record providers_value_of_json)) "providers" members
+        required
+          (enum_assoc inference_provider_of_value
+             (record providers_value_of_json))
+          "providers" members
       in
       Ok ({ comment = v_comment; providers = v_providers } : t)
   | _ -> malformed ""
@@ -78,20 +118,20 @@ let table : t =
         among them.";
      providers =
        [
-         ( "anthropic",
+         ( (Anthropic : inference_provider),
            ({ key = (Always : key); called = "Anthropic" } : providers_value) );
-         ( "google",
+         ( (Google : inference_provider),
            ({ key = (Always : key); called = "Google" } : providers_value) );
-         ( "llamacpp",
+         ( (Llamacpp : inference_provider),
            ({ key = (Where_set : key); called = "llama.cpp" } : providers_value)
          );
-         ( "ollama",
+         ( (Ollama : inference_provider),
            ({ key = (Never : key); called = "Ollama" } : providers_value) );
-         ( "openai",
+         ( (Openai : inference_provider),
            ({ key = (Always : key); called = "OpenAI" } : providers_value) );
-         ( "together",
+         ( (Together : inference_provider),
            ({ key = (Always : key); called = "Together" } : providers_value) );
-         ( "vllm",
+         ( (Vllm : inference_provider),
            ({ key = (Where_set : key); called = "vLLM" } : providers_value) );
        ];
    }

@@ -34,11 +34,14 @@ let held_job_stall_check_ms = 60000
 let mark_commit_timeout_ms = 60000
 let generated_text_asks_count = 8
 let pdf_compile_timeout_ms = 30000
+let inference_timeout_ms = 600000
+let inference_heartbeat_ms = 15000
 let anchored_text_reask_ms = 5000
 let hover_delay_ms = 150
 let search_debounce_ms = 250
 let discovery_interval_ms = 5000
 let checks_at_once_count = 4
+let inference_limits_timeout_ms = 1500
 
 type client = {
   bus_request_timeout_ms : int;

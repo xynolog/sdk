@@ -1,8 +1,7 @@
 # Codegen
 
 The generator that reads the pinned Protocol's model and writes every SDK's
-generated code, and cli's and images'. It is a Dune project on the OCaml
-toolchain that
+generated code. It is a Dune project on the OCaml toolchain that
 [`build-tools/ocaml/toolchain.json`](https://github.com/xynolog/build-tools/blob/main/ocaml/toolchain.json)
 pins, and `build-tools/ocaml/check-toolchain.py` holds it to the same pins as
 the OCaml SDK.
@@ -135,11 +134,9 @@ declared type before writing a language-specific constant.
 ## The groups
 
 A group writes one subject's files, in every language it has, from the
-model, and refuses a spec that breaks a rule its files rely on. Each group
-belongs to a target, the repository whose files it writes: `Groups.sdk`
-lists this one's, and `Groups.cli` cli's ([below](#clis-groups)). Each
-group's modules are a directory of `lib/`, with one module per language it
-writes:
+model, and refuses a spec that breaks a rule its files rely on. `Groups.all`
+lists them. Each group's modules are a directory of `lib/`, with one module
+per language it writes:
 
 - `bus`: every SDK's bus vocabulary, from `bus/registry.json`.
   `Bus.Registry` holds the registry to the bus's rules and derives what the
@@ -389,64 +386,6 @@ writes:
   TypeScript union or record, a Python `Literal`), never as a string
   anywhere in a file.
 
-### cli's groups
-
-cli's launcher (`xynolog/cli`) validates what it reads against Protocol's
-schemas and reads it through Go types of their shape. `lib/cli/` writes
-them into a cli checkout, from the model of the Protocol the generator
-carries, which sdk pinned when the generator was built:
-
-- `control`: the schemas a control message is read against, and the
-  method and notification tables, from `control/methods.json`
-  (`internal/launcher/control_schemas_gen.go`). The launcher reads the
-  messages, and fails under the control group of `errors/codes.json`, as
-  the Go SDK's `api` types and constants.
-- `stack`: the stack's documents' types and their schemas, from `stack/`
-  and `kb-identity/ProjectConfig.json` (`internal/launcher/stack/*_gen.go`).
-- `mcp-tools`: the tools `xynolog mcp` serves, each with self-contained
-  input and output schemas, from cli's own `internal/launcher/verbs/mcp-tools.json`,
-  which `Cli.Mcp_tools_table` reads strictly, and the components it names
-  (`internal/launcher/verbs/mcp_tools_gen.go`).
-
-A type states a schema's shape and none of its rules, which are the
-validator's; a schema is embedded as Protocol writes it. A schema the Go
-SDK declares a type for (a component, or a discovery document) is that
-type, `api.X`, named as `go-types` names it (`Cli.Schemas.api_type`), so
-the launcher restates none of the SDK's types. `test/cli_groups.exe` runs
-the groups against the Protocol sdk pins, with a table of every mcp-tools
-form, and holds the table's refusals; cli's own drift gate holds the files
-to what cli commits.
-
-cli runs the generator the SDK bundle carries (`make codegen`), at the sdk
-commit its `sdk.lock` pins, against its own checkout:
-`xynolog-codegen generate cli ROOT`. The binary is linked statically, so
-it runs in any Linux container.
-
-### images' groups
-
-images' services (`xynolog/images`) embed and serve Protocol's documents
-whole, and read every schema through the Rust SDK's types
-(`xynolog::types`), which declare one for each schema Protocol states.
-`lib/images/` writes the documents and the archivist's waits, into an
-images checkout, from the model of the Protocol the generator carries:
-
-- `bundles`: the gateway's and the archivist's OpenAPI documents, as the
-  reader bundles them (`Bundle`), and the gateway's component schemas and
-  the services' as JSON Schema draft 7 (`Documents.definitions`)
-  (`packages/rust/core/src/generated/`).
-- `archivist-waits`: how long a service waits on the archivist to connect
-  and to answer, from `archivist/openapi.json`
-  (`shared/python/service/src/xynolog_service/_archivist_waits.py`).
-
-The reader bundles the printer's JSON of the files, not their typed schemas,
-so a document keeps every member Protocol writes; a service serves it as it is. What
-else images' services once took from a table of their own (each channel's
-attributes, the job queue's stream and bucket) is the Rust SDK's
-(`channels`, `job_storage`). `test/images_groups.exe` runs the groups
-against the Protocol sdk pins; images' own drift gate holds the files to
-what images commits, running `xynolog-codegen generate images ROOT` as cli
-does.
-
 `Text` measures and spells text: a width in code points, a word ended by
 ASCII white space, a string as JSON writes it or as a Go or Python literal
 of printable ASCII, a camel-case name in upper or lower snake case, and a
@@ -527,14 +466,14 @@ make generate
 make check-generated
 ```
 
-run every group of this repository (`xynolog-codegen generate sdk`).
+run every group (`xynolog-codegen generate`).
 `xynolog-codegen generate` writes each OCaml group's files
 into the checkout, a TypeScript file as it prints it, and Prettier then lays
 those out, at the version `typescript/package.json` pins. check-generated
 does the same in a copy of the checkout and fails when a file the generator
 names differs from the committed one. Each builds the generator, unless
-`scripts/make-target.sh` is handed a directory that holds one, as
-`make codegen` writes it: CI's generated job runs the codegen job's.
+`scripts/make-target.sh` is handed a directory that holds one, as its
+`test-codegen DIRECTORY` writes it: CI's generated job runs the codegen job's.
 
 `xynolog-codegen print ROOT` writes Protocol's tree under `ROOT` as
 Protocol's printer writes it of the model (`Pinned.print`): each JSON file of

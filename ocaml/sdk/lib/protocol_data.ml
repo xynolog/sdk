@@ -10605,6 +10605,870 @@ module Graph_store_cases = struct
     | _ -> malformed ""
 end
 
+module Inference_driver_cases = struct
+  type inference_provider =
+    | Anthropic
+    | Google
+    | Llamacpp
+    | Ollama
+    | Openai
+    | Together
+    | Vllm
+
+  let inference_provider_value = function
+    | (Anthropic : inference_provider) -> "anthropic"
+    | (Google : inference_provider) -> "google"
+    | (Llamacpp : inference_provider) -> "llamacpp"
+    | (Ollama : inference_provider) -> "ollama"
+    | (Openai : inference_provider) -> "openai"
+    | (Together : inference_provider) -> "together"
+    | (Vllm : inference_provider) -> "vllm"
+
+  let inference_provider_json v = `String (inference_provider_value v)
+
+  let inference_provider_of_value = function
+    | "anthropic" -> Some (Anthropic : inference_provider)
+    | "google" -> Some (Google : inference_provider)
+    | "llamacpp" -> Some (Llamacpp : inference_provider)
+    | "ollama" -> Some (Ollama : inference_provider)
+    | "openai" -> Some (Openai : inference_provider)
+    | "together" -> Some (Together : inference_provider)
+    | "vllm" -> Some (Vllm : inference_provider)
+    | _ -> None
+
+  type providers_value = {
+    key_header : string;
+    key_value : string;
+    at_once : int;
+    checks_yield : bool;
+    connect_seconds : int;
+    limits_seconds : int option;
+  }
+
+  let providers_value_json (r : providers_value) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("keyHeader", (fun s -> `String s) r.key_header);
+           Option.Some ("keyValue", (fun s -> `String s) r.key_value);
+           Option.Some ("atOnce", (fun n -> `Int n) r.at_once);
+           Option.Some ("checksYield", (fun b -> `Bool b) r.checks_yield);
+           Option.Some ("connectSeconds", (fun n -> `Int n) r.connect_seconds);
+           Option.map
+             (fun v -> ("limitsSeconds", (fun n -> `Int n) v))
+             r.limits_seconds;
+         ])
+
+  let providers_value_of_json :
+      Yojson.Safe.t -> (providers_value, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "keyHeader";
+              "keyValue";
+              "atOnce";
+              "checksYield";
+              "connectSeconds";
+              "limitsSeconds";
+            ]
+            members
+        in
+        let* v_key_header = required string "keyHeader" members in
+        let* v_key_value = required string "keyValue" members in
+        let* v_at_once = required int "atOnce" members in
+        let* v_checks_yield = required bool "checksYield" members in
+        let* v_connect_seconds = required int "connectSeconds" members in
+        let* v_limits_seconds = optional int "limitsSeconds" members in
+        Ok
+          ({
+             key_header = v_key_header;
+             key_value = v_key_value;
+             at_once = v_at_once;
+             checks_yield = v_checks_yield;
+             connect_seconds = v_connect_seconds;
+             limits_seconds = v_limits_seconds;
+           }
+            : providers_value)
+    | _ -> malformed ""
+
+  type models_value = {
+    provider : inference_provider;
+    context_tokens : int;
+    max_output_tokens : int;
+    accepts_temperature : bool option;
+    holds_to_schema : bool option;
+    thinking_off : bool option;
+    efforts : string list option;
+    least_budget : int option;
+  }
+
+  let models_value_json (r : models_value) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("provider", inference_provider_json r.provider);
+           Option.Some ("contextTokens", (fun n -> `Int n) r.context_tokens);
+           Option.Some ("maxOutputTokens", (fun n -> `Int n) r.max_output_tokens);
+           Option.map
+             (fun v -> ("acceptsTemperature", (fun b -> `Bool b) v))
+             r.accepts_temperature;
+           Option.map
+             (fun v -> ("holdsToSchema", (fun b -> `Bool b) v))
+             r.holds_to_schema;
+           Option.map
+             (fun v -> ("thinkingOff", (fun b -> `Bool b) v))
+             r.thinking_off;
+           Option.map
+             (fun v ->
+               ("efforts", (fun l -> `List (List.map (fun s -> `String s) l)) v))
+             r.efforts;
+           Option.map
+             (fun v -> ("leastBudget", (fun n -> `Int n) v))
+             r.least_budget;
+         ])
+
+  let models_value_of_json :
+      Yojson.Safe.t -> (models_value, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "provider";
+              "contextTokens";
+              "maxOutputTokens";
+              "acceptsTemperature";
+              "holdsToSchema";
+              "thinkingOff";
+              "efforts";
+              "leastBudget";
+            ]
+            members
+        in
+        let* v_provider =
+          required (enum inference_provider_of_value) "provider" members
+        in
+        let* v_context_tokens = required int "contextTokens" members in
+        let* v_max_output_tokens = required int "maxOutputTokens" members in
+        let* v_accepts_temperature =
+          optional bool "acceptsTemperature" members
+        in
+        let* v_holds_to_schema = optional bool "holdsToSchema" members in
+        let* v_thinking_off =
+          optional (constant (`Bool true) bool) "thinkingOff" members
+        in
+        let* v_efforts = optional (list string) "efforts" members in
+        let* v_least_budget = optional int "leastBudget" members in
+        Ok
+          ({
+             provider = v_provider;
+             context_tokens = v_context_tokens;
+             max_output_tokens = v_max_output_tokens;
+             accepts_temperature = v_accepts_temperature;
+             holds_to_schema = v_holds_to_schema;
+             thinking_off = v_thinking_off;
+             efforts = v_efforts;
+             least_budget = v_least_budget;
+           }
+            : models_value)
+    | _ -> malformed ""
+
+  type failure = {
+    row : string;
+    says : string;
+    raises : string option;
+    status : int option;
+    stop_reason : string option;
+  }
+
+  let failure_json (r : failure) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("row", (fun s -> `String s) r.row);
+           Option.Some ("says", (fun s -> `String s) r.says);
+           Option.map (fun v -> ("raises", (fun s -> `String s) v)) r.raises;
+           Option.map (fun v -> ("status", (fun n -> `Int n) v)) r.status;
+           Option.map
+             (fun v -> ("stopReason", (fun s -> `String s) v))
+             r.stop_reason;
+         ])
+
+  let failure_of_json : Yojson.Safe.t -> (failure, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "row"; "says"; "raises"; "status"; "stopReason" ] members
+        in
+        let* v_row = required string "row" members in
+        let* v_says = required string "says" members in
+        let* v_raises = optional string "raises" members in
+        let* v_status = optional int "status" members in
+        let* v_stop_reason = optional string "stopReason" members in
+        Ok
+          ({
+             row = v_row;
+             says = v_says;
+             raises = v_raises;
+             status = v_status;
+             stop_reason = v_stop_reason;
+           }
+            : failure)
+    | _ -> malformed ""
+
+  type unmade_item = {
+    why : string;
+    name : string;
+    model : string;
+    failure : failure;
+  }
+
+  let unmade_item_json (r : unmade_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some ("model", (fun s -> `String s) r.model);
+           Option.Some ("failure", failure_json r.failure);
+         ])
+
+  let unmade_item_of_json :
+      Yojson.Safe.t -> (unmade_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "name"; "model"; "failure" ] members in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_model = required string "model" members in
+        let* v_failure = required (record failure_of_json) "failure" members in
+        Ok
+          ({ why = v_why; name = v_name; model = v_model; failure = v_failure }
+            : unmade_item)
+    | _ -> malformed ""
+
+  type limits_item = {
+    why : string;
+    name : string;
+    model : string;
+    asked : string list;
+    status : int option;
+    answer : Yojson.Safe.t option;
+    answer_text : string option;
+    limits : Yojson.Safe.t option;
+    failure : failure option;
+    logged : string list;
+  }
+
+  let limits_item_json (r : limits_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some ("model", (fun s -> `String s) r.model);
+           Option.Some
+             ( "asked",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.asked );
+           Option.map (fun v -> ("status", (fun n -> `Int n) v)) r.status;
+           Option.map (fun v -> ("answer", Fun.id v)) r.answer;
+           Option.map
+             (fun v -> ("answerText", (fun s -> `String s) v))
+             r.answer_text;
+           Option.map (fun v -> ("limits", Fun.id v)) r.limits;
+           Option.map (fun v -> ("failure", failure_json v)) r.failure;
+           Option.Some
+             ( "logged",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.logged );
+         ])
+
+  let limits_item_of_json :
+      Yojson.Safe.t -> (limits_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "name";
+              "model";
+              "asked";
+              "status";
+              "answer";
+              "answerText";
+              "limits";
+              "failure";
+              "logged";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_model = required string "model" members in
+        let* v_asked = required (list string) "asked" members in
+        let* v_status = optional int "status" members in
+        let* v_answer = optional any "answer" members in
+        let* v_answer_text = optional string "answerText" members in
+        let* v_limits = optional any "limits" members in
+        let* v_failure = optional (record failure_of_json) "failure" members in
+        let* v_logged = required (list string) "logged" members in
+        Ok
+          ({
+             why = v_why;
+             name = v_name;
+             model = v_model;
+             asked = v_asked;
+             status = v_status;
+             answer = v_answer;
+             answer_text = v_answer_text;
+             limits = v_limits;
+             failure = v_failure;
+             logged = v_logged;
+           }
+            : limits_item)
+    | _ -> malformed ""
+
+  type service = Worker | Librarian
+
+  let service_value = function
+    | (Worker : service) -> "worker"
+    | (Librarian : service) -> "librarian"
+
+  let service_json v = `String (service_value v)
+
+  let service_of_value = function
+    | "worker" -> Some (Worker : service)
+    | "librarian" -> Some (Librarian : service)
+    | _ -> None
+
+  type elements = { service : service; format : string }
+
+  let elements_json (r : elements) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("service", service_json r.service);
+           Option.Some ("format", (fun s -> `String s) r.format);
+         ])
+
+  let elements_of_json : Yojson.Safe.t -> (elements, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "service"; "format" ] members in
+        let* v_service = required (enum service_of_value) "service" members in
+        let* v_format = required string "format" members in
+        Ok ({ service = v_service; format = v_format } : elements)
+    | _ -> malformed ""
+
+  type requests_item = {
+    why : string;
+    name : string;
+    model : string;
+    prompt : string;
+    max_tokens : int;
+    temperature : float;
+    elements : elements option;
+    path : string option;
+    body : (string * Yojson.Safe.t) list option;
+    failure : failure option;
+  }
+
+  let requests_item_json (r : requests_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some ("model", (fun s -> `String s) r.model);
+           Option.Some ("prompt", (fun s -> `String s) r.prompt);
+           Option.Some ("maxTokens", (fun n -> `Int n) r.max_tokens);
+           Option.Some ("temperature", (fun f -> `Float f) r.temperature);
+           Option.map (fun v -> ("elements", elements_json v)) r.elements;
+           Option.map (fun v -> ("path", (fun s -> `String s) v)) r.path;
+           Option.map
+             (fun v ->
+               ( "body",
+                 (fun l -> `Assoc (List.map (fun (k, v) -> (k, Fun.id v)) l)) v
+               ))
+             r.body;
+           Option.map (fun v -> ("failure", failure_json v)) r.failure;
+         ])
+
+  let requests_item_of_json :
+      Yojson.Safe.t -> (requests_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "name";
+              "model";
+              "prompt";
+              "maxTokens";
+              "temperature";
+              "elements";
+              "path";
+              "body";
+              "failure";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_model = required string "model" members in
+        let* v_prompt = required string "prompt" members in
+        let* v_max_tokens = required int "maxTokens" members in
+        let* v_temperature = required float "temperature" members in
+        let* v_elements =
+          optional (record elements_of_json) "elements" members
+        in
+        let* v_path = optional string "path" members in
+        let* v_body = optional (assoc any) "body" members in
+        let* v_failure = optional (record failure_of_json) "failure" members in
+        Ok
+          ({
+             why = v_why;
+             name = v_name;
+             model = v_model;
+             prompt = v_prompt;
+             max_tokens = v_max_tokens;
+             temperature = v_temperature;
+             elements = v_elements;
+             path = v_path;
+             body = v_body;
+             failure = v_failure;
+           }
+            : requests_item)
+    | _ -> malformed ""
+
+  type answers_item = {
+    why : string;
+    name : string;
+    model : string;
+    structured : bool;
+    status : int option;
+    answer : Yojson.Safe.t option;
+    answer_text : string option;
+    text : string option;
+    elements : (string * Yojson.Safe.t) list list option;
+    stop_reason : string option;
+    input_tokens : int option;
+    output_tokens : int option;
+    failure : failure option;
+    logged : string list;
+  }
+
+  let answers_item_json (r : answers_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some ("model", (fun s -> `String s) r.model);
+           Option.Some ("structured", (fun b -> `Bool b) r.structured);
+           Option.map (fun v -> ("status", (fun n -> `Int n) v)) r.status;
+           Option.map (fun v -> ("answer", Fun.id v)) r.answer;
+           Option.map
+             (fun v -> ("answerText", (fun s -> `String s) v))
+             r.answer_text;
+           Option.map (fun v -> ("text", (fun s -> `String s) v)) r.text;
+           Option.map
+             (fun v ->
+               ( "elements",
+                 (fun l ->
+                   `List
+                     (List.map
+                        (fun l ->
+                          `Assoc (List.map (fun (k, v) -> (k, Fun.id v)) l))
+                        l))
+                   v ))
+             r.elements;
+           Option.map
+             (fun v -> ("stopReason", (fun s -> `String s) v))
+             r.stop_reason;
+           Option.map
+             (fun v -> ("inputTokens", (fun n -> `Int n) v))
+             r.input_tokens;
+           Option.map
+             (fun v -> ("outputTokens", (fun n -> `Int n) v))
+             r.output_tokens;
+           Option.map (fun v -> ("failure", failure_json v)) r.failure;
+           Option.Some
+             ( "logged",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.logged );
+         ])
+
+  let answers_item_of_json :
+      Yojson.Safe.t -> (answers_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "name";
+              "model";
+              "structured";
+              "status";
+              "answer";
+              "answerText";
+              "text";
+              "elements";
+              "stopReason";
+              "inputTokens";
+              "outputTokens";
+              "failure";
+              "logged";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_model = required string "model" members in
+        let* v_structured = required bool "structured" members in
+        let* v_status = optional int "status" members in
+        let* v_answer = optional any "answer" members in
+        let* v_answer_text = optional string "answerText" members in
+        let* v_text = optional string "text" members in
+        let* v_elements = optional (list (assoc any)) "elements" members in
+        let* v_stop_reason = optional string "stopReason" members in
+        let* v_input_tokens = optional int "inputTokens" members in
+        let* v_output_tokens = optional int "outputTokens" members in
+        let* v_failure = optional (record failure_of_json) "failure" members in
+        let* v_logged = required (list string) "logged" members in
+        Ok
+          ({
+             why = v_why;
+             name = v_name;
+             model = v_model;
+             structured = v_structured;
+             status = v_status;
+             answer = v_answer;
+             answer_text = v_answer_text;
+             text = v_text;
+             elements = v_elements;
+             stop_reason = v_stop_reason;
+             input_tokens = v_input_tokens;
+             output_tokens = v_output_tokens;
+             failure = v_failure;
+             logged = v_logged;
+           }
+            : answers_item)
+    | _ -> malformed ""
+
+  type item_answers_item = {
+    status : int option;
+    headers : (string * string) list option;
+    date_in : int option;
+    body : (string * Yojson.Safe.t) list option;
+  }
+
+  let item_answers_item_json (r : item_answers_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.map (fun v -> ("status", (fun n -> `Int n) v)) r.status;
+           Option.map
+             (fun v ->
+               ( "headers",
+                 (fun l ->
+                   `Assoc
+                     (List.map (fun (k, v) -> (k, (fun s -> `String s) v)) l))
+                   v ))
+             r.headers;
+           Option.map (fun v -> ("dateIn", (fun n -> `Int n) v)) r.date_in;
+           Option.map
+             (fun v ->
+               ( "body",
+                 (fun l -> `Assoc (List.map (fun (k, v) -> (k, Fun.id v)) l)) v
+               ))
+             r.body;
+         ])
+
+  let item_answers_item_of_json :
+      Yojson.Safe.t -> (item_answers_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "status"; "headers"; "dateIn"; "body" ] members in
+        let* v_status = optional int "status" members in
+        let* v_headers = optional (assoc string) "headers" members in
+        let* v_date_in = optional int "dateIn" members in
+        let* v_body = optional (assoc any) "body" members in
+        Ok
+          ({
+             status = v_status;
+             headers = v_headers;
+             date_in = v_date_in;
+             body = v_body;
+           }
+            : item_answers_item)
+    | _ -> malformed ""
+
+  type askings_item = {
+    why : string;
+    name : string;
+    provider : inference_provider option;
+    answers : item_answers_item list;
+    least_waits_ms : int list;
+    most_waits_ms : int list option;
+    fails : string option;
+  }
+
+  let askings_item_json (r : askings_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.map
+             (fun v -> ("provider", inference_provider_json v))
+             r.provider;
+           Option.Some
+             ( "answers",
+               (fun l -> `List (List.map item_answers_item_json l)) r.answers );
+           Option.Some
+             ( "leastWaitsMs",
+               (fun l -> `List (List.map (fun n -> `Int n) l)) r.least_waits_ms
+             );
+           Option.map
+             (fun v ->
+               ("mostWaitsMs", (fun l -> `List (List.map (fun n -> `Int n) l)) v))
+             r.most_waits_ms;
+           Option.map (fun v -> ("fails", (fun s -> `String s) v)) r.fails;
+         ])
+
+  let askings_item_of_json :
+      Yojson.Safe.t -> (askings_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "name";
+              "provider";
+              "answers";
+              "leastWaitsMs";
+              "mostWaitsMs";
+              "fails";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_provider =
+          optional (enum inference_provider_of_value) "provider" members
+        in
+        let* v_answers =
+          required (list (record item_answers_item_of_json)) "answers" members
+        in
+        let* v_least_waits_ms = required (list int) "leastWaitsMs" members in
+        let* v_most_waits_ms = optional (list int) "mostWaitsMs" members in
+        let* v_fails = optional string "fails" members in
+        Ok
+          ({
+             why = v_why;
+             name = v_name;
+             provider = v_provider;
+             answers = v_answers;
+             least_waits_ms = v_least_waits_ms;
+             most_waits_ms = v_most_waits_ms;
+             fails = v_fails;
+           }
+            : askings_item)
+    | _ -> malformed ""
+
+  type counted_item = {
+    why : string;
+    name : string;
+    providers : inference_provider list;
+    structured : bool;
+    fails : string option;
+    detail : string option;
+    outcome : string option;
+  }
+
+  let counted_item_json (r : counted_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some
+             ( "providers",
+               (fun l -> `List (List.map inference_provider_json l)) r.providers
+             );
+           Option.Some ("structured", (fun b -> `Bool b) r.structured);
+           Option.map (fun v -> ("fails", (fun s -> `String s) v)) r.fails;
+           Option.map (fun v -> ("detail", (fun s -> `String s) v)) r.detail;
+           Option.map (fun v -> ("outcome", (fun s -> `String s) v)) r.outcome;
+         ])
+
+  let counted_item_of_json :
+      Yojson.Safe.t -> (counted_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "why";
+              "name";
+              "providers";
+              "structured";
+              "fails";
+              "detail";
+              "outcome";
+            ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_name = required string "name" members in
+        let* v_providers =
+          required (list (enum inference_provider_of_value)) "providers" members
+        in
+        let* v_structured = required bool "structured" members in
+        let* v_fails = optional string "fails" members in
+        let* v_detail = optional string "detail" members in
+        let* v_outcome = optional string "outcome" members in
+        Ok
+          ({
+             why = v_why;
+             name = v_name;
+             providers = v_providers;
+             structured = v_structured;
+             fails = v_fails;
+             detail = v_detail;
+             outcome = v_outcome;
+           }
+            : counted_item)
+    | _ -> malformed ""
+
+  type t = {
+    comment : string;
+    providers : (inference_provider * providers_value) list;
+    models : (string * models_value) list;
+    unmade : unmade_item list;
+    limits : limits_item list;
+    requests : requests_item list;
+    answers : answers_item list;
+    askings : askings_item list;
+    counted : counted_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ( "providers",
+               (fun l ->
+                 `Assoc
+                   (List.map
+                      (fun (k, v) ->
+                        (inference_provider_value k, providers_value_json v))
+                      l))
+                 r.providers );
+           Option.Some
+             ( "models",
+               (fun l ->
+                 `Assoc (List.map (fun (k, v) -> (k, models_value_json v)) l))
+                 r.models );
+           Option.Some
+             ("unmade", (fun l -> `List (List.map unmade_item_json l)) r.unmade);
+           Option.Some
+             ("limits", (fun l -> `List (List.map limits_item_json l)) r.limits);
+           Option.Some
+             ( "requests",
+               (fun l -> `List (List.map requests_item_json l)) r.requests );
+           Option.Some
+             ( "answers",
+               (fun l -> `List (List.map answers_item_json l)) r.answers );
+           Option.Some
+             ( "askings",
+               (fun l -> `List (List.map askings_item_json l)) r.askings );
+           Option.Some
+             ( "counted",
+               (fun l -> `List (List.map counted_item_json l)) r.counted );
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [
+              "$comment";
+              "providers";
+              "models";
+              "unmade";
+              "limits";
+              "requests";
+              "answers";
+              "askings";
+              "counted";
+            ]
+            members
+        in
+        let* v_comment = required string "$comment" members in
+        let* v_providers =
+          required
+            (enum_assoc inference_provider_of_value
+               (record providers_value_of_json))
+            "providers" members
+        in
+        let* v_models =
+          required (assoc (record models_value_of_json)) "models" members
+        in
+        let* v_unmade =
+          required (list (record unmade_item_of_json)) "unmade" members
+        in
+        let* v_limits =
+          required (list (record limits_item_of_json)) "limits" members
+        in
+        let* v_requests =
+          required (list (record requests_item_of_json)) "requests" members
+        in
+        let* v_answers =
+          required (list (record answers_item_of_json)) "answers" members
+        in
+        let* v_askings =
+          required (list (record askings_item_of_json)) "askings" members
+        in
+        let* v_counted =
+          required (list (record counted_item_of_json)) "counted" members
+        in
+        Ok
+          ({
+             comment = v_comment;
+             providers = v_providers;
+             models = v_models;
+             unmade = v_unmade;
+             limits = v_limits;
+             requests = v_requests;
+             answers = v_answers;
+             askings = v_askings;
+             counted = v_counted;
+           }
+            : t)
+    | _ -> malformed ""
+end
+
 module Jobs_filter_cases = struct
   type job_type = Mark | Yield
 
@@ -29260,6 +30124,10 @@ let identifiers_kinds root =
     (Printed_tree.modelled root "specs/src/identifiers/kinds.json"
        Models.identifiers_kinds)
 
+let inference_driver_cases root =
+  Printed_tree.decoded root "specs/src/inference/driver-cases.json"
+    Inference_driver_cases.t_of_json
+
 let inference_provider_keys root =
   Printed_tree.decoded root "specs/src/inference/provider-keys.json"
     Inference_provider_keys.t_of_json
@@ -29889,6 +30757,15 @@ let tables : table list =
             (identifiers_kinds root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/identifiers/kinds.json");
+    };
+    {
+      path = "specs/src/inference/driver-cases.json";
+      read =
+        (fun root ->
+          Inference_driver_cases.t_json (inference_driver_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/inference/driver-cases.json");
     };
     {
       path = "specs/src/inference/provider-keys.json";
@@ -30980,6 +31857,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Neo4jGraphConfig.json";
     "https://xynolog.org/protocol/Neo4jUri.json";
     "https://xynolog.org/protocol/IdentifiersKinds.json";
+    "https://xynolog.org/protocol/InferenceDriverCases.json";
     "https://xynolog.org/protocol/InferenceProviderKeys.json";
     "https://xynolog.org/protocol/JobsBudgets.json";
     "https://xynolog.org/protocol/JobsFilterCases.json";
@@ -32169,6 +33047,8 @@ let schema root id =
         "specs/src/graph/Neo4jUri.json"
     | "https://xynolog.org/protocol/IdentifiersKinds.json" ->
         "specs/src/identifiers/IdentifiersKinds.json"
+    | "https://xynolog.org/protocol/InferenceDriverCases.json" ->
+        "specs/src/inference/InferenceDriverCases.json"
     | "https://xynolog.org/protocol/InferenceProviderKeys.json" ->
         "specs/src/inference/InferenceProviderKeys.json"
     | "https://xynolog.org/protocol/JobsBudgets.json" ->

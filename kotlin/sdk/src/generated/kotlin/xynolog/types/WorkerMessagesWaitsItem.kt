@@ -13,7 +13,7 @@ public data class WorkerMessagesWaitsItem(
     public val name: String,
     /** When it is written, and what fills each `{name}` of its text. */
     public val situation: String,
-    /** The wait, as the header stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies. */
+    /** The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies. */
     public val said: String,
 ) {
     /** How Java makes a `WorkerMessagesWaitsItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

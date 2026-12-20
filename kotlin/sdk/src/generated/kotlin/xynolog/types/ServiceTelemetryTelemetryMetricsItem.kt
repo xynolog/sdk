@@ -15,6 +15,8 @@ public data class ServiceTelemetryTelemetryMetricsItem(
     public val services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>,
     /** The metric's instrument. */
     public val instrument: ServiceTelemetryTelemetryMetricsItemInstrument,
+    /** What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none. */
+    public val unit: ServiceTelemetryTelemetryMetricsItemUnit? = null,
     /** When the row arrives. */
     public val `when`: ServiceTelemetryTelemetrySpansItemWhen,
     /** The only signal planes a gateway row arrives on. */
@@ -33,11 +35,13 @@ public data class ServiceTelemetryTelemetryMetricsItem(
         private val meaning: String,
         private val attributes: kotlin.collections.List<ServiceTelemetryTelemetryMetricsItemAttributesItem>,
     ) {
+        private var unit: ServiceTelemetryTelemetryMetricsItemUnit? = null
         private var planes: kotlin.collections.List<GatewayConfigSignalType>? = null
 
+        public fun unit(unit: ServiceTelemetryTelemetryMetricsItemUnit?): Builder = apply { this.unit = unit }
         public fun planes(planes: kotlin.collections.List<GatewayConfigSignalType>?): Builder = apply { this.planes = planes }
 
-        public fun build(): ServiceTelemetryTelemetryMetricsItem = ServiceTelemetryTelemetryMetricsItem(name = name, services = services, instrument = instrument, `when` = `when`, planes = planes, meaning = meaning, attributes = attributes)
+        public fun build(): ServiceTelemetryTelemetryMetricsItem = ServiceTelemetryTelemetryMetricsItem(name = name, services = services, instrument = instrument, unit = unit, `when` = `when`, planes = planes, meaning = meaning, attributes = attributes)
     }
 
     public companion object {

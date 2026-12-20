@@ -20,6 +20,8 @@ VERIFIER = Path(__file__).resolve().parent / "verify-artifact-bundle.py"
 SDK_COMMIT = "1" * 40
 PROTOCOL_COMMIT = "2" * 40
 TREE = "protocol/tree.tar"
+VERSION = "1.2.3"
+SDIST = f"haskell/xynolog-{VERSION}.tar.gz"
 FILES = {
     "specs/src/a.json": b'{\n  "a": 1\n}\n',
     "specs/openapi.json": b'{\n  "openapi": "3.1.0"\n}\n',
@@ -45,14 +47,14 @@ def archive(files: dict[str, bytes], extra: list[tarfile.TarInfo] | None = None)
 
 
 class Bundle:
-    """A bundle that carries the generator and Protocol's printed tree, as create-artifact-bundle.py writes one."""
+    """A bundle that carries the Haskell SDK and Protocol's printed tree, as create-artifact-bundle.py writes one."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        generator = b"xynolog-codegen"
-        (root / "codegen").mkdir()
-        (root / "codegen/xynolog-codegen").write_bytes(generator)
-        self.generator = sha256(generator)
+        sdist = b"xynolog"
+        (root / "haskell").mkdir()
+        (root / SDIST).write_bytes(sdist)
+        self.sdist = sha256(sdist)
         self.write_tree(archive(FILES))
         self.records_tree = True
         self.tree: dict[str, object] = {"path": TREE, "files": len(FILES), "sha256": sha256(archive(FILES))}
@@ -70,14 +72,14 @@ class Bundle:
             "schema": "xynolog-sdk-artifacts/v2",
             "sdk": {"commit": SDK_COMMIT},
             "protocol": protocol,
-            "languages": ["codegen"],
+            "languages": ["haskell"],
             "artifacts": [
                 {
-                    "ecosystem": "codegen-binary",
-                    "package": "xynolog-codegen",
-                    "version": SDK_COMMIT,
-                    "path": "codegen/xynolog-codegen",
-                    "sha256": self.generator,
+                    "ecosystem": "hackage-sdist",
+                    "package": "xynolog",
+                    "version": VERSION,
+                    "path": SDIST,
+                    "sha256": self.sdist,
                 }
             ],
         }
@@ -110,14 +112,14 @@ class VerifyArtifactBundle(unittest.TestCase):
         self.bundle = Bundle(Path(directory.name))
 
     def refused(self, why: str) -> None:
-        for languages in ((), ("codegen",)):
+        for languages in ((), ("haskell",)):
             with self.subTest(languages=languages):
                 result = self.bundle.verify(*languages)
                 assert result.returncode != 0, result.stdout
                 assert why in result.stderr, result.stderr
 
     def test_takes_a_bundle_whose_tree_is_its_manifests(self) -> None:
-        for languages in ((), ("codegen",)):
+        for languages in ((), ("haskell",)):
             with self.subTest(languages=languages):
                 result = self.bundle.verify(*languages)
                 assert result.returncode == 0, result.stderr

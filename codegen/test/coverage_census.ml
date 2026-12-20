@@ -185,7 +185,7 @@ let generated () =
       | Error errors ->
           List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
           exit 1)
-    Groups.sdk
+    Groups.all
 
 (* Each line of a file of an SDK whose loader writer is registered that
    reads the printed tree but through the loader. *)

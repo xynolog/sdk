@@ -22,7 +22,7 @@ let generated =
       match g.files ~root protocol with
       | Ok files -> List.map (fun (f : Output.file) -> f.path) files
       | Error errors -> refused errors)
-    Groups.sdk
+    Groups.all
 
 let () =
   let checked =

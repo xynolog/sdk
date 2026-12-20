@@ -173,17 +173,17 @@ import {
   workerMessagesErrorsNotServed,
   workerMessagesErrorsNoProcessor,
   workerMessagesErrorsWindowTooSmall,
-  workerMessagesErrorsOllamaRefused,
-  workerMessagesErrorsAnthropicRefused,
+  workerMessagesErrorsRefused,
+  workerMessagesErrorsGenerationUnanswered,
+  workerMessagesErrorsGenerationFailed,
   workerMessagesErrorsUnreadable,
   workerMessagesErrorsWaitStated,
   workerMessagesErrorsWithheld,
   workerMessagesErrorsNoStructuredOutputs,
-  workerMessagesErrorsOllamaLimitsRefused,
-  workerMessagesErrorsAnthropicLimitsRefused,
-  workerMessagesErrorsNoContextLength,
-  workerMessagesErrorsNoCeilings,
-  workerMessagesErrorsAnthropicLimitsUnanswered,
+  workerMessagesErrorsCatalogueNoStructuredOutputs,
+  workerMessagesErrorsLimitsRefused,
+  workerMessagesErrorsLimitsUnanswered,
+  workerMessagesErrorsLimitsUnstated,
   workerMessagesErrorsUnsupportedOutput,
   workerMessagesErrorsOverWindow,
   workerMessagesErrorsPdfCutOff,
@@ -192,16 +192,25 @@ import {
   workerMessagesFactoryKeyRequired,
   workerMessagesFactoryCatalogueUnreadable,
   workerMessagesFactoryCatalogueLacksModel,
+  workerMessagesFactoryEffortUnsendable,
   workerMessagesFactoryNotMade,
+  workerMessagesFactoryUnready,
   workerMessagesDetailsNotJson,
   workerMessagesDetailsNotArray,
   workerMessagesDetailsEmpty,
   workerMessagesDetailsNotAnObject,
+  workerMessagesDetailsSeveral,
+  workerMessagesDetailsNoElements,
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
-  workerMessagesSaidAnthropic,
+  workerMessagesWaitsDelay,
+  workerMessagesSaidLimitsFromOllama,
+  workerMessagesSaidLimitsFromAnthropic,
+  workerMessagesSaidLimitsFromGoogle,
+  workerMessagesSaidLimitsFromTogether,
   workerMessagesSaidCompileTimedOut,
   workerMessagesStopDetailsCategory,
+  workerMessagesStopDetailsPromptBlocked,
   workerMessagesStopDetailsExplanation,
   workerMessagesLoggedRefusedFieldsDomain,
   workerMessagesLoggedTroubleFieldsDomain,
@@ -210,28 +219,50 @@ import {
   workerMessagesLoggedOllamaAskedFieldsMaxTokens,
   workerMessagesLoggedOllamaThinkingFieldsModel,
   workerMessagesLoggedOllamaThinkingFieldsThinkingChars,
-  workerMessagesLoggedOllamaRefusedFieldsModel,
-  workerMessagesLoggedOllamaRefusedFieldsStatus,
-  workerMessagesLoggedOllamaRefusedFieldsBody,
   workerMessagesLoggedOllamaEmptyFieldsModel,
   workerMessagesLoggedOllamaEmptyFieldsStopReason,
   workerMessagesLoggedOllamaAnsweredFieldsModel,
   workerMessagesLoggedOllamaAnsweredFieldsTextLength,
   workerMessagesLoggedOllamaAnsweredFieldsStopReason,
-  workerMessagesLoggedAnthropicAskedFieldsModel,
-  workerMessagesLoggedAnthropicAskedFieldsPromptLength,
-  workerMessagesLoggedAnthropicAskedFieldsMaxTokens,
-  workerMessagesLoggedAnthropicAskedStructuredFieldsModel,
-  workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength,
-  workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens,
-  workerMessagesLoggedAnthropicAnsweredFieldsModel,
-  workerMessagesLoggedAnthropicAnsweredFieldsTextLength,
-  workerMessagesLoggedAnthropicAnsweredFieldsStopReason,
-  workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel,
-  workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems,
-  workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason,
+  workerMessagesLoggedAskedFieldsModel,
+  workerMessagesLoggedAskedFieldsPromptLength,
+  workerMessagesLoggedAskedFieldsMaxTokens,
+  workerMessagesLoggedAskedStructuredFieldsModel,
+  workerMessagesLoggedAskedStructuredFieldsPromptLength,
+  workerMessagesLoggedAskedStructuredFieldsMaxTokens,
+  workerMessagesLoggedAnsweredFieldsModel,
+  workerMessagesLoggedAnsweredFieldsTextLength,
+  workerMessagesLoggedAnsweredFieldsStopReason,
+  workerMessagesLoggedAnsweredStructuredFieldsModel,
+  workerMessagesLoggedAnsweredStructuredFieldsItems,
+  workerMessagesLoggedAnsweredStructuredFieldsStopReason,
   workerMessagesLoggedAnthropicEmptyFieldsModel,
   workerMessagesLoggedAnthropicEmptyFieldsStopReason,
+  workerMessagesLoggedGoogleEmptyFieldsModel,
+  workerMessagesLoggedGoogleEmptyFieldsStopReason,
+  workerMessagesLoggedOpenaiEmptyFieldsModel,
+  workerMessagesLoggedOpenaiEmptyFieldsStopReason,
+  workerMessagesLoggedTogetherEmptyFieldsModel,
+  workerMessagesLoggedTogetherEmptyFieldsStopReason,
+  workerMessagesLoggedTogetherThinkingFieldsModel,
+  workerMessagesLoggedTogetherThinkingFieldsThinkingChars,
+  workerMessagesLoggedTogetherWindowFieldsModel,
+  workerMessagesLoggedTogetherWindowFieldsContextTokens,
+  workerMessagesLoggedGenerationRefusedFieldsProvider,
+  workerMessagesLoggedGenerationRefusedFieldsModel,
+  workerMessagesLoggedGenerationRefusedFieldsStatus,
+  workerMessagesLoggedGenerationRefusedFieldsSaid,
+  workerMessagesLoggedGenerationUnansweredFieldsProvider,
+  workerMessagesLoggedGenerationUnansweredFieldsModel,
+  workerMessagesLoggedGenerationFailedFieldsProvider,
+  workerMessagesLoggedGenerationFailedFieldsModel,
+  workerMessagesLoggedGenerationFailedFieldsCode,
+  workerMessagesLoggedNotAnObjectFieldsProvider,
+  workerMessagesLoggedNotAnObjectFieldsModel,
+  workerMessagesLoggedSeveralFieldsProvider,
+  workerMessagesLoggedSeveralFieldsModel,
+  workerMessagesLoggedSeveralFieldsStopReason,
+  workerMessagesLoggedSeveralFieldsAnswers,
   workerMessagesLoggedWithheldFieldsModel,
   workerMessagesLoggedWithheldFieldsStopReason,
   workerMessagesLoggedUnreadableFieldsModel,
@@ -239,6 +270,8 @@ import {
   workerMessagesLoggedUnreadableFieldsStopReason,
   workerMessagesLoggedLimitsUnlearnedFieldsEngine,
   workerMessagesLoggedLimitsLateFieldsEngine,
+  workerMessagesLoggedLimitsLateFieldsBudgetMs,
+  workerMessagesLoggedLimitsMissedFieldsMissed,
   workerMessagesLoggedLimitsUnsentFieldsOperation,
   workerMessagesLoggedPdfRepairedFieldsAttempt,
   workerMessagesLoggedCitationsUnmarkedFieldsCitations,
@@ -250,6 +283,61 @@ import {
   workerMessagesLoggedCitationUnfoundFieldsResourceId,
   workerMessagesLoggedCitationUnfoundFieldsCitedResourceId,
   workerMessagesLoggedCitationUnfoundFieldsLandedPage,
+  workerMessagesLoggedClaimDeclinedFieldsDomain,
+  workerMessagesLoggedCancelRequestedFieldsJobId,
+  workerMessagesLoggedJobFailedFieldsJobId,
+  workerMessagesLoggedFailureUnsentFieldsJobId,
+  workerMessagesLoggedGenerationOutOfTimeFieldsProvider,
+  workerMessagesLoggedGenerationOutOfTimeFieldsModel,
+  workerMessagesLoggedGenerationOutOfTimeFieldsLabel,
+  workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs,
+  workerMessagesLoggedPieceHalvedFieldsDepth,
+  workerMessagesLoggedPieceHalvedFieldsPieceChars,
+  workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens,
+  workerMessagesLoggedPieceAskedAgainFieldsPieceChars,
+  workerMessagesLoggedPieceAskedAgainFieldsPieceTokens,
+  workerMessagesLoggedPieceKeptFieldsPieceChars,
+  workerMessagesLoggedPieceKeptFieldsPieceTokens,
+  workerMessagesLoggedPieceKeptFieldsSalvaged,
+  workerMessagesLoggedExtractionAskedFieldsEntityTypes,
+  workerMessagesLoggedExtractionAskedFieldsChars,
+  workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens,
+  workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens,
+  workerMessagesLoggedExtractionAskedFieldsOutputBudget,
+  workerMessagesLoggedExtractionAnsweredFieldsAt,
+  workerMessagesLoggedExtractionAnsweredFieldsTotalChars,
+  workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens,
+  workerMessagesLoggedExtractionAnsweredFieldsPieceChars,
+  workerMessagesLoggedExtractionAnsweredFieldsItems,
+  workerMessagesLoggedCountFailedFieldsPieceChars,
+  workerMessagesLoggedCountUnansweredFieldsPieceChars,
+  workerMessagesLoggedCountUnansweredFieldsStopReason,
+  workerMessagesLoggedCountUnansweredFieldsElements,
+  workerMessagesLoggedProposalsReadFieldsMotivation,
+  workerMessagesLoggedProposalsReadFieldsProposals,
+  workerMessagesLoggedProposalsReadFieldsElements,
+  workerMessagesLoggedMentionOfAnotherTypeFieldsText,
+  workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType,
+  workerMessagesLoggedMentionUnfoundFieldsText,
+  workerMessagesLoggedMentionUnfoundFieldsEntityType,
+  workerMessagesLoggedProposalUnfoundFieldsMotivation,
+  workerMessagesLoggedProposalUnfoundFieldsText,
+  workerMessagesLoggedTagUnfoundFieldsMotivation,
+  workerMessagesLoggedTagUnfoundFieldsCategory,
+  workerMessagesLoggedTagUnfoundFieldsText,
+  workerMessagesLoggedAnchoredInDoubtFieldsLabel,
+  workerMessagesLoggedAnchoredInDoubtFieldsText,
+  workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod,
+  workerMessagesLoggedTaskUnknownFieldsTask,
+  workerMessagesLoggedStructureUnknownFieldsStructure,
+  workerMessagesLoggedCitationUnshownFieldsResourceId,
+  workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId,
+  workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId,
+  workerMessagesLoggedCitationUnnamedFieldsResourceId,
+  workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId,
+  workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri,
+  workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat,
+  workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension,
 } from '../service-texts';
 
 /** A text's function, called as `ROWS` says. */
@@ -1536,24 +1624,38 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesErrorsOllamaRefused',
+    function: 'workerMessagesErrorsRefused',
     table: 'worker/messages.json',
     place: ['errors', '6', 'error'],
-    filled: workerMessagesErrorsOllamaRefused({
+    filled: workerMessagesErrorsRefused({
+      called: '{called}',
       status: '{status}',
-      body: '{body}',
+      message: '{message}',
     }),
   },
   {
-    function: 'workerMessagesErrorsAnthropicRefused',
+    function: 'workerMessagesErrorsGenerationUnanswered',
     table: 'worker/messages.json',
     place: ['errors', '7', 'error'],
-    filled: workerMessagesErrorsAnthropicRefused({ said: '{said}' }),
+    filled: workerMessagesErrorsGenerationUnanswered({
+      model: '{model}',
+      called: '{called}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsGenerationFailed',
+    table: 'worker/messages.json',
+    place: ['errors', '8', 'error'],
+    filled: workerMessagesErrorsGenerationFailed({
+      called: '{called}',
+      code: '{code}',
+      why: '{why}',
+    }),
   },
   {
     function: 'workerMessagesErrorsUnreadable',
     table: 'worker/messages.json',
-    place: ['errors', '8', 'error'],
+    place: ['errors', '9', 'error'],
     filled: workerMessagesErrorsUnreadable({
       detail: '{detail}',
       stopReason: '{stopReason}',
@@ -1562,7 +1664,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsWaitStated',
     table: 'worker/messages.json',
-    place: ['errors', '9', 'error'],
+    place: ['errors', '10', 'error'],
     filled: workerMessagesErrorsWaitStated({
       failure: '{failure}',
       said: '{said}',
@@ -1571,52 +1673,51 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsWithheld',
     table: 'worker/messages.json',
-    place: ['errors', '10', 'error'],
-    filled: workerMessagesErrorsWithheld({ why: '{why}' }),
+    place: ['errors', '11', 'error'],
+    filled: workerMessagesErrorsWithheld({ reason: '{reason}', why: '{why}' }),
   },
   {
     function: 'workerMessagesErrorsNoStructuredOutputs',
     table: 'worker/messages.json',
-    place: ['errors', '11', 'error'],
+    place: ['errors', '12', 'error'],
     filled: workerMessagesErrorsNoStructuredOutputs({ model: '{model}' }),
   },
   {
-    function: 'workerMessagesErrorsOllamaLimitsRefused',
-    table: 'worker/messages.json',
-    place: ['errors', '12', 'error'],
-    filled: workerMessagesErrorsOllamaLimitsRefused({
-      model: '{model}',
-      status: '{status}',
-      said: '{said}',
-    }),
-  },
-  {
-    function: 'workerMessagesErrorsAnthropicLimitsRefused',
+    function: 'workerMessagesErrorsCatalogueNoStructuredOutputs',
     table: 'worker/messages.json',
     place: ['errors', '13', 'error'],
-    filled: workerMessagesErrorsAnthropicLimitsRefused({
+    filled: workerMessagesErrorsCatalogueNoStructuredOutputs({
       model: '{model}',
-      status: '{status}',
-      said: '{said}',
     }),
   },
   {
-    function: 'workerMessagesErrorsNoContextLength',
+    function: 'workerMessagesErrorsLimitsRefused',
     table: 'worker/messages.json',
     place: ['errors', '14', 'error'],
-    filled: workerMessagesErrorsNoContextLength({ model: '{model}' }),
+    filled: workerMessagesErrorsLimitsRefused({
+      model: '{model}',
+      source: '{source}',
+      status: '{status}',
+      message: '{message}',
+    }),
   },
   {
-    function: 'workerMessagesErrorsNoCeilings',
+    function: 'workerMessagesErrorsLimitsUnanswered',
     table: 'worker/messages.json',
     place: ['errors', '15', 'error'],
-    filled: workerMessagesErrorsNoCeilings({ model: '{model}' }),
+    filled: workerMessagesErrorsLimitsUnanswered({
+      model: '{model}',
+      source: '{source}',
+    }),
   },
   {
-    function: 'workerMessagesErrorsAnthropicLimitsUnanswered',
+    function: 'workerMessagesErrorsLimitsUnstated',
     table: 'worker/messages.json',
     place: ['errors', '16', 'error'],
-    filled: workerMessagesErrorsAnthropicLimitsUnanswered({ model: '{model}' }),
+    filled: workerMessagesErrorsLimitsUnstated({
+      model: '{model}',
+      source: '{source}',
+    }),
   },
   {
     function: 'workerMessagesErrorsUnsupportedOutput',
@@ -1682,10 +1783,26 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesFactoryNotMade',
+    function: 'workerMessagesFactoryEffortUnsendable',
     table: 'worker/messages.json',
     place: ['factory', '3', 'refused'],
+    filled: workerMessagesFactoryEffortUnsendable({
+      effort: '{effort}',
+      model: '{model}',
+      called: '{called}',
+    }),
+  },
+  {
+    function: 'workerMessagesFactoryNotMade',
+    table: 'worker/messages.json',
+    place: ['factory', '4', 'refused'],
     filled: workerMessagesFactoryNotMade({ provider: '{provider}' }),
+  },
+  {
+    function: 'workerMessagesFactoryUnready',
+    table: 'worker/messages.json',
+    place: ['factory', '5', 'refused'],
+    filled: workerMessagesFactoryUnready({ called: '{called}', why: '{why}' }),
   },
   {
     function: 'workerMessagesDetailsNotJson',
@@ -1712,6 +1829,18 @@ export const ROWS: readonly Row[] = [
     filled: workerMessagesDetailsNotAnObject(),
   },
   {
+    function: 'workerMessagesDetailsSeveral',
+    table: 'worker/messages.json',
+    place: ['details', '4', 'detail'],
+    filled: workerMessagesDetailsSeveral({ count: '{count}' }),
+  },
+  {
+    function: 'workerMessagesDetailsNoElements',
+    table: 'worker/messages.json',
+    place: ['details', '5', 'detail'],
+    filled: workerMessagesDetailsNoElements(),
+  },
+  {
     function: 'workerMessagesWaitsSeconds',
     table: 'worker/messages.json',
     place: ['waits', '0', 'said'],
@@ -1724,18 +1853,39 @@ export const ROWS: readonly Row[] = [
     filled: workerMessagesWaitsMilliseconds({ milliseconds: '{milliseconds}' }),
   },
   {
-    function: 'workerMessagesSaidAnthropic',
+    function: 'workerMessagesWaitsDelay',
+    table: 'worker/messages.json',
+    place: ['waits', '2', 'said'],
+    filled: workerMessagesWaitsDelay({ delay: '{delay}' }),
+  },
+  {
+    function: 'workerMessagesSaidLimitsFromOllama',
     table: 'worker/messages.json',
     place: ['said', '0', 'said'],
-    filled: workerMessagesSaidAnthropic({
-      status: '{status}',
-      message: '{message}',
-    }),
+    filled: workerMessagesSaidLimitsFromOllama(),
+  },
+  {
+    function: 'workerMessagesSaidLimitsFromAnthropic',
+    table: 'worker/messages.json',
+    place: ['said', '1', 'said'],
+    filled: workerMessagesSaidLimitsFromAnthropic(),
+  },
+  {
+    function: 'workerMessagesSaidLimitsFromGoogle',
+    table: 'worker/messages.json',
+    place: ['said', '2', 'said'],
+    filled: workerMessagesSaidLimitsFromGoogle(),
+  },
+  {
+    function: 'workerMessagesSaidLimitsFromTogether',
+    table: 'worker/messages.json',
+    place: ['said', '3', 'said'],
+    filled: workerMessagesSaidLimitsFromTogether(),
   },
   {
     function: 'workerMessagesSaidCompileTimedOut',
     table: 'worker/messages.json',
-    place: ['said', '1', 'said'],
+    place: ['said', '4', 'said'],
     filled: workerMessagesSaidCompileTimedOut({ seconds: '{seconds}' }),
   },
   {
@@ -1745,9 +1895,15 @@ export const ROWS: readonly Row[] = [
     filled: workerMessagesStopDetailsCategory({ category: '{category}' }),
   },
   {
-    function: 'workerMessagesStopDetailsExplanation',
+    function: 'workerMessagesStopDetailsPromptBlocked',
     table: 'worker/messages.json',
     place: ['stopDetails', '1', 'said'],
+    filled: workerMessagesStopDetailsPromptBlocked(),
+  },
+  {
+    function: 'workerMessagesStopDetailsExplanation',
+    table: 'worker/messages.json',
+    place: ['stopDetails', '2', 'said'],
     filled: workerMessagesStopDetailsExplanation({
       explanation: '{explanation}',
     }),
@@ -1801,35 +1957,15 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesLoggedOllamaRefusedFieldsModel',
-    table: 'worker/messages.json',
-    place: ['logged', '4', 'fields', 'model'],
-    filled: workerMessagesLoggedOllamaRefusedFieldsModel({ model: '{model}' }),
-  },
-  {
-    function: 'workerMessagesLoggedOllamaRefusedFieldsStatus',
-    table: 'worker/messages.json',
-    place: ['logged', '4', 'fields', 'status'],
-    filled: workerMessagesLoggedOllamaRefusedFieldsStatus({
-      status: '{status}',
-    }),
-  },
-  {
-    function: 'workerMessagesLoggedOllamaRefusedFieldsBody',
-    table: 'worker/messages.json',
-    place: ['logged', '4', 'fields', 'body'],
-    filled: workerMessagesLoggedOllamaRefusedFieldsBody({ body: '{body}' }),
-  },
-  {
     function: 'workerMessagesLoggedOllamaEmptyFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '5', 'fields', 'model'],
+    place: ['logged', '4', 'fields', 'model'],
     filled: workerMessagesLoggedOllamaEmptyFieldsModel({ model: '{model}' }),
   },
   {
     function: 'workerMessagesLoggedOllamaEmptyFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '5', 'fields', 'stopReason'],
+    place: ['logged', '4', 'fields', 'stopReason'],
     filled: workerMessagesLoggedOllamaEmptyFieldsStopReason({
       stopReason: '{stopReason}',
     }),
@@ -1837,13 +1973,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedOllamaAnsweredFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '6', 'fields', 'model'],
+    place: ['logged', '5', 'fields', 'model'],
     filled: workerMessagesLoggedOllamaAnsweredFieldsModel({ model: '{model}' }),
   },
   {
     function: 'workerMessagesLoggedOllamaAnsweredFieldsTextLength',
     table: 'worker/messages.json',
-    place: ['logged', '6', 'fields', 'textLength'],
+    place: ['logged', '5', 'fields', 'textLength'],
     filled: workerMessagesLoggedOllamaAnsweredFieldsTextLength({
       textLength: '{textLength}',
     }),
@@ -1851,141 +1987,325 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedOllamaAnsweredFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '6', 'fields', 'stopReason'],
+    place: ['logged', '5', 'fields', 'stopReason'],
     filled: workerMessagesLoggedOllamaAnsweredFieldsStopReason({
       stopReason: '{stopReason}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAskedFieldsModel',
+    function: 'workerMessagesLoggedAskedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'model'],
+    filled: workerMessagesLoggedAskedFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedAskedFieldsPromptLength',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'promptLength'],
+    filled: workerMessagesLoggedAskedFieldsPromptLength({
+      promptLength: '{promptLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAskedFieldsMaxTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '6', 'fields', 'maxTokens'],
+    filled: workerMessagesLoggedAskedFieldsMaxTokens({
+      maxTokens: '{maxTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAskedStructuredFieldsModel',
     table: 'worker/messages.json',
     place: ['logged', '7', 'fields', 'model'],
-    filled: workerMessagesLoggedAnthropicAskedFieldsModel({ model: '{model}' }),
+    filled: workerMessagesLoggedAskedStructuredFieldsModel({
+      model: '{model}',
+    }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAskedFieldsPromptLength',
+    function: 'workerMessagesLoggedAskedStructuredFieldsPromptLength',
     table: 'worker/messages.json',
     place: ['logged', '7', 'fields', 'promptLength'],
-    filled: workerMessagesLoggedAnthropicAskedFieldsPromptLength({
+    filled: workerMessagesLoggedAskedStructuredFieldsPromptLength({
       promptLength: '{promptLength}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAskedFieldsMaxTokens',
+    function: 'workerMessagesLoggedAskedStructuredFieldsMaxTokens',
     table: 'worker/messages.json',
     place: ['logged', '7', 'fields', 'maxTokens'],
-    filled: workerMessagesLoggedAnthropicAskedFieldsMaxTokens({
+    filled: workerMessagesLoggedAskedStructuredFieldsMaxTokens({
       maxTokens: '{maxTokens}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsModel',
+    function: 'workerMessagesLoggedAnsweredFieldsModel',
     table: 'worker/messages.json',
     place: ['logged', '8', 'fields', 'model'],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsModel({
-      model: '{model}',
-    }),
+    filled: workerMessagesLoggedAnsweredFieldsModel({ model: '{model}' }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength',
+    function: 'workerMessagesLoggedAnsweredFieldsTextLength',
     table: 'worker/messages.json',
-    place: ['logged', '8', 'fields', 'promptLength'],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength({
-      promptLength: '{promptLength}',
-    }),
-  },
-  {
-    function: 'workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens',
-    table: 'worker/messages.json',
-    place: ['logged', '8', 'fields', 'maxTokens'],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens({
-      maxTokens: '{maxTokens}',
-    }),
-  },
-  {
-    function: 'workerMessagesLoggedAnthropicAnsweredFieldsModel',
-    table: 'worker/messages.json',
-    place: ['logged', '9', 'fields', 'model'],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsModel({
-      model: '{model}',
-    }),
-  },
-  {
-    function: 'workerMessagesLoggedAnthropicAnsweredFieldsTextLength',
-    table: 'worker/messages.json',
-    place: ['logged', '9', 'fields', 'textLength'],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsTextLength({
+    place: ['logged', '8', 'fields', 'textLength'],
+    filled: workerMessagesLoggedAnsweredFieldsTextLength({
       textLength: '{textLength}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAnsweredFieldsStopReason',
+    function: 'workerMessagesLoggedAnsweredFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '9', 'fields', 'stopReason'],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsStopReason({
+    place: ['logged', '8', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedAnsweredFieldsStopReason({
       stopReason: '{stopReason}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel',
+    function: 'workerMessagesLoggedAnsweredStructuredFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '10', 'fields', 'model'],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel({
+    place: ['logged', '9', 'fields', 'model'],
+    filled: workerMessagesLoggedAnsweredStructuredFieldsModel({
       model: '{model}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems',
+    function: 'workerMessagesLoggedAnsweredStructuredFieldsItems',
     table: 'worker/messages.json',
-    place: ['logged', '10', 'fields', 'items'],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems({
+    place: ['logged', '9', 'fields', 'items'],
+    filled: workerMessagesLoggedAnsweredStructuredFieldsItems({
       items: '{items}',
     }),
   },
   {
-    function: 'workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason',
+    function: 'workerMessagesLoggedAnsweredStructuredFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '10', 'fields', 'stopReason'],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason({
+    place: ['logged', '9', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedAnsweredStructuredFieldsStopReason({
       stopReason: '{stopReason}',
     }),
   },
   {
     function: 'workerMessagesLoggedAnthropicEmptyFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '11', 'fields', 'model'],
+    place: ['logged', '10', 'fields', 'model'],
     filled: workerMessagesLoggedAnthropicEmptyFieldsModel({ model: '{model}' }),
   },
   {
     function: 'workerMessagesLoggedAnthropicEmptyFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '11', 'fields', 'stopReason'],
+    place: ['logged', '10', 'fields', 'stopReason'],
     filled: workerMessagesLoggedAnthropicEmptyFieldsStopReason({
       stopReason: '{stopReason}',
     }),
   },
   {
-    function: 'workerMessagesLoggedWithheldFieldsModel',
+    function: 'workerMessagesLoggedGoogleEmptyFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '11', 'fields', 'model'],
+    filled: workerMessagesLoggedGoogleEmptyFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedGoogleEmptyFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '11', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedGoogleEmptyFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedOpenaiEmptyFieldsModel',
     table: 'worker/messages.json',
     place: ['logged', '12', 'fields', 'model'],
+    filled: workerMessagesLoggedOpenaiEmptyFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedOpenaiEmptyFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '12', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedOpenaiEmptyFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherEmptyFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '13', 'fields', 'model'],
+    filled: workerMessagesLoggedTogetherEmptyFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherEmptyFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '13', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedTogetherEmptyFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherThinkingFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '14', 'fields', 'model'],
+    filled: workerMessagesLoggedTogetherThinkingFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherThinkingFieldsThinkingChars',
+    table: 'worker/messages.json',
+    place: ['logged', '14', 'fields', 'thinkingChars'],
+    filled: workerMessagesLoggedTogetherThinkingFieldsThinkingChars({
+      thinkingChars: '{thinkingChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherWindowFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '15', 'fields', 'model'],
+    filled: workerMessagesLoggedTogetherWindowFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedTogetherWindowFieldsContextTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '15', 'fields', 'contextTokens'],
+    filled: workerMessagesLoggedTogetherWindowFieldsContextTokens({
+      contextTokens: '{contextTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationRefusedFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '16', 'fields', 'provider'],
+    filled: workerMessagesLoggedGenerationRefusedFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationRefusedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '16', 'fields', 'model'],
+    filled: workerMessagesLoggedGenerationRefusedFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationRefusedFieldsStatus',
+    table: 'worker/messages.json',
+    place: ['logged', '16', 'fields', 'status'],
+    filled: workerMessagesLoggedGenerationRefusedFieldsStatus({
+      status: '{status}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationRefusedFieldsSaid',
+    table: 'worker/messages.json',
+    place: ['logged', '16', 'fields', 'said'],
+    filled: workerMessagesLoggedGenerationRefusedFieldsSaid({
+      message: '{message}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationUnansweredFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '17', 'fields', 'provider'],
+    filled: workerMessagesLoggedGenerationUnansweredFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationUnansweredFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '17', 'fields', 'model'],
+    filled: workerMessagesLoggedGenerationUnansweredFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationFailedFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '18', 'fields', 'provider'],
+    filled: workerMessagesLoggedGenerationFailedFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationFailedFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '18', 'fields', 'model'],
+    filled: workerMessagesLoggedGenerationFailedFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationFailedFieldsCode',
+    table: 'worker/messages.json',
+    place: ['logged', '18', 'fields', 'code'],
+    filled: workerMessagesLoggedGenerationFailedFieldsCode({ code: '{code}' }),
+  },
+  {
+    function: 'workerMessagesLoggedNotAnObjectFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '19', 'fields', 'provider'],
+    filled: workerMessagesLoggedNotAnObjectFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedNotAnObjectFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '19', 'fields', 'model'],
+    filled: workerMessagesLoggedNotAnObjectFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedSeveralFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'provider'],
+    filled: workerMessagesLoggedSeveralFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedSeveralFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'model'],
+    filled: workerMessagesLoggedSeveralFieldsModel({ model: '{model}' }),
+  },
+  {
+    function: 'workerMessagesLoggedSeveralFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedSeveralFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedSeveralFieldsAnswers',
+    table: 'worker/messages.json',
+    place: ['logged', '20', 'fields', 'answers'],
+    filled: workerMessagesLoggedSeveralFieldsAnswers({ count: '{count}' }),
+  },
+  {
+    function: 'workerMessagesLoggedWithheldFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '21', 'fields', 'model'],
     filled: workerMessagesLoggedWithheldFieldsModel({ model: '{model}' }),
   },
   {
     function: 'workerMessagesLoggedWithheldFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '12', 'fields', 'stopReason'],
-    filled: workerMessagesLoggedWithheldFieldsStopReason(),
+    place: ['logged', '21', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedWithheldFieldsStopReason({
+      reason: '{reason}',
+    }),
   },
   {
     function: 'workerMessagesLoggedUnreadableFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '13', 'fields', 'model'],
+    place: ['logged', '22', 'fields', 'model'],
     filled: workerMessagesLoggedUnreadableFieldsModel({ model: '{model}' }),
   },
   {
     function: 'workerMessagesLoggedUnreadableFieldsTextLength',
     table: 'worker/messages.json',
-    place: ['logged', '13', 'fields', 'textLength'],
+    place: ['logged', '22', 'fields', 'textLength'],
     filled: workerMessagesLoggedUnreadableFieldsTextLength({
       textLength: '{textLength}',
     }),
@@ -1993,7 +2313,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedUnreadableFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '13', 'fields', 'stopReason'],
+    place: ['logged', '22', 'fields', 'stopReason'],
     filled: workerMessagesLoggedUnreadableFieldsStopReason({
       stopReason: '{stopReason}',
     }),
@@ -2001,7 +2321,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedLimitsUnlearnedFieldsEngine',
     table: 'worker/messages.json',
-    place: ['logged', '14', 'fields', 'engine'],
+    place: ['logged', '23', 'fields', 'engine'],
     filled: workerMessagesLoggedLimitsUnlearnedFieldsEngine({
       provider: '{provider}',
       model: '{model}',
@@ -2010,16 +2330,32 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedLimitsLateFieldsEngine',
     table: 'worker/messages.json',
-    place: ['logged', '15', 'fields', 'engine'],
+    place: ['logged', '24', 'fields', 'engine'],
     filled: workerMessagesLoggedLimitsLateFieldsEngine({
       provider: '{provider}',
       model: '{model}',
     }),
   },
   {
+    function: 'workerMessagesLoggedLimitsLateFieldsBudgetMs',
+    table: 'worker/messages.json',
+    place: ['logged', '24', 'fields', 'budgetMs'],
+    filled: workerMessagesLoggedLimitsLateFieldsBudgetMs({
+      budgetMs: '{budgetMs}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedLimitsMissedFieldsMissed',
+    table: 'worker/messages.json',
+    place: ['logged', '25', 'fields', 'missed'],
+    filled: workerMessagesLoggedLimitsMissedFieldsMissed({
+      missed: '{missed}',
+    }),
+  },
+  {
     function: 'workerMessagesLoggedLimitsUnsentFieldsOperation',
     table: 'worker/messages.json',
-    place: ['logged', '16', 'fields', 'operation'],
+    place: ['logged', '26', 'fields', 'operation'],
     filled: workerMessagesLoggedLimitsUnsentFieldsOperation({
       operation: '{operation}',
     }),
@@ -2027,7 +2363,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPdfRepairedFieldsAttempt',
     table: 'worker/messages.json',
-    place: ['logged', '17', 'fields', 'attempt'],
+    place: ['logged', '27', 'fields', 'attempt'],
     filled: workerMessagesLoggedPdfRepairedFieldsAttempt({
       attempt: '{attempt}',
     }),
@@ -2035,7 +2371,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationsUnmarkedFieldsCitations',
     table: 'worker/messages.json',
-    place: ['logged', '18', 'fields', 'citations'],
+    place: ['logged', '28', 'fields', 'citations'],
     filled: workerMessagesLoggedCitationsUnmarkedFieldsCitations({
       citations: '{citations}',
     }),
@@ -2043,7 +2379,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnlandedFieldsCitedResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '19', 'fields', 'citedResourceId'],
+    place: ['logged', '29', 'fields', 'citedResourceId'],
     filled: workerMessagesLoggedCitationUnlandedFieldsCitedResourceId({
       citedResourceId: '{citedResourceId}',
     }),
@@ -2051,13 +2387,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPdfTextAbsentFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '20', 'fields', 'jobId'],
+    place: ['logged', '30', 'fields', 'jobId'],
     filled: workerMessagesLoggedPdfTextAbsentFieldsJobId({ jobId: '{jobId}' }),
   },
   {
     function: 'workerMessagesLoggedPdfTextAbsentFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '20', 'fields', 'resourceId'],
+    place: ['logged', '30', 'fields', 'resourceId'],
     filled: workerMessagesLoggedPdfTextAbsentFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -2065,7 +2401,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPdfTextAbsentFieldsCitations',
     table: 'worker/messages.json',
-    place: ['logged', '20', 'fields', 'citations'],
+    place: ['logged', '30', 'fields', 'citations'],
     filled: workerMessagesLoggedPdfTextAbsentFieldsCitations({
       citations: '{citations}',
     }),
@@ -2073,7 +2409,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '21', 'fields', 'jobId'],
+    place: ['logged', '31', 'fields', 'jobId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsJobId({
       jobId: '{jobId}',
     }),
@@ -2081,7 +2417,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '21', 'fields', 'resourceId'],
+    place: ['logged', '31', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -2089,7 +2425,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsCitedResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '21', 'fields', 'citedResourceId'],
+    place: ['logged', '31', 'fields', 'citedResourceId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId({
       citedResourceId: '{citedResourceId}',
     }),
@@ -2097,10 +2433,432 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsLandedPage',
     table: 'worker/messages.json',
-    place: ['logged', '21', 'fields', 'landedPage'],
+    place: ['logged', '31', 'fields', 'landedPage'],
     filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage({
       landedPage: '{landedPage}',
     }),
+  },
+  {
+    function: 'workerMessagesLoggedClaimDeclinedFieldsDomain',
+    table: 'worker/messages.json',
+    place: ['logged', '32', 'fields', 'domain'],
+    filled: workerMessagesLoggedClaimDeclinedFieldsDomain({
+      domain: '{domain}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCancelRequestedFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '33', 'fields', 'jobId'],
+    filled: workerMessagesLoggedCancelRequestedFieldsJobId({
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedJobFailedFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '34', 'fields', 'jobId'],
+    filled: workerMessagesLoggedJobFailedFieldsJobId({ jobId: '{jobId}' }),
+  },
+  {
+    function: 'workerMessagesLoggedFailureUnsentFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '35', 'fields', 'jobId'],
+    filled: workerMessagesLoggedFailureUnsentFieldsJobId({ jobId: '{jobId}' }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationOutOfTimeFieldsProvider',
+    table: 'worker/messages.json',
+    place: ['logged', '36', 'fields', 'provider'],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsProvider({
+      provider: '{provider}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationOutOfTimeFieldsModel',
+    table: 'worker/messages.json',
+    place: ['logged', '36', 'fields', 'model'],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationOutOfTimeFieldsLabel',
+    table: 'worker/messages.json',
+    place: ['logged', '36', 'fields', 'label'],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsLabel({
+      provider: '{provider}',
+      model: '{model}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs',
+    table: 'worker/messages.json',
+    place: ['logged', '36', 'fields', 'boundMs'],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs({
+      boundMs: '{boundMs}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceHalvedFieldsDepth',
+    table: 'worker/messages.json',
+    place: ['logged', '37', 'fields', 'depth'],
+    filled: workerMessagesLoggedPieceHalvedFieldsDepth({ depth: '{depth}' }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceHalvedFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '37', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedPieceHalvedFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '37', 'fields', 'nextChunkSizeTokens'],
+    filled: workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens({
+      size: '{size}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceAskedAgainFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '38', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedPieceAskedAgainFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceAskedAgainFieldsPieceTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '38', 'fields', 'pieceTokens'],
+    filled: workerMessagesLoggedPieceAskedAgainFieldsPieceTokens({
+      pieceTokens: '{pieceTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceKeptFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '39', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedPieceKeptFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceKeptFieldsPieceTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '39', 'fields', 'pieceTokens'],
+    filled: workerMessagesLoggedPieceKeptFieldsPieceTokens({
+      pieceTokens: '{pieceTokens}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedPieceKeptFieldsSalvaged',
+    table: 'worker/messages.json',
+    place: ['logged', '39', 'fields', 'salvaged'],
+    filled: workerMessagesLoggedPieceKeptFieldsSalvaged({
+      mentions: '{mentions}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAskedFieldsEntityTypes',
+    table: 'worker/messages.json',
+    place: ['logged', '40', 'fields', 'entityTypes'],
+    filled: workerMessagesLoggedExtractionAskedFieldsEntityTypes({
+      entityType: '{entityType}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAskedFieldsChars',
+    table: 'worker/messages.json',
+    place: ['logged', '40', 'fields', 'chars'],
+    filled: workerMessagesLoggedExtractionAskedFieldsChars({
+      textLength: '{textLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '40', 'fields', 'openingChunkSizeTokens'],
+    filled: workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens({
+      size: '{size}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '40', 'fields', 'ceilingChunkSizeTokens'],
+    filled: workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens({
+      ceiling: '{ceiling}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAskedFieldsOutputBudget',
+    table: 'worker/messages.json',
+    place: ['logged', '40', 'fields', 'outputBudget'],
+    filled: workerMessagesLoggedExtractionAskedFieldsOutputBudget({
+      output: '{output}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAnsweredFieldsAt',
+    table: 'worker/messages.json',
+    place: ['logged', '41', 'fields', 'at'],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsAt({ at: '{at}' }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAnsweredFieldsTotalChars',
+    table: 'worker/messages.json',
+    place: ['logged', '41', 'fields', 'totalChars'],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsTotalChars({
+      textLength: '{textLength}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens',
+    table: 'worker/messages.json',
+    place: ['logged', '41', 'fields', 'chunkSizeTokens'],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens({
+      size: '{size}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAnsweredFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '41', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtractionAnsweredFieldsItems',
+    table: 'worker/messages.json',
+    place: ['logged', '41', 'fields', 'items'],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsItems({
+      items: '{items}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCountFailedFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '42', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedCountFailedFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCountUnansweredFieldsPieceChars',
+    table: 'worker/messages.json',
+    place: ['logged', '43', 'fields', 'pieceChars'],
+    filled: workerMessagesLoggedCountUnansweredFieldsPieceChars({
+      pieceChars: '{pieceChars}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCountUnansweredFieldsStopReason',
+    table: 'worker/messages.json',
+    place: ['logged', '43', 'fields', 'stopReason'],
+    filled: workerMessagesLoggedCountUnansweredFieldsStopReason({
+      stopReason: '{stopReason}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCountUnansweredFieldsElements',
+    table: 'worker/messages.json',
+    place: ['logged', '43', 'fields', 'elements'],
+    filled: workerMessagesLoggedCountUnansweredFieldsElements({
+      elements: '{elements}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedProposalsReadFieldsMotivation',
+    table: 'worker/messages.json',
+    place: ['logged', '44', 'fields', 'motivation'],
+    filled: workerMessagesLoggedProposalsReadFieldsMotivation({
+      motivation: '{motivation}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedProposalsReadFieldsProposals',
+    table: 'worker/messages.json',
+    place: ['logged', '44', 'fields', 'proposals'],
+    filled: workerMessagesLoggedProposalsReadFieldsProposals({
+      proposals: '{proposals}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedProposalsReadFieldsElements',
+    table: 'worker/messages.json',
+    place: ['logged', '44', 'fields', 'elements'],
+    filled: workerMessagesLoggedProposalsReadFieldsElements({
+      elements: '{elements}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedMentionOfAnotherTypeFieldsText',
+    table: 'worker/messages.json',
+    place: ['logged', '46', 'fields', 'text'],
+    filled: workerMessagesLoggedMentionOfAnotherTypeFieldsText({
+      exact: '{exact}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType',
+    table: 'worker/messages.json',
+    place: ['logged', '46', 'fields', 'entityType'],
+    filled: workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType({
+      entityType: '{entityType}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedMentionUnfoundFieldsText',
+    table: 'worker/messages.json',
+    place: ['logged', '47', 'fields', 'text'],
+    filled: workerMessagesLoggedMentionUnfoundFieldsText({ exact: '{exact}' }),
+  },
+  {
+    function: 'workerMessagesLoggedMentionUnfoundFieldsEntityType',
+    table: 'worker/messages.json',
+    place: ['logged', '47', 'fields', 'entityType'],
+    filled: workerMessagesLoggedMentionUnfoundFieldsEntityType({
+      entityType: '{entityType}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedProposalUnfoundFieldsMotivation',
+    table: 'worker/messages.json',
+    place: ['logged', '48', 'fields', 'motivation'],
+    filled: workerMessagesLoggedProposalUnfoundFieldsMotivation({
+      motivation: '{motivation}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedProposalUnfoundFieldsText',
+    table: 'worker/messages.json',
+    place: ['logged', '48', 'fields', 'text'],
+    filled: workerMessagesLoggedProposalUnfoundFieldsText({ exact: '{exact}' }),
+  },
+  {
+    function: 'workerMessagesLoggedTagUnfoundFieldsMotivation',
+    table: 'worker/messages.json',
+    place: ['logged', '49', 'fields', 'motivation'],
+    filled: workerMessagesLoggedTagUnfoundFieldsMotivation(),
+  },
+  {
+    function: 'workerMessagesLoggedTagUnfoundFieldsCategory',
+    table: 'worker/messages.json',
+    place: ['logged', '49', 'fields', 'category'],
+    filled: workerMessagesLoggedTagUnfoundFieldsCategory({
+      category: '{category}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTagUnfoundFieldsText',
+    table: 'worker/messages.json',
+    place: ['logged', '49', 'fields', 'text'],
+    filled: workerMessagesLoggedTagUnfoundFieldsText({ exact: '{exact}' }),
+  },
+  {
+    function: 'workerMessagesLoggedAnchoredInDoubtFieldsLabel',
+    table: 'worker/messages.json',
+    place: ['logged', '50', 'fields', 'label'],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsLabel({
+      label: '{label}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedAnchoredInDoubtFieldsText',
+    table: 'worker/messages.json',
+    place: ['logged', '50', 'fields', 'text'],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsText({ exact: '{exact}' }),
+  },
+  {
+    function: 'workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod',
+    table: 'worker/messages.json',
+    place: ['logged', '50', 'fields', 'anchorMethod'],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod({
+      anchorMethod: '{anchorMethod}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedTaskUnknownFieldsTask',
+    table: 'worker/messages.json',
+    place: ['logged', '51', 'fields', 'task'],
+    filled: workerMessagesLoggedTaskUnknownFieldsTask({ task: '{task}' }),
+  },
+  {
+    function: 'workerMessagesLoggedStructureUnknownFieldsStructure',
+    table: 'worker/messages.json',
+    place: ['logged', '52', 'fields', 'structure'],
+    filled: workerMessagesLoggedStructureUnknownFieldsStructure({
+      structure: '{structure}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnshownFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '53', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationUnshownFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '54', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId',
+    table: 'worker/messages.json',
+    place: ['logged', '54', 'fields', 'annotationId'],
+    filled: workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId({
+      annotationId: '{annotationId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnnamedFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '55', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationUnnamedFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '56', 'fields', 'jobId'],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId({
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri',
+    table: 'worker/messages.json',
+    place: ['logged', '56', 'fields', 'storageUri'],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri({
+      storageUri: '{storageUri}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat',
+    table: 'worker/messages.json',
+    place: ['logged', '56', 'fields', 'format'],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat({
+      mediaType: '{mediaType}',
+    }),
+  },
+  {
+    function:
+      'workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension',
+    table: 'worker/messages.json',
+    place: ['logged', '56', 'fields', 'expectedExtension'],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(
+      { extension: '{extension}' },
+    ),
   },
 ];
 

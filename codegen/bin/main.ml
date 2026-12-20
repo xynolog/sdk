@@ -3,23 +3,15 @@ open Xynolog_codegen
 let usage =
   "usage: xynolog-codegen read\n\
   \       xynolog-codegen print ROOT\n\
-  \       xynolog-codegen generate TARGET ROOT [GROUP ...]\n\n\
+  \       xynolog-codegen generate ROOT [GROUP ...]\n\n\
    The generator writes from the pinned Protocol's model, built into it. read \
    reads the model as every group does and writes nothing; print writes \
    Protocol's tree under ROOT as Protocol's printer writes it of the model, \
    each JSON file of specs/src, each OpenAPI document's bundle and each case \
-   of the corpus, and names each file it writes; generate writes each of \
-   TARGET's groups' files under ROOT, every group of TARGET when none is \
-   named, and names each file it writes. The targets and their groups: "
-  ^ String.concat "; "
-      (List.map
-         (fun (name, target) ->
-           name ^ ": "
-           ^ String.concat ", "
-               (List.map
-                  (fun (g : Groups.group) -> g.name)
-                  (Groups.of_target target)))
-         Groups.targets)
+   of the corpus, and names each file it writes; generate writes each named \
+   group's files under ROOT, every group's when none is named, and names each \
+   file it writes. The groups: "
+  ^ String.concat ", " (List.map (fun (g : Groups.group) -> g.name) Groups.all)
 
 let refused errors =
   List.iter (fun error -> prerr_endline (Decode.error_to_string error)) errors;
@@ -35,28 +27,22 @@ let protocol () =
   | Ok protocol -> protocol
   | Error errors -> refused errors
 
-let groups target names =
-  let all =
-    match List.assoc_opt target Groups.targets with
-    | Some target -> Groups.of_target target
-    | None ->
-        Printf.eprintf "no target is named %s\n" target;
-        bad_usage ()
-  in
-  match names with
-  | [] -> all
+let groups = function
+  | [] -> Groups.all
   | names ->
       List.map
         (fun name ->
-          match List.find_opt (fun (g : Groups.group) -> g.name = name) all with
+          match
+            List.find_opt (fun (g : Groups.group) -> g.name = name) Groups.all
+          with
           | Some group -> group
           | None ->
-              Printf.eprintf "%s has no group named %s\n" target name;
+              Printf.eprintf "no group is named %s\n" name;
               bad_usage ())
         names
 
-let files target root names =
-  let groups = groups target names in
+let files root names =
+  let groups = groups names in
   let protocol = protocol () in
   let collected =
     List.fold_right
@@ -83,6 +69,5 @@ let () =
       match Pinned.print ~root with
       | Ok written -> List.iter print_endline written
       | Error errors -> refused errors)
-  | _ :: "generate" :: target :: root :: names ->
-      Output.write ~root (files target root names)
+  | _ :: "generate" :: root :: names -> Output.write ~root (files root names)
   | _ -> bad_usage ()

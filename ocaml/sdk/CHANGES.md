@@ -163,6 +163,53 @@ the coming release's, and gathers its changes as they land.
   `Service_tables.Worker_messages.t`. The table of the shared refusals lists
   the Smelter among its `services`, and the Weaver's `boot` has the rows
   `unnamed`, `unreadable`, `not-json`, `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `Service_texts` gains a function for each
+  text a row fills, such as
+  `worker_messages_logged_claim_declined_fields_domain`.
+  `Client_timing.inference_timeout_ms` is how long a worker gives one
+  generation, and `Client_timing.inference_heartbeat_ms` how often it says
+  again where a detection stands while it awaits one.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `Service_texts`, `worker_messages_errors_refused` is
+  the error of a generation a provider refused, given what the provider is
+  called, the status and the message, in place of
+  `worker_messages_errors_ollama_refused`,
+  `worker_messages_errors_anthropic_refused` and
+  `worker_messages_said_anthropic`. `worker_messages_errors_limits_refused`,
+  `worker_messages_errors_limits_unanswered` and
+  `worker_messages_errors_limits_unstated` are the errors of learning a model's
+  limits, given what was asked, such as
+  `worker_messages_said_limits_from_ollama`, in place of
+  `worker_messages_errors_ollama_limits_refused`,
+  `worker_messages_errors_anthropic_limits_refused`,
+  `worker_messages_errors_anthropic_limits_unanswered`,
+  `worker_messages_errors_no_context_length` and
+  `worker_messages_errors_no_ceilings`. `worker_messages_errors_withheld` takes
+  `reason`, the provider's word for why, before `why`, and
+  `worker_messages_logged_withheld_fields_stop_reason` takes it too, where it
+  took nothing. The functions of the log lines of a generation asked for and
+  answered no longer name Anthropic, so
+  `worker_messages_logged_anthropic_asked_fields_model` is
+  `worker_messages_logged_asked_fields_model`, and those of a refused one are
+  named `worker_messages_logged_generation_refused_fields_status` and the like,
+  where they were named `worker_messages_logged_ollama_refused_fields_status`.
+  The keys of `providers` in `Service_tables.Inference_provider_keys.t` are
+  each an inference provider, a string before.
+- Protocol ce5d8f8 (protocol#245): `Protocol_data.inference_driver_cases` reads
+  Protocol's new `inference/driver-cases.json`, what a driver of Google, OpenAI
+  or Together sends and how it reads each answer, as a
+  `Protocol_data.Inference_driver_cases.t`. No SDK calls a provider, so the SDK
+  runs none of its cases.
+  `Service_tables.Service_telemetry_telemetry.metrics_item` gains `unit`, what
+  a metric's values are in. `Client_timing.inference_limits_timeout_ms` is how
+  long a service asked for its engines' limits waits for what a provider says
+  of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `Retry.Job` is the rule
+  that says so, and it answers that the status is worth another attempt, where
+  it answered that it was not.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

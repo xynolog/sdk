@@ -241,6 +241,42 @@ the coming release's, and gathers its changes as they land.
   of the shared refusals lists the Smelter among its `services`, and the
   Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`, `invalid`
   and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `ServiceTexts` gains a function for each
+  text a row fills, such as `WorkerMessagesLoggedClaimDeclinedFieldsDomain`.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `ServiceTexts`, `WorkerMessagesErrorsRefused` is the
+  error of a generation a provider refused, given what the provider is called,
+  the status and the message, in place of `WorkerMessagesErrorsOllamaRefused`,
+  `WorkerMessagesErrorsAnthropicRefused` and `WorkerMessagesSaidAnthropic`.
+  `WorkerMessagesErrorsLimitsRefused`, `WorkerMessagesErrorsLimitsUnanswered`
+  and `WorkerMessagesErrorsLimitsUnstated` are the errors of learning a model's
+  limits, given what was asked, such as `WorkerMessagesSaidLimitsFromOllama`,
+  in place of `WorkerMessagesErrorsOllamaLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsUnanswered`,
+  `WorkerMessagesErrorsNoContextLength` and `WorkerMessagesErrorsNoCeilings`.
+  `WorkerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
+  before `why`, and `WorkerMessagesLoggedWithheldFieldsStopReason` takes it
+  too, where it took nothing. The functions of the log lines of a generation
+  asked for and answered no longer name Anthropic, so
+  `WorkerMessagesLoggedAnthropicAskedFieldsModel` is
+  `WorkerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
+  `WorkerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they
+  were named `WorkerMessagesLoggedOllamaRefusedFieldsStatus`. The keys of
+  `Providers` in `InferenceProviderKeys` are each an inference provider, a
+  string before.
+- Protocol ce5d8f8 (protocol#245): `ProtocolData.InferenceDriverCases` reads
+  Protocol's new `inference/driver-cases.json`, what a driver of Google, OpenAI
+  or Together sends and how it reads each answer, as
+  `InferenceDriverCasesTable`. No SDK calls a provider, so the SDK runs none of
+  its cases. `ServiceTelemetryTelemetryMetricsItem` gains `Unit`, what a
+  metric's values are in.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. The `job` rule of
+  `ClientTables.RetryRules` lists the status. Nothing the SDK does asks that
+  rule.
 
 ### Fixed
 

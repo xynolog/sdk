@@ -187,6 +187,10 @@ public object ProtocolData {
     @JvmStatic
     public fun identifiersKinds(root: Path): xynolog.types.IdentifiersKinds = readTable(root, "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer())
 
+    /** specs/src/inference/driver-cases.json of the tree laid at `root`, read as `InferenceDriverCasesTable`. */
+    @JvmStatic
+    public fun inferenceDriverCases(root: Path): InferenceDriverCasesTable = readTable(root, "specs/src/inference/driver-cases.json", InferenceDriverCasesTable.serializer())
+
     /** specs/src/inference/provider-keys.json of the tree laid at `root`, read as `InferenceProviderKeys`. */
     @JvmStatic
     public fun inferenceProviderKeys(root: Path): xynolog.types.InferenceProviderKeys = readTable(root, "specs/src/inference/provider-keys.json", xynolog.types.InferenceProviderKeys.serializer())
@@ -516,6 +520,7 @@ public object ProtocolData {
             Table("graphSchema", "specs/src/graph/schema.json", xynolog.types.GraphSchema.serializer()),
             Table("graphStoreCases", "specs/src/graph/store-cases.json", GraphStoreCasesTable.serializer()),
             Table("identifiersKinds", "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer()),
+            Table("inferenceDriverCases", "specs/src/inference/driver-cases.json", InferenceDriverCasesTable.serializer()),
             Table("inferenceProviderKeys", "specs/src/inference/provider-keys.json", xynolog.types.InferenceProviderKeys.serializer()),
             Table("jobsBudgets", "specs/src/jobs/budgets.json", xynolog.types.JobsBudgets.serializer()),
             Table("jobsFilterCases", "specs/src/jobs/filter-cases.json", JobsFilterCasesTable.serializer()),
@@ -1128,6 +1133,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Neo4jGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json",
+            "https://xynolog.org/protocol/InferenceDriverCases.json",
             "https://xynolog.org/protocol/InferenceProviderKeys.json",
             "https://xynolog.org/protocol/JobsBudgets.json",
             "https://xynolog.org/protocol/JobsFilterCases.json",
@@ -1781,6 +1787,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Neo4jGraphConfig.json" to "specs/src/graph/Neo4jGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jUri.json" to "specs/src/graph/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json" to "specs/src/identifiers/IdentifiersKinds.json",
+            "https://xynolog.org/protocol/InferenceDriverCases.json" to "specs/src/inference/InferenceDriverCases.json",
             "https://xynolog.org/protocol/InferenceProviderKeys.json" to "specs/src/inference/InferenceProviderKeys.json",
             "https://xynolog.org/protocol/JobsBudgets.json" to "specs/src/jobs/JobsBudgets.json",
             "https://xynolog.org/protocol/JobsFilterCases.json" to "specs/src/jobs/JobsFilterCases.json",

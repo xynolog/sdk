@@ -11646,16 +11646,16 @@ impl InferenceKind {
     }
 }
 
-/// A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+/// A model's ceilings as its engine has learned them: from the provider itself where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the window of Together's model list, M8), and otherwise from the model catalogue the service's document names (B4): all of an OpenAI model's (M7), and what a Together model writes. Semantics differ by provider shape: Anthropic and Google report maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimits {
-    /// The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.
+    /// The context window in tokens. Anthropic and Google: maximum input tokens (output has its own ceiling). Ollama, OpenAI and Together: the shared input+output window.
     #[serde(rename = "contextTokens")]
     pub context_tokens: u64,
     /// Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window.
     #[serde(rename = "maxOutputTokens")]
     pub max_output_tokens: u64,
-    /// Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
+    /// Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: what the model catalogue says, M6 to M8). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
     #[serde(rename = "acceptsTemperature")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepts_temperature: Option<bool>,
@@ -11743,7 +11743,8 @@ pub struct InferenceProviderKeys {
     #[serde(rename = "$comment")]
     pub _comment: String,
     /// Each provider, by its name (InferenceProvider): every provider, and no other.
-    pub providers: std::collections::BTreeMap<String, InferenceProviderKeysProvidersValue>,
+    pub providers:
+        std::collections::BTreeMap<InferenceProvider, InferenceProviderKeysProvidersValue>,
 }
 
 schema!(InferenceProviderKeys);
@@ -17770,7 +17771,7 @@ impl Neo4jGraphConfigType {
     }
 }
 
-/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). A service that speaks Bolt only refuses an HTTP address when it starts.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -21994,6 +21995,9 @@ pub struct ServiceTelemetryTelemetryMetricsItem {
     pub services: Vec<ServiceTelemetryTelemetrySpansItemServicesItem>,
     /// The metric's instrument.
     pub instrument: ServiceTelemetryTelemetryMetricsItemInstrument,
+    /// What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<ServiceTelemetryTelemetryMetricsItemUnit>,
     /// When the row arrives.
     pub when: ServiceTelemetryTelemetrySpansItemWhen,
     /// The only signal planes a gateway row arrives on.
@@ -22019,6 +22023,7 @@ impl ServiceTelemetryTelemetryMetricsItem {
             name: name.into(),
             services,
             instrument,
+            unit: None,
             when,
             planes: None,
             meaning: meaning.into(),
@@ -22108,6 +22113,30 @@ impl ServiceTelemetryTelemetryMetricsItemInstrument {
             ServiceTelemetryTelemetryMetricsItemInstrument::UpDownCounter => "up-down counter",
             ServiceTelemetryTelemetryMetricsItemInstrument::Gauge => "gauge",
             ServiceTelemetryTelemetryMetricsItemInstrument::Histogram => "histogram",
+        }
+    }
+}
+
+/// What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ServiceTelemetryTelemetryMetricsItemUnit {
+    #[serde(rename = "ms")]
+    Ms,
+    #[serde(rename = "s")]
+    S,
+    #[serde(rename = "By")]
+    By,
+}
+
+impl ServiceTelemetryTelemetryMetricsItemUnit {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ServiceTelemetryTelemetryMetricsItemUnit::Ms => "ms",
+            ServiceTelemetryTelemetryMetricsItemUnit::S => "s",
+            ServiceTelemetryTelemetryMetricsItemUnit::By => "By",
         }
     }
 }
@@ -26297,9 +26326,9 @@ pub struct WorkerMessages {
     pub details: Vec<WorkerMessagesDetailsItem>,
     /// Each `{said}` of `wait-stated`.
     pub waits: Vec<WorkerMessagesWaitsItem>,
-    /// Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
+    /// Each hole of an error that has words of its own: the `{source}` of an error of learning a model's limits, by provider, and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
     pub said: Vec<WorkerMessagesSaidItem>,
-    /// Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.
+    /// Each part of the `{why}` of `withheld` and of `generation-failed`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.
     #[serde(rename = "stopDetails")]
     pub stop_details: Vec<WorkerMessagesStopDetailsItem>,
     /// Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too.
@@ -26408,7 +26437,7 @@ pub struct WorkerMessagesSaidItem {
     pub name: String,
     /// When it is written, and what fills each `{name}` of its text.
     pub situation: String,
-    /// What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    /// The words. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub said: String,
 }
 
@@ -26430,7 +26459,7 @@ pub struct WorkerMessagesWaitsItem {
     pub name: String,
     /// When it is written, and what fills each `{name}` of its text.
     pub situation: String,
-    /// The wait, as the header stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    /// The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub said: String,
 }
 
