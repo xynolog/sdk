@@ -109,8 +109,15 @@ let rows_file texts =
     ]
   in
   let filled = P.field ~doc:"What the function answers." "filled" str in
-  let all name rows row doc =
-    P.assign ~annotation:(P.Name "Final")
+  (* The rows' type is stated: pyright infers none for a tuple of as many. *)
+  let all name type_ rows row doc =
+    P.assign
+      ~annotation:
+        (P.sub "Final"
+           [
+             P.item
+               (P.sub "tuple" [ P.item (P.Name type_); P.item P.Ellipsis ]);
+           ])
       ~value:(P.tuple ~magic:true (List.map (fun r -> P.item (row r)) rows))
       ~doc:(P.As_is doc) name
   in
@@ -152,11 +159,11 @@ let rows_file texts =
                     P.field ~doc:"The digits its number is given." "number" str;
                     filled;
                   ]);
-              all "ROWS" plain
+              all "ROWS" "Row" plain
                 (fun t ->
                   P.call "Row" (fields t @ [ P.keyword "filled" (call t) ]))
                 "Each text's function that takes no number.";
-              all "NUMBERED" numbered
+              all "NUMBERED" "Numbered" numbered
                 (fun (t, digits) ->
                   P.call "Numbered"
                     (fields t
