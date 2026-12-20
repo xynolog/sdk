@@ -3524,6 +3524,7 @@ instance ToJSON InferenceDriverCasesProvidersValue where toJSON value = Object (
 data InferenceDriverCasesModelsValue = InferenceDriverCasesModelsValue
   { inferenceDriverCasesModelsValueProvider :: InferenceDriverCasesInferenceProvider,
     inferenceDriverCasesModelsValueContextTokens :: Integer,
+    inferenceDriverCasesModelsValueMaxInputTokens :: Maybe Integer,
     inferenceDriverCasesModelsValueMaxOutputTokens :: Integer,
     inferenceDriverCasesModelsValueAcceptsTemperature :: Maybe Bool,
     inferenceDriverCasesModelsValueHoldsToSchema :: Maybe Bool,
@@ -3533,9 +3534,9 @@ data InferenceDriverCasesModelsValue = InferenceDriverCasesModelsValue
   }
   deriving (Eq, Show)
 
-instance FromJSON InferenceDriverCasesModelsValue where parseJSON = withObject "InferenceDriverCasesModelsValue" (\fields -> InferenceDriverCasesModelsValue <$> (fields .: "provider") <*> (fields .: "contextTokens") <*> (fields .: "maxOutputTokens") <*> optional fields "acceptsTemperature" <*> optional fields "holdsToSchema" <*> statedConstant fields "thinkingOff" (Bool True) <*> optional fields "efforts" <*> optional fields "leastBudget" <* onlyMembers ["provider", "contextTokens", "maxOutputTokens", "acceptsTemperature", "holdsToSchema", "thinkingOff", "efforts", "leastBudget"] fields)
+instance FromJSON InferenceDriverCasesModelsValue where parseJSON = withObject "InferenceDriverCasesModelsValue" (\fields -> InferenceDriverCasesModelsValue <$> (fields .: "provider") <*> (fields .: "contextTokens") <*> optional fields "maxInputTokens" <*> (fields .: "maxOutputTokens") <*> optional fields "acceptsTemperature" <*> optional fields "holdsToSchema" <*> statedConstant fields "thinkingOff" (Bool True) <*> optional fields "efforts" <*> optional fields "leastBudget" <* onlyMembers ["provider", "contextTokens", "maxInputTokens", "maxOutputTokens", "acceptsTemperature", "holdsToSchema", "thinkingOff", "efforts", "leastBudget"] fields)
 
-instance ToJSON InferenceDriverCasesModelsValue where toJSON value = Object (KM.fromList (concat [[("provider", toJSON (inferenceDriverCasesModelsValueProvider value))], [("contextTokens", toJSON (inferenceDriverCasesModelsValueContextTokens value))], [("maxOutputTokens", toJSON (inferenceDriverCasesModelsValueMaxOutputTokens value))], optionalPair "acceptsTemperature" (inferenceDriverCasesModelsValueAcceptsTemperature value), optionalPair "holdsToSchema" (inferenceDriverCasesModelsValueHoldsToSchema value), if inferenceDriverCasesModelsValueThinkingOff value then [("thinkingOff", Bool True)] else [], optionalPair "efforts" (inferenceDriverCasesModelsValueEfforts value), optionalPair "leastBudget" (inferenceDriverCasesModelsValueLeastBudget value)]))
+instance ToJSON InferenceDriverCasesModelsValue where toJSON value = Object (KM.fromList (concat [[("provider", toJSON (inferenceDriverCasesModelsValueProvider value))], [("contextTokens", toJSON (inferenceDriverCasesModelsValueContextTokens value))], optionalPair "maxInputTokens" (inferenceDriverCasesModelsValueMaxInputTokens value), [("maxOutputTokens", toJSON (inferenceDriverCasesModelsValueMaxOutputTokens value))], optionalPair "acceptsTemperature" (inferenceDriverCasesModelsValueAcceptsTemperature value), optionalPair "holdsToSchema" (inferenceDriverCasesModelsValueHoldsToSchema value), if inferenceDriverCasesModelsValueThinkingOff value then [("thinkingOff", Bool True)] else [], optionalPair "efforts" (inferenceDriverCasesModelsValueEfforts value), optionalPair "leastBudget" (inferenceDriverCasesModelsValueLeastBudget value)]))
 
 data InferenceDriverCasesFailure = InferenceDriverCasesFailure
   { inferenceDriverCasesFailureRow :: Text,

@@ -2925,6 +2925,7 @@ type InferenceDriverCasesProvidersValue struct {
 type InferenceDriverCasesModelsValue struct {
 	Provider           InferenceDriverCasesInferenceProvider `json:"provider"`
 	ContextTokens      int                                   `json:"contextTokens"`
+	MaxInputTokens     *int                                  `json:"maxInputTokens,omitempty"`
 	MaxOutputTokens    int                                   `json:"maxOutputTokens"`
 	AcceptsTemperature *bool                                 `json:"acceptsTemperature,omitempty"`
 	HoldsToSchema      *bool                                 `json:"holdsToSchema,omitempty"`

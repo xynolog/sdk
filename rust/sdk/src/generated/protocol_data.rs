@@ -5897,6 +5897,13 @@ pub struct InferenceDriverCasesModelsValue {
     pub provider: InferenceDriverCasesInferenceProvider,
     #[serde(rename = "contextTokens")]
     pub context_tokens: i64,
+    #[serde(rename = "maxInputTokens")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_input_tokens: Option<i64>,
     #[serde(rename = "maxOutputTokens")]
     pub max_output_tokens: i64,
     #[serde(rename = "acceptsTemperature")]

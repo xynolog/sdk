@@ -304,6 +304,12 @@ the coming release's, and gathers its changes as they land.
   to a knowledge base, a resource or an annotation is written and read, as
   `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
   none of its cases.
+- Protocol 1e7bd6e (protocol#257): `inferenceLimitsContextTokens` is the most
+  input a model takes, which is its window but for a model of OpenAI's or
+  Together's that the model catalogue says reads less.
+  `InferenceDriverCasesModelsValue` gains
+  `inferenceDriverCasesModelsValueMaxInputTokens`, the most input a case's model
+  reads, where the case states it.
 
 ### Fixed
 

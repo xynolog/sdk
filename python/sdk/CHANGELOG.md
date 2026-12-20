@@ -312,6 +312,13 @@ the coming release's, and gathers its changes as they land.
   knowledge base, a resource or an annotation is written and read, as
   `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
   none of its cases.
+- Protocol 1e7bd6e (protocol#257):
+  `xynolog.types.InferenceLimits.context_tokens` is the most input a model
+  takes, which is its window but for a model of OpenAI's or Together's that the
+  model catalogue says reads less.
+  `xynolog.protocol_data.InferenceDriverCasesModelsValue` gains
+  `max_input_tokens`, the most input a case's model reads, where the case states
+  it.
 - The package is checked with ruff 0.17.7 and tested with hypothesis
   6.170.44. What it requires of a program, with the `axioms` extra or without,
   is as it was.
