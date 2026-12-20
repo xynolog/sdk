@@ -61,20 +61,6 @@
   xynolog-protocol.definitions yojson))
 
 ; Run with the checkout's root, which is outside this project:
-; dune exec test/cli_groups.exe -- ..
-(executable
- (name cli_groups)
- (modules cli_groups)
- (libraries xynolog_codegen pinned))
-
-; Run with the checkout's root, which is outside this project:
-; dune exec test/images_groups.exe -- ..
-(executable
- (name images_groups)
- (modules images_groups)
- (libraries xynolog_codegen pinned))
-
-; Run with the checkout's root, which is outside this project:
 ; dune exec test/coverage_census.exe -- ..
 (executable
  (name coverage_census)

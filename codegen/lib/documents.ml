@@ -1,7 +1,6 @@
 (* What sdk makes of the OpenAPI documents the reader bundles
    ([Bundle]) from protocol/specs/src: their component schemas as JSON
-   Schema draft 7 ([definitions]), and JSON as a reader reviews it
-   ([text]). *)
+   Schema draft 7 ([definitions]). *)
 
 exception Refused of Decode.error
 
@@ -88,39 +87,3 @@ let definitions bundles : Yojson.Safe.t =
                 (fun name (_, schema) all -> (name, convert schema) :: all)
                 held [])) );
     ]
-
-(* JSON as a reader reviews it: two spaces a level, a member a line, and an
-   empty object or list on one. *)
-let text (json : Yojson.Safe.t) =
-  let b = Buffer.create 65536 in
-  let indent d = Buffer.add_string b (String.make (2 * d) ' ') in
-  let rec value depth (json : Yojson.Safe.t) =
-    let each items f =
-      List.iteri
-        (fun i item ->
-          if i > 0 then Buffer.add_string b ",\n";
-          indent (depth + 1);
-          f item)
-        items;
-      Buffer.add_char b '\n';
-      indent depth
-    in
-    match json with
-    | `Assoc [] -> Buffer.add_string b "{}"
-    | `List [] -> Buffer.add_string b "[]"
-    | `Assoc members ->
-        Buffer.add_string b "{\n";
-        each members (fun (k, v) ->
-            Buffer.add_string b (Yojson.Safe.to_string (`String k));
-            Buffer.add_string b ": ";
-            value (depth + 1) v);
-        Buffer.add_char b '}'
-    | `List items ->
-        Buffer.add_string b "[\n";
-        each items (value (depth + 1));
-        Buffer.add_char b ']'
-    | scalar -> Buffer.add_string b (Yojson.Safe.to_string scalar)
-  in
-  value 0 json;
-  Buffer.add_char b '\n';
-  Buffer.contents b

@@ -541,7 +541,7 @@ jobs:
 
   codegen:
     name: The generator reads the pinned Protocol's model and none of its files, and every sdk path it names is here
-    needs: [checks, protocol]
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -564,18 +564,11 @@ jobs:
         with:
           workspace: codegen
 
-      # Where make codegen writes the generator: this checkout's packages
-      # (scripts/local-state.sh).
-      - name: The checkout's packages
-        id: packages
-        run: echo "dir=$(bash scripts/local-packages.sh)" >> "$GITHUB_OUTPUT"
-
-      # The generator its tests ran is the one the bundle carries and the
-      # generated job runs, written where make codegen writes it, so the job
-      # builds the workspace once.
+      # The generator its tests ran is the one the generated job runs, so the
+      # run builds the workspace once.
       - name: Build, format-check and test the generator, and keep the one tested
         id: tests
-        run: bash scripts/make-target.sh test-codegen "${{ steps.packages.outputs.dir }}/codegen"
+        run: bash scripts/make-target.sh test-codegen "$RUNNER_TEMP/generator"
 
       - name: Save dune's build of the generator's locked packages
         if: github.event_name == 'push' && steps.tests.outcome == 'success' && steps.dune.outputs.cache-hit != 'true'
@@ -600,14 +593,6 @@ jobs:
           path: ${{ steps.image.outputs.path }}
           key: ${{ steps.image.outputs.cache-primary-key }}
 
-      - name: Fetch Protocol's printed tree
-        uses: ./.github/actions/fetch-protocol-tree
-
-      - name: The bundle carries the generator and Protocol's printed tree
-        run: |
-          python3 scripts/create-artifact-bundle.py codegen
-          SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path codegen)" make verify-artifacts
-
       - name: Name the generator by the workspace it is built from
         id: generator
         run: bash scripts/make-target.sh --generator-fingerprint >> "$GITHUB_OUTPUT"
@@ -617,7 +602,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: xynolog-codegen-${{ steps.generator.outputs.fingerprint }}
-          path: ${{ steps.packages.outputs.dir }}/codegen/xynolog-codegen
+          path: ${{ runner.temp }}/generator/xynolog-codegen
           if-no-files-found: error
           retention-days: 1
 
