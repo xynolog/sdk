@@ -1,11 +1,14 @@
-ARG GHC_VERSION
-FROM haskell:${GHC_VERSION} AS toolchain
-FROM debian:trixie-slim
+# The Haskell toolchain's image: the pinned GHC and cabal-install. ci-images.json
+# names what it is made from, which is all the build is handed.
+ARG GHC_IMAGE
+ARG BASE_IMAGE
+FROM ${GHC_IMAGE} AS toolchain
+FROM ${BASE_IMAGE}
 RUN apt-get update && apt-get install --yes --no-install-recommends \
     python3 build-essential binutils-gold libgmp-dev libnuma-dev libtinfo6 zlib1g-dev ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=toolchain /opt/ghc /opt/ghc
-COPY cabal-install.version cabal-install.sha256 /tmp/
+COPY haskell/toolchain/cabal-install.version haskell/toolchain/cabal-install.sha256 /tmp/
 RUN python3 - <<'PYTHON'
 import hashlib
 from pathlib import Path

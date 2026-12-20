@@ -217,6 +217,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
       - uses: actions/download-artifact@v8
         with:
           name: sdk-artifacts
@@ -226,7 +228,7 @@ jobs:
       - name: The release's Rust image and crate version
         id: rust
         run: |
-          image="rust:$(sh rust/scripts/rust-toolchain.sh)-bookworm"
+          image="$(python3 build-tools/ci-images.py --root . copy rust)"
           docker pull --quiet "$image"
           {
             echo "image=$image"

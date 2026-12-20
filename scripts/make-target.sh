@@ -8,6 +8,7 @@ source "$ROOT/scripts/ocaml-dune-cache.sh"
 source "$ROOT/scripts/generator-workspace.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/checkout-build-dir.sh"
+source "$ROOT/scripts/ci-image.sh"
 
 prune_checkout_dirs "$ROOT"
 
@@ -64,8 +65,7 @@ esac
 
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
-PYTHON_IMAGE=python:3.12-bookworm
-NODE_MAJOR=26
+PYTHON_IMAGE="$(ci_image copy python)"
 
 # A language's tests, and the conformance harness's cases, read Protocol's
 # tree, as the printer writes it of the pinned model, laid over the protocol
@@ -131,7 +131,7 @@ release() {
   # The containers write into it as their own users, root among them, so a
   # container empties it.
   if [[ -n "$WORK" ]]; then
-    "$RUNTIME" run --rm --volume "$WORK:/work" node:$NODE_MAJOR-bookworm find /work -mindepth 1 -delete
+    "$RUNTIME" run --rm --volume "$WORK:/work" "$PYTHON_IMAGE" find /work -mindepth 1 -delete
     rmdir "$WORK"
   fi
 }
@@ -173,8 +173,9 @@ fi
 
 case "${1:-}" in
   test-typescript)
+    image="$(ci_image copy node)"
     measure_coverage
-    in_container node:$NODE_MAJOR-bookworm '
+    in_container "$image" '
       # The censuses ask git what the repository holds, and the copy belongs
       # to another user than the container runs as.
       git config --global --add safe.directory /tmp/sdk
@@ -201,7 +202,9 @@ case "${1:-}" in
     coverage_reports typescript lcov .
     ;;
   test-tooling)
-    in_container node:$NODE_MAJOR-bookworm '
+    node_image="$(ci_image copy node)"
+    checks_image="$(ci_image built python-checks)"
+    in_container "$node_image" '
       # The census asks git what the repository holds, and the copy belongs
       # to another user than the container runs as.
       git config --global --add safe.directory /tmp/sdk
@@ -210,23 +213,16 @@ case "${1:-}" in
       npx tsc -p tsconfig.scripts.json
       npx tsc -p tsconfig.configs.json
       node scripts/tsconfig-census.mjs' --memory 4g
-    in_container "$PYTHON_IMAGE" '
-      # pyright is a Node program, and its Python wrapper runs the node it
-      # finds on PATH.
-      apt-get update -qq
-      apt-get install -y -qq --no-install-recommends nodejs > /dev/null
+    in_container "$checks_image" '
       python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
       git config --global --add safe.directory /tmp/sdk
       (cd /tmp/sdk/python/sdk && uv sync --locked)
       bash /tmp/sdk/scripts/check-python-tooling.sh' --memory 4g
     ;;
   test-python)
+    image="$(ci_image built python-checks)"
     measure_coverage
-    in_container "$PYTHON_IMAGE" '
-      # pyright is a Node program, and its Python wrapper runs the node it
-      # finds on PATH.
-      apt-get update -qq
-      apt-get install -y -qq --no-install-recommends nodejs > /dev/null
+    in_container "$image" '
       python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
       cd /tmp/sdk/python/sdk
       uv sync --locked
@@ -240,8 +236,9 @@ case "${1:-}" in
     coverage_reports python lcov python/sdk
     ;;
   test-rust)
+    image="$(ci_image copy rust)"
     measure_coverage
-    in_container "rust:$(sh "$ROOT/rust/scripts/rust-toolchain.sh")-bookworm" '
+    in_container "$image" '
       cd /tmp/sdk/rust
       cargo fmt --all --check
       rustfmt --edition 2024 --check sdk/src/generated/*.rs
@@ -262,8 +259,9 @@ case "${1:-}" in
     # once the checks pass; Go writes it readable by every user.
     go_modules="$HOME/.cache/xynolog/go-modules"
     mkdir -p "$go_modules"
+    image="$(ci_image copy go)"
     measure_coverage
-    in_container "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" '
+    in_container "$image" '
       cd /tmp/sdk/go
       unformatted="$(gofmt -l .)"
       if [ -n "$unformatted" ]; then echo "not as gofmt writes them:"; echo "$unformatted"; exit 1; fi
@@ -275,8 +273,9 @@ case "${1:-}" in
     coverage_reports go go go
     ;;
   test-csharp)
+    image="$(ci_image copy dotnet)"
     measure_coverage
-    in_container "mcr.microsoft.com/dotnet/sdk:$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)" '
+    in_container "$image" '
       cd /tmp/sdk/csharp/sdk
       test "$(dotnet --version)" = "$(sh ../scripts/dotnet-version.sh)"
       dotnet build -p:RestoreLockedMode=true
@@ -298,8 +297,9 @@ case "${1:-}" in
     # root alone.
     gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
     mkdir -p "$gradle_home"
+    image="$(ci_image copy jdk)"
     measure_coverage
-    in_container "eclipse-temurin:$(sh "$ROOT/kotlin/scripts/jdk-version.sh")-jdk" '
+    in_container "$image" '
       cd /tmp/sdk/kotlin/sdk
       # The conformance drivers are a source set check does not compile.
       # CodeQL compiles them on the home this saves, so it holds what they
@@ -319,9 +319,10 @@ case "${1:-}" in
     # root alone. Git refuses to fetch into checkouts the cache restored as
     # the runner's user, so a bumped dependency could not be updated without
     # trusting them.
+    image="$(ci_image copy swift)"
     BUILD="$(claim_build_dir "$ROOT" swift-build)"
     measure_coverage
-    in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
+    in_container "$image" '
       git config --global --add safe.directory "/swift-build/*"
       cd /tmp/sdk/swift/sdk
       rm -rf .build
@@ -337,7 +338,7 @@ case "${1:-}" in
     coverage_reports swift lcov swift
     ;;
   test-haskell|haskell-dependencies)
-    bash "$ROOT/haskell/toolchain/toolchain-image.sh"
+    image="$(ci_image built haskell-toolchain)"
     # Cabal's home (its index and the store of built dependencies) outlives
     # the container, so a run builds only what changed since the last one.
     # CI's tests job caches this directory, once haskell-dependencies has
@@ -345,7 +346,7 @@ case "${1:-}" in
     cabal_home="$HOME/.cache/xynolog/haskell-cabal"
     mkdir -p "$cabal_home"
     if [[ "$1" == haskell-dependencies ]]; then
-      in_container xynolog-haskell-toolchain '
+      in_container "$image" '
         cd /tmp/sdk/haskell/sdk
         cabal update
         bash run.sh --only-dependencies' --memory 4g --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal
@@ -361,7 +362,7 @@ case "${1:-}" in
       # writes some of it readable by root alone.
       BUILD="$(claim_build_dir "$ROOT" haskell-build)"
       measure_coverage
-      in_container xynolog-haskell-toolchain '
+      in_container "$image" '
         cd /tmp/sdk/haskell/sdk
         rm -rf dist-newstyle
         ln -s /haskell-build dist-newstyle
@@ -451,6 +452,7 @@ case "${1:-}" in
     # generated, or lies in a generated directory, that the run doesn't write;
     # on one the run writes that doesn't say so; and on a build step that runs
     # another generator.
+    node_image="$(ci_image copy node)"
     if (($# == 2)); then
       generator="$(cd "$2" && pwd -P)"
       [[ -x "$generator/xynolog-codegen" ]] || { echo "make-target.sh: $2 holds no executable xynolog-codegen" >&2; exit 1; }
@@ -468,7 +470,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
       "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$WORK:/work" --volume "$generator:/generator:ro" \
-        --workdir /tmp --memory 4g node:$NODE_MAJOR-bookworm bash -euc '
+        --workdir /tmp --memory 4g "$node_image" bash -euc '
           set -o pipefail
           /generator/xynolog-codegen generate /sdk | tee /work/written'
     else
@@ -485,7 +487,7 @@ python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/targ
     # Prettier is installed in the container's copy of typescript/, not into
     # the checkout it lays out.
     checkout_archive "$target" typescript |
-      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$WORK:/work" --workdir /sdk node:$NODE_MAJOR-bookworm bash -euc '
+      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$WORK:/work" --workdir /sdk "$node_image" bash -euc '
         mkdir /tmp/sdk
         tar -C /tmp/sdk -xf -
         (cd /tmp/sdk/typescript && npm install --no-package-lock --ignore-scripts)
@@ -536,7 +538,8 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     # implementations.json names them under build/<language>.
     case "$language" in
       typescript)
-        in_container "node:$NODE_MAJOR-bookworm" '
+        image="$(ci_image copy node)"
+        in_container "$image" '
           cd /tmp/sdk/typescript
           npm install --no-package-lock
           npm run build:packages
@@ -550,7 +553,8 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
           tar -cf /out/drivers.tar .' --memory 4g --volume "$CONTEXT:/out"
         ;;
       rust)
-        in_container "rust:$(sh "$ROOT/rust/scripts/rust-toolchain.sh")-bookworm" '
+        image="$(ci_image copy rust)"
+        in_container "$image" '
           cd /tmp/sdk/rust
           cargo build --release --locked -p xynolog-conformance-drivers
           tar -C target/release -cf /out/drivers.tar xynolog-wire-driver xynolog-live-driver xynolog-worker-driver' \
@@ -559,14 +563,16 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
       go)
         go_modules="$HOME/.cache/xynolog/go-modules"
         mkdir -p "$go_modules"
-        in_container "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" '
+        image="$(ci_image copy go)"
+        in_container "$image" '
           cd /tmp/sdk/go/conformance
           CGO_ENABLED=0 go build -buildvcs=false -o /tmp/drivers/ ./cmd/...
           tar -C /tmp/drivers -cf /out/drivers.tar .' --memory 4g \
           --volume "$go_modules:/go/pkg/mod" --volume "$CONTEXT:/out"
         ;;
       csharp)
-        in_container "mcr.microsoft.com/dotnet/sdk:$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)" '
+        image="$(ci_image copy dotnet)"
+        in_container "$image" '
           cd /tmp/sdk/csharp/sdk
           case "$(uname -m)" in x86_64) rid=linux-x64 ;; aarch64) rid=linux-arm64 ;; esac
           dotnet publish conformance/WireDriver -c Release --self-contained -r "$rid" -o /tmp/drivers -p:RestoreLockedMode=true
@@ -576,7 +582,8 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
       kotlin)
         gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
         mkdir -p "$gradle_home"
-        in_container "eclipse-temurin:$(sh "$ROOT/kotlin/scripts/jdk-version.sh")-jdk" '
+        image="$(ci_image copy jdk)"
+        in_container "$image" '
           cd /tmp/sdk/kotlin/sdk
           ./gradlew --no-daemon --console=plain installConformance
           tar -C build/conformance -cf /out/drivers.tar .
@@ -584,8 +591,9 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
           --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$CONTEXT:/out"
         ;;
       swift)
+        image="$(ci_image copy swift)"
         BUILD="$(claim_build_dir "$ROOT" swift-build)"
-        in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
+        in_container "$image" '
           git config --global --add safe.directory "/swift-build/*"
           cd /tmp/sdk/swift/sdk
           rm -rf .build
@@ -596,13 +604,13 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
           --volume "$BUILD:/swift-build" --volume "$CONTEXT:/out"
         ;;
       haskell)
-        bash "$ROOT/haskell/toolchain/toolchain-image.sh"
+        image="$(ci_image built haskell-toolchain)"
         cabal_home="$HOME/.cache/xynolog/haskell-cabal"
         mkdir -p "$cabal_home"
         BUILD="$(claim_build_dir "$ROOT" haskell-build)"
         # The plan run.sh builds, so the dependencies are those the tests job
         # caches.
-        in_container xynolog-haskell-toolchain '
+        in_container "$image" '
           cd /tmp/sdk/haskell/sdk
           rm -rf dist-newstyle
           ln -s /haskell-build dist-newstyle
@@ -632,11 +640,10 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
       *) usage ;;
     esac
     # Live runs have distinct process IDs.
+    base_image="$(ci_image built conformance-base)"
     IMAGE="xynolog-conformance-$language:run-$$"
     "$RUNTIME" build --file "$ROOT/conformance/Containerfile" --tag "$IMAGE" \
-      --build-arg "LANGUAGE=$language" --build-arg "NODE_MAJOR=$NODE_MAJOR" \
-      --build-arg "SWIFT_VERSION=$(sh "$ROOT/swift/scripts/swift-version.sh")" \
-      --build-arg "JDK_MAJOR=$(sh "$ROOT/kotlin/scripts/jdk-version.sh")" "$CONTEXT"
+      --build-arg "BASE_IMAGE=$base_image" --build-arg "LANGUAGE=$language" "$CONTEXT"
     # The harness reads Protocol from its working directory, the pinned
     # checkout's root.
     checkout_archive "$ROOT" protocol |
