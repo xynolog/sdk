@@ -106,11 +106,18 @@ import {
   librarianMessagesBootApiKeyUnnamed,
   librarianMessagesBootCatalogueRefused,
   librarianMessagesBootProviderUnmade,
+  librarianMessagesBootSchemaUnheld,
+  librarianMessagesFailuresBusy,
+  librarianMessagesLoggedSchemaUnansweredFieldsActor,
+  librarianMessagesLoggedSchemaUnansweredFieldsModel,
   librarianMessagesLoggedRequestMalformedFieldsChannel,
   librarianMessagesLoggedRequestMalformedFieldsFault,
   librarianMessagesLoggedSignalMalformedFieldsChannel,
   librarianMessagesLoggedSignalMalformedFieldsFault,
   librarianMessagesLoggedViewUnreadFieldsResourceId,
+  librarianMessagesLoggedPreviewUnreadFieldsResourceId,
+  librarianMessagesLoggedReplyUnsentFieldsChannel,
+  librarianMessagesLoggedFailureUnsentFieldsChannel,
   librarianMessagesLoggedNeighboursFromViewsFieldsCount,
   librarianMessagesLoggedVectorHitsFromViewsFieldsCount,
   librarianMessagesLoggedTextHitsFromViewsFieldsCount,
@@ -1079,9 +1086,44 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'librarianMessagesBootSchemaUnheld',
+    table: 'librarian/messages.json',
+    place: ['boot', '12', 'refusal'],
+    filled: librarianMessagesBootSchemaUnheld({
+      actor: '{actor}',
+      model: '{model}',
+      refused: '{refused}',
+    }),
+  },
+  {
+    function: 'librarianMessagesFailuresBusy',
+    table: 'librarian/messages.json',
+    place: ['failures', '0', 'message'],
+    filled: librarianMessagesFailuresBusy({
+      waiting: '{waiting}',
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSchemaUnansweredFieldsActor',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'actor'],
+    filled: librarianMessagesLoggedSchemaUnansweredFieldsActor({
+      actor: '{actor}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedSchemaUnansweredFieldsModel',
+    table: 'librarian/messages.json',
+    place: ['logged', '0', 'fields', 'model'],
+    filled: librarianMessagesLoggedSchemaUnansweredFieldsModel({
+      model: '{model}',
+    }),
+  },
+  {
     function: 'librarianMessagesLoggedRequestMalformedFieldsChannel',
     table: 'librarian/messages.json',
-    place: ['logged', '0', 'fields', 'channel'],
+    place: ['logged', '1', 'fields', 'channel'],
     filled: librarianMessagesLoggedRequestMalformedFieldsChannel({
       channel: '{channel}',
     }),
@@ -1089,7 +1131,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedRequestMalformedFieldsFault',
     table: 'librarian/messages.json',
-    place: ['logged', '0', 'fields', 'fault'],
+    place: ['logged', '1', 'fields', 'fault'],
     filled: librarianMessagesLoggedRequestMalformedFieldsFault({
       fault: '{fault}',
     }),
@@ -1097,7 +1139,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedSignalMalformedFieldsChannel',
     table: 'librarian/messages.json',
-    place: ['logged', '1', 'fields', 'channel'],
+    place: ['logged', '2', 'fields', 'channel'],
     filled: librarianMessagesLoggedSignalMalformedFieldsChannel({
       channel: '{channel}',
     }),
@@ -1105,7 +1147,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedSignalMalformedFieldsFault',
     table: 'librarian/messages.json',
-    place: ['logged', '1', 'fields', 'fault'],
+    place: ['logged', '2', 'fields', 'fault'],
     filled: librarianMessagesLoggedSignalMalformedFieldsFault({
       fault: '{fault}',
     }),
@@ -1113,15 +1155,39 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedViewUnreadFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '2', 'fields', 'resourceId'],
+    place: ['logged', '3', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedViewUnreadFieldsResourceId({
       resourceId: '{resourceId}',
     }),
   },
   {
+    function: 'librarianMessagesLoggedPreviewUnreadFieldsResourceId',
+    table: 'librarian/messages.json',
+    place: ['logged', '5', 'fields', 'resourceId'],
+    filled: librarianMessagesLoggedPreviewUnreadFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedReplyUnsentFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '6', 'fields', 'channel'],
+    filled: librarianMessagesLoggedReplyUnsentFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
+    function: 'librarianMessagesLoggedFailureUnsentFieldsChannel',
+    table: 'librarian/messages.json',
+    place: ['logged', '7', 'fields', 'channel'],
+    filled: librarianMessagesLoggedFailureUnsentFieldsChannel({
+      channel: '{channel}',
+    }),
+  },
+  {
     function: 'librarianMessagesLoggedNeighboursFromViewsFieldsCount',
     table: 'librarian/messages.json',
-    place: ['logged', '4', 'fields', 'count'],
+    place: ['logged', '10', 'fields', 'count'],
     filled: librarianMessagesLoggedNeighboursFromViewsFieldsCount({
       count: '{count}',
     }),
@@ -1129,7 +1195,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedVectorHitsFromViewsFieldsCount',
     table: 'librarian/messages.json',
-    place: ['logged', '5', 'fields', 'count'],
+    place: ['logged', '11', 'fields', 'count'],
     filled: librarianMessagesLoggedVectorHitsFromViewsFieldsCount({
       count: '{count}',
     }),
@@ -1137,7 +1203,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedTextHitsFromViewsFieldsCount',
     table: 'librarian/messages.json',
-    place: ['logged', '6', 'fields', 'count'],
+    place: ['logged', '12', 'fields', 'count'],
     filled: librarianMessagesLoggedTextHitsFromViewsFieldsCount({
       count: '{count}',
     }),
@@ -1145,7 +1211,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedTextScoresFieldsChunkHits',
     table: 'librarian/messages.json',
-    place: ['logged', '7', 'fields', 'chunkHits'],
+    place: ['logged', '13', 'fields', 'chunkHits'],
     filled: librarianMessagesLoggedTextScoresFieldsChunkHits({
       chunkHits: '{chunkHits}',
     }),
@@ -1153,7 +1219,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedTextScoresFieldsResources',
     table: 'librarian/messages.json',
-    place: ['logged', '7', 'fields', 'resources'],
+    place: ['logged', '13', 'fields', 'resources'],
     filled: librarianMessagesLoggedTextScoresFieldsResources({
       resources: '{resources}',
     }),
@@ -1161,7 +1227,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedTextScoresFieldsAboveFloor',
     table: 'librarian/messages.json',
-    place: ['logged', '7', 'fields', 'aboveFloor'],
+    place: ['logged', '13', 'fields', 'aboveFloor'],
     filled: librarianMessagesLoggedTextScoresFieldsAboveFloor({
       aboveFloor: '{aboveFloor}',
     }),
@@ -1169,7 +1235,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedTextScoresFieldsBelowFloor',
     table: 'librarian/messages.json',
-    place: ['logged', '7', 'fields', 'belowFloor'],
+    place: ['logged', '13', 'fields', 'belowFloor'],
     filled: librarianMessagesLoggedTextScoresFieldsBelowFloor({
       belowFloor: '{belowFloor}',
     }),
@@ -1177,7 +1243,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedGraphBehindFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '9', 'fields', 'resourceId'],
+    place: ['logged', '15', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedGraphBehindFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -1185,7 +1251,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedGraphBehindFieldsLastSequence',
     table: 'librarian/messages.json',
-    place: ['logged', '9', 'fields', 'lastSequence'],
+    place: ['logged', '15', 'fields', 'lastSequence'],
     filled: librarianMessagesLoggedGraphBehindFieldsLastSequence({
       lastSequence: '{lastSequence}',
     }),
@@ -1193,7 +1259,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedIndexUnsettledFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '10', 'fields', 'resourceId'],
+    place: ['logged', '16', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedIndexUnsettledFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -1201,7 +1267,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedCitationsSoughtFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '11', 'fields', 'resourceId'],
+    place: ['logged', '17', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedCitationsSoughtFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -1209,7 +1275,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedCitationsSoughtFieldsMotivation',
     table: 'librarian/messages.json',
-    place: ['logged', '11', 'fields', 'motivation'],
+    place: ['logged', '17', 'fields', 'motivation'],
     filled: librarianMessagesLoggedCitationsSoughtFieldsMotivation({
       motivation: '{motivation}',
     }),
@@ -1217,7 +1283,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedCitingFromViewFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '12', 'fields', 'resourceId'],
+    place: ['logged', '18', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedCitingFromViewFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -1225,7 +1291,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'librarianMessagesLoggedCitingUndescribedFieldsResourceId',
     table: 'librarian/messages.json',
-    place: ['logged', '13', 'fields', 'resourceId'],
+    place: ['logged', '19', 'fields', 'resourceId'],
     filled: librarianMessagesLoggedCitingUndescribedFieldsResourceId({
       resourceId: '{resourceId}',
     }),

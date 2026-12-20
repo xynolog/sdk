@@ -29,6 +29,7 @@ from xynolog.types import (
     LibrarianAnswerFormats,
     LibrarianFollowed,
     LibrarianMessages,
+    LibrarianPlaces,
     ServiceEnvironmentBootRefusals,
     ServiceEnvironmentVariables,
     ServiceTelemetryLogLines,
@@ -59,6 +60,7 @@ __all__ = [
     "LIBRARIAN_ANSWER_FORMATS",
     "LIBRARIAN_FOLLOWED",
     "LIBRARIAN_MESSAGES",
+    "LIBRARIAN_PLACES",
     "SERVICE_ENVIRONMENT_BOOT_REFUSALS",
     "SERVICE_ENVIRONMENT_VARIABLES",
     "SERVICE_TABLES",
@@ -623,129 +625,182 @@ LIBRARIAN_MESSAGES: Final = LibrarianMessages.model_validate_json(
     "`librarian` and its `{schema}` `LibrarianConfig`; any other row is the Librarian"
     "'s own. A refusal names the member of the document that is refused, and never a "
     "variable the document names: a secret written where its variable's name belongs "
-    "is a value found in the document. `logged` is each such message of its own it lo"
-    "gs, at its `level`, with the facts named in `fields`, each of the form given, an"
-    "d the facts named in `carries` beside them. What other services log too is state"
-    "d once for all of them: `confirmed` in definitions/tables/service_telemetry/mess"
-    "ages.ml, and what a driver of a model and a limits answer log in definitions/tab"
-    'les/worker/messages.ml.","boot":[{"name":"unnamed","situation":"Started without '
-    '`--config <path>` or `--config=<path>` naming a path.","bootRefusal":"unnamed"},'
-    '{"name":"unreadable","situation":"The path names no file the service can read.",'
-    '"bootRefusal":"unreadable"},{"name":"not-json","situation":"The file is not JSON'
-    '.","bootRefusal":"not-json"},{"name":"invalid","situation":"The document is not '
-    'a LibrarianConfig.","bootRefusal":"invalid"},{"name":"graph-in-memory","situatio'
-    'n":"A graph whose `type` is `memory`.","refusal":"graph.type is memory: a graph '
-    'held in the librarian\'s own memory is not the graph the Weaver writes"},{"name":'
-    '"vectors-in-memory","situation":"A vector index whose `type` is `memory`.","refu'
-    'sal":"vectors.type is memory: an index held in the librarian\'s own memory is not'
-    ' the index the Smelter writes"},{"name":"settle-too-long","situation":"A `gather'
-    ".settleTimeoutMs` that, with the milliseconds a gather can wait for the graph (L"
-    "IBRARIAN.md \\u00a7 The knowledge graph), is not less than `heldJobStallMs` of de"
-    "finitions/tables/client/timing.ml: `{heldJobStallMs}` is that, `{graphWaitMs}` t"
-    "he wait for the graph, and `{bound}` the first less the second, each in decimal "
-    'digits.","refusal":"gather.settleTimeoutMs must be less than {bound}: with the {'
-    "graphWaitMs} milliseconds a gather can wait for the graph, it is to end before a"
-    ' held job is called stalled (heldJobStallMs, {heldJobStallMs})"},{"name":"servic'
-    'e-account-unset","situation":"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_S'
-    "ECRET` is unset or empty: `{variable}` is the first of the two that is, in that "
-    'order.","refusal":"{variable} is not set in the librarian\'s environment: a libra'
-    'rian signs in as a service account"},{"name":"secret-unset","situation":"A membe'
-    "r of the document names a variable that is unset or empty: `{member}` is that me"
-    "mber, `graph.passwordEnv`, `embedding.apiKeyEnv`, `vectors.tokenEnv`, `matcher.a"
-    'piKeyEnv` or `gatherer.apiKeyEnv`.","refusal":"{member} names a variable that is'
-    ' not set in the librarian\'s environment"},{"name":"api-key-unnamed","situation":'
-    '"An actor whose provider always takes a key (definitions/tables/inference/provid'
-    "er_keys.ml) names no variable for one by its `apiKeyEnv`: `{actor}` is the actor"
-    ", `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definition"
-    's/tables/worker/messages.ml\'s `factory` row `key-required`.","refusal":"{actor}.'
-    'apiKeyEnv is not stated, and {actor}.engine.provider is {provider}: {refused}"},'
-    '{"name":"catalogue-refused","situation":"An actor whose client is made with what'
-    " the model catalogue says of its model, where the file `modelCatalogue` names ca"
-    "nnot be read, states nothing of the model, or names a least reasoning effort the"
-    " provider has no level for: `{catalogue}` is `modelCatalogue`, `{actor}` the act"
-    "or, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages."
-    "ml's `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or `effort-un"
-    'sendable`.","refusal":"modelCatalogue names {catalogue}, which does not serve th'
-    'e {actor}: {refused}"},{"name":"provider-unmade","situation":"An actor of a prov'
-    "ider the implementation makes no client of, or can make none of: `{actor}` is th"
-    "e actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` def"
-    'initions/tables/worker/messages.ml\'s `factory` row `not-made` or `unready`.","re'
-    'fusal":"{actor}.engine.provider is {provider}: {refused}"}],"logged":[{"name":"r'
-    'equest-malformed","level":"error","situation":"A request whose payload is not it'
-    "s channel's (LIBRARIAN.md \\u00a7 What it answers), answered or not: `{channel}` "
-    "is the channel, and `{fault}` the frame's first fault, in the words of definitio"
-    'ns/tables/client/fault_words.ml.","message":"A request that is not its channel\'s'
-    ' was not handled","fields":{"channel":"{channel}","fault":"{fault}"},"carries":['
-    ']},{"name":"signal-malformed","level":"error","situation":"A signal it follows ('
-    "definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{"
-    "channel}` is the channel, and `{fault}` the frame's first fault, in the words of"
-    ' definitions/tables/client/fault_words.ml.","message":"A signal that is not its '
-    'channel\'s was passed by","fields":{"channel":"{channel}","fault":"{fault}"},"car'
-    'ries":[]},{"name":"view-unread","level":"warn","situation":"A view that only add'
-    "s to an answer and cannot be read (LIBRARIAN.md \\u00a7 What a failed read does):"
-    ' `{resourceId}` is the resource it is the view of. `error` says why.","message":'
-    '"A resource\'s view could not be read: the answer is made without it","fields":{"'
-    'resourceId":"{resourceId}"},"carries":["error"]},{"name":"profiles-unread","leve'
-    'l":"warn","situation":"A reply whose principals are to be named, where the profi'
-    "les of those it mentions cannot be read (LIBRARIAN.md \\u00a7 Names). `error` say"
-    's why.","message":"Profiles projection unreadable: this reply names no one","fie'
-    'lds":{},"carries":["error"]},{"name":"neighbours-from-views","level":"info","sit'
-    'uation":"A reference search (LIBRARIAN.md \\u00a7 Reference search) that had neig'
-    "hbours the graph does not hold, or could not read, and the views do, so that eac"
-    'h is described from its view: `{count}` is how many, in decimal digits.","messag'
-    'e":"[graph lag] neighborhood candidates hydrated from view","fields":{"count":"{'
-    'count}"},"carries":[]},{"name":"vector-hits-from-views","level":"info","situatio'
-    'n":"A reference search (LIBRARIAN.md \\u00a7 Reference search) that had resources'
-    " the vector index answered the graph does not hold, or could not read, and the v"
-    "iews do, so that each is described from its view: `{count}` is how many, in deci"
-    'mal digits.","message":"[graph lag] semantic candidates hydrated from view","fie'
-    'lds":{"count":"{count}"},"carries":[]},{"name":"text-hits-from-views","level":"i'
-    'nfo","situation":"A text search answered by meaning (LIBRARIAN.md \\u00a7 Text se'
-    "arch) that had resources on its page the graph does not hold, or could not read,"
-    " and the views do, so that each is described from its view: `{count}` is how man"
-    'y, in decimal digits.","message":"[graph lag] text search hits hydrated from vie'
-    'w","fields":{"count":"{count}"},"carries":[]},{"name":"text-scores","level":"deb'
-    'ug","situation":"A text search the vector index answered (LIBRARIAN.md \\u00a7 Te'
-    "xt search): `{chunkHits}` is how many chunks it answered, `{resources}` how many"
-    " resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those "
-    "are kept and are not, each in decimal digits. `topScore` and `bottomScore` are t"
-    "he highest and the lowest score of those resources, each null where there are no"
-    'ne, and `floor` the semantic floor: three numbers.","message":"Semantic score di'
-    'stribution of a text search","fields":{"chunkHits":"{chunkHits}","resources":"{r'
-    'esources}","aboveFloor":"{aboveFloor}","belowFloor":"{belowFloor}"},"carries":["'
-    'topScore","bottomScore","floor"]},{"name":"text-unanswered-by-meaning","level":"'
-    'warn","situation":"A text search whose embedding or whose read of the vector ind'
-    'ex failed (LIBRARIAN.md \\u00a7 Text search). `reason` says why.","message":"A te'
-    'xt search could not be answered by meaning, and is answered as finding nothing",'
-    '"fields":{},"carries":["reason"]},{"name":"graph-behind","level":"warn","situati'
-    'on":"A gather of a resource the views hold, and the graph did not come to hold w'
-    "ithin the wait for it (LIBRARIAN.md \\u00a7 The two waits): `{resourceId}` is the"
-    " resource, and `{lastSequence}` the sequence number its view states, in decimal "
-    'digits.","message":"Gather degraded: the graph did not come to hold a resource i'
-    'ts view holds","fields":{"resourceId":"{resourceId}","lastSequence":"{lastSequen'
-    'ce}"},"carries":[]},{"name":"index-unsettled","level":"warn","situation":"A gath'
-    "er of a resource whose bytes the Smelter decided nothing of within the settle bo"
-    'und (LIBRARIAN.md \\u00a7 The two waits): `{resourceId}` is the resource.","messa'
-    'ge":"Gather degraded: no similar passages, the vector index did not settle withi'
-    'n the bound","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"citat'
-    'ions-sought","level":"debug","situation":"A request for what refers to a resourc'
-    "e, before anything is read (LIBRARIAN.md \\u00a7 What refers to a resource): `{re"
-    "sourceId}` is the resource, and `{motivation}` the motivation the request names,"
-    ' or `all` where it names none.","message":"Looking for annotations referencing r'
-    'esource","fields":{"resourceId":"{resourceId}","motivation":"{motivation}"},"car'
-    'ries":[]},{"name":"citing-from-view","level":"info","situation":"A resource a pa'
-    "ge's annotations are on (LIBRARIAN.md \\u00a7 What refers to a resource) that the"
-    " graph does not hold, or could not read, and the views do: `{resourceId}` is the"
-    ' resource.","message":"A citing resource was read from its view: the graph does '
-    'not hold it","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"citin'
-    'g-undescribed","level":"warn","situation":"A resource a page\'s annotations are o'
-    "n that neither the graph nor a view that can be read describes, so that its entr"
-    "ies state no name (LIBRARIAN.md \\u00a7 What refers to a resource): `{resourceId}"
-    "` is the resource. Where its view could not be read, `view-unread` is logged too"
-    '.","message":"Referenced resource not found in graph or view","fields":{"resourc'
-    'eId":"{resourceId}"},"carries":[]}]}'
+    "is a value found in the document. `failures` is each failure of a request that i"
+    "s the Librarian's own, as its `message`, on the request's failure channel. `logg"
+    "ed` is each such message of its own it logs, at its `level`, with the facts name"
+    "d in `fields`, each of the form given, and the facts named in `carries` beside t"
+    "hem. What other services log too is stated once for all of them: `confirmed` in "
+    "definitions/tables/service_telemetry/messages.ml, and what a driver of a model a"
+    'nd a limits answer log in definitions/tables/worker/messages.ml.","boot":[{"name'
+    '":"unnamed","situation":"Started without `--config <path>` or `--config=<path>` '
+    'naming a path.","bootRefusal":"unnamed"},{"name":"unreadable","situation":"The p'
+    'ath names no file the service can read.","bootRefusal":"unreadable"},{"name":"no'
+    't-json","situation":"The file is not JSON.","bootRefusal":"not-json"},{"name":"i'
+    'nvalid","situation":"The document is not a LibrarianConfig.","bootRefusal":"inva'
+    'lid"},{"name":"graph-in-memory","situation":"A graph whose `type` is `memory`.",'
+    '"refusal":"graph.type is memory: a graph held in the librarian\'s own memory is n'
+    'ot the graph the Weaver writes"},{"name":"vectors-in-memory","situation":"A vect'
+    'or index whose `type` is `memory`.","refusal":"vectors.type is memory: an index '
+    'held in the librarian\'s own memory is not the index the Smelter writes"},{"name"'
+    ':"settle-too-long","situation":"A `gather.settleTimeoutMs` that, with the millis'
+    "econds a gather can wait for the graph (LIBRARIAN.md \\u00a7 The knowledge graph)"
+    ", is not less than `heldJobStallMs` of definitions/tables/client/timing.ml: `{he"
+    "ldJobStallMs}` is that, `{graphWaitMs}` the wait for the graph, and `{bound}` th"
+    'e first less the second, each in decimal digits.","refusal":"gather.settleTimeou'
+    "tMs must be less than {bound}: with the {graphWaitMs} milliseconds a gather can "
+    "wait for the graph, it is to end before a held job is called stalled (heldJobSta"
+    'llMs, {heldJobStallMs})"},{"name":"service-account-unset","situation":"`XYNOLOG_'
+    "OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{variable}` "
+    'is the first of the two that is, in that order.","refusal":"{variable} is not se'
+    't in the librarian\'s environment: a librarian signs in as a service account"},{"'
+    'name":"secret-unset","situation":"A member of the document names a variable that'
+    " is unset or empty: `{member}` is that member, `graph.passwordEnv`, `embedding.a"
+    'piKeyEnv`, `vectors.tokenEnv`, `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`.","re'
+    'fusal":"{member} names a variable that is not set in the librarian\'s environment'
+    '"},{"name":"api-key-unnamed","situation":"An actor whose provider always takes a'
+    " key (definitions/tables/inference/provider_keys.ml) names no variable for one b"
+    "y its `apiKeyEnv`: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}`"
+    " its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory`"
+    ' row `key-required`.","refusal":"{actor}.apiKeyEnv is not stated, and {actor}.en'
+    'gine.provider is {provider}: {refused}"},{"name":"catalogue-refused","situation"'
+    ':"An actor whose client is made with what the model catalogue says of its model,'
+    " where the file `modelCatalogue` names cannot be read, states nothing of the mod"
+    "el, or names a least reasoning effort the provider has no level for: `{catalogue"
+    "}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refu"
+    "sed}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadabl"
+    'e`, `catalogue-lacks-model` or `effort-unsendable`.","refusal":"modelCatalogue n'
+    'ames {catalogue}, which does not serve the {actor}: {refused}"},{"name":"provide'
+    'r-unmade","situation":"An actor of a provider the implementation makes no client'
+    " of, or can make none of: `{actor}` is the actor, `matcher` or `gatherer`, `{pro"
+    "vider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `f"
+    'actory` row `not-made` or `unready`.","refusal":"{actor}.engine.provider is {pro'
+    'vider}: {refused}"},{"name":"schema-unheld","situation":"An actor whose model\'s '
+    "provider says that it does not hold a reply to a schema, or does not say that it"
+    " does (LIBRARIAN.md \\u00a7 Boot): `{actor}` is the actor, `matcher` or `gatherer"
+    "`, `{model}` its model, and `{refused}` definitions/tables/worker/messages.ml's "
+    '`errors` row `no-structured-outputs` or `catalogue-no-structured-outputs`.","ref'
+    'usal":"{actor}.engine.model is {model}: {refused}"}],"failures":[{"name":"busy",'
+    '"situation":"A request that arrives while as many of its channel wait as definit'
+    "ions/tables/librarian/places.ml lets wait: `{channel}` is the channel, and `{wai"
+    'ting}` how many wait, in decimal digits.","message":"The librarian is busy: {wai'
+    'ting} requests on {channel} already wait to be answered. Ask again later"}],"log'
+    'ged":[{"name":"schema-unanswered","level":"warn","situation":"An actor whose mod'
+    "el's provider did not say, within `inferenceSchemaTimeoutMs` of definitions/tabl"
+    "es/client/timing.ml, whether the model holds a reply to a schema, or failed to ("
+    "LIBRARIAN.md \\u00a7 Boot): `{actor}` is the actor, `matcher` or `gatherer`, and "
+    '`{model}` its model. `error` says why.","message":"Not known whether a model hol'
+    'ds a reply to a schema: the Librarian starts without knowing","fields":{"actor":'
+    '"{actor}","model":"{model}"},"carries":["error"]},{"name":"request-malformed","l'
+    'evel":"error","situation":"A request whose payload is not its channel\'s (LIBRARI'
+    "AN.md \\u00a7 What it answers), answered or not: `{channel}` is the channel, and "
+    "`{fault}` the frame's first fault, in the words of definitions/tables/client/fau"
+    'lt_words.ml.","message":"A request that is not its channel\'s was not handled","f'
+    'ields":{"channel":"{channel}","fault":"{fault}"},"carries":[]},{"name":"signal-m'
+    'alformed","level":"error","situation":"A signal it follows (definitions/tables/l'
+    "ibrarian/followed.ml) whose payload is not its channel's: `{channel}` is the cha"
+    "nnel, and `{fault}` the frame's first fault, in the words of definitions/tables/"
+    'client/fault_words.ml.","message":"A signal that is not its channel\'s was passed'
+    ' by","fields":{"channel":"{channel}","fault":"{fault}"},"carries":[]},{"name":"v'
+    'iew-unread","level":"warn","situation":"A view that only adds to an answer and c'
+    "annot be read (LIBRARIAN.md \\u00a7 What a failed read does): `{resourceId}` is t"
+    'he resource it is the view of. `error` says why.","message":"A resource\'s view c'
+    'ould not be read: the answer is made without it","fields":{"resourceId":"{resour'
+    'ceId}"},"carries":["error"]},{"name":"profiles-unread","level":"warn","situation'
+    '":"A reply whose principals are to be named, where the profiles of those it ment'
+    'ions cannot be read (LIBRARIAN.md \\u00a7 Names). `error` says why.","message":"P'
+    'rofiles projection unreadable: this reply names no one","fields":{},"carries":["'
+    'error"]},{"name":"preview-unread","level":"warn","situation":"A resource of a le'
+    "xical page whose bytes, which are its text, cannot be read or decoded (LIBRARIAN"
+    '.md \\u00a7 Text search): `{resourceId}` is the resource. `error` says why.","mes'
+    'sage":"A resource\'s text could not be read: it is found without a preview","fiel'
+    'ds":{"resourceId":"{resourceId}"},"carries":["error"]},{"name":"reply-unsent","l'
+    'evel":"error","situation":"A reply that cannot be sent, once the transport gives'
+    " up (LIBRARIAN.md \\u00a7 Order): `{channel}` is the channel of the request. `cor"
+    'relationId` is the request\'s, and `error` says why.","message":"A reply could no'
+    't be sent","fields":{"channel":"{channel}"},"carries":["correlationId","error"]}'
+    ',{"name":"failure-unsent","level":"error","situation":"The failure that tells wh'
+    "oever asked of a `reply-unsent`, where it cannot be sent either: `{channel}` is "
+    "the channel of the request. `correlationId` is the request's, and `error` says w"
+    'hy.","message":"Nor was the failure that says so","fields":{"channel":"{channel}'
+    '"},"carries":["correlationId","error"]},{"name":"search-without-vectors","level"'
+    ':"warn","situation":"A reference search whose embedding or whose read of the vec'
+    'tor index failed (LIBRARIAN.md \\u00a7 Reference search). `error` says why.","mes'
+    'sage":"Vector search failed, falling back to structural search","fields":{},"car'
+    'ries":["error"]},{"name":"search-without-scores","level":"warn","situation":"A r'
+    "eference search whose model gave no scores (LIBRARIAN.md \\u00a7 Reference search"
+    '). `error` says why.","message":"Inference semantic scoring failed, using struct'
+    'ural scores only","fields":{},"carries":["error"]},{"name":"neighbours-from-view'
+    's","level":"info","situation":"A reference search (LIBRARIAN.md \\u00a7 Reference'
+    " search) that had neighbours the graph does not hold, or could not read, and the"
+    " views do, so that each is described from its view: `{count}` is how many, in de"
+    'cimal digits.","message":"[graph lag] neighborhood candidates hydrated from view'
+    '","fields":{"count":"{count}"},"carries":[]},{"name":"vector-hits-from-views","l'
+    'evel":"info","situation":"A reference search (LIBRARIAN.md \\u00a7 Reference sear'
+    "ch) that had resources the vector index answered the graph does not hold, or cou"
+    "ld not read, and the views do, so that each is described from its view: `{count}"
+    '` is how many, in decimal digits.","message":"[graph lag] semantic candidates hy'
+    'drated from view","fields":{"count":"{count}"},"carries":[]},{"name":"text-hits-'
+    'from-views","level":"info","situation":"A text search answered by meaning (LIBRA'
+    "RIAN.md \\u00a7 Text search) that had resources on its page the graph does not ho"
+    "ld, or could not read, and the views do, so that each is described from its view"
+    ': `{count}` is how many, in decimal digits.","message":"[graph lag] text search '
+    'hits hydrated from view","fields":{"count":"{count}"},"carries":[]},{"name":"tex'
+    't-scores","level":"debug","situation":"A text search the vector index answered ('
+    "LIBRARIAN.md \\u00a7 Text search): `{chunkHits}` is how many chunks it answered, "
+    "`{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloo"
+    "r}` how many of those are kept and are not, each in decimal digits. `topScore` a"
+    "nd `bottomScore` are the highest and the lowest score of those resources, each n"
+    'ull where there are none, and `floor` the semantic floor: three numbers.","messa'
+    'ge":"Semantic score distribution of a text search","fields":{"chunkHits":"{chunk'
+    'Hits}","resources":"{resources}","aboveFloor":"{aboveFloor}","belowFloor":"{belo'
+    'wFloor}"},"carries":["topScore","bottomScore","floor"]},{"name":"text-unanswered'
+    '-by-meaning","level":"warn","situation":"A text search whose embedding or whose '
+    "read of the vector index failed (LIBRARIAN.md \\u00a7 Text search). `reason` says"
+    ' why.","message":"A text search could not be answered by meaning, and is answere'
+    'd as finding nothing","fields":{},"carries":["reason"]},{"name":"graph-behind","'
+    'level":"warn","situation":"A gather of a resource the views hold, and the graph '
+    "did not come to hold within the wait for it (LIBRARIAN.md \\u00a7 The two waits):"
+    " `{resourceId}` is the resource, and `{lastSequence}` the sequence number its vi"
+    'ew states, in decimal digits.","message":"Gather degraded: the graph did not com'
+    'e to hold a resource its view holds","fields":{"resourceId":"{resourceId}","last'
+    'Sequence":"{lastSequence}"},"carries":[]},{"name":"index-unsettled","level":"war'
+    'n","situation":"A gather of a resource whose bytes the Smelter decided nothing o'
+    "f within the settle bound (LIBRARIAN.md \\u00a7 The two waits): `{resourceId}` is"
+    ' the resource.","message":"Gather degraded: no similar passages, the vector inde'
+    'x did not settle within the bound","fields":{"resourceId":"{resourceId}"},"carri'
+    'es":[]},{"name":"citations-sought","level":"debug","situation":"A request for wh'
+    "at refers to a resource, before anything is read (LIBRARIAN.md \\u00a7 What refer"
+    "s to a resource): `{resourceId}` is the resource, and `{motivation}` the motivat"
+    'ion the request names, or `all` where it names none.","message":"Looking for ann'
+    'otations referencing resource","fields":{"resourceId":"{resourceId}","motivation'
+    '":"{motivation}"},"carries":[]},{"name":"citing-from-view","level":"info","situa'
+    'tion":"A resource a page\'s annotations are on (LIBRARIAN.md \\u00a7 What refers t'
+    "o a resource) that the graph does not hold, or could not read, and the views do:"
+    ' `{resourceId}` is the resource.","message":"A citing resource was read from its'
+    ' view: the graph does not hold it","fields":{"resourceId":"{resourceId}"},"carri'
+    'es":[]},{"name":"citing-undescribed","level":"warn","situation":"A resource a pa'
+    "ge's annotations are on that neither the graph nor a view that can be read descr"
+    "ibes, so that its entries state no name (LIBRARIAN.md \\u00a7 What refers to a re"
+    "source): `{resourceId}` is the resource. Where its view could not be read, `view"
+    '-unread` is logged too.","message":"Referenced resource not found in graph or vi'
+    'ew","fields":{"resourceId":"{resourceId}"},"carries":[]}]}'
 )
 """protocol/specs/src/librarian/messages.json, read as `LibrarianMessages`."""
+
+LIBRARIAN_PLACES: Final = LibrarianPlaces.model_validate_json(
+    '{"$comment":"How much a Librarian takes on at once (LIBRARIAN.md \\u00a7 Order). '
+    "Each channel of `requests` has places of its own: `atOnce` of its requests are a"
+    "nswered at once, at most, and `waiting` more wait, at most, for one of those to "
+    "end. A gather that waits for an earlier gather of the same resource is one of th"
+    "e waiting. A request that arrives while as many wait is not taken: it is answere"
+    "d at once on its failure channel, with the row `busy` of definitions/tables/libr"
+    "arian/messages.ml's `failures`. `requests` is every request a Librarian answers "
+    'but the two that ask for limits, which read no store and make no generation.","r'
+    'equests":["match:search-requested","match:resources-requested","gather:requested'
+    '","gather:resource-requested","gather:summary-requested","gather:referenced-by-r'
+    'equested"],"atOnce":8,"waiting":64}'
+)
+"""protocol/specs/src/librarian/places.json, read as `LibrarianPlaces`."""
 
 SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_validate_json(
     '{"$comment":"What a service that reads a configuration document writes when it w'
@@ -1155,7 +1210,12 @@ SERVICE_TELEMETRY_TELEMETRY: Final = ServiceTelemetryTelemetry.model_validate_js
     "h failed or did not settle in time; or what a model failed to give, which is the"
     " summary and suggestions of a resource, the summary of the resource an annotatio"
     'n links to, or the relationship sentence.","attributes":[{"key":"projection","va'
-    'lues":["graph","vectors","suggestions","summary","relationship"]}]}]}'
+    'lues":["graph","vectors","suggestions","summary","relationship"]}]},{"name":"xyn'
+    'olog.search.degraded","services":["librarian"],"instrument":"counter","when":"tr'
+    'affic","meaning":"Searches answered without something, by what each went without'
+    ": what the vector index holds, where the embedding or the index failed; or the s"
+    'cores a model gives the candidates of a reference, where the model failed.","att'
+    'ributes":[{"key":"source","values":["vectors","scores"]}]}]}'
 )
 """protocol/specs/src/service-telemetry/telemetry.json, read as `ServiceTelemetryTelemetry`."""
 
@@ -1968,6 +2028,7 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "librarian/answer-formats.json": LIBRARIAN_ANSWER_FORMATS,
         "librarian/followed.json": LIBRARIAN_FOLLOWED,
         "librarian/messages.json": LIBRARIAN_MESSAGES,
+        "librarian/places.json": LIBRARIAN_PLACES,
         "service-environment/boot-refusals.json": SERVICE_ENVIRONMENT_BOOT_REFUSALS,
         "service-environment/variables.json": SERVICE_ENVIRONMENT_VARIABLES,
         "service-telemetry/log-lines.json": SERVICE_TELEMETRY_LOG_LINES,

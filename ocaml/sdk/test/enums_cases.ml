@@ -209,6 +209,34 @@ let () =
     (Model.of_string "codespace" = Some Model.Codespace);
   Alcotest.check Alcotest.bool "Kb_placement rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Librarian_model_asked in
+  Alcotest.check Alcotest.string "Librarian_model_asked encode" "unasked"
+    (Model.to_string Model.Unasked);
+  Alcotest.check Alcotest.bool "Librarian_model_asked decode" true
+    (Model.of_string "unasked" = Some Model.Unasked);
+  Alcotest.check Alcotest.string "Librarian_model_asked encode" "answered"
+    (Model.to_string Model.Answered);
+  Alcotest.check Alcotest.bool "Librarian_model_asked decode" true
+    (Model.of_string "answered" = Some Model.Answered);
+  Alcotest.check Alcotest.string "Librarian_model_asked encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Librarian_model_asked decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.bool "Librarian_model_asked rejects unknown values"
+    true
+    (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Librarian_store_asked in
+  Alcotest.check Alcotest.string "Librarian_store_asked encode" "answered"
+    (Model.to_string Model.Answered);
+  Alcotest.check Alcotest.bool "Librarian_store_asked decode" true
+    (Model.of_string "answered" = Some Model.Answered);
+  Alcotest.check Alcotest.string "Librarian_store_asked encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Librarian_store_asked decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.bool "Librarian_store_asked rejects unknown values"
+    true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Log_format in
   Alcotest.check Alcotest.string "Log_format encode" "json"
     (Model.to_string Model.Json);

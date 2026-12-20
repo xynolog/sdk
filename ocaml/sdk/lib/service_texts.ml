@@ -874,6 +874,51 @@ let librarian_messages_boot_provider_unmade ~actor ~provider ~refused =
    definitions/tables/worker/messages.ml's `factory` row `not-made` or \
    `unready`. protocol/specs/src/librarian/messages.json, /boot/11/refusal."]
 
+let librarian_messages_boot_schema_unheld ~actor ~model ~refused =
+  String.concat "" [ actor; ".engine.model is "; model; ": "; refused ]
+[@@ocaml.doc
+  "An actor whose model's provider says that it does not hold a reply to a \
+   schema, or does not say that it does (LIBRARIAN.md \194\167 Boot): \
+   `\\{actor\\}` is the actor, `matcher` or `gatherer`, `\\{model\\}` its \
+   model, and `\\{refused\\}` definitions/tables/worker/messages.ml's `errors` \
+   row `no-structured-outputs` or `catalogue-no-structured-outputs`. \
+   protocol/specs/src/librarian/messages.json, /boot/12/refusal."]
+
+let librarian_messages_failures_busy ~waiting ~channel =
+  String.concat ""
+    [
+      "The librarian is busy: ";
+      waiting;
+      " requests on ";
+      channel;
+      " already wait to be answered. Ask again later";
+    ]
+[@@ocaml.doc
+  "A request that arrives while as many of its channel wait as \
+   definitions/tables/librarian/places.ml lets wait: `\\{channel\\}` is the \
+   channel, and `\\{waiting\\}` how many wait, in decimal digits. \
+   protocol/specs/src/librarian/messages.json, /failures/0/message."]
+
+let librarian_messages_logged_schema_unanswered_fields_actor ~actor =
+  String.concat "" [ actor ]
+[@@ocaml.doc
+  "An actor whose model's provider did not say, within \
+   `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether \
+   the model holds a reply to a schema, or failed to (LIBRARIAN.md \194\167 \
+   Boot): `\\{actor\\}` is the actor, `matcher` or `gatherer`, and \
+   `\\{model\\}` its model. `error` says why. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/actor."]
+
+let librarian_messages_logged_schema_unanswered_fields_model ~model =
+  String.concat "" [ model ]
+[@@ocaml.doc
+  "An actor whose model's provider did not say, within \
+   `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether \
+   the model holds a reply to a schema, or failed to (LIBRARIAN.md \194\167 \
+   Boot): `\\{actor\\}` is the actor, `matcher` or `gatherer`, and \
+   `\\{model\\}` its model. `error` says why. \
+   protocol/specs/src/librarian/messages.json, /logged/0/fields/model."]
+
 let librarian_messages_logged_request_malformed_fields_channel ~channel =
   String.concat "" [ channel ]
 [@@ocaml.doc
@@ -881,7 +926,7 @@ let librarian_messages_logged_request_malformed_fields_channel ~channel =
    answers), answered or not: `\\{channel\\}` is the channel, and \
    `\\{fault\\}` the frame's first fault, in the words of \
    definitions/tables/client/fault_words.ml. \
-   protocol/specs/src/librarian/messages.json, /logged/0/fields/channel."]
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/channel."]
 
 let librarian_messages_logged_request_malformed_fields_fault ~fault =
   String.concat "" [ fault ]
@@ -890,7 +935,7 @@ let librarian_messages_logged_request_malformed_fields_fault ~fault =
    answers), answered or not: `\\{channel\\}` is the channel, and \
    `\\{fault\\}` the frame's first fault, in the words of \
    definitions/tables/client/fault_words.ml. \
-   protocol/specs/src/librarian/messages.json, /logged/0/fields/fault."]
+   protocol/specs/src/librarian/messages.json, /logged/1/fields/fault."]
 
 let librarian_messages_logged_signal_malformed_fields_channel ~channel =
   String.concat "" [ channel ]
@@ -899,7 +944,7 @@ let librarian_messages_logged_signal_malformed_fields_channel ~channel =
    payload is not its channel's: `\\{channel\\}` is the channel, and \
    `\\{fault\\}` the frame's first fault, in the words of \
    definitions/tables/client/fault_words.ml. \
-   protocol/specs/src/librarian/messages.json, /logged/1/fields/channel."]
+   protocol/specs/src/librarian/messages.json, /logged/2/fields/channel."]
 
 let librarian_messages_logged_signal_malformed_fields_fault ~fault =
   String.concat "" [ fault ]
@@ -908,7 +953,7 @@ let librarian_messages_logged_signal_malformed_fields_fault ~fault =
    payload is not its channel's: `\\{channel\\}` is the channel, and \
    `\\{fault\\}` the frame's first fault, in the words of \
    definitions/tables/client/fault_words.ml. \
-   protocol/specs/src/librarian/messages.json, /logged/1/fields/fault."]
+   protocol/specs/src/librarian/messages.json, /logged/2/fields/fault."]
 
 let librarian_messages_logged_view_unread_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -916,7 +961,31 @@ let librarian_messages_logged_view_unread_fields_resource_id ~resource_id =
   "A view that only adds to an answer and cannot be read (LIBRARIAN.md \
    \194\167 What a failed read does): `\\{resourceId\\}` is the resource it is \
    the view of. `error` says why. protocol/specs/src/librarian/messages.json, \
-   /logged/2/fields/resourceId."]
+   /logged/3/fields/resourceId."]
+
+let librarian_messages_logged_preview_unread_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A resource of a lexical page whose bytes, which are its text, cannot be \
+   read or decoded (LIBRARIAN.md \194\167 Text search): `\\{resourceId\\}` is \
+   the resource. `error` says why. protocol/specs/src/librarian/messages.json, \
+   /logged/5/fields/resourceId."]
+
+let librarian_messages_logged_reply_unsent_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "A reply that cannot be sent, once the transport gives up (LIBRARIAN.md \
+   \194\167 Order): `\\{channel\\}` is the channel of the request. \
+   `correlationId` is the request's, and `error` says why. \
+   protocol/specs/src/librarian/messages.json, /logged/6/fields/channel."]
+
+let librarian_messages_logged_failure_unsent_fields_channel ~channel =
+  String.concat "" [ channel ]
+[@@ocaml.doc
+  "The failure that tells whoever asked of a `reply-unsent`, where it cannot \
+   be sent either: `\\{channel\\}` is the channel of the request. \
+   `correlationId` is the request's, and `error` says why. \
+   protocol/specs/src/librarian/messages.json, /logged/7/fields/channel."]
 
 let librarian_messages_logged_neighbours_from_views_fields_count ~count =
   String.concat "" [ count ]
@@ -924,7 +993,8 @@ let librarian_messages_logged_neighbours_from_views_fields_count ~count =
   "A reference search (LIBRARIAN.md \194\167 Reference search) that had \
    neighbours the graph does not hold, or could not read, and the views do, so \
    that each is described from its view: `\\{count\\}` is how many, in decimal \
-   digits. protocol/specs/src/librarian/messages.json, /logged/4/fields/count."]
+   digits. protocol/specs/src/librarian/messages.json, \
+   /logged/10/fields/count."]
 
 let librarian_messages_logged_vector_hits_from_views_fields_count ~count =
   String.concat "" [ count ]
@@ -933,7 +1003,7 @@ let librarian_messages_logged_vector_hits_from_views_fields_count ~count =
    resources the vector index answered the graph does not hold, or could not \
    read, and the views do, so that each is described from its view: \
    `\\{count\\}` is how many, in decimal digits. \
-   protocol/specs/src/librarian/messages.json, /logged/5/fields/count."]
+   protocol/specs/src/librarian/messages.json, /logged/11/fields/count."]
 
 let librarian_messages_logged_text_hits_from_views_fields_count ~count =
   String.concat "" [ count ]
@@ -942,7 +1012,7 @@ let librarian_messages_logged_text_hits_from_views_fields_count ~count =
    had resources on its page the graph does not hold, or could not read, and \
    the views do, so that each is described from its view: `\\{count\\}` is how \
    many, in decimal digits. protocol/specs/src/librarian/messages.json, \
-   /logged/6/fields/count."]
+   /logged/12/fields/count."]
 
 let librarian_messages_logged_text_scores_fields_chunk_hits ~chunk_hits =
   String.concat "" [ chunk_hits ]
@@ -954,7 +1024,7 @@ let librarian_messages_logged_text_scores_fields_chunk_hits ~chunk_hits =
    decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
    score of those resources, each null where there are none, and `floor` the \
    semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
-   /logged/7/fields/chunkHits."]
+   /logged/13/fields/chunkHits."]
 
 let librarian_messages_logged_text_scores_fields_resources ~resources =
   String.concat "" [ resources ]
@@ -966,7 +1036,7 @@ let librarian_messages_logged_text_scores_fields_resources ~resources =
    decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
    score of those resources, each null where there are none, and `floor` the \
    semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
-   /logged/7/fields/resources."]
+   /logged/13/fields/resources."]
 
 let librarian_messages_logged_text_scores_fields_above_floor ~above_floor =
   String.concat "" [ above_floor ]
@@ -978,7 +1048,7 @@ let librarian_messages_logged_text_scores_fields_above_floor ~above_floor =
    decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
    score of those resources, each null where there are none, and `floor` the \
    semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
-   /logged/7/fields/aboveFloor."]
+   /logged/13/fields/aboveFloor."]
 
 let librarian_messages_logged_text_scores_fields_below_floor ~below_floor =
   String.concat "" [ below_floor ]
@@ -990,7 +1060,7 @@ let librarian_messages_logged_text_scores_fields_below_floor ~below_floor =
    decimal digits. `topScore` and `bottomScore` are the highest and the lowest \
    score of those resources, each null where there are none, and `floor` the \
    semantic floor: three numbers. protocol/specs/src/librarian/messages.json, \
-   /logged/7/fields/belowFloor."]
+   /logged/13/fields/belowFloor."]
 
 let librarian_messages_logged_graph_behind_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -999,7 +1069,7 @@ let librarian_messages_logged_graph_behind_fields_resource_id ~resource_id =
    within the wait for it (LIBRARIAN.md \194\167 The two waits): \
    `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
    number its view states, in decimal digits. \
-   protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId."]
+   protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId."]
 
 let librarian_messages_logged_graph_behind_fields_last_sequence ~last_sequence =
   String.concat "" [ last_sequence ]
@@ -1008,7 +1078,7 @@ let librarian_messages_logged_graph_behind_fields_last_sequence ~last_sequence =
    within the wait for it (LIBRARIAN.md \194\167 The two waits): \
    `\\{resourceId\\}` is the resource, and `\\{lastSequence\\}` the sequence \
    number its view states, in decimal digits. \
-   protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence."]
+   protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence."]
 
 let librarian_messages_logged_index_unsettled_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -1016,7 +1086,7 @@ let librarian_messages_logged_index_unsettled_fields_resource_id ~resource_id =
   "A gather of a resource whose bytes the Smelter decided nothing of within \
    the settle bound (LIBRARIAN.md \194\167 The two waits): `\\{resourceId\\}` \
    is the resource. protocol/specs/src/librarian/messages.json, \
-   /logged/10/fields/resourceId."]
+   /logged/16/fields/resourceId."]
 
 let librarian_messages_logged_citations_sought_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -1025,7 +1095,7 @@ let librarian_messages_logged_citations_sought_fields_resource_id ~resource_id =
    (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
    the resource, and `\\{motivation\\}` the motivation the request names, or \
    `all` where it names none. protocol/specs/src/librarian/messages.json, \
-   /logged/11/fields/resourceId."]
+   /logged/17/fields/resourceId."]
 
 let librarian_messages_logged_citations_sought_fields_motivation ~motivation =
   String.concat "" [ motivation ]
@@ -1034,7 +1104,7 @@ let librarian_messages_logged_citations_sought_fields_motivation ~motivation =
    (LIBRARIAN.md \194\167 What refers to a resource): `\\{resourceId\\}` is \
    the resource, and `\\{motivation\\}` the motivation the request names, or \
    `all` where it names none. protocol/specs/src/librarian/messages.json, \
-   /logged/11/fields/motivation."]
+   /logged/17/fields/motivation."]
 
 let librarian_messages_logged_citing_from_view_fields_resource_id ~resource_id =
   String.concat "" [ resource_id ]
@@ -1042,7 +1112,7 @@ let librarian_messages_logged_citing_from_view_fields_resource_id ~resource_id =
   "A resource a page's annotations are on (LIBRARIAN.md \194\167 What refers \
    to a resource) that the graph does not hold, or could not read, and the \
    views do: `\\{resourceId\\}` is the resource. \
-   protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId."]
+   protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId."]
 
 let librarian_messages_logged_citing_undescribed_fields_resource_id ~resource_id
     =
@@ -1052,7 +1122,7 @@ let librarian_messages_logged_citing_undescribed_fields_resource_id ~resource_id
    that can be read describes, so that its entries state no name (LIBRARIAN.md \
    \194\167 What refers to a resource): `\\{resourceId\\}` is the resource. \
    Where its view could not be read, `view-unread` is logged too. \
-   protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId."]
+   protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId."]
 
 let service_environment_boot_refusals_line ~refusal =
   String.concat "" [ "[fatal] "; refusal ]

@@ -112,11 +112,18 @@ __all__ = [
     "librarian_messages_boot_api_key_unnamed",
     "librarian_messages_boot_catalogue_refused",
     "librarian_messages_boot_provider_unmade",
+    "librarian_messages_boot_schema_unheld",
+    "librarian_messages_failures_busy",
+    "librarian_messages_logged_schema_unanswered_fields_actor",
+    "librarian_messages_logged_schema_unanswered_fields_model",
     "librarian_messages_logged_request_malformed_fields_channel",
     "librarian_messages_logged_request_malformed_fields_fault",
     "librarian_messages_logged_signal_malformed_fields_channel",
     "librarian_messages_logged_signal_malformed_fields_fault",
     "librarian_messages_logged_view_unread_fields_resource_id",
+    "librarian_messages_logged_preview_unread_fields_resource_id",
+    "librarian_messages_logged_reply_unsent_fields_channel",
+    "librarian_messages_logged_failure_unsent_fields_channel",
     "librarian_messages_logged_neighbours_from_views_fields_count",
     "librarian_messages_logged_vector_hits_from_views_fields_count",
     "librarian_messages_logged_text_hits_from_views_fields_count",
@@ -1155,11 +1162,48 @@ def librarian_messages_boot_provider_unmade(*, actor: str, provider: str, refuse
     return actor + ".engine.provider is " + provider + ": " + refused
 
 
+def librarian_messages_boot_schema_unheld(*, actor: str, model: str, refused: str) -> str:
+    """An actor whose model's provider says that it does not hold a reply to a schema, or does not
+    say that it does (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`,
+    `{model}` its model, and `{refused}` definitions/tables/worker/messages.ml's `errors` row
+    `no-structured-outputs` or `catalogue-no-structured-outputs`.
+    protocol/specs/src/librarian/messages.json, /boot/12/refusal.
+    """
+    return actor + ".engine.model is " + model + ": " + refused
+
+
+def librarian_messages_failures_busy(*, waiting: str, channel: str) -> str:
+    """A request that arrives while as many of its channel wait as
+    definitions/tables/librarian/places.ml lets wait: `{channel}` is the channel, and
+    `{waiting}` how many wait, in decimal digits. protocol/specs/src/librarian/messages.json,
+    /failures/0/message.
+    """
+    return "The librarian is busy: " + waiting + " requests on " + channel + " already wait to be answered. Ask again later"
+
+
+def librarian_messages_logged_schema_unanswered_fields_actor(*, actor: str) -> str:
+    """An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of
+    definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed
+    to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its
+    model. `error` says why. protocol/specs/src/librarian/messages.json, /logged/0/fields/actor.
+    """
+    return actor
+
+
+def librarian_messages_logged_schema_unanswered_fields_model(*, model: str) -> str:
+    """An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of
+    definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed
+    to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its
+    model. `error` says why. protocol/specs/src/librarian/messages.json, /logged/0/fields/model.
+    """
+    return model
+
+
 def librarian_messages_logged_request_malformed_fields_channel(*, channel: str) -> str:
     """A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or
     not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of
     definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
-    /logged/0/fields/channel.
+    /logged/1/fields/channel.
     """
     return channel
 
@@ -1168,7 +1212,7 @@ def librarian_messages_logged_request_malformed_fields_fault(*, fault: str) -> s
     """A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or
     not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of
     definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
-    /logged/0/fields/fault.
+    /logged/1/fields/fault.
     """
     return fault
 
@@ -1177,7 +1221,7 @@ def librarian_messages_logged_signal_malformed_fields_channel(*, channel: str) -
     """A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its
     channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words
     of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
-    /logged/1/fields/channel.
+    /logged/2/fields/channel.
     """
     return channel
 
@@ -1186,7 +1230,7 @@ def librarian_messages_logged_signal_malformed_fields_fault(*, fault: str) -> st
     """A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its
     channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words
     of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
-    /logged/1/fields/fault.
+    /logged/2/fields/fault.
     """
     return fault
 
@@ -1194,16 +1238,40 @@ def librarian_messages_logged_signal_malformed_fields_fault(*, fault: str) -> st
 def librarian_messages_logged_view_unread_fields_resource_id(*, resource_id: str) -> str:
     """A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read
     does): `{resourceId}` is the resource it is the view of. `error` says why.
-    protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+    protocol/specs/src/librarian/messages.json, /logged/3/fields/resourceId.
     """
     return resource_id
+
+
+def librarian_messages_logged_preview_unread_fields_resource_id(*, resource_id: str) -> str:
+    """A resource of a lexical page whose bytes, which are its text, cannot be read or decoded
+    (LIBRARIAN.md § Text search): `{resourceId}` is the resource. `error` says why.
+    protocol/specs/src/librarian/messages.json, /logged/5/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_reply_unsent_fields_channel(*, channel: str) -> str:
+    """A reply that cannot be sent, once the transport gives up (LIBRARIAN.md § Order): `{channel}`
+    is the channel of the request. `correlationId` is the request's, and `error` says why.
+    protocol/specs/src/librarian/messages.json, /logged/6/fields/channel.
+    """
+    return channel
+
+
+def librarian_messages_logged_failure_unsent_fields_channel(*, channel: str) -> str:
+    """The failure that tells whoever asked of a `reply-unsent`, where it cannot be sent either:
+    `{channel}` is the channel of the request. `correlationId` is the request's, and `error`
+    says why. protocol/specs/src/librarian/messages.json, /logged/7/fields/channel.
+    """
+    return channel
 
 
 def librarian_messages_logged_neighbours_from_views_fields_count(*, count: str) -> str:
     """A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not
     hold, or could not read, and the views do, so that each is described from its view:
     `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json,
-    /logged/4/fields/count.
+    /logged/10/fields/count.
     """
     return count
 
@@ -1212,7 +1280,7 @@ def librarian_messages_logged_vector_hits_from_views_fields_count(*, count: str)
     """A reference search (LIBRARIAN.md § Reference search) that had resources the vector index
     answered the graph does not hold, or could not read, and the views do, so that each is
     described from its view: `{count}` is how many, in decimal digits.
-    protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+    protocol/specs/src/librarian/messages.json, /logged/11/fields/count.
     """
     return count
 
@@ -1221,7 +1289,7 @@ def librarian_messages_logged_text_hits_from_views_fields_count(*, count: str) -
     """A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its
     page the graph does not hold, or could not read, and the views do, so that each is described
     from its view: `{count}` is how many, in decimal digits.
-    protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+    protocol/specs/src/librarian/messages.json, /logged/12/fields/count.
     """
     return count
 
@@ -1232,7 +1300,7 @@ def librarian_messages_logged_text_scores_fields_chunk_hits(*, chunk_hits: str) 
     and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
     `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
     null where there are none, and `floor` the semantic floor: three numbers.
-    protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+    protocol/specs/src/librarian/messages.json, /logged/13/fields/chunkHits.
     """
     return chunk_hits
 
@@ -1243,7 +1311,7 @@ def librarian_messages_logged_text_scores_fields_resources(*, resources: str) ->
     and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
     `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
     null where there are none, and `floor` the semantic floor: three numbers.
-    protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+    protocol/specs/src/librarian/messages.json, /logged/13/fields/resources.
     """
     return resources
 
@@ -1254,7 +1322,7 @@ def librarian_messages_logged_text_scores_fields_above_floor(*, above_floor: str
     and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
     `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
     null where there are none, and `floor` the semantic floor: three numbers.
-    protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+    protocol/specs/src/librarian/messages.json, /logged/13/fields/aboveFloor.
     """
     return above_floor
 
@@ -1265,7 +1333,7 @@ def librarian_messages_logged_text_scores_fields_below_floor(*, below_floor: str
     and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
     `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
     null where there are none, and `floor` the semantic floor: three numbers.
-    protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+    protocol/specs/src/librarian/messages.json, /logged/13/fields/belowFloor.
     """
     return below_floor
 
@@ -1274,7 +1342,7 @@ def librarian_messages_logged_graph_behind_fields_resource_id(*, resource_id: st
     """A gather of a resource the views hold, and the graph did not come to hold within the wait
     for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}`
     the sequence number its view states, in decimal digits.
-    protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+    protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId.
     """
     return resource_id
 
@@ -1283,7 +1351,7 @@ def librarian_messages_logged_graph_behind_fields_last_sequence(*, last_sequence
     """A gather of a resource the views hold, and the graph did not come to hold within the wait
     for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}`
     the sequence number its view states, in decimal digits.
-    protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+    protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence.
     """
     return last_sequence
 
@@ -1291,7 +1359,7 @@ def librarian_messages_logged_graph_behind_fields_last_sequence(*, last_sequence
 def librarian_messages_logged_index_unsettled_fields_resource_id(*, resource_id: str) -> str:
     """A gather of a resource whose bytes the Smelter decided nothing of within the settle bound
     (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
-    protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+    protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
     """
     return resource_id
 
@@ -1300,7 +1368,7 @@ def librarian_messages_logged_citations_sought_fields_resource_id(*, resource_id
     """A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers
     to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the
     request names, or `all` where it names none. protocol/specs/src/librarian/messages.json,
-    /logged/11/fields/resourceId.
+    /logged/17/fields/resourceId.
     """
     return resource_id
 
@@ -1309,7 +1377,7 @@ def librarian_messages_logged_citations_sought_fields_motivation(*, motivation: 
     """A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers
     to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the
     request names, or `all` where it names none. protocol/specs/src/librarian/messages.json,
-    /logged/11/fields/motivation.
+    /logged/17/fields/motivation.
     """
     return motivation
 
@@ -1317,7 +1385,7 @@ def librarian_messages_logged_citations_sought_fields_motivation(*, motivation: 
 def librarian_messages_logged_citing_from_view_fields_resource_id(*, resource_id: str) -> str:
     """A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the
     graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
-    protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+    protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId.
     """
     return resource_id
 
@@ -1326,7 +1394,7 @@ def librarian_messages_logged_citing_undescribed_fields_resource_id(*, resource_
     """A resource a page's annotations are on that neither the graph nor a view that can be read
     describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource):
     `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged
-    too. protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+    too. protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId.
     """
     return resource_id
 

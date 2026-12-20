@@ -13525,7 +13525,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "LibrarianHealth",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["status", "kb", "actors"],
+            required: &["status", "kb", "actors", "stream", "stores", "models"],
             members: &[
                 (
                     "actors",
@@ -13542,6 +13542,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("kb", reference("KbDid")),
                 (
+                    "models",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["embedding", "matcher", "gatherer"],
+                        members: &[
+                            ("embedding", reference("LibrarianModelAsked")),
+                            ("gatherer", reference("LibrarianModelAsked")),
+                            ("matcher", reference("LibrarianModelAsked")),
+                        ],
+                        closed: Some(&["embedding", "gatherer", "matcher"]),
+                        ..NONE
+                    },
+                ),
+                (
                     "status",
                     Shape {
                         kinds: Some(&[Kind::String]),
@@ -13549,8 +13563,34 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                (
+                    "stores",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["graph", "vectors"],
+                        members: &[
+                            ("graph", reference("LibrarianStoreAsked")),
+                            ("vectors", reference("LibrarianStoreAsked")),
+                        ],
+                        closed: Some(&["graph", "vectors"]),
+                        ..NONE
+                    },
+                ),
+                ("stream", reference("ConnectionState")),
             ],
-            closed: Some(&["actors", "kb", "status"]),
+            closed: Some(&["actors", "kb", "models", "status", "stores", "stream"]),
+            ..NONE
+        },
+    ),
+    (
+        "LibrarianModelAsked",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("unasked"),
+                Listed::Text("answered"),
+                Listed::Text("failed"),
+            ]),
             ..NONE
         },
     ),
@@ -13574,6 +13614,14 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["suggestion"],
             members: &[("suggestion", of(&[Kind::String]))],
             closed: Some(&["suggestion"]),
+            ..NONE
+        },
+    ),
+    (
+        "LibrarianStoreAsked",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[Listed::Text("answered"), Listed::Text("failed")]),
             ..NONE
         },
     ),

@@ -11019,9 +11019,12 @@ func (v LibrarianFollowed) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// LibrarianHealth The Librarian's health answer (LIBRARIAN.md § Health). Its
-// port opens last, after it has begun to take requests from the bus, so a
-// Librarian whose health answers is answering.
+// LibrarianHealth The Librarian's health answer (LIBRARIAN.md § Health): six
+// members, each from what the Librarian holds, for it asks nothing of the
+// gateway, its stores or its models to answer. `status` is `ok` whenever it
+// answers, and says what else is so in the members beside it. Its port opens
+// last, after it has begun to take requests from the bus, so a Librarian
+// whose health answers has begun to answer.
 type LibrarianHealth struct {
 	Status LibrarianHealthStatus `json:"status"`
 	// Kb The DID of the knowledge base it serves: the one its document names,
@@ -11030,6 +11033,14 @@ type LibrarianHealth struct {
 	Kb KbDid `json:"kb"`
 	// Actors The two actors it runs, `matcher` and `gatherer`.
 	Actors []LibrarianHealthActorsItem `json:"actors"`
+	// Stream The state of its own stream of the bus, one of
+	// definitions/tables/client/connection_states.ml's. Requests reach it while
+	// it is `open`.
+	Stream ConnectionState `json:"stream"`
+	// Stores How the last thing it asked of each of its stores ended.
+	Stores LibrarianHealthStores `json:"stores"`
+	// Models How the last thing it asked of each of its models ended.
+	Models LibrarianHealthModels `json:"models"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -11057,6 +11068,20 @@ func (e LibrarianHealthActorsItem) Valid() bool {
 	return false
 }
 
+// LibrarianHealthModels How the last thing it asked of each of its models
+// ended.
+type LibrarianHealthModels struct {
+	// Embedding The model that makes the vector of a search's words, by its last
+	// embedding.
+	Embedding LibrarianModelAsked `json:"embedding"`
+	// Matcher The model that scores the candidates of a reference, by its last
+	// generation.
+	Matcher LibrarianModelAsked `json:"matcher"`
+	// Gatherer The model that writes what a gather and a summary carry, by its
+	// last generation.
+	Gatherer LibrarianModelAsked `json:"gatherer"`
+}
+
 type LibrarianHealthStatus string
 
 // The values of LibrarianHealthStatus.
@@ -11073,15 +11098,29 @@ func (e LibrarianHealthStatus) Valid() bool {
 	return false
 }
 
+// LibrarianHealthStores How the last thing it asked of each of its stores
+// ended.
+type LibrarianHealthStores struct {
+	// Graph Its graph database.
+	Graph LibrarianStoreAsked `json:"graph"`
+	// Vectors Its vector index. One that says it has no such collection
+	// answered.
+	Vectors LibrarianStoreAsked `json:"vectors"`
+}
+
 // LibrarianMessages definitions/tables/librarian/messages.ml: the words of a
-// Librarian's refusals to start on its document or its environment, and of
-// the messages it logs that a reader relies on.
+// Librarian's refusals to start on its document or its environment, of the
+// failures it answers that are the Librarian's own, and of the messages it
+// logs that a reader relies on.
 type LibrarianMessages struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
 	// Boot Each refusal to start on its document or its environment, written in
 	// definitions/tables/service_environment/boot_refusals.ml's `line`.
 	Boot []WorkerMessagesBootItem `json:"boot"`
+	// Failures Each failure of a request that is the Librarian's own, on the
+	// request's failure channel.
+	Failures []ArchivistMessagesUnsentItem `json:"failures"`
 	// Logged Each message the Librarian logs that a reader of its output relies
 	// on.
 	Logged []SmelterMessagesLoggedItem `json:"logged"`
@@ -11092,7 +11131,51 @@ type LibrarianMessages struct {
 func (v LibrarianMessages) MarshalJSON() ([]byte, error) {
 	type written LibrarianMessages
 	v.Boot = listOf(v.Boot)
+	v.Failures = listOf(v.Failures)
 	v.Logged = listOf(v.Logged)
+	return json.Marshal(written(v))
+}
+
+// LibrarianModelAsked How the last thing a Librarian asked of one of its
+// models ended (LIBRARIAN.md § Health): `unasked` of one it has asked nothing
+// since it started.
+type LibrarianModelAsked string
+
+// The values of LibrarianModelAsked.
+const (
+	LibrarianModelAskedUnasked  LibrarianModelAsked = "unasked"
+	LibrarianModelAskedAnswered LibrarianModelAsked = "answered"
+	LibrarianModelAskedFailed   LibrarianModelAsked = "failed"
+)
+
+// Valid is whether e is one of LibrarianModelAsked's values.
+func (e LibrarianModelAsked) Valid() bool {
+	switch e {
+	case LibrarianModelAskedUnasked, LibrarianModelAskedAnswered, LibrarianModelAskedFailed:
+		return true
+	}
+	return false
+}
+
+// LibrarianPlaces definitions/tables/librarian/places.ml: how many requests
+// of one channel a Librarian answers at once, and how many wait.
+type LibrarianPlaces struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Requests Each request the two bounds are of: each has places of its own.
+	Requests []string `json:"requests"`
+	// AtOnce How many requests of one channel are answered at once, at most.
+	AtOnce int `json:"atOnce"`
+	// Waiting How many requests of one channel wait, at most, beside those being
+	// answered.
+	Waiting int `json:"waiting"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v LibrarianPlaces) MarshalJSON() ([]byte, error) {
+	type written LibrarianPlaces
+	v.Requests = listOf(v.Requests)
 	return json.Marshal(written(v))
 }
 
@@ -11103,6 +11186,26 @@ type LibrarianPromptScore struct {
 
 type LibrarianPromptSuggestion struct {
 	Suggestion string `json:"suggestion"`
+}
+
+// LibrarianStoreAsked How the last thing a Librarian asked of one of its
+// stores ended (LIBRARIAN.md § Health). Reaching a store at its start is such
+// a thing, so none is ever unasked.
+type LibrarianStoreAsked string
+
+// The values of LibrarianStoreAsked.
+const (
+	LibrarianStoreAskedAnswered LibrarianStoreAsked = "answered"
+	LibrarianStoreAskedFailed   LibrarianStoreAsked = "failed"
+)
+
+// Valid is whether e is one of LibrarianStoreAsked's values.
+func (e LibrarianStoreAsked) Valid() bool {
+	switch e {
+	case LibrarianStoreAskedAnswered, LibrarianStoreAskedFailed:
+		return true
+	}
+	return false
 }
 
 // LimitRefusal An ErrorResponse that names, in `code`, the limit the request

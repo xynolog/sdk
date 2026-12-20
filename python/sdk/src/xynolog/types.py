@@ -616,10 +616,15 @@ __all__ = [
     "LibrarianFollowed",
     "LibrarianHealth",
     "LibrarianHealthActorsItem",
+    "LibrarianHealthModels",
     "LibrarianHealthStatus",
+    "LibrarianHealthStores",
     "LibrarianMessages",
+    "LibrarianModelAsked",
+    "LibrarianPlaces",
     "LibrarianPromptScore",
     "LibrarianPromptSuggestion",
+    "LibrarianStoreAsked",
     "LimitRefusal",
     "LimitRefusalCode",
     "LimitRefusalValueCode",
@@ -9210,10 +9215,50 @@ type LibrarianHealthStatus = Literal["ok"]
 
 type LibrarianHealthActorsItem = Literal["matcher", "gatherer"]
 
+type LibrarianStoreAsked = Annotated[
+    Literal["answered", "failed"],
+    Field(
+        description="How the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md § Health). Reaching a store at its start is such a thing, so none is ever unasked."
+    ),
+]
+
+
+class LibrarianHealthStores(WireModel, frozen=True, extra="forbid"):
+    """
+    How the last thing it asked of each of its stores ended.
+    """
+
+    graph: Annotated[LibrarianStoreAsked, Field(description="Its graph database.")]
+    vectors: Annotated[LibrarianStoreAsked, Field(description="Its vector index. One that says it has no such collection answered.")]
+
+
+type LibrarianModelAsked = Annotated[
+    Literal["unasked", "answered", "failed"],
+    Field(
+        description="How the last thing a Librarian asked of one of its models ended (LIBRARIAN.md § Health): `unasked` of one it has asked nothing since it started."
+    ),
+]
+
+
+class LibrarianHealthModels(WireModel, frozen=True, extra="forbid"):
+    """
+    How the last thing it asked of each of its models ended.
+    """
+
+    embedding: Annotated[
+        LibrarianModelAsked, Field(description="The model that makes the vector of a search's words, by its last embedding.")
+    ]
+    matcher: Annotated[
+        LibrarianModelAsked, Field(description="The model that scores the candidates of a reference, by its last generation.")
+    ]
+    gatherer: Annotated[
+        LibrarianModelAsked, Field(description="The model that writes what a gather and a summary carry, by its last generation.")
+    ]
+
 
 class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
     """
-    The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
+    The Librarian's health answer (LIBRARIAN.md § Health): six members, each from what the Librarian holds, for it asks nothing of the gateway, its stores or its models to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it. Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers has begun to answer.
     """
 
     status: LibrarianHealthStatus
@@ -9224,6 +9269,14 @@ class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
         ),
     ]
     actors: Annotated[list[LibrarianHealthActorsItem], Field(description="The two actors it runs, `matcher` and `gatherer`.")]
+    stream: Annotated[
+        ConnectionState,
+        Field(
+            description="The state of its own stream of the bus, one of definitions/tables/client/connection_states.ml's. Requests reach it while it is `open`."
+        ),
+    ]
+    stores: LibrarianHealthStores
+    models: LibrarianHealthModels
 
 
 class WorkerMessagesBootItemOwnBootRefusal(WireModel, frozen=True, extra="forbid"):
@@ -9275,7 +9328,7 @@ class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
 
 class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, and of the messages it logs that a reader relies on.
+    definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, of the failures it answers that are the Librarian's own, and of the messages it logs that a reader relies on.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9285,9 +9338,24 @@ class LibrarianMessages(WireModel, frozen=True, extra="forbid"):
             description="Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`."
         ),
     ]
+    failures: Annotated[
+        list[ArchivistMessagesUnsentItem],
+        Field(description="Each failure of a request that is the Librarian's own, on the request's failure channel."),
+    ]
     logged: Annotated[
         list[SmelterMessagesLoggedItem], Field(description="Each message the Librarian logs that a reader of its output relies on.")
     ]
+
+
+class LibrarianPlaces(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/librarian/places.ml: how many requests of one channel a Librarian answers at once, and how many wait.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    requests: Annotated[list[str], Field(description="Each request the two bounds are of: each has places of its own.")]
+    at_once: Annotated[int, Field(alias="atOnce", description="How many requests of one channel are answered at once, at most.")]
+    waiting: Annotated[int, Field(description="How many requests of one channel wait, at most, beside those being answered.")]
 
 
 class LibrarianPromptScore(WireModel, frozen=True, extra="forbid"):

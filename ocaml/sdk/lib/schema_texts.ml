@@ -5811,15 +5811,42 @@ let service_schemas =
    takes one (definitions/tables/inference/provider_keys.ml): required for one \
    that always \
    does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"baseUrl\"],\"additionalProperties\":false},\"LibrarianHealth\":{\"description\":\"The \
-   Librarian's health answer (LIBRARIAN.md \194\167 Health). Its port opens \
-   last, after it has begun to take requests from the bus, so a Librarian \
-   whose health answers is \
-   answering.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"kb\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
+   Librarian's health answer (LIBRARIAN.md \194\167 Health): six members, each \
+   from what the Librarian holds, for it asks nothing of the gateway, its \
+   stores or its models to answer. `status` is `ok` whenever it answers, and \
+   says what else is so in the members beside it. Its port opens last, after \
+   it has begun to take requests from the bus, so a Librarian whose health \
+   answers has begun to \
+   answer.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"kb\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
    DID of the knowledge base it serves: the one its document names, which that \
    knowledge base said it is before the Librarian reached its \
    stores.\"},\"actors\":{\"description\":\"The two actors it runs, `matcher` \
    and \
-   `gatherer`.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"matcher\",\"gatherer\"]},\"minItems\":2,\"uniqueItems\":true}},\"required\":[\"status\",\"kb\",\"actors\"],\"additionalProperties\":false},\"LimitRefusal\":{\"description\":\"An \
+   `gatherer`.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"matcher\",\"gatherer\"]},\"minItems\":2,\"uniqueItems\":true},\"stream\":{\"$ref\":\"#/definitions/ConnectionState\",\"description\":\"The \
+   state of its own stream of the bus, one of \
+   definitions/tables/client/connection_states.ml's. Requests reach it while \
+   it is `open`.\"},\"stores\":{\"description\":\"How the last thing it asked \
+   of each of its stores \
+   ended.\",\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/definitions/LibrarianStoreAsked\",\"description\":\"Its \
+   graph \
+   database.\"},\"vectors\":{\"$ref\":\"#/definitions/LibrarianStoreAsked\",\"description\":\"Its \
+   vector index. One that says it has no such collection \
+   answered.\"}},\"required\":[\"graph\",\"vectors\"],\"additionalProperties\":false},\"models\":{\"description\":\"How \
+   the last thing it asked of each of its models \
+   ended.\",\"type\":\"object\",\"properties\":{\"embedding\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that makes the vector of a search's words, by its last \
+   embedding.\"},\"matcher\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that scores the candidates of a reference, by its last \
+   generation.\"},\"gatherer\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that writes what a gather and a summary carry, by its last \
+   generation.\"}},\"required\":[\"embedding\",\"matcher\",\"gatherer\"],\"additionalProperties\":false}},\"required\":[\"status\",\"kb\",\"actors\",\"stream\",\"stores\",\"models\"],\"additionalProperties\":false},\"LibrarianModelAsked\":{\"description\":\"How \
+   the last thing a Librarian asked of one of its models ended (LIBRARIAN.md \
+   \194\167 Health): `unasked` of one it has asked nothing since it \
+   started.\",\"type\":\"string\",\"enum\":[\"unasked\",\"answered\",\"failed\"]},\"LibrarianStoreAsked\":{\"description\":\"How \
+   the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md \
+   \194\167 Health). Reaching a store at its start is such a thing, so none is \
+   ever \
+   unasked.\",\"type\":\"string\",\"enum\":[\"answered\",\"failed\"]},\"LimitRefusal\":{\"description\":\"An \
    ErrorResponse that names, in `code`, the limit the request \
    met.\",\"allOf\":[{\"$ref\":\"#/definitions/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"description\":\"`streams`: \
    the principal already holds as many streams as its coefficient of \

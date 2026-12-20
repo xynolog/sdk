@@ -1778,6 +1778,34 @@ let table : t =
               ];
           }
            : metrics_item);
+         ({
+            name = "xynolog.search.degraded";
+            services = [ (Librarian : services_item) ];
+            instrument = (Counter : instrument);
+            unit = None;
+            when_ = (Traffic : when_);
+            planes = None;
+            meaning =
+              "Searches answered without something, by what each went without: \
+               what the vector index holds, where the embedding or the index \
+               failed; or the scores a model gives the candidates of a \
+               reference, where the model failed.";
+            attributes =
+              [
+                ({
+                   key = "source";
+                   only = None;
+                   values =
+                     Some
+                       [
+                         (String "vectors" : values_item);
+                         (String "scores" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+              ];
+          }
+           : metrics_item);
        ];
    }
     : t)

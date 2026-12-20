@@ -5744,6 +5744,91 @@ pub fn identifiers_kinds(root: &Path) -> Result<types::IdentifiersKinds, Error> 
     read(root, "specs/src/identifiers/kinds.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesLinksItem {
+    pub why: String,
+    pub link: String,
+    #[serde(rename = "knowledgeBase")]
+    pub knowledge_base: String,
+    #[serde(rename = "resourceId")]
+    #[serde(deserialize_with = "nullable")]
+    pub resource_id: Option<String>,
+    #[serde(rename = "annotationId")]
+    #[serde(deserialize_with = "nullable")]
+    pub annotation_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesSpellingsItem {
+    pub why: String,
+    pub spelling: String,
+    #[serde(rename = "knowledgeBase")]
+    pub knowledge_base: String,
+    #[serde(rename = "resourceId")]
+    #[serde(deserialize_with = "nullable")]
+    pub resource_id: Option<String>,
+    #[serde(rename = "annotationId")]
+    #[serde(deserialize_with = "nullable")]
+    pub annotation_id: Option<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum IdentifiersLinkCasesReason {
+    #[serde(rename = "reads-as-resource")]
+    ReadsAsResource,
+    #[serde(rename = "reads-as-annotation")]
+    ReadsAsAnnotation,
+    #[serde(rename = "not-did-web")]
+    NotDidWeb,
+}
+
+impl IdentifiersLinkCasesReason {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            IdentifiersLinkCasesReason::ReadsAsResource => "reads-as-resource",
+            IdentifiersLinkCasesReason::ReadsAsAnnotation => "reads-as-annotation",
+            IdentifiersLinkCasesReason::NotDidWeb => "not-did-web",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesUnwritableItem {
+    pub why: String,
+    #[serde(rename = "knowledgeBase")]
+    pub knowledge_base: String,
+    pub reason: IdentifiersLinkCasesReason,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesRefusedItem {
+    pub why: String,
+    pub link: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub links: Vec<IdentifiersLinkCasesLinksItem>,
+    pub spellings: Vec<IdentifiersLinkCasesSpellingsItem>,
+    pub unwritable: Vec<IdentifiersLinkCasesUnwritableItem>,
+    pub refused: Vec<IdentifiersLinkCasesRefusedItem>,
+}
+
+/// `specs/src/identifiers/link-cases.json`, read as `IdentifiersLinkCases`.
+pub fn identifiers_link_cases(root: &Path) -> Result<IdentifiersLinkCases, Error> {
+    read(root, "specs/src/identifiers/link-cases.json")
+}
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -6701,6 +6786,11 @@ pub fn librarian_knowledge_graph_cases(root: &Path) -> Result<LibrarianKnowledge
 /// `specs/src/librarian/messages.json`, read as `types::LibrarianMessages`.
 pub fn librarian_messages(root: &Path) -> Result<types::LibrarianMessages, Error> {
     read(root, "specs/src/librarian/messages.json")
+}
+
+/// `specs/src/librarian/places.json`, read as `types::LibrarianPlaces`.
+pub fn librarian_places(root: &Path) -> Result<types::LibrarianPlaces, Error> {
+    read(root, "specs/src/librarian/places.json")
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -8047,7 +8137,7 @@ union!(LibrarianSearchCasesServedValue, Answers, Fails);
 pub struct LibrarianSearchCasesPreviewPreview {
     pub resources: Vec<Value>,
     pub served: BTreeMap<String, LibrarianSearchCasesServedValue>,
-    pub previews: Vec<String>,
+    pub previews: Vec<Option<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17388,6 +17478,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/identifiers/IdentifiersKinds.json",
     ),
     (
+        "https://xynolog.org/protocol/IdentifiersLinkCases.json",
+        "specs/src/identifiers/IdentifiersLinkCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/InferenceDriverCases.json",
         "specs/src/inference/InferenceDriverCases.json",
     ),
@@ -17460,6 +17554,14 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/librarian/LibrarianMessages.json",
     ),
     (
+        "https://xynolog.org/protocol/LibrarianModelAsked.json",
+        "specs/src/librarian/LibrarianModelAsked.json",
+    ),
+    (
+        "https://xynolog.org/protocol/LibrarianPlaces.json",
+        "specs/src/librarian/LibrarianPlaces.json",
+    ),
+    (
         "https://xynolog.org/protocol/LibrarianPromptCases.json",
         "specs/src/librarian/LibrarianPromptCases.json",
     ),
@@ -17474,6 +17576,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/LibrarianSearchCases.json",
         "specs/src/librarian/LibrarianSearchCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/LibrarianStoreAsked.json",
+        "specs/src/librarian/LibrarianStoreAsked.json",
     ),
     (
         "https://xynolog.org/protocol/LibrarianWindowCases.json",
@@ -18255,6 +18361,7 @@ pub const TABLES: &[&str] = &[
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "identifiers_link_cases",
     "inference_driver_cases",
     "inference_provider_keys",
     "jobs_budgets",
@@ -18269,6 +18376,7 @@ pub const TABLES: &[&str] = &[
     "librarian_followed",
     "librarian_knowledge_graph_cases",
     "librarian_messages",
+    "librarian_places",
     "librarian_prompt_cases",
     "librarian_reply_cases",
     "librarian_score_cases",
@@ -18376,6 +18484,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "graph_schema" => Some(graph_schema(root).map(drop)),
         "graph_store_cases" => Some(graph_store_cases(root).map(drop)),
         "identifiers_kinds" => Some(identifiers_kinds(root).map(drop)),
+        "identifiers_link_cases" => Some(identifiers_link_cases(root).map(drop)),
         "inference_driver_cases" => Some(inference_driver_cases(root).map(drop)),
         "inference_provider_keys" => Some(inference_provider_keys(root).map(drop)),
         "jobs_budgets" => Some(jobs_budgets(root).map(drop)),
@@ -18390,6 +18499,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "librarian_followed" => Some(librarian_followed(root).map(drop)),
         "librarian_knowledge_graph_cases" => Some(librarian_knowledge_graph_cases(root).map(drop)),
         "librarian_messages" => Some(librarian_messages(root).map(drop)),
+        "librarian_places" => Some(librarian_places(root).map(drop)),
         "librarian_prompt_cases" => Some(librarian_prompt_cases(root).map(drop)),
         "librarian_reply_cases" => Some(librarian_reply_cases(root).map(drop)),
         "librarian_score_cases" => Some(librarian_score_cases(root).map(drop)),

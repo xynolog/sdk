@@ -109,6 +109,9 @@ export const CHECKS_AT_ONCE_COUNT = 4;
 /** How long a service asked for its engines' limits waits for what a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one provider that is slow or gone does not keep back what the others said. Whoever asks is choosing a model, and is told of the rest at once. */
 export const INFERENCE_LIMITS_TIMEOUT_MS = 1500;
 
+/** How long a Librarian that starts waits to learn whether each of its actors' models holds a reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from starting: it logs that it does not know, and starts. */
+export const INFERENCE_SCHEMA_TIMEOUT_MS = 1500;
+
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
 export interface ClientTiming {
   /** How long a bus request has, from the call, to be answered: the wait for the stream to open, the emit with its retries and the waits between them, and the wait for the reply. When it falls due the request fails as timed out, and an emit still in flight is given up, with no attempt after it. The gateway keeps a reply for redelivery at least twice this long (`replyRetentionSeconds` on POST /bus/subscribe), so a reply published during an outage is still there when the requester reconnects inside its own deadline. */

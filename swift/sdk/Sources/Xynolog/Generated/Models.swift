@@ -16835,23 +16835,39 @@ public struct LibrarianHealth: Codable, Sendable, Hashable {
   public let status: LibrarianHealthStatus
   public var kb: KbDid
   public var actors: [LibrarianHealthActorsItem]
-  public init(kb: KbDid, actors: [LibrarianHealthActorsItem]) {
+  public var stream: ConnectionState
+  public var stores: LibrarianHealthStores
+  public var models: LibrarianHealthModels
+  public init(
+    kb: KbDid, actors: [LibrarianHealthActorsItem], stream: ConnectionState,
+    stores: LibrarianHealthStores, models: LibrarianHealthModels
+  ) {
     self.status = .ok
     self.kb = kb
     self.actors = actors
+    self.stream = stream
+    self.stores = stores
+    self.models = models
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["status", "kb", "actors"], in: "LibrarianHealth")
+    try c.refuseUnknown(
+      ["status", "kb", "actors", "stream", "stores", "models"], in: "LibrarianHealth")
     self.status = try c.value("status")
     self.kb = try c.value("kb")
     self.actors = try c.value("actors")
+    self.stream = try c.value("stream")
+    self.stores = try c.value("stores")
+    self.models = try c.value("models")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.status, as: "status")
     try c.encode(self.kb, as: "kb")
     try c.encode(self.actors, as: "actors")
+    try c.encode(self.stream, as: "stream")
+    try c.encode(self.stores, as: "stores")
+    try c.encode(self.models, as: "models")
   }
 }
 
@@ -16864,32 +16880,122 @@ public enum LibrarianHealthActorsItem: String, Codable, Sendable, CaseIterable {
   case gatherer = "gatherer"
 }
 
+public struct LibrarianHealthModels: Codable, Sendable, Hashable {
+  public var embedding: LibrarianModelAsked
+  public var matcher: LibrarianModelAsked
+  public var gatherer: LibrarianModelAsked
+  public init(
+    embedding: LibrarianModelAsked, matcher: LibrarianModelAsked, gatherer: LibrarianModelAsked
+  ) {
+    self.embedding = embedding
+    self.matcher = matcher
+    self.gatherer = gatherer
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["embedding", "matcher", "gatherer"], in: "LibrarianHealthModels")
+    self.embedding = try c.value("embedding")
+    self.matcher = try c.value("matcher")
+    self.gatherer = try c.value("gatherer")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.embedding, as: "embedding")
+    try c.encode(self.matcher, as: "matcher")
+    try c.encode(self.gatherer, as: "gatherer")
+  }
+}
+
 public enum LibrarianHealthStatus: String, Codable, Sendable, CaseIterable {
   case ok = "ok"
+}
+
+public struct LibrarianHealthStores: Codable, Sendable, Hashable {
+  public var graph: LibrarianStoreAsked
+  public var vectors: LibrarianStoreAsked
+  public init(graph: LibrarianStoreAsked, vectors: LibrarianStoreAsked) {
+    self.graph = graph
+    self.vectors = vectors
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["graph", "vectors"], in: "LibrarianHealthStores")
+    self.graph = try c.value("graph")
+    self.vectors = try c.value("vectors")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.graph, as: "graph")
+    try c.encode(self.vectors, as: "vectors")
+  }
 }
 
 public struct LibrarianMessages: Codable, Sendable, Hashable {
   public var comment: String
   public var boot: [WorkerMessagesBootItem]
+  public var failures: [ArchivistMessagesUnsentItem]
   public var logged: [SmelterMessagesLoggedItem]
-  public init(comment: String, boot: [WorkerMessagesBootItem], logged: [SmelterMessagesLoggedItem])
-  {
+  public init(
+    comment: String, boot: [WorkerMessagesBootItem], failures: [ArchivistMessagesUnsentItem],
+    logged: [SmelterMessagesLoggedItem]
+  ) {
     self.comment = comment
     self.boot = boot
+    self.failures = failures
     self.logged = logged
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "boot", "logged"], in: "LibrarianMessages")
+    try c.refuseUnknown(["$comment", "boot", "failures", "logged"], in: "LibrarianMessages")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
+    self.failures = try c.value("failures")
     self.logged = try c.value("logged")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.boot, as: "boot")
+    try c.encode(self.failures, as: "failures")
     try c.encode(self.logged, as: "logged")
+  }
+}
+
+public enum LibrarianModelAsked: String, Codable, Sendable, CaseIterable {
+  case unasked = "unasked"
+  case answered = "answered"
+  case failed = "failed"
+}
+
+extension LibrarianModelAsked: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianModelAsked") }
+}
+
+public struct LibrarianPlaces: Codable, Sendable, Hashable {
+  public var comment: String
+  public var requests: [String]
+  public var atOnce: Int
+  public var waiting: Int
+  public init(comment: String, requests: [String], atOnce: Int, waiting: Int) {
+    self.comment = comment
+    self.requests = requests
+    self.atOnce = atOnce
+    self.waiting = waiting
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "requests", "atOnce", "waiting"], in: "LibrarianPlaces")
+    self.comment = try c.value("$comment")
+    self.requests = try c.value("requests")
+    self.atOnce = try c.value("atOnce")
+    self.waiting = try c.value("waiting")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.requests, as: "requests")
+    try c.encode(self.atOnce, as: "atOnce")
+    try c.encode(self.waiting, as: "waiting")
   }
 }
 
@@ -16935,6 +17041,15 @@ public struct LibrarianPromptSuggestion: Codable, Sendable, Hashable {
 
 extension LibrarianPromptSuggestion: Held {
   public static var heldShape: Shape { Shape(ref: "LibrarianPromptSuggestion") }
+}
+
+public enum LibrarianStoreAsked: String, Codable, Sendable, CaseIterable {
+  case answered = "answered"
+  case failed = "failed"
+}
+
+extension LibrarianStoreAsked: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianStoreAsked") }
 }
 
 public struct LimitRefusal: Codable, Sendable, Hashable {
@@ -29217,6 +29332,7 @@ public enum Timings {
   public static let discoveryIntervalMs: Int = 5000
   public static let checksAtOnceCount: Int = 4
   public static let inferenceLimitsTimeoutMs: Int = 1500
+  public static let inferenceSchemaTimeoutMs: Int = 1500
 }
 /// What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 public struct ClientTiming: Sendable {
@@ -35732,13 +35848,28 @@ internal let requiredSchemas: [String: Shape] = {
       "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
     ], closed: ["apiKeyEnv", "baseUrl", "engine"])
   shapes["LibrarianHealth"] = Shape(
-    kinds: [.object], required: ["status", "kb", "actors"],
+    kinds: [.object], required: ["status", "kb", "actors", "stream", "stores", "models"],
     members: [
       "actors": Shape(
         kinds: [.array], minItems: 2,
         items: Shape(kinds: [.string], enumeration: [.string("matcher"), .string("gatherer")])),
-      "kb": Shape(ref: "KbDid"), "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
-    ], closed: ["actors", "kb", "status"])
+      "kb": Shape(ref: "KbDid"),
+      "models": Shape(
+        kinds: [.object], required: ["embedding", "matcher", "gatherer"],
+        members: [
+          "embedding": Shape(ref: "LibrarianModelAsked"),
+          "gatherer": Shape(ref: "LibrarianModelAsked"),
+          "matcher": Shape(ref: "LibrarianModelAsked"),
+        ], closed: ["embedding", "gatherer", "matcher"]),
+      "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
+      "stores": Shape(
+        kinds: [.object], required: ["graph", "vectors"],
+        members: [
+          "graph": Shape(ref: "LibrarianStoreAsked"), "vectors": Shape(ref: "LibrarianStoreAsked"),
+        ], closed: ["graph", "vectors"]), "stream": Shape(ref: "ConnectionState"),
+    ], closed: ["actors", "kb", "models", "status", "stores", "stream"])
+  shapes["LibrarianModelAsked"] = Shape(
+    kinds: [.string], enumeration: [.string("unasked"), .string("answered"), .string("failed")])
   shapes["LibrarianPromptScore"] = Shape(
     kinds: [.object], required: ["candidate", "score"],
     members: ["candidate": Shape(kinds: [.number]), "score": Shape(kinds: [.number])],
@@ -35746,6 +35877,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["LibrarianPromptSuggestion"] = Shape(
     kinds: [.object], required: ["suggestion"], members: ["suggestion": Shape(kinds: [.string])],
     closed: ["suggestion"])
+  shapes["LibrarianStoreAsked"] = Shape(
+    kinds: [.string], enumeration: [.string("answered"), .string("failed")])
   shapes["LimitRefusal"] = Shape(
     kinds: [.object],
     allOf: [

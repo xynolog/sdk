@@ -42,6 +42,7 @@ internal object Timings {
     const val DISCOVERY_INTERVAL_MS: Long = 5000
     const val CHECKS_AT_ONCE_COUNT: Long = 4
     const val INFERENCE_LIMITS_TIMEOUT_MS: Long = 1500
+    const val INFERENCE_SCHEMA_TIMEOUT_MS: Long = 1500
 }
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */

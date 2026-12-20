@@ -284,6 +284,26 @@ the coming release's, and gathers its changes as they land.
 - Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
   what something else holds just then, is tried again. The `job` rule of
   `Xynolog.Tables.retryRules` lists the status.
+- **Breaking:** Protocol 3ee4433 (protocol#256): a Librarian's health says more
+  than that it is up. `LibrarianHealth` requires `librarianHealthStream`,
+  `librarianHealthStores` and `librarianHealthModels`: the state of its stream
+  of the bus, and how the last thing it asked of each store and of each model
+  ended, as `LibrarianStoreAsked` and `LibrarianModelAsked`.
+- Protocol 3ee4433 (protocol#256):
+  `Xynolog.ServiceTexts.librarianMessagesBootSchemaUnheld` is a Librarian's
+  refusal to start with a model that holds no reply to a schema.
+  `Xynolog.Timing.inferenceSchemaTimeoutMs` is how long one that starts waits
+  to learn whether its models hold a reply to a schema.
+  `Xynolog.ServiceTables.librarianPlaces` is `librarian/places.json`, how many
+  requests of a channel it answers at once and how many wait, and
+  `Xynolog.ServiceTexts.librarianMessagesFailuresBusy` is what it says to one
+  more. The other messages it logs of its own have a function for each text
+  they fill.
+- Protocol 3ee4433 (protocol#255): `Xynolog.ProtocolData.identifiersLinkCases`
+  reads Protocol's new `identifiers/link-cases.json`, how a `xynolog://` link
+  to a knowledge base, a resource or an annotation is written and read, as
+  `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
+  none of its cases.
 
 ### Fixed
 

@@ -6201,6 +6201,124 @@ export function identifiersKinds(
   );
 }
 
+export type IdentifiersLinkCasesLinksItem = {
+  why: string;
+  link: string;
+  knowledgeBase: string;
+  resourceId: string | null;
+  annotationId: string | null;
+};
+
+export type IdentifiersLinkCasesSpellingsItem = {
+  why: string;
+  spelling: string;
+  knowledgeBase: string;
+  resourceId: string | null;
+  annotationId: string | null;
+};
+
+export type IdentifiersLinkCasesReason =
+  'reads-as-resource' | 'reads-as-annotation' | 'not-did-web';
+
+export type IdentifiersLinkCasesUnwritableItem = {
+  why: string;
+  knowledgeBase: string;
+  reason: IdentifiersLinkCasesReason;
+};
+
+export type IdentifiersLinkCasesRefusedItem = {
+  why: string;
+  link: string;
+};
+
+export type IdentifiersLinkCasesTable = {
+  $comment: string;
+  links: IdentifiersLinkCasesLinksItem[];
+  spellings: IdentifiersLinkCasesSpellingsItem[];
+  unwritable: IdentifiersLinkCasesUnwritableItem[];
+  refused: IdentifiersLinkCasesRefusedItem[];
+};
+
+const identifiersLinkCasesLinksItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'link', 'knowledgeBase', 'resourceId', 'annotationId'],
+  members: {
+    why: { kinds: ['string'] },
+    link: { kinds: ['string'] },
+    knowledgeBase: { kinds: ['string'] },
+    resourceId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    annotationId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+  },
+  closed: ['why', 'link', 'knowledgeBase', 'resourceId', 'annotationId'],
+};
+
+const identifiersLinkCasesSpellingsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'spelling', 'knowledgeBase', 'resourceId', 'annotationId'],
+  members: {
+    why: { kinds: ['string'] },
+    spelling: { kinds: ['string'] },
+    knowledgeBase: { kinds: ['string'] },
+    resourceId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    annotationId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+  },
+  closed: ['why', 'spelling', 'knowledgeBase', 'resourceId', 'annotationId'],
+};
+
+const identifiersLinkCasesReasonShape: Shape = {
+  kinds: ['string'],
+  enum: ['reads-as-resource', 'reads-as-annotation', 'not-did-web'],
+};
+
+const identifiersLinkCasesUnwritableItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'knowledgeBase', 'reason'],
+  members: {
+    why: { kinds: ['string'] },
+    knowledgeBase: { kinds: ['string'] },
+    reason: identifiersLinkCasesReasonShape,
+  },
+  closed: ['why', 'knowledgeBase', 'reason'],
+};
+
+const identifiersLinkCasesRefusedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'link'],
+  members: {
+    why: { kinds: ['string'] },
+    link: { kinds: ['string'] },
+  },
+  closed: ['why', 'link'],
+};
+
+const identifiersLinkCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'links', 'spellings', 'unwritable', 'refused'],
+  members: {
+    $comment: { kinds: ['string'] },
+    links: { kinds: ['array'], items: identifiersLinkCasesLinksItemShape },
+    spellings: {
+      kinds: ['array'],
+      items: identifiersLinkCasesSpellingsItemShape,
+    },
+    unwritable: {
+      kinds: ['array'],
+      items: identifiersLinkCasesUnwritableItemShape,
+    },
+    refused: { kinds: ['array'], items: identifiersLinkCasesRefusedItemShape },
+  },
+  closed: ['$comment', 'links', 'spellings', 'unwritable', 'refused'],
+};
+
+/** protocol/specs/src/identifiers/link-cases.json, read as its table's model. */
+export function identifiersLinkCases(root: string): IdentifiersLinkCasesTable {
+  return printed<IdentifiersLinkCasesTable>(
+    root,
+    'specs/src/identifiers/link-cases.json',
+    identifiersLinkCasesTableShape,
+  );
+}
+
 export type InferenceDriverCasesInferenceProvider =
   | 'anthropic'
   | 'google'
@@ -7527,6 +7645,17 @@ const librarianMessagesWorkerMessagesBootItemShape: Shape = {
   ],
 };
 
+const librarianMessagesArchivistMessagesUnsentItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'situation', 'message'],
+  members: {
+    name: { kinds: ['string'] },
+    situation: { kinds: ['string'] },
+    message: { kinds: ['string'] },
+  },
+  closed: ['name', 'situation', 'message'],
+};
+
 const librarianMessagesLogLevelShape: Shape = {
   kinds: ['string'],
   enum: ['error', 'warn', 'info', 'http', 'debug'],
@@ -7548,19 +7677,23 @@ const librarianMessagesSmelterMessagesLoggedItemShape: Shape = {
 
 const librarianMessagesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'boot', 'logged'],
+  required: ['$comment', 'boot', 'failures', 'logged'],
   members: {
     $comment: { kinds: ['string'] },
     boot: {
       kinds: ['array'],
       items: librarianMessagesWorkerMessagesBootItemShape,
     },
+    failures: {
+      kinds: ['array'],
+      items: librarianMessagesArchivistMessagesUnsentItemShape,
+    },
     logged: {
       kinds: ['array'],
       items: librarianMessagesSmelterMessagesLoggedItemShape,
     },
   },
-  closed: ['$comment', 'boot', 'logged'],
+  closed: ['$comment', 'boot', 'failures', 'logged'],
 };
 
 /** protocol/specs/src/librarian/messages.json, read as its table's model. */
@@ -7569,6 +7702,27 @@ export function librarianMessages(root: string): tables['LibrarianMessages'] {
     root,
     'specs/src/librarian/messages.json',
     librarianMessagesTableShape,
+  );
+}
+
+const librarianPlacesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'requests', 'atOnce', 'waiting'],
+  members: {
+    $comment: { kinds: ['string'] },
+    requests: { kinds: ['array'], items: { kinds: ['string'] } },
+    atOnce: { kinds: ['integer'] },
+    waiting: { kinds: ['integer'] },
+  },
+  closed: ['$comment', 'requests', 'atOnce', 'waiting'],
+};
+
+/** protocol/specs/src/librarian/places.json, read as its table's model. */
+export function librarianPlaces(root: string): tables['LibrarianPlaces'] {
+  return printed<tables['LibrarianPlaces']>(
+    root,
+    'specs/src/librarian/places.json',
+    librarianPlacesTableShape,
   );
 }
 
@@ -8449,7 +8603,7 @@ export type LibrarianSearchCasesServedValue =
 export type LibrarianSearchCasesPreviewPreview = {
   resources: Json[];
   served: { [key: string]: LibrarianSearchCasesServedValue };
-  previews: string[];
+  previews: (string | null)[];
 };
 
 export type LibrarianSearchCasesPreview = {
@@ -8792,7 +8946,10 @@ const librarianSearchCasesPreviewPreviewShape: Shape = {
   members: {
     resources: { kinds: ['array'], items: {} },
     served: { kinds: ['object'], values: librarianSearchCasesServedValueShape },
-    previews: { kinds: ['array'], items: { kinds: ['string'] } },
+    previews: {
+      kinds: ['array'],
+      items: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    },
   },
   closed: ['resources', 'served', 'previews'],
 };
@@ -17078,6 +17235,7 @@ export const TABLES = {
   graphSchema: graphSchema,
   graphStoreCases: graphStoreCases,
   identifiersKinds: identifiersKinds,
+  identifiersLinkCases: identifiersLinkCases,
   inferenceDriverCases: inferenceDriverCases,
   inferenceProviderKeys: inferenceProviderKeys,
   jobsBudgets: jobsBudgets,
@@ -17092,6 +17250,7 @@ export const TABLES = {
   librarianFollowed: librarianFollowed,
   librarianKnowledgeGraphCases: librarianKnowledgeGraphCases,
   librarianMessages: librarianMessages,
+  librarianPlaces: librarianPlaces,
   librarianPromptCases: librarianPromptCases,
   librarianReplyCases: librarianReplyCases,
   librarianScoreCases: librarianScoreCases,
@@ -17688,6 +17847,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Neo4jGraphConfig.json',
   'https://xynolog.org/protocol/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/IdentifiersLinkCases.json',
   'https://xynolog.org/protocol/InferenceDriverCases.json',
   'https://xynolog.org/protocol/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
@@ -17706,10 +17866,13 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LibrarianHealth.json',
   'https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json',
   'https://xynolog.org/protocol/LibrarianMessages.json',
+  'https://xynolog.org/protocol/LibrarianModelAsked.json',
+  'https://xynolog.org/protocol/LibrarianPlaces.json',
   'https://xynolog.org/protocol/LibrarianPromptCases.json',
   'https://xynolog.org/protocol/LibrarianReplyCases.json',
   'https://xynolog.org/protocol/LibrarianScoreCases.json',
   'https://xynolog.org/protocol/LibrarianSearchCases.json',
+  'https://xynolog.org/protocol/LibrarianStoreAsked.json',
   'https://xynolog.org/protocol/LibrarianWindowCases.json',
   'https://xynolog.org/protocol/LibrarianPromptScore.json',
   'https://xynolog.org/protocol/LibrarianPromptSuggestion.json',
@@ -18868,6 +19031,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Neo4jUri.json': 'specs/src/graph/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json':
     'specs/src/identifiers/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/IdentifiersLinkCases.json':
+    'specs/src/identifiers/IdentifiersLinkCases.json',
   'https://xynolog.org/protocol/InferenceDriverCases.json':
     'specs/src/inference/InferenceDriverCases.json',
   'https://xynolog.org/protocol/InferenceProviderKeys.json':
@@ -18904,6 +19069,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/LibrarianKnowledgeGraphCases.json',
   'https://xynolog.org/protocol/LibrarianMessages.json':
     'specs/src/librarian/LibrarianMessages.json',
+  'https://xynolog.org/protocol/LibrarianModelAsked.json':
+    'specs/src/librarian/LibrarianModelAsked.json',
+  'https://xynolog.org/protocol/LibrarianPlaces.json':
+    'specs/src/librarian/LibrarianPlaces.json',
   'https://xynolog.org/protocol/LibrarianPromptCases.json':
     'specs/src/librarian/LibrarianPromptCases.json',
   'https://xynolog.org/protocol/LibrarianReplyCases.json':
@@ -18912,6 +19081,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/LibrarianScoreCases.json',
   'https://xynolog.org/protocol/LibrarianSearchCases.json':
     'specs/src/librarian/LibrarianSearchCases.json',
+  'https://xynolog.org/protocol/LibrarianStoreAsked.json':
+    'specs/src/librarian/LibrarianStoreAsked.json',
   'https://xynolog.org/protocol/LibrarianWindowCases.json':
     'specs/src/librarian/LibrarianWindowCases.json',
   'https://xynolog.org/protocol/LibrarianPromptScore.json':

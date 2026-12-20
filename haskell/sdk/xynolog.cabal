@@ -559,8 +559,11 @@ library internal
     Xynolog.Internal.Generated.Models.LibrarianFollowed
     Xynolog.Internal.Generated.Models.LibrarianHealth
     Xynolog.Internal.Generated.Models.LibrarianMessages
+    Xynolog.Internal.Generated.Models.LibrarianModelAsked
+    Xynolog.Internal.Generated.Models.LibrarianPlaces
     Xynolog.Internal.Generated.Models.LibrarianPromptScore
     Xynolog.Internal.Generated.Models.LibrarianPromptSuggestion
+    Xynolog.Internal.Generated.Models.LibrarianStoreAsked
     Xynolog.Internal.Generated.Models.LimitRefusal
     Xynolog.Internal.Generated.Models.LinkingJobParams
     Xynolog.Internal.Generated.Models.ListResourcesResponse

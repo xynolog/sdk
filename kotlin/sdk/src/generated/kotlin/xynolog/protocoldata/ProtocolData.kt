@@ -187,6 +187,10 @@ public object ProtocolData {
     @JvmStatic
     public fun identifiersKinds(root: Path): xynolog.types.IdentifiersKinds = readTable(root, "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer())
 
+    /** specs/src/identifiers/link-cases.json of the tree laid at `root`, read as `IdentifiersLinkCasesTable`. */
+    @JvmStatic
+    public fun identifiersLinkCases(root: Path): IdentifiersLinkCasesTable = readTable(root, "specs/src/identifiers/link-cases.json", IdentifiersLinkCasesTable.serializer())
+
     /** specs/src/inference/driver-cases.json of the tree laid at `root`, read as `InferenceDriverCasesTable`. */
     @JvmStatic
     public fun inferenceDriverCases(root: Path): InferenceDriverCasesTable = readTable(root, "specs/src/inference/driver-cases.json", InferenceDriverCasesTable.serializer())
@@ -242,6 +246,10 @@ public object ProtocolData {
     /** specs/src/librarian/messages.json of the tree laid at `root`, read as `LibrarianMessages`. */
     @JvmStatic
     public fun librarianMessages(root: Path): xynolog.types.LibrarianMessages = readTable(root, "specs/src/librarian/messages.json", xynolog.types.LibrarianMessages.serializer())
+
+    /** specs/src/librarian/places.json of the tree laid at `root`, read as `LibrarianPlaces`. */
+    @JvmStatic
+    public fun librarianPlaces(root: Path): xynolog.types.LibrarianPlaces = readTable(root, "specs/src/librarian/places.json", xynolog.types.LibrarianPlaces.serializer())
 
     /** specs/src/librarian/prompt-cases.json of the tree laid at `root`, read as `LibrarianPromptCasesTable`. */
     @JvmStatic
@@ -520,6 +528,7 @@ public object ProtocolData {
             Table("graphSchema", "specs/src/graph/schema.json", xynolog.types.GraphSchema.serializer()),
             Table("graphStoreCases", "specs/src/graph/store-cases.json", GraphStoreCasesTable.serializer()),
             Table("identifiersKinds", "specs/src/identifiers/kinds.json", xynolog.types.IdentifiersKinds.serializer()),
+            Table("identifiersLinkCases", "specs/src/identifiers/link-cases.json", IdentifiersLinkCasesTable.serializer()),
             Table("inferenceDriverCases", "specs/src/inference/driver-cases.json", InferenceDriverCasesTable.serializer()),
             Table("inferenceProviderKeys", "specs/src/inference/provider-keys.json", xynolog.types.InferenceProviderKeys.serializer()),
             Table("jobsBudgets", "specs/src/jobs/budgets.json", xynolog.types.JobsBudgets.serializer()),
@@ -534,6 +543,7 @@ public object ProtocolData {
             Table("librarianFollowed", "specs/src/librarian/followed.json", xynolog.types.LibrarianFollowed.serializer()),
             Table("librarianKnowledgeGraphCases", "specs/src/librarian/knowledge-graph-cases.json", LibrarianKnowledgeGraphCasesTable.serializer()),
             Table("librarianMessages", "specs/src/librarian/messages.json", xynolog.types.LibrarianMessages.serializer()),
+            Table("librarianPlaces", "specs/src/librarian/places.json", xynolog.types.LibrarianPlaces.serializer()),
             Table("librarianPromptCases", "specs/src/librarian/prompt-cases.json", LibrarianPromptCasesTable.serializer()),
             Table("librarianReplyCases", "specs/src/librarian/reply-cases.json", LibrarianReplyCasesTable.serializer()),
             Table("librarianScoreCases", "specs/src/librarian/score-cases.json", LibrarianScoreCasesTable.serializer()),
@@ -1133,6 +1143,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Neo4jGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json",
+            "https://xynolog.org/protocol/IdentifiersLinkCases.json",
             "https://xynolog.org/protocol/InferenceDriverCases.json",
             "https://xynolog.org/protocol/InferenceProviderKeys.json",
             "https://xynolog.org/protocol/JobsBudgets.json",
@@ -1151,10 +1162,13 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianHealth.json",
             "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json",
             "https://xynolog.org/protocol/LibrarianMessages.json",
+            "https://xynolog.org/protocol/LibrarianModelAsked.json",
+            "https://xynolog.org/protocol/LibrarianPlaces.json",
             "https://xynolog.org/protocol/LibrarianPromptCases.json",
             "https://xynolog.org/protocol/LibrarianReplyCases.json",
             "https://xynolog.org/protocol/LibrarianScoreCases.json",
             "https://xynolog.org/protocol/LibrarianSearchCases.json",
+            "https://xynolog.org/protocol/LibrarianStoreAsked.json",
             "https://xynolog.org/protocol/LibrarianWindowCases.json",
             "https://xynolog.org/protocol/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
@@ -1787,6 +1801,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Neo4jGraphConfig.json" to "specs/src/graph/Neo4jGraphConfig.json",
             "https://xynolog.org/protocol/Neo4jUri.json" to "specs/src/graph/Neo4jUri.json",
             "https://xynolog.org/protocol/IdentifiersKinds.json" to "specs/src/identifiers/IdentifiersKinds.json",
+            "https://xynolog.org/protocol/IdentifiersLinkCases.json" to "specs/src/identifiers/IdentifiersLinkCases.json",
             "https://xynolog.org/protocol/InferenceDriverCases.json" to "specs/src/inference/InferenceDriverCases.json",
             "https://xynolog.org/protocol/InferenceProviderKeys.json" to "specs/src/inference/InferenceProviderKeys.json",
             "https://xynolog.org/protocol/JobsBudgets.json" to "specs/src/jobs/JobsBudgets.json",
@@ -1805,10 +1820,13 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianHealth.json" to "specs/src/librarian/LibrarianHealth.json",
             "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json" to "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
             "https://xynolog.org/protocol/LibrarianMessages.json" to "specs/src/librarian/LibrarianMessages.json",
+            "https://xynolog.org/protocol/LibrarianModelAsked.json" to "specs/src/librarian/LibrarianModelAsked.json",
+            "https://xynolog.org/protocol/LibrarianPlaces.json" to "specs/src/librarian/LibrarianPlaces.json",
             "https://xynolog.org/protocol/LibrarianPromptCases.json" to "specs/src/librarian/LibrarianPromptCases.json",
             "https://xynolog.org/protocol/LibrarianReplyCases.json" to "specs/src/librarian/LibrarianReplyCases.json",
             "https://xynolog.org/protocol/LibrarianScoreCases.json" to "specs/src/librarian/LibrarianScoreCases.json",
             "https://xynolog.org/protocol/LibrarianSearchCases.json" to "specs/src/librarian/LibrarianSearchCases.json",
+            "https://xynolog.org/protocol/LibrarianStoreAsked.json" to "specs/src/librarian/LibrarianStoreAsked.json",
             "https://xynolog.org/protocol/LibrarianWindowCases.json" to "specs/src/librarian/LibrarianWindowCases.json",
             "https://xynolog.org/protocol/LibrarianPromptScore.json" to "specs/src/librarian/elements/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json" to "specs/src/librarian/elements/LibrarianPromptSuggestion.json",

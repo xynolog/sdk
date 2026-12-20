@@ -255,3 +255,9 @@ const ChecksAtOnceCount = 4
 // does not keep back what the others said. Whoever asks is choosing a model,
 // and is told of the rest at once.
 const InferenceLimitsTimeout = 1500 * time.Millisecond
+
+// InferenceSchemaTimeout is inferenceSchemaTimeoutMs: How long a Librarian
+// that starts waits to learn whether each of its actors' models holds a reply
+// to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not
+// keep it from starting: it logs that it does not know, and starts.
+const InferenceSchemaTimeout = 1500 * time.Millisecond

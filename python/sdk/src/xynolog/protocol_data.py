@@ -46,6 +46,7 @@ from xynolog.types import (
     LibrarianAnswerFormats,
     LibrarianFollowed,
     LibrarianMessages,
+    LibrarianPlaces,
     McpTools,
     MediaTypesRegistry,
     PrincipalsRoles,
@@ -349,6 +350,12 @@ __all__ = [
     "GraphStoreCasesResourcesListed",
     "GraphStoreCasesTable",
     "GraphStoreCasesWritesItem",
+    "IdentifiersLinkCasesLinksItem",
+    "IdentifiersLinkCasesReason",
+    "IdentifiersLinkCasesRefusedItem",
+    "IdentifiersLinkCasesSpellingsItem",
+    "IdentifiersLinkCasesTable",
+    "IdentifiersLinkCasesUnwritableItem",
     "InferenceDriverCasesAnswersItem",
     "InferenceDriverCasesAskingsItem",
     "InferenceDriverCasesCountedItem",
@@ -883,6 +890,7 @@ __all__ = [
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "identifiers_link_cases",
     "inference_driver_cases",
     "inference_provider_keys",
     "jobs_budgets",
@@ -897,6 +905,7 @@ __all__ = [
     "librarian_followed",
     "librarian_knowledge_graph_cases",
     "librarian_messages",
+    "librarian_places",
     "librarian_prompt_cases",
     "librarian_reply_cases",
     "librarian_score_cases",
@@ -2684,6 +2693,44 @@ class GraphStoreCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[GraphStoreCasesCasesItem]
 
 
+class IdentifiersLinkCasesLinksItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    link: str
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
+    resource_id: Annotated[str | None, Field(alias="resourceId")]
+    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+
+
+class IdentifiersLinkCasesSpellingsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    spelling: str
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
+    resource_id: Annotated[str | None, Field(alias="resourceId")]
+    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+
+
+type IdentifiersLinkCasesReason = Literal["reads-as-resource", "reads-as-annotation", "not-did-web"]
+
+
+class IdentifiersLinkCasesUnwritableItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
+    reason: IdentifiersLinkCasesReason
+
+
+class IdentifiersLinkCasesRefusedItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    link: str
+
+
+class IdentifiersLinkCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    links: list[IdentifiersLinkCasesLinksItem]
+    spellings: list[IdentifiersLinkCasesSpellingsItem]
+    unwritable: list[IdentifiersLinkCasesUnwritableItem]
+    refused: list[IdentifiersLinkCasesRefusedItem]
+
+
 type InferenceDriverCasesInferenceProvider = Literal["anthropic", "google", "llamacpp", "ollama", "openai", "together", "vllm"]
 
 
@@ -3396,7 +3443,7 @@ type LibrarianSearchCasesServedValue = LibrarianSearchCasesServedValueAnswers | 
 class LibrarianSearchCasesPreviewPreview(WireModel, frozen=True, extra="forbid"):
     resources: list[JsonValue]
     served: dict[str, LibrarianSearchCasesServedValue]
-    previews: list[str]
+    previews: list[str | None]
 
 
 class LibrarianSearchCasesPreview(WireModel, frozen=True, extra="forbid"):
@@ -6223,6 +6270,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Neo4jGraphConfig.json": "specs/src/graph/Neo4jGraphConfig.json",
         "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
         "https://xynolog.org/protocol/IdentifiersKinds.json": "specs/src/identifiers/IdentifiersKinds.json",
+        "https://xynolog.org/protocol/IdentifiersLinkCases.json": "specs/src/identifiers/IdentifiersLinkCases.json",
         "https://xynolog.org/protocol/InferenceDriverCases.json": "specs/src/inference/InferenceDriverCases.json",
         "https://xynolog.org/protocol/InferenceProviderKeys.json": "specs/src/inference/InferenceProviderKeys.json",
         "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
@@ -6241,10 +6289,13 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LibrarianHealth.json": "specs/src/librarian/LibrarianHealth.json",
         "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json": "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
         "https://xynolog.org/protocol/LibrarianMessages.json": "specs/src/librarian/LibrarianMessages.json",
+        "https://xynolog.org/protocol/LibrarianModelAsked.json": "specs/src/librarian/LibrarianModelAsked.json",
+        "https://xynolog.org/protocol/LibrarianPlaces.json": "specs/src/librarian/LibrarianPlaces.json",
         "https://xynolog.org/protocol/LibrarianPromptCases.json": "specs/src/librarian/LibrarianPromptCases.json",
         "https://xynolog.org/protocol/LibrarianReplyCases.json": "specs/src/librarian/LibrarianReplyCases.json",
         "https://xynolog.org/protocol/LibrarianScoreCases.json": "specs/src/librarian/LibrarianScoreCases.json",
         "https://xynolog.org/protocol/LibrarianSearchCases.json": "specs/src/librarian/LibrarianSearchCases.json",
+        "https://xynolog.org/protocol/LibrarianStoreAsked.json": "specs/src/librarian/LibrarianStoreAsked.json",
         "https://xynolog.org/protocol/LibrarianWindowCases.json": "specs/src/librarian/LibrarianWindowCases.json",
         "https://xynolog.org/protocol/LibrarianPromptScore.json": "specs/src/librarian/elements/LibrarianPromptScore.json",
         "https://xynolog.org/protocol/LibrarianPromptSuggestion.json": "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
@@ -6704,6 +6755,11 @@ def identifiers_kinds(root: Path) -> IdentifiersKinds:
     return read_model(root, "specs/src/identifiers/kinds.json", IdentifiersKinds)
 
 
+def identifiers_link_cases(root: Path) -> IdentifiersLinkCasesTable:
+    """`identifiers/link-cases.json`, read as `IdentifiersLinkCasesTable`."""
+    return read_model(root, "specs/src/identifiers/link-cases.json", IdentifiersLinkCasesTable)
+
+
 def inference_driver_cases(root: Path) -> InferenceDriverCasesTable:
     """`inference/driver-cases.json`, read as `InferenceDriverCasesTable`."""
     return read_model(root, "specs/src/inference/driver-cases.json", InferenceDriverCasesTable)
@@ -6772,6 +6828,11 @@ def librarian_knowledge_graph_cases(root: Path) -> LibrarianKnowledgeGraphCasesT
 def librarian_messages(root: Path) -> LibrarianMessages:
     """`librarian/messages.json`, read as `LibrarianMessages`."""
     return read_model(root, "specs/src/librarian/messages.json", LibrarianMessages)
+
+
+def librarian_places(root: Path) -> LibrarianPlaces:
+    """`librarian/places.json`, read as `LibrarianPlaces`."""
+    return read_model(root, "specs/src/librarian/places.json", LibrarianPlaces)
 
 
 def librarian_prompt_cases(root: Path) -> LibrarianPromptCasesTable:
@@ -7130,6 +7191,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "graph_schema": graph_schema,
         "graph_store_cases": graph_store_cases,
         "identifiers_kinds": identifiers_kinds,
+        "identifiers_link_cases": identifiers_link_cases,
         "inference_driver_cases": inference_driver_cases,
         "inference_provider_keys": inference_provider_keys,
         "jobs_budgets": jobs_budgets,
@@ -7144,6 +7206,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "librarian_followed": librarian_followed,
         "librarian_knowledge_graph_cases": librarian_knowledge_graph_cases,
         "librarian_messages": librarian_messages,
+        "librarian_places": librarian_places,
         "librarian_prompt_cases": librarian_prompt_cases,
         "librarian_reply_cases": librarian_reply_cases,
         "librarian_score_cases": librarian_score_cases,

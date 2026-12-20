@@ -249,7 +249,7 @@ public sealed record LibrarianSearchCasesPreviewPreview
 {
     [global::Xynolog.Serialization.Wire("resources")] public required global::System.Collections.Generic.IReadOnlyList<global::System.Text.Json.JsonElement> Resources { get; init; }
     [global::Xynolog.Serialization.Wire("served")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Protocol.LibrarianSearchCasesServedValue> Served { get; init; }
-    [global::Xynolog.Serialization.Wire("previews")] public required global::System.Collections.Generic.IReadOnlyList<string> Previews { get; init; }
+    [global::Xynolog.Serialization.Wire("previews")] public required global::System.Collections.Generic.IReadOnlyList<string?> Previews { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

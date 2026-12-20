@@ -187,6 +187,23 @@ the coming release's, and gathers its changes as they land.
   what something else holds just then, is tried again. `RetryRuleJob` is the
   rule that says so, and it answers that the status is worth another attempt,
   where it answered that it was not.
+- **Breaking:** Protocol 3ee4433 (protocol#256): a Librarian's health says more
+  than that it is up. `api.LibrarianHealth` requires `Stream`, `Stores` and
+  `Models`: the state of its stream of the bus, and how the last thing it asked
+  of each store and of each model ended, as `api.LibrarianStoreAsked` and
+  `api.LibrarianModelAsked`.
+- Protocol 3ee4433 (protocol#256):
+  `servicetexts.LibrarianMessagesBootSchemaUnheld` is a Librarian's refusal to
+  start with a model that holds no reply to a schema.
+  `servicetables.LibrarianPlaces` is `librarian/places.json`, how many requests
+  of a channel it answers at once and how many wait, and
+  `servicetexts.LibrarianMessagesFailuresBusy` is what it says to one more. The
+  other messages it logs of its own have a function for each text they fill.
+- Protocol 3ee4433 (protocol#255): `protocoldata.LoadIdentifiersLinkCases`
+  reads Protocol's new `identifiers/link-cases.json`, how a `xynolog://` link
+  to a knowledge base, a resource or an annotation is written and read, as
+  `protocoldata.IdentifiersLinkCases`. The SDK writes and reads no link yet, so
+  it runs none of its cases.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

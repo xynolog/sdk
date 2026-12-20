@@ -360,8 +360,10 @@ val last_event_ids : [ `LastEventIds ] descriptor
 val librarian_config : [ `LibrarianConfig ] descriptor
 val librarian_engine_config : [ `LibrarianEngineConfig ] descriptor
 val librarian_health : [ `LibrarianHealth ] descriptor
+val librarian_model_asked : [ `LibrarianModelAsked ] descriptor
 val librarian_prompt_score : [ `LibrarianPromptScore ] descriptor
 val librarian_prompt_suggestion : [ `LibrarianPromptSuggestion ] descriptor
+val librarian_store_asked : [ `LibrarianStoreAsked ] descriptor
 val limit_refusal : [ `LimitRefusal ] descriptor
 val linking_job_params : [ `LinkingJobParams ] descriptor
 val list_resources_response : [ `ListResourcesResponse ] descriptor

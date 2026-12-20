@@ -42,6 +42,7 @@ let search_debounce_ms = 250
 let discovery_interval_ms = 5000
 let checks_at_once_count = 4
 let inference_limits_timeout_ms = 1500
+let inference_schema_timeout_ms = 1500
 
 type client = {
   bus_request_timeout_ms : int;

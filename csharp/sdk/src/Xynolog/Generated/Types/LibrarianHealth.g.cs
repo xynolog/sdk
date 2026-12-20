@@ -10,4 +10,7 @@ public sealed record LibrarianHealth
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.LibrarianHealthStatus Status => global::Xynolog.Types.LibrarianHealthStatus.Ok;
     [global::Xynolog.Serialization.Wire("kb")] public required global::Xynolog.Identifiers.KbDid Kb { get; init; }
     [global::Xynolog.Serialization.Wire("actors")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.LibrarianHealthActorsItem> Actors { get; init; }
+    [global::Xynolog.Serialization.Wire("stream")] public required global::Xynolog.Types.ConnectionState Stream { get; init; }
+    [global::Xynolog.Serialization.Wire("stores")] public required global::Xynolog.Types.LibrarianHealthStores Stores { get; init; }
+    [global::Xynolog.Serialization.Wire("models")] public required global::Xynolog.Types.LibrarianHealthModels Models { get; init; }
 }

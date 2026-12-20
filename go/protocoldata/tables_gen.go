@@ -2821,6 +2821,69 @@ type GraphStoreCases struct {
 	Cases   []GraphStoreCasesCasesItem `json:"cases"`
 }
 
+// IdentifiersLinkCasesLinksItem is links_item of IdentifiersLinkCases's
+// model.
+type IdentifiersLinkCasesLinksItem struct {
+	Why           string  `json:"why"`
+	Link          string  `json:"link"`
+	KnowledgeBase string  `json:"knowledgeBase"`
+	ResourceId    *string `json:"resourceId"`
+	AnnotationId  *string `json:"annotationId"`
+}
+
+// IdentifiersLinkCasesSpellingsItem is spellings_item of
+// IdentifiersLinkCases's model.
+type IdentifiersLinkCasesSpellingsItem struct {
+	Why           string  `json:"why"`
+	Spelling      string  `json:"spelling"`
+	KnowledgeBase string  `json:"knowledgeBase"`
+	ResourceId    *string `json:"resourceId"`
+	AnnotationId  *string `json:"annotationId"`
+}
+
+// IdentifiersLinkCasesReason is reason of IdentifiersLinkCases's model.
+type IdentifiersLinkCasesReason string
+
+// The values of IdentifiersLinkCasesReason.
+const (
+	IdentifiersLinkCasesReasonReadsAsResource   IdentifiersLinkCasesReason = "reads-as-resource"
+	IdentifiersLinkCasesReasonReadsAsAnnotation IdentifiersLinkCasesReason = "reads-as-annotation"
+	IdentifiersLinkCasesReasonNotDidWeb         IdentifiersLinkCasesReason = "not-did-web"
+)
+
+// Valid is whether e is one of IdentifiersLinkCasesReason's values.
+func (e IdentifiersLinkCasesReason) Valid() bool {
+	switch e {
+	case IdentifiersLinkCasesReasonReadsAsResource, IdentifiersLinkCasesReasonReadsAsAnnotation, IdentifiersLinkCasesReasonNotDidWeb:
+		return true
+	}
+	return false
+}
+
+// IdentifiersLinkCasesUnwritableItem is unwritable_item of
+// IdentifiersLinkCases's model.
+type IdentifiersLinkCasesUnwritableItem struct {
+	Why           string                     `json:"why"`
+	KnowledgeBase string                     `json:"knowledgeBase"`
+	Reason        IdentifiersLinkCasesReason `json:"reason"`
+}
+
+// IdentifiersLinkCasesRefusedItem is refused_item of IdentifiersLinkCases's
+// model.
+type IdentifiersLinkCasesRefusedItem struct {
+	Why  string `json:"why"`
+	Link string `json:"link"`
+}
+
+// IdentifiersLinkCases is the table, as its schema's model states it.
+type IdentifiersLinkCases struct {
+	Comment    string                               `json:"$comment"`
+	Links      []IdentifiersLinkCasesLinksItem      `json:"links"`
+	Spellings  []IdentifiersLinkCasesSpellingsItem  `json:"spellings"`
+	Unwritable []IdentifiersLinkCasesUnwritableItem `json:"unwritable"`
+	Refused    []IdentifiersLinkCasesRefusedItem    `json:"refused"`
+}
+
 // InferenceDriverCasesInferenceProvider is inference_provider of
 // InferenceDriverCases's model.
 type InferenceDriverCasesInferenceProvider string
@@ -4043,7 +4106,7 @@ func (v *LibrarianSearchCasesServedValue) UnmarshalJSON(raw []byte) error {
 type LibrarianSearchCasesPreviewPreview struct {
 	Resources []json.RawMessage                          `json:"resources"`
 	Served    map[string]LibrarianSearchCasesServedValue `json:"served"`
-	Previews  []string                                   `json:"previews"`
+	Previews  []*string                                  `json:"previews"`
 }
 
 // LibrarianSearchCasesPreview is preview of LibrarianSearchCases's model.

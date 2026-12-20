@@ -10605,6 +10605,247 @@ module Graph_store_cases = struct
     | _ -> malformed ""
 end
 
+module Identifiers_link_cases = struct
+  type links_item = {
+    why : string;
+    link : string;
+    knowledge_base : string;
+    resource_id : string option;
+    annotation_id : string option;
+  }
+
+  let links_item_json (r : links_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("link", (fun s -> `String s) r.link);
+           Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
+           Option.Some
+             ( "resourceId",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.resource_id );
+           Option.Some
+             ( "annotationId",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.annotation_id );
+         ])
+
+  let links_item_of_json : Yojson.Safe.t -> (links_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "why"; "link"; "knowledgeBase"; "resourceId"; "annotationId" ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_link = required string "link" members in
+        let* v_knowledge_base = required string "knowledgeBase" members in
+        let* v_resource_id = required (nullable string) "resourceId" members in
+        let* v_annotation_id =
+          required (nullable string) "annotationId" members
+        in
+        Ok
+          ({
+             why = v_why;
+             link = v_link;
+             knowledge_base = v_knowledge_base;
+             resource_id = v_resource_id;
+             annotation_id = v_annotation_id;
+           }
+            : links_item)
+    | _ -> malformed ""
+
+  type spellings_item = {
+    why : string;
+    spelling : string;
+    knowledge_base : string;
+    resource_id : string option;
+    annotation_id : string option;
+  }
+
+  let spellings_item_json (r : spellings_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("spelling", (fun s -> `String s) r.spelling);
+           Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
+           Option.Some
+             ( "resourceId",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.resource_id );
+           Option.Some
+             ( "annotationId",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.annotation_id );
+         ])
+
+  let spellings_item_of_json :
+      Yojson.Safe.t -> (spellings_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "why"; "spelling"; "knowledgeBase"; "resourceId"; "annotationId" ]
+            members
+        in
+        let* v_why = required string "why" members in
+        let* v_spelling = required string "spelling" members in
+        let* v_knowledge_base = required string "knowledgeBase" members in
+        let* v_resource_id = required (nullable string) "resourceId" members in
+        let* v_annotation_id =
+          required (nullable string) "annotationId" members
+        in
+        Ok
+          ({
+             why = v_why;
+             spelling = v_spelling;
+             knowledge_base = v_knowledge_base;
+             resource_id = v_resource_id;
+             annotation_id = v_annotation_id;
+           }
+            : spellings_item)
+    | _ -> malformed ""
+
+  type reason = Reads_as_resource | Reads_as_annotation | Not_did_web
+
+  let reason_value = function
+    | (Reads_as_resource : reason) -> "reads-as-resource"
+    | (Reads_as_annotation : reason) -> "reads-as-annotation"
+    | (Not_did_web : reason) -> "not-did-web"
+
+  let reason_json v = `String (reason_value v)
+
+  let reason_of_value = function
+    | "reads-as-resource" -> Some (Reads_as_resource : reason)
+    | "reads-as-annotation" -> Some (Reads_as_annotation : reason)
+    | "not-did-web" -> Some (Not_did_web : reason)
+    | _ -> None
+
+  type unwritable_item = {
+    why : string;
+    knowledge_base : string;
+    reason : reason;
+  }
+
+  let unwritable_item_json (r : unwritable_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
+           Option.Some ("reason", reason_json r.reason);
+         ])
+
+  let unwritable_item_of_json :
+      Yojson.Safe.t -> (unwritable_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "knowledgeBase"; "reason" ] members in
+        let* v_why = required string "why" members in
+        let* v_knowledge_base = required string "knowledgeBase" members in
+        let* v_reason = required (enum reason_of_value) "reason" members in
+        Ok
+          ({ why = v_why; knowledge_base = v_knowledge_base; reason = v_reason }
+            : unwritable_item)
+    | _ -> malformed ""
+
+  type refused_item = { why : string; link : string }
+
+  let refused_item_json (r : refused_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("link", (fun s -> `String s) r.link);
+         ])
+
+  let refused_item_of_json :
+      Yojson.Safe.t -> (refused_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "link" ] members in
+        let* v_why = required string "why" members in
+        let* v_link = required string "link" members in
+        Ok ({ why = v_why; link = v_link } : refused_item)
+    | _ -> malformed ""
+
+  type t = {
+    comment : string;
+    links : links_item list;
+    spellings : spellings_item list;
+    unwritable : unwritable_item list;
+    refused : refused_item list;
+  }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("links", (fun l -> `List (List.map links_item_json l)) r.links);
+           Option.Some
+             ( "spellings",
+               (fun l -> `List (List.map spellings_item_json l)) r.spellings );
+           Option.Some
+             ( "unwritable",
+               (fun l -> `List (List.map unwritable_item_json l)) r.unwritable
+             );
+           Option.Some
+             ( "refused",
+               (fun l -> `List (List.map refused_item_json l)) r.refused );
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only
+            [ "$comment"; "links"; "spellings"; "unwritable"; "refused" ]
+            members
+        in
+        let* v_comment = required string "$comment" members in
+        let* v_links =
+          required (list (record links_item_of_json)) "links" members
+        in
+        let* v_spellings =
+          required (list (record spellings_item_of_json)) "spellings" members
+        in
+        let* v_unwritable =
+          required (list (record unwritable_item_of_json)) "unwritable" members
+        in
+        let* v_refused =
+          required (list (record refused_item_of_json)) "refused" members
+        in
+        Ok
+          ({
+             comment = v_comment;
+             links = v_links;
+             spellings = v_spellings;
+             unwritable = v_unwritable;
+             refused = v_refused;
+           }
+            : t)
+    | _ -> malformed ""
+end
+
 module Inference_driver_cases = struct
   type inference_provider =
     | Anthropic
@@ -15170,7 +15411,7 @@ module Librarian_search_cases = struct
   type preview_preview = {
     resources : Yojson.Safe.t list;
     served : (string * served_value) list;
-    previews : string list;
+    previews : string option list;
   }
 
   let preview_preview_json (r : preview_preview) =
@@ -15186,7 +15427,14 @@ module Librarian_search_cases = struct
                  r.served );
            Option.Some
              ( "previews",
-               (fun l -> `List (List.map (fun s -> `String s) l)) r.previews );
+               (fun l ->
+                 `List
+                   (List.map
+                      (function
+                        | Option.None -> `Null
+                        | Option.Some v -> (fun s -> `String s) v)
+                      l))
+                 r.previews );
          ])
 
   let preview_preview_of_json :
@@ -15199,7 +15447,9 @@ module Librarian_search_cases = struct
         let* v_served =
           required (assoc (record served_value_of_json)) "served" members
         in
-        let* v_previews = required (list string) "previews" members in
+        let* v_previews =
+          required (list (nullable string)) "previews" members
+        in
         Ok
           ({ resources = v_resources; served = v_served; previews = v_previews }
             : preview_preview)
@@ -30124,6 +30374,10 @@ let identifiers_kinds root =
     (Printed_tree.modelled root "specs/src/identifiers/kinds.json"
        Models.identifiers_kinds)
 
+let identifiers_link_cases root =
+  Printed_tree.decoded root "specs/src/identifiers/link-cases.json"
+    Identifiers_link_cases.t_of_json
+
 let inference_driver_cases root =
   Printed_tree.decoded root "specs/src/inference/driver-cases.json"
     Inference_driver_cases.t_of_json
@@ -30177,6 +30431,10 @@ let librarian_knowledge_graph_cases root =
 let librarian_messages root =
   Printed_tree.decoded root "specs/src/librarian/messages.json"
     Librarian_messages.t_of_json
+
+let librarian_places root =
+  Printed_tree.decoded root "specs/src/librarian/places.json"
+    Librarian_places.t_of_json
 
 let librarian_prompt_cases root =
   Printed_tree.decoded root "specs/src/librarian/prompt-cases.json"
@@ -30759,6 +31017,15 @@ let tables : table list =
         (fun root -> Printed_tree.json root "specs/src/identifiers/kinds.json");
     };
     {
+      path = "specs/src/identifiers/link-cases.json";
+      read =
+        (fun root ->
+          Identifiers_link_cases.t_json (identifiers_link_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/identifiers/link-cases.json");
+    };
+    {
       path = "specs/src/inference/driver-cases.json";
       read =
         (fun root ->
@@ -30859,6 +31126,12 @@ let tables : table list =
       read = (fun root -> Librarian_messages.t_json (librarian_messages root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/librarian/messages.json");
+    };
+    {
+      path = "specs/src/librarian/places.json";
+      read = (fun root -> Librarian_places.t_json (librarian_places root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/librarian/places.json");
     };
     {
       path = "specs/src/librarian/prompt-cases.json";
@@ -31857,6 +32130,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Neo4jGraphConfig.json";
     "https://xynolog.org/protocol/Neo4jUri.json";
     "https://xynolog.org/protocol/IdentifiersKinds.json";
+    "https://xynolog.org/protocol/IdentifiersLinkCases.json";
     "https://xynolog.org/protocol/InferenceDriverCases.json";
     "https://xynolog.org/protocol/InferenceProviderKeys.json";
     "https://xynolog.org/protocol/JobsBudgets.json";
@@ -31875,10 +32149,13 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/LibrarianHealth.json";
     "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json";
     "https://xynolog.org/protocol/LibrarianMessages.json";
+    "https://xynolog.org/protocol/LibrarianModelAsked.json";
+    "https://xynolog.org/protocol/LibrarianPlaces.json";
     "https://xynolog.org/protocol/LibrarianPromptCases.json";
     "https://xynolog.org/protocol/LibrarianReplyCases.json";
     "https://xynolog.org/protocol/LibrarianScoreCases.json";
     "https://xynolog.org/protocol/LibrarianSearchCases.json";
+    "https://xynolog.org/protocol/LibrarianStoreAsked.json";
     "https://xynolog.org/protocol/LibrarianWindowCases.json";
     "https://xynolog.org/protocol/LibrarianPromptScore.json";
     "https://xynolog.org/protocol/LibrarianPromptSuggestion.json";
@@ -33047,6 +33324,8 @@ let schema root id =
         "specs/src/graph/Neo4jUri.json"
     | "https://xynolog.org/protocol/IdentifiersKinds.json" ->
         "specs/src/identifiers/IdentifiersKinds.json"
+    | "https://xynolog.org/protocol/IdentifiersLinkCases.json" ->
+        "specs/src/identifiers/IdentifiersLinkCases.json"
     | "https://xynolog.org/protocol/InferenceDriverCases.json" ->
         "specs/src/inference/InferenceDriverCases.json"
     | "https://xynolog.org/protocol/InferenceProviderKeys.json" ->
@@ -33083,6 +33362,10 @@ let schema root id =
         "specs/src/librarian/LibrarianKnowledgeGraphCases.json"
     | "https://xynolog.org/protocol/LibrarianMessages.json" ->
         "specs/src/librarian/LibrarianMessages.json"
+    | "https://xynolog.org/protocol/LibrarianModelAsked.json" ->
+        "specs/src/librarian/LibrarianModelAsked.json"
+    | "https://xynolog.org/protocol/LibrarianPlaces.json" ->
+        "specs/src/librarian/LibrarianPlaces.json"
     | "https://xynolog.org/protocol/LibrarianPromptCases.json" ->
         "specs/src/librarian/LibrarianPromptCases.json"
     | "https://xynolog.org/protocol/LibrarianReplyCases.json" ->
@@ -33091,6 +33374,8 @@ let schema root id =
         "specs/src/librarian/LibrarianScoreCases.json"
     | "https://xynolog.org/protocol/LibrarianSearchCases.json" ->
         "specs/src/librarian/LibrarianSearchCases.json"
+    | "https://xynolog.org/protocol/LibrarianStoreAsked.json" ->
+        "specs/src/librarian/LibrarianStoreAsked.json"
     | "https://xynolog.org/protocol/LibrarianWindowCases.json" ->
         "specs/src/librarian/LibrarianWindowCases.json"
     | "https://xynolog.org/protocol/LibrarianPromptScore.json" ->

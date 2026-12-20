@@ -1180,12 +1180,73 @@ export function librarianMessagesBootProviderUnmade(placeholders: {
 }
 
 /**
+ * An actor whose model's provider says that it does not hold a reply to a
+ * schema, or does not say that it does (LIBRARIAN.md § Boot): `{actor}` is the
+ * actor, `matcher` or `gatherer`, `{model}` its model, and `{refused}`
+ * definitions/tables/worker/messages.ml's `errors` row `no-structured-outputs`
+ * or `catalogue-no-structured-outputs`.
+ *
+ * protocol/specs/src/librarian/messages.json, /boot/12/refusal.
+ */
+export function librarianMessagesBootSchemaUnheld(placeholders: {
+  readonly actor: string;
+  readonly model: string;
+  readonly refused: string;
+}): string {
+  return `${placeholders.actor}.engine.model is ${placeholders.model}: ${placeholders.refused}`;
+}
+
+/**
+ * A request that arrives while as many of its channel wait as
+ * definitions/tables/librarian/places.ml lets wait: `{channel}` is the channel,
+ * and `{waiting}` how many wait, in decimal digits.
+ *
+ * protocol/specs/src/librarian/messages.json, /failures/0/message.
+ */
+export function librarianMessagesFailuresBusy(placeholders: {
+  readonly waiting: string;
+  readonly channel: string;
+}): string {
+  return `The librarian is busy: ${placeholders.waiting} requests on ${placeholders.channel} already wait to be answered. Ask again later`;
+}
+
+/**
+ * An actor whose model's provider did not say, within
+ * `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether
+ * the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot):
+ * `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model.
+ * `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/0/fields/actor.
+ */
+export function librarianMessagesLoggedSchemaUnansweredFieldsActor(placeholders: {
+  readonly actor: string;
+}): string {
+  return `${placeholders.actor}`;
+}
+
+/**
+ * An actor whose model's provider did not say, within
+ * `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether
+ * the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot):
+ * `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model.
+ * `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/0/fields/model.
+ */
+export function librarianMessagesLoggedSchemaUnansweredFieldsModel(placeholders: {
+  readonly model: string;
+}): string {
+  return `${placeholders.model}`;
+}
+
+/**
  * A request whose payload is not its channel's (LIBRARIAN.md § What it
  * answers), answered or not: `{channel}` is the channel, and `{fault}` the
  * frame's first fault, in the words of
  * definitions/tables/client/fault_words.ml.
  *
- * protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+ * protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
  */
 export function librarianMessagesLoggedRequestMalformedFieldsChannel(placeholders: {
   readonly channel: string;
@@ -1199,7 +1260,7 @@ export function librarianMessagesLoggedRequestMalformedFieldsChannel(placeholder
  * frame's first fault, in the words of
  * definitions/tables/client/fault_words.ml.
  *
- * protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+ * protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
  */
 export function librarianMessagesLoggedRequestMalformedFieldsFault(placeholders: {
   readonly fault: string;
@@ -1212,7 +1273,7 @@ export function librarianMessagesLoggedRequestMalformedFieldsFault(placeholders:
  * is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
  * first fault, in the words of definitions/tables/client/fault_words.ml.
  *
- * protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+ * protocol/specs/src/librarian/messages.json, /logged/2/fields/channel.
  */
 export function librarianMessagesLoggedSignalMalformedFieldsChannel(placeholders: {
   readonly channel: string;
@@ -1225,7 +1286,7 @@ export function librarianMessagesLoggedSignalMalformedFieldsChannel(placeholders
  * is not its channel's: `{channel}` is the channel, and `{fault}` the frame's
  * first fault, in the words of definitions/tables/client/fault_words.ml.
  *
- * protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+ * protocol/specs/src/librarian/messages.json, /logged/2/fields/fault.
  */
 export function librarianMessagesLoggedSignalMalformedFieldsFault(placeholders: {
   readonly fault: string;
@@ -1238,7 +1299,7 @@ export function librarianMessagesLoggedSignalMalformedFieldsFault(placeholders: 
  * failed read does): `{resourceId}` is the resource it is the view of. `error`
  * says why.
  *
- * protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/3/fields/resourceId.
  */
 export function librarianMessagesLoggedViewUnreadFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -1247,11 +1308,50 @@ export function librarianMessagesLoggedViewUnreadFieldsResourceId(placeholders: 
 }
 
 /**
+ * A resource of a lexical page whose bytes, which are its text, cannot be read
+ * or decoded (LIBRARIAN.md § Text search): `{resourceId}` is the resource.
+ * `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/5/fields/resourceId.
+ */
+export function librarianMessagesLoggedPreviewUnreadFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A reply that cannot be sent, once the transport gives up (LIBRARIAN.md §
+ * Order): `{channel}` is the channel of the request. `correlationId` is the
+ * request's, and `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/6/fields/channel.
+ */
+export function librarianMessagesLoggedReplyUnsentFieldsChannel(placeholders: {
+  readonly channel: string;
+}): string {
+  return `${placeholders.channel}`;
+}
+
+/**
+ * The failure that tells whoever asked of a `reply-unsent`, where it cannot be
+ * sent either: `{channel}` is the channel of the request. `correlationId` is
+ * the request's, and `error` says why.
+ *
+ * protocol/specs/src/librarian/messages.json, /logged/7/fields/channel.
+ */
+export function librarianMessagesLoggedFailureUnsentFieldsChannel(placeholders: {
+  readonly channel: string;
+}): string {
+  return `${placeholders.channel}`;
+}
+
+/**
  * A reference search (LIBRARIAN.md § Reference search) that had neighbours the
  * graph does not hold, or could not read, and the views do, so that each is
  * described from its view: `{count}` is how many, in decimal digits.
  *
- * protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+ * protocol/specs/src/librarian/messages.json, /logged/10/fields/count.
  */
 export function librarianMessagesLoggedNeighboursFromViewsFieldsCount(placeholders: {
   readonly count: string;
@@ -1265,7 +1365,7 @@ export function librarianMessagesLoggedNeighboursFromViewsFieldsCount(placeholde
  * views do, so that each is described from its view: `{count}` is how many, in
  * decimal digits.
  *
- * protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+ * protocol/specs/src/librarian/messages.json, /logged/11/fields/count.
  */
 export function librarianMessagesLoggedVectorHitsFromViewsFieldsCount(placeholders: {
   readonly count: string;
@@ -1279,7 +1379,7 @@ export function librarianMessagesLoggedVectorHitsFromViewsFieldsCount(placeholde
  * views do, so that each is described from its view: `{count}` is how many, in
  * decimal digits.
  *
- * protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+ * protocol/specs/src/librarian/messages.json, /logged/12/fields/count.
  */
 export function librarianMessagesLoggedTextHitsFromViewsFieldsCount(placeholders: {
   readonly count: string;
@@ -1295,7 +1395,7 @@ export function librarianMessagesLoggedTextHitsFromViewsFieldsCount(placeholders
  * `bottomScore` are the highest and the lowest score of those resources, each
  * null where there are none, and `floor` the semantic floor: three numbers.
  *
- * protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+ * protocol/specs/src/librarian/messages.json, /logged/13/fields/chunkHits.
  */
 export function librarianMessagesLoggedTextScoresFieldsChunkHits(placeholders: {
   readonly chunkHits: string;
@@ -1311,7 +1411,7 @@ export function librarianMessagesLoggedTextScoresFieldsChunkHits(placeholders: {
  * `bottomScore` are the highest and the lowest score of those resources, each
  * null where there are none, and `floor` the semantic floor: three numbers.
  *
- * protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+ * protocol/specs/src/librarian/messages.json, /logged/13/fields/resources.
  */
 export function librarianMessagesLoggedTextScoresFieldsResources(placeholders: {
   readonly resources: string;
@@ -1327,7 +1427,7 @@ export function librarianMessagesLoggedTextScoresFieldsResources(placeholders: {
  * `bottomScore` are the highest and the lowest score of those resources, each
  * null where there are none, and `floor` the semantic floor: three numbers.
  *
- * protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+ * protocol/specs/src/librarian/messages.json, /logged/13/fields/aboveFloor.
  */
 export function librarianMessagesLoggedTextScoresFieldsAboveFloor(placeholders: {
   readonly aboveFloor: string;
@@ -1343,7 +1443,7 @@ export function librarianMessagesLoggedTextScoresFieldsAboveFloor(placeholders: 
  * `bottomScore` are the highest and the lowest score of those resources, each
  * null where there are none, and `floor` the semantic floor: three numbers.
  *
- * protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+ * protocol/specs/src/librarian/messages.json, /logged/13/fields/belowFloor.
  */
 export function librarianMessagesLoggedTextScoresFieldsBelowFloor(placeholders: {
   readonly belowFloor: string;
@@ -1357,7 +1457,7 @@ export function librarianMessagesLoggedTextScoresFieldsBelowFloor(placeholders: 
  * resource, and `{lastSequence}` the sequence number its view states, in
  * decimal digits.
  *
- * protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId.
  */
 export function librarianMessagesLoggedGraphBehindFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -1371,7 +1471,7 @@ export function librarianMessagesLoggedGraphBehindFieldsResourceId(placeholders:
  * resource, and `{lastSequence}` the sequence number its view states, in
  * decimal digits.
  *
- * protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+ * protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence.
  */
 export function librarianMessagesLoggedGraphBehindFieldsLastSequence(placeholders: {
   readonly lastSequence: string;
@@ -1383,7 +1483,7 @@ export function librarianMessagesLoggedGraphBehindFieldsLastSequence(placeholder
  * A gather of a resource whose bytes the Smelter decided nothing of within the
  * settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
  *
- * protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
  */
 export function librarianMessagesLoggedIndexUnsettledFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -1397,7 +1497,7 @@ export function librarianMessagesLoggedIndexUnsettledFieldsResourceId(placeholde
  * and `{motivation}` the motivation the request names, or `all` where it names
  * none.
  *
- * protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/17/fields/resourceId.
  */
 export function librarianMessagesLoggedCitationsSoughtFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -1411,7 +1511,7 @@ export function librarianMessagesLoggedCitationsSoughtFieldsResourceId(placehold
  * and `{motivation}` the motivation the request names, or `all` where it names
  * none.
  *
- * protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+ * protocol/specs/src/librarian/messages.json, /logged/17/fields/motivation.
  */
 export function librarianMessagesLoggedCitationsSoughtFieldsMotivation(placeholders: {
   readonly motivation: string;
@@ -1424,7 +1524,7 @@ export function librarianMessagesLoggedCitationsSoughtFieldsMotivation(placehold
  * resource) that the graph does not hold, or could not read, and the views do:
  * `{resourceId}` is the resource.
  *
- * protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId.
  */
 export function librarianMessagesLoggedCitingFromViewFieldsResourceId(placeholders: {
   readonly resourceId: string;
@@ -1438,7 +1538,7 @@ export function librarianMessagesLoggedCitingFromViewFieldsResourceId(placeholde
  * refers to a resource): `{resourceId}` is the resource. Where its view could
  * not be read, `view-unread` is logged too.
  *
- * protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+ * protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId.
  */
 export function librarianMessagesLoggedCitingUndescribedFieldsResourceId(placeholders: {
   readonly resourceId: string;
