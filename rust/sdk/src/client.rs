@@ -30,6 +30,7 @@ use crate::session::SignInKept;
 use crate::storage::SessionStorage;
 use crate::transport::{ContentTransport, GatewayOperations, Transport};
 use crate::types::{ConnectionState, Envelope};
+use opentelemetry::context::FutureExt;
 use std::sync::Arc;
 use tokio::sync::watch;
 
@@ -110,17 +111,19 @@ impl Links {
         Ok(())
     }
 
-    /// A report over the wire that nobody awaits. A payload that does not
-    /// serialize (`bus::payload_of`), one that holds a NaN or an infinity
-    /// among them, is not sent, and its refusal is returned. The transport
+    /// A report over the wire that nobody awaits, sent in its caller's
+    /// trace. A payload that does not serialize (`bus::payload_of`), one that
+    /// holds a NaN or an infinity among them, is not sent, and its refusal is
+    /// returned. The transport
     /// tells its failure stream of an emit it could not send, which is where
     /// a failure of the send is heard.
     pub fn report<C: Channel>(&self, payload: &C::Payload) -> Result<(), XynologError> {
         let payload = payload_of(payload)?;
         let transport = self.transport.clone();
-        tokio::spawn(async move {
+        let sending = async move {
             let _ = transport.emit(C::NAME, payload, Envelope::default()).await;
-        });
+        };
+        tokio::spawn(sending.with_current_context());
         Ok(())
     }
 }

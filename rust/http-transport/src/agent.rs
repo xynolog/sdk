@@ -53,7 +53,7 @@ pub enum AgentSignInError {
 
 impl AgentSignInError {
     /// What a retry rule asks of this failure.
-    fn retry_facts(&self) -> RetryFacts<'static> {
+    pub fn retry_facts(&self) -> RetryFacts<'static> {
         RetryFacts {
             status: match self {
                 AgentSignInError::SignIn(error) => return error.retry_facts(),

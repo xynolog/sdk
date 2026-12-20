@@ -58,6 +58,11 @@ the coming release's, and gathers its changes as they land.
   annotation convert with it, and a service that reads a text by its
   offsets need not count them itself.
 
+- `AgentSignInError::retry_facts`, public, as a service account's
+  `SignInError::retry_facts` is: what a retry rule asks of why an agent could
+  not be signed in. A service that keeps trying an agent's sign-in, and stops
+  at a verdict, asks `retry::REFRESH` of it.
+
 ### Changed
 
 - **Breaking:** an account has one token in a process (protocol#221).
@@ -317,6 +322,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- What a caller asks for in a span leaves in that span's trace where the SDK
+  sends it from a task of its own: a cached read's question, a report nobody
+  awaits (`browse.resource_viewed`), and the cancellation of a job its
+  follower gave up on as stalled. Each left in no trace, so a worker's reads
+  for a job were missing from the job's trace. Callers who ask for one value
+  while it is being fetched share the one fetch, which is in the trace of who
+  asked first.
 - A held job sends every message in its own trace, whatever trace the code
   that sends it is in (Protocol's WORKER-CONTRACT T1): its `job:start`,
   progress, checkpoints and settle, its commits, and the
