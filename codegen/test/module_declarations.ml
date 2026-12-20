@@ -254,6 +254,58 @@ let declares sdk text name =
       (* A type a module of its own name holds, as OCaml names one. *)
       Contracts.any text [ ("\nmodule ", " ") ] (String.capitalize_ascii name)
 
+(* ---- What is said of a fault ---- *)
+
+(* The file that makes public what an SDK says of a fault, and the texts by
+   which it does. A name alone does not hold it: the generated types of C#,
+   Kotlin and Swift have a public member of the same name, and an internal
+   module's signature reads as an exported one's in Haskell. *)
+let says_a_fault = function
+  | Sdk.Typescript ->
+      ( "typescript/core/src/index.ts",
+        [ "export { said } from './fault-said';" ] )
+  | Python -> ("python/sdk/src/xynolog/required.py", [ {|"said"|} ])
+  | Go -> ("go/api/faultsaid_gen.go", [ "\nfunc (f Fault) String() string {" ])
+  | Rust ->
+      ( "rust/sdk/src/generated/fault_said.rs",
+        [ "\nimpl fmt::Display for Fault {" ] )
+  | Kotlin ->
+      ( "kotlin/sdk/src/generated/kotlin/xynolog/bus/FaultSaid.kt",
+        [ "\npublic fun Fault.said(): String" ] )
+  | Swift ->
+      ( "swift/sdk/Sources/Xynolog/Generated/FaultSaid.swift",
+        [ "\nextension Fault {"; "\n  public var said: String {" ] )
+  | Csharp ->
+      ( "csharp/sdk/src/Xynolog/Generated/FaultSaid.g.cs",
+        [
+          "\npublic static class Refusals";
+          "\n    public static string Said(this Fault fault)";
+        ] )
+  | Haskell ->
+      ( "haskell/sdk/public-api.json",
+        [
+          {|"Xynolog.Refusals": {
+      "types": {},
+      "values": {
+        "said": |};
+        ] )
+  | Ocaml ->
+      ("ocaml/sdk/public-api.json", [ {|"path": "Xynolog.Refusals.said"|} ])
+
+(* Each SDK that does not make public what it says of a fault: the SDK, the
+   file that would, and the text it lacks. *)
+let unsaid ~root =
+  List.concat_map
+    (fun sdk ->
+      let path, texts = says_a_fault sdk in
+      let file = read root path in
+      List.filter_map
+        (fun text ->
+          if Contracts.find file 0 text <> None then None
+          else Some (sdk, path, text))
+        texts)
+    Sdk.all
+
 (* ---- The members ---- *)
 
 let member :

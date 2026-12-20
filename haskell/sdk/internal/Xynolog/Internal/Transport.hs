@@ -70,7 +70,7 @@ import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Delivery qualified as Delivery
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Required (faultOfMember)
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Telemetry (traceCarrier)
@@ -95,7 +95,7 @@ carriedCorrelationId (Arrived frame) = busFrameCorrelationId (wireFrame frame)
 carriedCorrelationId (FrameRejected refused) = frameRefusalCorrelationId refused
 
 refusalSaid :: FrameRefusal -> Text
-refusalSaid refused = "a frame on " <> frameRefusalChannel refused <> " is not that channel's: " <> faultSaid (Fault (frameRefusalMember refused) (frameRefusalReason refused))
+refusalSaid refused = "a frame on " <> frameRefusalChannel refused <> " is not that channel's: " <> said (Fault (frameRefusalMember refused) (frameRefusalReason refused))
 
 data EventBus = EventBus (Delivery.Hub Carried) (TVar (Maybe Context.Context)) deriving (Eq)
 

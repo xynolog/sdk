@@ -20,7 +20,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Data.Vector qualified as Vector
 import Xynolog.Internal.Codec (nearestDouble)
-import Xynolog.Internal.Generated.FaultSaid (faultSaid)
+import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
 import Xynolog.Internal.Generated.Required (shapesJSON)
@@ -290,7 +290,7 @@ readAs shape value = maybe (Right (readValue shape value)) Left (walk shape valu
 -- | A value of the schema named, as a reader of it reads it, or what every
 -- SDK says of its first fault.
 readNamed :: Text -> Value -> Either Text Value
-readNamed name value = let Tables schemas _ _ = tables in either (Left . faultSaid) Right (readAs (lookupShape name schemas) value)
+readNamed name value = let Tables schemas _ _ = tables in either (Left . said) Right (readAs (lookupShape name schemas) value)
 
 faultOf :: Text -> Value -> Maybe Fault
 faultOf name value = let Tables schemas _ _ = tables in walk (lookupShape name schemas) value ""

@@ -292,6 +292,9 @@ the coming release's, and gathers its changes as they land.
   what something else holds just then, is tried again. `xynolog.retry.JOB` is
   the rule that says so, and it answers that the status is worth another
   attempt, where it answered that it was not.
+- The package is checked with ruff 0.17.7 and tested with hypothesis
+  6.170.44. What it requires of a program, with the `axioms` extra or without,
+  is as it was.
 
 ### Fixed
 
