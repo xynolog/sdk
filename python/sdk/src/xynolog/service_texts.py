@@ -104,7 +104,6 @@ __all__ = [
     "gateway_messages_failures_peer_unavailable",
     "gateway_messages_challenges_no_credential",
     "gateway_messages_challenges_refused",
-    "librarian_messages_boot_invalid",
     "librarian_messages_boot_graph_in_memory",
     "librarian_messages_boot_vectors_in_memory",
     "librarian_messages_boot_settle_too_long",
@@ -113,6 +112,25 @@ __all__ = [
     "librarian_messages_boot_api_key_unnamed",
     "librarian_messages_boot_catalogue_refused",
     "librarian_messages_boot_provider_unmade",
+    "librarian_messages_logged_request_malformed_fields_channel",
+    "librarian_messages_logged_request_malformed_fields_fault",
+    "librarian_messages_logged_signal_malformed_fields_channel",
+    "librarian_messages_logged_signal_malformed_fields_fault",
+    "librarian_messages_logged_view_unread_fields_resource_id",
+    "librarian_messages_logged_neighbours_from_views_fields_count",
+    "librarian_messages_logged_vector_hits_from_views_fields_count",
+    "librarian_messages_logged_text_hits_from_views_fields_count",
+    "librarian_messages_logged_text_scores_fields_chunk_hits",
+    "librarian_messages_logged_text_scores_fields_resources",
+    "librarian_messages_logged_text_scores_fields_above_floor",
+    "librarian_messages_logged_text_scores_fields_below_floor",
+    "librarian_messages_logged_graph_behind_fields_resource_id",
+    "librarian_messages_logged_graph_behind_fields_last_sequence",
+    "librarian_messages_logged_index_unsettled_fields_resource_id",
+    "librarian_messages_logged_citations_sought_fields_resource_id",
+    "librarian_messages_logged_citations_sought_fields_motivation",
+    "librarian_messages_logged_citing_from_view_fields_resource_id",
+    "librarian_messages_logged_citing_undescribed_fields_resource_id",
     "service_environment_boot_refusals_line",
     "service_environment_boot_refusals_refusals_unnamed",
     "service_environment_boot_refusals_refusals_unreadable",
@@ -120,9 +138,6 @@ __all__ = [
     "service_environment_boot_refusals_refusals_invalid",
     "service_environment_boot_refusals_refusals_no_service_account",
     "service_environment_boot_refusals_refusals_unset",
-    "service_environment_boot_refusals_members_missing",
-    "service_environment_boot_refusals_members_undeclared",
-    "service_environment_boot_refusals_members_other",
     "service_telemetry_log_lines_logger_simple",
     "service_telemetry_log_lines_supervisor_line",
     "service_telemetry_log_lines_supervisor_counted",
@@ -147,7 +162,6 @@ __all__ = [
     "weaver_messages_logged_divergent_annotation_creator_unrecorded_fields_resource_id",
     "weaver_messages_logged_divergent_annotation_content_mismatch_fields_resource_id",
     "weaver_messages_logged_rebuild_malformed_fields_error",
-    "worker_messages_boot_invalid",
     "worker_messages_boot_key_unset",
     "worker_messages_boot_key_unreadable",
     "worker_messages_boot_key_not_rsa",
@@ -158,8 +172,6 @@ __all__ = [
     "worker_messages_boot_domain_twice",
     "worker_messages_boot_none_admits",
     "worker_messages_boot_cannot_listen",
-    "worker_messages_reasons_missing",
-    "worker_messages_reasons_other",
     "worker_messages_job_mark",
     "worker_messages_errors_unextractable",
     "worker_messages_errors_not_settled",
@@ -977,14 +989,6 @@ def gateway_messages_challenges_refused(*, origin: str) -> str:
     return 'Bearer error="invalid_token", resource_metadata="' + origin + '/.well-known/oauth-protected-resource"'
 
 
-def librarian_messages_boot_invalid(*, path: str, reasons: str) -> str:
-    """The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}`
-    one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
-    protocol/specs/src/librarian/messages.json, /boot/3/refusal.
-    """
-    return path + " is not a librarian configuration document (LibrarianConfig):\n" + reasons
-
-
 def librarian_messages_boot_graph_in_memory() -> str:
     """A graph whose `type` is `memory`. protocol/specs/src/librarian/messages.json,
     /boot/4/refusal.
@@ -1062,6 +1066,182 @@ def librarian_messages_boot_provider_unmade(*, actor: str, provider: str, refuse
     return actor + ".engine.provider is " + provider + ": " + refused
 
 
+def librarian_messages_logged_request_malformed_fields_channel(*, channel: str) -> str:
+    """A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or
+    not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of
+    definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
+    /logged/0/fields/channel.
+    """
+    return channel
+
+
+def librarian_messages_logged_request_malformed_fields_fault(*, fault: str) -> str:
+    """A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or
+    not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of
+    definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
+    /logged/0/fields/fault.
+    """
+    return fault
+
+
+def librarian_messages_logged_signal_malformed_fields_channel(*, channel: str) -> str:
+    """A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its
+    channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words
+    of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
+    /logged/1/fields/channel.
+    """
+    return channel
+
+
+def librarian_messages_logged_signal_malformed_fields_fault(*, fault: str) -> str:
+    """A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its
+    channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words
+    of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json,
+    /logged/1/fields/fault.
+    """
+    return fault
+
+
+def librarian_messages_logged_view_unread_fields_resource_id(*, resource_id: str) -> str:
+    """A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read
+    does): `{resourceId}` is the resource it is the view of. `error` says why.
+    protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_neighbours_from_views_fields_count(*, count: str) -> str:
+    """A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not
+    hold, or could not read, and the views do, so that each is described from its view:
+    `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json,
+    /logged/4/fields/count.
+    """
+    return count
+
+
+def librarian_messages_logged_vector_hits_from_views_fields_count(*, count: str) -> str:
+    """A reference search (LIBRARIAN.md § Reference search) that had resources the vector index
+    answered the graph does not hold, or could not read, and the views do, so that each is
+    described from its view: `{count}` is how many, in decimal digits.
+    protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+    """
+    return count
+
+
+def librarian_messages_logged_text_hits_from_views_fields_count(*, count: str) -> str:
+    """A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its
+    page the graph does not hold, or could not read, and the views do, so that each is described
+    from its view: `{count}` is how many, in decimal digits.
+    protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+    """
+    return count
+
+
+def librarian_messages_logged_text_scores_fields_chunk_hits(*, chunk_hits: str) -> str:
+    """A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how
+    many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}`
+    and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
+    `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
+    null where there are none, and `floor` the semantic floor: three numbers.
+    protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+    """
+    return chunk_hits
+
+
+def librarian_messages_logged_text_scores_fields_resources(*, resources: str) -> str:
+    """A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how
+    many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}`
+    and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
+    `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
+    null where there are none, and `floor` the semantic floor: three numbers.
+    protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+    """
+    return resources
+
+
+def librarian_messages_logged_text_scores_fields_above_floor(*, above_floor: str) -> str:
+    """A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how
+    many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}`
+    and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
+    `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
+    null where there are none, and `floor` the semantic floor: three numbers.
+    protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+    """
+    return above_floor
+
+
+def librarian_messages_logged_text_scores_fields_below_floor(*, below_floor: str) -> str:
+    """A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how
+    many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}`
+    and `{belowFloor}` how many of those are kept and are not, each in decimal digits.
+    `topScore` and `bottomScore` are the highest and the lowest score of those resources, each
+    null where there are none, and `floor` the semantic floor: three numbers.
+    protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+    """
+    return below_floor
+
+
+def librarian_messages_logged_graph_behind_fields_resource_id(*, resource_id: str) -> str:
+    """A gather of a resource the views hold, and the graph did not come to hold within the wait
+    for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}`
+    the sequence number its view states, in decimal digits.
+    protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_graph_behind_fields_last_sequence(*, last_sequence: str) -> str:
+    """A gather of a resource the views hold, and the graph did not come to hold within the wait
+    for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}`
+    the sequence number its view states, in decimal digits.
+    protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+    """
+    return last_sequence
+
+
+def librarian_messages_logged_index_unsettled_fields_resource_id(*, resource_id: str) -> str:
+    """A gather of a resource whose bytes the Smelter decided nothing of within the settle bound
+    (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+    protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_citations_sought_fields_resource_id(*, resource_id: str) -> str:
+    """A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers
+    to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the
+    request names, or `all` where it names none. protocol/specs/src/librarian/messages.json,
+    /logged/11/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_citations_sought_fields_motivation(*, motivation: str) -> str:
+    """A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers
+    to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the
+    request names, or `all` where it names none. protocol/specs/src/librarian/messages.json,
+    /logged/11/fields/motivation.
+    """
+    return motivation
+
+
+def librarian_messages_logged_citing_from_view_fields_resource_id(*, resource_id: str) -> str:
+    """A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the
+    graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
+    protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+    """
+    return resource_id
+
+
+def librarian_messages_logged_citing_undescribed_fields_resource_id(*, resource_id: str) -> str:
+    """A resource a page's annotations are on that neither the graph nor a view that can be read
+    describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource):
+    `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged
+    too. protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+    """
+    return resource_id
+
+
 def service_environment_boot_refusals_line(*, refusal: str) -> str:
     """The one line the service writes to stderr, its refusal in place of `{refusal}`, before it
     exits. protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -1104,12 +1284,14 @@ def service_environment_boot_refusals_refusals_not_json(*, path: str, reason: st
     return path + " is not JSON: " + reason
 
 
-def service_environment_boot_refusals_refusals_invalid(*, path: str, service: str, schema: str, members: str) -> str:
-    """The document is not its schema's: `{path}` is the path as it was given, and `{members}` is
-    one line of `members` for each way it is not, each on a line of its own.
+def service_environment_boot_refusals_refusals_invalid(*, path: str, service: str, schema: str, fault: str) -> str:
+    """The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the
+    document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the
+    words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats`
+    with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.
     protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.
     """
-    return path + " is not a " + service + " configuration document (" + schema + "):\n" + members
+    return path + " is not a " + service + " configuration document (" + schema + "): " + fault
 
 
 def service_environment_boot_refusals_refusals_no_service_account(*, missing: str, service: str) -> str:
@@ -1135,30 +1317,6 @@ def service_environment_boot_refusals_refusals_unset(*, field: str, name: str) -
     protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal.
     """
     return field + " names the environment variable " + name + ", which is not set"
-
-
-def service_environment_boot_refusals_members_missing(*, pointer: str, member: str) -> str:
-    """An object without a member its schema requires: `{pointer}` is the object's JSON pointer,
-    `/` for the document itself, and `{member}` the member.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
-    """
-    return "  " + pointer + " is missing " + member
-
-
-def service_environment_boot_refusals_members_undeclared(*, pointer: str, members: str) -> str:
-    """An object with members its schema does not declare: `{pointer}` is the object's JSON
-    pointer, `/` for the document itself, and `{members}` the members, joined by `, `.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
-    """
-    return "  " + pointer + " does not declare " + members
-
-
-def service_environment_boot_refusals_members_other(*, pointer: str, why: str) -> str:
-    """Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and
-    `{why}` the validator's words, which vary and never carry the member's value.
-    protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
-    """
-    return "  " + pointer + " " + why
 
 
 def service_telemetry_log_lines_logger_simple(*, timestamp: str, level: str, message: str) -> str:
@@ -1367,14 +1525,6 @@ def weaver_messages_logged_rebuild_malformed_fields_error(*, fault: str) -> str:
     return fault
 
 
-def worker_messages_boot_invalid(*, path: str, reasons: str) -> str:
-    """The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}`
-    one line of `reasons`, for the first way it is not. protocol/specs/src/worker/messages.json,
-    /boot/3/refusal.
-    """
-    return path + " is not a worker configuration document (WorkerConfig):\n" + reasons
-
-
 def worker_messages_boot_key_unset() -> str:
     """`XYNOLOG_OIDC_CLIENT_KEY` is unset or empty. protocol/specs/src/worker/messages.json,
     /boot/4/refusal.
@@ -1483,21 +1633,6 @@ def worker_messages_boot_cannot_listen(*, port: str, why: str) -> str:
     /boot/13/refusal.
     """
     return "Cannot listen on port " + port + ": " + why
-
-
-def worker_messages_reasons_missing(*, member: str) -> str:
-    """An object without a member its schema requires: `{member}` is the member's name.
-    protocol/specs/src/worker/messages.json, /reasons/0/line.
-    """
-    return "  Missing required property: " + member
-
-
-def worker_messages_reasons_other(*, member: str) -> str:
-    """Any other way the document is not its schema's: `{member}` is the names on the way from the
-    document to the member, joined by `.`, with no index of an array.
-    protocol/specs/src/worker/messages.json, /reasons/1/line.
-    """
-    return "  " + member + ": is not what the schema states"
 
 
 def worker_messages_job_mark(*, motivation: str) -> str:

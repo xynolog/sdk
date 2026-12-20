@@ -7059,17 +7059,40 @@ const librarianMessagesWorkerMessagesBootItemShape: Shape = {
   ],
 };
 
+const librarianMessagesLogLevelShape: Shape = {
+  kinds: ['string'],
+  enum: ['error', 'warn', 'info', 'http', 'debug'],
+};
+
+const librarianMessagesSmelterMessagesLoggedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+  members: {
+    name: { kinds: ['string'] },
+    level: librarianMessagesLogLevelShape,
+    situation: { kinds: ['string'] },
+    message: { kinds: ['string'] },
+    fields: { kinds: ['object'], values: { kinds: ['string'] } },
+    carries: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['name', 'level', 'situation', 'message', 'fields', 'carries'],
+};
+
 const librarianMessagesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'boot'],
+  required: ['$comment', 'boot', 'logged'],
   members: {
     $comment: { kinds: ['string'] },
     boot: {
       kinds: ['array'],
       items: librarianMessagesWorkerMessagesBootItemShape,
     },
+    logged: {
+      kinds: ['array'],
+      items: librarianMessagesSmelterMessagesLoggedItemShape,
+    },
   },
-  closed: ['$comment', 'boot'],
+  closed: ['$comment', 'boot', 'logged'],
 };
 
 /** protocol/specs/src/librarian/messages.json, read as its table's model. */
@@ -9201,20 +9224,9 @@ const serviceEnvironmentBootRefusalsRefusalsItemShape: Shape = {
   closed: ['name', 'situation', 'refusal'],
 };
 
-const serviceEnvironmentBootRefusalsMembersItemShape: Shape = {
-  kinds: ['object'],
-  required: ['name', 'situation', 'line'],
-  members: {
-    name: { kinds: ['string'] },
-    situation: { kinds: ['string'] },
-    line: { kinds: ['string'] },
-  },
-  closed: ['name', 'situation', 'line'],
-};
-
 const serviceEnvironmentBootRefusalsTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'services', 'line', 'exitCode', 'refusals', 'members'],
+  required: ['$comment', 'services', 'line', 'exitCode', 'refusals'],
   members: {
     $comment: { kinds: ['string'] },
     services: {
@@ -9228,12 +9240,8 @@ const serviceEnvironmentBootRefusalsTableShape: Shape = {
       kinds: ['array'],
       items: serviceEnvironmentBootRefusalsRefusalsItemShape,
     },
-    members: {
-      kinds: ['array'],
-      items: serviceEnvironmentBootRefusalsMembersItemShape,
-    },
   },
-  closed: ['$comment', 'services', 'line', 'exitCode', 'refusals', 'members'],
+  closed: ['$comment', 'services', 'line', 'exitCode', 'refusals'],
 };
 
 /** protocol/specs/src/service-environment/boot-refusals.json, read as its table's model. */
@@ -15877,17 +15885,6 @@ const workerMessagesBootItemShape: Shape = {
   ],
 };
 
-const workerMessagesReasonsItemShape: Shape = {
-  kinds: ['object'],
-  required: ['name', 'situation', 'line'],
-  members: {
-    name: { kinds: ['string'] },
-    situation: { kinds: ['string'] },
-    line: { kinds: ['string'] },
-  },
-  closed: ['name', 'situation', 'line'],
-};
-
 const workerMessagesJobShape: Shape = {
   kinds: ['object'],
   required: ['mark', 'yield'],
@@ -15988,7 +15985,6 @@ const workerMessagesTableShape: Shape = {
   required: [
     '$comment',
     'boot',
-    'reasons',
     'job',
     'errors',
     'factory',
@@ -16001,7 +15997,6 @@ const workerMessagesTableShape: Shape = {
   members: {
     $comment: { kinds: ['string'] },
     boot: { kinds: ['array'], items: workerMessagesBootItemShape },
-    reasons: { kinds: ['array'], items: workerMessagesReasonsItemShape },
     job: workerMessagesJobShape,
     errors: { kinds: ['array'], items: workerMessagesErrorsItemShape },
     factory: { kinds: ['array'], items: workerMessagesFactoryItemShape },
@@ -16020,7 +16015,6 @@ const workerMessagesTableShape: Shape = {
   closed: [
     '$comment',
     'boot',
-    'reasons',
     'job',
     'errors',
     'factory',

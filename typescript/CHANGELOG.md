@@ -248,6 +248,29 @@ the coming release's, and gathers its changes as they land.
   hands back (`WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `tables['LibrarianMessages']` gains
+  `logged`, and `service-texts` a function for each text a row fills, such as
+  `librarianMessagesLoggedTextScoresFieldsResources({ resources })`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` of `service-texts` writes
+  that line, and its last parameter is `fault`, where it was `members`: what
+  `@xynolog/core`'s `said` says of the document's first fault, in place of a
+  line for each way the document is not its schema's. The functions that wrote
+  those lines are gone: `serviceEnvironmentBootRefusalsMembersMissing`,
+  `serviceEnvironmentBootRefusalsMembersUndeclared`,
+  `serviceEnvironmentBootRefusalsMembersOther`, `workerMessagesReasonsMissing`
+  and `workerMessagesReasonsOther`. So are `workerMessagesBootInvalid` and
+  `librarianMessagesBootInvalid`:
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `ServiceEnvironmentBootRefusalsMembersItem` and
+  `WorkerMessagesReasonsItem` are gone with `members` of
+  `tables['ServiceEnvironmentBootRefusals']` and `reasons` of
+  `tables['WorkerMessages']`. The table of the shared refusals lists the
+  Smelter among its `services`, and the Weaver's `boot` has the rows `unnamed`,
+  `unreadable`, `not-json`, `invalid` and `unset`.
 
 ### Removed
 

@@ -214,6 +214,31 @@ the coming release's, and gathers its changes as they land.
   (`WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains
+  `librarianMessagesLogged`, and `Xynolog.ServiceTexts` a function for each
+  text a row fills, such as `librarianMessagesLoggedTextScoresFieldsResources`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` of `Xynolog.ServiceTexts`
+  writes that line, and its last parameter is `fault`, where it was `members`:
+  the document's first fault in the words of Protocol's
+  `client/fault-words.json`, in place of a line for each way the document is
+  not its schema's. A call that gives its arguments by position still compiles,
+  and says the wrong thing until it is given the fault. The functions that
+  wrote those lines are gone: `serviceEnvironmentBootRefusalsMembersMissing`,
+  `serviceEnvironmentBootRefusalsMembersUndeclared`,
+  `serviceEnvironmentBootRefusalsMembersOther`, `workerMessagesReasonsMissing`
+  and `workerMessagesReasonsOther`. So are `workerMessagesBootInvalid` and
+  `librarianMessagesBootInvalid`:
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `ServiceEnvironmentBootRefusalsMembersItem` and
+  `WorkerMessagesReasonsItem` are gone with the field
+  `serviceEnvironmentBootRefusalsMembers` and the field
+  `workerMessagesReasons`. The table of the shared refusals lists the Smelter
+  among its `services`, and the Weaver's `boot` has the rows `unnamed`,
+  `unreadable`, `not-json`, `invalid` and `unset`.
 
 ### Fixed
 

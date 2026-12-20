@@ -419,8 +419,8 @@ export interface components {
      * the committed `.xynolog/config.yaml` of the tree at `root`. The
      * Archivist's other inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it. A
-     * document that does not validate is refused at boot, naming each failing
-     * field.
+     * document that is not this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     ArchivistConfig: {
       /**
@@ -1737,8 +1737,9 @@ export interface components {
      * Secrets are never values here: a field that needs one names the
      * environment variable holding it. The dispatcher's other inputs are the
      * environment variables definitions/tables/service_environment/variables.ml
-     * lists for it, and the ones this document names. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * lists for it, and the ones this document names. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     DispatcherConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -2146,9 +2147,9 @@ export interface components {
      * field that needs one names the environment variable holding it. The
      * gateway's other inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it, and the
-     * ones this document names. A document that does not validate is refused at
-     * boot — the gateway exits without serving — and the refusal names each
-     * failing field by its JSON pointer.
+     * ones this document names. A document that is not this schema's is refused
+     * at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     GatewayConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -3881,8 +3882,9 @@ export interface components {
      * model provider's key are each named by the environment variable that
      * holds it, and the Librarian's own service account is
      * `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its
-     * environment. A document that does not validate is refused at boot, naming
-     * each failing field.
+     * environment. A document that is not this schema's is refused at boot, by
+     * its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     LibrarianConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -6117,8 +6119,9 @@ export interface components {
      * Smelter refuses to start and says which. No secret is a value here: an
      * embedding provider's key is named by the environment variable that holds
      * it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     SmelterConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -6884,8 +6887,9 @@ export interface components {
      * start and says which. No secret is a value here: the graph database's
      * password is named by the environment variable that holds it, and the
      * Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     WeaverConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -6948,8 +6952,8 @@ export interface components {
      * it, and the key the worker signs in with at every knowledge base is
      * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
      * knowledge base names the client that holds its public half there. A
-     * document that does not validate is refused at boot, naming each failing
-     * field.
+     * document that is not this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     WorkerConfig: {
       /**
@@ -8967,7 +8971,8 @@ export interface tables {
   };
   /**
    * definitions/tables/librarian/messages.ml: the words of a Librarian's
-   * refusals to start on its document or its environment.
+   * refusals to start on its document or its environment, and of the messages
+   * it logs that a reader relies on.
    */
   LibrarianMessages: {
     /** The rule the table states, in prose. */
@@ -8977,6 +8982,10 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
+    /**
+     * Each message the Librarian logs that a reader of its output relies on.
+     */
+    logged: SmelterMessagesLoggedItem[];
   };
   /**
    * definitions/tables/retry/rules.ml: what each of the five retry rules
@@ -9028,11 +9037,6 @@ export interface tables {
     exitCode: number;
     /** Each refusal. */
     refusals: ServiceEnvironmentBootRefusalsRefusalsItem[];
-    /**
-     * Each line of the refusal `invalid`: one for each way the document is not
-     * its schema's.
-     */
-    members: ServiceEnvironmentBootRefusalsMembersItem[];
   };
   /**
    * definitions/tables/service_environment/variables.ml: every environment
@@ -9159,8 +9163,6 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
-    /** Each line of the `{reasons}` of `invalid`. */
-    reasons: WorkerMessagesReasonsItem[];
     /**
      * How an error names the job, by its type, as `{job}`: `{motivation}` is a
      * mark job's motivation.
@@ -9385,7 +9387,8 @@ export type ApiVersion = components['schemas']['ApiVersion'];
  * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
  * tree at `root`. The Archivist's other inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it. A document
- * that does not validate is refused at boot, naming each failing field.
+ * that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type ArchivistConfig = components['schemas']['ArchivistConfig'];
 
@@ -9994,8 +9997,9 @@ export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
  * needs one names the environment variable holding it. The dispatcher's other
  * inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it, and the
- * ones this document names. A document that does not validate is refused at
- * boot, naming each failing field.
+ * ones this document names. A document that is not this schema's is refused at
+ * boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type DispatcherConfig = components['schemas']['DispatcherConfig'];
 
@@ -10208,9 +10212,9 @@ export type FrameAddTagSchemaCommand =
  * and says which. Secrets are never values here: a field that needs one names
  * the environment variable holding it. The gateway's other inputs are the
  * environment variables definitions/tables/service_environment/variables.ml
- * lists for it, and the ones this document names. A document that does not
- * validate is refused at boot — the gateway exits without serving — and the
- * refusal names each failing field by its JSON pointer.
+ * lists for it, and the ones this document names. A document that is not this
+ * schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type GatewayConfig = components['schemas']['GatewayConfig'];
 
@@ -10908,8 +10912,9 @@ export type KnowledgeIndex = components['schemas']['KnowledgeIndex'];
  * database's password, an embedding provider's key and a model provider's key
  * are each named by the environment variable that holds it, and the Librarian's
  * own service account is `XYNOLOG_OIDC_CLIENT_ID` and
- * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
- * validate is refused at boot, naming each failing field.
+ * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this
+ * schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type LibrarianConfig = components['schemas']['LibrarianConfig'];
 
@@ -11747,8 +11752,9 @@ export type SmelterChunking = components['schemas']['SmelterChunking'];
  * and says which. No secret is a value here: an embedding provider's key is
  * named by the environment variable that holds it, and the Smelter's own
  * service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`
- * in its environment. A document that does not validate is refused at boot,
- * naming each failing field.
+ * in its environment. A document that is not this schema's is refused at boot,
+ * by its first fault (definitions/tables/service_environment/boot_refusals.ml's
+ * `invalid`).
  */
 export type SmelterConfig = components['schemas']['SmelterConfig'];
 
@@ -12020,8 +12026,8 @@ export type WeaveRebuildCommand = components['schemas']['WeaveRebuildCommand'];
  * value here: the graph database's password is named by the environment
  * variable that holds it, and the Weaver's own service account is
  * `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment.
- * A document that does not validate is refused at boot, naming each failing
- * field.
+ * A document that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WeaverConfig = components['schemas']['WeaverConfig'];
 
@@ -12049,8 +12055,8 @@ export type WorkerActiveJob = components['schemas']['WorkerActiveJob'];
  * variable that holds it, and the key the worker signs in with at every
  * knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA
  * private key; each knowledge base names the client that holds its public half
- * there. A document that does not validate is refused at boot, naming each
- * failing field.
+ * there. A document that is not this schema's is refused at boot, by its first
+ * fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WorkerConfig = components['schemas']['WorkerConfig'];
 
@@ -13537,6 +13543,30 @@ export type WorkerMessagesBootItemSharedBootRefusal = {
   bootRefusal: string;
 };
 
+export type SmelterMessagesLoggedItem = {
+  /** The situation's name. */
+  name: string;
+  level: components['schemas']['LogLevel'];
+  /**
+   * When it is written, what fills each `{name}` of its fields, and what each
+   * fact it carries says.
+   */
+  situation: string;
+  /** The line's message, word for word. */
+  message: string;
+  /**
+   * The facts the line is logged with whose form is stated, by name: each a
+   * text whose `{name}` is filled as the row's `situation` says. A fact that is
+   * a number is its decimal digits.
+   */
+  fields: { [key: string]: string };
+  /**
+   * The facts the line is logged with beside `fields`, whose value the row's
+   * `situation` says and whose form is not stated. The line may carry others.
+   */
+  carries: string[];
+};
+
 /** A boot pass or a bus request, asked about a response's status. */
 export type RetryRulesBoot = {
   /** The statuses the rule retries, in ascending order. */
@@ -13620,15 +13650,6 @@ export type ServiceEnvironmentBootRefusalsRefusalsItem = {
   refusal: string;
 };
 
-export type ServiceEnvironmentBootRefusalsMembersItem = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /** The line, filled as the row's `situation` says. */
-  line: string;
-};
-
 export type ServiceEnvironmentVariablesVariablesItem = {
   /** The variable's name. */
   name: string;
@@ -13709,30 +13730,6 @@ export type ServiceTelemetryLogLinesSupervisor = {
   line: string;
   /** What a service counts the lines that hold of, for each of its lives. */
   counted: string;
-};
-
-export type SmelterMessagesLoggedItem = {
-  /** The situation's name. */
-  name: string;
-  level: components['schemas']['LogLevel'];
-  /**
-   * When it is written, what fills each `{name}` of its fields, and what each
-   * fact it carries says.
-   */
-  situation: string;
-  /** The line's message, word for word. */
-  message: string;
-  /**
-   * The facts the line is logged with whose form is stated, by name: each a
-   * text whose `{name}` is filled as the row's `situation` says. A fact that is
-   * a number is its decimal digits.
-   */
-  fields: { [key: string]: string };
-  /**
-   * The facts the line is logged with beside `fields`, whose value the row's
-   * `situation` says and whose form is not stated. The line may carry others.
-   */
-  carries: string[];
 };
 
 /**
@@ -13866,18 +13863,6 @@ export type WorkerAnswerFormatsFormatsItem = {
   about: string;
   /** The JSON Schema of one element of the answer. */
   element: unknown;
-};
-
-export type WorkerMessagesReasonsItem = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /**
-   * The line, indented by two spaces. A `{name}` in it is filled with what the
-   * row's `situation` names, and nothing else in it varies.
-   */
-  line: string;
 };
 
 /**

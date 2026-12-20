@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ServiceEnvironmentBootRefusals (ServiceEnvironmentBootRefusals (..), ServiceEnvironmentBootRefusalsMembersItem (..), ServiceEnvironmentBootRefusalsRefusalsItem (..), ServiceTelemetryTelemetrySpansItemServicesItem (..), serviceTelemetryTelemetrySpansItemServicesItemText) where
+module Xynolog.Internal.Generated.Models.ServiceEnvironmentBootRefusals (ServiceEnvironmentBootRefusals (..), ServiceEnvironmentBootRefusalsRefusalsItem (..), ServiceTelemetryTelemetrySpansItemServicesItem (..), serviceTelemetryTelemetrySpansItemServicesItemText) where
 
 import Data.Aeson (FromJSON (..), FromJSONKey (..), FromJSONKeyFunction (..), ToJSON (..), ToJSONKey (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -14,25 +14,13 @@ data ServiceEnvironmentBootRefusals = ServiceEnvironmentBootRefusals
     serviceEnvironmentBootRefusalsServices :: [ServiceTelemetryTelemetrySpansItemServicesItem],
     serviceEnvironmentBootRefusalsLine :: Text,
     serviceEnvironmentBootRefusalsExitCode :: Integer,
-    serviceEnvironmentBootRefusalsRefusals :: [ServiceEnvironmentBootRefusalsRefusalsItem],
-    serviceEnvironmentBootRefusalsMembers :: [ServiceEnvironmentBootRefusalsMembersItem]
+    serviceEnvironmentBootRefusalsRefusals :: [ServiceEnvironmentBootRefusalsRefusalsItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceEnvironmentBootRefusals where parseJSON = withObject "ServiceEnvironmentBootRefusals" (\fields -> ServiceEnvironmentBootRefusals <$> (fields .: "$comment") <*> (fields .: "services") <*> (fields .: "line") <*> (fields .: "exitCode") <*> (fields .: "refusals") <*> (fields .: "members"))
+instance FromJSON ServiceEnvironmentBootRefusals where parseJSON = withObject "ServiceEnvironmentBootRefusals" (\fields -> ServiceEnvironmentBootRefusals <$> (fields .: "$comment") <*> (fields .: "services") <*> (fields .: "line") <*> (fields .: "exitCode") <*> (fields .: "refusals"))
 
-instance ToJSON ServiceEnvironmentBootRefusals where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (serviceEnvironmentBootRefusalsComment value))], [("services", toJSON (serviceEnvironmentBootRefusalsServices value))], [("line", toJSON (serviceEnvironmentBootRefusalsLine value))], [("exitCode", toJSON (serviceEnvironmentBootRefusalsExitCode value))], [("refusals", toJSON (serviceEnvironmentBootRefusalsRefusals value))], [("members", toJSON (serviceEnvironmentBootRefusalsMembers value))]]))
-
-data ServiceEnvironmentBootRefusalsMembersItem = ServiceEnvironmentBootRefusalsMembersItem
-  { serviceEnvironmentBootRefusalsMembersItemName :: Text,
-    serviceEnvironmentBootRefusalsMembersItemSituation :: Text,
-    serviceEnvironmentBootRefusalsMembersItemLine :: Text
-  }
-  deriving (Eq, Show)
-
-instance FromJSON ServiceEnvironmentBootRefusalsMembersItem where parseJSON = withObject "ServiceEnvironmentBootRefusalsMembersItem" (\fields -> ServiceEnvironmentBootRefusalsMembersItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "line"))
-
-instance ToJSON ServiceEnvironmentBootRefusalsMembersItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceEnvironmentBootRefusalsMembersItemName value))], [("situation", toJSON (serviceEnvironmentBootRefusalsMembersItemSituation value))], [("line", toJSON (serviceEnvironmentBootRefusalsMembersItemLine value))]]))
+instance ToJSON ServiceEnvironmentBootRefusals where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (serviceEnvironmentBootRefusalsComment value))], [("services", toJSON (serviceEnvironmentBootRefusalsServices value))], [("line", toJSON (serviceEnvironmentBootRefusalsLine value))], [("exitCode", toJSON (serviceEnvironmentBootRefusalsExitCode value))], [("refusals", toJSON (serviceEnvironmentBootRefusalsRefusals value))]]))
 
 data ServiceEnvironmentBootRefusalsRefusalsItem = ServiceEnvironmentBootRefusalsRefusalsItem
   { serviceEnvironmentBootRefusalsRefusalsItemName :: Text,

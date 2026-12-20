@@ -8,7 +8,6 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Generated.Models.LibrarianMessages
-import Xynolog.Internal.Generated.Models.ServiceTelemetryMessages
 
 data WeaverMessages = WeaverMessages
   { weaverMessagesComment :: Text,

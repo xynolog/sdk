@@ -16,8 +16,6 @@ public data class WorkerMessages(
     public val comment: String,
     /** Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`. */
     public val boot: kotlin.collections.List<WorkerMessagesBootItem>,
-    /** Each line of the `{reasons}` of `invalid`. */
-    public val reasons: kotlin.collections.List<WorkerMessagesReasonsItem>,
     /** How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation. */
     public val job: WorkerMessagesJob,
     /** Each error a job is failed with that is the worker's own: the `error` of its `job:fail`. */
@@ -39,7 +37,6 @@ public data class WorkerMessages(
     public class Builder internal constructor(
         private val comment: String,
         private val boot: kotlin.collections.List<WorkerMessagesBootItem>,
-        private val reasons: kotlin.collections.List<WorkerMessagesReasonsItem>,
         private val job: WorkerMessagesJob,
         private val errors: kotlin.collections.List<WorkerMessagesErrorsItem>,
         private val factory: kotlin.collections.List<WorkerMessagesFactoryItem>,
@@ -49,12 +46,12 @@ public data class WorkerMessages(
         private val stopDetails: kotlin.collections.List<WorkerMessagesStopDetailsItem>,
         private val logged: kotlin.collections.List<SmelterMessagesLoggedItem>,
     ) {
-        public fun build(): WorkerMessages = WorkerMessages(comment = comment, boot = boot, reasons = reasons, job = job, errors = errors, factory = factory, details = details, waits = waits, said = said, stopDetails = stopDetails, logged = logged)
+        public fun build(): WorkerMessages = WorkerMessages(comment = comment, boot = boot, job = job, errors = errors, factory = factory, details = details, waits = waits, said = said, stopDetails = stopDetails, logged = logged)
     }
 
     public companion object {
         /** A builder of a `WorkerMessages` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, boot: kotlin.collections.List<WorkerMessagesBootItem>, reasons: kotlin.collections.List<WorkerMessagesReasonsItem>, job: WorkerMessagesJob, errors: kotlin.collections.List<WorkerMessagesErrorsItem>, factory: kotlin.collections.List<WorkerMessagesFactoryItem>, details: kotlin.collections.List<WorkerMessagesDetailsItem>, waits: kotlin.collections.List<WorkerMessagesWaitsItem>, said: kotlin.collections.List<WorkerMessagesSaidItem>, stopDetails: kotlin.collections.List<WorkerMessagesStopDetailsItem>, logged: kotlin.collections.List<SmelterMessagesLoggedItem>): Builder = Builder(comment, boot, reasons, job, errors, factory, details, waits, said, stopDetails, logged)
+        public fun builder(comment: String, boot: kotlin.collections.List<WorkerMessagesBootItem>, job: WorkerMessagesJob, errors: kotlin.collections.List<WorkerMessagesErrorsItem>, factory: kotlin.collections.List<WorkerMessagesFactoryItem>, details: kotlin.collections.List<WorkerMessagesDetailsItem>, waits: kotlin.collections.List<WorkerMessagesWaitsItem>, said: kotlin.collections.List<WorkerMessagesSaidItem>, stopDetails: kotlin.collections.List<WorkerMessagesStopDetailsItem>, logged: kotlin.collections.List<SmelterMessagesLoggedItem>): Builder = Builder(comment, boot, job, errors, factory, details, waits, said, stopDetails, logged)
     }
 }

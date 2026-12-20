@@ -728,14 +728,6 @@ public func gatewayMessagesChallengesRefused(origin: String) -> String {
   ].joined()
 }
 
-/// The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/librarian/messages.json, /boot/3/refusal.
-public func librarianMessagesBootInvalid(path: String, reasons: String) -> String {
-  return [path, " is not a librarian configuration document (LibrarianConfig):\u{a}", reasons]
-    .joined()
-}
-
 /// A graph whose `type` is `memory`.
 ///
 /// protocol/specs/src/librarian/messages.json, /boot/4/refusal.
@@ -812,6 +804,139 @@ public func librarianMessagesBootProviderUnmade(actor: String, provider: String,
   return [actor, ".engine.provider is ", provider, ": ", refused].joined()
 }
 
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/channel.
+public func librarianMessagesLoggedRequestMalformedFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
+/// A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/0/fields/fault.
+public func librarianMessagesLoggedRequestMalformedFieldsFault(fault: String) -> String {
+  return [fault].joined()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/channel.
+public func librarianMessagesLoggedSignalMalformedFieldsChannel(channel: String) -> String {
+  return [channel].joined()
+}
+
+/// A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/1/fields/fault.
+public func librarianMessagesLoggedSignalMalformedFieldsFault(fault: String) -> String {
+  return [fault].joined()
+}
+
+/// A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/2/fields/resourceId.
+public func librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/4/fields/count.
+public func librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/5/fields/count.
+public func librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/6/fields/count.
+public func librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: String) -> String {
+  return [count].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/chunkHits.
+public func librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: String) -> String {
+  return [chunkHits].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/resources.
+public func librarianMessagesLoggedTextScoresFieldsResources(resources: String) -> String {
+  return [resources].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/aboveFloor.
+public func librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: String) -> String {
+  return [aboveFloor].joined()
+}
+
+/// A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/7/fields/belowFloor.
+public func librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: String) -> String {
+  return [belowFloor].joined()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/resourceId.
+public func librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/9/fields/lastSequence.
+public func librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: String) -> String {
+  return [lastSequence].joined()
+}
+
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/10/fields/resourceId.
+public func librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/resourceId.
+public func librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/11/fields/motivation.
+public func librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: String) -> String {
+  return [motivation].joined()
+}
+
+/// A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/12/fields/resourceId.
+public func librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too.
+///
+/// protocol/specs/src/librarian/messages.json, /logged/13/fields/resourceId.
+public func librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
 /// The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /line.
@@ -847,14 +972,13 @@ public func serviceEnvironmentBootRefusalsRefusalsNotJson(path: String, reason: 
   return [path, " is not JSON: ", reason].joined()
 }
 
-/// The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.
+/// The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`.
 ///
 /// protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal.
 public func serviceEnvironmentBootRefusalsRefusalsInvalid(
-  path: String, service: String, schema: String, members: String
+  path: String, service: String, schema: String, fault: String
 ) -> String {
-  return [path, " is not a ", service, " configuration document (", schema, "):\u{a}", members]
-    .joined()
+  return [path, " is not a ", service, " configuration document (", schema, "): ", fault].joined()
 }
 
 /// `XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined by ` and `.
@@ -877,30 +1001,6 @@ public func serviceEnvironmentBootRefusalsRefusalsNoServiceAccount(missing: Stri
 /// protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal.
 public func serviceEnvironmentBootRefusalsRefusalsUnset(field: String, name: String) -> String {
   return [field, " names the environment variable ", name, ", which is not set"].joined()
-}
-
-/// An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/0/line.
-public func serviceEnvironmentBootRefusalsMembersMissing(pointer: String, member: String) -> String
-{
-  return ["  ", pointer, " is missing ", member].joined()
-}
-
-/// An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/1/line.
-public func serviceEnvironmentBootRefusalsMembersUndeclared(pointer: String, members: String)
-  -> String
-{
-  return ["  ", pointer, " does not declare ", members].joined()
-}
-
-/// Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.
-///
-/// protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.
-public func serviceEnvironmentBootRefusalsMembersOther(pointer: String, why: String) -> String {
-  return ["  ", pointer, " ", why].joined()
 }
 
 /// The lines of a service's logger. A line of the `simple` format.
@@ -1086,13 +1186,6 @@ public func weaverMessagesLoggedRebuildMalformedFieldsError(fault: String) -> St
   return [fault].joined()
 }
 
-/// The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not.
-///
-/// protocol/specs/src/worker/messages.json, /boot/3/refusal.
-public func workerMessagesBootInvalid(path: String, reasons: String) -> String {
-  return [path, " is not a worker configuration document (WorkerConfig):\u{a}", reasons].joined()
-}
-
 /// `XYNOLOG_OIDC_CLIENT_KEY` is unset or empty.
 ///
 /// protocol/specs/src/worker/messages.json, /boot/4/refusal.
@@ -1185,20 +1278,6 @@ public func workerMessagesBootNoneAdmits() -> String {
 /// protocol/specs/src/worker/messages.json, /boot/13/refusal.
 public func workerMessagesBootCannotListen(port: String, why: String) -> String {
   return ["Cannot listen on port ", port, ": ", why].joined()
-}
-
-/// An object without a member its schema requires: `{member}` is the member's name.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/0/line.
-public func workerMessagesReasonsMissing(member: String) -> String {
-  return ["  Missing required property: ", member].joined()
-}
-
-/// Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array.
-///
-/// protocol/specs/src/worker/messages.json, /reasons/1/line.
-public func workerMessagesReasonsOther(member: String) -> String {
-  return ["  ", member, ": is not what the schema states"].joined()
 }
 
 /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.

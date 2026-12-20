@@ -22,8 +22,6 @@ public data class ServiceEnvironmentBootRefusals(
     public val exitCode: Long,
     /** Each refusal. */
     public val refusals: kotlin.collections.List<ServiceEnvironmentBootRefusalsRefusalsItem>,
-    /** Each line of the refusal `invalid`: one for each way the document is not its schema's. */
-    public val members: kotlin.collections.List<ServiceEnvironmentBootRefusalsMembersItem>,
 ) {
     /** How Java makes a `ServiceEnvironmentBootRefusals`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -32,14 +30,13 @@ public data class ServiceEnvironmentBootRefusals(
         private val line: String,
         private val exitCode: Long,
         private val refusals: kotlin.collections.List<ServiceEnvironmentBootRefusalsRefusalsItem>,
-        private val members: kotlin.collections.List<ServiceEnvironmentBootRefusalsMembersItem>,
     ) {
-        public fun build(): ServiceEnvironmentBootRefusals = ServiceEnvironmentBootRefusals(comment = comment, services = services, line = line, exitCode = exitCode, refusals = refusals, members = members)
+        public fun build(): ServiceEnvironmentBootRefusals = ServiceEnvironmentBootRefusals(comment = comment, services = services, line = line, exitCode = exitCode, refusals = refusals)
     }
 
     public companion object {
         /** A builder of a `ServiceEnvironmentBootRefusals` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>, line: String, exitCode: Long, refusals: kotlin.collections.List<ServiceEnvironmentBootRefusalsRefusalsItem>, members: kotlin.collections.List<ServiceEnvironmentBootRefusalsMembersItem>): Builder = Builder(comment, services, line, exitCode, refusals, members)
+        public fun builder(comment: String, services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>, line: String, exitCode: Long, refusals: kotlin.collections.List<ServiceEnvironmentBootRefusalsRefusalsItem>): Builder = Builder(comment, services, line, exitCode, refusals)
     }
 }
