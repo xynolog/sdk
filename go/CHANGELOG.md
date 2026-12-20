@@ -204,6 +204,11 @@ the coming release's, and gathers its changes as they land.
   to a knowledge base, a resource or an annotation is written and read, as
   `protocoldata.IdentifiersLinkCases`. The SDK writes and reads no link yet, so
   it runs none of its cases.
+- Protocol 1e7bd6e (protocol#257): `api.InferenceLimits.ContextTokens` is the
+  most input a model takes, which is its window but for a model of OpenAI's or
+  Together's that the model catalogue says reads less.
+  `protocoldata.InferenceDriverCasesModelsValue` gains `MaxInputTokens`, the
+  most input a case's model reads, where the case states it.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

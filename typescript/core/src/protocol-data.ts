@@ -6340,6 +6340,7 @@ export type InferenceDriverCasesProvidersValue = {
 export type InferenceDriverCasesModelsValue = {
   provider: InferenceDriverCasesInferenceProvider;
   contextTokens: number;
+  maxInputTokens?: number;
   maxOutputTokens: number;
   acceptsTemperature?: boolean;
   holdsToSchema?: boolean;
@@ -6503,6 +6504,7 @@ const inferenceDriverCasesModelsValueShape: Shape = {
   members: {
     provider: inferenceDriverCasesInferenceProviderShape,
     contextTokens: { kinds: ['integer'] },
+    maxInputTokens: { kinds: ['integer'] },
     maxOutputTokens: { kinds: ['integer'] },
     acceptsTemperature: { kinds: ['boolean'] },
     holdsToSchema: { kinds: ['boolean'] },
@@ -6513,6 +6515,7 @@ const inferenceDriverCasesModelsValueShape: Shape = {
   closed: [
     'provider',
     'contextTokens',
+    'maxInputTokens',
     'maxOutputTokens',
     'acceptsTemperature',
     'holdsToSchema',

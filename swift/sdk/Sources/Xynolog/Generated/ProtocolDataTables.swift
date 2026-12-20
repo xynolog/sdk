@@ -6679,6 +6679,7 @@ extension ProtocolData {
   public struct InferenceDriverCasesModelsValue: Codable, Sendable, Hashable {
     public let provider: InferenceDriverCasesInferenceProvider
     public let contextTokens: Int
+    public let maxInputTokens: Int?
     public let maxOutputTokens: Int
     public let acceptsTemperature: Bool?
     public let holdsToSchema: Bool?
@@ -6689,11 +6690,12 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "provider", "contextTokens", "maxOutputTokens", "acceptsTemperature", "holdsToSchema",
-          "thinkingOff", "efforts", "leastBudget",
+          "provider", "contextTokens", "maxInputTokens", "maxOutputTokens", "acceptsTemperature",
+          "holdsToSchema", "thinkingOff", "efforts", "leastBudget",
         ], in: "ProtocolData.InferenceDriverCasesModelsValue")
       self.provider = try c.value("provider")
       self.contextTokens = try c.value("contextTokens")
+      self.maxInputTokens = try c.ifPresent("maxInputTokens")
       self.maxOutputTokens = try c.value("maxOutputTokens")
       self.acceptsTemperature = try c.ifPresent("acceptsTemperature")
       self.holdsToSchema = try c.ifPresent("holdsToSchema")
@@ -6705,6 +6707,7 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.provider, as: "provider")
       try c.encode(self.contextTokens, as: "contextTokens")
+      try c.encodeIfPresent(self.maxInputTokens, as: "maxInputTokens")
       try c.encode(self.maxOutputTokens, as: "maxOutputTokens")
       try c.encodeIfPresent(self.acceptsTemperature, as: "acceptsTemperature")
       try c.encodeIfPresent(self.holdsToSchema, as: "holdsToSchema")

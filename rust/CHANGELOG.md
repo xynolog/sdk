@@ -240,6 +240,11 @@ the coming release's, and gathers its changes as they land.
   to a knowledge base, a resource or an annotation is written and read, as
   `IdentifiersLinkCases`. The SDK writes and reads no link yet, so it runs none
   of its cases.
+- Protocol 1e7bd6e (protocol#257): `types::InferenceLimits::context_tokens` is
+  the most input a model takes, which is its window but for a model of OpenAI's
+  or Together's that the model catalogue says reads less.
+  `protocol_data::InferenceDriverCasesModelsValue` gains `max_input_tokens`, the
+  most input a case's model reads, where the case states it.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

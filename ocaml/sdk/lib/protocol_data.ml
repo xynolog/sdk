@@ -10938,6 +10938,7 @@ module Inference_driver_cases = struct
   type models_value = {
     provider : inference_provider;
     context_tokens : int;
+    max_input_tokens : int option;
     max_output_tokens : int;
     accepts_temperature : bool option;
     holds_to_schema : bool option;
@@ -10952,6 +10953,9 @@ module Inference_driver_cases = struct
          [
            Option.Some ("provider", inference_provider_json r.provider);
            Option.Some ("contextTokens", (fun n -> `Int n) r.context_tokens);
+           Option.map
+             (fun v -> ("maxInputTokens", (fun n -> `Int n) v))
+             r.max_input_tokens;
            Option.Some ("maxOutputTokens", (fun n -> `Int n) r.max_output_tokens);
            Option.map
              (fun v -> ("acceptsTemperature", (fun b -> `Bool b) v))
@@ -10981,6 +10985,7 @@ module Inference_driver_cases = struct
             [
               "provider";
               "contextTokens";
+              "maxInputTokens";
               "maxOutputTokens";
               "acceptsTemperature";
               "holdsToSchema";
@@ -10994,6 +10999,7 @@ module Inference_driver_cases = struct
           required (enum inference_provider_of_value) "provider" members
         in
         let* v_context_tokens = required int "contextTokens" members in
+        let* v_max_input_tokens = optional int "maxInputTokens" members in
         let* v_max_output_tokens = required int "maxOutputTokens" members in
         let* v_accepts_temperature =
           optional bool "acceptsTemperature" members
@@ -11008,6 +11014,7 @@ module Inference_driver_cases = struct
           ({
              provider = v_provider;
              context_tokens = v_context_tokens;
+             max_input_tokens = v_max_input_tokens;
              max_output_tokens = v_max_output_tokens;
              accepts_temperature = v_accepts_temperature;
              holds_to_schema = v_holds_to_schema;

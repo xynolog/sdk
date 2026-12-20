@@ -2746,6 +2746,7 @@ class InferenceDriverCasesProvidersValue(WireModel, frozen=True, extra="forbid")
 class InferenceDriverCasesModelsValue(WireModel, frozen=True, extra="forbid"):
     provider: InferenceDriverCasesInferenceProvider
     context_tokens: Annotated[int, Field(alias="contextTokens")]
+    max_input_tokens: Annotated[int | None, Field(alias="maxInputTokens")] = None
     max_output_tokens: Annotated[int, Field(alias="maxOutputTokens")]
     accepts_temperature: Annotated[bool | None, Field(alias="acceptsTemperature")] = None
     holds_to_schema: Annotated[bool | None, Field(alias="holdsToSchema")] = None

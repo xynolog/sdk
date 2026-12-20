@@ -32,6 +32,7 @@ public sealed record InferenceDriverCasesModelsValue
 {
     [global::Xynolog.Serialization.Wire("provider")] public required global::Xynolog.Protocol.InferenceDriverCasesInferenceProvider Provider { get; init; }
     [global::Xynolog.Serialization.Wire("contextTokens")] public required long ContextTokens { get; init; }
+    [global::Xynolog.Serialization.Wire("maxInputTokens")] public long? MaxInputTokens { get; init; }
     [global::Xynolog.Serialization.Wire("maxOutputTokens")] public required long MaxOutputTokens { get; init; }
     [global::Xynolog.Serialization.Wire("acceptsTemperature")] public bool? AcceptsTemperature { get; init; }
     [global::Xynolog.Serialization.Wire("holdsToSchema")] public bool? HoldsToSchema { get; init; }

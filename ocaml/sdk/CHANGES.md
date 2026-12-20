@@ -230,6 +230,11 @@ the coming release's, and gathers its changes as they land.
   knowledge base, a resource or an annotation is written and read, as
   `Protocol_data.Identifiers_link_cases.t`. The SDK writes and reads no link
   yet, so it runs none of its cases.
+- Protocol 1e7bd6e (protocol#257): `Records.Inference_limits`' `context_tokens`
+  is the most input a model takes, which is its window but for a model of
+  OpenAI's or Together's that the model catalogue says reads less.
+  `Protocol_data.Inference_driver_cases.models_value` gains `max_input_tokens`,
+  the most input a case's model reads, where the case states it.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

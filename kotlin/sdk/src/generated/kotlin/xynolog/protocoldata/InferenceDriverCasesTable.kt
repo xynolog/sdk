@@ -56,6 +56,7 @@ public data class InferenceDriverCasesProvidersValue(
 public data class InferenceDriverCasesModelsValue(
     public val provider: InferenceDriverCasesInferenceProvider,
     public val contextTokens: Long,
+    public val maxInputTokens: Long? = null,
     public val maxOutputTokens: Long,
     public val acceptsTemperature: Boolean? = null,
     public val holdsToSchema: Boolean? = null,
