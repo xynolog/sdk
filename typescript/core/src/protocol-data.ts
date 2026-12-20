@@ -6201,6 +6201,473 @@ export function identifiersKinds(
   );
 }
 
+export type InferenceDriverCasesInferenceProvider =
+  | 'anthropic'
+  | 'google'
+  | 'llamacpp'
+  | 'ollama'
+  | 'openai'
+  | 'together'
+  | 'vllm';
+
+export type InferenceDriverCasesProvidersValue = {
+  keyHeader: string;
+  keyValue: string;
+  atOnce: number;
+  checksYield: boolean;
+  connectSeconds: number;
+  limitsSeconds?: number;
+};
+
+export type InferenceDriverCasesModelsValue = {
+  provider: InferenceDriverCasesInferenceProvider;
+  contextTokens: number;
+  maxOutputTokens: number;
+  acceptsTemperature?: boolean;
+  holdsToSchema?: boolean;
+  thinkingOff?: true;
+  efforts?: string[];
+  leastBudget?: number;
+};
+
+export type InferenceDriverCasesFailure = {
+  row: string;
+  says: string;
+  raises?: string;
+  status?: number;
+  stopReason?: string;
+};
+
+export type InferenceDriverCasesUnmadeItem = {
+  why: string;
+  name: string;
+  model: string;
+  failure: InferenceDriverCasesFailure;
+};
+
+export type InferenceDriverCasesLimitsItem = {
+  why: string;
+  name: string;
+  model: string;
+  asked: string[];
+  status?: number;
+  answer?: Json;
+  answerText?: string;
+  limits?: Json;
+  failure?: InferenceDriverCasesFailure;
+  logged: string[];
+};
+
+export type InferenceDriverCasesService = 'worker' | 'librarian';
+
+export type InferenceDriverCasesElements = {
+  service: InferenceDriverCasesService;
+  format: string;
+};
+
+export type InferenceDriverCasesRequestsItem = {
+  why: string;
+  name: string;
+  model: string;
+  prompt: string;
+  maxTokens: number;
+  temperature: number;
+  elements?: InferenceDriverCasesElements;
+  path?: string;
+  body?: { [key: string]: Json };
+  failure?: InferenceDriverCasesFailure;
+};
+
+export type InferenceDriverCasesAnswersItem = {
+  why: string;
+  name: string;
+  model: string;
+  structured: boolean;
+  status?: number;
+  answer?: Json;
+  answerText?: string;
+  text?: string;
+  elements?: { [key: string]: Json }[];
+  stopReason?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  failure?: InferenceDriverCasesFailure;
+  logged: string[];
+};
+
+export type InferenceDriverCasesItemAnswersItem = {
+  status?: number;
+  headers?: { [key: string]: string };
+  dateIn?: number;
+  body?: { [key: string]: Json };
+};
+
+export type InferenceDriverCasesAskingsItem = {
+  why: string;
+  name: string;
+  provider?: InferenceDriverCasesInferenceProvider;
+  answers: InferenceDriverCasesItemAnswersItem[];
+  leastWaitsMs: number[];
+  mostWaitsMs?: number[];
+  fails?: string;
+};
+
+export type InferenceDriverCasesCountedItem = {
+  why: string;
+  name: string;
+  providers: InferenceDriverCasesInferenceProvider[];
+  structured: boolean;
+  fails?: string;
+  detail?: string;
+  outcome?: string;
+};
+
+export type InferenceDriverCasesTable = {
+  $comment: string;
+  providers: Partial<
+    Record<
+      InferenceDriverCasesInferenceProvider,
+      InferenceDriverCasesProvidersValue
+    >
+  >;
+  models: { [key: string]: InferenceDriverCasesModelsValue };
+  unmade: InferenceDriverCasesUnmadeItem[];
+  limits: InferenceDriverCasesLimitsItem[];
+  requests: InferenceDriverCasesRequestsItem[];
+  answers: InferenceDriverCasesAnswersItem[];
+  askings: InferenceDriverCasesAskingsItem[];
+  counted: InferenceDriverCasesCountedItem[];
+};
+
+const inferenceDriverCasesInferenceProviderShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'anthropic',
+    'google',
+    'llamacpp',
+    'ollama',
+    'openai',
+    'together',
+    'vllm',
+  ],
+};
+
+const inferenceDriverCasesProvidersValueShape: Shape = {
+  kinds: ['object'],
+  required: [
+    'keyHeader',
+    'keyValue',
+    'atOnce',
+    'checksYield',
+    'connectSeconds',
+  ],
+  members: {
+    keyHeader: { kinds: ['string'] },
+    keyValue: { kinds: ['string'] },
+    atOnce: { kinds: ['integer'] },
+    checksYield: { kinds: ['boolean'] },
+    connectSeconds: { kinds: ['integer'] },
+    limitsSeconds: { kinds: ['integer'] },
+  },
+  closed: [
+    'keyHeader',
+    'keyValue',
+    'atOnce',
+    'checksYield',
+    'connectSeconds',
+    'limitsSeconds',
+  ],
+};
+
+const inferenceDriverCasesModelsValueShape: Shape = {
+  kinds: ['object'],
+  required: ['provider', 'contextTokens', 'maxOutputTokens'],
+  members: {
+    provider: inferenceDriverCasesInferenceProviderShape,
+    contextTokens: { kinds: ['integer'] },
+    maxOutputTokens: { kinds: ['integer'] },
+    acceptsTemperature: { kinds: ['boolean'] },
+    holdsToSchema: { kinds: ['boolean'] },
+    thinkingOff: { enum: [true] },
+    efforts: { kinds: ['array'], items: { kinds: ['string'] } },
+    leastBudget: { kinds: ['integer'] },
+  },
+  closed: [
+    'provider',
+    'contextTokens',
+    'maxOutputTokens',
+    'acceptsTemperature',
+    'holdsToSchema',
+    'thinkingOff',
+    'efforts',
+    'leastBudget',
+  ],
+};
+
+const inferenceDriverCasesFailureShape: Shape = {
+  kinds: ['object'],
+  required: ['row', 'says'],
+  members: {
+    row: { kinds: ['string'] },
+    says: { kinds: ['string'] },
+    raises: { kinds: ['string'] },
+    status: { kinds: ['integer'] },
+    stopReason: { kinds: ['string'] },
+  },
+  closed: ['row', 'says', 'raises', 'status', 'stopReason'],
+};
+
+const inferenceDriverCasesUnmadeItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'model', 'failure'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    model: { kinds: ['string'] },
+    failure: inferenceDriverCasesFailureShape,
+  },
+  closed: ['why', 'name', 'model', 'failure'],
+};
+
+const inferenceDriverCasesLimitsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'model', 'asked', 'logged'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    model: { kinds: ['string'] },
+    asked: { kinds: ['array'], items: { kinds: ['string'] } },
+    status: { kinds: ['integer'] },
+    answer: {},
+    answerText: { kinds: ['string'] },
+    limits: {},
+    failure: inferenceDriverCasesFailureShape,
+    logged: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: [
+    'why',
+    'name',
+    'model',
+    'asked',
+    'status',
+    'answer',
+    'answerText',
+    'limits',
+    'failure',
+    'logged',
+  ],
+};
+
+const inferenceDriverCasesServiceShape: Shape = {
+  kinds: ['string'],
+  enum: ['worker', 'librarian'],
+};
+
+const inferenceDriverCasesElementsShape: Shape = {
+  kinds: ['object'],
+  required: ['service', 'format'],
+  members: {
+    service: inferenceDriverCasesServiceShape,
+    format: { kinds: ['string'] },
+  },
+  closed: ['service', 'format'],
+};
+
+const inferenceDriverCasesRequestsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'model', 'prompt', 'maxTokens', 'temperature'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    model: { kinds: ['string'] },
+    prompt: { kinds: ['string'] },
+    maxTokens: { kinds: ['integer'] },
+    temperature: { kinds: ['number'] },
+    elements: inferenceDriverCasesElementsShape,
+    path: { kinds: ['string'] },
+    body: { kinds: ['object'], values: {} },
+    failure: inferenceDriverCasesFailureShape,
+  },
+  closed: [
+    'why',
+    'name',
+    'model',
+    'prompt',
+    'maxTokens',
+    'temperature',
+    'elements',
+    'path',
+    'body',
+    'failure',
+  ],
+};
+
+const inferenceDriverCasesAnswersItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'model', 'structured', 'logged'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    model: { kinds: ['string'] },
+    structured: { kinds: ['boolean'] },
+    status: { kinds: ['integer'] },
+    answer: {},
+    answerText: { kinds: ['string'] },
+    text: { kinds: ['string'] },
+    elements: { kinds: ['array'], items: { kinds: ['object'], values: {} } },
+    stopReason: { kinds: ['string'] },
+    inputTokens: { kinds: ['integer'] },
+    outputTokens: { kinds: ['integer'] },
+    failure: inferenceDriverCasesFailureShape,
+    logged: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: [
+    'why',
+    'name',
+    'model',
+    'structured',
+    'status',
+    'answer',
+    'answerText',
+    'text',
+    'elements',
+    'stopReason',
+    'inputTokens',
+    'outputTokens',
+    'failure',
+    'logged',
+  ],
+};
+
+const inferenceDriverCasesItemAnswersItemShape: Shape = {
+  kinds: ['object'],
+  members: {
+    status: { kinds: ['integer'] },
+    headers: { kinds: ['object'], values: { kinds: ['string'] } },
+    dateIn: { kinds: ['integer'] },
+    body: { kinds: ['object'], values: {} },
+  },
+  closed: ['status', 'headers', 'dateIn', 'body'],
+};
+
+const inferenceDriverCasesAskingsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'answers', 'leastWaitsMs'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    provider: inferenceDriverCasesInferenceProviderShape,
+    answers: {
+      kinds: ['array'],
+      items: inferenceDriverCasesItemAnswersItemShape,
+    },
+    leastWaitsMs: { kinds: ['array'], items: { kinds: ['integer'] } },
+    mostWaitsMs: { kinds: ['array'], items: { kinds: ['integer'] } },
+    fails: { kinds: ['string'] },
+  },
+  closed: [
+    'why',
+    'name',
+    'provider',
+    'answers',
+    'leastWaitsMs',
+    'mostWaitsMs',
+    'fails',
+  ],
+};
+
+const inferenceDriverCasesCountedItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'name', 'providers', 'structured'],
+  members: {
+    why: { kinds: ['string'] },
+    name: { kinds: ['string'] },
+    providers: {
+      kinds: ['array'],
+      items: inferenceDriverCasesInferenceProviderShape,
+    },
+    structured: { kinds: ['boolean'] },
+    fails: { kinds: ['string'] },
+    detail: { kinds: ['string'] },
+    outcome: { kinds: ['string'] },
+  },
+  closed: [
+    'why',
+    'name',
+    'providers',
+    'structured',
+    'fails',
+    'detail',
+    'outcome',
+  ],
+};
+
+const inferenceDriverCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: [
+    '$comment',
+    'providers',
+    'models',
+    'unmade',
+    'limits',
+    'requests',
+    'answers',
+    'askings',
+    'counted',
+  ],
+  members: {
+    $comment: { kinds: ['string'] },
+    providers: {
+      kinds: ['object'],
+      names: inferenceDriverCasesInferenceProviderShape,
+      values: inferenceDriverCasesProvidersValueShape,
+    },
+    models: { kinds: ['object'], values: inferenceDriverCasesModelsValueShape },
+    unmade: { kinds: ['array'], items: inferenceDriverCasesUnmadeItemShape },
+    limits: { kinds: ['array'], items: inferenceDriverCasesLimitsItemShape },
+    requests: {
+      kinds: ['array'],
+      items: inferenceDriverCasesRequestsItemShape,
+    },
+    answers: { kinds: ['array'], items: inferenceDriverCasesAnswersItemShape },
+    askings: { kinds: ['array'], items: inferenceDriverCasesAskingsItemShape },
+    counted: { kinds: ['array'], items: inferenceDriverCasesCountedItemShape },
+  },
+  closed: [
+    '$comment',
+    'providers',
+    'models',
+    'unmade',
+    'limits',
+    'requests',
+    'answers',
+    'askings',
+    'counted',
+  ],
+};
+
+/** protocol/specs/src/inference/driver-cases.json, read as its table's model. */
+export function inferenceDriverCases(root: string): InferenceDriverCasesTable {
+  return printed<InferenceDriverCasesTable>(
+    root,
+    'specs/src/inference/driver-cases.json',
+    inferenceDriverCasesTableShape,
+  );
+}
+
+const inferenceProviderKeysInferenceProviderShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'anthropic',
+    'google',
+    'llamacpp',
+    'ollama',
+    'openai',
+    'together',
+    'vllm',
+  ],
+};
+
 const inferenceProviderKeysKeyShape: Shape = {
   kinds: ['string'],
   enum: ['always', 'where-set', 'never'],
@@ -6223,6 +6690,7 @@ const inferenceProviderKeysTableShape: Shape = {
     $comment: { kinds: ['string'] },
     providers: {
       kinds: ['object'],
+      names: inferenceProviderKeysInferenceProviderShape,
       values: inferenceProviderKeysProvidersValueShape,
     },
   },
@@ -9572,6 +10040,11 @@ const serviceTelemetryTelemetryInstrumentShape: Shape = {
   enum: ['counter', 'up-down counter', 'gauge', 'histogram'],
 };
 
+const serviceTelemetryTelemetryUnitShape: Shape = {
+  kinds: ['string'],
+  enum: ['ms', 's', 'By'],
+};
+
 const serviceTelemetryTelemetryGatewayConfigTypeShape: Shape = {
   kinds: ['string'],
   enum: ['in-process', 'nats'],
@@ -9587,6 +10060,7 @@ const serviceTelemetryTelemetryMetricsItemShape: Shape = {
       items: serviceTelemetryTelemetryServicesItemShape,
     },
     instrument: serviceTelemetryTelemetryInstrumentShape,
+    unit: serviceTelemetryTelemetryUnitShape,
     when: serviceTelemetryTelemetryWhenShape,
     planes: {
       kinds: ['array'],
@@ -9602,6 +10076,7 @@ const serviceTelemetryTelemetryMetricsItemShape: Shape = {
     'name',
     'services',
     'instrument',
+    'unit',
     'when',
     'planes',
     'meaning',
@@ -16603,6 +17078,7 @@ export const TABLES = {
   graphSchema: graphSchema,
   graphStoreCases: graphStoreCases,
   identifiersKinds: identifiersKinds,
+  inferenceDriverCases: inferenceDriverCases,
   inferenceProviderKeys: inferenceProviderKeys,
   jobsBudgets: jobsBudgets,
   jobsFilterCases: jobsFilterCases,
@@ -17212,6 +17688,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Neo4jGraphConfig.json',
   'https://xynolog.org/protocol/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/InferenceDriverCases.json',
   'https://xynolog.org/protocol/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json',
@@ -18391,6 +18868,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Neo4jUri.json': 'specs/src/graph/Neo4jUri.json',
   'https://xynolog.org/protocol/IdentifiersKinds.json':
     'specs/src/identifiers/IdentifiersKinds.json',
+  'https://xynolog.org/protocol/InferenceDriverCases.json':
+    'specs/src/inference/InferenceDriverCases.json',
   'https://xynolog.org/protocol/InferenceProviderKeys.json':
     'specs/src/inference/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json':

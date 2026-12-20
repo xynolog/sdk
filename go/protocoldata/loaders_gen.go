@@ -64,6 +64,7 @@ var Tables = []Table{
 	{Name: "GraphSchema", Load: protocoltable.Untyped(LoadGraphSchema)},
 	{Name: "GraphStoreCases", Load: protocoltable.Untyped(LoadGraphStoreCases)},
 	{Name: "IdentifiersKinds", Load: protocoltable.Untyped(LoadIdentifiersKinds)},
+	{Name: "InferenceDriverCases", Load: protocoltable.Untyped(LoadInferenceDriverCases)},
 	{Name: "InferenceProviderKeys", Load: protocoltable.Untyped(LoadInferenceProviderKeys)},
 	{Name: "JobsBudgets", Load: protocoltable.Untyped(LoadJobsBudgets)},
 	{Name: "JobsFilterCases", Load: protocoltable.Untyped(LoadJobsFilterCases)},
@@ -392,6 +393,12 @@ func LoadGraphStoreCases(root string) GraphStoreCases {
 // at root.
 func LoadIdentifiersKinds(root string) api.IdentifiersKinds {
 	return protocoltable.Load[api.IdentifiersKinds](root, "specs/src/identifiers/kinds.json")
+}
+
+// LoadInferenceDriverCases is specs/src/inference/driver-cases.json of the
+// tree laid at root.
+func LoadInferenceDriverCases(root string) InferenceDriverCases {
+	return protocoltable.Load[InferenceDriverCases](root, "specs/src/inference/driver-cases.json")
 }
 
 // LoadInferenceProviderKeys is specs/src/inference/provider-keys.json of the
@@ -1342,6 +1349,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json",
+	"https://xynolog.org/protocol/InferenceDriverCases.json",
 	"https://xynolog.org/protocol/InferenceProviderKeys.json",
 	"https://xynolog.org/protocol/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json",
@@ -1994,6 +2002,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json":                        "specs/src/graph/Neo4jGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jUri.json":                                "specs/src/graph/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json":                        "specs/src/identifiers/IdentifiersKinds.json",
+	"https://xynolog.org/protocol/InferenceDriverCases.json":                    "specs/src/inference/InferenceDriverCases.json",
 	"https://xynolog.org/protocol/InferenceProviderKeys.json":                   "specs/src/inference/InferenceProviderKeys.json",
 	"https://xynolog.org/protocol/JobsBudgets.json":                             "specs/src/jobs/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json":                         "specs/src/jobs/JobsFilterCases.json",

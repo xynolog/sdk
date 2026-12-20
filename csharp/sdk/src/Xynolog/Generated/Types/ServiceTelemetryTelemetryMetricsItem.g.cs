@@ -10,6 +10,7 @@ public sealed record ServiceTelemetryTelemetryMetricsItem
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
     [global::Xynolog.Serialization.Wire("services")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.ServiceTelemetryTelemetrySpansItemServicesItem> Services { get; init; }
     [global::Xynolog.Serialization.Wire("instrument")] public required global::Xynolog.Types.ServiceTelemetryTelemetryMetricsItemInstrument Instrument { get; init; }
+    [global::Xynolog.Serialization.Wire("unit")] public global::Xynolog.Types.ServiceTelemetryTelemetryMetricsItemUnit? Unit { get; init; }
     [global::Xynolog.Serialization.Wire("when")] public required global::Xynolog.Types.ServiceTelemetryTelemetrySpansItemWhen When { get; init; }
     [global::Xynolog.Serialization.Wire("planes")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.GatewayConfigSignalType>? Planes { get; init; }
     [global::Xynolog.Serialization.Wire("meaning")] public required string Meaning { get; init; }

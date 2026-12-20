@@ -2728,10 +2728,12 @@ export interface components {
     };
     /**
      * A model's ceilings as its engine has learned them: from the provider
-     * itself where the provider states them (Anthropic's Models API,
-     * WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the
-     * model catalogue the service's document names (B4). Semantics differ by
-     * provider shape: Anthropic reports maximum input tokens in contextTokens
+     * itself where the provider states them (WORKER-SERVICE.md: Ollama's
+     * /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the
+     * window of Together's model list, M8), and otherwise from the model
+     * catalogue the service's document names (B4): all of an OpenAI model's
+     * (M7), and what a Together model writes. Semantics differ by provider
+     * shape: Anthropic and Google report maximum input tokens in contextTokens
      * with a separate output ceiling in maxOutputTokens; Ollama reports the
      * shared input+output window and mirrors it into both fields (there is no
      * separate output ceiling), so maxOutputTokens === contextTokens signals a
@@ -2739,8 +2741,9 @@ export interface components {
      */
     InferenceLimits: {
       /**
-       * The context window in tokens. Anthropic: maximum input tokens (output
-       * has its own ceiling). Ollama: the shared input+output window.
+       * The context window in tokens. Anthropic and Google: maximum input
+       * tokens (output has its own ceiling). Ollama, OpenAI and Together: the
+       * shared input+output window.
        */
       contextTokens: number;
       /**
@@ -2753,7 +2756,8 @@ export interface components {
        * (Anthropic: false, since under version 2026-10-21 of its API, which
        * every request of an Anthropic engine names, the provider refuses a
        * temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
-       * M2). Consumers treat only an explicit false as 'hide temperature
+       * M2; Google, OpenAI and Together: what the model catalogue says, M6 to
+       * M8). Consumers treat only an explicit false as 'hide temperature
        * controls' — absence means no claim.
        */
       acceptsTemperature?: boolean;
@@ -4625,9 +4629,8 @@ export interface components {
      * refused, since encryption to a server nobody verified proves nothing
      * about who answers. A private certificate authority is trusted through the
      * system certificates of the container that connects. `http://` or
-     * `https://` is the server's Query API (`http://host:7474`). The Python
-     * Weaver and Librarian speak Bolt only, and refuse an HTTP address when
-     * they start.
+     * `https://` is the server's Query API (`http://host:7474`). A service that
+     * speaks Bolt only refuses an HTTP address when it starts.
      */
     Neo4jUri: string & { readonly __brand: 'Neo4jUri' };
     /**
@@ -8925,7 +8928,12 @@ export interface tables {
      * Each provider, by its name (InferenceProvider): every provider, and no
      * other.
      */
-    providers: { [key: string]: InferenceProviderKeysProvidersValue };
+    providers: Partial<
+      Record<
+        components['schemas']['InferenceProvider'],
+        InferenceProviderKeysProvidersValue
+      >
+    >;
   };
   /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
   JobsBudgets: {
@@ -9183,14 +9191,15 @@ export interface tables {
     /** Each `{said}` of `wait-stated`. */
     waits: WorkerMessagesWaitsItem[];
     /**
-     * Each `{said}` that is a refusal's own words: a provider's, in
-     * `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
-     * `pdf-uncompiled`, where the compiler had none.
+     * Each hole of an error that has words of its own: the `{source}` of an
+     * error of learning a model's limits, by provider, and the `{said}` of
+     * `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
      */
     said: WorkerMessagesSaidItem[];
     /**
-     * Each part of `withheld`'s `{why}`, in the order of its rows: a part is
-     * there where its `situation` holds, and `{why}` is empty where none does.
+     * Each part of the `{why}` of `withheld` and of `generation-failed`, in the
+     * order of its rows: a part is there where its `situation` holds, and
+     * `{why}` is empty where none does.
      */
     stopDetails: WorkerMessagesStopDetailsItem[];
     /**
@@ -10446,9 +10455,11 @@ export type Inference = components['schemas']['Inference'];
 
 /**
  * A model's ceilings as its engine has learned them: from the provider itself
- * where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5;
- * Ollama's /api/show, M2), and otherwise from the model catalogue the service's
- * document names (B4). Semantics differ by provider shape: Anthropic reports
+ * where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2;
+ * Anthropic's Models API, M5; Google's models.get, M6; the window of Together's
+ * model list, M8), and otherwise from the model catalogue the service's
+ * document names (B4): all of an OpenAI model's (M7), and what a Together model
+ * writes. Semantics differ by provider shape: Anthropic and Google report
  * maximum input tokens in contextTokens with a separate output ceiling in
  * maxOutputTokens; Ollama reports the shared input+output window and mirrors it
  * into both fields (there is no separate output ceiling), so maxOutputTokens
@@ -13804,6 +13815,11 @@ export type ServiceTelemetryTelemetryMetricsItem = {
   services: ServiceTelemetryTelemetrySpansItemServicesItem[];
   /** The metric's instrument. */
   instrument: ServiceTelemetryTelemetryMetricsItemInstrument;
+  /**
+   * What its values are in, as UCUM writes it: the unit the metric is exported
+   * with. Absent where its values count things, and it is exported with none.
+   */
+  unit?: ServiceTelemetryTelemetryMetricsItemUnit;
   /** When the row arrives. */
   when: ServiceTelemetryTelemetrySpansItemWhen;
   /** The only signal planes a gateway row arrives on. */
@@ -13817,6 +13833,12 @@ export type ServiceTelemetryTelemetryMetricsItem = {
 /** The metric's instrument. */
 export type ServiceTelemetryTelemetryMetricsItemInstrument =
   'counter' | 'up-down counter' | 'gauge' | 'histogram';
+
+/**
+ * What its values are in, as UCUM writes it: the unit the metric is exported
+ * with. Absent where its values count things, and it is exported with none.
+ */
+export type ServiceTelemetryTelemetryMetricsItemUnit = 'ms' | 's' | 'By';
 
 export type GatewayConfigSignalType = 'in-process' | 'nats';
 
@@ -13917,8 +13939,8 @@ export type WorkerMessagesWaitsItem = {
   /** When it is written, and what fills each `{name}` of its text. */
   situation: string;
   /**
-   * The wait, as the header stated it. A `{name}` in it is filled with what the
-   * row's `situation` names, and nothing else in it varies.
+   * The wait, as the refusal stated it. A `{name}` in it is filled with what
+   * the row's `situation` names, and nothing else in it varies.
    */
   said: string;
 };
@@ -13929,8 +13951,8 @@ export type WorkerMessagesSaidItem = {
   /** When it is written, and what fills each `{name}` of its text. */
   situation: string;
   /**
-   * What the refusal says. A `{name}` in it is filled with what the row's
-   * `situation` names, and nothing else in it varies.
+   * The words. A `{name}` in it is filled with what the row's `situation`
+   * names, and nothing else in it varies.
    */
   said: string;
 };

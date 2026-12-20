@@ -92,7 +92,9 @@ const job: RetryRule = {
   rationale:
     'A job retry budget, where the cost of NOT retrying is a discarded long-running ' +
     'attempt. 5xx is included where the boot rule excludes it, because the alternative is ' +
-    'throwing away paid work over one unclassified fault. 408 joins as an explicit timeout. ' +
+    'throwing away paid work over one unclassified fault. 408 joins as an explicit timeout, ' +
+    'and 409 as a conflict with what something else holds just then, which may have let go ' +
+    'by the next attempt. ' +
     'The price of a wrong "transient" is a re-pay, not a corrupted write — which is what ' +
     'makes the wider answer affordable here and not at boot. Two facts, both settled ' +
     '2026-09-12, say how affordable: a 5xx arriving at a job has ALREADY failed three ' +

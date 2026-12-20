@@ -13,7 +13,7 @@ export const RETRY_RULES: tables['RetryRules'] = {
     statuses: [HttpStatus(429), HttpStatus(503), HttpStatus(504)],
   },
   job: {
-    statuses: [HttpStatus(408), HttpStatus(429)],
+    statuses: [HttpStatus(408), HttpStatus(409), HttpStatus(429)],
     statusFrom: HttpStatus(500),
   },
   transport: {

@@ -36,6 +36,9 @@ __all__ = [
     "HELD_JOB_STALL_CHECK_MS",
     "HELD_JOB_STALL_MS",
     "HOVER_DELAY_MS",
+    "INFERENCE_HEARTBEAT_MS",
+    "INFERENCE_LIMITS_TIMEOUT_MS",
+    "INFERENCE_TIMEOUT_MS",
     "JOB_CLAIM_TIMEOUT_MS",
     "JOB_POLL_MS",
     "JOB_POLL_TIMEOUT_MS",
@@ -158,8 +161,8 @@ GENERATION_STALL_ASSUMED_TOKENS_COUNT: Final = 500
 
 # How long a delegated job a client's state is following may say nothing before that state says
 # the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on,
-# the state keeps following it, and a completion that arrives later still ends it. Above the
-# worker's heartbeat, so reaching it means silence and not a long call.
+# the state keeps following it, and a completion that arrives later still ends it. Above
+# `inferenceHeartbeatMs`, so reaching it means silence and not a long call.
 DELEGATE_SILENCE_MS: Final = 180000
 
 # How long a party that takes jobs waits for the answer to one claim (`job:claim`), from the
@@ -202,6 +205,20 @@ GENERATED_TEXT_ASKS_COUNT: Final = 8
 # only long.
 PDF_COMPILE_TIMEOUT_MS: Final = 30000
 
+# How long a worker gives one generation, from its request to the whole of its answer, with
+# every asking again of it and the waits between them (WORKER-SERVICE.md F9). One not answered
+# by then is ended. Without it a request its provider never answers holds its engine for good,
+# since an engine that holds a job claims no other. A slow model on a long prompt writes for
+# minutes, and not for tens of them: a detection asks for no more than is written in half of
+# this (definitions/tables/worker/chunk_plan_cases.ml).
+INFERENCE_TIMEOUT_MS: Final = 600000
+
+# How often a worker says again where a detection stands while it awaits a generation
+# (`job:report-progress`). A text that is one piece crosses no boundary between pieces, so a job
+# on it would otherwise say nothing from its first asking to its last, and whoever follows it
+# would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
+INFERENCE_HEARTBEAT_MS: Final = 15000
+
 # How long a viewer waits before it asks again for a resource's anchored text (`GET
 # /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that
 # got no answer. The Archivist holds an ask while the Smelter reads the content and answers as
@@ -226,6 +243,12 @@ DISCOVERY_INTERVAL_MS: Final = 5000
 # How many of the resources open in a knowledge base a registry checks against it at once when
 # its session comes up. A connection that has just opened is not handed every check together.
 CHECKS_AT_ONCE_COUNT: Final = 4
+
+# How long a service asked for its engines' limits waits for what a provider says of one
+# (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of
+# the answer, so that one provider that is slow or gone does not keep back what the others said.
+# Whoever asks is choosing a model, and is told of the rest at once.
+INFERENCE_LIMITS_TIMEOUT_MS: Final = 1500
 
 # Every entry's name, as the table states it.
 TIMING_NAMES: Final[tuple[str, ...]] = (
@@ -266,11 +289,14 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "markCommitTimeoutMs",
     "generatedTextAsksCount",
     "pdfCompileTimeoutMs",
+    "inferenceTimeoutMs",
+    "inferenceHeartbeatMs",
     "anchoredTextReaskMs",
     "hoverDelayMs",
     "searchDebounceMs",
     "discoveryIntervalMs",
     "checksAtOnceCount",
+    "inferenceLimitsTimeoutMs",
 )
 
 

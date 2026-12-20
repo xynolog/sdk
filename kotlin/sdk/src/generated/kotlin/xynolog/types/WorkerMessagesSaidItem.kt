@@ -13,7 +13,7 @@ public data class WorkerMessagesSaidItem(
     public val name: String,
     /** When it is written, and what fills each `{name}` of its text. */
     public val situation: String,
-    /** What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies. */
+    /** The words. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies. */
     public val said: String,
 ) {
     /** How Java makes a `WorkerMessagesSaidItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -194,7 +194,7 @@ let table : t =
         `codes`. No rule retries 401: a refused credential is renewed before \
         any rule is asked.";
      boot = ({ statuses = [ 429; 503; 504 ] } : boot);
-     job = ({ statuses = [ 408; 429 ]; status_from = 500 } : job);
+     job = ({ statuses = [ 408; 409; 429 ]; status_from = 500 } : job);
      transport =
        ({
           statuses = [ 408; 413; 429; 500; 502; 503; 504 ];

@@ -195,6 +195,10 @@ public enum ProtocolData: Sendable {
   public static func identifiersKinds(_ root: URL) throws -> IdentifiersKinds {
     return try readTable(root, "specs/src/identifiers/kinds.json")
   }
+  /// specs/src/inference/driver-cases.json of the tree laid at `root`.
+  public static func inferenceDriverCases(_ root: URL) throws -> InferenceDriverCasesTable {
+    return try readTable(root, "specs/src/inference/driver-cases.json")
+  }
   /// specs/src/inference/provider-keys.json of the tree laid at `root`.
   public static func inferenceProviderKeys(_ root: URL) throws -> InferenceProviderKeys {
     return try readTable(root, "specs/src/inference/provider-keys.json")
@@ -542,6 +546,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/graph/schema.json", load: ProtocolData.graphSchema),
     Table(file: "specs/src/graph/store-cases.json", load: ProtocolData.graphStoreCases),
     Table(file: "specs/src/identifiers/kinds.json", load: ProtocolData.identifiersKinds),
+    Table(file: "specs/src/inference/driver-cases.json", load: ProtocolData.inferenceDriverCases),
     Table(file: "specs/src/inference/provider-keys.json", load: ProtocolData.inferenceProviderKeys),
     Table(file: "specs/src/jobs/budgets.json", load: ProtocolData.jobsBudgets),
     Table(file: "specs/src/jobs/filter-cases.json", load: ProtocolData.jobsFilterCases),
@@ -1174,6 +1179,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Neo4jGraphConfig.json",
     "https://xynolog.org/protocol/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json",
+    "https://xynolog.org/protocol/InferenceDriverCases.json",
     "https://xynolog.org/protocol/InferenceProviderKeys.json",
     "https://xynolog.org/protocol/JobsBudgets.json",
     "https://xynolog.org/protocol/JobsFilterCases.json",
@@ -2202,6 +2208,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
     "https://xynolog.org/protocol/IdentifiersKinds.json":
       "specs/src/identifiers/IdentifiersKinds.json",
+    "https://xynolog.org/protocol/InferenceDriverCases.json":
+      "specs/src/inference/InferenceDriverCases.json",
     "https://xynolog.org/protocol/InferenceProviderKeys.json":
       "specs/src/inference/InferenceProviderKeys.json",
     "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",

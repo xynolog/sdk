@@ -678,47 +678,51 @@ let serviceTextRows: [ServiceTextRow] = [
       contextTokens: "{contextTokens}", scaffoldTokens: "{scaffoldTokens}",
       inputBudget: "{inputBudget}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsOllamaRefused", table: "worker/messages.json",
+    function: "workerMessagesErrorsRefused", table: "worker/messages.json",
     place: ["errors", "6", "error"],
-    filled: workerMessagesErrorsOllamaRefused(status: "{status}", body: "{body}")),
+    filled: workerMessagesErrorsRefused(
+      called: "{called}", status: "{status}", message: "{message}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsAnthropicRefused", table: "worker/messages.json",
-    place: ["errors", "7", "error"], filled: workerMessagesErrorsAnthropicRefused(said: "{said}")),
+    function: "workerMessagesErrorsGenerationUnanswered", table: "worker/messages.json",
+    place: ["errors", "7", "error"],
+    filled: workerMessagesErrorsGenerationUnanswered(model: "{model}", called: "{called}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsGenerationFailed", table: "worker/messages.json",
+    place: ["errors", "8", "error"],
+    filled: workerMessagesErrorsGenerationFailed(called: "{called}", code: "{code}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesErrorsUnreadable", table: "worker/messages.json",
-    place: ["errors", "8", "error"],
+    place: ["errors", "9", "error"],
     filled: workerMessagesErrorsUnreadable(detail: "{detail}", stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesErrorsWaitStated", table: "worker/messages.json",
-    place: ["errors", "9", "error"],
+    place: ["errors", "10", "error"],
     filled: workerMessagesErrorsWaitStated(failure: "{failure}", said: "{said}")),
   ServiceTextRow(
     function: "workerMessagesErrorsWithheld", table: "worker/messages.json",
-    place: ["errors", "10", "error"], filled: workerMessagesErrorsWithheld(why: "{why}")),
+    place: ["errors", "11", "error"],
+    filled: workerMessagesErrorsWithheld(reason: "{reason}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesErrorsNoStructuredOutputs", table: "worker/messages.json",
-    place: ["errors", "11", "error"],
+    place: ["errors", "12", "error"],
     filled: workerMessagesErrorsNoStructuredOutputs(model: "{model}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsOllamaLimitsRefused", table: "worker/messages.json",
-    place: ["errors", "12", "error"],
-    filled: workerMessagesErrorsOllamaLimitsRefused(
-      model: "{model}", status: "{status}", said: "{said}")),
-  ServiceTextRow(
-    function: "workerMessagesErrorsAnthropicLimitsRefused", table: "worker/messages.json",
+    function: "workerMessagesErrorsCatalogueNoStructuredOutputs", table: "worker/messages.json",
     place: ["errors", "13", "error"],
-    filled: workerMessagesErrorsAnthropicLimitsRefused(
-      model: "{model}", status: "{status}", said: "{said}")),
+    filled: workerMessagesErrorsCatalogueNoStructuredOutputs(model: "{model}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsNoContextLength", table: "worker/messages.json",
-    place: ["errors", "14", "error"], filled: workerMessagesErrorsNoContextLength(model: "{model}")),
+    function: "workerMessagesErrorsLimitsRefused", table: "worker/messages.json",
+    place: ["errors", "14", "error"],
+    filled: workerMessagesErrorsLimitsRefused(
+      model: "{model}", source: "{source}", status: "{status}", message: "{message}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsNoCeilings", table: "worker/messages.json",
-    place: ["errors", "15", "error"], filled: workerMessagesErrorsNoCeilings(model: "{model}")),
+    function: "workerMessagesErrorsLimitsUnanswered", table: "worker/messages.json",
+    place: ["errors", "15", "error"],
+    filled: workerMessagesErrorsLimitsUnanswered(model: "{model}", source: "{source}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsAnthropicLimitsUnanswered", table: "worker/messages.json",
+    function: "workerMessagesErrorsLimitsUnstated", table: "worker/messages.json",
     place: ["errors", "16", "error"],
-    filled: workerMessagesErrorsAnthropicLimitsUnanswered(model: "{model}")),
+    filled: workerMessagesErrorsLimitsUnstated(model: "{model}", source: "{source}")),
   ServiceTextRow(
     function: "workerMessagesErrorsUnsupportedOutput", table: "worker/messages.json",
     place: ["errors", "17", "error"],
@@ -754,9 +758,18 @@ let serviceTextRows: [ServiceTextRow] = [
     filled: workerMessagesFactoryCatalogueLacksModel(
       generatedAt: "{generatedAt}", model: "{model}", provider: "{provider}")),
   ServiceTextRow(
+    function: "workerMessagesFactoryEffortUnsendable", table: "worker/messages.json",
+    place: ["factory", "3", "refused"],
+    filled: workerMessagesFactoryEffortUnsendable(
+      effort: "{effort}", model: "{model}", called: "{called}")),
+  ServiceTextRow(
     function: "workerMessagesFactoryNotMade", table: "worker/messages.json",
-    place: ["factory", "3", "refused"], filled: workerMessagesFactoryNotMade(provider: "{provider}")
+    place: ["factory", "4", "refused"], filled: workerMessagesFactoryNotMade(provider: "{provider}")
   ),
+  ServiceTextRow(
+    function: "workerMessagesFactoryUnready", table: "worker/messages.json",
+    place: ["factory", "5", "refused"],
+    filled: workerMessagesFactoryUnready(called: "{called}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesDetailsNotJson", table: "worker/messages.json",
     place: ["details", "0", "detail"], filled: workerMessagesDetailsNotJson()),
@@ -770,6 +783,12 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "workerMessagesDetailsNotAnObject", table: "worker/messages.json",
     place: ["details", "3", "detail"], filled: workerMessagesDetailsNotAnObject()),
   ServiceTextRow(
+    function: "workerMessagesDetailsSeveral", table: "worker/messages.json",
+    place: ["details", "4", "detail"], filled: workerMessagesDetailsSeveral(count: "{count}")),
+  ServiceTextRow(
+    function: "workerMessagesDetailsNoElements", table: "worker/messages.json",
+    place: ["details", "5", "detail"], filled: workerMessagesDetailsNoElements()),
+  ServiceTextRow(
     function: "workerMessagesWaitsSeconds", table: "worker/messages.json",
     place: ["waits", "0", "said"], filled: workerMessagesWaitsSeconds(seconds: "{seconds}")),
   ServiceTextRow(
@@ -777,19 +796,33 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["waits", "1", "said"],
     filled: workerMessagesWaitsMilliseconds(milliseconds: "{milliseconds}")),
   ServiceTextRow(
-    function: "workerMessagesSaidAnthropic", table: "worker/messages.json",
-    place: ["said", "0", "said"],
-    filled: workerMessagesSaidAnthropic(status: "{status}", message: "{message}")),
+    function: "workerMessagesWaitsDelay", table: "worker/messages.json",
+    place: ["waits", "2", "said"], filled: workerMessagesWaitsDelay(delay: "{delay}")),
+  ServiceTextRow(
+    function: "workerMessagesSaidLimitsFromOllama", table: "worker/messages.json",
+    place: ["said", "0", "said"], filled: workerMessagesSaidLimitsFromOllama()),
+  ServiceTextRow(
+    function: "workerMessagesSaidLimitsFromAnthropic", table: "worker/messages.json",
+    place: ["said", "1", "said"], filled: workerMessagesSaidLimitsFromAnthropic()),
+  ServiceTextRow(
+    function: "workerMessagesSaidLimitsFromGoogle", table: "worker/messages.json",
+    place: ["said", "2", "said"], filled: workerMessagesSaidLimitsFromGoogle()),
+  ServiceTextRow(
+    function: "workerMessagesSaidLimitsFromTogether", table: "worker/messages.json",
+    place: ["said", "3", "said"], filled: workerMessagesSaidLimitsFromTogether()),
   ServiceTextRow(
     function: "workerMessagesSaidCompileTimedOut", table: "worker/messages.json",
-    place: ["said", "1", "said"], filled: workerMessagesSaidCompileTimedOut(seconds: "{seconds}")),
+    place: ["said", "4", "said"], filled: workerMessagesSaidCompileTimedOut(seconds: "{seconds}")),
   ServiceTextRow(
     function: "workerMessagesStopDetailsCategory", table: "worker/messages.json",
     place: ["stopDetails", "0", "said"],
     filled: workerMessagesStopDetailsCategory(category: "{category}")),
   ServiceTextRow(
+    function: "workerMessagesStopDetailsPromptBlocked", table: "worker/messages.json",
+    place: ["stopDetails", "1", "said"], filled: workerMessagesStopDetailsPromptBlocked()),
+  ServiceTextRow(
     function: "workerMessagesStopDetailsExplanation", table: "worker/messages.json",
-    place: ["stopDetails", "1", "said"],
+    place: ["stopDetails", "2", "said"],
     filled: workerMessagesStopDetailsExplanation(explanation: "{explanation}")),
   ServiceTextRow(
     function: "workerMessagesLoggedRefusedFieldsDomain", table: "worker/messages.json",
@@ -820,170 +853,490 @@ let serviceTextRows: [ServiceTextRow] = [
     table: "worker/messages.json", place: ["logged", "3", "fields", "thinkingChars"],
     filled: workerMessagesLoggedOllamaThinkingFieldsThinkingChars(thinkingChars: "{thinkingChars}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedOllamaRefusedFieldsModel", table: "worker/messages.json",
-    place: ["logged", "4", "fields", "model"],
-    filled: workerMessagesLoggedOllamaRefusedFieldsModel(model: "{model}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedOllamaRefusedFieldsStatus", table: "worker/messages.json",
-    place: ["logged", "4", "fields", "status"],
-    filled: workerMessagesLoggedOllamaRefusedFieldsStatus(status: "{status}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedOllamaRefusedFieldsBody", table: "worker/messages.json",
-    place: ["logged", "4", "fields", "body"],
-    filled: workerMessagesLoggedOllamaRefusedFieldsBody(body: "{body}")),
-  ServiceTextRow(
     function: "workerMessagesLoggedOllamaEmptyFieldsModel", table: "worker/messages.json",
-    place: ["logged", "5", "fields", "model"],
+    place: ["logged", "4", "fields", "model"],
     filled: workerMessagesLoggedOllamaEmptyFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedOllamaEmptyFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "5", "fields", "stopReason"],
+    place: ["logged", "4", "fields", "stopReason"],
     filled: workerMessagesLoggedOllamaEmptyFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesLoggedOllamaAnsweredFieldsModel", table: "worker/messages.json",
-    place: ["logged", "6", "fields", "model"],
+    place: ["logged", "5", "fields", "model"],
     filled: workerMessagesLoggedOllamaAnsweredFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedOllamaAnsweredFieldsTextLength", table: "worker/messages.json",
-    place: ["logged", "6", "fields", "textLength"],
+    place: ["logged", "5", "fields", "textLength"],
     filled: workerMessagesLoggedOllamaAnsweredFieldsTextLength(textLength: "{textLength}")),
   ServiceTextRow(
     function: "workerMessagesLoggedOllamaAnsweredFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "6", "fields", "stopReason"],
+    place: ["logged", "5", "fields", "stopReason"],
     filled: workerMessagesLoggedOllamaAnsweredFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedFieldsModel", table: "worker/messages.json",
+    function: "workerMessagesLoggedAskedFieldsModel", table: "worker/messages.json",
+    place: ["logged", "6", "fields", "model"],
+    filled: workerMessagesLoggedAskedFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAskedFieldsPromptLength", table: "worker/messages.json",
+    place: ["logged", "6", "fields", "promptLength"],
+    filled: workerMessagesLoggedAskedFieldsPromptLength(promptLength: "{promptLength}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAskedFieldsMaxTokens", table: "worker/messages.json",
+    place: ["logged", "6", "fields", "maxTokens"],
+    filled: workerMessagesLoggedAskedFieldsMaxTokens(maxTokens: "{maxTokens}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAskedStructuredFieldsModel", table: "worker/messages.json",
     place: ["logged", "7", "fields", "model"],
-    filled: workerMessagesLoggedAnthropicAskedFieldsModel(model: "{model}")),
+    filled: workerMessagesLoggedAskedStructuredFieldsModel(model: "{model}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedFieldsPromptLength", table: "worker/messages.json",
-    place: ["logged", "7", "fields", "promptLength"],
-    filled: workerMessagesLoggedAnthropicAskedFieldsPromptLength(promptLength: "{promptLength}")),
+    function: "workerMessagesLoggedAskedStructuredFieldsPromptLength",
+    table: "worker/messages.json", place: ["logged", "7", "fields", "promptLength"],
+    filled: workerMessagesLoggedAskedStructuredFieldsPromptLength(promptLength: "{promptLength}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedFieldsMaxTokens", table: "worker/messages.json",
+    function: "workerMessagesLoggedAskedStructuredFieldsMaxTokens", table: "worker/messages.json",
     place: ["logged", "7", "fields", "maxTokens"],
-    filled: workerMessagesLoggedAnthropicAskedFieldsMaxTokens(maxTokens: "{maxTokens}")),
+    filled: workerMessagesLoggedAskedStructuredFieldsMaxTokens(maxTokens: "{maxTokens}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedStructuredFieldsModel",
-    table: "worker/messages.json", place: ["logged", "8", "fields", "model"],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsModel(model: "{model}")),
+    function: "workerMessagesLoggedAnsweredFieldsModel", table: "worker/messages.json",
+    place: ["logged", "8", "fields", "model"],
+    filled: workerMessagesLoggedAnsweredFieldsModel(model: "{model}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength",
-    table: "worker/messages.json", place: ["logged", "8", "fields", "promptLength"],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength(
-      promptLength: "{promptLength}")),
+    function: "workerMessagesLoggedAnsweredFieldsTextLength", table: "worker/messages.json",
+    place: ["logged", "8", "fields", "textLength"],
+    filled: workerMessagesLoggedAnsweredFieldsTextLength(textLength: "{textLength}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens",
-    table: "worker/messages.json", place: ["logged", "8", "fields", "maxTokens"],
-    filled: workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens(maxTokens: "{maxTokens}")),
+    function: "workerMessagesLoggedAnsweredFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "8", "fields", "stopReason"],
+    filled: workerMessagesLoggedAnsweredFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredFieldsModel", table: "worker/messages.json",
+    function: "workerMessagesLoggedAnsweredStructuredFieldsModel", table: "worker/messages.json",
     place: ["logged", "9", "fields", "model"],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsModel(model: "{model}")),
+    filled: workerMessagesLoggedAnsweredStructuredFieldsModel(model: "{model}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredFieldsTextLength",
-    table: "worker/messages.json", place: ["logged", "9", "fields", "textLength"],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsTextLength(textLength: "{textLength}")),
+    function: "workerMessagesLoggedAnsweredStructuredFieldsItems", table: "worker/messages.json",
+    place: ["logged", "9", "fields", "items"],
+    filled: workerMessagesLoggedAnsweredStructuredFieldsItems(items: "{items}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredFieldsStopReason",
+    function: "workerMessagesLoggedAnsweredStructuredFieldsStopReason",
     table: "worker/messages.json", place: ["logged", "9", "fields", "stopReason"],
-    filled: workerMessagesLoggedAnthropicAnsweredFieldsStopReason(stopReason: "{stopReason}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel",
-    table: "worker/messages.json", place: ["logged", "10", "fields", "model"],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel(model: "{model}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems",
-    table: "worker/messages.json", place: ["logged", "10", "fields", "items"],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems(items: "{items}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason",
-    table: "worker/messages.json", place: ["logged", "10", "fields", "stopReason"],
-    filled: workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason(
-      stopReason: "{stopReason}")),
+    filled: workerMessagesLoggedAnsweredStructuredFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesLoggedAnthropicEmptyFieldsModel", table: "worker/messages.json",
-    place: ["logged", "11", "fields", "model"],
+    place: ["logged", "10", "fields", "model"],
     filled: workerMessagesLoggedAnthropicEmptyFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedAnthropicEmptyFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "11", "fields", "stopReason"],
+    place: ["logged", "10", "fields", "stopReason"],
     filled: workerMessagesLoggedAnthropicEmptyFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedWithheldFieldsModel", table: "worker/messages.json",
+    function: "workerMessagesLoggedGoogleEmptyFieldsModel", table: "worker/messages.json",
+    place: ["logged", "11", "fields", "model"],
+    filled: workerMessagesLoggedGoogleEmptyFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGoogleEmptyFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "11", "fields", "stopReason"],
+    filled: workerMessagesLoggedGoogleEmptyFieldsStopReason(stopReason: "{stopReason}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedOpenaiEmptyFieldsModel", table: "worker/messages.json",
     place: ["logged", "12", "fields", "model"],
+    filled: workerMessagesLoggedOpenaiEmptyFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedOpenaiEmptyFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "12", "fields", "stopReason"],
+    filled: workerMessagesLoggedOpenaiEmptyFieldsStopReason(stopReason: "{stopReason}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherEmptyFieldsModel", table: "worker/messages.json",
+    place: ["logged", "13", "fields", "model"],
+    filled: workerMessagesLoggedTogetherEmptyFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherEmptyFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "13", "fields", "stopReason"],
+    filled: workerMessagesLoggedTogetherEmptyFieldsStopReason(stopReason: "{stopReason}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherThinkingFieldsModel", table: "worker/messages.json",
+    place: ["logged", "14", "fields", "model"],
+    filled: workerMessagesLoggedTogetherThinkingFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherThinkingFieldsThinkingChars",
+    table: "worker/messages.json", place: ["logged", "14", "fields", "thinkingChars"],
+    filled: workerMessagesLoggedTogetherThinkingFieldsThinkingChars(
+      thinkingChars: "{thinkingChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherWindowFieldsModel", table: "worker/messages.json",
+    place: ["logged", "15", "fields", "model"],
+    filled: workerMessagesLoggedTogetherWindowFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTogetherWindowFieldsContextTokens",
+    table: "worker/messages.json", place: ["logged", "15", "fields", "contextTokens"],
+    filled: workerMessagesLoggedTogetherWindowFieldsContextTokens(contextTokens: "{contextTokens}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationRefusedFieldsProvider", table: "worker/messages.json",
+    place: ["logged", "16", "fields", "provider"],
+    filled: workerMessagesLoggedGenerationRefusedFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationRefusedFieldsModel", table: "worker/messages.json",
+    place: ["logged", "16", "fields", "model"],
+    filled: workerMessagesLoggedGenerationRefusedFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationRefusedFieldsStatus", table: "worker/messages.json",
+    place: ["logged", "16", "fields", "status"],
+    filled: workerMessagesLoggedGenerationRefusedFieldsStatus(status: "{status}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationRefusedFieldsSaid", table: "worker/messages.json",
+    place: ["logged", "16", "fields", "said"],
+    filled: workerMessagesLoggedGenerationRefusedFieldsSaid(message: "{message}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationUnansweredFieldsProvider",
+    table: "worker/messages.json", place: ["logged", "17", "fields", "provider"],
+    filled: workerMessagesLoggedGenerationUnansweredFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationUnansweredFieldsModel", table: "worker/messages.json",
+    place: ["logged", "17", "fields", "model"],
+    filled: workerMessagesLoggedGenerationUnansweredFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationFailedFieldsProvider", table: "worker/messages.json",
+    place: ["logged", "18", "fields", "provider"],
+    filled: workerMessagesLoggedGenerationFailedFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationFailedFieldsModel", table: "worker/messages.json",
+    place: ["logged", "18", "fields", "model"],
+    filled: workerMessagesLoggedGenerationFailedFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationFailedFieldsCode", table: "worker/messages.json",
+    place: ["logged", "18", "fields", "code"],
+    filled: workerMessagesLoggedGenerationFailedFieldsCode(code: "{code}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedNotAnObjectFieldsProvider", table: "worker/messages.json",
+    place: ["logged", "19", "fields", "provider"],
+    filled: workerMessagesLoggedNotAnObjectFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedNotAnObjectFieldsModel", table: "worker/messages.json",
+    place: ["logged", "19", "fields", "model"],
+    filled: workerMessagesLoggedNotAnObjectFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedSeveralFieldsProvider", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "provider"],
+    filled: workerMessagesLoggedSeveralFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedSeveralFieldsModel", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "model"],
+    filled: workerMessagesLoggedSeveralFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedSeveralFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "stopReason"],
+    filled: workerMessagesLoggedSeveralFieldsStopReason(stopReason: "{stopReason}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedSeveralFieldsAnswers", table: "worker/messages.json",
+    place: ["logged", "20", "fields", "answers"],
+    filled: workerMessagesLoggedSeveralFieldsAnswers(count: "{count}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedWithheldFieldsModel", table: "worker/messages.json",
+    place: ["logged", "21", "fields", "model"],
     filled: workerMessagesLoggedWithheldFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedWithheldFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "12", "fields", "stopReason"],
-    filled: workerMessagesLoggedWithheldFieldsStopReason()),
+    place: ["logged", "21", "fields", "stopReason"],
+    filled: workerMessagesLoggedWithheldFieldsStopReason(reason: "{reason}")),
   ServiceTextRow(
     function: "workerMessagesLoggedUnreadableFieldsModel", table: "worker/messages.json",
-    place: ["logged", "13", "fields", "model"],
+    place: ["logged", "22", "fields", "model"],
     filled: workerMessagesLoggedUnreadableFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedUnreadableFieldsTextLength", table: "worker/messages.json",
-    place: ["logged", "13", "fields", "textLength"],
+    place: ["logged", "22", "fields", "textLength"],
     filled: workerMessagesLoggedUnreadableFieldsTextLength(textLength: "{textLength}")),
   ServiceTextRow(
     function: "workerMessagesLoggedUnreadableFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "13", "fields", "stopReason"],
+    place: ["logged", "22", "fields", "stopReason"],
     filled: workerMessagesLoggedUnreadableFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesLoggedLimitsUnlearnedFieldsEngine", table: "worker/messages.json",
-    place: ["logged", "14", "fields", "engine"],
+    place: ["logged", "23", "fields", "engine"],
     filled: workerMessagesLoggedLimitsUnlearnedFieldsEngine(
       provider: "{provider}", model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedLimitsLateFieldsEngine", table: "worker/messages.json",
-    place: ["logged", "15", "fields", "engine"],
+    place: ["logged", "24", "fields", "engine"],
     filled: workerMessagesLoggedLimitsLateFieldsEngine(provider: "{provider}", model: "{model}")),
   ServiceTextRow(
+    function: "workerMessagesLoggedLimitsLateFieldsBudgetMs", table: "worker/messages.json",
+    place: ["logged", "24", "fields", "budgetMs"],
+    filled: workerMessagesLoggedLimitsLateFieldsBudgetMs(budgetMs: "{budgetMs}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedLimitsMissedFieldsMissed", table: "worker/messages.json",
+    place: ["logged", "25", "fields", "missed"],
+    filled: workerMessagesLoggedLimitsMissedFieldsMissed(missed: "{missed}")),
+  ServiceTextRow(
     function: "workerMessagesLoggedLimitsUnsentFieldsOperation", table: "worker/messages.json",
-    place: ["logged", "16", "fields", "operation"],
+    place: ["logged", "26", "fields", "operation"],
     filled: workerMessagesLoggedLimitsUnsentFieldsOperation(operation: "{operation}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPdfRepairedFieldsAttempt", table: "worker/messages.json",
-    place: ["logged", "17", "fields", "attempt"],
+    place: ["logged", "27", "fields", "attempt"],
     filled: workerMessagesLoggedPdfRepairedFieldsAttempt(attempt: "{attempt}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationsUnmarkedFieldsCitations", table: "worker/messages.json",
-    place: ["logged", "18", "fields", "citations"],
+    place: ["logged", "28", "fields", "citations"],
     filled: workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations: "{citations}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnlandedFieldsCitedResourceId",
-    table: "worker/messages.json", place: ["logged", "19", "fields", "citedResourceId"],
+    table: "worker/messages.json", place: ["logged", "29", "fields", "citedResourceId"],
     filled: workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(
       citedResourceId: "{citedResourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPdfTextAbsentFieldsJobId", table: "worker/messages.json",
-    place: ["logged", "20", "fields", "jobId"],
+    place: ["logged", "30", "fields", "jobId"],
     filled: workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPdfTextAbsentFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "20", "fields", "resourceId"],
+    place: ["logged", "30", "fields", "resourceId"],
     filled: workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPdfTextAbsentFieldsCitations", table: "worker/messages.json",
-    place: ["logged", "20", "fields", "citations"],
+    place: ["logged", "30", "fields", "citations"],
     filled: workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: "{citations}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsJobId", table: "worker/messages.json",
-    place: ["logged", "21", "fields", "jobId"],
+    place: ["logged", "31", "fields", "jobId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "21", "fields", "resourceId"],
+    place: ["logged", "31", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsCitedResourceId",
-    table: "worker/messages.json", place: ["logged", "21", "fields", "citedResourceId"],
+    table: "worker/messages.json", place: ["logged", "31", "fields", "citedResourceId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(
       citedResourceId: "{citedResourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsLandedPage", table: "worker/messages.json",
-    place: ["logged", "21", "fields", "landedPage"],
+    place: ["logged", "31", "fields", "landedPage"],
     filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: "{landedPage}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedClaimDeclinedFieldsDomain", table: "worker/messages.json",
+    place: ["logged", "32", "fields", "domain"],
+    filled: workerMessagesLoggedClaimDeclinedFieldsDomain(domain: "{domain}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCancelRequestedFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "33", "fields", "jobId"],
+    filled: workerMessagesLoggedCancelRequestedFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedJobFailedFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "34", "fields", "jobId"],
+    filled: workerMessagesLoggedJobFailedFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedFailureUnsentFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "35", "fields", "jobId"],
+    filled: workerMessagesLoggedFailureUnsentFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationOutOfTimeFieldsProvider",
+    table: "worker/messages.json", place: ["logged", "36", "fields", "provider"],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsProvider(provider: "{provider}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationOutOfTimeFieldsModel", table: "worker/messages.json",
+    place: ["logged", "36", "fields", "model"],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsModel(model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationOutOfTimeFieldsLabel", table: "worker/messages.json",
+    place: ["logged", "36", "fields", "label"],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsLabel(
+      provider: "{provider}", model: "{model}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs", table: "worker/messages.json",
+    place: ["logged", "36", "fields", "boundMs"],
+    filled: workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(boundMs: "{boundMs}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceHalvedFieldsDepth", table: "worker/messages.json",
+    place: ["logged", "37", "fields", "depth"],
+    filled: workerMessagesLoggedPieceHalvedFieldsDepth(depth: "{depth}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceHalvedFieldsPieceChars", table: "worker/messages.json",
+    place: ["logged", "37", "fields", "pieceChars"],
+    filled: workerMessagesLoggedPieceHalvedFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens",
+    table: "worker/messages.json", place: ["logged", "37", "fields", "nextChunkSizeTokens"],
+    filled: workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(size: "{size}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceAskedAgainFieldsPieceChars", table: "worker/messages.json",
+    place: ["logged", "38", "fields", "pieceChars"],
+    filled: workerMessagesLoggedPieceAskedAgainFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceAskedAgainFieldsPieceTokens", table: "worker/messages.json",
+    place: ["logged", "38", "fields", "pieceTokens"],
+    filled: workerMessagesLoggedPieceAskedAgainFieldsPieceTokens(pieceTokens: "{pieceTokens}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceKeptFieldsPieceChars", table: "worker/messages.json",
+    place: ["logged", "39", "fields", "pieceChars"],
+    filled: workerMessagesLoggedPieceKeptFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceKeptFieldsPieceTokens", table: "worker/messages.json",
+    place: ["logged", "39", "fields", "pieceTokens"],
+    filled: workerMessagesLoggedPieceKeptFieldsPieceTokens(pieceTokens: "{pieceTokens}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedPieceKeptFieldsSalvaged", table: "worker/messages.json",
+    place: ["logged", "39", "fields", "salvaged"],
+    filled: workerMessagesLoggedPieceKeptFieldsSalvaged(mentions: "{mentions}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAskedFieldsEntityTypes", table: "worker/messages.json",
+    place: ["logged", "40", "fields", "entityTypes"],
+    filled: workerMessagesLoggedExtractionAskedFieldsEntityTypes(entityType: "{entityType}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAskedFieldsChars", table: "worker/messages.json",
+    place: ["logged", "40", "fields", "chars"],
+    filled: workerMessagesLoggedExtractionAskedFieldsChars(textLength: "{textLength}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens",
+    table: "worker/messages.json", place: ["logged", "40", "fields", "openingChunkSizeTokens"],
+    filled: workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size: "{size}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens",
+    table: "worker/messages.json", place: ["logged", "40", "fields", "ceilingChunkSizeTokens"],
+    filled: workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceiling: "{ceiling}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAskedFieldsOutputBudget",
+    table: "worker/messages.json", place: ["logged", "40", "fields", "outputBudget"],
+    filled: workerMessagesLoggedExtractionAskedFieldsOutputBudget(output: "{output}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAnsweredFieldsAt", table: "worker/messages.json",
+    place: ["logged", "41", "fields", "at"],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsAt(at: "{at}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAnsweredFieldsTotalChars",
+    table: "worker/messages.json", place: ["logged", "41", "fields", "totalChars"],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsTotalChars(textLength: "{textLength}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens",
+    table: "worker/messages.json", place: ["logged", "41", "fields", "chunkSizeTokens"],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(size: "{size}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAnsweredFieldsPieceChars",
+    table: "worker/messages.json", place: ["logged", "41", "fields", "pieceChars"],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtractionAnsweredFieldsItems", table: "worker/messages.json",
+    place: ["logged", "41", "fields", "items"],
+    filled: workerMessagesLoggedExtractionAnsweredFieldsItems(items: "{items}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCountFailedFieldsPieceChars", table: "worker/messages.json",
+    place: ["logged", "42", "fields", "pieceChars"],
+    filled: workerMessagesLoggedCountFailedFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCountUnansweredFieldsPieceChars", table: "worker/messages.json",
+    place: ["logged", "43", "fields", "pieceChars"],
+    filled: workerMessagesLoggedCountUnansweredFieldsPieceChars(pieceChars: "{pieceChars}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCountUnansweredFieldsStopReason", table: "worker/messages.json",
+    place: ["logged", "43", "fields", "stopReason"],
+    filled: workerMessagesLoggedCountUnansweredFieldsStopReason(stopReason: "{stopReason}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCountUnansweredFieldsElements", table: "worker/messages.json",
+    place: ["logged", "43", "fields", "elements"],
+    filled: workerMessagesLoggedCountUnansweredFieldsElements(elements: "{elements}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedProposalsReadFieldsMotivation", table: "worker/messages.json",
+    place: ["logged", "44", "fields", "motivation"],
+    filled: workerMessagesLoggedProposalsReadFieldsMotivation(motivation: "{motivation}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedProposalsReadFieldsProposals", table: "worker/messages.json",
+    place: ["logged", "44", "fields", "proposals"],
+    filled: workerMessagesLoggedProposalsReadFieldsProposals(proposals: "{proposals}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedProposalsReadFieldsElements", table: "worker/messages.json",
+    place: ["logged", "44", "fields", "elements"],
+    filled: workerMessagesLoggedProposalsReadFieldsElements(elements: "{elements}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedMentionOfAnotherTypeFieldsText", table: "worker/messages.json",
+    place: ["logged", "46", "fields", "text"],
+    filled: workerMessagesLoggedMentionOfAnotherTypeFieldsText(exact: "{exact}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType",
+    table: "worker/messages.json", place: ["logged", "46", "fields", "entityType"],
+    filled: workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(entityType: "{entityType}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedMentionUnfoundFieldsText", table: "worker/messages.json",
+    place: ["logged", "47", "fields", "text"],
+    filled: workerMessagesLoggedMentionUnfoundFieldsText(exact: "{exact}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedMentionUnfoundFieldsEntityType", table: "worker/messages.json",
+    place: ["logged", "47", "fields", "entityType"],
+    filled: workerMessagesLoggedMentionUnfoundFieldsEntityType(entityType: "{entityType}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedProposalUnfoundFieldsMotivation", table: "worker/messages.json",
+    place: ["logged", "48", "fields", "motivation"],
+    filled: workerMessagesLoggedProposalUnfoundFieldsMotivation(motivation: "{motivation}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedProposalUnfoundFieldsText", table: "worker/messages.json",
+    place: ["logged", "48", "fields", "text"],
+    filled: workerMessagesLoggedProposalUnfoundFieldsText(exact: "{exact}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTagUnfoundFieldsMotivation", table: "worker/messages.json",
+    place: ["logged", "49", "fields", "motivation"],
+    filled: workerMessagesLoggedTagUnfoundFieldsMotivation()),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTagUnfoundFieldsCategory", table: "worker/messages.json",
+    place: ["logged", "49", "fields", "category"],
+    filled: workerMessagesLoggedTagUnfoundFieldsCategory(category: "{category}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTagUnfoundFieldsText", table: "worker/messages.json",
+    place: ["logged", "49", "fields", "text"],
+    filled: workerMessagesLoggedTagUnfoundFieldsText(exact: "{exact}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAnchoredInDoubtFieldsLabel", table: "worker/messages.json",
+    place: ["logged", "50", "fields", "label"],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsLabel(label: "{label}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAnchoredInDoubtFieldsText", table: "worker/messages.json",
+    place: ["logged", "50", "fields", "text"],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsText(exact: "{exact}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod",
+    table: "worker/messages.json", place: ["logged", "50", "fields", "anchorMethod"],
+    filled: workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(anchorMethod: "{anchorMethod}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedTaskUnknownFieldsTask", table: "worker/messages.json",
+    place: ["logged", "51", "fields", "task"],
+    filled: workerMessagesLoggedTaskUnknownFieldsTask(task: "{task}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedStructureUnknownFieldsStructure", table: "worker/messages.json",
+    place: ["logged", "52", "fields", "structure"],
+    filled: workerMessagesLoggedStructureUnknownFieldsStructure(structure: "{structure}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnshownFieldsResourceId", table: "worker/messages.json",
+    place: ["logged", "53", "fields", "resourceId"],
+    filled: workerMessagesLoggedCitationUnshownFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId",
+    table: "worker/messages.json", place: ["logged", "54", "fields", "resourceId"],
+    filled: workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(
+      resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId",
+    table: "worker/messages.json", place: ["logged", "54", "fields", "annotationId"],
+    filled: workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(
+      annotationId: "{annotationId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnnamedFieldsResourceId", table: "worker/messages.json",
+    place: ["logged", "55", "fields", "resourceId"],
+    filled: workerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId",
+    table: "worker/messages.json", place: ["logged", "56", "fields", "jobId"],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri",
+    table: "worker/messages.json", place: ["logged", "56", "fields", "storageUri"],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storageUri: "{storageUri}")
+  ),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat",
+    table: "worker/messages.json", place: ["logged", "56", "fields", "format"],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(mediaType: "{mediaType}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension",
+    table: "worker/messages.json", place: ["logged", "56", "fields", "expectedExtension"],
+    filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(
+      extension: "{extension}")),
 ]
 
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes a number.
