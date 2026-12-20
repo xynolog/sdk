@@ -206,6 +206,10 @@ the coming release's, and gathers its changes as they land.
   a metric's values are in. `Client_timing.inference_limits_timeout_ms` is how
   long a service asked for its engines' limits waits for what a provider says
   of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `Retry.Job` is the rule
+  that says so, and it answers that the status is worth another attempt, where
+  it answered that it was not.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.

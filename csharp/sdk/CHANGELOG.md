@@ -269,6 +269,10 @@ the coming release's, and gathers its changes as they land.
   `InferenceDriverCasesTable`. No SDK calls a provider, so the SDK runs none of
   its cases. `ServiceTelemetryTelemetryMetricsItem` gains `Unit`, what a
   metric's values are in.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. The `job` rule of
+  `ClientTables.RetryRules` lists the status. Nothing the SDK does asks that
+  rule.
 
 ### Fixed
 

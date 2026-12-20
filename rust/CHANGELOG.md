@@ -211,6 +211,10 @@ the coming release's, and gathers its changes as they land.
   cases. `ServiceTelemetryTelemetryMetricsItem` gains `unit`, what a metric's
   values are in. `timing::INFERENCE_LIMITS_TIMEOUT` is how long a service asked
   for its engines' limits waits for what a provider says of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `retry::JOB` is the rule
+  that says so, and it answers that the status is worth another attempt, where
+  it answered that it was not.
 - **Breaking:** `retry::retry_with_backoff` takes `give_up`, a future that is
   ready once its caller gives up, as Python's takes an `asyncio.Event`,
   TypeScript's an `AbortSignal` and Go's a context. Once it is ready no

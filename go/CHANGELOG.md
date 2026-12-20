@@ -183,6 +183,10 @@ the coming release's, and gathers its changes as they land.
   `protocoldata.InferenceDriverCases`. No SDK calls a provider, so the SDK runs
   none of its cases. `api.ServiceTelemetryTelemetryMetricsItem` gains `Unit`,
   what a metric's values are in.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `RetryRuleJob` is the
+  rule that says so, and it answers that the status is worth another attempt,
+  where it answered that it was not.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an

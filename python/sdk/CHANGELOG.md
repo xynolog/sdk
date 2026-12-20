@@ -288,6 +288,10 @@ the coming release's, and gathers its changes as they land.
   metric's values are in. `xynolog.timing.INFERENCE_LIMITS_TIMEOUT_MS` is how
   long a service asked for its engines' limits waits for what a provider says
   of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `xynolog.retry.JOB` is
+  the rule that says so, and it answers that the status is worth another
+  attempt, where it answered that it was not.
 
 ### Fixed
 

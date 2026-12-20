@@ -278,6 +278,9 @@ the coming release's, and gathers its changes as they land.
   `serviceTelemetryTelemetryMetricsItemUnit`, what a metric's values are in.
   `Xynolog.Timing.inferenceLimitsTimeoutMs` is how long a service asked for its
   engines' limits waits for what a provider says of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. The `job` rule of
+  `Xynolog.Tables.retryRules` lists the status.
 
 ### Fixed
 

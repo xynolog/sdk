@@ -307,6 +307,10 @@ the coming release's, and gathers its changes as they land.
   `ServiceTelemetryTelemetryMetricsItem` gains `unit`, what a metric's values
   are in. `INFERENCE_LIMITS_TIMEOUT_MS` is how long a service asked for its
   engines' limits waits for what a provider says of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `RETRY_RULES.job` is the
+  rule that says so, and it answers that the status is worth another attempt,
+  where it answered that it was not.
 
 ### Removed
 

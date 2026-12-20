@@ -47,7 +47,7 @@ class Numbered:
     """What the function answers."""
 
 
-ROWS: Final = (
+ROWS: Final[tuple[Row, ...]] = (
     Row(
         function="archivist_layout_event_stream_path",
         table="archivist/layout.json",
@@ -2087,7 +2087,7 @@ ROWS: Final = (
 )
 """Each text's function that takes no number."""
 
-NUMBERED: Final = (
+NUMBERED: Final[tuple[Numbered, ...]] = (
     Numbered(
         function="archivist_layout_event_file_name",
         table="archivist/layout.json",

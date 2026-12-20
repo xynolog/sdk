@@ -7,6 +7,7 @@ module Xynolog.ServiceTexts (archivistLayoutEventStreamPath, archivistLayoutEven
 import Data.Text (Text)
 import Data.Text qualified as T
 import Numeric.Natural (Natural)
+import Prelude (show, (-), (<>))
 
 -- | A resource's event stream: a directory of event files. Its path in its tree, \`\/\`-separated.
 --
@@ -246,13 +247,13 @@ archivistMessagesHttpContentReadFailed = "content read failed"
 --
 -- protocol\/specs\/src\/archivist\/messages.json, \/http\/4\/error.
 archivistMessagesHttpContentNoResource :: Text -> Text
-archivistMessagesHttpContentNoResource id' = "Resource not found: " <> id'
+archivistMessagesHttpContentNoResource id = "Resource not found: " <> id
 
 -- | A view with no storage URI: \`{id}\` is the path's id.
 --
 -- protocol\/specs\/src\/archivist\/messages.json, \/http\/5\/error.
 archivistMessagesHttpContentNoRepresentation :: Text -> Text
-archivistMessagesHttpContentNoRepresentation id' = "Resource representation not found: no storageUri for " <> id'
+archivistMessagesHttpContentNoRepresentation id = "Resource representation not found: no storageUri for " <> id
 
 -- | A resource with no events.
 --
@@ -534,7 +535,7 @@ gatewayMessagesMessagesEmitRate = "This principal's emits have used its bucket"
 --
 -- protocol\/specs\/src\/gateway\/messages.json, \/messages\/22\/error.
 gatewayMessagesMessagesUnansweredRequests :: Text -> Text
-gatewayMessagesMessagesUnansweredRequests max' = "client has " <> max' <> " unanswered requests; retry when one settles"
+gatewayMessagesMessagesUnansweredRequests max = "client has " <> max <> " unanswered requests; retry when one settles"
 
 -- | A subscription past the streams its principal may hold.
 --
