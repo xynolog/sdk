@@ -275,6 +275,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The graph's stores answer these histories; no SDK reads or writes \
              a graph store." );
+    ( "identifiers/link-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "No SDK writes or reads a xynolog:// link yet." );
     ( "inference/driver-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -456,8 +461,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
              record gives it."
       | Python ->
           Absent
-            "No Python code reads a DID's kind: the Librarian names principals \
-             from the record's profiles, and the worker states its own \
+            "No Python code reads a DID's kind: the worker states its own \
              generator."
       | Rust -> Run_by [ "rust/sdk/tests/tables.rs" ]
       | Go ->
