@@ -276,26 +276,26 @@ async def _followed[C: JobCompleteCommand](
                 if asking is None and job_id is not None:
                     asking = asyncio.ensure_future(_status(links, job_id))
 
-            for said in to_act_on:
-                if isinstance(said, FrameRefusal):
+            for message in to_act_on:
+                if isinstance(message, FrameRefusal):
                     report(
                         JobEventRefused(
-                            kind="refused", data=JobEventRefusedData(channel=said.channel, member=said.member, reason=said.reason)
+                            kind="refused", data=JobEventRefusedData(channel=message.channel, member=message.member, reason=message.reason)
                         )
                     )
                     continue
-                if said.job_id != job_id:
+                if message.job_id != job_id:
                     continue
-                match said:
+                match message:
                     case JobReportProgressCommand():
-                        if said.progress is not None:
-                            report(JobEventProgress(kind="progress", data=said.progress))
+                        if message.progress is not None:
+                            report(JobEventProgress(kind="progress", data=message.progress))
                         ask_at = now + silence
                         stall_at = None if stall is None else now + stall
                     case JobFailCommand():
                         # Absent reads as final: a follower that ends early is seen, one that never ends is not.
-                        if said.will_retry is not True:
-                            raise JobError("job.failed", said.error, job_id=said.job_id, failure_class=said.failure_class)
+                        if message.will_retry is not True:
+                            raise JobError("job.failed", message.error, job_id=message.job_id, failure_class=message.failure_class)
                         # The queue re-queues the job and another attempt
                         # continues it. The dead attempt's status is not asked
                         # for: the next attempt's first frame starts the
@@ -304,16 +304,17 @@ async def _followed[C: JobCompleteCommand](
                         # the attempt that is coming.
                         ask_at = None
                         stall_at = None if stall is None else now + stall
-                        report(JobEventFailed(kind="failed", data=said))
+                        report(JobEventFailed(kind="failed", data=message))
                     case _:
                         # The third thing a job says: that it completed, read as the delegated verb's completion.
                         try:
-                            return JobEventComplete(kind="complete", data=TypeAdapter(completion).validate_python(said))
+                            return JobEventComplete(kind="complete", data=TypeAdapter(completion).validate_python(message))
                         except ValidationError:
-                            completed, delegated = said.job_type, create.job_type
+                            completed, delegated = message.job_type, create.job_type
                             raise TransportError(
                                 "error",
-                                f"The job:complete of job {said.job_id} is a {completed} job's, and the job delegated is a {delegated} job",
+                                f"The job:complete of job {message.job_id} is a {completed} job's, "
+                                f"and the job delegated is a {delegated} job",
                             ) from None
     finally:
         left: list[asyncio.Task[object]] = [task for task in (creating, hearing, asking) if task is not None]
