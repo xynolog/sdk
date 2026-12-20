@@ -215,10 +215,12 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: true
+      - uses: ./.github/actions/sign-in-to-ghcr
       - uses: actions/download-artifact@v8
         with:
           name: sdk-artifacts
