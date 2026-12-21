@@ -40,6 +40,13 @@ func (h *held[T]) raise(value T) {
 	h.put(value)
 }
 
+// again says the value held once more.
+func (h *held[T]) again() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.put(h.value)
+}
+
 func (h *held[T]) set(value T) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
