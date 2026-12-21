@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -484,6 +485,58 @@ func TestRemovingAKnowledgeBaseForgetsItAndTheNextOneTakesOver(t *testing.T) {
 		}
 		if _, ok := w.storage.Get(registry.ActiveKey); ok {
 			t.Error("an active one is still stored")
+		}
+	})
+}
+
+// stoppedStorage is a storage where a write of a knowledge base named by the
+// label it stops at waits until goOn is closed.
+type stoppedStorage struct {
+	xynolog.SessionStorage
+	stopsAt string
+	goOn    chan struct{}
+}
+
+func (s *stoppedStorage) Set(key, value string) error {
+	if key == registry.KnowledgeBasesKey && strings.Contains(value, s.stopsAt) {
+		<-s.goOn
+	}
+	return s.SessionStorage.Set(key, value)
+}
+
+// A session that comes up records what its knowledge base says of itself, in
+// the background, so an entry may be written while another is removed.
+func TestAKnowledgeBaseRemovedWhileAnotherIsRecordedStaysRemovedAndTheRecordIsKept(t *testing.T) {
+	bubble(t, func(t *testing.T, w *world) {
+		storage := &stoppedStorage{SessionStorage: w.with(kbOfA(), kbOfB()).storage, stopsAt: "Renamed", goOn: make(chan struct{})}
+		browser := w.browserOver(storage)
+		live(t, browser)
+
+		var changes sync.WaitGroup
+		changes.Go(func() {
+			if err := browser.UpdateKb(kbA, &storage.stopsAt, nil); err != nil {
+				t.Error(err)
+			}
+		})
+		synctest.Wait()
+		changes.Go(func() {
+			if err := browser.RemoveKb(kbB); err != nil {
+				t.Error(err)
+			}
+		})
+		synctest.Wait()
+		close(storage.goOn)
+		changes.Wait()
+
+		renamed := kbOfA()
+		renamed.Label = storage.stopsAt
+		if held := browser.KnowledgeBases().Value(); !same(t, held, []api.KnowledgeBase{renamed}) {
+			t.Errorf("held: %+v", held)
+		}
+		var stored []api.KnowledgeBase
+		w.stored(registry.KnowledgeBasesKey, &stored)
+		if !same(t, stored, []api.KnowledgeBase{renamed}) {
+			t.Errorf("stored: %+v", stored)
 		}
 	})
 }

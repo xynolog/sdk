@@ -175,13 +175,13 @@ The module is [`go`](go) of the [Xynolog repository](https://github.com/xynolog/
 
 #### Building and verifying
 
-The SDK targets .NET 11. [global.json](csharp/sdk/global.json) pins the SDK exactly, with roll-forward disabled. [dotnet-version.sh](csharp/scripts/dotnet-version.sh) derives the container tag from that version. No .NET installation on the host is required.
+The SDK targets .NET 11. [global.json](csharp/sdk/global.json) pins the SDK exactly, with roll-forward disabled. [dotnet-version.sh](csharp/scripts/dotnet-version.sh) derives the container image's tag from that version. No .NET installation on the host is required.
 
 From the repository root, build and check inside Apple `container`:
 
 ```sh
 container run --rm --memory 4g -v "$PWD":/work -w /work/csharp/sdk \
-  "mcr.microsoft.com/dotnet/sdk:$(csharp/scripts/dotnet-version.sh --image-tag)" \
+  "$(python3 build-tools/ci-images.py --root . copy dotnet)" \
   sh -c 'dotnet build -p:RestoreLockedMode=true && dotnet test --no-build --settings test.runsettings && dotnet format --no-restore --verify-no-changes'
 ```
 
@@ -271,7 +271,7 @@ close waking pending requests, SSE chunk boundaries, and operation ownership.
 Nothing but a container runtime is needed. In the JDK image `kotlin/sdk/.java-version` names:
 
 ```bash
-container run --rm -v "$PWD":/w -w /w/kotlin/sdk eclipse-temurin:"$(kotlin/scripts/jdk-version.sh)"-jdk ./gradlew --no-daemon check
+container run --rm -v "$PWD":/w -w /w/kotlin/sdk "$(python3 build-tools/ci-images.py --root . copy jdk)" ./gradlew --no-daemon check
 ```
 
 `check` runs, beside the build and the tests:

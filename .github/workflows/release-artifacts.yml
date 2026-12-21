@@ -38,11 +38,12 @@ jobs:
     name: Build and release immutable SDK artifacts
     needs: tag
     runs-on: ubuntu-latest
-    # It creates the release and uploads its assets, and reads CI's run for
-    # the commit.
+    # It creates the release and uploads its assets, reads CI's run for the
+    # commit, and pulls CI's images.
     permissions:
       actions: read
       contents: write
+      packages: read
     timeout-minutes: 90
     steps:
       - name: Check out source and pinned Protocol
@@ -52,8 +53,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4.4.1
+      - uses: ./.github/actions/sign-in-to-ghcr
 
       - name: The commit is ready to release
         env:
@@ -67,10 +67,6 @@ jobs:
       - name: Restore Protocol's printed tree
         id: protocol-tree
         uses: ./.github/actions/restore-protocol-tree
-
-      - name: Restore the OCaml toolchain's image
-        if: steps.protocol-tree.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-toolchain-image
 
       - name: Restore dune's build of the generator's locked packages
         if: steps.protocol-tree.outputs.cache-hit != 'true'

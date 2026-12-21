@@ -6,7 +6,6 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/local-state.sh"
-source "$ROOT/scripts/python-floor.sh"
 RUNTIME="$(detect_container_runtime)"
 prune_checkout_dirs "$ROOT"
 
@@ -61,13 +60,14 @@ mv /source/protocol /protocol
 
 if has_language typescript; then
   echo 'Building TypeScript packages and packing npm artifacts in a Node container…'
+  image="$(bash "$ROOT/scripts/artifact-image.sh" typescript)"
   typescript_version="$(python3 "$ROOT/scripts/sdk_version.py" typescript)"
   checkout_archive "$ROOT" version.json LICENSE typescript protocol |
     run_container_quietly "$RUNTIME" run --rm --interactive \
     --volume "$LOCAL_PACKAGES/npm/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$typescript_version" \
     --workdir /tmp \
-    node:26-bookworm bash -euc '
+    "$image" bash -euc '
       mkdir /tmp/sdk
       tar -C /tmp/sdk -xf -
       cd /tmp/sdk/typescript
@@ -84,22 +84,22 @@ fi
 
 if has_language python; then
   echo 'Building Python source and wheel archives in a Python container…'
+  image="$(bash "$ROOT/scripts/artifact-image.sh" python)"
   python_version="$(python3 "$ROOT/scripts/sdk_version.py" python)"
-  python_image="python:$(python_floor "$ROOT")-bookworm"
   checkout_archive "$ROOT" . |
     run_container_quietly "$RUNTIME" run --rm --interactive \
     --volume "$LOCAL_CACHES/uv-cache:/root/.cache/uv" \
     --volume "$LOCAL_PACKAGES/python/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$python_version" \
     --workdir /tmp \
-    "$python_image" bash -euc "$UNPACK_SOURCE"'
+    "$image" bash -euc "$UNPACK_SOURCE"'
       python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
       bash /source/scripts/publish-python-local.sh "$XYNOLOG_SDK_VERSION"
     '
 fi
 
 if has_language rust; then
-  rust_toolchain="$(sh "$ROOT/rust/scripts/rust-toolchain.sh")"
+  image="$(bash "$ROOT/scripts/artifact-image.sh" rust)"
   rust_version="$(python3 "$ROOT/scripts/sdk_version.py" rust)"
   echo 'Building and packaging Rust crates in a Rust container…'
   checkout_archive "$ROOT" LICENSE rust scripts/rust-crates.sh |
@@ -110,7 +110,7 @@ if has_language rust; then
     --env CARGO_HOME=/cargo-home \
     --env CARGO_TARGET_DIR=/cargo-target \
     --workdir /tmp \
-    "rust:$rust_toolchain-bookworm" bash -euc '
+    "$image" bash -euc '
       mkdir /source
       tar -C /source -xf -
       bash /source/scripts/rust-crates.sh package "$0"' "$rust_version"

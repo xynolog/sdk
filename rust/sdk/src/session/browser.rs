@@ -123,6 +123,8 @@ struct Inner {
     storage: Arc<dyn SessionStorage>,
     factory: Arc<dyn SessionFactory>,
     kbs: Held<Vec<KnowledgeBase>>,
+    /// One change of the knowledge bases at a time (`Inner::change_kbs`).
+    changing_kbs: Mutex<()>,
     active_kb_id: Held<Option<String>>,
     active_session: Held<Option<Arc<XynologSession>>>,
     active_signals: Held<Option<Arc<SessionSignals>>>,
@@ -206,6 +208,7 @@ impl XynologBrowser {
             storage,
             factory: config.session_factory,
             kbs: Held::new(Vec::new()),
+            changing_kbs: Mutex::new(()),
             active_kb_id: Held::new(None),
             active_session: Held::new(None),
             active_signals: Held::new(None),
@@ -348,14 +351,11 @@ impl XynologBrowser {
         let forgotten = replace_stored_session(inner.storage.as_ref(), id, None)?;
         inner.revoke(forgotten.as_ref());
         inner.forget_open_of(id)?;
-        let rest: Vec<KnowledgeBase> = inner
-            .kbs
-            .now()
-            .into_iter()
-            .filter(|kb| kb.id != id)
-            .collect();
-        let next = rest.first().map(|kb| kb.id.clone());
-        inner.put_kbs(rest)?;
+        let mut next = None;
+        inner.change_kbs(|kbs| {
+            kbs.retain(|kb| kb.id != id);
+            next = kbs.first().map(|kb| kb.id.clone());
+        })?;
         if inner.active_kb_id.now().as_deref() == Some(id) {
             inner.set_active_kb(next).await?;
         }
@@ -495,7 +495,7 @@ impl XynologBrowser {
         let forgotten = replace_stored_session(inner.storage.as_ref(), id, None)?;
         inner.revoke(forgotten.as_ref());
         // Said again, so whoever shows each knowledge base's status reads it anew.
-        inner.kbs.raise(inner.kbs.now());
+        inner.kbs.again();
         inner.close_if_active(id).await;
         forget_kept(inner.storage.as_ref(), id, forgotten.as_ref())
     }
@@ -752,6 +752,18 @@ impl Inner {
         });
     }
 
+    /// Change the knowledge bases as one step: no other change falls between
+    /// the read and the write.
+    fn change_kbs(
+        &self,
+        change: impl FnOnce(&mut Vec<KnowledgeBase>),
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        let _changing = locked(&self.changing_kbs);
+        let mut kbs = self.kbs.now();
+        change(&mut kbs);
+        self.put_kbs(kbs)
+    }
+
     fn put_kbs(
         &self,
         kbs: Vec<KnowledgeBase>,
@@ -785,16 +797,16 @@ impl Inner {
         label: Option<&str>,
         last_read: Option<KbRead>,
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        let mut kbs = self.kbs.now();
-        for kb in kbs.iter_mut().filter(|kb| kb.id == id) {
-            if let Some(label) = label {
-                kb.label = label.to_owned();
+        self.change_kbs(|kbs| {
+            for kb in kbs.iter_mut().filter(|kb| kb.id == id) {
+                if let Some(label) = label {
+                    kb.label = label.to_owned();
+                }
+                if let Some(last_read) = &last_read {
+                    kb.last_read = Some(last_read.clone());
+                }
             }
-            if let Some(last_read) = &last_read {
-                kb.last_read = Some(last_read.clone());
-            }
-        }
-        self.put_kbs(kbs)
+        })
     }
 
     async fn add_kb(
@@ -810,9 +822,7 @@ impl Inner {
             last_read: input.last_read,
         };
         store_session(self.storage.as_ref(), &kb.id, session)?;
-        let mut kbs = self.kbs.now();
-        kbs.push(kb.clone());
-        self.put_kbs(kbs)?;
+        self.change_kbs(|kbs| kbs.push(kb.clone()))?;
         self.set_active_kb(Some(kb.id.clone())).await?;
         Ok(kb)
     }

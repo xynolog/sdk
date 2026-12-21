@@ -438,6 +438,104 @@ async fn removing_a_knowledge_base_forgets_it_and_the_next_one_takes_over() {
     assert_eq!(world.storage.get(ACTIVE_KEY), None);
 }
 
+/// The world's storage, whose first write of a knowledge base named by the
+/// label it stops at waits until it is let go.
+struct Stopping {
+    beneath: SharedStorage,
+    stops_at: &'static str,
+    /// Told when that write has begun.
+    begun: Mutex<Option<mpsc::Sender<()>>>,
+    let_go: Mutex<mpsc::Receiver<()>>,
+}
+
+impl SessionStorage for Stopping {
+    fn get(&self, key: &str) -> Option<String> {
+        self.beneath.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        let begun = match key {
+            KNOWLEDGE_BASES_KEY if value.contains(self.stops_at) => {
+                self.begun.lock().expect("begun").take()
+            }
+            _ => None,
+        };
+        if let Some(begun) = begun {
+            begun.send(()).expect("the test listens");
+            self.let_go
+                .lock()
+                .expect("let go")
+                .recv()
+                .expect("the test lets it go");
+        }
+        self.beneath.set(key, value)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        self.beneath.delete(key)
+    }
+
+    fn update(
+        &self,
+        key: &str,
+        change: &mut dyn FnMut(Option<&str>) -> Option<String>,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        self.beneath.update(key, change)
+    }
+
+    fn subscribe(&self, on_change: StorageChange) -> Option<StorageSubscription> {
+        self.beneath.subscribe(on_change)
+    }
+}
+
+/// A session that comes up records what its knowledge base says of itself, in
+/// the background, so an entry may be written while another is removed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_knowledge_base_removed_while_another_is_recorded_stays_removed_and_the_record_is_kept() {
+    let world = World::with(&[kb_a(), kb_b()]);
+    world
+        .factory
+        .describes(A, description("Renamed", "example.org:kb-a", None));
+    let (begun, has_begun) = mpsc::channel();
+    let (let_go, letting_go) = mpsc::channel();
+    let browser = Arc::new(world.browser_over(Arc::new(Stopping {
+        beneath: world.storage.context(),
+        stops_at: "Renamed",
+        begun: Mutex::new(Some(begun)),
+        let_go: Mutex::new(letting_go),
+    })));
+    // The record of the session's arrival is being written.
+    tokio::task::spawn_blocking(move || has_begun.recv_timeout(Duration::from_secs(10)))
+        .await
+        .expect("the wait ran")
+        .expect("the arrival records");
+
+    let removing = tokio::spawn({
+        let browser = browser.clone();
+        async move { said(browser.remove_kb(B).await) }
+    });
+    // A removal that does not wait its turn is over by now.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let_go.send(()).expect("the write waits");
+    let refused = tokio::time::timeout(Duration::from_secs(10), removing)
+        .await
+        .expect("the removal returns")
+        .expect("the removal ran");
+    assert_eq!(refused, None);
+    until("the arrival", "its record", || {
+        browser.kbs().borrow()[0].label == "Renamed"
+    })
+    .await;
+
+    let held = browser.kbs().borrow().clone();
+    let labels: Vec<&str> = held.iter().map(|kb| kb.label.as_str()).collect();
+    assert_eq!(labels, ["Renamed"]);
+    assert_eq!(
+        world.stored::<Vec<KnowledgeBase>>(KNOWLEDGE_BASES_KEY),
+        held
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn an_entry_takes_what_its_knowledge_base_last_said_and_keeps_its_did() {
     let world = World::with(&[kb_a(), kb_b()]);

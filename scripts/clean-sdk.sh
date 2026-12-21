@@ -2,8 +2,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-source "$ROOT/build-tools/container-runtime.sh"
-source "$ROOT/scripts/ocaml-opam-switch.sh"
 source "$ROOT/scripts/local-state.sh"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk"
 LANGUAGES=(typescript python rust go csharp haskell kotlin ocaml swift)
@@ -58,19 +56,6 @@ clean_language() {
   for path in "${cache_paths[@]}"; do
     remove_path "$path"
   done
-  if [[ "$language" == ocaml ]]; then
-    remove_named_volume "$OCAML_OPAM_SWITCH"
-  fi
-}
-
-remove_named_volume() {
-  local name="$1" runtime
-  runtime="$(detect_container_runtime 2>/dev/null || true)"
-  [[ -n "$runtime" ]] || return 0
-  if "$runtime" volume inspect "$name" >/dev/null 2>&1; then
-    printf '    Removing container volume %s\n' "$name"
-    "$runtime" volume rm "$name" >/dev/null
-  fi
 }
 
 clean_local_artifacts() {
@@ -78,7 +63,6 @@ clean_local_artifacts() {
   remove_path "$LOCAL_PACKAGES"
   remove_path "$LOCAL_CACHES"
   remove_path "$CACHE_ROOT/bundles"
-  remove_named_volume "$OCAML_OPAM_SWITCH"
 }
 
 clean_temporary_outputs() {

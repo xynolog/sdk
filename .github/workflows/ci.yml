@@ -50,6 +50,9 @@ jobs:
       - name: The conformance run's implementations file names every SDK language
         run: python3 scripts/conformance-census.py
 
+      - name: No file names a container image but as ci-images.json declares it
+        run: python3 build-tools/ci-images.py --root . check
+
       - name: Make help lists every public target
         run: python3 build-tools/test_make_help.py --root . --list '<language>=LANGUAGES' --list '<registry>=REGISTRIES'
 
@@ -95,6 +98,9 @@ jobs:
     name: Protocol's tree, printed once from the pinned model for the run's other jobs
     needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 60
     steps:
       - name: Check out source and pinned Protocol
@@ -102,14 +108,11 @@ jobs:
         with:
           submodules: recursive
 
+      - uses: ./.github/actions/sign-in-to-ghcr
+
       - name: Restore Protocol's printed tree
         id: protocol-tree
         uses: ./.github/actions/restore-protocol-tree
-
-      # The codegen job saves the image.
-      - name: Restore the OCaml toolchain's image
-        if: steps.protocol-tree.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-toolchain-image
 
       # The printer is built in the generator's workspace. The codegen job
       # saves its cache.
@@ -147,6 +150,9 @@ jobs:
     needs: [checks, protocol]
     if: github.event_name != 'pull_request' && needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -159,6 +165,8 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
+
+      - uses: ./.github/actions/sign-in-to-ghcr
 
       # The build lays it over the protocol checkout, and the bundle carries it.
       - name: Fetch Protocol's printed tree
@@ -178,24 +186,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-go-modules-
 
-      # The OCaml artifact's opam switch, the SDK's dependencies installed in
-      # it (scripts/ocaml-opam-switch.sh): restored, they are only checked.
-      # It is saved once the artifact verifies.
-      - name: Restore the OCaml artifact's opam switch
-        id: opam-switch
-        if: matrix.language == 'ocaml'
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/opam-switch
-          key: ${{ runner.os }}-${{ runner.arch }}-ocaml-opam-switch-${{ hashFiles('build-tools/ocaml/toolchain.json', 'ocaml/sdk/xynolog.opam') }}
-
-      - name: Load the OCaml artifact's opam switch
-        if: steps.opam-switch.outputs.cache-hit == 'true'
-        run: |
-          source build-tools/container-runtime.sh
-          source scripts/ocaml-opam-switch.sh
-          ocaml_opam_switch_import "$(detect_container_runtime)" ~/.cache/xynolog-sdk/opam-switch
-
       - name: Build and verify the language's bundle
         id: bundle
         run: |
@@ -209,20 +199,6 @@ jobs:
           path: ~/.cache/xynolog-sdk/local/go-mod-cache
           key: ${{ steps.go-modules.outputs.cache-primary-key }}
 
-      - name: Archive the OCaml artifact's opam switch
-        if: github.event_name == 'push' && matrix.language == 'ocaml' && steps.bundle.outcome == 'success' && steps.opam-switch.outputs.cache-hit != 'true'
-        run: |
-          source build-tools/container-runtime.sh
-          source scripts/ocaml-opam-switch.sh
-          ocaml_opam_switch_export "$(detect_container_runtime)" ~/.cache/xynolog-sdk/opam-switch
-
-      - name: Save the OCaml artifact's opam switch
-        if: github.event_name == 'push' && matrix.language == 'ocaml' && steps.bundle.outcome == 'success' && steps.opam-switch.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/opam-switch
-          key: ${{ steps.opam-switch.outputs.cache-primary-key }}
-
       # The bundle's packages install as a consumer installs them from the
       # registry, on each runtime they admit at their edges, and a program
       # builds on them, every dependency built afresh.
@@ -234,6 +210,9 @@ jobs:
     needs: [checks, protocol]
     if: needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -247,6 +226,8 @@ jobs:
         with:
           submodules: recursive
 
+      - uses: ./.github/actions/sign-in-to-ghcr
+
       # The directories the Swift and Haskell targets keep their packages'
       # builds in, this checkout's (scripts/checkout-build-dir.sh).
       - name: The checkout's build directories
@@ -257,13 +238,13 @@ jobs:
           echo "swift=$(checkout_build_dir "$(pwd -P)" swift-build)" >> "$GITHUB_OUTPUT"
           echo "haskell=$(checkout_build_dir "$(pwd -P)" haskell-build)" >> "$GITHUB_OUTPUT"
 
-      # Restored, the image is loaded rather than built. This job saves it,
-      # once every dependency is built in it, when it had to build it. Its
-      # digest, of what the image is built from, keys the caches built in it.
-      - name: Restore the Haskell toolchain's image
+      # Of what the image is made from: it keys the caches built in it.
+      - name: The digest of the Haskell toolchain's image
         id: haskell-image
         if: matrix.language == 'haskell'
-        uses: ./.github/actions/restore-haskell-toolchain-image
+        run: |
+          tag="$(python3 build-tools/ci-images.py --root . tag haskell-toolchain)"
+          echo "digest=${tag##*-}" >> "$GITHUB_OUTPUT"
 
       # The Haskell target keeps Cabal's home here (scripts/make-target.sh).
       # It is saved once every dependency is built, even when the checks
@@ -284,22 +265,6 @@ jobs:
         id: dependencies
         if: matrix.language == 'haskell'
         run: bash scripts/make-target.sh haskell-dependencies
-
-      - name: Archive the Haskell toolchain's image
-        if: github.event_name == 'push' && steps.dependencies.outcome == 'success' && steps.haskell-image.outputs.cache-hit != 'true'
-        env:
-          ARCHIVE: ${{ steps.haskell-image.outputs.path }}/image.tar
-          IMAGE: ${{ steps.haskell-image.outputs.tag }}
-        run: |
-          mkdir -p "$(dirname "$ARCHIVE")"
-          docker save --output "$ARCHIVE" "$IMAGE"
-
-      - name: Save the Haskell toolchain's image
-        if: github.event_name == 'push' && steps.dependencies.outcome == 'success' && steps.haskell-image.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ steps.haskell-image.outputs.path }}
-          key: ${{ steps.haskell-image.outputs.cache-primary-key }}
 
       # The Haskell target keeps the package's build directory there
       # (scripts/make-target.sh). Each state of the package's sources has a
@@ -368,10 +333,6 @@ jobs:
       - name: Ask the target which dune workspace it builds
         id: toolchain
         run: bash scripts/make-target.sh --ocaml-toolchain "test-$LANGUAGE" >> "$GITHUB_OUTPUT"
-
-      # Every leg's conformance run builds Protocol's harness on it.
-      - name: Restore the OCaml toolchain's image
-        uses: ./.github/actions/restore-ocaml-toolchain-image
 
       - name: Restore dune's build of the workspace's locked packages
         id: dune
@@ -523,12 +484,17 @@ jobs:
     name: Generated files are what the generator writes, and no build step runs another
     needs: [checks, codegen]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 60
     steps:
       - name: Check out source and pinned Protocol
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
+
+      - uses: ./.github/actions/sign-in-to-ghcr
 
       - name: Fetch the generator
         id: generator
@@ -543,6 +509,9 @@ jobs:
     name: The generator reads the pinned Protocol's model and none of its files, and every sdk path it names is here
     needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 60
     steps:
       - name: Check out source and pinned Protocol
@@ -550,11 +519,7 @@ jobs:
         with:
           submodules: recursive
 
-      # Every job that runs an OCaml toolchain container restores its image;
-      # this one saves it, once the generator's tests pass, when it built it.
-      - name: Restore the OCaml toolchain's image
-        id: image
-        uses: ./.github/actions/restore-ocaml-toolchain-image
+      - uses: ./.github/actions/sign-in-to-ghcr
 
       # Every job that builds the generator's workspace restores its cache;
       # this one saves it, once the generator's tests pass.
@@ -577,22 +542,6 @@ jobs:
           path: ${{ steps.dune.outputs.path }}
           key: ${{ steps.dune.outputs.cache-primary-key }}
 
-      - name: Archive the OCaml toolchain's image
-        if: github.event_name == 'push' && steps.tests.outcome == 'success' && steps.image.outputs.cache-hit != 'true'
-        env:
-          ARCHIVE: ${{ steps.image.outputs.path }}/image.tar
-          IMAGE: ${{ steps.image.outputs.tag }}
-        run: |
-          mkdir -p "$(dirname "$ARCHIVE")"
-          docker save --output "$ARCHIVE" "$IMAGE"
-
-      - name: Save the OCaml toolchain's image
-        if: github.event_name == 'push' && steps.tests.outcome == 'success' && steps.image.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ steps.image.outputs.path }}
-          key: ${{ steps.image.outputs.cache-primary-key }}
-
       - name: Name the generator by the workspace it is built from
         id: generator
         run: bash scripts/make-target.sh --generator-fingerprint >> "$GITHUB_OUTPUT"
@@ -610,12 +559,17 @@ jobs:
     name: The repository's own scripts and configs are typechecked and linted
     needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 30
     steps:
       - name: Check out source and build tools
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
+
+      - uses: ./.github/actions/sign-in-to-ghcr
 
       - name: Typecheck, lint and format-check the tooling
         run: make test-tooling
